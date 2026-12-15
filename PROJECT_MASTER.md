@@ -54,11 +54,17 @@ The repository contains a v0.2 .NET 8 ATC Core prototype, a console demo, an off
 
 See docs/DEVELOPMENT_STATUS.md and docs/HANDOFF.md for the live task state.
 
-## Confirmed airport mapping semantics (2026-12-16)
-- The airport's primary service city is the primary city/ATC node in the catalogue; it is not necessarily the administrative division containing the physical airport.
-- Store the physical airport administrative location separately, with its own evidence source.
-- Never infer either field from the airport name alone.
-- Example: Xining Caojiabao Airport maps to Xining as its primary service city, while its physical location is in Huzhu Tuzu Autonomous County, Haidong City.
-- For multi-city service areas, select one primary node and preserve secondary service areas separately.
-- Stage 1 is not complete until both primary service city and physical administrative location have evidence for all 270 baseline airports.
-- The current JSON schema has no administrative-location field. The field structure and migration/compatibility design belong to the user's V2 Stage 2 architecture work; no formal code/schema change is authorized during Stage 1.
+## Confirmed airport-data decision — Option A (2026-12-16; supersedes earlier mapping semantics)
+
+The user explicitly selected **Option A**: use the airports and airport scenery available inside Microsoft Flight Simulator 2024 as the airport base; build the entire ATC world for this product independently.
+
+- Use MSFS 2024 default scenery and installed, supported third-party airport scenery as the runtime source for airport availability, simulator airport identifiers and airport geometry where the supported interfaces expose it.
+- The existing 270-record mainland transport-airport list remains a planning/candidate coverage index. It is not proof that all 270 airports are present in a user's installed MSFS content.
+- Map candidate airport records to MSFS airport facility/scenery identifiers. If an airport or a geometry feature is unavailable, record the capability as unavailable/unmatched; never invent a match, coordinates, runway, taxiway or stand.
+- Do **not** require or continue external research into primary service-city evidence, physical administrative-location evidence, scheduled-service status or real-world airport operating details. Those fields are not acceptance gates or runtime dependencies.
+- Existing city-mapping fields and the separate real-world location research log are historical/legacy artifacts. Preserve them for traceability, but do not use them as the product's live airport mapping source or progress metric. Any schema cleanup must be designed later and must not silently discard history.
+- The project independently authors all ATC-specific data and behavior: fictional frequencies, DEL/GND/APRON/TWR/DEP/APP positions, city terminal and ACC sectors, handoff routes, phraseology, controller logic and simulated traffic scenarios.
+- Never import real-world aviation frequencies, procedures, controller handoff tables or live airline schedules. Do not read MSFS airport radio-frequency fields to populate the project's fictional frequency plan.
+- The simulator remains the source for simulator state (aircraft position, in-sim weather and supported scenery/facility data). Missing simulator data must be shown as unavailable, not replaced with fabricated telemetry.
+- The user V2 Stage 1 airport-mapping gate is now defined as mapping the 270 candidate airport records to MSFS 2024 airport facilities/scenery, with an explicit match/unavailable status and verified geometry capability where accessible. It no longer requires 270 primary-city or 270 physical-administrative-location citations.
+- User V2 Stage 2 remains technical architecture research and must not begin until the revised Stage 1 mapping gate is accepted. Formal implementation remains governed by the user's separate three-stage authorization workflow.
