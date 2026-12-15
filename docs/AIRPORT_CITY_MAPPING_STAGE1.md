@@ -65,16 +65,16 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0027 | 西安咸阳国际机场 | 西安市 | 陕西省咸阳市渭城区 | [陕西省生态环境厅环评资料](https://sthjt.shaanxi.gov.cn/sy/gs/202101/P020241011626914492852.pdf)；[AIP ZLXY AD 2.1](https://yinlei.org/x-plane10/doc/ZLXY.pdf)（AIP 镜像，仅用于核对“西安/咸阳”城市标注） |
 | CN-APT-0031 | 拉萨贡嘎国际机场 | 拉萨市 | 西藏自治区山南市贡嘎县 | [西藏自治区文化和旅游厅](https://wlt.xizang.gov.cn/xwzx_69/xydt/202312/t20231227_395759.html) |
 | CN-APT-0032 | 重庆江北国际机场 | 重庆市 | 重庆市渝北区两路街道 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=59) |
+| CN-APT-0033 | 广州白云国际机场 | 广州市 | 广东省广州市白云区人和镇与花都区新华街道、花东镇交界 | [白云机场官方介绍](https://www.baiyun-airports.com/index/show?id=1) |
+| CN-APT-0036 | 武汉天河国际机场 | 武汉市 | 湖北省武汉市黄陂区临空经济示范区 | [黄陂区政府](https://www.huangpi.gov.cn/lbtp/202405/t20240506_2396794.html) |
 | CN-APT-0040 | 福州长乐国际机场 | 福州市 | 福建省福州市长乐区漳港镇与湖南乡交界 | [福建省商务厅](https://swt.fujian.gov.cn/xxgk/jgzn/jgcs/kaglc/kagk/201508/t20150831_2444010.htm) |
+| CN-APT-0042 | 杭州萧山国际机场 | 杭州市 | 浙江省杭州市萧山区 | [浙江省生态环境厅项目资料](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3098/site/attach/0/1d9823493be4469dad7aa86996d3cc87.pdf) |
 | CN-APT-0046 | 北京大兴国际机场 | 北京市 | 北京市大兴区榆垡/礼贤镇与河北省廊坊市广阳区之间 | [首都机场集团](https://www.cah.com.cn/content/2018/09-20/21964.html) |
 | CN-APT-0065 | 深圳宝安机场 | 深圳市 | 广东省深圳市宝安区福永街道 | [深圳市政府](https://www.sz.gov.cn/xxgk/sydwxxgk/jt/jc/) |
+| CN-APT-0089 | 济南遥墙国际机场 | 济南市 | 山东省济南市历城区遥墙镇 | [济南市生态环境局验收资料](https://jnepb.jinan.gov.cn/jnhbj/32512/13527/%E6%B5%8E%E5%8D%97%E9%81%A5%E5%A2%99%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA%E6%8C%87%E5%BB%8A%E5%BB%BA%E8%AE%BE%E5%B7%A5%E7%A8%8B%E9%A1%B9%E7%9B%AE%E9%AA%8C%E6%94%B6%E4%BF%AE%E6%94%B9%E7%BB%88%E7%89%88.pdf) |
 | CN-APT-0125 | 南京禄口国际机场 | 南京市 | 江苏省南京市江宁区 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/18h96jr3m68us.shtml) |
 | CN-APT-0169 | 青岛胶东国际机场 | 青岛市 | 山东省青岛市胶州市 | [青岛政务网](https://www.qingdao.gov.cn/zwgk/xxgk/bgt/ywfl/kagl/kagk/202010/t20201025_1831391.shtml) |
 
-| CN-APT-0033 | 广州白云国际机场 | 广州市 | 广东省广州市白云区人和镇与花都区新华街道、花东镇交界 | [白云机场官方介绍](https://www.baiyun-airports.com/index/show?id=1) |
-| CN-APT-0036 | 武汉天河国际机场 | 武汉市 | 湖北省武汉市黄陂区临空经济示范区 | [黄陂区政府](https://www.huangpi.gov.cn/lbtp/202405/t20240506_2396794.html) |
-| CN-APT-0042 | 杭州萧山国际机场 | 杭州市 | 浙江省杭州市萧山区 | [浙江省生态环境厅项目资料](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3098/site/attach/0/1d9823493be4469dad7aa86996d3cc87.pdf) |
-| CN-APT-0089 | 济南遥墙国际机场 | 济南市 | 山东省济南市历城区遥墙镇 | [济南市生态环境局验收资料](https://jnepb.jinan.gov.cn/jnhbj/32512/13527/%E6%B5%8E%E5%8D%97%E9%81%A5%E5%A2%99%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA%E6%8C%87%E5%BB%8A%E5%BB%BA%E8%AE%BE%E5%B7%A5%E7%A8%8B%E9%A1%B9%E7%9B%AE%E9%AA%8C%E6%94%B6%E4%BF%AE%E6%94%B9%E7%BB%88%E7%89%88.pdf) |
 
 ## 5. 重要边界与待办
 
@@ -82,6 +82,6 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - AIP 镜像不是官方发布站点。最终归档时优先替换为官方 eAIP/CAAC 原始链接；如暂时只能取得镜像，必须保留其版本/生效日期并标注来源性质。
 - 已确认的 20 条主服务城市映射不得覆盖或删除。
 - 当前 data/airport-catalog.json 和 schema 尚无 administrativeLocation 字段。新增字段、层级结构、来源字段和兼容规则留待用户 V2 阶段二（技术架构）确定；本阶段不改正式代码或 schema。
-- 不能因为本工作簿已有 23 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
+- 不能因为本工作簿已有 26 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
 - 阶段一完成门槛：270/270 主服务城市均有来源，270/270 实际行政所在地均有来源，特殊跨界/多服务城市机场均有明确记录，并完成目录一致性复核。
 - 阶段一完成后，按用户要求进入用户 V2 阶段二（技术架构研究）。这不等于进入正式代码开发；用户 V2 阶段三仍须等待明确授权语句“需求确认完成，开始开发”。
