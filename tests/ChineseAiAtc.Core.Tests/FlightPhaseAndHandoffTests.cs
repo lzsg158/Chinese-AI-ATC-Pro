@@ -12,11 +12,7 @@ public sealed class FlightPhaseStateMachineTests
     [TestMethod]
     public void TryTransition_UnknownToParked_IsAccepted()
     {
-        var result = _machine.TryTransition(
-            FlightPhase.Unknown,
-            FlightPhase.Unknown,
-            FlightPhase.Parked);
-
+        var result = _machine.TryTransition(FlightPhase.Unknown, FlightPhase.Unknown, FlightPhase.Parked);
         Assert.AreEqual(FlightPhaseTransitionStatus.Accepted, result.Status);
         Assert.IsTrue(result.IsAccepted);
     }
@@ -24,22 +20,14 @@ public sealed class FlightPhaseStateMachineTests
     [TestMethod]
     public void TryTransition_ParkedToPushback_IsAccepted()
     {
-        var result = _machine.TryTransition(
-            FlightPhase.Parked,
-            FlightPhase.Parked,
-            FlightPhase.Pushback);
-
+        var result = _machine.TryTransition(FlightPhase.Parked, FlightPhase.Parked, FlightPhase.Pushback);
         Assert.AreEqual(FlightPhaseTransitionStatus.Accepted, result.Status);
     }
 
     [TestMethod]
     public void TryTransition_ParkedDirectlyToCruise_IsRejected()
     {
-        var result = _machine.TryTransition(
-            FlightPhase.Parked,
-            FlightPhase.Parked,
-            FlightPhase.Cruise);
-
+        var result = _machine.TryTransition(FlightPhase.Parked, FlightPhase.Parked, FlightPhase.Cruise);
         Assert.AreEqual(FlightPhaseTransitionStatus.InvalidTransition, result.Status);
         Assert.IsFalse(result.IsAccepted);
     }
@@ -47,33 +35,21 @@ public sealed class FlightPhaseStateMachineTests
     [TestMethod]
     public void TryTransition_StaleExpectedPhase_IsRejected()
     {
-        var result = _machine.TryTransition(
-            FlightPhase.Taxi,
-            FlightPhase.Parked,
-            FlightPhase.Takeoff);
-
+        var result = _machine.TryTransition(FlightPhase.Taxi, FlightPhase.Parked, FlightPhase.Takeoff);
         Assert.AreEqual(FlightPhaseTransitionStatus.StaleState, result.Status);
     }
 
     [TestMethod]
     public void TryTransition_SamePhase_IsRejectedAsNoChange()
     {
-        var result = _machine.TryTransition(
-            FlightPhase.Approach,
-            FlightPhase.Approach,
-            FlightPhase.Approach);
-
+        var result = _machine.TryTransition(FlightPhase.Approach, FlightPhase.Approach, FlightPhase.Approach);
         Assert.AreEqual(FlightPhaseTransitionStatus.NoChange, result.Status);
     }
 
     [TestMethod]
     public void TryTransition_UnknownTarget_IsRejected()
     {
-        var result = _machine.TryTransition(
-            FlightPhase.Parked,
-            FlightPhase.Parked,
-            FlightPhase.Unknown);
-
+        var result = _machine.TryTransition(FlightPhase.Parked, FlightPhase.Parked, FlightPhase.Unknown);
         Assert.AreEqual(FlightPhaseTransitionStatus.UnknownTarget, result.Status);
     }
 
@@ -88,9 +64,7 @@ public sealed class FlightPhaseStateMachineTests
     [DataRow(FlightPhase.Approach, AtcStation.Approach)]
     [DataRow(FlightPhase.Landing, AtcStation.Tower)]
     [DataRow(FlightPhase.GoAround, AtcStation.Approach)]
-    public void GetRequiredControllerStation_ReturnsExpectedMapping(
-        FlightPhase phase,
-        AtcStation expectedStation)
+    public void GetRequiredControllerStation_ReturnsExpectedMapping(FlightPhase phase, AtcStation expectedStation)
     {
         Assert.AreEqual(expectedStation, _machine.GetRequiredControllerStation(phase));
     }
@@ -103,10 +77,7 @@ public sealed class AtcSessionFlightPhaseTests
     public void TryTransitionFlightPhase_AcceptedTransitionUpdatesStateAndHistory()
     {
         var session = new AtcSession();
-
-        var result = session.TryTransitionFlightPhase(
-            FlightPhase.Unknown,
-            FlightPhase.Parked);
+        var result = session.TryTransitionFlightPhase(FlightPhase.Unknown, FlightPhase.Parked);
 
         Assert.IsTrue(result.IsAccepted);
         Assert.AreEqual(FlightPhase.Parked, session.CurrentFlightPhase);
@@ -119,10 +90,7 @@ public sealed class AtcSessionFlightPhaseTests
     {
         var session = new AtcSession();
         session.TryTransitionFlightPhase(FlightPhase.Unknown, FlightPhase.Parked);
-
-        var result = session.TryTransitionFlightPhase(
-            FlightPhase.Parked,
-            FlightPhase.Cruise);
+        var result = session.TryTransitionFlightPhase(FlightPhase.Parked, FlightPhase.Cruise);
 
         Assert.AreEqual(FlightPhaseTransitionStatus.InvalidTransition, result.Status);
         Assert.AreEqual(FlightPhase.Parked, session.CurrentFlightPhase);
@@ -135,10 +103,7 @@ public sealed class AtcSessionFlightPhaseTests
         var session = new AtcSession();
         session.TryTransitionFlightPhase(FlightPhase.Unknown, FlightPhase.Parked);
         session.TryTransitionFlightPhase(FlightPhase.Parked, FlightPhase.Pushback);
-
-        var result = session.TryTransitionFlightPhase(
-            FlightPhase.Parked,
-            FlightPhase.Taxi);
+        var result = session.TryTransitionFlightPhase(FlightPhase.Parked, FlightPhase.Taxi);
 
         Assert.AreEqual(FlightPhaseTransitionStatus.StaleState, result.Status);
         Assert.AreEqual(FlightPhase.Pushback, session.CurrentFlightPhase);
@@ -172,9 +137,7 @@ public sealed class AtcSessionFlightPhaseTests
         var session = new AtcSession();
         session.SetActiveStation(AtcStation.Ground);
 
-        Assert.ThrowsException<InvalidOperationException>(
-            () => session.SetActiveStation(AtcStation.Tower));
-
+        Assert.ThrowsException<InvalidOperationException>(() => session.SetActiveStation(AtcStation.Tower));
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
     }
 }
@@ -203,7 +166,6 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = CreateSessionAtTakeoffPhase();
         session.SetPendingReadbackInstruction(CreatePendingInstruction());
-
         var result = session.TryBeginControllerHandoff(AtcStation.Tower);
 
         Assert.AreEqual(ControllerHandoffStatus.ReadbackPending, result.Status);
@@ -212,10 +174,26 @@ public sealed class AtcSessionControllerHandoffTests
     }
 
     [TestMethod]
+    public void TryBeginControllerHandoff_AllowsAfterCorrectReadback()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        session.SetPendingReadbackInstruction(CreatePendingInstruction());
+
+        var blocked = session.TryBeginControllerHandoff(AtcStation.Tower);
+        Assert.AreEqual(ControllerHandoffStatus.ReadbackPending, blocked.Status);
+
+        var readback = session.VerifyReadback("CCA1234，跑道36号。");
+        Assert.AreEqual(ReadbackStatus.Correct, readback.Status);
+
+        var handoff = session.TryBeginControllerHandoff(AtcStation.Tower);
+        Assert.AreEqual(ControllerHandoffStatus.PendingRadioVerification, handoff.Status);
+        Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
+    }
+
+    [TestMethod]
     public void TryBeginControllerHandoff_RejectsUnexpectedController()
     {
         var session = CreateSessionAtTakeoffPhase();
-
         var result = session.TryBeginControllerHandoff(AtcStation.Center);
 
         Assert.AreEqual(ControllerHandoffStatus.WrongTarget, result.Status);
@@ -226,7 +204,6 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryBeginControllerHandoff_CreatesPendingHandoffWithoutChangingActiveStation()
     {
         var session = CreateSessionAtTakeoffPhase();
-
         var result = session.TryBeginControllerHandoff(AtcStation.Tower);
 
         Assert.AreEqual(ControllerHandoffStatus.PendingRadioVerification, result.Status);
@@ -240,7 +217,6 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = CreateSessionAtTakeoffPhase();
         session.TryBeginControllerHandoff(AtcStation.Tower);
-
         var result = session.TryBeginControllerHandoff(AtcStation.Tower);
 
         Assert.AreEqual(ControllerHandoffStatus.AlreadyPending, result.Status);
@@ -251,7 +227,6 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = new AtcSession();
         session.SetActiveStation(AtcStation.Ground);
-
         var result = session.TryBeginControllerHandoff(AtcStation.Tower);
 
         Assert.AreEqual(ControllerHandoffStatus.NoExpectedHandoff, result.Status);
@@ -262,7 +237,6 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = new AtcSession();
         session.SetActiveStation(AtcStation.Ground);
-
         var result = session.TryBeginControllerHandoff(AtcStation.Ground);
 
         Assert.AreEqual(ControllerHandoffStatus.AlreadyActive, result.Status);
@@ -272,10 +246,7 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryConfirmControllerHandoff_WithoutPendingHandoff_IsRejected()
     {
         var session = new AtcSession();
-
-        var result = session.TryConfirmControllerHandoff(
-            AtcStation.Tower,
-            activeComFrequencyVerified: true);
+        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: true);
 
         Assert.AreEqual(ControllerHandoffStatus.NoPendingHandoff, result.Status);
     }
@@ -285,10 +256,7 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = CreateSessionAtTakeoffPhase();
         session.TryBeginControllerHandoff(AtcStation.Tower);
-
-        var result = session.TryConfirmControllerHandoff(
-            AtcStation.Tower,
-            activeComFrequencyVerified: false);
+        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: false);
 
         Assert.AreEqual(ControllerHandoffStatus.RadioNotVerified, result.Status);
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
@@ -300,10 +268,7 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = CreateSessionAtTakeoffPhase();
         session.TryBeginControllerHandoff(AtcStation.Tower);
-
-        var result = session.TryConfirmControllerHandoff(
-            AtcStation.Tower,
-            activeComFrequencyVerified: true);
+        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: true);
 
         Assert.AreEqual(ControllerHandoffStatus.Completed, result.Status);
         Assert.AreEqual(AtcStation.Tower, session.ActiveStation);
@@ -313,14 +278,25 @@ public sealed class AtcSessionControllerHandoffTests
     }
 
     [TestMethod]
+    public void ConfirmedTowerHandoff_ClimbPhaseExpectsDeparture()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        session.TryBeginControllerHandoff(AtcStation.Tower);
+        session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: true);
+
+        var transition = session.TryTransitionFlightPhase(FlightPhase.Takeoff, FlightPhase.Climb);
+
+        Assert.IsTrue(transition.IsAccepted);
+        Assert.AreEqual(AtcStation.Tower, session.ActiveStation);
+        Assert.AreEqual(AtcStation.Departure, session.ExpectedNextStation);
+    }
+
+    [TestMethod]
     public void TryConfirmControllerHandoff_WrongTargetDoesNotChangeActiveStation()
     {
         var session = CreateSessionAtTakeoffPhase();
         session.TryBeginControllerHandoff(AtcStation.Tower);
-
-        var result = session.TryConfirmControllerHandoff(
-            AtcStation.Departure,
-            activeComFrequencyVerified: true);
+        var result = session.TryConfirmControllerHandoff(AtcStation.Departure, activeComFrequencyVerified: true);
 
         Assert.AreEqual(ControllerHandoffStatus.StaleTarget, result.Status);
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
@@ -332,10 +308,7 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = CreateSessionAtTakeoffPhase();
         session.TryBeginControllerHandoff(AtcStation.Tower);
-
-        var result = session.TryTransitionFlightPhase(
-            FlightPhase.Takeoff,
-            FlightPhase.Climb);
+        var result = session.TryTransitionFlightPhase(FlightPhase.Takeoff, FlightPhase.Climb);
 
         Assert.IsTrue(result.IsAccepted);
         Assert.AreEqual(AtcStation.Departure, session.ExpectedNextStation);
