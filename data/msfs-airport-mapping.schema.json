@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/lzsg158/Chinese-AI-ATC-Pro/main/data/msfs-airport-mapping.schema.json",
+  "title": "Chinese AI ATC Pro MSFS 2024 airport mapping ledger",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ledgerId",
+    "ledgerVersion",
+    "simulator",
+    "mappingPolicy",
+    "status",
+    "airportCount",
+    "verifiedMatchCount",
+    "pendingMatchCount",
+    "airportMappings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ledgerId": {
+      "const": "chinese-ai-atc-msfs-airport-mapping"
+    },
+    "ledgerVersion": {
+      "type": "string"
+    },
+    "simulator": {
+      "const": "Microsoft Flight Simulator 2024"
+    },
+    "mappingPolicy": {
+      "const": "simulator-facility-evidence-only-no-inference"
+    },
+    "status": {
+      "enum": [
+        "prepared-not-mapped",
+        "mapping-in-progress",
+        "mapping-review-required",
+        "complete"
+      ]
+    },
+    "airportCount": {
+      "const": 270
+    },
+    "verifiedMatchCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 270
+    },
+    "pendingMatchCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 270
+    },
+    "airportMappings": {
+      "type": "array",
+      "minItems": 270,
+      "maxItems": 270,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "airportRecordId",
+          "matchStatus",
+          "facility",
+          "sceneStatus",
+          "geometry",
+          "evidence"
+        ],
+        "properties": {
+          "airportRecordId": {
+            "type": "string",
+            "pattern": "^CN-APT-[0-9]{4}$"
+          },
+          "matchStatus": {
+            "enum": [
+              "pending-msfs-data",
+              "suggested-needs-review",
+              "verified-match",
+              "ambiguous",
+              "no-match",
+              "unavailable"
+            ]
+          },
+          "facility": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "icao",
+              "region",
+              "airportName",
+              "cityState",
+              "country",
+              "latitude",
+              "longitude",
+              "elevationM",
+              "runways",
+              "taxiPoints",
+              "taxiPaths",
+              "parkingSpots",
+              "taxiNames",
+              "jetways",
+              "starts",
+              "approaches"
+            ],
+            "properties": {
+              "icao": {
+                "type": "string",
+                "minLength": 1
+              },
+              "region": {
+                "type": "string",
+                "minLength": 1
+              },
+              "airportName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cityState": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "elevationM": {
+                "type": "number"
+              },
+              "runways": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "taxiPoints": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "taxiPaths": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "parkingSpots": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "taxiNames": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "jetways": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "starts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "approaches": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "sceneStatus": {
+            "enum": [
+              "not-verified",
+              "default-scenery-verified",
+              "third-party-scenery-verified",
+              "facility-only",
+              "not-installed",
+              "unavailable"
+            ]
+          },
+          "geometry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "runways",
+              "taxiwayNetwork",
+              "parking",
+              "jetways"
+            ],
+            "properties": {
+              "runways": {
+                "enum": [
+                  "unknown",
+                  "records-present",
+                  "no-records",
+                  "partial"
+                ]
+              },
+              "taxiwayNetwork": {
+                "enum": [
+                  "unknown",
+                  "records-present",
+                  "no-records",
+                  "partial"
+                ]
+              },
+              "parking": {
+                "enum": [
+                  "unknown",
+                  "records-present",
+                  "no-records",
+                  "partial"
+                ]
+              },
+              "jetways": {
+                "enum": [
+                  "unknown",
+                  "records-present",
+                  "no-records",
+                  "partial"
+                ]
+              }
+            }
+          },
+          "evidence": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "inventoryStatus",
+              "facilityStatus",
+              "matchMethod",
+              "humanReviewed"
+            ],
+            "properties": {
+              "source": {
+                "const": "MSFS2024_SIMCONNECT"
+              },
+              "inventoryStatus": {
+                "enum": [
+                  "complete",
+                  "partial",
+                  "unavailable"
+                ]
+              },
+              "facilityStatus": {
+                "enum": [
+                  "complete",
+                  "partial",
+                  "unavailable"
+                ]
+              },
+              "matchMethod": {
+                "enum": [
+                  "exact-normalized-name",
+                  "manual-review"
+                ]
+              },
+              "humanReviewed": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

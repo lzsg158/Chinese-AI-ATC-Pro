@@ -1,0 +1,3523 @@
+{
+  "schemaVersion": 1,
+  "ledgerId": "chinese-ai-atc-msfs-airport-mapping",
+  "ledgerVersion": "0.1.0",
+  "simulator": "Microsoft Flight Simulator 2024",
+  "mappingPolicy": "simulator-facility-evidence-only-no-inference",
+  "status": "prepared-not-mapped",
+  "airportCount": 270,
+  "verifiedMatchCount": 0,
+  "pendingMatchCount": 270,
+  "airportMappings": [
+    {
+      "airportRecordId": "CN-APT-0001",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0002",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0003",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0004",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0005",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0006",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0007",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0008",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0009",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0010",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0011",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0012",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0013",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0014",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0015",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0016",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0017",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0018",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0019",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0020",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0021",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0022",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0023",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0024",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0025",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0026",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0027",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0028",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0029",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0030",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0031",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0032",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0033",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0034",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0035",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0036",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0037",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0038",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0039",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0040",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0041",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0042",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0043",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0044",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0045",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0046",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0047",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0048",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0049",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0050",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0051",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0052",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0053",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0054",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0055",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0056",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0057",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0058",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0059",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0060",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0061",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0062",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0063",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0064",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0065",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0066",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0067",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0068",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0069",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0070",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0071",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0072",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0073",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0074",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0075",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0076",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0077",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0078",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0079",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0080",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0081",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0082",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0083",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0084",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0085",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0086",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0087",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0088",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0089",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0090",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0091",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0092",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0093",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0094",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0095",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0096",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0097",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0098",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0099",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0100",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0101",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0102",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0103",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0104",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0105",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0106",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0107",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0108",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0109",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0110",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0111",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0112",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0113",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0114",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0115",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0116",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0117",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0118",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0119",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0120",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0121",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0122",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0123",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0124",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0125",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0126",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0127",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0128",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0129",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0130",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0131",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0132",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0133",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0134",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0135",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0136",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0137",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0138",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0139",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0140",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0141",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0142",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0143",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0144",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0145",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0146",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0147",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0148",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0149",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0150",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0151",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0152",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0153",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0154",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0155",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0156",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0157",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0158",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0159",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0160",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0161",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0162",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0163",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0164",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0165",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0166",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0167",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0168",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0169",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0170",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0171",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0172",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0173",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0174",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0175",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0176",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0177",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0178",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0179",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0180",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0181",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0182",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0183",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0184",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0185",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0186",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0187",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0188",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0189",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0190",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0191",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0192",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0193",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0194",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0195",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0196",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0197",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0198",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0199",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0200",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0201",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0202",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0203",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0204",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0205",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0206",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0207",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0208",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0209",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0210",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0211",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0212",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0213",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0214",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0215",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0216",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0217",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0218",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0219",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0220",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0221",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0222",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0223",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0224",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0225",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0226",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0227",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0228",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0229",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0230",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0231",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0232",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0233",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0234",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0235",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0236",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0237",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0238",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0239",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0240",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0241",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0242",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0243",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0244",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0245",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0246",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0247",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0248",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0249",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0250",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0251",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0252",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0253",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0254",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0255",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0256",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0257",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0258",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0259",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0260",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0261",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0262",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0263",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0264",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0265",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0266",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0267",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0268",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0269",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    },
+    {
+      "airportRecordId": "CN-APT-0270",
+      "matchStatus": "pending-msfs-data",
+      "facility": null,
+      "sceneStatus": "not-verified",
+      "geometry": {
+        "runways": "unknown",
+        "taxiwayNetwork": "unknown",
+        "parking": "unknown",
+        "jetways": "unknown"
+      },
+      "evidence": null
+    }
+  ]
+}

@@ -20,7 +20,7 @@
 - `type: connection`：连接状态。只有收到 SDK 的打开回执才报告 `connected`。无回执 15 秒退出，无有效遥测 6 秒报告 `telemetry_stale`；暂停或加载也可能产生采样停顿，不能仅凭这个状态断言串线或断开。
 - `type: telemetry`：`lat/lon` 是地理度；`altitudeFt` 为高度表指示，`geometricFt` 为模拟器的飞机位置高度，`aglFt` 是高出地表的高度，`localTerrainFt` 仅为飞机当前位置的地表高度。该点不证明向前整条航迹净空。地速 `groundSpeedKt`、垂直速度 `verticalFpm` 和接地 `onGround` 为模拟器观测。 `headingDeg` 为机头真航向；`trackDeg` 从连续实际位置推算真航迹，首帧、静止、暂停、掉样或不合物理的跳点时为 `null`，不拿机头航向填补。 `paused`、`simRate` 是各自 SDK 事件的结果，未知时为 `null`。天气/气压读取是独立请求；`pressureAltitudeFt`、`barometerHpa`、`barometerStd`、`ambientPressureHpa` 可能缺失，机载设定和当前位置压力都不是机场真实 QNH。
 - `type: facility`：`icao` 是请求标识，`kind` 指记录种类，`index` 是该类的 SDK 列表索引。采集了下表这些字段，不从 SDK 读取或导入机场现成频率。
-- `type: facilityResult`：`icao`、`status`、`reason`。 `complete` 仅代表收到了同一请求的结束事件且各请求列表索引数量全部吻合；它不能证明第三方场景存在未定义的设施，也不能替代几何和语义检查。 `partial` 是缺少可信结束/部分记录、异常或到达 15 秒上限；`unavailable` 表示没有可用行。应先缓存再按结果启用；不能用不完整的滑行拓扑签发滑行或跑道穿越许可。场景报告零条滑行道，不代表可以自行猜造滑行道。
+- `type: facilityResult`：`icao`、`region`、`status`、`reason`。`region` 是本次请求/机场根记录返回的区域标识，用于与全局清单中的 ICAO+Region 组合键对应。 `complete` 仅代表收到了同一请求的结束事件且各请求列表索引数量全部吻合；它不能证明第三方场景存在未定义的设施，也不能替代几何和语义检查。 `partial` 是缺少可信结束/部分记录、异常或到达 15 秒上限；`unavailable` 表示没有可用行。应先缓存再按结果启用；不能用不完整的滑行拓扑签发滑行或跑道穿越许可。场景报告零条滑行道，不代表可以自行猜造滑行道。
 
 | kind | 主要字段 |
 | --- | --- |
@@ -77,3 +77,12 @@ TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
 `g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/wire_test.cpp -o /tmp/yunji-wire && /tmp/yunji-wire` 只验证离线协议、航迹和列表完整性逻辑。原生验收还必须使用官方 SDK 编译，并采集真实模拟器输出，核对 1 倍/2 倍、暂停和恢复、换机、关闭以及一个默认机场和一个第三方机场的设施。未取得该证据前，不把 Linux 测试算作 Windows 或 MSFS 实测。
 
 官方参考：[SimConnect SDK](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/simconnect-sdk/)、[设施定义](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)、[请求飞机数据](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/events-and-data/simconnect_requestdataonsimobject/)、[系统事件](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/general/simconnect_subscribetosystemevent/)。
+
+
+## 全国机场映射 JSONL 导入约定
+
+- 全国设施清单中的每一行 `airportInventory` 使用 `icao + region` 作为设施组合键；不要只按 ICAO 去重。
+- 单机场详情的根记录（`type=facility, kind=airport`）包含 `name64`、`region`、`cityState`、`country` 和几何组计数。
+- `facilityResult` 同时输出 `icao` 与 `region`，以便导入器把根记录和请求结束状态可靠配对。
+- 只有 `facilityResult.status=complete` 且根记录/结束事件完整匹配的详情才可作为候选证据。非 ASCII 字节替换为 `?` 的名称不得用于自动匹配。
+- 完整全国扫描要求：全局机场清单完整；每个清单设施都取得完整详情；ICAO+Region 唯一；每个名称均可读。缺少任何一项时，导入器不得把未命中的机场标成“确认不存在”。

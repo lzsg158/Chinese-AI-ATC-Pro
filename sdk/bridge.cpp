@@ -132,6 +132,8 @@ struct Runtime {
         std::ostringstream json;
         json << "{\"type\":\"facilityResult\",\"icao\":";
         quoted(json, icao);
+        json << ",\"region\":";
+        quoted(json, region);
         json << ",\"status\":";
         quoted(json, done ? "complete" : facility.any() ? "partial" : "unavailable");
         json << ",\"reason\":";
@@ -406,7 +408,12 @@ struct Runtime {
             quoted(json, reported);
             if (reported != icao) r.ok = false;
             str("name64", 64);
-            str("region", 8);
+            auto reportedRegion = r.ascii(8);
+            while (!reportedRegion.empty() && reportedRegion.back() == ' ') reportedRegion.pop_back();
+            json << ",\"region\":";
+            quoted(json, reportedRegion);
+            if (!region.empty() && reportedRegion != region) r.ok = false;
+            if (region.empty()) region = reportedRegion;
             str("cityState", 256);
             str("country", 256);
             tiny("closed");

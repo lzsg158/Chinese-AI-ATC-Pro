@@ -17,5 +17,6 @@
     <ProjectReference Include="../../src/ChineseAiAtc.Core/ChineseAiAtc.Core.csproj" />
     <None Include="../../data/airport-catalog.json" Link="data/airport-catalog.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../data/city-node-candidates.json" Link="data/city-node-candidates.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/msfs-airport-mapping.json" Link="data/msfs-airport-mapping.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
