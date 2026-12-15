@@ -255,14 +255,14 @@ Continue source research and validation for the remaining airports, keeping the 
 ### Fourth airport mapping batch — 2026-12-16
 - Added primary service-city mappings for Linzhi, Urumqi, Huai'an, Heze and Ordos; current catalogue count is 59/270 verified, 211/270 unverified.
 - Added/strengthened physical-location evidence for Linzhi Milin, Wanzhou Wuqiao, Liancheng Guanzhaishan, Huai'an Lianshui, Heze Mudan, Ordos Ejin Horo and Kashgar Laining. Urumqi Tianshan is only verified to city level.
-- Administrative-location worklog totals: 57 complete, 7 partial and 1 pending.
+- Administrative-location worklog totals: 55 complete, 7 partial and 1 pending.
 - Latest catalogue data commit: https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7
 - Run #95 remains failed due to the test expecting 20 city mappings while the catalogue has more. Do not change code/tests during V2 Stage 1.
 
 
 ### Latest mapping totals and CI — 2026-12-16
 - Current primary service-city mappings: 59/270 verified, 211/270 remain unverified.
-- Physical administrative-location research: 57 complete source records, 7 partial and 1 pending.
+- Physical administrative-location research: 55 complete source records, 7 partial and 1 pending.
 - Latest catalogue commits: 60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7 (five new service-city mappings) and 83ac1353501b1461f1a0836c4a525ef4923740d2 (Kashgar source strengthened to Xinjiang Civil Affairs standard-place-name notice).
 - GitHub Actions run #104: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650834238 — failure.
 - GitHub Actions run #105: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650955870 — failure.
