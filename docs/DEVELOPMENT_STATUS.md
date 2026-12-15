@@ -190,7 +190,7 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - The existing city mapping field represents the primary service city. It must not be replaced with the airport's physical county/district.
 - Each of the two values requires independent, traceable evidence. Do not infer either value from the airport name alone.
 - Example: Xining Caojiabao Airport has Xining as its primary service city and is physically located in Huzhu Tuzu Autonomous County, Haidong City.
-- Current catalogue status is 51/270 primary service-city mappings verified and 219/270 unverified.
+- Current catalogue status is 54/270 primary service-city mappings verified and 216/270 unverified.
 - A first research worklog has been added at docs/AIRPORT_CITY_MAPPING_STAGE1.md. It contains 40 complete administrative-location source candidates, 2 partial source candidates and 1 pending location-source item; these have not been integrated into the airport JSON and do not count as completed mappings.
 - The current airport catalogue schema has no administrativeLocation field. The field hierarchy, source fields, migration and compatibility rules are deferred to the user's V2 Stage 2 technical-architecture work. No source code or schema was changed in this Stage 1 update.
 - User V2 Stage 1 is not complete until all 270 primary service cities and all 270 physical administrative locations have traceable evidence and the 270 records have been cross-checked.
@@ -214,28 +214,36 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 ### Regional location-evidence batch — 2026-12-16
 - Added location evidence for Changchun Longjia, Taiyuan Wusu, Shijiazhuang Zhengding, Yinchuan Hedong, Chengdu Shuangliu, Kunming Changshui, Yanji Chaoyangchuan and Hulunbuir Hailar airports.
 - The worklog now tracks 40 complete physical-location source records, 2 partial records and 1 pending source item.
-- Primary service-city verification in the production airport catalogue is now 51/270; 219/270 remain unverified. No JSON/schema or source-code change has been made.
+- Primary service-city verification in the production airport catalogue is now 54/270; 216/270 remain unverified. No JSON/schema or source-code change has been made.
 
 
 ### Northeast / regional location-evidence batch — 2026-12-16
 - Added full location evidence for Harbin Taiping, Changzhou Benniu, Zhangjiajie Hehua, Handan, Daqing Saertu and Tonghua Sanyuanpu airports.
 - Added partial location evidence for Dalian Zhoushuizi (airport-company address only) and Yushu Batang (city-level only; county/township still needs confirmation).
 - The mapping worklog now tracks 46 complete physical-location source records, 4 partial records and 1 pending source item.
-- Primary service-city verification in the production airport catalogue is now 51/270; 219/270 remain unverified. No JSON/schema or source-code change has been made.
+- Primary service-city verification in the production airport catalogue is now 54/270; 216/270 remain unverified. No JSON/schema or source-code change has been made.
 
 
 ### Southwest / central location-evidence batch — 2026-12-16
 - Added full physical-location evidence for Lijiang Sanyi, Guilin Liangjiang and Yichang Three Gorges airports using China Southern's airport information pages.
 - Added partial evidence for Guiyang Longdongbao; the city-level relation is clear, but its exact administrative boundary still needs confirmation.
 - The worklog now tracks 49 complete physical-location source records, 5 partial records and 1 pending source item.
-- Primary service-city verification in the production airport catalogue is now 51/270; 219/270 remain unverified. No JSON/schema or source-code change has been made.
+- Primary service-city verification in the production airport catalogue is now 54/270; 216/270 remain unverified. No JSON/schema or source-code change has been made.
 
 
 ### Service-city catalogue batch — 2026-12-16
 - Added 31 source-backed primary service-city mappings to data/airport-catalog.json, preserving the previous 20 verified mappings.
-- Current service-city mapping: 51/270 verified, 219/270 remain unverified.
+- Current service-city mapping: 54/270 verified, 216/270 remain unverified.
 - Structural checks on the exact JSON content passed: 270 records, 270 unique sequential IDs, all 51 verified records have cityName and HTTPS source URLs, all 219 unverified records retain null cityName/source fields.
 - Data commit: 048d1cb9d1b7e7e11c8e22ea521caca0c50a8b54.
 - No GitHub Actions push run was returned for that exact commit; do not claim CI passed.
 - Administrative-location research remains separate: 46 complete source records, 5 partial and 1 pending; no administrative-location field has yet been added to the production schema.
 - Stage 1 remains open. No code or schema changes; user V2 Stage 2 has not started.
+
+
+### Third service-city batch — 2026-12-16
+- Added primary service-city mappings for Luoyang, Ningbo and Kashgar; preserved the previous 51 verified records.
+- Current service-city mapping: 54/270 verified, 216/270 remain unverified.
+- Data commit: e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab.
+- Exact GitHub Actions run #95 was in progress when checked; final conclusion still needs verification.
+- Administrative-location research totals: 50 complete source records, 7 partial and 1 pending. No schema/code changes.
