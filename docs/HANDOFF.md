@@ -112,4 +112,4 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 - Added an isolated Linux CI workflow for the portable wire, airport-inventory and radio-protocol tests. Run `49552990152`: all three compile and pass with warnings treated as errors and UBSan enabled.
 - Main .NET CI run `49552990140`: Release build passed; 121/121 Core tests passed.
 - These checks do not compile the Windows `bridge.cpp`, use the official SDK, or validate a live MSFS 2024 session. The imported directory contains no official `SimConnect.h` or `SimConnect.lib`; its build script requires the official SDK installed locally on Windows.
-- This is isolated source staging and offline component testing only. No SimConnect runtime integration was started; Phase 1 remains active at M1-08 and the phase gate is unchanged.
+- This is isolated source staging and offline component testing only. No SimConnect runtime integration was started; Phase 1 has since been accepted as the simulator-independent Core/workflow only. SimConnect runtime work remains outside Phase 1.

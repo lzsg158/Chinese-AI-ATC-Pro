@@ -88,7 +88,7 @@ Scope:
 Existing groundwork:
 - 270 airport identity records are already present.
 - 20 airport-to-city mappings have evidence URLs; 250 remain unverified.
-- This previously committed groundwork does not mean Phase 2 has started or passed acceptance. No further Phase 2 population work is allowed until Phase 1 is accepted.
+- This previously committed groundwork does not mean Phase 2 has started or passed acceptance. Phase 2 population remains not started and requires a separate user instruction; Phase 1 acceptance does not automatically start it.
 
 ## Phase 3 — Speech and AI dialogue
 
