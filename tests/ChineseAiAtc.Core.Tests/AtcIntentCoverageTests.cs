@@ -214,7 +214,7 @@ public sealed class AtcResponsePhraseologyCoverageTests
     [DataRow(AtcIntent.RequestTaxi, true, "保持当前位置")]
     [DataRow(AtcIntent.ReadyForDeparture, true, "等待明确的起飞许可")]
     [DataRow(AtcIntent.RequestTakeoff, true, "不是起飞许可")]
-    [DataRow(AtcIntent.ReportAltitude, false, "3000英尺")]
+    [DataRow(AtcIntent.ReportAltitude, false, "3,000英尺")]
     [DataRow(AtcIntent.ReportSpeed, false, "180节")]
     [DataRow(AtcIntent.RequestLanding, true, "不是着陆许可")]
     [DataRow(AtcIntent.GoAround, true, "复飞报告收到")]
