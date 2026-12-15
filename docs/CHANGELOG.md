@@ -130,3 +130,14 @@ Commit: 258d255ab780471f30566aa7d50894263dbe2441
 - Added a .NET 8 MSTest project for the existing ATC Core baseline.
 - Extended GitHub Actions to build the Core/Demo project and run the Core tests.
 - CI result: 7 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — QA-001 airport mapping test baseline repair
+
+Commit: 2b9cc20116aad2ed2dfd16a740fffb4fbf74a017
+
+- Removed a stale test assertion that required exactly 20 verified city mappings, allowing the evidence-backed airport catalogue to grow.
+- Preserved the original 20 city mappings as regression fixtures.
+- Strengthened evidence validation so verified city mappings require HTTPS source URLs and non-empty city names.
+- No airport data or runtime product code changed.
+- CI run #122 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
