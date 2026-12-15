@@ -170,4 +170,11 @@ Chinese AI ATC Pro 全国机场目录范围：
 - 当前主服务城市已核验 54/270，待核验 216/270。
 - 数据提交：[e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab)。
 - 本轮行政所在地研究累计 50 条完整来源、7 条部分来源、1 条待核来源。生产目录尚未新增行政所在地字段。
-- 该数据提交对应 GitHub Actions run #95 当时为 in_progress；需核对最终结果，不得提前宣称通过。
+- 该数据提交对应 GitHub Actions run #95 最终失败：构建通过，但 220 项测试中 219 通过、1 项失败；失败原因为测试仍固定预期 20 条映射，实际为 54 条。不得宣称 CI 通过。
+
+
+## 14. CI 结果记录
+- Run #95：[GitHub Actions](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650299117) 最终 failure。
+- Demo/Core Release build 成功，0 warnings、0 errors；Core tests 219 passed、1 failed、0 skipped。
+- 唯一失败测试 AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence，断言 expected 20、actual 54。当前测试固定数量与目录新增映射不一致。
+- 用户 V2 阶段一禁止正式代码开发，因此本阶段不修改测试代码；该问题必须在后续正式开发授权后处理。映射任务不能因此提前验收。
