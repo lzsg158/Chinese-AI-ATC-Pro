@@ -97,4 +97,4 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Assert every verified city mapping retains an HTTP(S) evidence URL.
 - Assert the other 250 city mappings remain explicitly unverified.
 - Keep all MSFS scene identifiers unverified until an actual MSFS 2024 scenery inventory or simulator test is available.
-- CI acceptance for the M1-04B2 implementation commit is pending.
+- M1-04B2 acceptance: commit b78bd6d3c35d252ed1f19c4d17675ad906741ef9; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49544848747; Release build succeeded with 0 warnings/errors; 93 passed, 0 failed, 0 skipped.

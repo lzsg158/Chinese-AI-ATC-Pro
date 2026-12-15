@@ -85,16 +85,18 @@ Last updated: 2026-12-15
 - [x] Add regression tests for verified-city evidence and rejection of a verified mapping without a source URL.
 - [x] Verify the M1-04B1 GitHub Actions run for the exact commit.
 
-## M1-04B2 — Second verified city-mapping batch (implementation submitted; CI pending)
+## M1-04B2 — Second verified city-mapping batch (completed)
 - [x] Verify 10 additional airport-to-city mappings from government, CAAC, airport-operator or airline sources.
 - [x] Store a separate evidence URL for each verified mapping.
 - [x] Increase verified airport-to-city mappings from 10 to 20; keep the remaining 250 unverified.
 - [x] Keep all MSFS scene identifiers unverified; no simulator was available for scene inspection.
 - [x] Extend tests to assert the exact 20 verified airport/city pairs.
-- [ ] Verify the M1-04B2 GitHub Actions run for the exact commit.
+- [x] Verify the M1-04B2 GitHub Actions run for the exact commit.
 
 ## Current development phase
-Phase 2 — Core capability development; M1-04B2 second city-mapping batch submitted for CI acceptance.
+Phase 2 — Core capability development; M1-04B2 second city-mapping batch accepted.
+
+M1-04B2 acceptance: commit b78bd6d3c35d252ed1f19c4d17675ad906741ef9; CI run 49544848747 succeeded; Release build passed with 0 warnings and 0 errors; 93 tests passed, 0 failed, 0 skipped.
 
 ## Next task
 M1-04B3 — remaining airport city mappings and simulator-scene inventory:
