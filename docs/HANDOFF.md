@@ -153,3 +153,31 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 - Define old/new AIRAC mismatch handling and the supported SimBrief/manual flight-plan interfaces.
 - Select a mainland-accessible cloud provider only after validating free quotas, SMS costs, data location and migration/export.
 - Complete the detailed UI, diagnostics, account, update, internet-cafe security and single-installer architecture before release work.
+
+
+## 2026-12-16 — User V2 Stage 1 nationwide airport mapping
+
+### Confirmed mapping rule
+- The user confirmed: map each airport's **primary service city / ATC city node** separately from its **actual physical administrative location**.
+- Existing city mapping values represent the primary service city; do not overwrite them with the airport's physical county/district.
+- Both fields require independent, traceable sources. Do not infer either from the airport name.
+- Example: Xining Caojiabao Airport → primary service city Xining; physical location → Huzhu Tuzu Autonomous County, Haidong City.
+- Multi-city service areas need one explicit primary node; preserve other service areas separately.
+
+### Current progress
+- Official CAAC airport identity baseline: 270/270 records.
+- Existing primary service-city mappings with independent evidence: 20/270; remaining 250 are unverified.
+- Added docs/AIRPORT_CITY_MAPPING_STAGE1.md as the Stage 1 research worklog.
+- First research batch found 23 complete administrative-location source candidates and 2 partial candidates. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
+- The current JSON schema has no administrativeLocation field. No code or schema change was made in this update.
+- docs/DECISIONS.md, PROJECT_MASTER.md, docs/AIRPORT_COVERAGE.md and docs/DEVELOPMENT_STATUS.md now record the confirmed mapping semantics and Stage 1 gate.
+
+### Stage gates — do not confuse the two roadmaps
+- User V2 Stage 1 (requirements confirmation) remains 🔄 in progress. It closes only after all 270 primary service cities and all 270 actual administrative locations have evidence and cross-checks.
+- After that, start user V2 Stage 2 (technical architecture research), as requested by the user.
+- User V2 Stage 2 is architecture research, not formal coding. The repository's historical product Phase 2 and the user's new V2 Stage 2 are separate labels and must not be conflated.
+- User V2 Stage 3 formal development remains locked until the user sends the exact phrase: "需求确认完成，开始开发".
+- Do not mark the 270-airport mapping complete, start V2 Stage 2 early, or begin formal code work.
+
+### Next task
+Continue source research and validation for the remaining airports, keeping the 20 previously verified service-city mappings unchanged. Update this worklog and HANDOFF after each meaningful batch. No source-code changes were made in this mapping-progress update.
