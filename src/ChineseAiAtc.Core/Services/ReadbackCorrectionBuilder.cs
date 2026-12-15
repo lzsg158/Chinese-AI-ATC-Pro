@@ -15,7 +15,7 @@ public sealed class ReadbackCorrectionBuilder
     {
         ArgumentNullException.ThrowIfNull(verification);
 
-        if (verification.Status == ReadbackStatus.NoPendingInstruction || instruction is null)
+        if (verification.Status == ReadbackStatus.NoPendingInstruction && instruction is null)
         {
             return new ReadbackCorrectionResult
             {
@@ -24,8 +24,17 @@ public sealed class ReadbackCorrectionBuilder
             };
         }
 
+        if (instruction is null)
+            return Invalid(verification.InstructionId ?? string.Empty, "当前没有可用于核验纠错结果的原始指令。");
+
+        if (verification.Status == ReadbackStatus.NoPendingInstruction)
+            return Invalid(instruction.Id, "核验状态与当前待复诵指令不一致。");
+
         if (!string.Equals(instruction.Id, verification.InstructionId, StringComparison.Ordinal))
             return Invalid(instruction.Id, "复诵核验结果与当前待复诵指令不匹配。");
+
+        if (verification.Mismatches is null)
+            return Invalid(instruction.Id, "复诵核验结果缺少字段列表。");
 
         if (verification.Status == ReadbackStatus.Correct)
         {
@@ -43,11 +52,25 @@ public sealed class ReadbackCorrectionBuilder
             || verification.Mismatches.Count == 0)
             return Invalid(instruction.Id, "复诵核验结果不完整，不能生成纠错话术。");
 
+        if (verification.Mismatches.Any(mismatch => mismatch is null)
+            || verification.Mismatches.Select(mismatch => mismatch.Field).Distinct().Count() != verification.Mismatches.Count)
+            return Invalid(instruction.Id, "复诵核验结果包含空项或重复字段，已阻止生成纠错话术。");
+
+        if (verification.Status == ReadbackStatus.Incorrect
+            && !verification.Mismatches.Any(mismatch => !mismatch.IsMissing))
+            return Invalid(instruction.Id, "错误复诵状态没有对应的错误值，已阻止生成纠错话术。");
+
+        if (verification.Status == ReadbackStatus.Incomplete
+            && verification.Mismatches.Any(mismatch => !mismatch.IsMissing))
+            return Invalid(instruction.Id, "不完整复诵状态包含错误值，已阻止生成纠错话术。");
+
         var clauses = new List<string>();
         foreach (var mismatch in verification.Mismatches)
         {
-            if (!TryGetExpectedValue(instruction, mismatch.Field, out var expected)
-                || !string.Equals(Normalize(expected), Normalize(mismatch.Expected), StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(mismatch.Expected)
+                || !TryGetExpectedValue(instruction, mismatch.Field, out var expected)
+                || !string.Equals(Normalize(expected), Normalize(mismatch.Expected), StringComparison.OrdinalIgnoreCase)
+                || !IsConsistentMismatch(mismatch, expected))
                 return Invalid(instruction.Id, "复诵核验字段与原始管制指令不一致，已阻止生成纠错话术。");
 
             clauses.Add(BuildClause(mismatch, expected));
@@ -65,6 +88,55 @@ public sealed class ReadbackCorrectionBuilder
             Mismatches = verification.Mismatches.ToArray(),
             Text = text
         };
+    }
+
+    private static bool IsConsistentMismatch(ReadbackMismatch mismatch, string expected)
+    {
+        if (mismatch.IsMissing)
+            return mismatch.Actual is null;
+
+        if (string.IsNullOrWhiteSpace(mismatch.Actual))
+            return false;
+
+        return mismatch.Field switch
+        {
+            ReadbackField.Callsign =>
+                !string.Equals(Normalize(expected), Normalize(mismatch.Actual), StringComparison.OrdinalIgnoreCase),
+            ReadbackField.Runway =>
+                IsValidRunwayToken(expected)
+                && IsValidRunwayToken(mismatch.Actual)
+                && !string.Equals(Normalize(expected), Normalize(mismatch.Actual), StringComparison.OrdinalIgnoreCase),
+            ReadbackField.Altitude =>
+                int.TryParse(expected, NumberStyles.Integer, CultureInfo.InvariantCulture, out var expectedAltitude)
+                && int.TryParse(mismatch.Actual, NumberStyles.Integer, CultureInfo.InvariantCulture, out var actualAltitude)
+                && actualAltitude is >= 0 and <= 100000
+                && expectedAltitude != actualAltitude,
+            ReadbackField.Heading =>
+                int.TryParse(expected, NumberStyles.Integer, CultureInfo.InvariantCulture, out var expectedHeading)
+                && int.TryParse(mismatch.Actual, NumberStyles.Integer, CultureInfo.InvariantCulture, out var actualHeading)
+                && actualHeading is >= 0 and <= 359
+                && expectedHeading != actualHeading,
+            ReadbackField.Speed =>
+                int.TryParse(expected, NumberStyles.Integer, CultureInfo.InvariantCulture, out var expectedSpeed)
+                && int.TryParse(mismatch.Actual, NumberStyles.Integer, CultureInfo.InvariantCulture, out var actualSpeed)
+                && actualSpeed is >= 1 and <= 999
+                && expectedSpeed != actualSpeed,
+            _ => false
+        };
+    }
+
+    private static bool IsValidRunwayToken(string runway)
+    {
+        var value = runway.Trim().ToUpperInvariant();
+        if (value.Length == 0)
+            return false;
+
+        var hasSuffix = value[^1] is 'L' or 'R' or 'C';
+        var number = hasSuffix ? value[..^1] : value;
+        return number.Length is 1 or 2
+            && number.All(char.IsDigit)
+            && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var runwayNumber)
+            && runwayNumber is >= 1 and <= 36;
     }
 
     private static string BuildClause(ReadbackMismatch mismatch, string expected)

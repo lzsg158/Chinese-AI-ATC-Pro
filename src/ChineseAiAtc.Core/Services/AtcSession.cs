@@ -130,6 +130,11 @@ public sealed class AtcSession
         if (targetStation == AtcStation.Unknown || !Enum.IsDefined(targetStation))
             return HandoffResult(ControllerHandoffStatus.WrongTarget, "目标管制席位无效。");
 
+        if (ActiveStation == AtcStation.Unknown)
+            return HandoffResult(
+                ControllerHandoffStatus.NoExpectedHandoff,
+                "尚未设置初始活动管制席位，不能开始席位交接。");
+
         if (PendingReadbackInstruction is not null)
             return HandoffResult(
                 ControllerHandoffStatus.ReadbackPending,
@@ -358,7 +363,11 @@ public sealed class AtcSession
         if (PendingHandoffStation is not null)
             throw new InvalidOperationException("不能在席位交接等待无线电确认期间新增待复诵指令。");
 
-        if (string.IsNullOrWhiteSpace(instruction.Callsign) || instruction.Callsign == "未知呼号")
+        if (string.IsNullOrWhiteSpace(instruction.Id))
+            throw new ArgumentException("A stable instruction ID is required.", nameof(instruction));
+
+        if (string.IsNullOrWhiteSpace(instruction.Callsign)
+            || string.Equals(instruction.Callsign.Trim(), "未知呼号", StringComparison.Ordinal))
             throw new ArgumentException("A valid callsign is required for readback verification.", nameof(instruction));
 
         if (instruction.Runway is null
@@ -367,17 +376,17 @@ public sealed class AtcSession
             && instruction.SpeedKnots is null)
             throw new ArgumentException("At least one protected instruction field is required.", nameof(instruction));
 
-        if (instruction.Runway is not null && string.IsNullOrWhiteSpace(instruction.Runway))
-            throw new ArgumentException("Runway cannot be empty.", nameof(instruction));
+        if (instruction.Runway is not null && !IsValidRunway(instruction.Runway))
+            throw new ArgumentException("Runway must be a valid runway number from 01 to 36 with an optional L/R/C suffix.", nameof(instruction));
 
-        if (instruction.AltitudeFeet is < 0)
-            throw new ArgumentOutOfRangeException(nameof(instruction), "Altitude cannot be negative.");
+        if (instruction.AltitudeFeet is < 0 or > 100000)
+            throw new ArgumentOutOfRangeException(nameof(instruction), "Altitude must be between 0 and 100000 feet.");
 
         if (instruction.HeadingDegrees is < 0 or > 359)
             throw new ArgumentOutOfRangeException(nameof(instruction), "Heading must be between 0 and 359 degrees.");
 
-        if (instruction.SpeedKnots is <= 0)
-            throw new ArgumentOutOfRangeException(nameof(instruction), "Speed must be greater than zero.");
+        if (instruction.SpeedKnots is <= 0 or > 999)
+            throw new ArgumentOutOfRangeException(nameof(instruction), "Speed must be between 1 and 999 knots.");
 
         PendingReadbackInstruction = instruction;
         LastReadbackCorrection = null;
@@ -451,6 +460,20 @@ public sealed class AtcSession
             text: response.Text,
             toStation: response.Station);
         return response;
+    }
+
+    private static bool IsValidRunway(string runway)
+    {
+        var value = runway.Trim().ToUpperInvariant();
+        if (value.Length == 0)
+            return false;
+
+        var hasSuffix = value[^1] is 'L' or 'R' or 'C';
+        var number = hasSuffix ? value[..^1] : value;
+        return number.Length is 1 or 2
+            && number.All(char.IsDigit)
+            && int.TryParse(number, out var runwayNumber)
+            && runwayNumber is >= 1 and <= 36;
     }
 
     private void RefreshExpectedNextStation()
