@@ -88,9 +88,9 @@ The user has authorized staged development. Continue one bounded task at a time.
 ## Current phase and next task
 Phase 1 — Chinese ATC Core and controller workflow remains in progress. Phase 2 is locked. Do not continue city mapping or nationwide frequency population until Phase 1 is accepted.
 
-Next task: M1-08 — deterministic parser and Chinese phraseology coverage for every agreed Core intent and controller position.
+Next task: M1-09 — integrated instruction/readback/correction/phase-change/radio-backed logical handoff workflow and event-correlation tests.
 
-The 270-airport identity registry and 20 verified city mappings are existing preparatory data; they do not count as Phase 2 acceptance.
+The M1-08 parser/phraseology coverage is accepted at code commit 85f25306e526c527fabf3085a71940bbb32af894 (CI 49556169280; 193/193 tests). The 270-airport identity registry and 20 verified city mappings are existing preparatory data; they do not count as Phase 2 acceptance.
 
 ## Current environment caveat
 The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work requires Windows and an actual MSFS 2024 test environment.

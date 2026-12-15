@@ -45,6 +45,7 @@ Complete the simulator-independent deterministic ATC Core and its controller wor
 - Core automatic/manual-click/push-to-talk readback dispatch, with duplicate protection.
 - Deterministic Chinese correction phraseology for incorrect/incomplete readbacks, tied to the original instruction ID and expected values.
 - Unified in-memory session event journal with event/session/correlation IDs, monotonic sequence, timestamps and read-only access.
+- Deterministic Chinese/English phraseology and parser coverage for all seven controller positions and nine agreed Core intents, including Chinese numerals, routes, flight levels and untrusted/conflicting value rejection.
 
 Latest accepted Core implementations:
 - M1-05 commit: `b54cb07f34a5a89f252f188dfd4f2b8d52f40189`; CI: 102 passed, 0 failed, 0 skipped.
@@ -54,9 +55,8 @@ Latest accepted Core implementations:
 
 ### Remaining work — complete in this order
 
-1. M1-08: complete and regression-test deterministic Core phraseology/parser coverage for the agreed intents and controller positions.
-2. M1-09: end-to-end Core workflow tests: instruction → readback → correction → correct verification → phase transition → handoff.
-3. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
+1. M1-09: end-to-end Core workflow tests: instruction → readback dispatch → incorrect readback → correction → correct verification → phase transition → radio-backed logical handoff, including event correlation and stale-handoff cancellation.
+2. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
 
 ### Phase 1 acceptance condition
 
@@ -132,4 +132,4 @@ Existing groundwork:
 
 ## Current instruction
 
-Continue only with Phase 1, starting at M1-08. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.
+Continue only with Phase 1, starting at M1-09. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.

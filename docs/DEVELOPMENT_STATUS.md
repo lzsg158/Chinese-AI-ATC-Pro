@@ -119,7 +119,7 @@ The 270-airport identity registry and 20 evidence-backed city mappings already p
 - [x] Core automatic/manual-click/push-to-talk readback dispatch and duplicate protection.
 - [x] Core Chinese correction phraseology for incorrect and incomplete readbacks, validated against the original pending instruction.
 - [x] In-memory unified session event journal for pilot/controller messages, readback attempts/corrections, phase transitions and handoffs; ordered by sequence with event/session/correlation IDs.
-- [ ] Complete deterministic phraseology/parser regression coverage for the agreed Core intents and controller positions.
+- [x] Complete deterministic phraseology/parser regression coverage for the agreed Core intents and controller positions.
 - [ ] End-to-end Core workflow acceptance tests covering instruction → readback → correction → phase transition → handoff.
 - [ ] Final Phase 1 documentation and CI acceptance review.
 
@@ -144,12 +144,23 @@ The 270-airport identity registry and 20 evidence-backed city mappings already p
 - [ ] Durable persistence, search and export of event history remain later product work.
 - Acceptance: commit f9321da58a5c9f69e379a8e035b0f90d1d323a4; CI run 49550147583 succeeded; Release build succeeded and 121 tests passed, 0 failed, 0 skipped.
 
-## Next task — M1-08: deterministic phraseology and parser coverage
-- Audit every currently agreed ATC intent and controller position.
-- Add missing deterministic phrases and parsing cases without introducing guessed clearances.
-- Add positive, negative, ambiguity and boundary tests.
-- Keep takeoff/landing safety gates conservative.
-- Do not begin Phase 2 work while this task and the remaining Phase 1 gates are open.
+## M1-08 — Deterministic phraseology and parser coverage (accepted)
+- [x] Cover all seven controller positions: DEL, GND, APRON, TWR, DEP, APP and ACC, including Chinese names, English names and position abbreviations.
+- [x] Cover all nine agreed Core intents in Chinese and English: check-in, pushback, taxi, ready for departure, takeoff request, altitude report, speed report, landing request and go-around.
+- [x] Parse Chinese spoken numbers, digit-by-digit runway numbers, grouped thousands, metric-to-feet conversion and flight levels.
+- [x] Add structured route extraction and stop route capture before subsequent report fields.
+- [x] Prefer a callsign explicitly spoken in the current message; use the aircraft snapshot only as a fallback.
+- [x] Reject conflicting or out-of-range callsign/runway/altitude/heading/speed/route values instead of silently selecting one.
+- [x] Prevent untrusted parsed values from being replaced by aircraft-snapshot fallbacks in the response engine.
+- [x] Add regression tests for positive, negative, ambiguous, duplicate-identical and boundary cases, plus station-specific Chinese response names and safe phraseology for every Core intent.
+- Acceptance: code commit 85f25306e526c527fabf3085a71940bbb32af894; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49556169280; Release build succeeded; 193 tests passed, 0 failed, 0 skipped.
+
+## Next task — M1-09: end-to-end Core workflow
+- Complete integrated instruction → readback dispatch → incorrect readback → Chinese correction → correct verification → flight-phase change → radio-backed logical handoff.
+- Verify event IDs, session IDs, sequence ordering and correlation across the integrated workflow.
+- Verify stale phase changes cancel pending handoffs and late radio confirmations cannot change the active controller.
+- Keep all real simulator I/O outside Phase 1.
+- Do not begin Phase 2 work while M1-09 and the final Phase 1 gate remain open.
 
 ## Product acceptance still pending
 The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, city/scene mapping, fictional frequency allocation, airport facilities data and simulator integration still require implementation. No product module is marked fully complete yet.

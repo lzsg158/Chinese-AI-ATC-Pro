@@ -34,15 +34,17 @@
 - [x] M1-05：同一条待复诵指令只允许分发一次；正确核对后清除。
 - [x] M1-06：根据错误/缺失字段生成中文纠错话术，核验指令 ID 和原始预期值，不修改原始管制指令。
 - [x] M1-07：会话内统一事件日志，记录消息、复诵、纠错、阶段变化和席位交接，提供事件 ID、会话 ID、序号及关联 ID。
+- [x] M1-08：覆盖 DEL/GND/APRON/TWR/DEP/APP/ACC 七类席位及九种 Core 意图的中英文确定性解析和中文回复。
+- [x] M1-08：补齐中文口语数字、英制/公制高度、FL 高度层、航路提取、呼号优先级和冲突/越界字段保护。
 - M1-01 验收：commit 67bd2b9111434defd50c5909549de78c802066a3；17 tests passed。
 - M1-02 验收：commit bc20546261236021829ba7a2632ee188fed76e99；53 tests passed。
 - M1-03 验收：commit 00563310fe21027abe9a5d718bd6d5deba4de532；84 tests passed。
 - M1-05 验收：commit b54cb07f34a5a89f252f188dfd4f2b8d52f40189；102 tests passed，0 failed，0 skipped。
 - M1-06 验收：commit ecb4689814d2cf1975a1ae367dbff05a9183e0d1；110 tests passed，0 failed，0 skipped。
 - M1-07 验收：commit f9321da58a5c9f69e379a8e035b0f90d1d323a4e；121 tests passed，0 failed，0 skipped。
+- M1-08 验收：commit 85f25306e526c527fabf3085a71940bbb32af894；CI run 49556169280；Release build 成功，193 tests passed，0 failed，0 skipped。
 
 ### 阶段 1 剩余任务（严格按顺序）
-- [ ] M1-08：补齐已确认管制意图和席位的确定性话术/解析测试。
 - [ ] M1-09：完成从指令、复诵、纠错、阶段变化到逻辑席位交接的 Core 端到端测试。
 - [ ] 阶段 1 最终审查：代码、测试、文档和 CI 全部通过。
 

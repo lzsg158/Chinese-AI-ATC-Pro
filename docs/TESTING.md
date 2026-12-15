@@ -98,3 +98,17 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Assert the other 250 city mappings remain explicitly unverified.
 - Keep all MSFS scene identifiers unverified until an actual MSFS 2024 scenery inventory or simulator test is available.
 - M1-04B2 acceptance: commit b78bd6d3c35d252ed1f19c4d17675ad906741ef9; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49544848747; Release build succeeded with 0 warnings/errors; 93 passed, 0 failed, 0 skipped.
+
+
+## M1-08 deterministic phraseology/parser regression coverage
+- Seven controller positions: Chinese names, English names and DEL/GND/APRON/TWR/DEP/APP/ACC abbreviations.
+- Nine Core intents: Chinese and English request/report variants.
+- Station-specific Chinese check-in response labels for all seven positions.
+- Safe deterministic response text and operational-validation flags for all nine intents; takeoff and landing requests are explicitly not clearances.
+- Chinese spoken-number parsing, digit-by-digit runway values, grouped thousands, metric altitude conversion and FL flight levels.
+- Structured route extraction with following-field boundary checks.
+- Current-message callsign precedence and aircraft snapshot fallback.
+- Conflicting callsigns, runways, altitudes and duplicate identical values; invalid runway and heading boundaries.
+- Conflicting/out-of-range data cannot be silently replaced by aircraft snapshot values.
+- Readback regression: conflicting runway values cannot pass verification; grouped thousands emitted by the readback formatter can be verified.
+- M1-08 code acceptance: commit 85f25306e526c527fabf3085a71940bbb32af894; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49556169280; Release build succeeded; 193 passed, 0 failed, 0 skipped.

@@ -4,9 +4,9 @@ This file distinguishes implemented Core contracts from planned integration boun
 
 ## Implemented Core types
 - AircraftSnapshot: current simulator/demo aircraft state.
-- AtcRequest: parsed pilot request, including callsign, station, intent, altitude, speed, heading and detected runway.
+- AtcRequest: parsed pilot request, including callsign, station, intent, altitude, speed, heading, runway, route and untrusted-field markers.
 - AtcResponse: deterministic Core response and safety-validation metadata.
-- AtcIntentParser: rule-based intent and field parser. Runway parsing accepts numeric and Chinese digit forms such as 36 and 三六.
+- AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted.
 - AtcResponseEngine: conservative response generation.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
 - ReadbackInstruction: structured pending controller instruction with callsign and optional protected runway, altitude, heading and speed.
@@ -67,7 +67,7 @@ ReadbackStatus values:
 - Incorrect: at least one reported protected value did not match; the instruction remains pending.
 - Incomplete: one or more protected fields were omitted and none of the reported fields were wrong; the instruction remains pending.
 
-Currently supported protected fields: callsign, runway, altitude in feet, heading in degrees and speed in knots. This is a text-level Core capability only. It does not yet provide automatic/manual UI controls, STT/TTS integration, radio playback, correction phrase generation or operational clearance issuance.
+Currently supported protected fields: callsign, runway, altitude in feet, heading in degrees and speed in knots. This is a text-level Core capability. The Core also provides automatic/manual-click/push-to-talk text dispatch and deterministic Chinese correction phrase generation. UI controls, STT/TTS audio playback, actual radio I/O and operational clearance issuance remain outside this Core implementation.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
@@ -164,3 +164,13 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - CityMappingStatus: not-verified or verified.
 - CityMappingSourceUrl: independent evidence URL required when CityMappingStatus is verified.
 - AirportCatalogValidator rejects a verified city mapping without a non-empty city name and HTTP(S) evidence URL. Unverified records must keep both city name and city source URL null.
+
+
+## M1-08 deterministic parser contract
+- Controller position recognition: Chinese labels and English labels/codes for Clearance Delivery (DEL), Ground (GND), Apron (APRON), Tower (TWR), Departure (DEP), Approach (APP) and Center (ACC).
+- Core intents: CheckIn, RequestPushback, RequestTaxi, ReadyForDeparture, RequestTakeoff, ReportAltitude, ReportSpeed, RequestLanding and GoAround.
+- Numeric normalization: Chinese spoken numbers (including digit-by-digit runway/heading readouts), full-width digits, grouped thousands, metres to feet and FL/flight-level conversion.
+- Route extraction: ReportedRoute captures the route text and stops before subsequent altitude, heading, speed, runway or request fields.
+- Callsign precedence: an explicit callsign in the current message wins; AircraftSnapshot.Callsign is a fallback only when the message has no callsign.
+- UntrustedFields: conflicting duplicate values, multiple distinct callsigns/routes, and out-of-range runway/heading/speed/altitude values are not silently selected. The response engine requests clarification rather than using an aircraft snapshot to overwrite an untrusted pilot report.
+- Readback verification treats an ambiguous/untrusted protected field as missing, so it cannot be accepted as correct.
