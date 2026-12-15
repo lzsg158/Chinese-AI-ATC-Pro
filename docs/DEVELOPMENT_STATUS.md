@@ -5,9 +5,9 @@ Last updated: 2026-12-15
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or a replacement repository.
-- Latest accepted main commit before M1-02: 9179f390b00949bccbfb079eb221af36bf82b97c.
-- M1-01 CI run 49529120442 succeeded: build passed; 17 tests passed, 0 failed, 0 skipped.
-- M1-02 is pending its own GitHub Actions acceptance run.
+- M1-02 implementation commit: bc20546261236021829ba7a2632ee188fed76e99.
+- M1-02 GitHub Actions run 49533020732 succeeded: Release build passed with 0 warnings and 0 errors; 53 tests passed, 0 failed, 0 skipped.
+- CI: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732.
 - The current assistant execution environment has no .NET SDK; GitHub Actions is the authoritative build/test runner until a suitable Windows/.NET environment is available.
 
 ## Existing implementation baseline
@@ -35,18 +35,19 @@ Last updated: 2026-12-15
 - [x] Add regression tests.
 - Evidence: commit 67bd2b9111434defd50c5909549de78c802066a3; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49529120442; 17 tests passed.
 
-## M1-02 — Flight-phase state machine and logical controller handoff
+## M1-02 — Flight-phase state machine and logical controller handoff (Core complete)
 - [x] Add explicit, deterministic flight-phase transition rules.
 - [x] Require the expected current phase to reject stale transition events.
 - [x] Reject invalid phase skips, duplicate transitions and unknown target phases.
 - [x] Map each flight phase to its responsible controller position.
 - [x] Track active controller, expected next controller and pending handoff separately.
 - [x] Block handoff initiation while a readback instruction is pending.
+- [x] Permit handoff initiation after a correct readback.
 - [x] Do not change the active controller until active COM frequency verification is reported.
 - [x] Cancel a pending handoff when a phase change makes its target stale.
 - [x] Add transition, controller mapping, readback gate and handoff regression tests.
 - [ ] Verify actual COM frequency and perform real automatic/manual radio tuning; requires later radio/SimConnect integration.
-- Acceptance evidence will be added after the M1-02 CI run completes.
+- Evidence: implementation/test commit bc20546261236021829ba7a2632ee188fed76e99; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732; 53 tests passed.
 
 ## Current development phase
 Phase 2 — Core capability development.

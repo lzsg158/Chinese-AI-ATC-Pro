@@ -7,7 +7,8 @@
 - The workflow builds the Core/Demo project and runs the Core test suite on pushes and pull requests targeting main.
 - Engineering foundation commit 258d255ab780471f30566aa7d50894263dbe2441: 7 passed, 0 failed, 0 skipped.
 - Structured readback commit 67bd2b9111434defd50c5909549de78c802066a3: 17 passed, 0 failed, 0 skipped.
-- Readback CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49529120442.
+- Flight-phase/handoff implementation commit bc20546261236021829ba7a2632ee188fed76e99: 53 passed, 0 failed, 0 skipped.
+- M1-02 CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732.
 
 ## Environment limitation
 The current assistant execution environment has no .NET SDK, so GitHub Actions is the authoritative build/test runner until a suitable local environment is available. MSFS integration still requires Windows and an actual MSFS 2024 test environment.
@@ -36,9 +37,11 @@ The current assistant execution environment has no .NET SDK, so GitHub Actions i
 - Phase-to-controller mapping.
 - Active/expected/pending controller state separation.
 - Handoff blocked by a pending readback.
+- Correct readback unlocks handoff initiation.
 - No active controller change before verified COM frequency.
 - Stale handoff cancellation when the flight phase changes.
 - Initial controller selection cannot bypass the handoff workflow later.
+- Result: 53 tests passed, 0 failed, 0 skipped in CI run 49533020732.
 
 ## Safety-focused regression tests
 - Never issue takeoff/landing clearance when required runway, weather or traffic inputs are missing or stale.

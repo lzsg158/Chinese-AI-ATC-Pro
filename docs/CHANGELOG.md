@@ -2,14 +2,16 @@
 
 All notable project changes are recorded here.
 
-## Unreleased — M1-02 flight-phase state machine and controller handoff
+## 2026-12-15 — M1-02 flight-phase state machine and controller handoff
+Implementation/test commit: bc20546261236021829ba7a2632ee188fed76e99
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732
 - Added deterministic flight-phase transition rules with stale-state rejection.
 - Added phase-to-controller mapping.
 - Added active, expected and pending controller state separation.
-- Added readback-pending handoff gate.
+- Added readback-pending handoff gate and a test proving a correct readback unlocks handoff initiation.
 - Added radio-verification gate before changing the active controller.
 - Added cancellation of stale pending handoffs after phase changes.
-- Added regression coverage for phase transitions, controller mapping and handoff state.
+- Added regression coverage; build succeeded with 0 warnings/errors and 53 tests passed.
 
 ## 2026-12-15 — M1-01 structured readback verification
 Commit: 67bd2b9111434defd50c5909549de78c802066a3
