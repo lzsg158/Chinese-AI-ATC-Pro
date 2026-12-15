@@ -26,6 +26,18 @@
 
 详见 [架构文档第 13 节](docs/ARCHITECTURE.md#13-用户确认的核心交互需求复诵与自动手动转频)。
 
+## 全国原创模拟频率网络
+
+本项目的全国机场席位、城市终端和城市区调频率全部由项目原创设计，不复制或导入真实民航频率。
+
+- [频率网络规划](docs/FREQUENCY_PLAN.md)
+- [频率数据架构与规则](docs/ARCHITECTURE.md#14-全国原创模拟频率网络正式产品要求)
+- [频率数据 Schema](data/frequency-plan.schema.json)
+- [原创频率样例](data/frequency-plan.sample.json)
+- [正式频率主数据目录](data/frequency-plan.json)
+
+当前主数据目录尚未填充全国机场和城市，样例数据仅用于说明格式，不代表全国覆盖完成。
+
 ## 当前版本：v0.2 — Core Prototype
 
 ### 已实现
