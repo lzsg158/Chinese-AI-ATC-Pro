@@ -82,13 +82,13 @@
       "caacRegion": "中南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "湘西土家族苗族自治州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 1,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://jtt.hunan.gov.cn/jtt/xxgk/gzdt/jtyw1/202308/t20230822_29465361.html"
     },
     {
       "id": "CN-APT-0004",
@@ -97,13 +97,13 @@
       "caacRegion": "中南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "安阳",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 1,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.ndrc.gov.cn/fggz/zcssfz/dffz/202211/t20221124_1341975_ext.html"
     },
     {
       "id": "CN-APT-0005",
@@ -112,13 +112,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "朔州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 1,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://sx.people.com.cn/n2/2023/1219/c189130-40683383.html"
     },
     {
       "id": "CN-APT-0006",
@@ -127,13 +127,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "邢台",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 1,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://web.cmc.hebtv.com/cms/rmt0336/0/0rmhlm/qy/zhb/sxxw/11557704.shtml"
     },
     {
       "id": "CN-APT-0007",
@@ -157,13 +157,13 @@
       "caacRegion": "新疆地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "昌吉回族自治州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 1,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.xinjiang.gov.cn/xinjiang/xjyw/202408/b7372f241a9b467c80e9503f4fd104e3.shtml"
     },
     {
       "id": "CN-APT-0009",
@@ -187,13 +187,13 @@
       "caacRegion": "西南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "铜仁",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 1,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.tongren.gov.cn/2025/0709/336920.shtml"
     },
     {
       "id": "CN-APT-0011",
@@ -217,13 +217,13 @@
       "caacRegion": "华东地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "蚌埠",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 2,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_1.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.ahhy.gov.cn/zfxxgk/public/24581/52182316.html"
     },
     {
       "id": "CN-APT-0013",
@@ -232,13 +232,13 @@
       "caacRegion": "华东地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "嘉兴",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 2,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_1.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://wap.sasac.gov.cn/n2588025/n13790238/n16406218/c34041907/content.html"
     },
     {
       "id": "CN-APT-0014",
@@ -262,13 +262,13 @@
       "caacRegion": "华东地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "亳州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 2,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_1.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://ah.people.com.cn/n2/2025/1001/c358428-41370702.html"
     },
     {
       "id": "CN-APT-0016",
@@ -307,13 +307,13 @@
       "caacRegion": "东北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "哈尔滨",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 2,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_1.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202609/t20260908_27291041.htm"
     },
     {
       "id": "CN-APT-0019",
@@ -322,13 +322,13 @@
       "caacRegion": "东北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "长春",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 2,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_1.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://news.cnjiwang.com/jwyc/202111/3482566.html"
     },
     {
       "id": "CN-APT-0020",
@@ -352,13 +352,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "呼和浩特",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 3,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_2.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf"
     },
     {
       "id": "CN-APT-0022",
@@ -367,13 +367,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "太原",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 3,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_2.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.csair.cn/sg/zh/tourguide/airport_service/airports_info/domestic/1chfcgb8pcac5.shtml"
     },
     {
       "id": "CN-APT-0023",
@@ -382,13 +382,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "石家庄",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 3,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_2.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/19mrud98botnh.shtml"
     },
     {
       "id": "CN-APT-0024",
@@ -397,13 +397,13 @@
       "caacRegion": "西北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "西宁",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 3,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_2.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chct6r6chn42.shtml"
     },
     {
       "id": "CN-APT-0025",
@@ -442,13 +442,13 @@
       "caacRegion": "西北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "西安",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 3,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_2.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/1cfa32o30aj76.shtml"
     },
     {
       "id": "CN-APT-0028",
@@ -457,13 +457,13 @@
       "caacRegion": "西南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "贵阳",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 3,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_2.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/Guiyang2/1c2c0idsb5uui.shtml"
     },
     {
       "id": "CN-APT-0029",
@@ -502,13 +502,13 @@
       "caacRegion": "西南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "拉萨",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 4,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_3.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://wlt.xizang.gov.cn/xwzx_69/xydt/202312/t20231227_395759.html"
     },
     {
       "id": "CN-APT-0032",
@@ -547,13 +547,13 @@
       "caacRegion": "中南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "南宁",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 4,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_3.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf"
     },
     {
       "id": "CN-APT-0035",
@@ -637,13 +637,13 @@
       "caacRegion": "华东地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "福州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 4,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_3.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://swt.fujian.gov.cn/xxgk/jgzn/jgcs/kaglc/kagk/201508/t20150831_2444010.htm"
     },
     {
       "id": "CN-APT-0041",
@@ -682,13 +682,13 @@
       "caacRegion": "华东地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "常州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 5,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_4.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://czjc.changzhou.gov.cn/html/czjc/2016/BQACIIDO_0205/34173.html"
     },
     {
       "id": "CN-APT-0044",
@@ -727,13 +727,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "北京",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 5,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_4.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.cah.com.cn/content/2018/09-20/21964.html"
     },
     {
       "id": "CN-APT-0047",
@@ -757,13 +757,13 @@
       "caacRegion": "中南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "张家界",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 5,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_4.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://jtt.hunan.gov.cn/jtt/xxgk/zdlyxxgk/zbzb/zbgg/202502/t20250207_33582183.html"
     },
     {
       "id": "CN-APT-0049",
@@ -787,13 +787,13 @@
       "caacRegion": "东北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "延边朝鲜族自治州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 5,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_4.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/yanji2/1cggq1en2ph44.shtml"
     },
     {
       "id": "CN-APT-0051",
@@ -817,13 +817,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "呼伦贝尔",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 6,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_5.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.hlbect.com/show.asp?id=244"
     },
     {
       "id": "CN-APT-0053",
@@ -847,13 +847,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "邯郸",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 6,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_5.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/Handan2/1cgj30amhm6se.shtml"
     },
     {
       "id": "CN-APT-0055",
@@ -982,13 +982,13 @@
       "caacRegion": "西南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "丽江",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 7,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_6.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/19ntagrh6cts6.shtml"
     },
     {
       "id": "CN-APT-0064",
@@ -1027,13 +1027,13 @@
       "caacRegion": "中南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "桂林",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 7,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_6.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.csair.com/h5/cn/guonei/Guilin/"
     },
     {
       "id": "CN-APT-0067",
@@ -1042,13 +1042,13 @@
       "caacRegion": "中南地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "宜昌",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 7,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_6.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1ch4oroj2mbqn.shtml"
     },
     {
       "id": "CN-APT-0068",
@@ -1627,13 +1627,13 @@
       "caacRegion": "东北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "大庆",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 11,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_10.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.cah.com.cn/content/2023/01-24/7030485459545362432.html"
     },
     {
       "id": "CN-APT-0107",
@@ -1642,13 +1642,13 @@
       "caacRegion": "东北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "通化",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 11,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_10.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://jtyst.jl.gov.cn/tonghua/tzgg/202201/P020220224571857247646.pdf"
     },
     {
       "id": "CN-APT-0108",
