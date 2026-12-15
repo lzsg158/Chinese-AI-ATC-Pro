@@ -31,10 +31,10 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 |---|---:|
 | CAAC 2025-12-31 运输机场基线 | 270 |
 | 已登记机场身份记录 | 270/270 |
-| 现有目录中已独立核验主服务城市 | 54/270 |
-| 现有目录中尚未核验主服务城市 | 216/270 |
+| 现有目录中已独立核验主服务城市 | 59/270 |
+| 现有目录中尚未核验主服务城市 | 211/270 |
 | 现有机场目录中已结构化保存实际行政所在地 | 0/270（当前 schema 尚无此字段） |
-| 本轮已找到完整行政所在地来源的研究记录 | 50 条（尚未导入目录） |
+| 本轮已找到完整行政所在地来源的研究记录 | 57 条（尚未导入目录） |
 | 本轮只有部分行政所在地层级来源的研究记录 | 7 条（尚未导入目录） |
 | 本轮仍待取得可访问官方所在地来源的记录 | 1 条 |
 
@@ -90,16 +90,23 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0052 | 呼伦贝尔海拉尔国际机场 | 呼伦贝尔市 | 内蒙古自治区呼伦贝尔市海拉尔区东山 | [呼伦贝尔城投集团](https://www.hlbect.com/show.asp?id=244) |
 | CN-APT-0054 | 邯郸机场 | 邯郸市 | 河北省邯郸市邯山区马头镇 | [中国南方航空机场/旅游信息页](https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/Handan2/1cgj30amhm6se.shtml) |
 | CN-APT-0055 | 玉树巴塘机场 | 玉树市 | 青海省玉树藏族自治州玉树市（县/乡镇级场址待核） | [中国东方航空机场指南](https://global.ceair.com/global/static/Announcement/TravelTips/airportguide/airportinfo/Y_Ariport/)；[青海省交通运输厅](https://jtyst.qinghai.gov.cn/jtyst/2025-04/28/article_2025042817315048633.html)（部分证据） |
+| CN-APT-0061 | 林芝米林机场 | 林芝 | 西藏自治区林芝市米林市（具体乡镇待细化） | [米林市政府机场运行中心公告](https://milin.gov.cn/mlx/xwzx/202412/6cc7826bdb3f482fa5484681c76b1896.shtml) |
+| CN-APT-0062 | 乌鲁木齐天山国际机场 | 乌鲁木齐 | 新疆维吾尔自治区乌鲁木齐市（区级位置待核） | [新疆维吾尔自治区政府机场更名公告](https://www.xinjiang.gov.cn/xinjiang/dzdt/202503/5de7cdd487264add8957044b74632d28.shtml)（部分证据） |
 | CN-APT-0063 | 丽江三义国际机场 | 丽江市 | 云南省丽江市古城区三义行政村 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/19ntagrh6cts6.shtml) |
+| CN-APT-0064 | 万州五桥机场 | 万州/重庆主服务节点待确认 | 重庆市万州区长江南岸毡帽山 | [重庆市发展和改革委员会](https://fzggw.cq.gov.cn/zwxx/bmdt/202002/t20200212_5181126_wap.html) |
 | CN-APT-0065 | 深圳宝安机场 | 深圳市 | 广东省深圳市宝安区福永街道 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=45)；[深圳市政府](https://www.sz.gov.cn/xxgk/sydwxxgk/jt/jc/) |
 | CN-APT-0066 | 桂林两江国际机场 | 桂林市 | 广西壮族自治区桂林市临桂区两江镇 | [中国南方航空机场信息页](https://www.csair.com/h5/cn/guonei/Guilin/) |
 | CN-APT-0067 | 宜昌三峡国际机场 | 宜昌市 | 湖北省宜昌市猇亭区机场路1号 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1ch4oroj2mbqn.shtml) |
 | CN-APT-0068 | 洛阳北郊机场 | 洛阳市 | 河南省洛阳市北郊；具体区县级行政边界待核 | [中国南方航空机场信息页](https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/1chcvvv0e8duj.shtml)（部分证据） |
+| CN-APT-0070 | 连城冠豸山机场 | 龙岩/连城主服务节点待确认 | 福建省龙岩市连城县 | [福建省生态环境厅环评资料](https://sthjt.fujian.gov.cn/zwgk/ywxx/fsjg/fsxmhpsl/202611/P020261120619646338510.pdf#page=4)；[连城县政府](https://www.fjlylc.gov.cn/xxgk/zfxx/qxzb/zc/gfxwj/202605/t20260514_2292345.htm) |
 | CN-APT-0072 | 宁波栎社国际机场 | 宁波市 | 浙江省宁波市海曙区石碶街道 | [中国南方航空机场信息页](https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/1chcsjmj7cl3l.shtml) |
+| CN-APT-0073 | 淮安涟水国际机场 | 淮安市 | 江苏省淮安市涟水县空港路1号 | [江苏省台办生活服务指南](https://www.jsstb.gov.cn/special/gclstl/fwzn/202507/W020250729404771096620.pdf#page=23) |
 | CN-APT-0074 | 上海虹桥国际机场 | 上海市 | 上海市长宁区与闵行区交界处 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=56) |
 | CN-APT-0075 | 成都天府国际机场 | 成都市 | 四川省成都市代管简阳市芦葭镇（成都东部新区建设范围） | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=47) |
+| CN-APT-0076 | 菏泽牡丹机场 | 菏泽市 | 山东省菏泽市定陶区孟海镇 | [生态环境部环评批复](https://www.mee.gov.cn/xxgk2018/xxgk/xxgk11/201805/t20180530_630006.html) |
+| CN-APT-0080 | 鄂尔多斯伊金霍洛国际机场 | 鄂尔多斯 | 内蒙古自治区鄂尔多斯市伊金霍洛旗 | [国家税务总局内蒙古自治区税务局](https://neimenggu.chinatax.gov.cn/sjpd/eeds/gzdthhht/202602/t20260205_891152.html)；[伊金霍洛旗政府](https://www.yjhl.gov.cn/zwyw/bmdt_142797/202606/t20260612_3903190.html) |
 | CN-APT-0089 | 济南遥墙国际机场 | 济南市 | 山东省济南市历城区遥墙镇 | [济南市生态环境局验收资料](https://jnepb.jinan.gov.cn/jnhbj/32512/13527/%E6%B5%8E%E5%8D%97%E9%81%A5%E5%A2%99%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA%E6%8C%87%E5%BB%8A%E5%BB%BA%E8%AE%BE%E5%B7%A5%E7%A8%8B%E9%A1%B9%E7%9B%AE%E9%AA%8C%E6%94%B6%E4%BF%AE%E6%94%B9%E7%BB%88%E7%89%88.pdf) |
-| CN-APT-0093 | 喀什徕宁国际机场 | 喀什 | 新疆维吾尔自治区喀什市（县/街道级场址待核） | [中国南方航空销售处信息](https://www.csair.com/newh5/cn/inc/salesDepartment.html)（部分证据） |
+| CN-APT-0093 | 喀什徕宁国际机场 | 喀什 | 新疆维吾尔自治区喀什市机场路，东至乃则尔巴格镇徕宁村、西至迎宾大道街道科创社区 | [新疆维吾尔自治区民政厅标准地名公告](https://mzt.xinjiang.gov.cn/xjmzt/c112990/202308/0b901ff25eeb4abdb545a6bc983cd8e0.shtml) |
 | CN-APT-0106 | 大庆萨尔图机场 | 大庆市 | 黑龙江省大庆市萨尔图区北部 | [首都机场集团](https://www.cah.com.cn/content/2023/01-24/7030485459545362432.html) |
 | CN-APT-0107 | 通化三源浦机场 | 通化市 | 吉林省通化市柳河县三源浦镇 | [吉林省交通运输厅](https://jtyst.jl.gov.cn/tonghua/tzgg/202201/P020220224571857247646.pdf#page=21) |
 | CN-APT-0125 | 南京禄口国际机场 | 南京市 | 江苏省南京市江宁区 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/18h96jr3m68us.shtml) |
@@ -112,7 +119,7 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - AIP 镜像不是官方发布站点。最终归档时优先替换为官方 eAIP/CAAC 原始链接；如暂时只能取得镜像，必须保留其版本/生效日期并标注来源性质。
 - 已确认的 20 条主服务城市映射不得覆盖或删除。
 - 当前 data/airport-catalog.json 和 schema 尚无 administrativeLocation 字段。新增字段、层级结构、来源字段和兼容规则留待用户 V2 阶段二（技术架构）确定；本阶段不改正式代码或 schema。
-- 不能因为本工作簿已有 50 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
+- 不能因为本工作簿已有 57 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
 - 阶段一完成门槛：270/270 主服务城市均有来源，270/270 实际行政所在地均有来源，特殊跨界/多服务城市机场均有明确记录，并完成目录一致性复核。
 - 阶段一完成后，按用户要求进入用户 V2 阶段二（技术架构研究）。这不等于进入正式代码开发；用户 V2 阶段三仍须等待明确授权语句“需求确认完成，开始开发”。
 
@@ -201,3 +208,20 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - 这不是机场目录结构校验发现的字段缺失；本轮独立结构检查仍确认 270 条记录、270 个唯一连续 ID，54 条已核验记录都有城市名和 HTTPS 来源，216 条未核验记录仍保持空值。
 - 但 GitHub Actions 的最终结果是 **failure**，因此不得写成“CI 通过”，也不得将映射任务打勾。
 - 由于用户 V2 阶段一明确不写正式代码，当前不修改测试代码来绕过或调整断言。将测试期望与数据目录基线同步列为后续正式开发阶段的待处理项；在用户授权前保持代码不变。
+
+
+## 9. 第四批主服务城市与所在地证据（2026-12-16）
+
+新增主服务城市映射：林芝、乌鲁木齐、淮安、菏泽、鄂尔多斯；目录现为 59/270 已核验，211/270 待核验。
+
+新增所在地研究：
+- CN-APT-0061 林芝米林机场：林芝市米林市，完整来源。
+- CN-APT-0062 乌鲁木齐天山国际机场：乌鲁木齐市级来源已找到，区级位置待核，部分来源。
+- CN-APT-0064 万州五桥机场：重庆市万州区，完整来源；主服务节点待确认。
+- CN-APT-0070 连城冠豸山机场：龙岩市连城县，完整来源；主服务节点待确认。
+- CN-APT-0073 淮安涟水机场：淮安市涟水县，完整来源。
+- CN-APT-0076 菏泽牡丹机场：菏泽市定陶区孟海镇，完整来源。
+- CN-APT-0080 鄂尔多斯伊金霍洛机场：鄂尔多斯市伊金霍洛旗，完整来源。
+- CN-APT-0093 喀什徕宁机场：已用新疆民政厅标准地名公告升级为完整来源。
+
+所在地研究累计：57 条完整来源、7 条部分来源、1 条待核来源。
