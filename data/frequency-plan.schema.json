@@ -56,6 +56,35 @@
       "items": {
         "$ref": "#/$defs/handoffRoute"
       }
+    },
+    "airportCatalogId": {
+      "type": "string"
+    },
+    "coverageScope": {
+      "type": "object",
+      "required": [
+        "territory",
+        "airportCategory",
+        "baselineDate",
+        "targetAirportCount"
+      ],
+      "properties": {
+        "territory": {
+          "const": "中国大陆"
+        },
+        "airportCategory": {
+          "const": "民航运输机场"
+        },
+        "baselineDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "targetAirportCount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
     }
   },
   "$defs": {
