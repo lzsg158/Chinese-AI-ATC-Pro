@@ -55,3 +55,27 @@ public enum ReadbackField
     Heading,
     Speed
 }
+
+public enum FlightPhaseTransitionStatus
+{
+    Accepted,
+    StaleState,
+    InvalidTransition,
+    NoChange,
+    UnknownTarget
+}
+
+public enum ControllerHandoffStatus
+{
+    PendingRadioVerification,
+    Completed,
+    ReadbackPending,
+    AlreadyPending,
+    NoExpectedHandoff,
+    WrongTarget,
+    NoPendingHandoff,
+    StaleTarget,
+    RadioNotVerified,
+    AlreadyActive,
+    CancelledByPhaseChange
+}

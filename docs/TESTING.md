@@ -29,10 +29,22 @@ The current assistant execution environment has no .NET SDK, so GitHub Actions i
 - End-to-end: complete flight flows from clearance request through taxi, departure, enroute, arrival and shutdown.
 - Compatibility: default aircraft and each third-party aircraft/scenery combination that is actually tested.
 
+## M1-02 flight-phase and handoff regression coverage
+- Allowed and disallowed phase transitions.
+- Stale expected-phase rejection.
+- Duplicate and Unknown phase rejection.
+- Phase-to-controller mapping.
+- Active/expected/pending controller state separation.
+- Handoff blocked by a pending readback.
+- No active controller change before verified COM frequency.
+- Stale handoff cancellation when the flight phase changes.
+- Initial controller selection cannot bypass the handoff workflow later.
+
 ## Safety-focused regression tests
 - Never issue takeoff/landing clearance when required runway, weather or traffic inputs are missing or stale.
 - Never mark a readback complete when a protected item mismatches or is missing.
-- Never confirm frequency handoff before the active COM frequency matches the target.
+- Never begin a controller handoff while a protected readback is pending.
+- Never confirm a controller handoff before the active COM frequency matches the target.
 - Never fabricate position, weather, navigation or aircraft telemetry.
 - Never let one unsupported aircraft capability crash unrelated ATC functions.
 - Never allow two voice messages to overlap on the same output channel.

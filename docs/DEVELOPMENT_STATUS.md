@@ -4,12 +4,10 @@ Last updated: 2026-12-15
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
-- Canonical branch: main
-- Current HEAD: 67bd2b9111434defd50c5909549de78c802066a3
-- Only main is used; do not create branches or a replacement repository.
-- GitHub Actions run 49529120442 completed successfully.
-- Build: passed, 0 warnings and 0 errors.
-- Core tests: 17 passed, 0 failed, 0 skipped.
+- Canonical branch: main only. Do not create branches or a replacement repository.
+- Latest accepted main commit before M1-02: 9179f390b00949bccbfb079eb221af36bf82b97c.
+- M1-01 CI run 49529120442 succeeded: build passed; 17 tests passed, 0 failed, 0 skipped.
+- M1-02 is pending its own GitHub Actions acceptance run.
 - The current assistant execution environment has no .NET SDK; GitHub Actions is the authoritative build/test runner until a suitable Windows/.NET environment is available.
 
 ## Existing implementation baseline
@@ -17,19 +15,16 @@ Last updated: 2026-12-15
 - .NET 8 console demo and offline HTML phone demo.
 - Architecture, roadmap, airport coverage, fictional frequency schema and project handoff documents.
 - Automated MSTest project under tests/ChineseAiAtc.Core.Tests.
-- Core text readback verifier now checks callsign, runway, altitude, heading and speed against a pending structured instruction.
+- Core text readback verifier checks callsign, runway, altitude, heading and speed against a pending structured instruction.
 - Airport catalogue baseline is 270, but airportRecords is empty.
 - Frequency master has empty regions, cities, airports and handoffRoutes.
 - No actual MSFS 2024 SimConnect Bridge or real simulator integration is complete.
 
 ## Completed engineering tasks
-- [x] Create automated Core unit-test project.
-- [x] Add parser, conservative takeoff/landing response and session regression tests.
-- [x] Run Core tests in GitHub Actions on pushes and pull requests to main.
-- [x] Add durable product requirements and completion checklist.
-- [x] Add project master, decisions, API reference, testing and handoff documents.
-- [x] Verify CI for engineering foundation.
-- Evidence: commit 258d255ab780471f30566aa7d50894263dbe2441; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49528107029.
+- [x] Create automated Core unit-test project and GitHub Actions test workflow.
+- [x] Add durable product requirements, project master, decisions, API reference, testing and handoff documents.
+- [x] Verify Core build and baseline tests.
+- Evidence: commit 258d255ab780471f30566aa7d50894263dbe2441; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49528107029; 7 tests passed.
 
 ## M1-01 — Structured readback verification core (completed)
 - [x] Add structured pending instruction model.
@@ -37,22 +32,36 @@ Last updated: 2026-12-15
 - [x] Distinguish correct, incorrect, incomplete and no-pending-instruction results.
 - [x] Keep a pending instruction after an incorrect/incomplete readback.
 - [x] Clear the pending instruction only after a correct readback.
-- [x] Add regression tests for correct readback, Chinese runway digits, wrong callsign, wrong altitude, wrong heading, missing fields and session behavior.
+- [x] Add regression tests.
 - Evidence: commit 67bd2b9111434defd50c5909549de78c802066a3; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49529120442; 17 tests passed.
+
+## M1-02 — Flight-phase state machine and logical controller handoff
+- [x] Add explicit, deterministic flight-phase transition rules.
+- [x] Require the expected current phase to reject stale transition events.
+- [x] Reject invalid phase skips, duplicate transitions and unknown target phases.
+- [x] Map each flight phase to its responsible controller position.
+- [x] Track active controller, expected next controller and pending handoff separately.
+- [x] Block handoff initiation while a readback instruction is pending.
+- [x] Do not change the active controller until active COM frequency verification is reported.
+- [x] Cancel a pending handoff when a phase change makes its target stale.
+- [x] Add transition, controller mapping, readback gate and handoff regression tests.
+- [ ] Verify actual COM frequency and perform real automatic/manual radio tuning; requires later radio/SimConnect integration.
+- Acceptance evidence will be added after the M1-02 CI run completes.
 
 ## Current development phase
 Phase 2 — Core capability development.
 
 ## Next task
-M1-02 — Flight-phase state machine and controller-session transitions:
-- Define explicit phase transitions with guarded, testable rules.
-- Track active controller position and the expected next position.
-- Reject invalid or stale transitions.
-- Keep controller handoff separate from radio tuning; do not claim a handoff is complete until the radio layer later verifies the active COM frequency.
-- Add automated tests for valid and invalid transitions.
+M1-03 — Radio/frequency handoff contract and fictional frequency catalogue validation:
+- Define a frequency assignment model and versioned fictional-frequency catalogue contract.
+- Validate frequency range, channel spacing, duplicate assignments and station/airport relationships.
+- Define active/standby COM read and tune interfaces without claiming actual radio I/O.
+- Require correct readback before a handoff may be queued.
+- Require observed active COM frequency to match the target before changing ActiveStation.
+- Add automated tests. Actual MSFS radio I/O remains gated on Windows/MSFS 2024 integration.
 
 ## Product acceptance still pending
-The full user-facing readback feature remains incomplete. Automatic readback, manual click readback, configurable key/PTT controls, voice integration, controller correction wording and additional protected fields still require implementation. No product module is marked fully complete yet.
+The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, airport coverage data and simulator integration still require implementation. No product module is marked fully complete yet.
 
 ## Development gates
 1. Implement one bounded task at a time.
