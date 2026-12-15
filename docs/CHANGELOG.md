@@ -173,3 +173,12 @@ Data commit: 672725b7f5cee5e607e11d94d1e6cdfa3323760a
 - Catalogue version remains 0.7.0; 88/270 primary service-city mappings verified, 182 pending.
 - Administrative-location evidence worklog now tracks 72 complete, 17 partial and 1 pending records.
 - CI run #131 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — Confirmed Option A: MSFS airports as the airport base
+
+- User selected Option A: use MSFS 2024 in-game default/installed supported third-party airports and scenery as the airport base.
+- Reframed nationwide mapping from external real-world city/administrative-location research to mapping the 270 candidate airport records to MSFS facility/scenery identifiers and recording actual geometry capability.
+- Archived the 88/270 city evidence and administrative-location source work as historical only; they are no longer stage-gate requirements or progress metrics.
+- Reaffirmed that frequencies, controller positions, terminal/ACC sectors, handoff routes and ATC logic are project-authored. No real-world frequencies/procedures/handoff tables or MSFS airport frequency fields may populate the project frequency plan.
+- Documentation-only update; no production code, airport JSON or schema was changed.
