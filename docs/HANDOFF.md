@@ -235,7 +235,7 @@ Continue source research and validation for the remaining airports, keeping the 
 - Current service-city mapping: 59/270 verified, 211/270 remain unverified.
 - Data commit: https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab
 - Exact GitHub Actions run #95 was in progress when last checked; verify final conclusion before claiming CI passed.
-- Administrative-location research totals: 50 complete source records, 7 partial and 1 pending; the production schema still has no administrativeLocation field.
+- Administrative-location research totals: 55 complete source records, 7 partial and 1 pending; the production schema still has no administrativeLocation field.
 - Stage 1 remains open. Do not start V2 Stage 2 until 270/270 city and physical-location mappings have evidence and cross-checks.
 
 
@@ -247,7 +247,7 @@ Continue source research and validation for the remaining airports, keeping the 
 - Failing test: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence. It hard-codes an expected count of 20 verified mappings, while the catalogue now contains 54.
 - Independent structural checks passed for the catalogue shape: 270 records, 270 unique sequential IDs, 54 verified city mappings each with a source URL, 216 unverified records still null.
 - Do not report CI as passed or mark the mapping task complete. The fixed test expectation needs reconciliation in a future formal-code stage. User V2 Stage 1 forbids formal code work, so no test/code edits are made now.
-- Current Stage 1 progress: 59/270 primary service cities verified; administrative-location research 50 complete, 7 partial, 1 pending. The production schema still has no administrativeLocation field.
+- Current Stage 1 progress: 59/270 primary service cities verified; administrative-location research 55 complete, 7 partial, 1 pending. The production schema still has no administrativeLocation field.
 
 - Next: continue source-backed mapping for the remaining 216 airports and their physical administrative locations. Keep the CI test mismatch documented; do not change tests until formal development is authorized.
 
