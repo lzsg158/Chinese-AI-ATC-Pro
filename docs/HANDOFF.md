@@ -94,3 +94,12 @@ The 270-airport identity registry and 20 verified city mappings are existing pre
 
 ## Current environment caveat
 The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work requires Windows and an actual MSFS 2024 test environment.
+
+
+## Legacy MSFS 2024 SimConnect components staged (2026-12-15)
+- Imported the `sdk/` application-side bridge sources verbatim from `lzsg158/YUNJI-ATC-NEW` commit `00ba102ebc377d2edc125acdc6919ad27548fb49`.
+- Added `sdk/IMPORT-NOTES.md` to document provenance and the integration boundary.
+- Added an isolated Linux CI workflow for the portable wire, airport-inventory and radio-protocol tests. Run `49552990152`: all three compile and pass with warnings treated as errors and UBSan enabled.
+- Main .NET CI run `49552990140`: Release build passed; 121/121 Core tests passed.
+- These checks do not compile the Windows `bridge.cpp`, use the official SDK, or validate a live MSFS 2024 session. The imported directory contains no official `SimConnect.h` or `SimConnect.lib`; its build script requires the official SDK installed locally on Windows.
+- This is isolated source staging and offline component testing only. No SimConnect runtime integration was started; Phase 1 remains active at M1-08 and the phase gate is unchanged.
