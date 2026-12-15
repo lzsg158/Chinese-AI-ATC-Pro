@@ -9,10 +9,14 @@ if (-not $SdkRoot) {
 }
 $simRoot = Join-Path $SdkRoot 'SimConnect SDK'
 $headers = Join-Path $simRoot 'include'
+$header = Join-Path $headers 'SimConnect.h'
 $library = Join-Path $simRoot 'lib\SimConnect.lib'
-if (-not (Test-Path -LiteralPath (Join-Path $headers 'SimConnect.h') -PathType Leaf) -or
+if (-not (Test-Path -LiteralPath $header -PathType Leaf) -or
     -not (Test-Path -LiteralPath $library -PathType Leaf)) {
     throw 'Official MSFS2024 SimConnect.h or SimConnect.lib is absent. No external fallback is used.'
+}
+if (-not (Select-String -LiteralPath $header -Pattern '\bSimConnect_RequestAllFacilities\s*\(' -Quiet)) {
+    throw 'MSFS 2024 SimConnect SDK 1.4.1 or newer is required (Sim Update 3+): SimConnect_RequestAllFacilities is missing.'
 }
 if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
     throw 'Run from Visual Studio 2022 x64 Native Tools PowerShell or initialise the official MSVC x64 environment.'

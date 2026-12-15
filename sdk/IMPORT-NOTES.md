@@ -1,21 +1,28 @@
-# Imported MSFS 2024 SimConnect bridge components
+# MSFS 2024 SimConnect bridge source and integration boundary
 
-Imported verbatim from `lzsg158/YUNJI-ATC-NEW` at commit `00ba102ebc377d2edc125acdc6919ad27548fb49` on 2026-12-15.
+The application-side bridge source in this directory was imported from `lzsg158/YUNJI-ATC-NEW` at commit `00ba102ebc377d2edc125acdc6919ad27548fb49` on 2026-12-15, then retained as a project-owned integration baseline.
 
-## What this directory contains
+## Contents
 
-- `bridge.cpp`: Windows x64 native SimConnect bridge source.
-- `build.ps1`: MSVC x64 build script that uses the locally installed Microsoft Flight Simulator 2024 SDK.
+- `bridge.cpp`: Windows x64 native SimConnect bridge.
+- `build.ps1`: MSVC x64 build script using the locally installed official MSFS 2024 SDK.
 - `wire.hpp`, `inventory.hpp`, `radio_protocol.hpp`: portable protocol and validation components.
-- Three offline C++ test programs for those portable components.
-- `README.md`: original source-project documentation, retained unchanged.
+- Offline C++ tests for the portable components.
+- `README.md`: bridge modes, JSON line protocol and test limitations.
 
-## Important boundary
+## SDK distribution boundary
 
-This is application-side bridge code, **not** the Microsoft SDK distribution. It does not contain the official `SimConnect.h`, `SimConnect.lib`, or a verified official runtime DLL. The build script intentionally requires the official SDK installed on a Windows development machine (via `MSFS2024_SDK` or an explicit SDK root); it does not download or bundle SDK files.
+This is application-side bridge code, **not** the Microsoft SDK distribution. It does not contain the official `SimConnect.h`, `SimConnect.lib` or a verified official runtime DLL. The build script requires the user/developer to install the official MSFS 2024 SDK locally; it does not download, bundle, redistribute or commit SDK files.
 
-The portable protocol tests can run on Linux CI. That only checks the standalone C++ protocol/validation code. It does not compile `bridge.cpp`, load SimConnect, prove the native ABI, or validate a live MSFS 2024 connection.
+The global airport inventory now uses `SimConnect_RequestAllFacilities`, which requires SimConnect SDK 1.4.1 or later (MSFS 2024 Sim Update 3+). The build script checks for that API before compiling.
 
-## Integration status
+## Current implementation boundary
 
-Staged for later compatibility evaluation. It is not linked into the Chinese-AI-ATC-Pro .NET application, does not change the Phase 1 controller core, and must not be treated as a completed SimConnect integration. Phase 1 remains the active development gate; after that gate, port/adapt the bridge behind a separate Windows host and validate it against the locally installed official SDK and a running MSFS 2024 session.
+The native bridge source includes:
+- World-wide airport facility enumeration with packet completeness validation.
+- One-shot per-airport facility detail requests, including airport identity strings and available runway/taxi/parking/jetway geometry.
+- Telemetry and guarded COM radio protocol code.
+
+It is **not yet accepted as a working MSFS integration**. Portable Linux CI validates only the standalone packet/protocol components. It does not compile `bridge.cpp`, validate the official Windows SDK ABI, connect to MSFS, prove third-party scenery behavior or test aircraft compatibility. Those checks require a Windows x64 machine with the supported official SDK and MSFS 2024 running.
+
+Do not mark AIRMAP-001 complete until the bridge builds against the local SDK and its global inventory plus at least one default-airport and one third-party-airport detail query have been exercised in the simulator. Missing or partial facility data must remain explicit; it must never be filled with guessed geometry or real-world frequency data.

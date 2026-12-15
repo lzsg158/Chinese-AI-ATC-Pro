@@ -91,6 +91,9 @@ struct Runtime {
     FacilityProgress facility;
     bool facilityPending{};
     bool inventoryMode{};
+    bool facilityOnlyMode{};
+    bool facilityOnlyTerminal{};
+    bool facilityOnlyComplete{};
     bool inventoryTerminal{};
     InventoryProgress inventory;
     bool connectionOpen{};
@@ -135,6 +138,9 @@ struct Runtime {
         json << '}';
         line(json.str());
         facilityPending = false;
+        facilityOnlyTerminal = true;
+        facilityOnlyComplete = done;
+        if (facilityOnlyMode) stopping = true;
     }
 
     void inventoryEnd(const char* reason) {
@@ -398,6 +404,10 @@ struct Runtime {
             json << ",\"reportedIcao\":";
             quoted(json, reported);
             if (reported != icao) r.ok = false;
+            str("name64", 64);
+            str("region", 8);
+            str("cityState", 256);
+            str("country", 256);
             tiny("closed");
             std::array<std::int32_t, FacilityProgress::groups> counts{};
             constexpr const char* names[] {"runways", "taxiPoints", "taxiPaths", "parkingSpots",
@@ -515,7 +525,8 @@ struct Runtime {
     void requestFacility() {
         if (icao.empty()) return;
         constexpr const char* fields[] {
-            "OPEN AIRPORT", "LATITUDE", "LONGITUDE", "ALTITUDE", "ICAO", "IS_CLOSED",
+            "OPEN AIRPORT", "LATITUDE", "LONGITUDE", "ALTITUDE", "ICAO", "NAME64", "REGION",
+            "CITY_STATE", "COUNTRY", "IS_CLOSED",
             "N_RUNWAYS", "N_TAXI_POINTS", "N_TAXI_PATHS", "N_TAXI_PARKINGS", "N_TAXI_NAMES", "N_JETWAYS",
             "N_STARTS", "N_APPROACHES",
             "OPEN RUNWAY", "LATITUDE", "LONGITUDE", "ALTITUDE", "HEADING", "LENGTH", "WIDTH",
@@ -649,10 +660,11 @@ struct Runtime {
         if (const auto h = SimConnect_Open(&sim, "Yunji ATC telemetry", nullptr, 0, nullptr, 0); FAILED(h)) {
             status("open_failed", h);
             if (inventoryMode) inventoryEnd("open_failed");
+            if (facilityOnlyMode) facilityEnd("open_failed");
             return 1;
         }
         if (inventoryMode) {
-            const auto h = SimConnect_RequestFacilitiesList(sim, SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT,
+            const auto h = SimConnect_RequestAllFacilities(sim, SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT,
                                                             inventoryRequest);
             if (FAILED(h)) {
                 status("inventory_request_failed", h);
@@ -671,6 +683,21 @@ struct Runtime {
             }
             if (!inventoryTerminal) inventoryEnd(stopping ? "connection_closed_or_cancelled" : "sdk_timeout");
             return inventory.complete() ? 0 : 4;
+        }
+        if (facilityOnlyMode) {
+            requestFacility();
+            const auto deadline = Clock::now() + airportTimeout;
+            while (!stopping && !facilityOnlyTerminal && Clock::now() < deadline) {
+                for (int n = 0; n < 256 && !stopping && !facilityOnlyTerminal && Clock::now() < deadline; ++n) {
+                    SIMCONNECT_RECV* recv{};
+                    DWORD size{};
+                    if (FAILED(SimConnect_GetNextDispatch(sim, &recv, &size)) || !recv) break;
+                    dispatch(recv, size);
+                }
+                if (!facilityOnlyTerminal && !stopping) Sleep(15);
+            }
+            if (!facilityOnlyTerminal) facilityEnd(stopping ? "connection_closed_or_cancelled" : "sdk_timeout");
+            return facilityOnlyComplete ? 0 : 4;
         }
         if (const auto h = registerTelemetry(); FAILED(h)) {
             status("telemetry_registration_failed", h);
@@ -730,6 +757,15 @@ int main(int argc, char** argv) {
     Runtime runtime;
     if (argc == 2 && std::string_view(argv[1]) == "--airport-inventory") {
         runtime.inventoryMode = true;
+        return runtime.run();
+    }
+    if (argc == 3 && std::string_view(argv[1]) == "--airport-facility") {
+        runtime.facilityOnlyMode = true;
+        runtime.icao = argv[2];
+        if (!normalizeIdent(runtime.icao, 3, 8)) {
+            status("invalid_airport_identifier");
+            return 64;
+        }
         return runtime.run();
     }
     if (argc == 2) runtime.icao = argv[1];
