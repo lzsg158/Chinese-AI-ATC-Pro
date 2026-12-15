@@ -13,6 +13,7 @@ Last updated: 2026-12-15
 The user has authorized staged development. Continue one bounded task at a time.
 
 ## Accepted implementation commits
+- M1-06 deterministic Chinese readback correction phraseology: ecb4689814d2cf1975a1ae367dbff05a9183e0d1; CI run 49548858477; 110 tests passed, 0 failed, 0 skipped.
 - M1-05 Core automatic/manual-click/push-to-talk readback dispatch: b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run 49547530848; 102 tests passed, 0 failed, 0 skipped.
 - Engineering foundation: 258d255ab780471f30566aa7d50894263dbe2441; CI run 49528107029; 7 tests passed.
 - M1-01 structured readback verification: 67bd2b9111434defd50c5909549de78c802066a3; CI run 49529120442; 17 tests passed.
@@ -64,10 +65,19 @@ The user has authorized staged development. Continue one bounded task at a time.
 - The dispatch result is a text payload for the later speech adapter; it does not claim TTS audio has played.
 - Accepted: commit b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49547530848; Release build passed and 102 tests passed, 0 failed, 0 skipped.
 
+## M1-06 accepted — deterministic Chinese correction phraseology
+- Added a Core correction builder for incorrect and incomplete readbacks.
+- Corrections identify the protected field and state the expected value; wrong values are included when available.
+- Handles callsign, runway, altitude, heading, speed and missing fields.
+- Rejects stale/mismatched instruction IDs and expected values that do not match the original pending instruction.
+- Does not alter or clear the pending instruction; only correct verification clears it.
+- Actual spoken correction playback remains pending for the voice stage.
+- Accepted: commit ecb4689814d2cf1975a1ae367dbff05a9183e0d1; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49548858477; Release build passed and 110 tests passed, 0 failed, 0 skipped.
+
 ## Current phase and next task
 Phase 1 — Chinese ATC Core and controller workflow remains in progress. Phase 2 is locked. Do not continue city mapping or nationwide frequency population until Phase 1 is accepted.
 
-Next task: M1-06 — deterministic Chinese controller correction phraseology for incorrect and incomplete readbacks. It must identify wrong/missing protected fields, preserve the original pending instruction and clear it only after a correct readback.
+Next task: M1-07 — unified session event journal for pilot/controller messages, readback attempts, correction results, flight-phase transitions and controller handoffs.
 
 The 270-airport identity registry and 20 verified city mappings are existing preparatory data; they do not count as Phase 2 acceptance.
 

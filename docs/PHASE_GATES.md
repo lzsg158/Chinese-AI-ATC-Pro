@@ -17,7 +17,7 @@ A mock, empty interface, sample data, design note or successful compile alone do
 
 ## Phase 0 — Prototype and engineering foundation
 
-<badge>Accepted</badge>
+**Status: Accepted**
 
 - Deterministic Chinese intent parsing and conservative response baseline.
 - .NET Core prototype, console demo and offline phone demo.
@@ -30,7 +30,7 @@ Acceptance evidence:
 
 ## Phase 1 — Chinese ATC Core and controller workflow
 
-<badge>Active — not accepted</badge>
+**Status: Active — not accepted**
 
 ### Scope
 
@@ -43,19 +43,19 @@ Complete the simulator-independent deterministic ATC Core and its controller wor
 - Versioned fictional frequency-plan model and validation.
 - Core automatic/manual frequency-handoff coordinator.
 - Core automatic/manual-click/push-to-talk readback dispatch, with duplicate protection.
+- Deterministic Chinese correction phraseology for incorrect/incomplete readbacks, tied to the original instruction ID and expected values.
 
-Latest accepted implementation:
-- Commit: `b54cb07f34a5a89f252f188dfd4f2b8d52f40189`.
-- CI: 102 passed, 0 failed, 0 skipped.
-- The dispatch result is a text payload only; TTS audio playback is not implemented.
+Latest accepted Core implementations:
+- M1-05 commit: `b54cb07f34a5a89f252f188dfd4f2b8d52f40189`; CI: 102 passed, 0 failed, 0 skipped.
+- M1-06 commit: `ecb4689814d2cf1975a1ae367dbff05a9183e0d1`; CI: 110 passed, 0 failed, 0 skipped.
+- Dispatch and correction results are text payloads only; TTS audio playback is not implemented.
 
 ### Remaining work — complete in this order
 
-1. M1-06: deterministic Chinese correction phraseology for incorrect/incomplete readbacks; identify each wrong or missing protected field and preserve the original pending instruction.
-2. M1-07: unified event journal for pilot messages, controller responses, readback attempts, phase transitions and handoffs.
-3. M1-08: complete and regression-test deterministic Core phraseology/parser coverage for the agreed intents and controller positions.
-4. M1-09: end-to-end Core workflow tests: instruction → readback → correction → correct verification → phase transition → handoff.
-5. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
+1. M1-07: unified event journal for pilot messages, controller responses, readback attempts, correction results, phase transitions and handoffs.
+2. M1-08: complete and regression-test deterministic Core phraseology/parser coverage for the agreed intents and controller positions.
+3. M1-09: end-to-end Core workflow tests: instruction → readback → correction → correct verification → phase transition → handoff.
+4. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
 
 ### Phase 1 acceptance condition
 
@@ -63,7 +63,7 @@ All five remaining steps must be completed and accepted. Only then may Phase 2 b
 
 ## Phase 2 — Nationwide airport, city and fictional-frequency network
 
-<badge color="secondary">Locked — waiting for Phase 1</badge>
+**Status: Locked — waiting for Phase 1**
 
 Scope:
 - Verify the mainland China civil transport airport catalogue and city/province associations.
@@ -81,7 +81,7 @@ Existing groundwork:
 
 ## Phase 3 — Speech and AI dialogue
 
-<badge color="secondary">Locked</badge>
+**Status: Locked**
 
 - Doubao STT/TTS integration.
 - Authorized voice-ID discovery, preview and controller/cabin voice profiles.
@@ -131,4 +131,4 @@ Existing groundwork:
 
 ## Current instruction
 
-Continue only with Phase 1, starting at M1-06. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.
+Continue only with Phase 1, starting at M1-07. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.

@@ -2,6 +2,17 @@
 
 All notable project changes are recorded here.
 
+## 2026-12-15 — M1-06 deterministic Chinese readback correction phraseology
+Commit: ecb4689814d2cf1975a1ae367dbff05a9183e0d1
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49548858477 (110 passed, 0 failed, 0 skipped; Release build succeeded)
+- Added a deterministic correction builder for incorrect and incomplete readbacks.
+- Identifies wrong or missing callsign, runway, altitude, heading and speed fields.
+- States the expected value and the reported wrong value where available.
+- Rejects mismatched instruction IDs and correction data inconsistent with the pending clearance.
+- Keeps the original pending instruction active until the readback is correctly verified.
+- Actual TTS correction playback remains pending for the voice stage.
+
+
 ## 2026-12-15 — M1-05 Core readback dispatch modes
 Commit: b54cb07f34a5a89f252f188dfd4f2b8d52f40189
 CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49547530848 (102 passed, 0 failed, 0 skipped; Release build succeeded)

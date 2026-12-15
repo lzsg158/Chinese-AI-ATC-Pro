@@ -117,17 +117,27 @@ The 270-airport identity registry and 20 evidence-backed city mappings already p
 - [x] Flight-phase state machine and logical controller handoff.
 - [x] Fictional frequency catalogue model, validation and Core automatic/manual handoff coordinator.
 - [x] Core automatic/manual-click/push-to-talk readback dispatch and duplicate protection.
-- [ ] Controller correction phraseology for incorrect and incomplete readbacks.
+- [x] Core Chinese correction phraseology for incorrect and incomplete readbacks, validated against the original pending instruction.
 - [ ] Unified session event journal for ATC messages, readbacks, phase changes and handoffs.
 - [ ] Complete deterministic phraseology/parser regression coverage for the agreed Core intents and controller positions.
 - [ ] End-to-end Core workflow acceptance tests covering instruction → readback → correction → phase transition → handoff.
 - [ ] Final Phase 1 documentation and CI acceptance review.
 
-## Next task — M1-06: controller correction phraseology
-- Generate deterministic correction prompts from readback mismatches.
-- Identify the exact incorrect or missing protected field without changing the original clearance.
-- Keep the pending instruction active until a correct readback is verified.
-- Add tests for wrong callsign, runway, altitude, heading, speed and incomplete readbacks.
+## M1-06 — Controller correction phraseology (Core complete; voice playback pending)
+- [x] Generate deterministic Chinese correction prompts from readback mismatches.
+- [x] Identify the exact incorrect or missing protected field without changing the original clearance.
+- [x] Keep the pending instruction active until a correct readback is verified.
+- [x] Cover wrong callsign, runway, altitude, heading, speed and incomplete readbacks.
+- [x] Reject correction generation when the verification result belongs to another instruction or its expected values do not match the pending instruction.
+- [ ] Connect correction text to actual TTS playback in the later voice stage.
+- Acceptance: commit ecb4689814d2cf1975a1ae367dbff05a9183e0d1; CI run 49548858477 succeeded; Release build succeeded and 110 tests passed, 0 failed, 0 skipped.
+
+## Next task — M1-07: unified session event journal
+- Record pilot messages and controller responses with stable event IDs and timestamps.
+- Record readback attempts and correction results.
+- Record flight-phase transitions and controller handoff state changes.
+- Keep event ordering deterministic and preserve the existing typed histories.
+- Add tests for ordering, correlation IDs, event payloads and session isolation.
 - Do not begin Phase 2 work while this task and the remaining Phase 1 gates are open.
 
 ## Product acceptance still pending
