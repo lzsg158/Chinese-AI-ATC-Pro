@@ -168,7 +168,7 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 - Official CAAC airport identity baseline: 270/270 records.
 - Existing primary service-city mappings with independent evidence: 20/270; remaining 250 are unverified.
 - Added docs/AIRPORT_CITY_MAPPING_STAGE1.md as the Stage 1 research worklog.
-- First research batch found 23 complete administrative-location source candidates and 2 partial candidates. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
+- First research batch found 26 complete administrative-location source candidates, 2 partial candidates and 1 location-source item still pending. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
 - The current JSON schema has no administrativeLocation field. No code or schema change was made in this update.
 - docs/DECISIONS.md, PROJECT_MASTER.md, docs/AIRPORT_COVERAGE.md and docs/DEVELOPMENT_STATUS.md now record the confirmed mapping semantics and Stage 1 gate.
 
@@ -181,3 +181,10 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 
 ### Next task
 Continue source research and validation for the remaining airports, keeping the 20 previously verified service-city mappings unchanged. Update this worklog and HANDOFF after each meaningful batch. No source-code changes were made in this mapping-progress update.
+
+
+### Source-research batch update — 2026-12-16
+- Mapping worklog now tracks 26 complete physical-location source records, 2 partial records and 1 pending source item.
+- Added location evidence for Guangzhou Baiyun, Wuhan Tianhe, Hangzhou Xiaoshan and Jinan Yaoqiang; replaced inaccessible/weak source references for Chongqing Jiangbei, Nanjing Lukou and Qingdao Jiaodong.
+- Primary service-city catalogue verification remains 20/270; no formal code/schema or airport JSON changes.
+- Latest mapping-worklog commit: fb815cbae3a0546d193da1a31421740699da6c89. Continue research; do not close Stage 1 yet.
