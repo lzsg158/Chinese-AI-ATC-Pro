@@ -132,4 +132,4 @@ Existing groundwork:
 
 ## Current instruction
 
-Continue only with Phase 1, starting at M1-07. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.
+Continue only with Phase 1, starting at M1-08. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.
