@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-16
 
+## Current governing decision and status — 2026-12-16
+- User confirmed Option A: use MSFS 2024 default/installed supported third-party airports and scenery as the airport base; author the ATC system and ATC-specific data independently.
+- Revised V2 Stage 1 target: map the 270 candidate airport records to MSFS airport facility/scenery identifiers and record match/availability plus geometry capability where supported.
+- Current airport catalogue check: 270 candidate records; 0 MSFS scene/facility matches verified; 270 unverified.
+- Legacy city evidence: 88/270. Legacy administrative-location research: 72 complete, 17 partial, 1 pending. Both are historical only and are no longer active acceptance requirements or progress metrics.
+- Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
+- All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
+- This decision update changed documentation only. No source code, JSON catalogue or schema was changed.
+- V2 Stage 1 remains open; V2 Stage 2 technical architecture research remains locked until the revised mapping gate is accepted.
+
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or a replacement repository.
