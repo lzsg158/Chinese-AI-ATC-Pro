@@ -89,3 +89,12 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Reject a verified city mapping without a source URL.
 - Preserve scheduled-service and MSFS scene identifiers as unverified until separate evidence exists.
 - M1-04B1 acceptance: commit 2c98045cc24629abc927205ed818f828f1c47563; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49543732052; Release build succeeded with 0 warnings/errors; 93 passed, 0 failed, 0 skipped.
+
+
+## M1-04B2 second city-mapping batch
+- Assert the catalogue contains exactly 20 verified airport-to-city mappings.
+- Assert the exact city names for the additional 10 airports: Tianjin, Nanjing, Changsha, Chongqing, Qingdao, Haikou, Sanya, Zhengzhou, Xiamen and Jinan.
+- Assert every verified city mapping retains an HTTP(S) evidence URL.
+- Assert the other 250 city mappings remain explicitly unverified.
+- Keep all MSFS scene identifiers unverified until an actual MSFS 2024 scenery inventory or simulator test is available.
+- CI acceptance for the M1-04B2 implementation commit is pending.

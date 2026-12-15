@@ -72,12 +72,12 @@ Chinese AI ATC Pro 全国机场目录范围：
 | 官方名录基线 | 270 |
 | 已登记机场身份档案 | 270 |
 | 唯一机场名称 | 270 |
-| 城市归属已核验 | 10 |
+| 城市归属已核验 | 20 |
 | 定期航班状态逐机场核验 | 0 |
 | MSFS 场景标识已核验 | 0 |
 | 原创模拟频率已批量分配 | 0 |
 
-因此当前状态是“机场身份目录已登记、首批 10 条城市映射已核验，其余城市/场景匹配和频率网络建设中”，不能宣称全国 ATC 频率网络已经完成。
+因此当前状态是“机场身份目录已登记、首批 20 条城市映射已核验，其余城市/场景匹配和频率网络建设中”，不能宣称全国 ATC 频率网络已经完成。
 
 ## 7. 后续建库顺序
 
@@ -111,3 +111,23 @@ Chinese AI ATC Pro 全国机场目录范围：
 | 武汉天河国际机场 | 武汉 | https://www.wuhan.gov.cn/gwfbpt/szf/whsrmzf/202309/t20230913_2263251.shtml |
 
 这些记录只确认机场与城市的身份关联，不代表 MSFS 2024 场景已匹配，也不代表频率席位已经建立。
+
+
+## 9. 第二批城市映射
+
+第二批 10 条机场—城市映射已登记独立来源链接：
+
+| 机场 | 城市节点 | 映射来源 |
+|---|---|---|
+| 天津滨海国际机场 | 天津 | https://www.tjdl.gov.cn/gongkai/zfxxgkzl/zfgbm/dlqzwfwb/gknr/xzxkfwsx/202012/P020201213857324372483.pdf |
+| 南京禄口国际机场 | 南京 | https://www.jiangning.gov.cn/jnqrmzf/202610/t20261019_6021286.html |
+| 长沙黄花国际机场 | 长沙 | https://www.hunanairport.cn/content/646056/91/16552161.html |
+| 重庆江北国际机场 | 重庆 | https://gzw.cq.gov.cn/gqjj/202603/t20260312_15523078_wap.html |
+| 青岛胶东国际机场 | 青岛 | https://www.qingdao.gov.cn/zwgk/xxgk/bgt/ywfl/kagl/kagk/202010/t20201025_1831391.shtml |
+| 海口美兰国际机场 | 海口 | https://www.caac.gov.cn/PHONE/GLJ_PHONE/ZNGLJ/ZN_XXGK/ZN_AQGL/201712/t20171225_48174.html |
+| 三亚凤凰国际机场 | 三亚 | https://swj.sanya.gov.cn/swjsite/kadt/202404/8c3cbf83e7454152897793b75bc5e002.shtml |
+| 郑州新郑国际机场 | 郑州 | https://www.zzhkgq.gov.cn/2024/09-25/3382096.html |
+| 厦门高崎国际机场 | 厦门 | https://www.xiamenairport.com.cn/gywm/gywm.aspx |
+| 济南遥墙国际机场 | 济南 | https://www.csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chctslqtg9kb.shtml |
+
+第二批仍然只确认机场—城市身份关联，不代表 MSFS 2024 场景已匹配或频率席位已建立。

@@ -85,20 +85,25 @@ Last updated: 2026-12-15
 - [x] Add regression tests for verified-city evidence and rejection of a verified mapping without a source URL.
 - [x] Verify the M1-04B1 GitHub Actions run for the exact commit.
 
-## Current development phase
-Phase 2 — Core capability development; M1-04B1 first city-mapping batch accepted.
+## M1-04B2 — Second verified city-mapping batch (implementation submitted; CI pending)
+- [x] Verify 10 additional airport-to-city mappings from government, CAAC, airport-operator or airline sources.
+- [x] Store a separate evidence URL for each verified mapping.
+- [x] Increase verified airport-to-city mappings from 10 to 20; keep the remaining 250 unverified.
+- [x] Keep all MSFS scene identifiers unverified; no simulator was available for scene inspection.
+- [x] Extend tests to assert the exact 20 verified airport/city pairs.
+- [ ] Verify the M1-04B2 GitHub Actions run for the exact commit.
 
-M1-04B1 acceptance: commit 2c98045cc24629abc927205ed818f828f1c47563; CI run 49543732052 succeeded; Release build passed with 0 warnings and 0 errors; 93 tests passed, 0 failed, 0 skipped.
+## Current development phase
+Phase 2 — Core capability development; M1-04B2 second city-mapping batch submitted for CI acceptance.
 
 ## Next task
-M1-04B2 — remaining airport city mappings and simulator-scene inventory:
-- Verify the remaining 260 airport city names and map them to stable project city IDs.
+M1-04B3 — remaining airport city mappings and simulator-scene inventory:
+- Verify the remaining 250 airport city names and map them to stable project city IDs.
 - Verify MSFS 2024 scene identifiers only from an actual simulator scenery inventory or simulator test; leave unsupported/missing scenes explicitly unmatched.
 - Create city terminal nodes and ACC sectors only after the relevant airport mappings are verified.
 - After city grouping is sufficiently complete, allocate project-authored fictional frequencies in small batches and add explicit handoff routes.
 - Run airport and frequency validators after each batch.
 - Keep real MSFS radio I/O gated on the Windows/SimConnect adapter and simulator tests.
-
 
 ## Product acceptance still pending
 The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, city/scene mapping, fictional frequency allocation, airport facilities data and simulator integration still require implementation. No product module is marked fully complete yet.

@@ -32,7 +32,7 @@ public sealed class AirportCatalogTests
         var catalog = LoadCatalog();
         var verified = catalog.AirportRecords.Where(item => item.CityMappingStatus == "verified").ToList();
 
-        Assert.AreEqual(10, verified.Count);
+        Assert.AreEqual(20, verified.Count);
         var expectedMappings = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["北京首都国际机场"] = "北京",
@@ -44,7 +44,17 @@ public sealed class AirportCatalogTests
             ["成都天府国际机场"] = "成都",
             ["昆明长水国际机场"] = "昆明",
             ["杭州萧山国际机场"] = "杭州",
-            ["武汉天河国际机场"] = "武汉"
+            ["武汉天河国际机场"] = "武汉",
+            ["天津滨海国际机场"] = "天津",
+            ["南京禄口国际机场"] = "南京",
+            ["长沙黄花国际机场"] = "长沙",
+            ["重庆江北国际机场"] = "重庆",
+            ["青岛胶东国际机场"] = "青岛",
+            ["海口美兰国际机场"] = "海口",
+            ["三亚凤凰国际机场"] = "三亚",
+            ["郑州新郑国际机场"] = "郑州",
+            ["厦门高崎国际机场"] = "厦门",
+            ["济南遥墙国际机场"] = "济南"
         };
         foreach (var (airportName, cityName) in expectedMappings)
             Assert.AreEqual(cityName, verified.Single(item => item.AirportName == airportName).CityName);
