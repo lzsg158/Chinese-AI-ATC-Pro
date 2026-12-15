@@ -38,3 +38,20 @@ public enum FlightPhase
     Landing,
     GoAround
 }
+
+public enum ReadbackStatus
+{
+    NoPendingInstruction,
+    Correct,
+    Incorrect,
+    Incomplete
+}
+
+public enum ReadbackField
+{
+    Callsign,
+    Runway,
+    Altitude,
+    Heading,
+    Speed
+}

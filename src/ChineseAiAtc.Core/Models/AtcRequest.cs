@@ -9,5 +9,6 @@ public sealed record AtcRequest
     public int? ReportedAltitudeFeet { get; init; }
     public int? ReportedSpeedKnots { get; init; }
     public int? ReportedHeadingDegrees { get; init; }
+    public string? ReportedRunway { get; init; }
     public double Confidence { get; init; }
 }

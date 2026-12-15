@@ -21,6 +21,10 @@ public sealed class AtcIntentParser
         @"(?:航向|磁航向)\s*(?<value>\d{1,3})\s*(?:度)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex RunwayRegex = new(
+        @"(?:跑道\s*(?<number>\d{1,2}|[零〇一二两三四五六七八九]{1,2})\s*(?<suffix>左|右|中|L|R|C)?\s*(?:号)?|(?<number2>\d{1,2}|[零〇一二两三四五六七八九]{1,2})\s*(?<suffix2>左|右|中|L|R|C)?\s*(?:号)?\s*跑道)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex AirlineCallsignRegex = new(
         @"(?<callsign>(?:国航|中国国际航空|东航|中国东方航空|南航|中国南方航空|海航|海南航空|川航|四川航空|厦航|厦门航空|深航|深圳航空|山航|山东航空|春秋|春秋航空|吉祥|吉祥航空)\s*\d{3,4}[A-Z]?)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -52,6 +56,7 @@ public sealed class AtcIntentParser
             ReportedAltitudeFeet = ParseAltitudeFeet(normalized),
             ReportedSpeedKnots = ParseNumber(SpeedRegex, normalized),
             ReportedHeadingDegrees = ParseNumber(HeadingRegex, normalized),
+            ReportedRunway = ParseRunway(normalized),
             Confidence = confidence
         };
     }
@@ -138,5 +143,54 @@ public sealed class AtcIntentParser
         return unit is "米" or "公尺"
             ? (int)Math.Round(value * 3.28084)
             : value;
+    }
+
+    private static string? ParseRunway(string text)
+    {
+        var match = RunwayRegex.Match(text);
+        if (!match.Success)
+            return null;
+
+        var rawNumber = match.Groups["number"].Success
+            ? match.Groups["number"].Value
+            : match.Groups["number2"].Value;
+        var rawSuffix = match.Groups["suffix"].Success
+            ? match.Groups["suffix"].Value
+            : match.Groups["suffix2"].Value;
+
+        var normalizedNumber = NormalizeRunwayNumber(rawNumber);
+        if (!int.TryParse(normalizedNumber, out var runwayNumber) || runwayNumber is < 1 or > 36)
+            return null;
+
+        var suffix = rawSuffix.ToUpperInvariant() switch
+        {
+            "左" or "L" => "L",
+            "右" or "R" => "R",
+            "中" or "C" => "C",
+            _ => string.Empty
+        };
+
+        return $"{runwayNumber:00}{suffix}";
+    }
+
+    private static string NormalizeRunwayNumber(string value)
+    {
+        if (value.All(char.IsDigit))
+            return value;
+
+        return new string(value.Select(character => character switch
+        {
+            '零' or '〇' => '0',
+            '一' => '1',
+            '二' or '两' => '2',
+            '三' => '3',
+            '四' => '4',
+            '五' => '5',
+            '六' => '6',
+            '七' => '7',
+            '八' => '8',
+            '九' => '9',
+            _ => character
+        }).ToArray());
     }
 }
