@@ -51,8 +51,9 @@ public sealed class AtcSessionEventJournalTests
         var events = session.EventJournal;
 
         Assert.IsTrue(events.Count >= 3);
-        Assert.AreEqual(Enumerable.Range(1, events.Count).Select(x => (long)x),
-            events.Select(x => x.Sequence));
+        CollectionAssert.AreEqual(
+            Enumerable.Range(1, events.Count).Select(x => (long)x).ToArray(),
+            events.Select(x => x.Sequence).ToArray());
         Assert.AreEqual(events.Count, events.Select(x => x.EventId).Distinct().Count());
         Assert.IsTrue(events.All(x => x.SessionId == session.SessionId));
         Assert.IsTrue(events.Zip(events.Skip(1), (a, b) => b.Timestamp >= a.Timestamp).All(x => x));
