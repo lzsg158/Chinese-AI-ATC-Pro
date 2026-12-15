@@ -1,4 +1,4 @@
-name: .NET build
+name: .NET build and test
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -21,3 +21,6 @@ jobs:
 
       - name: Build demo and core
         run: dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
+
+      - name: Run Core unit tests
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release

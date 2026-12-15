@@ -16,6 +16,11 @@
 
 - [完整架构研究与设计](docs/ARCHITECTURE.md)
 - [开发路线图](docs/ROADMAP.md)
+- [项目主说明](PROJECT_MASTER.md)
+- [完整功能需求与打钩清单](docs/REQUIREMENTS.md)
+- [当前开发状态](docs/DEVELOPMENT_STATUS.md)
+- [已确认设计决定](docs/DECISIONS.md)
+- [新窗口交接记录](docs/HANDOFF.md)
 
 ## 核心交互设计（架构已纳入，尚待实现）
 
@@ -48,9 +53,9 @@
 
 ## 当前版本：v0.2 — Core Prototype
 
-### 已实现
+### 已实现的原型能力
 
-- `.NET 8` 跨平台 ATC 核心库。
+- .NET 8 跨平台 ATC 核心库。
 - 中文通话意图识别：首次联系、推出、滑行、准备起飞、起飞申请、报告高度/速度、着陆申请、复飞。
 - 呼号、高度、速度和航向字段的基础提取。
 - 地面、塔台、离场、进近和区域席位识别。
@@ -70,25 +75,30 @@
 
 ```text
 Chinese-AI-ATC-Pro/
+├── PROJECT_MASTER.md
 ├── docs/
-│   └── ROADMAP.md
+│   ├── ARCHITECTURE.md
+│   ├── ROADMAP.md
+│   ├── REQUIREMENTS.md
+│   ├── DEVELOPMENT_STATUS.md
+│   ├── DECISIONS.md
+│   ├── API_REFERENCE.md
+│   ├── TESTING.md
+│   └── HANDOFF.md
+├── data/
 ├── phone-demo/
-│   └── index.html
+├── tests/
 └── src/
     ├── ChineseAiAtc.Core/
-    │   ├── Models/
-    │   └── Services/
     └── ChineseAiAtc.Demo/
 ```
 
 ## 安卓手机体验
 
-1. 在 GitHub 仓库页面打开 `phone-demo/index.html`。
+1. 在 GitHub 仓库页面打开 phone-demo/index.html。
 2. 下载该文件到安卓手机。
 3. 使用 Chrome 或 Edge 打开。
 4. 使用快速测试通话，或输入中文呼叫。
-
-也可以在仓库主页选择 **Code → Download ZIP** 下载整个源码项目，再解压后打开 `phone-demo/index.html`。
 
 手机演示页为离线规则演示，不需要安装开发工具。
 
@@ -100,6 +110,18 @@ Chinese-AI-ATC-Pro/
 dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj
 ```
 
+## 自动化测试
+
+需要安装 .NET 8 SDK：
+
+```bash
+dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release
+```
+
+GitHub Actions 会在 main 分支推送和针对 main 的 Pull Request 上构建核心/演示项目并运行 Core 测试。
+
+测试策略与完成验收规则见 [docs/TESTING.md](docs/TESTING.md)。
+
 ## 开发原则与安全边界
 
 1. ATC 规则核心与 MSFS 连接层分离。
@@ -107,7 +129,8 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj
 3. 起飞、着陆、滑行等许可必须依赖机场、跑道、气象和交通状态核验。
 4. 当前原型仅用于软件开发和模拟器功能验证，不是现实航空运行系统。
 5. MSFS 2024 的编译和实机联调需要 Windows 环境；安卓手机用于继续编写、审阅和体验跨平台部分。
+6. 功能只有在实现、自动化测试、兼容性检查、文档更新和 main 分支提交全部通过后才能标记完成。
 
-## 路线图
+## 开发状态
 
-见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+项目当前处于分阶段开发。所有功能的真实完成状态以 [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md) 和 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) 为准。

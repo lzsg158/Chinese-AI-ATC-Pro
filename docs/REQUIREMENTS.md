@@ -1,0 +1,160 @@
+# Product Requirements — Chinese AI ATC Pro
+
+Legend: [ ] not accepted as complete; [x] only after implementation, automated/manual testing, compatibility checks, documentation and GitHub commit all pass. Requirement confirmation alone never checks a box.
+
+## 1. Chinese ATC core
+- [ ] Simplified Chinese ATC conversation and configurable English mode.
+- [ ] Chinese civil-aviation-style phraseology library for DEL, GND, APRON, TWR, DEP, APP and ACC.
+- [ ] Callsign, airline, intent, runway, route, altitude, heading and speed recognition.
+- [ ] Flight/session state machine and multi-aircraft session management.
+- [ ] Automatic readback.
+- [ ] Manual click-to-readback.
+- [ ] Configurable push-to-talk / key readback.
+- [ ] Readback comparison, error detection and controller correction.
+- [ ] Call history, readback history and event journal.
+- [ ] Safety-gated clearance proposals; AI cannot issue operational clearances without deterministic validation.
+
+## 2. Mainland airport and fictional frequency network
+- [ ] Catalogue of mainland China civil transport airports only; 270-airport baseline.
+- [ ] Airport identity, province/municipality, simulator identifier and operational status.
+- [ ] Standard airport positions: DEL, GND, TWR, DEP and APP; optional APRON.
+- [ ] City terminal positions and ACC sectors.
+- [ ] Project-authored fictional frequencies only; no real-world frequency copying.
+- [ ] Frequency schema validation, tuning-step checks, duplicate/conflict checks and versioning.
+- [ ] Airport-to-terminal-to-ACC handoff routes.
+- [ ] Coverage dashboard showing configured and missing records honestly.
+
+## 3. Frequency and controller handoff
+- [ ] Automatic frequency transfer.
+- [ ] Manual click/shortcut frequency transfer.
+- [ ] Detect cockpit manual tuning.
+- [ ] Read COM active/standby frequencies where supported.
+- [ ] Finish readback on the current channel before automatic transfer.
+- [ ] Confirm handoff only after the actual active COM frequency matches the target.
+- [ ] Safe fallback when a radio or aircraft interface is unsupported.
+
+## 4. Radar and traffic control
+- [ ] Live own-aircraft radar target and flight strip.
+- [ ] Simulator AI traffic and other reliably accessible SimObjects.
+- [ ] Multiplayer traffic adapter, with capability limits clearly shown.
+- [ ] Aircraft position, altitude, speed, heading, vertical rate and track history.
+- [ ] Radar vectoring: heading, altitude and speed instructions.
+- [ ] Approach guidance, go-around follow-up and controller handoff.
+- [ ] Runway occupancy, ground conflict and airborne traffic conflict monitoring.
+- [ ] Voice guidance and optional autopilot linkage where supported.
+- [ ] Pilot can immediately take over; no hidden or forced autopilot control.
+- [ ] External real-flight data adapter reserved for future use and visually separated from simulator traffic.
+
+## 5. Airport maps and taxi guidance
+- [ ] Independent airport map.
+- [ ] Detect default and third-party airport scenery where data is available.
+- [ ] Runway, taxiway, taxiway-node, apron and parking-stand data.
+- [ ] Identify bridge stands and remote stands where source data supports it.
+- [ ] Taxi route planning and route validation.
+- [ ] In-simulator green ground arrows.
+- [ ] In-simulator HUD navigation prompts.
+- [ ] Show taxiway names, turns, hold-short positions and route deviation.
+- [ ] Re-route only from validated airport geometry and safe constraints.
+
+## 6. Flight planning and navigation data
+- [ ] SimBrief account/flight-plan retrieval using supported interfaces.
+- [ ] Manual route and waypoint entry.
+- [ ] Parse callsign, aircraft, origin, destination, alternate, cruise level, route, SID and STAR when available.
+- [ ] Route map and route-progress display.
+- [ ] Support old/new AIRAC differences across aircraft FMS, MSFS navigation data and SimBrief.
+- [ ] Identify mismatches and provide manual/compatible alternatives.
+- [ ] Missing or mismatched navigation data must not be fabricated or silently substituted.
+
+## 7. Aircraft compatibility
+- [ ] MSFS 2024 default aircraft through supported simulator interfaces.
+- [ ] Compatibility adapters for paid third-party aircraft where supported.
+- [ ] Compatibility assessment for modified/unofficial aircraft without bypassing licensing or protection.
+- [ ] Capability detection for FMS, COM radios, autopilot, flaps, gear and aircraft state.
+- [ ] Per-aircraft capability profile and safe degraded mode.
+- [ ] One unsupported aircraft feature must not stop unrelated ATC functions.
+
+## 8. Doubao speech integration
+- [ ] Secure STT API configuration.
+- [ ] Mandarin speech recognition and aviation-term normalization.
+- [ ] Secure TTS API configuration.
+- [ ] Retrieve/list available voice IDs only through authorized account APIs.
+- [ ] Assign and preview distinct voices by controller seat and cabin role.
+- [ ] Voice speed, volume and style settings.
+- [ ] API/model/voice availability and quota status.
+- [ ] No API keys committed to the repository or exposed in client logs.
+
+## 9. AI copilot
+- [ ] Aircraft-specific checklists for preflight, engine start, taxi, takeoff, climb, cruise, descent, approach, landing and shutdown.
+- [ ] Automatic checklist callouts.
+- [ ] Manual checklist operation and item confirmation.
+- [ ] V1, VR, V2, rotate, positive rate, gear and flap callouts.
+- [ ] Landing configuration reminders.
+- [ ] Aircraft-specific values must come from validated aircraft/performance data or pilot input.
+
+## 10. Airline callsign library
+- [ ] Domestic airline names and identifiers.
+- [ ] Verified radio callsigns and pronunciation.
+- [ ] Chinese and English readout rules.
+- [ ] Flight-number digit pronunciation and callsign matching.
+- [ ] Distinguish IATA codes, ICAO designators and spoken callsigns.
+
+## 11. Captain public-address system
+- [ ] Automatic phase-based captain announcements.
+- [ ] Manual play, pause, resume, repeat and stop.
+- [ ] Mandarin and English.
+- [ ] Dedicated captain voice profile.
+- [ ] Delay, turbulence, diversion and other scenario announcements based on verified state or pilot input.
+
+## 12. Cabin crew and catering
+- [ ] Cabin safety and service announcements in Mandarin and English.
+- [ ] Automatic and manual catering announcements.
+- [ ] Meal, beverage, special-meal, pause/resume and service-completion messages.
+- [ ] Pause service announcements when turbulence/safety state requires it.
+- [ ] Purser/cabin crew voice profiles.
+- [ ] Destination city and local-landmark introduction spoken by the purser only once before approach; no automatic playback in other phases.
+
+## 13. Global Audio Manager
+- [ ] One shared queue for ATC, copilot, captain, purser, cabin crew and system alerts.
+- [ ] Priority scheduling and safe interruption.
+- [ ] No overlapping playback on the same output channel.
+- [ ] Resume/cancel policy for interrupted speech.
+- [ ] Expire stale routine announcements.
+- [ ] Role-specific voice, volume and playback settings.
+- [ ] Manual pause/resume and playback history.
+- [ ] Safety-critical callouts must not be blocked by routine cabin announcements.
+
+## 14. Weather and ATIS
+- [ ] Read simulator weather and airport QNH, wind, temperature, dew point, visibility and cloud data where available.
+- [ ] ATIS information code and revision handling.
+- [ ] Generate Chinese and English text ATIS from verified data.
+- [ ] Automatic playback, manual playback and pilot voice request for ATIS.
+- [ ] Do not invent unavailable weather or runway information.
+- [ ] Clearly mark unknown, stale or unavailable data.
+
+## 15. Flight recording, replay and landing analysis
+- [ ] Record aircraft state, flight phases, route, controller messages, readbacks and frequency changes.
+- [ ] Record copilot/cabin events and timestamps according to user settings.
+- [ ] Flight replay timeline with pause, seek and speed controls.
+- [ ] Synchronize map/track replay with transcript and event log.
+- [ ] Landing report: touchdown vertical speed, groundspeed, pitch, bank, touchdown position, centerline deviation, configuration and available weather.
+- [ ] Aircraft/runway-aware landing assessment; do not reward an unsafe landing solely for being soft.
+- [ ] Missing telemetry is reported as unavailable, not estimated as measured.
+- [ ] Local storage, search, export, retention and optional cloud backup.
+
+## 16. Live map, desktop UI, accounts, diagnostics and release
+- [ ] Live route map with own aircraft, planned route and actual track.
+- [ ] Show all simulator traffic that can be reliably enumerated.
+- [ ] Show source and timestamp for each traffic target.
+- [ ] Reserve external real-flight data adapters; separate real and simulated targets.
+- [ ] Main dashboard and dedicated module pages.
+- [ ] One Windows installer for home and internet-cafe PCs; no second portable ZIP distribution.
+- [ ] Automatic simulator/runtime detection and update flow.
+- [ ] Internet-cafe sign-out and credential cleanup; do not bypass computer restrictions.
+- [ ] Phone and email registration/login, verification and password recovery.
+- [ ] Domestic-accessible backend candidate; validate free-tier limits and SMS costs before selection.
+- [ ] One-click diagnostics and exportable report.
+- [ ] Offline/local ATC basics continue when cloud services are unavailable.
+- [ ] Release packaging, compatibility matrix and documented acceptance results.
+
+## Completion rule
+A checkbox is checked only when implementation, automated tests, relevant compatibility tests, documentation and a successful commit to the canonical main branch are complete. A prototype, mock screen, compile-only result or untested integration does not qualify.
