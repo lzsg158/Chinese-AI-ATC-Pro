@@ -187,3 +187,17 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - CN-APT-0093 喀什徕宁机场：目前只确认喀什市级，县/街道级场址待核，计入部分来源。
 
 当前主服务城市为 54/270 已核验、216/270 待核验；实际行政所在地研究为 50 条完整来源、7 条部分来源、1 条待核来源。以上数据仍未达到阶段一验收门槛。
+
+
+## 8. CI 结果与后续约束（2026-12-16）
+
+数据提交 e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab 对应 GitHub Actions：
+
+- Run #95： [查看运行记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650299117)
+- Build demo and core：通过，0 warnings、0 errors。
+- Core unit tests：失败，219 passed、1 failed、0 skipped。
+- 失败测试：AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence。
+- 断言差异：测试固定预期 20 条已核验城市映射，实际目录现为 54 条。
+- 这不是机场目录结构校验发现的字段缺失；本轮独立结构检查仍确认 270 条记录、270 个唯一连续 ID，54 条已核验记录都有城市名和 HTTPS 来源，216 条未核验记录仍保持空值。
+- 但 GitHub Actions 的最终结果是 **failure**，因此不得写成“CI 通过”，也不得将映射任务打勾。
+- 由于用户 V2 阶段一明确不写正式代码，当前不修改测试代码来绕过或调整断言。将测试期望与数据目录基线同步列为后续正式开发阶段的待处理项；在用户授权前保持代码不变。
