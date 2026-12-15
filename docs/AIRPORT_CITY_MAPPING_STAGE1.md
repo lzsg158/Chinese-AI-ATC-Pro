@@ -34,10 +34,10 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | 现有目录中已独立核验主服务城市 | 20/270 |
 | 现有目录中尚未核验主服务城市 | 250/270 |
 | 现有机场目录中已结构化保存实际行政所在地 | 0/270（当前 schema 尚无此字段） |
-| 本轮已找到完整行政所在地来源的研究记录 | 40 条（尚未导入目录） |
-| 本轮只有部分行政所在地层级来源的研究记录 | 2 条（尚未导入目录） |
+| 本轮已找到完整行政所在地来源的研究记录 | 46 条（尚未导入目录） |
+| 本轮只有部分行政所在地层级来源的研究记录 | 4 条（尚未导入目录） |
 
-注意：这 40 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
+注意：这 46 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
 
 ## 4. 第一批行政所在地来源研究
 
@@ -61,7 +61,9 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0014 | 丽水机场 | 丽水市 | 浙江省丽水市西南部碧湖镇东北区域；区级归属待核 | [丽水市水利局批复](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3670/site/attach/0/b90925733a58491384bec3fca2355e87.pdf) |
 | CN-APT-0015 | 亳州机场 | 亳州市 | 安徽省亳州市涡阳县标里镇与谯城区立德镇交界 | [人民网/安徽日报](https://ah.people.com.cn/n2/2025/1001/c358428-41370702.html) |
 | CN-APT-0017 | 北京首都国际机场 | 北京市 | 北京市朝阳区与顺义区 | [北京市重点站区管理委员会](https://zdzqgw.beijing.gov.cn/zqfw/bjsdgjjc/bjsdgjjcjs/202410/t20241012_3917766.html) |
+| CN-APT-0018 | 哈尔滨太平国际机场 | 哈尔滨市 | 黑龙江省哈尔滨市道里区太平镇 | [哈尔滨市道里区政府采购公告](https://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202609/t20260908_27291041.htm) |
 | CN-APT-0019 | 长春龙嘉国际机场 | 长春市 | 吉林省长春市九台区 | [中国吉林网](https://news.cnjiwang.com/jwyc/202111/3482566.html) |
+| CN-APT-0020 | 大连周水子国际机场 | 大连市 | 辽宁省大连市甘井子区（CAAC 文件所列机场公司地址；场址需再用机场/政府来源确认） | [中国民航局维修单位批准清单](https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/201511/P020151103347822063062.pdf#page=141)（部分证据） |
 | CN-APT-0021 | 呼和浩特白塔国际机场 | 呼和浩特市 | 内蒙古自治区呼和浩特市赛罕区机场路 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=60) |
 | CN-APT-0022 | 太原武宿国际机场 | 太原市 | 山西省太原市小店区太榆路199号 | [中国南方航空机场信息页](https://www.csair.cn/sg/zh/tourguide/airport_service/airports_info/domestic/1chfcgb8pcac5.shtml) |
 | CN-APT-0023 | 石家庄正定国际机场 | 石家庄市 | 河北省石家庄市正定县新城铺镇 | [石家庄市发展和改革委员会规划资料](https://fgw.sjz.gov.cn/atm/7/20211208151413574.pdf#page=5)；[中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/19mrud98botnh.shtml) |
@@ -78,14 +80,20 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0036 | 武汉天河国际机场 | 武汉市 | 湖北省武汉市黄陂区临空经济示范区 | [黄陂区政府](https://www.huangpi.gov.cn/lbtp/202405/t20240506_2396794.html) |
 | CN-APT-0040 | 福州长乐国际机场 | 福州市 | 福建省福州市长乐区漳港镇与湖南乡交界 | [福建省商务厅](https://swt.fujian.gov.cn/xxgk/jgzn/jgcs/kaglc/kagk/201508/t20150831_2444010.htm) |
 | CN-APT-0042 | 杭州萧山国际机场 | 杭州市 | 浙江省杭州市萧山区 | [浙江省生态环境厅项目资料](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3098/site/attach/0/1d9823493be4469dad7aa86996d3cc87.pdf) |
+| CN-APT-0043 | 常州奔牛国际机场 | 常州市 | 江苏省常州市新北区 | [常州机场官方介绍](https://czjc.changzhou.gov.cn/html/czjc/2016/BQACIIDO_0205/34173.html) |
 | CN-APT-0044 | 上海浦东国际机场 | 上海市 | 上海市浦东新区 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=41) |
 | CN-APT-0046 | 北京大兴国际机场 | 北京市 | 北京市大兴区榆垡/礼贤镇与河北省廊坊市广阳区之间 | [首都机场集团](https://www.cah.com.cn/content/2018/09-20/21964.html) |
 | CN-APT-0050 | 延吉朝阳川国际机场 | 延边朝鲜族自治州/延吉市主节点待复核 | 吉林省延边州延吉市西南部 | [吉林省民航机场集团](https://www.jlairports.com/yanji/contents/60/14.html) |
+| CN-APT-0048 | 张家界荷花机场 | 张家界市 | 湖南省张家界市永定区荷花村 | [湖南省交通运输厅](https://jtt.hunan.gov.cn/jtt/xxgk/zdlyxxgk/zbzb/zbgg/202502/t20250207_33582183.html) |
 | CN-APT-0052 | 呼伦贝尔海拉尔国际机场 | 呼伦贝尔市 | 内蒙古自治区呼伦贝尔市海拉尔区东山 | [呼伦贝尔城投集团](https://www.hlbect.com/show.asp?id=244) |
+| CN-APT-0054 | 邯郸机场 | 邯郸市 | 河北省邯郸市邯山区马头镇 | [中国南方航空机场/旅游信息页](https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/Handan2/1cgj30amhm6se.shtml) |
+| CN-APT-0055 | 玉树巴塘机场 | 玉树市 | 青海省玉树藏族自治州玉树市（县/乡镇级场址待核） | [中国东方航空机场指南](https://global.ceair.com/global/static/Announcement/TravelTips/airportguide/airportinfo/Y_Ariport/)；[青海省交通运输厅](https://jtyst.qinghai.gov.cn/jtyst/2025-04/28/article_2025042817315048633.html)（部分证据） |
 | CN-APT-0065 | 深圳宝安机场 | 深圳市 | 广东省深圳市宝安区福永街道 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=45)；[深圳市政府](https://www.sz.gov.cn/xxgk/sydwxxgk/jt/jc/) |
 | CN-APT-0074 | 上海虹桥国际机场 | 上海市 | 上海市长宁区与闵行区交界处 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=56) |
 | CN-APT-0075 | 成都天府国际机场 | 成都市 | 四川省成都市代管简阳市芦葭镇（成都东部新区建设范围） | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=47) |
 | CN-APT-0089 | 济南遥墙国际机场 | 济南市 | 山东省济南市历城区遥墙镇 | [济南市生态环境局验收资料](https://jnepb.jinan.gov.cn/jnhbj/32512/13527/%E6%B5%8E%E5%8D%97%E9%81%A5%E5%A2%99%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA%E6%8C%87%E5%BB%8A%E5%BB%BA%E8%AE%BE%E5%B7%A5%E7%A8%8B%E9%A1%B9%E7%9B%AE%E9%AA%8C%E6%94%B6%E4%BF%AE%E6%94%B9%E7%BB%88%E7%89%88.pdf) |
+| CN-APT-0106 | 大庆萨尔图机场 | 大庆市 | 黑龙江省大庆市萨尔图区北部 | [首都机场集团](https://www.cah.com.cn/content/2023/01-24/7030485459545362432.html) |
+| CN-APT-0107 | 通化三源浦机场 | 通化市 | 吉林省通化市柳河县三源浦镇 | [吉林省交通运输厅](https://jtyst.jl.gov.cn/tonghua/tzgg/202201/P020220224571857247646.pdf#page=21) |
 | CN-APT-0125 | 南京禄口国际机场 | 南京市 | 江苏省南京市江宁区 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/18h96jr3m68us.shtml) |
 | CN-APT-0169 | 青岛胶东国际机场 | 青岛市 | 山东省青岛市胶州市 | [青岛政务网](https://www.qingdao.gov.cn/zwgk/xxgk/bgt/ywfl/kagl/kagk/202010/t20201025_1831391.shtml) |
 
@@ -96,6 +104,6 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - AIP 镜像不是官方发布站点。最终归档时优先替换为官方 eAIP/CAAC 原始链接；如暂时只能取得镜像，必须保留其版本/生效日期并标注来源性质。
 - 已确认的 20 条主服务城市映射不得覆盖或删除。
 - 当前 data/airport-catalog.json 和 schema 尚无 administrativeLocation 字段。新增字段、层级结构、来源字段和兼容规则留待用户 V2 阶段二（技术架构）确定；本阶段不改正式代码或 schema。
-- 不能因为本工作簿已有 40 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
+- 不能因为本工作簿已有 46 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
 - 阶段一完成门槛：270/270 主服务城市均有来源，270/270 实际行政所在地均有来源，特殊跨界/多服务城市机场均有明确记录，并完成目录一致性复核。
 - 阶段一完成后，按用户要求进入用户 V2 阶段二（技术架构研究）。这不等于进入正式代码开发；用户 V2 阶段三仍须等待明确授权语句“需求确认完成，开始开发”。
