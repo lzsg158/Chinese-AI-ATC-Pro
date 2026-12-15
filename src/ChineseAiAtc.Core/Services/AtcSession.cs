@@ -11,6 +11,7 @@ public sealed class AtcSession
     private readonly AtcIntentParser _parser = new();
     private readonly AtcResponseEngine _engine = new();
     private readonly ReadbackVerifier _readbackVerifier = new();
+    private readonly ReadbackCorrectionBuilder _readbackCorrectionBuilder = new();
     private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
 
@@ -26,6 +27,7 @@ public sealed class AtcSession
     public ReadbackInstruction? PendingReadbackInstruction { get; private set; }
     public ReadbackMode ReadbackMode => _readbackDispatchCoordinator.Mode;
     public ReadbackDispatchResult? LastReadbackDispatch { get; private set; }
+    public ReadbackCorrectionResult? LastReadbackCorrection { get; private set; }
     public List<ReadbackVerificationResult> ReadbackHistory { get; } = [];
     public List<FlightPhaseTransitionRecord> FlightPhaseHistory { get; } = [];
     public List<ControllerHandoffRecord> HandoffHistory { get; } = [];
@@ -312,12 +314,15 @@ public sealed class AtcSession
             throw new ArgumentOutOfRangeException(nameof(instruction), "Speed must be greater than zero.");
 
         PendingReadbackInstruction = instruction;
+        LastReadbackCorrection = null;
         LastReadbackDispatch = _readbackDispatchCoordinator.SetPendingInstruction(instruction);
     }
 
     public ReadbackVerificationResult VerifyReadback(string pilotMessage)
     {
-        var result = _readbackVerifier.Verify(PendingReadbackInstruction, pilotMessage);
+        var instruction = PendingReadbackInstruction;
+        var result = _readbackVerifier.Verify(instruction, pilotMessage);
+        LastReadbackCorrection = _readbackCorrectionBuilder.Build(instruction, result);
 
         if (result.Status == ReadbackStatus.Correct && PendingReadbackInstruction is not null)
         {
