@@ -1,0 +1,410 @@
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// Validates catalogue structure, references, radio compatibility and frequency reuse.
+/// A frequency is fictional project data; the band/raster checks are technical radio constraints.
+/// </summary>
+public sealed class FrequencyPlanValidator
+{
+    private const decimal MinimumComFrequencyMHz = 118.000m;
+    private const decimal MaximumComFrequencyMHz = 136.990m;
+
+    public FrequencyPlanValidationResult Validate(FrequencyPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+
+        var issues = new List<FrequencyPlanIssue>();
+        void Add(
+            string code,
+            string path,
+            string message,
+            FrequencyPlanIssueSeverity severity = FrequencyPlanIssueSeverity.Error) =>
+            issues.Add(new FrequencyPlanIssue(code, severity, path, message));
+
+        if (plan.SchemaVersion != 1)
+            Add("SCHEMA_VERSION_UNSUPPORTED", "schemaVersion", "当前仅支持 schemaVersion=1。");
+        if (string.IsNullOrWhiteSpace(plan.PlanId))
+            Add("PLAN_ID_REQUIRED", "planId", "频率目录必须具有 planId。");
+        if (string.IsNullOrWhiteSpace(plan.PlanVersion))
+            Add("PLAN_VERSION_REQUIRED", "planVersion", "频率目录必须具有 planVersion。");
+        if (!string.Equals(plan.Origin, "project-authored-fictional", StringComparison.Ordinal))
+            Add("NON_FICTIONAL_ORIGIN", "origin", "频率数据必须标记为项目原创模拟数据。");
+        if (plan.UpdatedAt == default)
+            Add("UPDATED_AT_REQUIRED", "updatedAt", "必须提供目录更新时间。");
+
+        if (plan.Airports.Count == 0 || plan.Cities.Count == 0)
+            Add(
+                "CATALOGUE_NOT_POPULATED",
+                "airports",
+                "频率主目录尚未填充全国机场/城市数据；当前只能视为目录骨架。",
+                FrequencyPlanIssueSeverity.Warning);
+
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void AddId(string id, string path)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                Add("ID_REQUIRED", path, "ID 不能为空。");
+                return;
+            }
+
+            if (!ids.Add(id))
+                Add("DUPLICATE_ID", path, $"ID '{id}' 在目录中重复。");
+        }
+
+        foreach (var region in plan.Regions)
+        {
+            AddId(region.Id, $"regions/{region.Id}/id");
+            if (string.IsNullOrWhiteSpace(region.Name))
+                Add("REGION_NAME_REQUIRED", $"regions/{region.Id}/name", "管制区域名称不能为空。");
+        }
+
+        foreach (var city in plan.Cities)
+        {
+            AddId(city.Id, $"cities/{city.Id}/id");
+            if (string.IsNullOrWhiteSpace(city.Name))
+                Add("CITY_NAME_REQUIRED", $"cities/{city.Id}/name", "城市名称不能为空。");
+        }
+
+        foreach (var airport in plan.Airports)
+        {
+            AddId(airport.Id, $"airports/{airport.Id}/id");
+            if (string.IsNullOrWhiteSpace(airport.Name))
+                Add("AIRPORT_NAME_REQUIRED", $"airports/{airport.Id}/name", "机场名称不能为空。");
+            AddAirportPositionIds(airport, AddId);
+        }
+
+        foreach (var city in plan.Cities)
+        {
+            foreach (var sector in city.AccSectors)
+            {
+                AddId(sector.Id, $"cities/{city.Id}/accSectors/{sector.Id}/id");
+                if (string.IsNullOrWhiteSpace(sector.Name))
+                    Add("SECTOR_NAME_REQUIRED", $"cities/{city.Id}/accSectors/{sector.Id}/name", "区调扇区名称不能为空。");
+            }
+        }
+
+        foreach (var route in plan.HandoffRoutes)
+            AddId(route.Id, $"handoffRoutes/{route.Id}/id");
+
+        var regions = plan.Regions.ToDictionarySafe(item => item.Id);
+        var cities = plan.Cities.ToDictionarySafe(item => item.Id);
+        var airportById = plan.Airports.ToDictionarySafe(item => item.Id);
+        var catalog = new FrequencyPlanCatalog(plan);
+        var positions = catalog.Positions.ToDictionarySafe(item => item.Id);
+        var sectors = plan.Cities.SelectMany(city => city.AccSectors)
+            .ToDictionarySafe(item => item.Id);
+
+        foreach (var region in plan.Regions)
+        {
+            foreach (var cityId in region.CityIds)
+            {
+                if (!cities.TryGetValue(cityId, out var city))
+                    Add("UNKNOWN_CITY_REFERENCE", $"regions/{region.Id}/cityIds", $"找不到城市 '{cityId}'。");
+                else if (!string.Equals(city.RegionId, region.Id, StringComparison.OrdinalIgnoreCase))
+                    Add("REGION_CITY_MISMATCH", $"regions/{region.Id}/cityIds", $"城市 '{cityId}' 的 regionId 与当前区域不一致。");
+            }
+        }
+
+        foreach (var city in plan.Cities)
+        {
+            if (!regions.ContainsKey(city.RegionId))
+                Add("UNKNOWN_REGION_REFERENCE", $"cities/{city.Id}/regionId", $"找不到管制区域 '{city.RegionId}'。");
+
+            foreach (var positionId in city.TerminalPositionIds)
+            {
+                if (!positions.TryGetValue(positionId, out var position)
+                    || position.IsAccSector)
+                    Add("UNKNOWN_TERMINAL_POSITION", $"cities/{city.Id}/terminalPositionIds", $"找不到机场终端席位 '{positionId}'。");
+                else if (!string.Equals(position.CityId, city.Id, StringComparison.OrdinalIgnoreCase))
+                    Add("TERMINAL_POSITION_CITY_MISMATCH", $"cities/{city.Id}/terminalPositionIds", $"席位 '{positionId}' 不属于当前城市。");
+            }
+
+            foreach (var sector in city.AccSectors)
+            {
+                ValidateFrequency(
+                    sector.Frequency,
+                    sector.Enabled,
+                    $"cities/{city.Id}/accSectors/{sector.Id}/frequency",
+                    Add);
+
+                foreach (var adjacentId in sector.AdjacentSectorIds)
+                    if (!sectors.ContainsKey(adjacentId))
+                        Add("UNKNOWN_ADJACENT_SECTOR", $"cities/{city.Id}/accSectors/{sector.Id}/adjacentSectorIds", $"找不到相邻扇区 '{adjacentId}'。");
+
+                foreach (var targetId in sector.HandoffTargetSectorIds)
+                    if (!sectors.ContainsKey(targetId))
+                        Add("UNKNOWN_SECTOR_HANDOFF_TARGET", $"cities/{city.Id}/accSectors/{sector.Id}/handoffTargetSectorIds", $"找不到目标区调扇区 '{targetId}'。");
+            }
+        }
+
+        foreach (var airport in plan.Airports)
+        {
+            if (!cities.ContainsKey(airport.CityId))
+                Add("UNKNOWN_AIRPORT_CITY", $"airports/{airport.Id}/cityId", $"找不到所属城市 '{airport.CityId}'。");
+            if (string.IsNullOrWhiteSpace(airport.SimAirportIdent))
+                Add("SIM_AIRPORT_IDENT_REQUIRED", $"airports/{airport.Id}/simAirportIdent", "必须提供模拟器机场标识。");
+            if (airport.Positions is null)
+            {
+                Add("AIRPORT_POSITIONS_REQUIRED", $"airports/{airport.Id}/positions", "机场必须配置席位对象。");
+                continue;
+            }
+
+            ValidateAirportPosition(airport, airport.Positions.ClearanceDelivery, "clearanceDelivery", true, AtcStation.ClearanceDelivery, Add);
+            ValidateAirportPosition(airport, airport.Positions.Ground, "ground", true, AtcStation.Ground, Add);
+            ValidateAirportPosition(airport, airport.Positions.Tower, "tower", true, AtcStation.Tower, Add);
+            ValidateAirportPosition(airport, airport.Positions.Departure, "departure", true, AtcStation.Departure, Add);
+            ValidateAirportPosition(airport, airport.Positions.Approach, "approach", true, AtcStation.Approach, Add);
+            ValidateAirportPosition(airport, airport.Positions.Apron, "apron", false, AtcStation.Apron, Add);
+        }
+
+        foreach (var position in catalog.Positions.Where(item => !item.IsAccSector))
+        {
+            if (position.AirportId is null
+                || !airportById.TryGetValue(position.AirportId, out var airport))
+                continue;
+
+            var source = FindAirportPosition(airport, position.Id);
+            if (source is null)
+                continue;
+
+            foreach (var combinedId in source.CombinedWithPositionIds)
+            {
+                if (!positions.TryGetValue(combinedId, out var combinedPosition) || combinedPosition.IsAccSector)
+                    Add("UNKNOWN_COMBINED_POSITION", $"positions/{position.Id}/combinedWithPositionIds", $"找不到机场席位 '{combinedId}'。");
+                else if (!string.Equals(combinedPosition.CityId, position.CityId, StringComparison.OrdinalIgnoreCase))
+                    Add("COMBINED_POSITION_CITY_MISMATCH", $"positions/{position.Id}/combinedWithPositionIds", $"合并席位 '{combinedId}' 不属于同一城市。");
+            }
+
+            foreach (var targetId in source.HandoffTargetPositionIds)
+                if (!positions.ContainsKey(targetId))
+                    Add("UNKNOWN_POSITION_HANDOFF_TARGET", $"positions/{position.Id}/handoffTargetPositionIds", $"找不到交接目标 '{targetId}'。");
+                else if (!plan.HandoffRoutes.Any(route =>
+                    string.Equals(route.FromPositionId, position.Id, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(route.ToPositionId, targetId, StringComparison.OrdinalIgnoreCase)))
+                    Add("HANDOFF_TARGET_WITHOUT_ROUTE", $"positions/{position.Id}/handoffTargetPositionIds", $"目标 '{targetId}' 没有对应的 handoffRoutes 记录。");
+        }
+
+        foreach (var route in plan.HandoffRoutes)
+        {
+            if (string.Equals(route.FromPositionId, route.ToPositionId, StringComparison.OrdinalIgnoreCase))
+                Add("SELF_HANDOFF_ROUTE", $"handoffRoutes/{route.Id}", "交接路线不能指向自身。");
+            if (!positions.ContainsKey(route.FromPositionId))
+                Add("UNKNOWN_HANDOFF_SOURCE", $"handoffRoutes/{route.Id}/fromPositionId", $"找不到起始席位 '{route.FromPositionId}'。");
+            if (!positions.ContainsKey(route.ToPositionId))
+                Add("UNKNOWN_HANDOFF_TARGET", $"handoffRoutes/{route.Id}/toPositionId", $"找不到目标席位 '{route.ToPositionId}'。");
+        }
+
+        ValidateFrequencyReuse(plan, catalog.Positions, Add);
+
+        return new FrequencyPlanValidationResult(issues);
+    }
+
+    public static bool IsValidFrequencyAssignment(FrequencyAssignment? assignment, out string error)
+    {
+        if (assignment is null)
+        {
+            error = "未配置频率。";
+            return false;
+        }
+
+        if (assignment.FrequencyMHz < MinimumComFrequencyMHz
+            || assignment.FrequencyMHz > MaximumComFrequencyMHz)
+        {
+            error = $"频率必须位于 {MinimumComFrequencyMHz:0.000}–{MaximumComFrequencyMHz:0.000} MHz。";
+            return false;
+        }
+
+        var kHzFromBandStart = (assignment.FrequencyMHz - MinimumComFrequencyMHz) * 1000m;
+        if (kHzFromBandStart != decimal.Truncate(kHzFromBandStart))
+        {
+            error = "频率最多支持 0.001 MHz 精度。";
+            return false;
+        }
+
+        if (assignment.SpacingKHz == 25m)
+        {
+            if (kHzFromBandStart % 25m != 0m)
+            {
+                error = "该频率不在 25 kHz 频道栅格上。";
+                return false;
+            }
+        }
+        else if (assignment.SpacingKHz == 8.33m)
+        {
+            var remainder = kHzFromBandStart % 25m;
+            if (remainder is not (0m or 5m or 10m or 15m))
+            {
+                error = "该频率不是受支持的 8.33 kHz 频道标称值。";
+                return false;
+            }
+        }
+        else
+        {
+            error = "频道间隔只支持 25 kHz 或 8.33 kHz。";
+            return false;
+        }
+
+        var radioUnit = assignment.RadioUnit;
+        if (radioUnit is null)
+        {
+            error = "频率赋值必须指定 COM1、COM2 或 COM3。";
+            return false;
+        }
+
+        if (!Enum.IsDefined(radioUnit.Value))
+        {
+            error = "无线电设备编号无效。";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private static void ValidateFrequency(
+        FrequencyAssignment? assignment,
+        bool positionEnabled,
+        string path,
+        Action<string, string, string, FrequencyPlanIssueSeverity> add)
+    {
+        if (assignment is null)
+        {
+            add("FREQUENCY_REQUIRED", path, "席位必须配置频率。", FrequencyPlanIssueSeverity.Error);
+            return;
+        }
+
+        if (!IsValidFrequencyAssignment(assignment, out var error))
+            add("INVALID_FREQUENCY", path, error, FrequencyPlanIssueSeverity.Error);
+
+        if (positionEnabled && !assignment.Enabled)
+            add("ENABLED_POSITION_WITH_DISABLED_FREQUENCY", path, "席位已启用，但其频率被标记为停用。", FrequencyPlanIssueSeverity.Error);
+    }
+
+    private static void ValidateAirportPosition(
+        FrequencyAirport airport,
+        FrequencyPosition? position,
+        string key,
+        bool required,
+        AtcStation station,
+        Action<string, string, string, FrequencyPlanIssueSeverity> add)
+    {
+        var path = $"airports/{airport.Id}/positions/{key}";
+        if (position is null)
+        {
+            if (required)
+                add("REQUIRED_AIRPORT_POSITION_MISSING", path, $"机场缺少必需的 {station} 席位。", FrequencyPlanIssueSeverity.Error);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(position.DisplayName))
+            add("POSITION_NAME_REQUIRED", $"{path}/displayName", "席位显示名称不能为空。", FrequencyPlanIssueSeverity.Error);
+
+        ValidateFrequency(position.Frequency, position.Enabled, $"{path}/frequency", add);
+    }
+
+    private static void AddAirportPositionIds(
+        FrequencyAirport airport,
+        Action<string, string> addId)
+    {
+        if (airport.Positions is null)
+            return;
+
+        Add(airport.Positions.ClearanceDelivery, "clearanceDelivery");
+        Add(airport.Positions.Ground, "ground");
+        Add(airport.Positions.Apron, "apron");
+        Add(airport.Positions.Tower, "tower");
+        Add(airport.Positions.Departure, "departure");
+        Add(airport.Positions.Approach, "approach");
+
+        void Add(FrequencyPosition? position, string key)
+        {
+            if (position is not null)
+                addId(position.Id, $"airports/{airport.Id}/positions/{key}/id");
+        }
+    }
+
+    private static FrequencyPosition? FindAirportPosition(FrequencyAirport airport, string positionId)
+    {
+        if (airport.Positions is null)
+            return null;
+
+        return new[]
+        {
+            airport.Positions.ClearanceDelivery,
+            airport.Positions.Ground,
+            airport.Positions.Apron,
+            airport.Positions.Tower,
+            airport.Positions.Departure,
+            airport.Positions.Approach
+        }.FirstOrDefault(position =>
+            position is not null
+            && string.Equals(position.Id, positionId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void ValidateFrequencyReuse(
+        FrequencyPlan plan,
+        IEnumerable<FrequencyPositionInfo> positions,
+        Action<string, string, string, FrequencyPlanIssueSeverity> add)
+    {
+        var combinedPairs = new HashSet<(string First, string Second)>();
+        foreach (var airport in plan.Airports)
+        {
+            if (airport.Positions is null)
+                continue;
+
+            AddCombined(airport.Positions.ClearanceDelivery);
+            AddCombined(airport.Positions.Ground);
+            AddCombined(airport.Positions.Apron);
+            AddCombined(airport.Positions.Tower);
+            AddCombined(airport.Positions.Departure);
+            AddCombined(airport.Positions.Approach);
+
+            void AddCombined(FrequencyPosition? position)
+            {
+                if (position is null)
+                    return;
+
+                foreach (var combinedId in position.CombinedWithPositionIds)
+                    combinedPairs.Add(NormalizePair(position.Id, combinedId));
+            }
+        }
+
+        var activeAssignments = positions
+            .Where(position => position.IsEnabled)
+            .GroupBy(position => (position.RegionId, position.Frequency.FrequencyMHz));
+
+        foreach (var group in activeAssignments.Where(group => group.Count() > 1))
+        {
+            var members = group.ToList();
+            var intentionallyCombined = members.All(first =>
+                members.All(second =>
+                    string.Equals(first.Id, second.Id, StringComparison.OrdinalIgnoreCase)
+                    || combinedPairs.Contains(NormalizePair(first.Id, second.Id))));
+
+            if (intentionallyCombined)
+                continue;
+
+            var ids = string.Join(", ", members.Select(position => position.Id));
+            foreach (var position in members)
+            {
+                add(
+                    "DUPLICATE_FREQUENCY_IN_REGION",
+                    $"positions/{position.Id}/frequency/frequencyMHz",
+                    $"管制区域 '{group.Key.RegionId}' 内频率 {group.Key.FrequencyMHz:0.000} MHz 重复分配：{ids}。若为合并席位，请在 combinedWithPositionIds 中明确声明。",
+                    FrequencyPlanIssueSeverity.Error);
+            }
+        }
+    }
+
+    private static (string First, string Second) NormalizePair(string first, string second)
+    {
+        var normalizedFirst = first.ToUpperInvariant();
+        var normalizedSecond = second.ToUpperInvariant();
+        return string.CompareOrdinal(normalizedFirst, normalizedSecond) <= 0
+            ? (normalizedFirst, normalizedSecond)
+            : (normalizedSecond, normalizedFirst);
+    }
+}

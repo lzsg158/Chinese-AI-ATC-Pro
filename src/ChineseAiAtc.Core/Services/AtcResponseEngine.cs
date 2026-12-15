@@ -95,7 +95,9 @@ public sealed class AtcResponseEngine
 
     private static string ToChinese(AtcStation station) => station switch
     {
+        AtcStation.ClearanceDelivery => "放行",
         AtcStation.Ground => "地面",
+        AtcStation.Apron => "机坪",
         AtcStation.Tower => "塔台",
         AtcStation.Departure => "离场",
         AtcStation.Approach => "进近",

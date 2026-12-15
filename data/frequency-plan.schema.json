@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/chinese-ai-atc/frequency-plan.schema.json",
   "title": "Chinese AI ATC Pro Fictional Frequency Plan",
+  "description": "Project-authored fictional simulator frequencies. This catalogue is not a source of real-world ATC frequencies.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -92,13 +93,15 @@
       "type": "object",
       "required": [
         "frequencyMHz",
-        "spacingKHz"
+        "spacingKHz",
+        "radioUnit"
       ],
       "properties": {
         "frequencyMHz": {
           "type": "number",
-          "minimum": 100,
-          "maximum": 200
+          "minimum": 118,
+          "maximum": 136.99,
+          "multipleOf": 0.005
         },
         "spacingKHz": {
           "enum": [

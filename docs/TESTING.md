@@ -54,3 +54,17 @@ The current assistant execution environment has no .NET SDK, so GitHub Actions i
 
 ## Completion rule
 A feature is accepted only when implementation, tests, relevant compatibility checks, documentation and a successful commit to main are complete. Build success alone is not feature acceptance.
+
+
+## M1-03 frequency and radio regression coverage
+- Deserialize/serialize the versioned frequency plan and COM-unit enum values.
+- Validate the fictional sample catalogue and report an empty production master as a warning rather than inventing national coverage.
+- Validate COM band bounds, 0.001 MHz precision, 25 kHz raster and 8.33 kHz channel labels.
+- Reject duplicate enabled frequency assignments within a region; allow reuse across separate regions.
+- Validate airport-to-city, city-to-region, terminal-position, ACC-sector and handoff-route references.
+- Reject routes not present in the catalogue and routes whose source is not the current active controller.
+- Block radio handoff while protected readback is pending.
+- Manual transfer tunes standby only and waits for active-frequency verification.
+- Automatic transfer re-reads standby after tuning, activates it, re-reads active frequency and confirms only on an exact match.
+- Radio unavailable, wrong COM unit, tune failure, stale observation or active-frequency mismatch never changes ActiveStation.
+- Actual SimConnect COM I/O requires separate Windows/MSFS 2024 integration tests.

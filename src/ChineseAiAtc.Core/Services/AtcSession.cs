@@ -18,6 +18,8 @@ public sealed class AtcSession
     public FlightPhase CurrentFlightPhase { get; private set; } = FlightPhase.Unknown;
     public AtcStation? ExpectedNextStation { get; private set; }
     public AtcStation? PendingHandoffStation { get; private set; }
+    public FrequencyAssignment? PendingHandoffFrequency { get; private set; }
+    public DateTimeOffset? PendingHandoffStartedAt { get; private set; }
 
     public List<AtcResponse> History { get; } = [];
     public ReadbackInstruction? PendingReadbackInstruction { get; private set; }
@@ -38,7 +40,7 @@ public sealed class AtcSession
 
     /// <summary>
     /// Sets the initial controller position only. Later controller changes must use the
-    /// handoff workflow so that radio verification cannot be bypassed.
+    /// frequency-backed handoff workflow so that radio verification cannot be bypassed.
     /// </summary>
     public void SetActiveStation(AtcStation station)
     {
@@ -79,11 +81,16 @@ public sealed class AtcSession
     }
 
     /// <summary>
-    /// Starts the logical handoff only after any pending instruction has been correctly read back.
-    /// This does not tune a radio and does not change ActiveStation.
+    /// Starts a handoff only after any pending instruction has been correctly read back.
+    /// The target frequency must come from the validated project-authored catalogue.
+    /// Starting a handoff never changes the active controller or active COM frequency.
     /// </summary>
-    public ControllerHandoffResult TryBeginControllerHandoff(AtcStation targetStation)
+    public ControllerHandoffResult TryBeginControllerHandoff(
+        AtcStation targetStation,
+        FrequencyAssignment targetFrequency)
     {
+        ArgumentNullException.ThrowIfNull(targetFrequency);
+
         if (targetStation == AtcStation.Unknown || !Enum.IsDefined(targetStation))
             return HandoffResult(ControllerHandoffStatus.WrongTarget, "目标管制席位无效。");
 
@@ -112,27 +119,49 @@ public sealed class AtcSession
                 ControllerHandoffStatus.WrongTarget,
                 $"当前阶段预期交接至 {ExpectedNextStation}，不能交接至 {targetStation}。");
 
+        if (!FrequencyPlanValidator.IsValidFrequencyAssignment(targetFrequency, out var validationError))
+            return HandoffResult(
+                ControllerHandoffStatus.FrequencyNotConfigured,
+                $"目标席位没有可用的模拟频率：{validationError}");
+
+        if (!targetFrequency.Enabled)
+            return HandoffResult(
+                ControllerHandoffStatus.FrequencyNotConfigured,
+                "目标席位频率已停用。");
+
+        var targetRadioUnit = targetFrequency.RadioUnit;
+        if (targetRadioUnit is null)
+            return HandoffResult(
+                ControllerHandoffStatus.FrequencyNotConfigured,
+                "目标席位未指定 COM 设备。");
+
         PendingHandoffStation = targetStation;
+        PendingHandoffFrequency = targetFrequency;
+        PendingHandoffStartedAt = DateTimeOffset.UtcNow;
+
         HandoffHistory.Add(new ControllerHandoffRecord(
             ActiveStation,
             targetStation,
             ControllerHandoffStatus.PendingRadioVerification,
-            DateTimeOffset.UtcNow));
+            PendingHandoffStartedAt.Value,
+            targetFrequency.FrequencyMHz,
+            targetRadioUnit));
 
         return HandoffResult(
             ControllerHandoffStatus.PendingRadioVerification,
-            $"已建立至 {targetStation} 的待交接请求；等待实际 COM 活动频率核验。");
+            $"已建立至 {targetStation} 的待交接请求，目标频率 {targetFrequency.FrequencyMHz:0.000} MHz；等待活动 COM 频率核验。");
     }
 
     /// <summary>
-    /// Completes a logical handoff only when the radio adapter reports that the active COM
-    /// frequency has been verified against the target frequency. This Core method does not
-    /// perform radio I/O; the SimConnect/radio integration is a later milestone.
+    /// Completes a handoff only from a fresh radio observation whose active frequency and
+    /// COM device exactly match the pending catalogue assignment.
     /// </summary>
     public ControllerHandoffResult TryConfirmControllerHandoff(
         AtcStation targetStation,
-        bool activeComFrequencyVerified)
+        RadioState radioState)
     {
+        ArgumentNullException.ThrowIfNull(radioState);
+
         if (PendingHandoffStation is null)
             return HandoffResult(
                 ControllerHandoffStatus.NoPendingHandoff,
@@ -148,26 +177,94 @@ public sealed class AtcSession
                 ControllerHandoffStatus.ReadbackPending,
                 "仍有管制指令等待正确复诵，不能完成席位交接。");
 
-        if (!activeComFrequencyVerified)
+        var pendingFrequency = PendingHandoffFrequency;
+        var pendingRadioUnit = pendingFrequency?.RadioUnit;
+        if (pendingFrequency is null || pendingRadioUnit is null)
+            return HandoffResult(
+                ControllerHandoffStatus.FrequencyNotConfigured,
+                "待交接席位没有有效的目标频率或 COM 设备。");
+
+        if (!radioState.IsAvailable)
+            return HandoffResult(
+                ControllerHandoffStatus.RadioUnavailable,
+                "无法读取 COM 电台当前状态，不能确认席位交接。");
+
+        if (radioState.RadioUnit != pendingRadioUnit.Value)
+            return HandoffResult(
+                ControllerHandoffStatus.RadioUnitMismatch,
+                $"观测到的设备为 {radioState.RadioUnit}，目标设备为 {pendingRadioUnit.Value}。");
+
+        var now = DateTimeOffset.UtcNow;
+        if (PendingHandoffStartedAt is null
+            || radioState.ObservedAt == default
+            || radioState.ObservedAt < PendingHandoffStartedAt.Value
+            || radioState.ObservedAt > now.AddSeconds(1)
+            || now - radioState.ObservedAt > TimeSpan.FromSeconds(10))
+            return HandoffResult(
+                ControllerHandoffStatus.StaleRadioState,
+                "无线电状态观测已过期或早于本次交接请求，必须重新读取 COM 状态。");
+
+        if (radioState.ActiveFrequencyMHz is null)
             return HandoffResult(
                 ControllerHandoffStatus.RadioNotVerified,
-                "尚未确认 COM 活动频率与目标席位频率一致，不能完成交接。");
+                "COM 活动频率不可用，不能完成席位交接。");
+
+        if (radioState.ActiveFrequencyMHz.Value != pendingFrequency.FrequencyMHz)
+            return HandoffResult(
+                ControllerHandoffStatus.FrequencyMismatch,
+                $"COM 活动频率为 {radioState.ActiveFrequencyMHz.Value:0.000} MHz，与目标 {pendingFrequency.FrequencyMHz:0.000} MHz 不一致。");
 
         var previousStation = ActiveStation;
+        var completedFrequency = pendingFrequency;
         ActiveStation = targetStation;
         PendingHandoffStation = null;
+        PendingHandoffFrequency = null;
+        PendingHandoffStartedAt = null;
 
         HandoffHistory.Add(new ControllerHandoffRecord(
             previousStation,
             targetStation,
             ControllerHandoffStatus.Completed,
-            DateTimeOffset.UtcNow));
+            radioState.ObservedAt,
+            completedFrequency.FrequencyMHz,
+            completedFrequency.RadioUnit));
 
         RefreshExpectedNextStation();
 
-        return HandoffResult(
-            ControllerHandoffStatus.Completed,
-            $"已确认活动 COM 频率，当前管制席位为 {ActiveStation}。");
+        return new ControllerHandoffResult
+        {
+            Status = ControllerHandoffStatus.Completed,
+            ActiveStation = ActiveStation,
+            ExpectedNextStation = ExpectedNextStation,
+            PendingStation = PendingHandoffStation,
+            TargetFrequencyMHz = completedFrequency.FrequencyMHz,
+            RadioUnit = completedFrequency.RadioUnit,
+            Message = $"已核验 {completedFrequency.RadioUnit} 活动频率 {completedFrequency.FrequencyMHz:0.000} MHz，当前管制席位为 {ActiveStation}。"
+        };
+    }
+
+    public ControllerHandoffResult CancelControllerHandoff(string reason = "操作员取消交接。")
+    {
+        if (PendingHandoffStation is null)
+            return HandoffResult(
+                ControllerHandoffStatus.NoPendingHandoff,
+                "当前没有等待取消的管制席位交接。");
+
+        var targetStation = PendingHandoffStation.Value;
+        var frequency = PendingHandoffFrequency;
+        HandoffHistory.Add(new ControllerHandoffRecord(
+            ActiveStation,
+            targetStation,
+            ControllerHandoffStatus.CancelledByOperator,
+            DateTimeOffset.UtcNow,
+            frequency?.FrequencyMHz,
+            frequency?.RadioUnit));
+
+        PendingHandoffStation = null;
+        PendingHandoffFrequency = null;
+        PendingHandoffStartedAt = null;
+
+        return HandoffResult(ControllerHandoffStatus.CancelledByOperator, reason);
     }
 
     public void SetPendingReadbackInstruction(ReadbackInstruction instruction)
@@ -237,9 +334,13 @@ public sealed class AtcSession
                 ActiveStation,
                 PendingHandoffStation.Value,
                 ControllerHandoffStatus.CancelledByPhaseChange,
-                DateTimeOffset.UtcNow));
+                DateTimeOffset.UtcNow,
+                PendingHandoffFrequency?.FrequencyMHz,
+                PendingHandoffFrequency?.RadioUnit));
 
             PendingHandoffStation = null;
+            PendingHandoffFrequency = null;
+            PendingHandoffStartedAt = null;
         }
     }
 
@@ -250,6 +351,8 @@ public sealed class AtcSession
             ActiveStation = ActiveStation,
             ExpectedNextStation = ExpectedNextStation,
             PendingStation = PendingHandoffStation,
+            TargetFrequencyMHz = PendingHandoffFrequency?.FrequencyMHz,
+            RadioUnit = PendingHandoffFrequency?.RadioUnit,
             Message = message
         };
 }

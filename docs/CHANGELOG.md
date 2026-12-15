@@ -2,6 +2,15 @@
 
 All notable project changes are recorded here.
 
+## Unreleased — M1-03 fictional frequency catalogue and radio handoff
+- Added typed versioned frequency plan models and JSON reader/writer.
+- Added validation for COM range, frequency precision, 25 kHz grid and supported 8.33 kHz channel labels.
+- Added relationship and handoff-route validation plus duplicate enabled-frequency detection within a simulated region.
+- Added COM active/standby radio adapter contracts.
+- Added manual and automatic handoff coordination; active controller changes only after a fresh active-frequency observation matches the catalogue target.
+- Added tests for catalogue structure, radio mismatch/failure, readback gating and manual/automatic transfer.
+- Real SimConnect radio I/O and national frequency data population remain pending.
+
 ## 2026-12-15 — M1-02 flight-phase state machine and controller handoff
 Implementation/test commit: bc20546261236021829ba7a2632ee188fed76e99
 CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732

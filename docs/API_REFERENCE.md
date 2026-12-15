@@ -49,12 +49,12 @@ Phase-to-controller mapping:
 
 ## Logical controller handoff
 AtcSession exposes:
-- TryBeginControllerHandoff(targetStation): starts a pending logical handoff only when the target matches ExpectedNextStation and no protected readback is pending. It does not tune the radio and does not change ActiveStation.
-- TryConfirmControllerHandoff(targetStation, activeComFrequencyVerified): changes ActiveStation only when the pending target still matches the expected station and the radio adapter reports that the actual active COM frequency has been verified against the target.
+- TryBeginControllerHandoff(targetStation, targetFrequency): starts a frequency-backed pending handoff only when the target matches ExpectedNextStation, no protected readback is pending and the catalogue frequency assignment is valid. It does not change ActiveStation.
+- TryConfirmControllerHandoff(targetStation, radioState): changes ActiveStation only when the pending target still matches and a fresh RadioState reports the exact target active frequency on the configured COM unit.
 - PendingHandoffStation: pending logical target.
 - HandoffHistory: timestamped handoff events.
 
-The activeComFrequencyVerified value is a future integration seam, not proof that radio I/O exists today. The current Core does not read or tune COM radios. Until the Windows/MSFS 2024 radio adapter is implemented and tested, no real radio handoff can be claimed.
+The previous caller-supplied boolean confirmation is no longer used. The current Core compares a timestamped radio observation against the pending catalogue frequency and COM unit. Core still does not read or tune COM radios; until a Windows/MSFS 2024 adapter is implemented and tested, no real radio handoff can be claimed.
 
 ## Readback verification contract
 AtcSession exposes:
@@ -79,7 +79,7 @@ These are design targets, not implemented public APIs yet.
 | ITrafficDataSource | AI/SimObject/multiplayer traffic snapshots | Planned |
 | IAirportDataSource | Airport, runway, taxiway and parking data | Planned |
 | IFrequencyCatalog | Project-authored fictional frequency lookup | Planned |
-| IRadioController | Read/tune active and standby COM frequencies where supported | Planned |
+| IRadioController | Read/tune active and standby COM frequencies where supported | Implemented contract only; adapter planned |
 | IAtcSpeechRecognizer | STT adapter | Planned |
 | IAtcSpeechSynthesizer | TTS adapter | Planned |
 | IAudioScheduler | Shared voice queue, priority and interruption | Planned |
@@ -102,3 +102,48 @@ The architecture draft specifies an out-of-process SimConnect Bridge and IPC to 
 
 ## Secrets
 Never commit API keys, phone verification secrets, passwords, access tokens or private user data. Use local secure storage and server-side secret management appropriate to the selected platform.
+
+
+## M1-03 frequency catalogue and radio contracts
+
+### Frequency-plan model
+- FrequencyPlan: schema version, plan ID/version, origin marker, update time, regions, cities, airports, routes and optional coverage scope.
+- FrequencyAssignment: frequency in MHz, channel spacing, enabled flag and COM unit.
+- FrequencyPosition: airport DEL/GND/TWR/DEP/APP/APRON station record.
+- FrequencyAccSector: city ACC sector with adjacency and handoff-target references.
+- FrequencyPositionInfo: flattened read-only catalogue lookup including the mapped AtcStation.
+- FrequencyPlanJson: JSON serialization/deserialization for the project-owned catalogue.
+- FrequencyPlanCatalog: resolves a position ID, controller station, frequency assignment and configured handoff route.
+- FrequencyPlanValidator: validates IDs and relationships, channel bounds/raster, COM-unit assignment and regional duplicate use.
+
+### Frequency validation policy
+- Supported COM assignment envelope: 118.000–136.990 MHz.
+- Frequency precision is limited to 0.001 MHz.
+- 25 kHz assignments must lie on the 25 kHz grid anchored at 118.000 MHz.
+- 8.33 kHz channel labels are checked against the supported nominal channel-label pattern; this is not implemented as a naive decimal 8.33 kHz modulo operation.
+- Every frequency assignment specifies COM1, COM2 or COM3.
+- Enabled duplicate frequencies are rejected within the same simulated region unless the airport positions explicitly declare a combined-seat relationship in combinedWithPositionIds. Reuse in distinct regions is allowed by the current data model; overlapping coverage still requires data-owner review.
+- These are technical radio compatibility constraints. All actual catalogue frequency values remain project-authored fictional simulation values.
+
+### Radio adapter contract
+- IRadioController.ReadStateAsync(radioUnit): reads active and standby frequency plus an observation timestamp.
+- IRadioController.TuneStandbyAsync(radioUnit, frequencyMHz): writes standby only and must not silently change active frequency.
+- IRadioController.ActivateStandbyAsync(radioUnit): swaps standby to active; caller must re-read and verify afterward.
+- RadioState carries COM unit, availability, active/standby values and observation time.
+- RadioOperationResult reports success/failure; success alone is not proof that a frequency was actually set.
+
+### RadioHandoffCoordinator
+- PrepareHandoffAsync(session, fromPositionId, targetPositionId, automaticallyActivateStandby): requires a configured route, the source position to match the current active controller, source and target to use the same COM unit, the active radio frequency to match the source catalogue assignment, a valid enabled target frequency and no pending protected readback.
+- Manual mode prepares the target in standby and leaves the handoff pending until the user tunes/switches active and verification succeeds.
+- Automatic mode tunes standby, reads it back, activates it, reads the radio again and only then asks AtcSession to confirm.
+- VerifyPendingHandoffAsync reads the current COM state and confirms only if the active frequency and COM unit match the pending catalogue assignment.
+- Failed/unavailable radio operations leave the active controller unchanged. The pending handoff can be retried or cancelled.
+
+### AtcSession M1-03 handoff API
+- TryBeginControllerHandoff(targetStation, targetFrequency): begins a frequency-backed pending handoff after readback and phase/controller checks.
+- TryConfirmControllerHandoff(targetStation, radioState): requires a fresh observation, matching COM unit and exact active frequency.
+- CancelControllerHandoff(reason): cancels a pending handoff without changing the active controller.
+- PendingHandoffFrequency and PendingHandoffStartedAt expose the pending target assignment and request time.
+
+### Integration boundary
+The Core contains only interfaces and orchestration. No concrete SimConnect COM adapter is implemented. A Windows/MSFS 2024 bridge must implement IRadioController, validate aircraft capability, and prove active/standby readback behavior in simulator tests before automatic or manual radio I/O can be marked complete.

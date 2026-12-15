@@ -37,15 +37,22 @@ The user has authorized staged development. Continue one bounded task at a time.
 - Readback verification currently operates on text and structured instructions. Automatic/manual UI controls, STT/TTS, key/PTT input and spoken correction are not implemented.
 - No product module should be marked fully complete until all of its requirements pass.
 
-## Next task: M1-03
-Implement the radio/frequency handoff contract and fictional frequency catalogue validation:
-1. Define typed frequency assignments and station/airport relationships.
-2. Validate project-authored frequency values, channel spacing and duplicates.
-3. Define radio adapter contracts for active/standby COM frequency observation and tuning.
-4. Ensure readback completion is a prerequisite for handoff initiation.
-5. Require actual active COM frequency verification before changing the active controller.
-6. Add tests for matching, mismatching, stale and unavailable radio state.
-7. Keep actual SimConnect COM read/tune integration gated on Windows and MSFS 2024 testing.
+## M1-03 implementation scope
+- Typed, versioned frequency-plan models matching data/frequency-plan.schema.json.
+- JSON reader/writer for project-owned fictional frequency data.
+- Validation for COM band bounds, decimal precision, 25 kHz raster and supported 8.33 kHz channel labels.
+- Referential integrity across region, city, airport, terminal position, ACC sector and handoff route IDs.
+- Duplicate active frequency detection within each simulated control region; cross-region reuse is allowed.
+- IRadioController contract for reading active/standby COM values, tuning standby and activating standby.
+- RadioHandoffCoordinator for route-gated manual and automatic transfer, including standby readback and active-frequency verification.
+- AtcSession handoff completion requires a fresh RadioState matching the target frequency and COM unit; a caller-supplied boolean is no longer sufficient.
+- Core contract only. No real MSFS radio I/O exists yet.
+
+## M1-03 acceptance
+Pending until the GitHub Actions run for the M1-03 commit completes. Record the exact commit SHA, run URL and test count only after success.
+
+## Next task after acceptance
+M1-04 — populate the nationwide airport/city/ACC frequency catalogue in reviewable batches. Keep the production frequency master empty until every record is sourced from the project airport catalogue and every frequency is independently authored as fictional data.
 
 ## Current environment caveat
 The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work later requires Windows and an actual MSFS 2024 test environment.

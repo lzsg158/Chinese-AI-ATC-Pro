@@ -41,6 +41,22 @@ public sealed class AtcIntentParserTests
         Assert.AreEqual(AtcIntent.Unknown, request.Intent);
         Assert.IsTrue(request.Confidence < 0.5);
     }
+
+    [TestMethod]
+    public void Parse_ClearanceDeliveryStation()
+    {
+        var request = _parser.Parse("放行，国航1234，申请离场许可。");
+
+        Assert.AreEqual(AtcStation.ClearanceDelivery, request.Station);
+    }
+
+    [TestMethod]
+    public void Parse_ApronStation()
+    {
+        var request = _parser.Parse("机坪，国航1234，请求机位协调。");
+
+        Assert.AreEqual(AtcStation.Apron, request.Station);
+    }
 }
 
 [TestClass]

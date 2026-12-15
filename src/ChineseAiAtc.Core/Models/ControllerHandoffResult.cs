@@ -6,6 +6,8 @@ public sealed record ControllerHandoffResult
     public AtcStation ActiveStation { get; init; }
     public AtcStation? ExpectedNextStation { get; init; }
     public AtcStation? PendingStation { get; init; }
+    public decimal? TargetFrequencyMHz { get; init; }
+    public RadioUnit? RadioUnit { get; init; }
     public string Message { get; init; } = string.Empty;
 
     public bool IsAccepted =>

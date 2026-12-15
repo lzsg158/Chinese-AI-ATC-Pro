@@ -66,6 +66,10 @@ public sealed class AtcIntentParser
 
     private static AtcStation DetectStation(string text)
     {
+        if (text.Contains("放行") || text.Contains("clearance", StringComparison.OrdinalIgnoreCase))
+            return AtcStation.ClearanceDelivery;
+        if (text.Contains("机坪") || text.Contains("apron", StringComparison.OrdinalIgnoreCase))
+            return AtcStation.Apron;
         if (text.Contains("地面") || text.Contains("ground", StringComparison.OrdinalIgnoreCase))
             return AtcStation.Ground;
         if (text.Contains("塔台") || text.Contains("tower", StringComparison.OrdinalIgnoreCase))

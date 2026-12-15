@@ -161,12 +161,33 @@ public sealed class AtcSessionControllerHandoffTests
         Runway = "36"
     };
 
+    private static FrequencyAssignment CreateFrequency() => new()
+    {
+        FrequencyMHz = 118.025m,
+        SpacingKHz = 25m,
+        Enabled = true,
+        RadioUnit = RadioUnit.COM1
+    };
+
+    private static RadioState CreateRadioState(
+        decimal? activeFrequencyMHz = 118.025m,
+        RadioUnit radioUnit = RadioUnit.COM1,
+        bool isAvailable = true,
+        DateTimeOffset? observedAt = null) => new()
+    {
+        RadioUnit = radioUnit,
+        IsAvailable = isAvailable,
+        ActiveFrequencyMHz = activeFrequencyMHz,
+        StandbyFrequencyMHz = null,
+        ObservedAt = observedAt ?? DateTimeOffset.UtcNow
+    };
+
     [TestMethod]
     public void TryBeginControllerHandoff_BlocksWhileReadbackIsPending()
     {
         var session = CreateSessionAtTakeoffPhase();
         session.SetPendingReadbackInstruction(CreatePendingInstruction());
-        var result = session.TryBeginControllerHandoff(AtcStation.Tower);
+        var result = session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
 
         Assert.AreEqual(ControllerHandoffStatus.ReadbackPending, result.Status);
         Assert.IsNull(session.PendingHandoffStation);
@@ -179,13 +200,13 @@ public sealed class AtcSessionControllerHandoffTests
         var session = CreateSessionAtTakeoffPhase();
         session.SetPendingReadbackInstruction(CreatePendingInstruction());
 
-        var blocked = session.TryBeginControllerHandoff(AtcStation.Tower);
+        var blocked = session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
         Assert.AreEqual(ControllerHandoffStatus.ReadbackPending, blocked.Status);
 
         var readback = session.VerifyReadback("CCA1234，跑道36号。");
         Assert.AreEqual(ReadbackStatus.Correct, readback.Status);
 
-        var handoff = session.TryBeginControllerHandoff(AtcStation.Tower);
+        var handoff = session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
         Assert.AreEqual(ControllerHandoffStatus.PendingRadioVerification, handoff.Status);
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
     }
@@ -194,7 +215,7 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryBeginControllerHandoff_RejectsUnexpectedController()
     {
         var session = CreateSessionAtTakeoffPhase();
-        var result = session.TryBeginControllerHandoff(AtcStation.Center);
+        var result = session.TryBeginControllerHandoff(AtcStation.Center, CreateFrequency());
 
         Assert.AreEqual(ControllerHandoffStatus.WrongTarget, result.Status);
         Assert.IsNull(session.PendingHandoffStation);
@@ -204,7 +225,7 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryBeginControllerHandoff_CreatesPendingHandoffWithoutChangingActiveStation()
     {
         var session = CreateSessionAtTakeoffPhase();
-        var result = session.TryBeginControllerHandoff(AtcStation.Tower);
+        var result = session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
 
         Assert.AreEqual(ControllerHandoffStatus.PendingRadioVerification, result.Status);
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
@@ -216,8 +237,8 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryBeginControllerHandoff_RejectsDuplicatePendingHandoff()
     {
         var session = CreateSessionAtTakeoffPhase();
-        session.TryBeginControllerHandoff(AtcStation.Tower);
-        var result = session.TryBeginControllerHandoff(AtcStation.Tower);
+        session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
+        var result = session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
 
         Assert.AreEqual(ControllerHandoffStatus.AlreadyPending, result.Status);
     }
@@ -227,7 +248,7 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = new AtcSession();
         session.SetActiveStation(AtcStation.Ground);
-        var result = session.TryBeginControllerHandoff(AtcStation.Tower);
+        var result = session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
 
         Assert.AreEqual(ControllerHandoffStatus.NoExpectedHandoff, result.Status);
     }
@@ -237,7 +258,7 @@ public sealed class AtcSessionControllerHandoffTests
     {
         var session = new AtcSession();
         session.SetActiveStation(AtcStation.Ground);
-        var result = session.TryBeginControllerHandoff(AtcStation.Ground);
+        var result = session.TryBeginControllerHandoff(AtcStation.Ground, CreateFrequency());
 
         Assert.AreEqual(ControllerHandoffStatus.AlreadyActive, result.Status);
     }
@@ -246,7 +267,7 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryConfirmControllerHandoff_WithoutPendingHandoff_IsRejected()
     {
         var session = new AtcSession();
-        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: true);
+        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, CreateRadioState());
 
         Assert.AreEqual(ControllerHandoffStatus.NoPendingHandoff, result.Status);
     }
@@ -255,8 +276,8 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryConfirmControllerHandoff_WithoutRadioVerification_DoesNotComplete()
     {
         var session = CreateSessionAtTakeoffPhase();
-        session.TryBeginControllerHandoff(AtcStation.Tower);
-        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: false);
+        session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
+        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, CreateRadioState(activeFrequencyMHz: null));
 
         Assert.AreEqual(ControllerHandoffStatus.RadioNotVerified, result.Status);
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
@@ -267,8 +288,8 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryConfirmControllerHandoff_WithVerifiedRadio_ChangesActiveStation()
     {
         var session = CreateSessionAtTakeoffPhase();
-        session.TryBeginControllerHandoff(AtcStation.Tower);
-        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: true);
+        session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
+        var result = session.TryConfirmControllerHandoff(AtcStation.Tower, CreateRadioState());
 
         Assert.AreEqual(ControllerHandoffStatus.Completed, result.Status);
         Assert.AreEqual(AtcStation.Tower, session.ActiveStation);
@@ -281,8 +302,8 @@ public sealed class AtcSessionControllerHandoffTests
     public void ConfirmedTowerHandoff_ClimbPhaseExpectsDeparture()
     {
         var session = CreateSessionAtTakeoffPhase();
-        session.TryBeginControllerHandoff(AtcStation.Tower);
-        session.TryConfirmControllerHandoff(AtcStation.Tower, activeComFrequencyVerified: true);
+        session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
+        session.TryConfirmControllerHandoff(AtcStation.Tower, CreateRadioState());
 
         var transition = session.TryTransitionFlightPhase(FlightPhase.Takeoff, FlightPhase.Climb);
 
@@ -295,8 +316,8 @@ public sealed class AtcSessionControllerHandoffTests
     public void TryConfirmControllerHandoff_WrongTargetDoesNotChangeActiveStation()
     {
         var session = CreateSessionAtTakeoffPhase();
-        session.TryBeginControllerHandoff(AtcStation.Tower);
-        var result = session.TryConfirmControllerHandoff(AtcStation.Departure, activeComFrequencyVerified: true);
+        session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
+        var result = session.TryConfirmControllerHandoff(AtcStation.Departure, CreateRadioState());
 
         Assert.AreEqual(ControllerHandoffStatus.StaleTarget, result.Status);
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
@@ -307,7 +328,7 @@ public sealed class AtcSessionControllerHandoffTests
     public void PhaseChange_CancelsHandoffWhenTargetBecomesStale()
     {
         var session = CreateSessionAtTakeoffPhase();
-        session.TryBeginControllerHandoff(AtcStation.Tower);
+        session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
         var result = session.TryTransitionFlightPhase(FlightPhase.Takeoff, FlightPhase.Climb);
 
         Assert.IsTrue(result.IsAccepted);
@@ -321,7 +342,7 @@ public sealed class AtcSessionControllerHandoffTests
     public void SetPendingReadbackInstruction_CannotBeAddedDuringPendingHandoff()
     {
         var session = CreateSessionAtTakeoffPhase();
-        session.TryBeginControllerHandoff(AtcStation.Tower);
+        session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
 
         Assert.ThrowsException<InvalidOperationException>(
             () => session.SetPendingReadbackInstruction(CreatePendingInstruction()));

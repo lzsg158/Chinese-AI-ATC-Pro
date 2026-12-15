@@ -156,6 +156,12 @@
       "fromPositionId": "POS-SIM-APT-001-DEP",
       "toPositionId": "ACC-SIM-001",
       "condition": "离场移交条件满足后"
+    },
+    {
+      "id": "ROUTE-SIM-005",
+      "fromPositionId": "POS-SIM-APT-001-APP",
+      "toPositionId": "POS-SIM-APT-001-TWR",
+      "condition": "进近落地后移交塔台"
     }
   ]
 }

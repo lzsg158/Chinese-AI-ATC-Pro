@@ -3,7 +3,9 @@ namespace ChineseAiAtc.Core.Models;
 public enum AtcStation
 {
     Unknown,
+    ClearanceDelivery,
     Ground,
+    Apron,
     Tower,
     Departure,
     Approach,
@@ -77,5 +79,28 @@ public enum ControllerHandoffStatus
     StaleTarget,
     RadioNotVerified,
     AlreadyActive,
-    CancelledByPhaseChange
+    CancelledByPhaseChange,
+    FrequencyNotConfigured,
+    RadioUnavailable,
+    RadioUnitMismatch,
+    FrequencyMismatch,
+    StaleRadioState,
+    RadioTuneFailed,
+    CancelledByOperator
+}
+
+public enum RadioUnit
+{
+    COM1,
+    COM2,
+    COM3
+}
+
+public enum RadioOperationStatus
+{
+    Succeeded,
+    Unavailable,
+    Unsupported,
+    InvalidRequest,
+    Failed
 }

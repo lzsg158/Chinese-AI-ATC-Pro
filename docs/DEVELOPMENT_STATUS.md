@@ -49,17 +49,31 @@ Last updated: 2026-12-15
 - [ ] Verify actual COM frequency and perform real automatic/manual radio tuning; requires later radio/SimConnect integration.
 - Evidence: implementation/test commit bc20546261236021829ba7a2632ee188fed76e99; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732; 53 tests passed.
 
+## M1-03 — Fictional frequency catalogue and radio handoff contract
+- [x] Add typed, versioned frequency-plan models matching the project JSON format.
+- [x] Add JSON reader/writer with COM-unit string enum support.
+- [x] Validate COM band range, decimal precision, 25 kHz raster and supported 8.33 kHz channel labels.
+- [x] Validate region/city/airport/position/sector relationships and handoff route references.
+- [x] Detect duplicate enabled frequencies within the same simulated control region; permit reuse across distinct regions.
+- [x] Add COM1/COM2/COM3 active/standby radio observation and tune interfaces.
+- [x] Add manual and automatic standby-frequency handoff orchestration with active-frequency re-read verification.
+- [x] Replace caller-supplied boolean handoff confirmation with a timestamped radio observation matching the configured frequency and COM unit.
+- [x] Add regression tests for catalogue loading, relationships, duplicate assignments, channel raster, radio mismatch, manual/automatic transfer and readback gating.
+- [ ] Implement and test a real MSFS 2024 SimConnect COM radio adapter on Windows.
+- [ ] Populate nationwide airport, city, ACC and handoff-route data. The production frequency master remains an empty, explicit catalogue skeleton; the sample file is fictional test data only.
+- M1-03 acceptance evidence will be added after its GitHub Actions run completes.
+
 ## Current development phase
 Phase 2 — Core capability development.
 
 ## Next task
-M1-03 — Radio/frequency handoff contract and fictional frequency catalogue validation:
-- Define a frequency assignment model and versioned fictional-frequency catalogue contract.
-- Validate frequency range, channel spacing, duplicate assignments and station/airport relationships.
-- Define active/standby COM read and tune interfaces without claiming actual radio I/O.
-- Require correct readback before a handoff may be queued.
-- Require observed active COM frequency to match the target before changing ActiveStation.
-- Add automated tests. Actual MSFS radio I/O remains gated on Windows/MSFS 2024 integration.
+M1-04 — Nationwide airport and fictional frequency data population:
+- Import and normalize the approved project airport catalogue identifiers and city/region grouping.
+- Create standard DEL/GND/TWR/DEP/APP positions and optional APRON positions.
+- Add project-authored fictional frequencies in small, reviewable batches.
+- Build city terminal and ACC sector records plus explicit handoff routes.
+- Run the M1-03 validator after every batch; do not invent missing airport identities or claim national coverage before the data is complete.
+- Keep real MSFS radio I/O gated on the Windows/SimConnect adapter and simulator tests.
 
 ## Product acceptance still pending
 The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, airport coverage data and simulator integration still require implementation. No product module is marked fully complete yet.
