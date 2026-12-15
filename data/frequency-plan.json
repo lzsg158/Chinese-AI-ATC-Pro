@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "planId": "CN-SIM-FREQ-PLAN",
+  "planVersion": "0.1.0",
+  "origin": "project-authored-fictional",
+  "updatedAt": "2026-12-15T00:00:00Z",
+  "regions": [],
+  "cities": [],
+  "airports": [],
+  "handoffRoutes": []
+}
