@@ -1,0 +1,950 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "chinese-ai-atc-city-node-candidates",
+  "catalogVersion": "0.1.0",
+  "status": "candidate-seeds-only",
+  "legacyAirportCityAssociationCount": 88,
+  "uniqueCandidateCount": 85,
+  "origin": "reused-from-existing-project-airport-catalog-cityName-labels",
+  "scopeNote": "These labels are retained only as initial project planning candidates. They do not assert real-world ATC jurisdiction, city boundaries, airport service responsibility, coordinates, frequencies, routes, or operational control areas. All terminal/ACC topology, airport assignments, frequencies and handoff logic must be independently authored by Chinese AI ATC Pro after MSFS facility matching.",
+  "candidates": [
+    {
+      "id": "CN-CITY-0001",
+      "displayName": "安庆",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0041"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0002",
+      "displayName": "安阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0004"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0003",
+      "displayName": "蚌埠",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0012"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0004",
+      "displayName": "北海",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0098"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0005",
+      "displayName": "北京",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0017",
+        "CN-APT-0046"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0006",
+      "displayName": "亳州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0015"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0007",
+      "displayName": "昌吉回族自治州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0008"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0008",
+      "displayName": "常德",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0113"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0009",
+      "displayName": "常州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0043"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0010",
+      "displayName": "成都",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0029",
+        "CN-APT-0075"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0011",
+      "displayName": "池州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0071"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0012",
+      "displayName": "重庆",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0032"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0013",
+      "displayName": "大连",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0020"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0014",
+      "displayName": "大庆",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0106"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0015",
+      "displayName": "大同",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0081"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0016",
+      "displayName": "东营",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0039"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0017",
+      "displayName": "鄂尔多斯",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0080"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0018",
+      "displayName": "福州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0040"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0019",
+      "displayName": "赣州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0038"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0020",
+      "displayName": "格尔木",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0085"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0021",
+      "displayName": "固原",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0086"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0022",
+      "displayName": "广州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0033"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0023",
+      "displayName": "贵阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0028"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0024",
+      "displayName": "桂林",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0066"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0025",
+      "displayName": "哈尔滨",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0018"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0026",
+      "displayName": "海口",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0047"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0027",
+      "displayName": "邯郸",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0054"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0028",
+      "displayName": "汉中",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0088"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0029",
+      "displayName": "杭州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0042"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0030",
+      "displayName": "菏泽",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0076"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0031",
+      "displayName": "衡阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0099"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0032",
+      "displayName": "呼和浩特",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0021"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0033",
+      "displayName": "呼伦贝尔",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0052"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0034",
+      "displayName": "淮安",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0073"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0035",
+      "displayName": "济南",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0089"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0036",
+      "displayName": "佳木斯",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0077"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0037",
+      "displayName": "嘉兴",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0013"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0038",
+      "displayName": "景德镇",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0101"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0039",
+      "displayName": "喀什",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0093"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0040",
+      "displayName": "库尔勒",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0083"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0041",
+      "displayName": "昆明",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0030"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0042",
+      "displayName": "拉萨",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0031"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0043",
+      "displayName": "兰州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0026"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0044",
+      "displayName": "丽江",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0063"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0045",
+      "displayName": "连云港",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0084"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0046",
+      "displayName": "林芝",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0061"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0047",
+      "displayName": "洛阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0068"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0048",
+      "displayName": "绵阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0092"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0049",
+      "displayName": "牡丹江",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0049"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0050",
+      "displayName": "南京",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0125"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0051",
+      "displayName": "南宁",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0034"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0052",
+      "displayName": "南阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0100"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0053",
+      "displayName": "宁波",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0072"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0054",
+      "displayName": "青岛",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0169"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0055",
+      "displayName": "衢州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0104"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0056",
+      "displayName": "泉州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0102"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0057",
+      "displayName": "三亚",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0060"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0058",
+      "displayName": "厦门",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0149"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0059",
+      "displayName": "上海",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0044",
+        "CN-APT-0074"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0060",
+      "displayName": "深圳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0065"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0061",
+      "displayName": "沈阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0051"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0062",
+      "displayName": "石家庄",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0023"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0063",
+      "displayName": "朔州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0005"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0064",
+      "displayName": "太原",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0022"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0065",
+      "displayName": "天津",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0016"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0066",
+      "displayName": "通化",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0107"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0067",
+      "displayName": "铜仁",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0010"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0068",
+      "displayName": "乌鲁木齐",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0062"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0069",
+      "displayName": "武汉",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0036"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0070",
+      "displayName": "西安",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0027"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0071",
+      "displayName": "西宁",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0024"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0072",
+      "displayName": "湘西土家族苗族自治州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0003"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0073",
+      "displayName": "襄阳",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0091"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0074",
+      "displayName": "邢台",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0006"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0075",
+      "displayName": "延边朝鲜族自治州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0050"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0076",
+      "displayName": "宜昌",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0067"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0077",
+      "displayName": "银川",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0025"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0078",
+      "displayName": "运城",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0053"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0079",
+      "displayName": "张家界",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0048"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0080",
+      "displayName": "张家口",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0082"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0081",
+      "displayName": "长春",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0019"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0082",
+      "displayName": "长沙",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0035"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0083",
+      "displayName": "郑州",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0037"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0084",
+      "displayName": "中卫",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0056"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    },
+    {
+      "id": "CN-CITY-0085",
+      "displayName": "珠海",
+      "nodeType": "city-or-service-area-candidate",
+      "candidateStatus": "candidate-only",
+      "seedAirportRecordIds": [
+        "CN-APT-0097"
+      ],
+      "operationalControlAreaId": null,
+      "frequencyIds": []
+    }
+  ]
+}

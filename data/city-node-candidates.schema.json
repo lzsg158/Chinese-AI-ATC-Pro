@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/main/data/city-node-candidates.schema.json",
+  "title": "Chinese AI ATC Pro city node candidate catalogue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "catalogId",
+    "catalogVersion",
+    "status",
+    "legacyAirportCityAssociationCount",
+    "uniqueCandidateCount",
+    "origin",
+    "scopeNote",
+    "candidates"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "catalogId": {
+      "const": "chinese-ai-atc-city-node-candidates"
+    },
+    "catalogVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "const": "candidate-seeds-only"
+    },
+    "legacyAirportCityAssociationCount": {
+      "const": 88
+    },
+    "uniqueCandidateCount": {
+      "const": 85
+    },
+    "origin": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scopeNote": {
+      "type": "string",
+      "minLength": 1
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 85,
+      "maxItems": 85,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "displayName",
+          "nodeType",
+          "candidateStatus",
+          "seedAirportRecordIds",
+          "operationalControlAreaId",
+          "frequencyIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^CN-CITY-[0-9]{4}$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nodeType": {
+            "const": "city-or-service-area-candidate"
+          },
+          "candidateStatus": {
+            "const": "candidate-only"
+          },
+          "seedAirportRecordIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^CN-APT-[0-9]{4}$"
+            }
+          },
+          "operationalControlAreaId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frequencyIds": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  }
+}
