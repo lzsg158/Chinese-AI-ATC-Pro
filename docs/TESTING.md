@@ -88,4 +88,4 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Ensure unverified city records keep both cityName and cityMappingSourceUrl null.
 - Reject a verified city mapping without a source URL.
 - Preserve scheduled-service and MSFS scene identifiers as unverified until separate evidence exists.
-- CI acceptance for the M1-04B1 implementation commit is pending.
+- M1-04B1 acceptance: commit 2c98045cc24629abc927205ed818f828f1c47563; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49543732052; Release build succeeded with 0 warnings/errors; 93 passed, 0 failed, 0 skipped.

@@ -39,12 +39,12 @@ The user has authorized staged development. Continue one bounded task at a time.
 - Added AirportCatalog model, JSON serialization, validator, JSON Schema and regression tests.
 - M1-04A accepted: implementation commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49541858505 succeeded; Release build had 0 warnings and 0 errors; 91 tests passed, 0 failed, 0 skipped.
 
-## M1-04B1 implementation submitted for CI
+## M1-04B1 accepted
 - Added cityMappingStatus and cityMappingSourceUrl fields to every airport record.
 - Verified 10 core airport-to-city mappings with independent government, airport-operator, CAAC or airline evidence URLs.
 - Kept the remaining 260 city mappings and all MSFS scene identifiers unverified.
 - Added tests for the city mapping evidence contract.
-- CI acceptance for this implementation commit is pending.
+- M1-04B1 accepted: implementation commit 2c98045cc24629abc927205ed818f828f1c47563; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49543732052 succeeded; Release build had 0 warnings and 0 errors; 93 tests passed, 0 failed, 0 skipped.
 
 ## Next task after M1-04B1 acceptance
 M1-04B2 — continue city mapping for the remaining 260 airports and verify MSFS 2024 airport-scene identifiers. Build city nodes only from verified mappings. Then create airport position templates and assign project-authored fictional frequencies in reviewable batches. Do not prefill guessed ICAO/MSFS identifiers or real frequencies.

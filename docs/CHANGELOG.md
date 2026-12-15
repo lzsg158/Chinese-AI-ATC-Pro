@@ -2,13 +2,15 @@
 
 All notable project changes are recorded here.
 
-## Unreleased — M1-04B1 first verified city-mapping batch
+## 2026-12-15 — M1-04B1 first verified city-mapping batch
+Commit: 2c98045cc24629abc927205ed818f828f1c47563
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49543732052 (93 passed, 0 failed, 0 skipped; build 0 warnings/errors)
 - Added explicit city-mapping status and per-record evidence URL fields.
 - Verified 10 core airport-to-city mappings from independent government, airport-operator, CAAC or airline sources.
 - Kept 260 other city mappings and all MSFS scene identifiers unverified.
 - Added validator rules and regression tests requiring source evidence for verified city mappings.
 - No real ATC frequency data was added; the production frequency master remains empty.
-- CI acceptance is pending for this implementation commit.
+- M1-04B1 accepted after Release build and all 93 automated tests passed.
 
 ## 2026-12-15 — M1-04A official airport identity registry
 Commit: 3701607bcd9f5474ae491bbfc0d5c31b4b060869

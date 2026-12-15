@@ -76,17 +76,19 @@ Last updated: 2026-12-15
 - No frequencies were generated or imported in this subtask. The production frequency master remains empty.
 - M1-04A acceptance: commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; CI run 49541858505 succeeded; Release build passed with 0 warnings and 0 errors; 91 tests passed, 0 failed, 0 skipped.
 
-## M1-04B1 — First verified city-mapping batch (implementation submitted; CI pending)
+## M1-04B1 — First verified city-mapping batch (completed)
 - [x] Add cityMappingStatus and cityMappingSourceUrl to every airport identity record.
 - [x] Verify 10 core airports' city associations from government, airport-operator, CAAC or airline sources.
 - [x] Store a separate evidence URL for each verified mapping.
 - [x] Keep the remaining 260 city mappings explicitly unverified.
 - [x] Keep all MSFS scene identifiers unverified; no simulator was available for scene inspection.
 - [x] Add regression tests for verified-city evidence and rejection of a verified mapping without a source URL.
-- [ ] Verify the M1-04B1 GitHub Actions run for the exact commit.
+- [x] Verify the M1-04B1 GitHub Actions run for the exact commit.
 
 ## Current development phase
-Phase 2 — Core capability development; M1-04B1 first city-mapping batch submitted for CI acceptance.
+Phase 2 — Core capability development; M1-04B1 first city-mapping batch accepted.
+
+M1-04B1 acceptance: commit 2c98045cc24629abc927205ed818f828f1c47563; CI run 49543732052 succeeded; Release build passed with 0 warnings and 0 errors; 93 tests passed, 0 failed, 0 skipped.
 
 ## Next task
 M1-04B2 — remaining airport city mappings and simulator-scene inventory:
