@@ -32,7 +32,6 @@ public sealed class AirportCatalogTests
         var catalog = LoadCatalog();
         var verified = catalog.AirportRecords.Where(item => item.CityMappingStatus == "verified").ToList();
 
-        Assert.AreEqual(20, verified.Count);
         var expectedMappings = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["北京首都国际机场"] = "北京",
@@ -56,10 +55,17 @@ public sealed class AirportCatalogTests
             ["厦门高崎国际机场"] = "厦门",
             ["济南遥墙国际机场"] = "济南"
         };
+        // Keep the original 20 evidence-backed mappings as regression fixtures, but do not
+        // freeze the total count: the nationwide catalogue is expected to grow as new airports
+        // are researched and independently verified.
         foreach (var (airportName, cityName) in expectedMappings)
             Assert.AreEqual(cityName, verified.Single(item => item.AirportName == airportName).CityName);
+
         Assert.IsTrue(verified.All(item => !string.IsNullOrWhiteSpace(item.CityName)));
-        Assert.IsTrue(verified.All(item => Uri.TryCreate(item.CityMappingSourceUrl, UriKind.Absolute, out _)));
+        Assert.IsTrue(verified.All(item =>
+            Uri.TryCreate(item.CityMappingSourceUrl, UriKind.Absolute, out var sourceUri)
+            && sourceUri.Scheme == Uri.UriSchemeHttps),
+            "Every verified city mapping must retain an HTTPS evidence URL.");
         Assert.IsTrue(catalog.AirportRecords
             .Where(item => item.CityMappingStatus == "not-verified")
             .All(item => item.CityName is null && item.CityMappingSourceUrl is null));
