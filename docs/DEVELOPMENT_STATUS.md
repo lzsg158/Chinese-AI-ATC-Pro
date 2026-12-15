@@ -282,3 +282,18 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Release build succeeded with 0 warnings/errors; Core tests 219 passed, 1 failed, 0 skipped.
 - Exact failure: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence; AirportCatalogTests.cs line 35 expects 20 but the current airport catalogue contains 59 verified service-city mappings.
 - Do not mark this work complete or claim CI passed. No code/test changes are permitted during user V2 Stage 1.
+
+
+## 2026-12-16 — QA-001 airport mapping test baseline fix
+
+Status: ☑️ Complete (test-maintenance task only; does not complete airport mapping MOD-02).
+
+- User explicitly authorized development with the exact phrase "需求确认完成，开始开发". The authorization was applied narrowly to the requested CI/test repair.
+- Updated `tests/ChineseAiAtc.Core.Tests/AirportCatalogTests.cs`: removed the obsolete exact assertion `Assert.AreEqual(20, verified.Count)`. The original 20 mappings remain regression fixtures and must still be present with their expected city names.
+- Strengthened the test so every verified city mapping must have a non-empty city name and an HTTPS evidence URL. Unverified records must continue to have null city name and source URL.
+- No airport catalogue records were deleted or changed. Current catalogue remains 270 airport identities and 59 verified primary service-city mappings.
+- Build and test result for code commit `2b9cc20116aad2ed2dfd16a740fffb4fbf74a017`: Release build succeeded, 0 warnings, 0 errors; 220 passed, 0 failed, 0 skipped.
+- Exact CI run #122: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49651817451 — success.
+- The patch changes test expectations only; it does not claim MSFS 2024 runtime or aircraft compatibility validation.
+- Nationwide airport mapping remains incomplete: 59/270 primary service-city mappings are verified; the physical administrative-location research worklog remains separate and incomplete.
+- Scope boundary: this authorization fixes the requested test failure. It does not mark Stage 1 airport mapping complete or authorize unrelated product modules by implication.
