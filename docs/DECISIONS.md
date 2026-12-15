@@ -46,12 +46,16 @@ This file records explicit user decisions. Do not silently reverse them.
 - A feature is checked only after code, tests, compatibility checks, documentation and GitHub main commit all pass.
 - User has authorized staged development in the current conversation.
 
-## Airport mapping semantics — confirmed 2026-12-16
-- The airport catalogue's primary city mapping represents the airport's **primary service city / ATC city node**, not necessarily the administrative division containing the airport.
-- The airport's actual administrative location must be stored separately from the primary service city.
-- Both values require independent, traceable evidence. Airport names alone are not sufficient evidence.
-- If an airport serves multiple cities, choose one primary service city and record secondary service areas separately; do not concatenate multiple cities into one primary node.
-- Example: Xining Caojiabao Airport's primary service city is Xining, while its physical site is in Huzhu Tuzu Autonomous County, Haidong City.
-- The 270-airport Stage 1 mapping gate requires evidence for both primary service city and actual administrative location for all 270 records.
-- The current airport JSON schema has no administrative-location field. Its data structure and compatibility rules are to be designed in the user's V2 Stage 2 technical-architecture work; do not silently change the schema during Stage 1.
-- AIP/eAIP may be consulted only for airport identity, city relation and location fields. Real-world frequencies, procedures and handoff data must never be imported into this project.
+## Airport data source and mapping — confirmed 2026-12-16 (Option A; supersedes prior mapping decision)
+
+The user selected **Option A**: use airports/scenery inside MSFS 2024 as the airport base; author the ATC system and all ATC-specific data independently.
+
+- MSFS 2024 default scenery and installed supported third-party scenery are the runtime source of airport facility identifiers and airport geometry where exposed by supported interfaces.
+- The existing 270-airport mainland transport-airport catalogue is a candidate coverage index only; it does not prove that every airport is present in every user's installed scenery.
+- The nationwide mapping task is to map each candidate airport to an MSFS 2024 facility/scenery identifier and record whether the airport/geometry is available. Unavailable data must remain explicitly unavailable; never fabricate it.
+- External research to prove primary service city, physical administrative location or scheduled-service status is **not required** and is removed from the Stage 1 acceptance gate.
+- The previously collected 88/270 city-source mappings and administrative-location research are historical artifacts only. Preserve for traceability; do not continue that research or count it as current MSFS mapping progress.
+- All project ATC frequencies, airport controller positions, terminal/ACC sectors, handoff routes, phraseology and simulated controller logic are authored by this project.
+- Never copy real-world radio frequencies, procedures or handoff tables. Never use MSFS airport frequency fields as input to the project's fictional frequency plan.
+- MSFS telemetry, in-simulator weather and installed scenery data may be read through supported interfaces; unavailable values must not be fabricated.
+- The revised V2 Stage 1 gate is 270 candidate records mapped to MSFS airport facilities/scenery or explicitly classified as unavailable, with geometry capability recorded where supported. V2 Stage 2 technical architecture research remains locked until that gate is accepted.
