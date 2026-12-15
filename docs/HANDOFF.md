@@ -13,6 +13,9 @@ Last updated: 2026-12-15
 The user has authorized staged development. Continue one bounded task at a time.
 
 ## Accepted implementation commits
+- Phase 1 final Core acceptance: dc2d62f34500bb74f6c67ddf6ff883f1f462330d; exact CI run 49559389225; Release build 0 warnings/0 errors; 220 tests passed, 0 failed, 0 skipped.
+- M1-09 end-to-end workflow: 413f4d56b68ba35c2088853604e5a783b004b2a8; CI run 49557409545; 195/195 tests passed.
+- M1-08 deterministic Chinese/English phraseology and parser coverage: 85f25306e526c527fabf3085a71940bbb32af894; CI run 49556169280; 193/193 tests passed.
 - M1-07 unified session event journal: f9321da58a5c9f69e379a8e035b0f90d1d323a4; CI run 49550147583; 121 tests passed, 0 failed, 0 skipped.
 - M1-06 deterministic Chinese readback correction phraseology: ecb4689814d2cf1975a1ae367dbff05a9183e0d1; CI run 49548858477; 110 tests passed, 0 failed, 0 skipped.
 - M1-05 Core automatic/manual-click/push-to-talk readback dispatch: b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run 49547530848; 102 tests passed, 0 failed, 0 skipped.
@@ -85,12 +88,19 @@ The user has authorized staged development. Continue one bounded task at a time.
 - Durable persistence/search/export remain later product work.
 - Accepted: commit f9321da58a5c9f69e379a8e035b0f90d1d323a4; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49550147583; Release build passed and 121 tests passed, 0 failed, 0 skipped.
 
-## Current phase and next task
-Phase 1 — Chinese ATC Core and controller workflow remains in progress. Phase 2 is locked. Do not continue city mapping or nationwide frequency population until Phase 1 is accepted.
+## Current phase and handoff
+**Phase 1 — Chinese ATC Core and controller workflow: ACCEPTED and CLOSED.**
 
-Next task: M1-09 — integrated instruction/readback/correction/phase-change/radio-backed logical handoff workflow and event-correlation tests.
+- Final accepted Core commit: `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`.
+- Exact CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49559389225.
+- Release build: 0 warnings, 0 errors.
+- Tests: 220 passed, 0 failed, 0 skipped.
+- Full acceptance report: `docs/PHASE_1_ACCEPTANCE_REPORT.md`.
 
-The M1-08 parser/phraseology coverage is accepted at code commit 85f25306e526c527fabf3085a71940bbb32af894 (CI 49556169280; 193/193 tests). The 270-airport identity registry and 20 verified city mappings are existing preparatory data; they do not count as Phase 2 acceptance.
+Phase 2 is still locked/not started. Wait for the user's separate instruction before nationwide airport/city/frequency population. Do not assume Phase 2 starts automatically when Phase 1 closes.
+
+Phase 1 scope is the simulator-independent deterministic Core and logical controller workflow. No claim is made for real TTS/STT, physical UI key/PTT input, real COM radio I/O, MSFS runtime integration, durable event persistence or complete product modules.
+
 
 ## Current environment caveat
 The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work requires Windows and an actual MSFS 2024 test environment.

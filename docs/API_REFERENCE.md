@@ -174,3 +174,13 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - Callsign precedence: an explicit callsign in the current message wins; AircraftSnapshot.Callsign is a fallback only when the message has no callsign.
 - UntrustedFields: conflicting duplicate values, multiple distinct callsigns/routes, and out-of-range runway/heading/speed/altitude values are not silently selected. The response engine requests clarification rather than using an aircraft snapshot to overwrite an untrusted pilot report.
 - Readback verification treats an ambiguous/untrusted protected field as missing, so it cannot be accepted as correct.
+
+
+## M1-09 end-to-end workflow and final safety contract
+- `AtcSession`: integrates pilot-message parsing/response, pending readback instruction lifecycle, dispatch mode/trigger, verification/correction, flight-phase state and logical handoff history.
+- `ReadbackCorrectionBuilder`: validates the instruction ID, protected field, expected value, mismatch status and actual value before formatting Chinese correction text; malformed or inconsistent results are rejected.
+- `RadioHandoffCoordinator`: catches non-cancellation adapter exceptions during COM state read, standby tuning, activation and verification. Failed operations return a failure status and do not falsely update the logical active controller.
+- `AtcSession.TryBeginControllerHandoff`: requires an already assigned active controller and blocks handoff while a protected readback is pending.
+- `AtcSession.SetPendingReadbackInstruction`: requires a stable instruction ID and valid callsign/protected-field values.
+- Adapter-based workflow tests use deterministic fake radios. They validate Core state transitions and contracts, not real MSFS 2024 COM I/O or SimConnect runtime behavior.
+- Phase 1 acceptance: commit `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`; CI run `49559389225`; 220 tests passed, 0 failed, 0 skipped; Release build 0 warnings/0 errors.

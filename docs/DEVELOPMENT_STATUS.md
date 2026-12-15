@@ -9,6 +9,7 @@ Last updated: 2026-12-15
 - M1-02 GitHub Actions run 49533020732 succeeded: Release build passed with 0 warnings and 0 errors; 53 tests passed, 0 failed, 0 skipped.
 - CI: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732.
 - The current assistant execution environment has no .NET SDK; GitHub Actions is the authoritative build/test runner until a suitable Windows/.NET environment is available.
+- Phase 1 accepted Core commit: dc2d62f34500bb74f6c67ddf6ff883f1f462330d; exact CI run 49559389225; Release build 0 warnings/0 errors; 220 tests passed, 0 failed, 0 skipped.
 
 ## Existing implementation baseline
 - .NET 8 Core library, deterministic Chinese intent parser, conservative response engine and single-aircraft session.
@@ -106,22 +107,24 @@ Last updated: 2026-12-15
 - Acceptance: commit b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run 49547530848 succeeded; Release build succeeded and 102 tests passed, 0 failed, 0 skipped.
 
 ## Current development phase
-**Phase 1 — Chinese ATC core and controller workflow. IN PROGRESS; acceptance gate remains closed.**
-Phase 2 is locked. No further nationwide city mapping, airport-position population or national frequency allocation will be started until every Phase 1 gate is accepted.
+**Phase 1 — Chinese ATC Core and controller workflow: ACCEPTED and CLOSED (2026-12-15).**
+Phase 2 remains locked/not started pending a separate user instruction. The 270-airport identity registry and 20 evidence-backed city mappings are preparatory records, not Phase 2 population acceptance.
 
-The 270-airport identity registry and 20 evidence-backed city mappings already present in the repository are preparatory data work committed earlier. They do not constitute Phase 2 completion or permission to skip the Phase 1 gate.
-
-## Phase 1 completion gate
+## Phase 1 completion gate — all criteria accepted
 - [x] Deterministic Chinese ATC parser and conservative response baseline.
 - [x] Structured text readback verification for callsign, runway, altitude, heading and speed.
 - [x] Flight-phase state machine and logical controller handoff.
 - [x] Fictional frequency catalogue model, validation and Core automatic/manual handoff coordinator.
-- [x] Core automatic/manual-click/push-to-talk readback dispatch and duplicate protection.
-- [x] Core Chinese correction phraseology for incorrect and incomplete readbacks, validated against the original pending instruction.
-- [x] In-memory unified session event journal for pilot/controller messages, readback attempts/corrections, phase transitions and handoffs; ordered by sequence with event/session/correlation IDs.
-- [x] Complete deterministic phraseology/parser regression coverage for the agreed Core intents and controller positions.
-- [ ] End-to-end Core workflow acceptance tests covering instruction → readback → correction → phase transition → handoff.
-- [ ] Final Phase 1 documentation and CI acceptance review.
+- [x] Core automatic/manual-click/push-to-talk readback text dispatch and duplicate protection.
+- [x] Core Chinese correction phraseology, tied to the original instruction and expected values.
+- [x] In-memory unified session event journal with ordering and event/session/correlation IDs.
+- [x] Deterministic phraseology/parser coverage for seven positions and nine agreed Core intents.
+- [x] End-to-end workflow and stale-handoff cancellation tests.
+- [x] Safety validation for malformed instructions, conflicting data, invalid boundaries and malformed correction results.
+- [x] Radio adapter exception handling; failed/unavailable radio operations cannot falsely change the logical active controller.
+- [x] Final Release build, complete automated suite, documentation and exact-commit CI evidence.
+- Final acceptance: code commit dc2d62f34500bb74f6c67ddf6ff883f1f462330d; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49559389225; 220 passed, 0 failed, 0 skipped; build 0 warnings, 0 errors.
+
 
 ## M1-06 — Controller correction phraseology (Core complete; voice playback pending)
 - [x] Generate deterministic Chinese correction prompts from readback mismatches.
@@ -155,15 +158,20 @@ The 270-airport identity registry and 20 evidence-backed city mappings already p
 - [x] Add regression tests for positive, negative, ambiguous, duplicate-identical and boundary cases, plus station-specific Chinese response names and safe phraseology for every Core intent.
 - Acceptance: code commit 85f25306e526c527fabf3085a71940bbb32af894; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49556169280; Release build succeeded; 193 tests passed, 0 failed, 0 skipped.
 
-## Next task — M1-09: end-to-end Core workflow
-- Complete integrated instruction → readback dispatch → incorrect readback → Chinese correction → correct verification → flight-phase change → radio-backed logical handoff.
-- Verify event IDs, session IDs, sequence ordering and correlation across the integrated workflow.
-- Verify stale phase changes cancel pending handoffs and late radio confirmations cannot change the active controller.
-- Keep all real simulator I/O outside Phase 1.
-- Do not begin Phase 2 work while M1-09 and the final Phase 1 gate remain open.
+## M1-09 — End-to-end Core workflow and final safety acceptance (completed)
+- [x] Integrated pilot request → controller response → readback dispatch → incorrect readback → Chinese correction → correct verification → phase transition → radio-backed logical handoff.
+- [x] Verify event ordering, IDs, timestamps and correlation across the full workflow.
+- [x] Verify stale phase changes cancel pending handoffs and late radio confirmations are rejected.
+- [x] Validate pending-instruction identity, runway/altitude/heading/speed ranges, initial active-controller assignment and malformed correction results.
+- [x] Catch radio-adapter read/tune/activate exceptions without falsely completing a logical handoff.
+- [x] Final code review: no TODO/FIXME/NotImplementedException matches in Core source.
+- Acceptance: Core commit dc2d62f34500bb74f6c67ddf6ff883f1f462330d; exact CI run 49559389225; Release build 0 warnings/0 errors; 220 tests passed, 0 failed, 0 skipped.
 
-## Product acceptance still pending
-The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, city/scene mapping, fictional frequency allocation, airport facilities data and simulator integration still require implementation. No product module is marked fully complete yet.
+## Remaining product work outside Phase 1
+The following are intentionally not claimed complete: TTS/STT and spoken playback; physical UI click/keyboard/PTT bindings; real COM radio I/O and MSFS SimConnect runtime integration; durable event-journal persistence/search/export; nationwide airport/city/sector/frequency population; radar, traffic, airport maps and taxi guidance; copilot/cabin/weather/flight-analysis modules; accounts, installer and final desktop UI.
+
+Phase 1 acceptance applies only to the simulator-independent deterministic ATC Core and logical controller workflow. See [PHASE_1_ACCEPTANCE_REPORT.md](PHASE_1_ACCEPTANCE_REPORT.md) for the scope boundary and exact evidence.
+
 
 ## Development gates
 1. Implement one bounded task at a time.

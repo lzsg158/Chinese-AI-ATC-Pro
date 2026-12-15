@@ -2,6 +2,9 @@
 
 Legend: [ ] not accepted as complete; [x] only after implementation, automated/manual testing, compatibility checks, documentation and GitHub commit all pass. Requirement confirmation alone never checks a box.
 
+## Phase 1 accepted implementation boundary (2026-12-15)
+The Phase 1 acceptance report is `docs/PHASE_1_ACCEPTANCE_REPORT.md`. The accepted deliverable is the simulator-independent deterministic Core and logical controller workflow: structured text readback verification, Core dispatch text payloads/triggers, deterministic Chinese correction, flight-phase state machine, adapter-driven logical frequency handoff, in-memory event journal, seven controller positions, nine agreed intents, Chinese/English deterministic parsing and end-to-end regression tests. It does not accept real TTS/STT playback, physical UI/keyboard/PTT bindings, real COM/SimConnect I/O, durable event persistence or the full desktop product. Product-wide checkboxes below remain unchecked where their full product requirement is not yet implemented.
+
 ## 1. Chinese ATC core
 
 Implementation note (2026-12-15): Core automatic/manual-click/push-to-talk dispatch generates a single readback text payload per pending instruction; deterministic Chinese correction text is generated for incorrect/incomplete readbacks; and an in-memory ordered session event journal records ATC/readback/phase/handoff events. These Core behaviors are covered by CI. User-facing voice playback and durable event-history persistence remain unchecked until their later integrations are implemented and tested.

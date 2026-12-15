@@ -112,3 +112,18 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Conflicting/out-of-range data cannot be silently replaced by aircraft snapshot values.
 - Readback regression: conflicting runway values cannot pass verification; grouped thousands emitted by the readback formatter can be verified.
 - M1-08 code acceptance: commit 85f25306e526c527fabf3085a71940bbb32af894; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49556169280; Release build succeeded; 193 passed, 0 failed, 0 skipped.
+
+
+## M1-09 end-to-end workflow and final Phase 1 acceptance
+- Full integrated flow: pilot taxi request → controller response → manual readback dispatch → incorrect protected readback → Chinese correction → correct readback verification → phase transition → radio-backed logical handoff.
+- Ground → Tower → Departure handoffs verify active-frequency matching before logical controller changes.
+- Event journal assertions cover stable session/event IDs, monotonic sequence, timestamps, message/response correlation, instruction correlation and handoff start/completion correlation.
+- Phase changes during a pending handoff cancel the stale target; late radio confirmation is rejected and cannot change ActiveStation.
+- Instruction validation rejects missing IDs, unknown callsigns, invalid runway tokens, and out-of-range altitude/heading/speed.
+- Correction builder rejects null/malformed/duplicated/inconsistent mismatch collections and numeric values that cannot be safely formatted.
+- Radio adapter failure tests cover ReadState, TuneStandby and ActivateStandby exceptions. The logical active controller remains unchanged unless a fresh matching active-frequency observation is received.
+- Parser false-positive regression tests cover handoff wording, taxiway reports and generic regional-weather wording.
+- Final accepted Core commit: `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`.
+- Exact CI: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49559389225.
+- Release build: 0 warnings, 0 errors. Test result: 220 passed, 0 failed, 0 skipped.
+- Scope note: adapter integration tests use deterministic fakes; they do not claim actual MSFS 2024 COM radio or SimConnect integration.

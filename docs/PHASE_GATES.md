@@ -30,7 +30,7 @@ Acceptance evidence:
 
 ## Phase 1 — Chinese ATC Core and controller workflow
 
-**Status: Active — not accepted**
+**Status: ACCEPTED — closed on 2026-12-15**
 
 ### Scope
 
@@ -53,18 +53,28 @@ Latest accepted Core implementations:
 - M1-07 commit: `f9321da58a5c9f69e379a8e035b0f90d1d323a4e`; CI: 121 passed, 0 failed, 0 skipped.
 - Dispatch and correction results are text payloads only; TTS audio playback is not implemented. The event journal is in-memory; durable storage/search/export are not implemented.
 
-### Remaining work — complete in this order
+### M1-09 and final Phase 1 acceptance — completed
+- [x] End-to-end pilot request, controller response, readback dispatch, incorrect readback, Chinese correction, correct verification, phase transition and radio-backed logical handoff.
+- [x] Verify event IDs, session IDs, sequence ordering and correlation across the integrated workflow.
+- [x] Verify stale phase changes cancel pending handoffs and late radio confirmations cannot change the active controller.
+- [x] Validate malformed pending instructions, runway/altitude/heading/speed boundaries, malformed correction results and initial active-controller assignment.
+- [x] Validate radio adapter read/tune/activate exceptions; logical ActiveStation remains unchanged unless the target active frequency is freshly verified.
+- [x] Run final Release build and exact-commit CI acceptance.
 
-1. M1-09: end-to-end Core workflow tests: instruction → readback dispatch → incorrect readback → correction → correct verification → phase transition → radio-backed logical handoff, including event correlation and stale-handoff cancellation.
-2. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
+### Phase 1 final acceptance record
+- Accepted Core implementation commit: `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`.
+- Exact-commit GitHub Actions run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49559389225.
+- Release build: succeeded, 0 warnings, 0 errors.
+- Automated tests: 220 passed, 0 failed, 0 skipped.
+- Full report: `docs/PHASE_1_ACCEPTANCE_REPORT.md`.
 
 ### Phase 1 acceptance condition
+**Satisfied. Phase 1 is accepted and closed.** Phase 2 remains locked/not started until separately authorized. The accepted scope is the simulator-independent deterministic Core and logical workflow; real speech, physical UI input, COM I/O, MSFS runtime integration and national data population remain explicitly outside this phase.
 
-All remaining steps must be completed and accepted. Only then may Phase 2 begin.
 
 ## Phase 2 — Nationwide airport, city and fictional-frequency network
 
-**Status: Locked — waiting for Phase 1**
+**Status: Locked — Phase 1 accepted; Phase 2 not started pending separate user instruction**
 
 Scope:
 - Verify the mainland China civil transport airport catalogue and city/province associations.
@@ -132,4 +142,4 @@ Existing groundwork:
 
 ## Current instruction
 
-Continue only with Phase 1, starting at M1-09. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.
+Phase 1 is accepted and closed. Do not automatically start Phase 2. Wait for a separate user instruction before beginning nationwide airport/city/frequency population. Phases 3–7 remain locked behind their preceding phase gates.

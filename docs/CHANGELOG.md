@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-15 — Phase 1 accepted: final Core workflow and safety hardening
+Accepted Core commit: dc2d62f34500bb74f6c67ddf6ff883f1f462330d
+Exact CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49559389225
+- Release build succeeded with 0 warnings and 0 errors.
+- 220 automated tests passed, 0 failed, 0 skipped.
+- Added end-to-end request/readback/correction/phase-change/radio-backed logical handoff acceptance coverage.
+- Added stale-handoff cancellation and late-confirmation rejection coverage.
+- Added pending-instruction and malformed-correction validation.
+- Added radio-adapter exception handling for state reads, standby tuning and standby activation; failures do not falsely change the logical active controller.
+- Added parser false-positive regression cases for controller handoff phrases, taxiway reports and regional-weather wording.
+- Updated the formal Phase 1 acceptance record. Phase 2 remains locked pending a separate user instruction.
+
+
 All notable project changes are recorded here.
 
 ## 2026-12-15 — M1-08 deterministic Chinese/English phraseology and parser coverage
