@@ -12,6 +12,11 @@
 - 后续接入普通话语音识别（STT）、语音合成（TTS）和 AI 对话。
 - 通过独立 SimConnect Bridge 读取模拟器飞行数据。
 
+## 技术架构
+
+- [完整架构研究与设计](docs/ARCHITECTURE.md)
+- [开发路线图](docs/ROADMAP.md)
+
 ## 当前版本：v0.2 — Core Prototype
 
 ### 已实现
