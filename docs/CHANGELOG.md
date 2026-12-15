@@ -159,7 +159,7 @@ Data commit: f8fc47fe51fbf2820261ccf291440d81d1c2a6be
 Data commit: 858706a06fb769deeb4212db23b51c4d9a2c9de7
 
 - Added nine source-backed primary service-city mappings: Chizhou, Jiamusi, Datong, Zhangjiakou, Korla, Lianyungang, Golmud, Guyuan and Hanzhong.
-- Catalogue version updated to 0.7.0; 78/270 primary service-city mappings verified, 192 pending.
+- Catalogue version updated to 0.6.0; 78/270 primary service-city mappings verified, 192 pending.
 - Administrative-location evidence worklog now tracks 66 complete, 13 partial and 1 pending records.
 - Explicitly left Baishan Changbaishan and Jinzhou Jinzhouwan city mappings unresolved.
 - CI run #128 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.

@@ -314,7 +314,7 @@ Status: ☑️ Complete (test-maintenance task only; does not complete airport m
 ## 2026-12-16 — Seventh nationwide airport mapping batch
 
 - Added 9 evidence-backed primary service-city mappings: Chizhou, Jiamusi, Datong, Zhangjiakou, Korla, Lianyungang, Golmud, Guyuan and Hanzhong.
-- Catalogue version: 0.7.0. Airport identities remain 270/270; primary service-city mappings are now 78/270 verified and 192/270 unverified.
+- Catalogue version: 0.6.0. Airport identities remain 270/270; primary service-city mappings are now 78/270 verified and 192/270 unverified.
 - Structural checks passed: all 78 verified mappings have non-empty city names and HTTPS source URLs; unverified records retain null city/source fields; identity IDs remain unique and sequential.
 - Administrative-location worklog: 66 complete source records, 13 partial, 1 pending. Partial records are not treated as complete.
 - Data commit: `858706a06fb769deeb4212db23b51c4d9a2c9de7`.

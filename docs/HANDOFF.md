@@ -336,7 +336,7 @@ Continue source research for the remaining 201 primary service-city mappings and
 - Airport identities: 270/270.
 - Primary service-city mappings: 78/270 verified; 192/270 remain unverified.
 - Administrative-location research: 66 complete, 13 partial, 1 pending.
-- Catalogue version: 0.7.0. Nine new primary service-city mappings were added: Chizhou, Jiamusi, Datong, Zhangjiakou, Korla, Lianyungang, Golmud, Guyuan and Hanzhong.
+- Catalogue version: 0.6.0. Nine new primary service-city mappings were added: Chizhou, Jiamusi, Datong, Zhangjiakou, Korla, Lianyungang, Golmud, Guyuan and Hanzhong.
 - Baishan Changbaishan Airport remains unresolved because the primary ATC service node may be Baishan or the Changbaishan tourism region. Jinzhou Jinzhouwan Airport remains unverified pending better evidence.
 - Do not treat partial administrative-location evidence as complete. Do not infer city names from airport names.
 - User V2 Stage 1 remains 🔄 in progress; do not advance to V2 Stage 2 until all 270 primary service cities and 270 physical administrative locations are independently sourced and checked.

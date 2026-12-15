@@ -339,7 +339,7 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - 机场身份记录：270/270。
 - 主服务城市：87/270 已核验；183/270 待核验。
 - 行政所在地来源研究：66 条完整、13 条部分、1 条待核。
-- 目录版本：0.7.0；所有已核验城市映射保留 HTTPS 来源；未核验城市字段保持 null。
+- 目录版本：0.6.0；所有已核验城市映射保留 HTTPS 来源；未核验城市字段保持 null。
 - 数据提交：[858706a06fb769deeb4212db23b51c4d9a2c9de7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/858706a06fb769deeb4212db23b51c4d9a2c9de7)。
 - GitHub Actions run #128：[查看运行记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654968389) — success；Release build 0 warnings、0 errors；220 passed、0 failed、0 skipped。
 
