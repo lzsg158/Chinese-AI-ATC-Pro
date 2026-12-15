@@ -194,3 +194,9 @@ Chinese AI ATC Pro 全国机场目录范围：
 - 数据提交：[60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7)；喀什来源更新：[83ac1353501b1461f1a0836c4a525ef4923740d2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/83ac1353501b1461f1a0836c4a525ef4923740d2)。
 - Actions run #104 与 #105 均失败；构建通过，测试 219 passed、1 failed。失败测试固定预期 20 条城市映射，实际 59 条。
 - 本阶段不改测试代码；阶段一尚未验收，不能进入用户 V2 阶段二。
+
+
+### Additional CI run #121
+- Run #121: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49651457080 — failure.
+- Build succeeded; 219 tests passed and 1 failed. AirportCatalogTests.cs line 35 still expects 20 mappings; actual is 59.
+- This is the same test-baseline mismatch already recorded. No formal test/code edits during Stage 1.
