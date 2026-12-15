@@ -763,8 +763,9 @@ int main(int argc, char** argv) {
     if ((argc == 3 || argc == 4) && std::string_view(argv[1]) == "--airport-facility") {
         runtime.facilityOnlyMode = true;
         runtime.icao = argv[2];
+        if (argc == 4) runtime.region = argv[3];
         if (!normalizeIdent(runtime.icao, 3, 8) ||
-            (argc == 4 && !normalizeIdent(runtime.region = argv[3], 1, 2))) {
+            (argc == 4 && !normalizeIdent(runtime.region, 1, 2))) {
             status("invalid_airport_identifier_or_region");
             return 64;
         }
