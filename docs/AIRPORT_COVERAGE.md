@@ -186,3 +186,11 @@ Chinese AI ATC Pro 全国机场目录范围：
 - 实际行政所在地研究累计 57 条完整来源、7 条部分来源、1 条待核来源。
 - 最近机场目录数据提交：[60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7)。
 - 之前 run #95 仍为失败，原因是测试固定预期 20 条映射、实际 54 条；本阶段不修改测试代码。
+
+
+## 16. 最新映射数据与 CI（2026-12-16）
+- 当前主服务城市：59/270 已核验，211/270 待核验。
+- 实际行政所在地来源研究：57 条完整、7 条部分、1 条待核。
+- 数据提交：[60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7)；喀什来源更新：[83ac1353501b1461f1a0836c4a525ef4923740d2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/83ac1353501b1461f1a0836c4a525ef4923740d2)。
+- Actions run #104 与 #105 均失败；构建通过，测试 219 passed、1 failed。失败测试固定预期 20 条城市映射，实际 59 条。
+- 本阶段不改测试代码；阶段一尚未验收，不能进入用户 V2 阶段二。
