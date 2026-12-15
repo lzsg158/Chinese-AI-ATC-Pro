@@ -258,3 +258,15 @@ Continue source research and validation for the remaining airports, keeping the 
 - Administrative-location worklog totals: 57 complete, 7 partial and 1 pending.
 - Latest catalogue data commit: https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7
 - Run #95 remains failed due to the test expecting 20 city mappings while the catalogue has more. Do not change code/tests during V2 Stage 1.
+
+
+### Latest mapping totals and CI — 2026-12-16
+- Current primary service-city mappings: 59/270 verified, 211/270 remain unverified.
+- Physical administrative-location research: 57 complete source records, 7 partial and 1 pending.
+- Latest catalogue commits: 60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7 (five new service-city mappings) and 83ac1353501b1461f1a0836c4a525ef4923740d2 (Kashgar source strengthened to Xinjiang Civil Affairs standard-place-name notice).
+- GitHub Actions run #104: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650834238 — failure.
+- GitHub Actions run #105: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650955870 — failure.
+- Both builds succeeded; tests were 219 passed, 1 failed, 0 skipped. The single failure is AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence, whose hard-coded expected count is 20 while the catalogue now contains 59.
+- Do not mark the mapping task complete or claim CI passed. User V2 Stage 1 prohibits formal code/test edits; keep the test-baseline mismatch for the later formally authorized development stage.
+
+- Continue evidence collection in Stage 1; do not start V2 Stage 2 until all 270 service-city and all 270 physical administrative-location records are independently sourced and checked.
