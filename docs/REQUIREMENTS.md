@@ -163,3 +163,15 @@ Implementation note (2026-12-15): Core automatic/manual-click/push-to-talk dispa
 
 ## Completion rule
 A checkbox is checked only when implementation, automated tests, relevant compatibility tests, documentation and a successful commit to the canonical main branch are complete. A prototype, mock screen, compile-only result or untested integration does not qualify.
+
+
+## 17. Airport base and data-source decision — confirmed 2026-12-16
+
+- [ ] Map the 270 candidate mainland transport-airport records to MSFS 2024 default/installed supported third-party airport facilities or scenery identifiers.
+- [ ] Record per-airport match state, scenery source and availability; unmatched/unavailable airports must be explicit, never guessed.
+- [ ] Record which airport geometry elements (runway, taxiway, apron, parking stand, bridge stand) are available through supported MSFS interfaces/scenery adapters.
+- [ ] Build project-authored controller positions, terminal nodes, ACC sectors, fictional frequencies, handoff routes and ATC logic.
+- External evidence for primary service city, physical administrative location and scheduled-service status is not required for this product mapping gate.
+- MSFS simulator/scenery data may supply airport geometry, aircraft telemetry and in-simulator weather where supported. Missing values must remain unavailable rather than fabricated.
+- Real-world radio frequencies, procedures and handoff tables must never be imported; MSFS airport radio-frequency fields must never populate the project's fictional frequency plan.
+- The previous city/admin-location research worklog is historical only and does not count toward these requirements.
