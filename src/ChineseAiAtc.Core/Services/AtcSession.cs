@@ -11,6 +11,7 @@ public sealed class AtcSession
     private readonly AtcIntentParser _parser = new();
     private readonly AtcResponseEngine _engine = new();
     private readonly ReadbackVerifier _readbackVerifier = new();
+    private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
 
     public AircraftSnapshot Aircraft { get; private set; }
@@ -23,6 +24,8 @@ public sealed class AtcSession
 
     public List<AtcResponse> History { get; } = [];
     public ReadbackInstruction? PendingReadbackInstruction { get; private set; }
+    public ReadbackMode ReadbackMode => _readbackDispatchCoordinator.Mode;
+    public ReadbackDispatchResult? LastReadbackDispatch { get; private set; }
     public List<ReadbackVerificationResult> ReadbackHistory { get; } = [];
     public List<FlightPhaseTransitionRecord> FlightPhaseHistory { get; } = [];
     public List<ControllerHandoffRecord> HandoffHistory { get; } = [];
@@ -267,6 +270,19 @@ public sealed class AtcSession
         return HandoffResult(ControllerHandoffStatus.CancelledByOperator, reason);
     }
 
+    public ReadbackDispatchResult ConfigureReadbackMode(ReadbackMode mode)
+    {
+        _readbackDispatchCoordinator.SetMode(mode);
+        LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(ReadbackTrigger.Automatic);
+        return LastReadbackDispatch;
+    }
+
+    public ReadbackDispatchResult TryDispatchPendingReadback(ReadbackTrigger trigger)
+    {
+        LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(trigger);
+        return LastReadbackDispatch;
+    }
+
     public void SetPendingReadbackInstruction(ReadbackInstruction instruction)
     {
         ArgumentNullException.ThrowIfNull(instruction);
@@ -296,14 +312,20 @@ public sealed class AtcSession
             throw new ArgumentOutOfRangeException(nameof(instruction), "Speed must be greater than zero.");
 
         PendingReadbackInstruction = instruction;
+        LastReadbackDispatch = _readbackDispatchCoordinator.SetPendingInstruction(instruction);
     }
 
     public ReadbackVerificationResult VerifyReadback(string pilotMessage)
     {
         var result = _readbackVerifier.Verify(PendingReadbackInstruction, pilotMessage);
 
-        if (result.Status == ReadbackStatus.Correct)
+        if (result.Status == ReadbackStatus.Correct && PendingReadbackInstruction is not null)
+        {
+            var completedInstructionId = PendingReadbackInstruction.Id;
             PendingReadbackInstruction = null;
+            _readbackDispatchCoordinator.ClearPendingInstruction(completedInstructionId);
+            LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(ReadbackTrigger.Automatic);
+        }
 
         ReadbackHistory.Add(result);
         return result;
