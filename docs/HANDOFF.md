@@ -12,30 +12,41 @@ Last updated: 2026-12-15
 ## User authorization
 The user has authorized staged development. Continue one bounded task at a time.
 
-## Current baseline
+## Current main commit
+- SHA: 258d255ab780471f30566aa7d50894263dbe2441
+- Message: Add project checklist and Core test foundation
+- CI: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49528107029
+- Result: successful build; 7 tests passed, 0 failed, 0 skipped.
+
+## Existing product baseline
 - Existing version label: v0.2 Core Prototype.
 - .NET 8 Core, parser, response engine, session and console demo exist.
 - Offline phone demo exists.
 - Architecture and mainland airport/fictitious frequency planning docs exist.
-- Current main HEAD before the current foundation work: b0d22cc7132f0259e70c3c2343455e8e60cdb479.
-- The last observed GitHub Actions build for that HEAD succeeded.
-- No automated unit-test project existed at that point.
 - Airport catalogue baseline is 270, but airportRecords is empty.
 - Fictional frequency plan has empty regions, cities, airports and handoffRoutes.
 - No MSFS SimConnect Bridge or real simulator integration is complete.
+- A Core test project now exists under tests/ChineseAiAtc.Core.Tests.
 
-## Current task
-Phase 1 — Engineering foundation:
-- Add Core unit-test project.
-- Add tests for parser, conservative takeoff/landing responses and session behavior.
-- Run tests in GitHub Actions.
-- Create persistent requirements, decision, status and handoff documents.
+## Completed engineering task
+- [x] Add the automated Core test project.
+- [x] Cover Chinese/English parsing, unknown intent, takeoff/landing safety guards and session station/history behavior.
+- [x] Add test execution to GitHub Actions.
+- [x] Add durable project requirements, decisions, testing, status and handoff docs.
+- [x] Verify the exact main commit's CI run passed.
 
-## Acceptance
-Do not check a feature complete until code, automated tests, compatibility checks, docs and main commit all pass. Record exact CI run and commit SHA.
+## Current development phase
+Phase 2 — Core capability development.
 
-## Next task after this foundation
-Once CI passes, implement the next bounded Core capability from the roadmap: structured readback verification and session state, with tests for exact callsign/altitude/heading/speed/runway matching and mismatch correction. Do not issue operational clearances without validated runway/weather/traffic data.
+## Next task
+Implement M1-01 structured readback verification and session state, test-first:
+1. Define a structured pending instruction with callsign and protected fields.
+2. Define readback result states: correct, incorrect and incomplete.
+3. Compare pilot readback against the pending instruction.
+4. Detect missing or mismatched protected fields.
+5. Never mark a mismatched readback as complete.
+6. Add tests for correct readback, wrong callsign, wrong altitude, wrong heading, omitted protected fields and unrelated messages.
+7. Preserve the existing conservative rule that takeoff/landing clearances cannot be granted without operational validation.
 
 ## Current environment caveat
 The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work later requires Windows and an actual MSFS 2024 test environment.

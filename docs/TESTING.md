@@ -1,7 +1,15 @@
 # Testing and Acceptance Policy
 
-## Current limitation
-The repository previously had a build-only GitHub Actions workflow and no dedicated unit-test project. The current assistant environment has no .NET SDK, so GitHub Actions is the authoritative runner until a suitable local environment is available.
+## Current automated test setup
+- Test project: tests/ChineseAiAtc.Core.Tests
+- Framework: MSTest on .NET 8.
+- CI workflow: .github/workflows/dotnet.yml
+- The workflow builds the Core/Demo project and runs the Core test suite on pushes and pull requests targeting main.
+- Baseline result for commit 258d255ab780471f30566aa7d50894263dbe2441: 7 passed, 0 failed, 0 skipped.
+- CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49528107029.
+
+## Environment limitation
+The current assistant execution environment has no .NET SDK, so GitHub Actions is the authoritative build/test runner until a suitable local environment is available. MSFS integration still requires Windows and an actual MSFS 2024 test environment.
 
 ## Required checks for every code change
 1. Restore and build the affected .NET projects in Release configuration.

@@ -5,10 +5,12 @@ Last updated: 2026-12-15
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main
-- Current observed HEAD before this development task: b0d22cc7132f0259e70c3c2343455e8e60cdb479
-- No other branch was present in the branch search at the time of inspection.
-- Existing .NET build workflow on that HEAD completed successfully.
-- Local environment for this assistant session does not have the .NET SDK; use GitHub Actions as the authoritative build/test runner until a Windows/.NET development environment is available.
+- Current HEAD: 258d255ab780471f30566aa7d50894263dbe2441
+- No other branch was present in the branch search before this development task.
+- GitHub Actions run 49528107029 completed successfully for the current foundation commit.
+- Build: passed, 0 warnings and 0 errors.
+- Core tests: 7 passed, 0 failed, 0 skipped.
+- The current assistant execution environment has no .NET SDK; GitHub Actions is the authoritative build/test runner until a suitable Windows/.NET environment is available.
 
 ## Existing implementation baseline
 Status: 🔄 Prototype exists; product acceptance is not complete.
@@ -21,23 +23,31 @@ Status: 🔄 Prototype exists; product acceptance is not complete.
 - Architecture, roadmap, airport coverage and fictional frequency-plan schema documents.
 - Airport catalogue currently has an empty airportRecords array.
 - Frequency master currently has empty regions, cities, airports and handoffRoutes arrays.
-- No automated unit-test project existed at the inspected HEAD.
-- No actual MSFS 2024 SimConnect bridge or in-simulator integration has been completed.
+- No actual MSFS 2024 SimConnect bridge or real simulator integration has been completed.
+
+## Engineering foundation — completed
+- [x] Create automated Core unit-test project.
+- [x] Add parser, conservative takeoff/landing response and session regression tests.
+- [x] Run Core tests in GitHub Actions on pushes and pull requests to main.
+- [x] Add durable product requirements and completion checklist.
+- [x] Add project master, decisions, API reference, testing and handoff documents.
+- [x] Verify CI passes after the foundation commit.
+- Acceptance evidence: commit 258d255ab780471f30566aa7d50894263dbe2441; workflow run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49528107029.
 
 ## Current development phase
-Phase 1 — Engineering foundation and acceptance automation.
+Phase 2 — Core capability development.
 
-## Task checklist
-- [ ] Create automated Core unit-test project.
-- [ ] Run Core tests in GitHub Actions on pushes and pull requests to main.
-- [ ] Add durable product requirements and completion checklist.
-- [ ] Add project master, decisions, API reference, testing and handoff documents.
-- [ ] Verify CI passes after the foundation commit.
+## Next task
+M1-01 — Structured readback verification and session state:
+- Model a controller-issued instruction as structured protected fields.
+- Compare pilot readback against the exact pending instruction.
+- Detect callsign and protected-value mismatches.
+- Return explicit correct/incorrect/incomplete results.
+- Do not mark a clearance as read back when a protected item mismatches.
+- Add automated regression tests before implementing any frequency handoff behavior.
 
 ## Product module status
-All modules remain ☐ not accepted as complete until their individual acceptance criteria pass. The existing v0.2 prototype is a partial baseline, not a completed product feature.
-
-See docs/REQUIREMENTS.md for the full 16-module checklist.
+All product modules in docs/REQUIREMENTS.md remain ☐ not accepted as complete until their individual acceptance criteria pass. The existing v0.2 prototype and the engineering test foundation do not constitute a completed MSFS-connected product feature.
 
 ## Development gates
 1. Implement one bounded task at a time.
