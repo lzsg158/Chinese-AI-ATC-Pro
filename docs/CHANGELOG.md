@@ -2,7 +2,9 @@
 
 All notable project changes are recorded here.
 
-## Unreleased — M1-03 fictional frequency catalogue and radio handoff
+## 2026-12-15 — M1-03 fictional frequency catalogue and radio handoff
+Commit: 00563310fe21027abe9a5d718bd6d5deba4de532
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49538822829 (84 passed, 0 failed, 0 skipped)
 - Added typed versioned frequency plan models and JSON reader/writer.
 - Added validation for COM range, frequency precision, 25 kHz grid and supported 8.33 kHz channel labels.
 - Added relationship and handoff-route validation plus duplicate enabled-frequency detection within a simulated region.

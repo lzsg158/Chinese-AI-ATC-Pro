@@ -61,7 +61,7 @@ Last updated: 2026-12-15
 - [x] Add regression tests for catalogue loading, relationships, duplicate assignments, channel raster, radio mismatch, manual/automatic transfer and readback gating.
 - [ ] Implement and test a real MSFS 2024 SimConnect COM radio adapter on Windows.
 - [ ] Populate nationwide airport, city, ACC and handoff-route data. The production frequency master remains an empty, explicit catalogue skeleton; the sample file is fictional test data only.
-- M1-03 acceptance evidence will be added after its GitHub Actions run completes.
+- M1-03 acceptance: commit 00563310fe21027abe9a5d718bd6d5deba4de532; CI run 49538822829 succeeded; Release build passed and 84 tests passed, 0 failed, 0 skipped.
 
 ## Current development phase
 Phase 2 — Core capability development.

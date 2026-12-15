@@ -68,3 +68,4 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Automatic transfer re-reads standby after tuning, activates it, re-reads active frequency and confirms only on an exact match.
 - Radio unavailable, wrong COM unit, tune failure, stale observation or active-frequency mismatch never changes ActiveStation.
 - Actual SimConnect COM I/O requires separate Windows/MSFS 2024 integration tests.
+- M1-03 CI acceptance: commit 00563310fe21027abe9a5d718bd6d5deba4de532; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49538822829; Release build succeeded; 84 passed, 0 failed, 0 skipped.

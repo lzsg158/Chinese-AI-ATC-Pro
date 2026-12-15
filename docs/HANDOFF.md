@@ -49,7 +49,7 @@ The user has authorized staged development. Continue one bounded task at a time.
 - Core contract only. No real MSFS radio I/O exists yet.
 
 ## M1-03 acceptance
-Pending until the GitHub Actions run for the M1-03 commit completes. Record the exact commit SHA, run URL and test count only after success.
+Accepted: implementation commit 00563310fe21027abe9a5d718bd6d5deba4de532; GitHub Actions run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49538822829 succeeded; 84 tests passed, 0 failed, 0 skipped.
 
 ## Next task after acceptance
 M1-04 — populate the nationwide airport/city/ACC frequency catalogue in reviewable batches. Keep the production frequency master empty until every record is sourced from the project airport catalogue and every frequency is independently authored as fictional data.
