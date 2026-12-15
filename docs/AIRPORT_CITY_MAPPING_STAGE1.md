@@ -37,7 +37,7 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | 本轮已找到完整行政所在地来源的研究记录 | 26 条（尚未导入目录） |
 | 本轮只有部分行政所在地层级来源的研究记录 | 2 条（尚未导入目录） |
 
-注意：这 32 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
+注意：这 41 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
 
 ## 4. 第一批行政所在地来源研究
 
@@ -61,8 +61,12 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0014 | 丽水机场 | 丽水市 | 浙江省丽水市西南部碧湖镇东北区域；区级归属待核 | [丽水市水利局批复](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3670/site/attach/0/b90925733a58491384bec3fca2355e87.pdf) |
 | CN-APT-0015 | 亳州机场 | 亳州市 | 安徽省亳州市涡阳县标里镇与谯城区立德镇交界 | [人民网/安徽日报](https://ah.people.com.cn/n2/2025/1001/c358428-41370702.html) |
 | CN-APT-0017 | 北京首都国际机场 | 北京市 | 北京市朝阳区与顺义区 | [北京市重点站区管理委员会](https://zdzqgw.beijing.gov.cn/zqfw/bjsdgjjc/bjsdgjjcjs/202410/t20241012_3917766.html) |
+| CN-APT-0019 | 长春龙嘉国际机场 | 长春市 | 吉林省长春市九台区 | [中国吉林网](https://news.cnjiwang.com/jwyc/202111/3482566.html) |
 | CN-APT-0021 | 呼和浩特白塔国际机场 | 呼和浩特市 | 内蒙古自治区呼和浩特市赛罕区机场路 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=60) |
+| CN-APT-0022 | 太原武宿国际机场 | 太原市 | 山西省太原市小店区太榆路199号 | [中国南方航空机场信息页](https://www.csair.cn/sg/zh/tourguide/airport_service/airports_info/domestic/1chfcgb8pcac5.shtml) |
+| CN-APT-0023 | 石家庄正定国际机场 | 石家庄市 | 河北省石家庄市正定县新城铺镇 | [石家庄市发展和改革委员会规划资料](https://fgw.sjz.gov.cn/atm/7/20211208151413574.pdf#page=5)；[中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/19mrud98botnh.shtml) |
 | CN-APT-0024 | 西宁曹家堡国际机场 | 西宁市 | 青海省海东市互助土族自治县 | [互助县政府](https://www.huzhu.gov.cn/info/1041/2828.htm)；[AIP ZLXN AD 2.1](https://yinlei.org/x-plane10/doc/ZLXN.pdf)（AIP 镜像，仅用于核对“西宁/曹家堡”城市标注） |
+| CN-APT-0025 | 银川河东国际机场 | 银川市 | 宁夏回族自治区灵武市临河镇 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chfi6dsulk6p.shtml) |
 | CN-APT-0027 | 西安咸阳国际机场 | 西安市 | 陕西省咸阳市渭城区 | [陕西省生态环境厅环评资料](https://sthjt.shaanxi.gov.cn/sy/gs/202101/P020241011626914492852.pdf)；[AIP ZLXY AD 2.1](https://yinlei.org/x-plane10/doc/ZLXY.pdf)（AIP 镜像，仅用于核对“西安/咸阳”城市标注） |
 | CN-APT-0031 | 拉萨贡嘎国际机场 | 拉萨市 | 西藏自治区山南市贡嘎县 | [西藏自治区文化和旅游厅](https://wlt.xizang.gov.cn/xwzx_69/xydt/202312/t20231227_395759.html) |
 | CN-APT-0032 | 重庆江北国际机场 | 重庆市 | 重庆市渝北区两路街道 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=59) |
@@ -88,6 +92,6 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - AIP 镜像不是官方发布站点。最终归档时优先替换为官方 eAIP/CAAC 原始链接；如暂时只能取得镜像，必须保留其版本/生效日期并标注来源性质。
 - 已确认的 20 条主服务城市映射不得覆盖或删除。
 - 当前 data/airport-catalog.json 和 schema 尚无 administrativeLocation 字段。新增字段、层级结构、来源字段和兼容规则留待用户 V2 阶段二（技术架构）确定；本阶段不改正式代码或 schema。
-- 不能因为本工作簿已有 32 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
+- 不能因为本工作簿已有 41 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
 - 阶段一完成门槛：270/270 主服务城市均有来源，270/270 实际行政所在地均有来源，特殊跨界/多服务城市机场均有明确记录，并完成目录一致性复核。
 - 阶段一完成后，按用户要求进入用户 V2 阶段二（技术架构研究）。这不等于进入正式代码开发；用户 V2 阶段三仍须等待明确授权语句“需求确认完成，开始开发”。
