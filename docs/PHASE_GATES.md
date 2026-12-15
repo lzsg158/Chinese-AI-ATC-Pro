@@ -72,23 +72,29 @@ Latest accepted Core implementations:
 **Satisfied. Phase 1 is accepted and closed.** Phase 2 remains locked/not started until separately authorized. The accepted scope is the simulator-independent deterministic Core and logical workflow; real speech, physical UI input, COM I/O, MSFS runtime integration and national data population remain explicitly outside this phase.
 
 
-## Phase 2 — Nationwide airport, city and fictional-frequency network
+## Phase 2 — Nationwide MSFS airport mapping and project-authored ATC network
 
-**Status: Locked — Phase 1 accepted; Phase 2 not started pending separate user instruction**
+**Status: Locked pending the revised user V2 Stage 1 airport-mapping gate and separate authorization.**
 
 Scope:
-- Verify the mainland China civil transport airport catalogue and city/province associations.
-- Build stable city and regional control nodes.
-- Verify MSFS 2024 default and third-party airport-scene identifiers from actual supported scenery inventories.
-- Populate airport DEL/GND/TWR/DEP/APP/APRON positions.
-- Build city terminal positions, ACC sectors and explicit handoff routes.
-- Author every simulated frequency within this project; never copy real-world aviation frequencies.
-- Validate coverage, missing records and frequency conflicts.
+- Map the 270 candidate mainland transport-airport records to MSFS 2024 airport facility/scenery identifiers.
+- Identify default scenery, supported installed third-party scenery, facility-only matches and unavailable/unmatched cases.
+- Record which airport geometry elements are actually readable through supported MSFS interfaces or scenery adapters.
+- Build project-authored airport controller positions, city terminal nodes, ACC sectors, fictional frequencies and handoff routes.
+- Do not require external proof of primary service city, physical administrative location or scheduled-service status.
+- Never import real-world frequencies, procedures or handoff tables; never populate the project's frequency plan from MSFS airport frequency fields.
+- Validate all records and show unsupported/missing geometry honestly.
 
 Existing groundwork:
-- 270 airport identity records are already present.
-- 20 airport-to-city mappings have evidence URLs; 250 remain unverified.
-- This previously committed groundwork does not mean Phase 2 has started or passed acceptance. Phase 2 population remains not started and requires a separate user instruction; Phase 1 acceptance does not automatically start it.
+- The repository contains 270 candidate airport records.
+- Current simulator-scene/facility matches verified: 0/270.
+- The legacy 88/270 primary-city source mappings and administrative-location worklog are archived historical research, not current mapping progress.
+- The production fictional frequency plan remains an empty directory skeleton; sample records do not count as national coverage.
+
+User V2 planning gates are separate from this engineering roadmap:
+1. V2 Stage 1: complete the 270-record MSFS airport facility/scenery mapping.
+2. V2 Stage 2: research and confirm technical architecture, SDK/API access, data structures, aircraft/scenery compatibility and module dependencies.
+3. V2 Stage 3: formal product implementation after the user's required authorization.
 
 ## Phase 3 — Speech and AI dialogue
 
@@ -142,4 +148,4 @@ Existing groundwork:
 
 ## Current instruction
 
-Phase 1 is accepted and closed. Do not automatically start Phase 2. Wait for a separate user instruction before beginning nationwide airport/city/frequency population. Phases 3–7 remain locked behind their preceding phase gates.
+The original deterministic Core Phase 1 remains accepted. The user has now confirmed Option A for airport data: use MSFS 2024 airports/scenery as the base and author the ATC system independently. V2 Stage 1 is the revised 270-record MSFS facility/scenery mapping gate. Do not continue real-world city/administrative-location research. Do not begin V2 Stage 2 technical architecture research until the revised mapping gate is accepted. Formal implementation remains subject to the user's three-stage authorization workflow.
