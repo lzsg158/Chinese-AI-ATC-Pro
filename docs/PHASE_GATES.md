@@ -1,0 +1,134 @@
+# Development Phase Gates
+
+Last updated: 2026-12-15
+
+## Non-negotiable sequencing rule
+
+Only one development phase may be active at a time. The next phase remains locked until the current phase has:
+1. All in-scope requirements implemented in real code.
+2. Automated tests for normal, failure and boundary cases.
+3. Relevant integration/compatibility tests where the required environment exists.
+4. Updated requirements, roadmap, status and handoff documents.
+5. A successful commit to the canonical `main` branch.
+6. A successful GitHub Actions Release build and test run for that exact commit.
+7. An explicit phase acceptance record.
+
+A mock, empty interface, sample data, design note or successful compile alone does not pass a phase gate. If required hardware/software is unavailable, the relevant phase cannot be declared complete; it remains blocked pending that environment.
+
+## Phase 0 — Prototype and engineering foundation
+
+<badge>Accepted</badge>
+
+- Deterministic Chinese intent parsing and conservative response baseline.
+- .NET Core prototype, console demo and offline phone demo.
+- Automated test project and GitHub Actions.
+- Project requirements, architecture and development documentation.
+
+Acceptance evidence:
+- Foundation commit: `258d255ab780471f30566aa7d50894263dbe2441`.
+- CI: 7 tests passed.
+
+## Phase 1 — Chinese ATC Core and controller workflow
+
+<badge>Active — not accepted</badge>
+
+### Scope
+
+Complete the simulator-independent deterministic ATC Core and its controller workflow. This phase does not claim real MSFS connection, COM radio I/O, STT/TTS playback, national airport network population or final desktop UI.
+
+### Accepted subcomponents
+
+- Structured text readback verification for callsign, runway, altitude, heading and speed.
+- Flight-phase state machine and logical controller handoff.
+- Versioned fictional frequency-plan model and validation.
+- Core automatic/manual frequency-handoff coordinator.
+- Core automatic/manual-click/push-to-talk readback dispatch, with duplicate protection.
+
+Latest accepted implementation:
+- Commit: `b54cb07f34a5a89f252f188dfd4f2b8d52f40189`.
+- CI: 102 passed, 0 failed, 0 skipped.
+- The dispatch result is a text payload only; TTS audio playback is not implemented.
+
+### Remaining work — complete in this order
+
+1. M1-06: deterministic Chinese correction phraseology for incorrect/incomplete readbacks; identify each wrong or missing protected field and preserve the original pending instruction.
+2. M1-07: unified event journal for pilot messages, controller responses, readback attempts, phase transitions and handoffs.
+3. M1-08: complete and regression-test deterministic Core phraseology/parser coverage for the agreed intents and controller positions.
+4. M1-09: end-to-end Core workflow tests: instruction → readback → correction → correct verification → phase transition → handoff.
+5. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
+
+### Phase 1 acceptance condition
+
+All five remaining steps must be completed and accepted. Only then may Phase 2 begin.
+
+## Phase 2 — Nationwide airport, city and fictional-frequency network
+
+<badge color="secondary">Locked — waiting for Phase 1</badge>
+
+Scope:
+- Verify the mainland China civil transport airport catalogue and city/province associations.
+- Build stable city and regional control nodes.
+- Verify MSFS 2024 default and third-party airport-scene identifiers from actual supported scenery inventories.
+- Populate airport DEL/GND/TWR/DEP/APP/APRON positions.
+- Build city terminal positions, ACC sectors and explicit handoff routes.
+- Author every simulated frequency within this project; never copy real-world aviation frequencies.
+- Validate coverage, missing records and frequency conflicts.
+
+Existing groundwork:
+- 270 airport identity records are already present.
+- 20 airport-to-city mappings have evidence URLs; 250 remain unverified.
+- This previously committed groundwork does not mean Phase 2 has started or passed acceptance. No further Phase 2 population work is allowed until Phase 1 is accepted.
+
+## Phase 3 — Speech and AI dialogue
+
+<badge color="secondary">Locked</badge>
+
+- Doubao STT/TTS integration.
+- Authorized voice-ID discovery, preview and controller/cabin voice profiles.
+- Actual spoken readback and controller playback.
+- Global audio queue, priority, interruption and resume.
+- AI language understanding constrained by deterministic Core validation.
+
+## Phase 4 — MSFS 2024 SimConnect Bridge
+
+<badge color="secondary">Locked</badge>
+
+- Independent Windows Bridge process.
+- Simulator connection lifecycle and telemetry.
+- Real COM active/standby observation and tuning.
+- Manual cockpit tuning detection.
+- Actual MSFS 2024 end-to-end tests and aircraft capability detection.
+
+## Phase 5 — Radar, traffic, airport map and taxi guidance
+
+<badge color="secondary">Locked</badge>
+
+- Simulator traffic and own-aircraft tracking.
+- Radar vectoring and conflict monitoring.
+- Independent airport map.
+- Green in-sim taxi arrows and HUD guidance.
+- Default and third-party airport geometry/parking compatibility.
+
+## Phase 6 — Copilot, airline, cabin, weather and flight analysis
+
+<badge color="secondary">Locked</badge>
+
+- Airline callsigns and pronunciation.
+- Copilot checklists and takeoff/landing callouts.
+- Captain PA and bilingual cabin announcements.
+- Catering announcements and destination introduction by the purser before approach.
+- Weather/ATIS, flight recording, replay and landing analysis.
+
+## Phase 7 — UI, accounts and release
+
+<badge color="secondary">Locked</badge>
+
+- Complete desktop dashboard and module UI.
+- Diagnostics.
+- Phone/email account services.
+- One Windows installer for home and internet-cafe use.
+- Update, compatibility, security and release acceptance.
+
+## Current instruction
+
+Continue only with Phase 1, starting at M1-06. Do not resume Phase 2 airport mapping or start speech, SimConnect, radar, cabin or release work until the applicable preceding phase has passed its gate.
