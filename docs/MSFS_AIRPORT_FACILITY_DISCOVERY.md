@@ -103,3 +103,12 @@ On a Windows x64 development machine:
 6. Repeat detail validation for at least one default airport and one installed third-party airport. Confirm actual runway/taxi/parking/jetway capabilities and separately note visual scene presence.
 
 Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-002, matching the 270 candidate records to actual simulator facility identifiers. Do not use external real-world airport data to fill missing matches.
+
+
+## 6. Current repository verification
+
+- Latest main commit: `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`.
+- .NET CI run [#49662543285](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49662543285): Release build succeeded with 0 warnings/errors; 221 tests passed, 0 failed, 0 skipped.
+- SDK portable CI run [#49662543383](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49662543383): wire helpers and airport inventory packet validation passed offline.
+- These CI results do not compile the native bridge against the installed official SDK and do not constitute live MSFS compatibility evidence.
+- The one-shot detail CLI accepts `--airport-facility <ICAO> [REGION]`; supply the region from the global inventory row when available to disambiguate repeated identifiers.

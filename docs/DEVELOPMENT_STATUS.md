@@ -9,7 +9,7 @@ Last updated: 2026-12-16
 - Legacy city evidence comprises 88 airport-to-city association rows and 85 unique city/service-area labels. The 85 labels are preserved as candidate-only seeds in `data/city-node-candidates.json`; they do not represent final ATC topology. Administrative-location research is archived and no longer an acceptance requirement.
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
-- This decision update changed documentation only. No source code, JSON catalogue or schema was changed.
+- The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - V2 Stage 1 remains open; V2 Stage 2 technical architecture research remains locked until the revised mapping gate is accepted.
 
 ## Repository state
@@ -355,3 +355,15 @@ Status: ☑️ Complete (test-maintenance task only; does not complete airport m
 - Portable CI can test packet validation and JSON seed integrity, but cannot compile the native bridge against the licensed SDK or validate a running MSFS instance.
 - Current mapping state: 270 candidate airports; verified MSFS facility identifiers 0/270; geometry compatibility in live MSFS 0/270; visual scenery verified 0/270.
 - AIRMAP-001 remains 🔄 pending Windows SDK build and live MSFS validation. AIRMAP-002 through AIRMAP-004 remain ☐.
+
+
+## Latest verified AIRMAP-001 repository and CI state — 2026-12-16
+
+- Latest main commit: `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`.
+- Native bridge global inventory uses `SimConnect_RequestAllFacilities` (SDK 1.4.1+); single-airport detail mode accepts ICAO and optional region.
+- City node seeds: 88 legacy airport-city links, 85 unique city/service-area candidate labels; regression test validates all links and confirms no operational frequencies/coordinates/control areas are assigned.
+- .NET CI run #49662543285: Release build succeeded, 0 warnings, 0 errors; 221 passed, 0 failed, 0 skipped.
+- SDK portable CI run #49662543383: protocol and inventory packet validation passed offline.
+- Native `bridge.cpp` has not yet been compiled against the installed official Windows SDK; no live MSFS 2024 runtime or scenery compatibility test has been performed.
+- Current airport mapping remains 0/270 verified facility identifiers, 0/270 live geometry validations and 0/270 visual-scene verifications.
+- AIRMAP-001 remains 🔄; AIRMAP-002 through AIRMAP-004 remain ☐. No phase gate is accepted by this update.

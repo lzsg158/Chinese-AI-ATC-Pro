@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-16
 
+> **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
+
 ## Project
 - Name: Chinese AI ATC Pro
 - Target: MSFS 2024
@@ -21,7 +23,7 @@ The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the ai
 - Existing city work contains 88 airport-to-city association rows but only 85 unique city/service-area labels. The 85 labels and 88 seed links are preserved in `data/city-node-candidates.json` as candidate-only planning data; no ATC boundaries, frequencies or operational assignments are implied. Administrative-location research is archived and no longer required.
 - All frequencies, airport positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic are project-authored. Never import real frequencies/procedures/handoff tables or use MSFS frequency fields as the project's frequency source.
 - Read in-simulator aircraft/weather/scenery data only through supported MSFS interfaces. Missing values are unavailable, not guessed.
-- Current catalogue check: 270 candidate records; 0/270 have a verified MSFS scene/facility match; 270 remain unverified for MSFS matching. Legacy city fields show 88/270 verified but are not an active metric.
+- Current catalogue check: 270 candidate records; 0/270 have a verified MSFS facility match; 270 remain unverified. Legacy city data contains 88 airport-city association rows / 85 unique candidate labels and is not an active matching metric.
 - Do not begin V2 Stage 2 technical architecture research until the revised V2 Stage 1 airport mapping gate is accepted. Do not begin formal product implementation without the required stage authorization.
 
 ## Accepted implementation commits
@@ -423,3 +425,36 @@ Latest verified CI for the final documentation commit before this handoff refres
 - Created `data/city-node-candidates.json`: 85 unique city/service-area labels and 88 legacy airport-record seed links. These are candidate labels only, not final operational city nodes. Added JSON Schema and regression tests.
 - No MSFS facility matches have been verified yet (0/270); no live MSFS or Windows SDK build has been performed in this environment. AIRMAP-001 remains 🔄 until local SDK compilation and simulator validation pass.
 - Next: build on Windows with official SDK 1.4.1+, run `--airport-inventory`, then test one airport with `--airport-facility <ICAO>`. Preserve full and partial status outputs; do not infer visual scenery presence from a facility record.
+
+
+## Latest authoritative handoff — AIRMAP-001 (2026-12-16)
+
+### Current repository state
+- Repository: `lzsg158/Chinese-AI-ATC-Pro`; branch: `main` only.
+- Latest main commit: `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`.
+- Relevant implementation commits:
+  - `ce826fac2995579b7b76b898226e617e66f2232d`: switched global inventory to `SimConnect_RequestAllFacilities`, added single-airport detail mode and airport name/region/city-state/country output.
+  - `f00e16de3d9ac1384d6a9082585bc132c88f422b`: added 85 city/service-area candidate labels and 88 seed links, JSON Schema and regression test.
+  - `27ae6edd53bf406afa6c4cfd464f856b83e4384a`: documented official facility discovery and updated mapping handoff.
+  - `325e70a284325f984c944ca475acc4d52f7ea5af` and `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`: added optional region disambiguation and cleaned argument validation for detail queries.
+- CI for latest code commit `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`:
+  - .NET run #49662543285: success; Release build 0 warnings, 0 errors; 221 passed, 0 failed, 0 skipped.
+  - SDK portable run #49662543383: success; wire helpers and airport inventory packet-validation assertions passed (offline only).
+- The portable CI does not compile the Windows bridge against the official SDK and does not connect to MSFS. Native Windows build and simulator runtime remain unverified.
+
+### Airport mapping status
+- Candidate airport records: 270.
+- Verified MSFS facility identifiers: 0/270.
+- Detailed geometry compatibility verified in a running MSFS session: 0/270.
+- Visual scenery packages verified in a running MSFS session: 0/270.
+- The existing 270 candidate records do not contain verified simulator ICAO mappings. Do not infer ICAO from Chinese airport names.
+- 88 legacy airport-city association rows represent 85 unique city/service-area candidate labels. All 88 links and 85 labels are preserved in `data/city-node-candidates.json`; they are candidate-only. Beijing, Chengdu and Shanghai each have two seed airport links. No control area, frequency or final airport assignment is defined.
+
+### Task ledger
+- `AIRMAP-001` Official API research and bridge source update: 🔄 in progress; waiting for local official SDK build and live MSFS validation.
+- `AIRMAP-002` Match 270 candidate airport records to MSFS facility identifiers or explicit unavailable states: ☐ not started.
+- `AIRMAP-003` Verify per-airport runway/taxi/parking/jetway geometry and visual scene source: ☐ not started.
+- `AIRMAP-004` Validate nationwide coverage and prepare Stage 1 acceptance report: ☐ not started.
+
+### Next required action
+On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ and Visual Studio 2022 x64 Native Tools. From the repository's `sdk` directory, build with `.\build.ps1`; then run `.\out\YunjiSimConnect.exe --airport-inventory`. The terminal result must be `complete`. Choose a returned inventory row and run `.\out\YunjiSimConnect.exe --airport-facility <ICAO> [REGION]`. Preserve the JSONL output and provide it for the next mapping step. A facility record alone must never be reported as proof that a visual scenery package is installed.

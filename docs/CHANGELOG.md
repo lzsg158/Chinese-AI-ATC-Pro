@@ -192,3 +192,13 @@ Data commit: 672725b7f5cee5e607e11d94d1e6cdfa3323760a
 - Added SDK preflight validation for the required API version.
 - Preserved the 88 legacy airport-city association rows as 85 unique candidate city/service-area labels in `data/city-node-candidates.json`; no final control areas or frequencies are assigned.
 - Added regression tests for the candidate seed catalogue. Live Windows SDK and MSFS validation remain pending.
+
+
+## 2026-12-16 — AIRMAP-001 bridge update and CI
+
+Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
+
+- Added optional region disambiguation to `--airport-facility <ICAO> [REGION]`.
+- .NET CI run #49662543285 passed: Release build 0 warnings/errors; 221 tests passed, 0 failed, 0 skipped.
+- SDK portable CI run #49662543383 passed: wire and airport inventory packet assertions passed offline.
+- Native Windows SDK build and live MSFS 2024 validation remain pending; AIRMAP-001 is still in progress.
