@@ -1,0 +1,51 @@
+namespace ChineseAiAtc.Core.Models;
+
+public enum AtcSessionEventType
+{
+    InitialControllerAssigned,
+    PilotMessageReceived,
+    ControllerResponseGenerated,
+    ReadbackModeChanged,
+    ReadbackInstructionAssigned,
+    ReadbackAwaitingTrigger,
+    ReadbackDispatched,
+    ReadbackDispatchRejected,
+    ReadbackVerified,
+    ReadbackCorrectionGenerated,
+    FlightPhaseTransitionRejected,
+    FlightPhaseChanged,
+    ControllerHandoffStarted,
+    ControllerHandoffRejected,
+    ControllerHandoffCompleted,
+    ControllerHandoffCancelled
+}
+
+/// <summary>
+/// Immutable, ordered audit event emitted by one ATC session.
+/// Optional fields are populated according to the event type.
+/// </summary>
+public sealed record AtcSessionEvent
+{
+    public string EventId { get; init; } = Guid.NewGuid().ToString("N");
+    public string SessionId { get; init; } = string.Empty;
+    public long Sequence { get; init; }
+    public DateTimeOffset Timestamp { get; init; }
+    public AtcSessionEventType Type { get; init; }
+    public string? CorrelationId { get; init; }
+    public string? Callsign { get; init; }
+    public string? Text { get; init; }
+    public string? InstructionId { get; init; }
+    public ReadbackMode? ReadbackMode { get; init; }
+    public ReadbackTrigger? ReadbackTrigger { get; init; }
+    public ReadbackDispatchStatus? ReadbackDispatchStatus { get; init; }
+    public ReadbackStatus? ReadbackStatus { get; init; }
+    public ReadbackCorrectionStatus? ReadbackCorrectionStatus { get; init; }
+    public FlightPhaseTransitionStatus? PhaseTransitionStatus { get; init; }
+    public FlightPhase? PreviousFlightPhase { get; init; }
+    public FlightPhase? CurrentFlightPhase { get; init; }
+    public ControllerHandoffStatus? HandoffStatus { get; init; }
+    public AtcStation? FromStation { get; init; }
+    public AtcStation? ToStation { get; init; }
+    public decimal? FrequencyMHz { get; init; }
+    public RadioUnit? RadioUnit { get; init; }
+}

@@ -14,6 +14,12 @@ public sealed class AtcSession
     private readonly ReadbackCorrectionBuilder _readbackCorrectionBuilder = new();
     private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
+    private readonly List<AtcSessionEvent> _eventJournal = [];
+    private long _nextEventSequence = 1;
+    private DateTimeOffset _lastEventTimestamp = DateTimeOffset.MinValue;
+
+    public string SessionId { get; } = Guid.NewGuid().ToString("N");
+    public IReadOnlyList<AtcSessionEvent> EventJournal => _eventJournal.AsReadOnly();
 
     public AircraftSnapshot Aircraft { get; private set; }
     public AtcStation ActiveStation { get; private set; } = AtcStation.Unknown;
@@ -22,6 +28,7 @@ public sealed class AtcSession
     public AtcStation? PendingHandoffStation { get; private set; }
     public FrequencyAssignment? PendingHandoffFrequency { get; private set; }
     public DateTimeOffset? PendingHandoffStartedAt { get; private set; }
+    public string? PendingHandoffId { get; private set; }
 
     public List<AtcResponse> History { get; } = [];
     public ReadbackInstruction? PendingReadbackInstruction { get; private set; }
@@ -58,7 +65,17 @@ public sealed class AtcSession
         if (ActiveStation != AtcStation.Unknown && ActiveStation != station)
             throw new InvalidOperationException("The active controller can only change through the handoff workflow.");
 
+        var isInitialAssignment = ActiveStation == AtcStation.Unknown;
         ActiveStation = station;
+        if (isInitialAssignment)
+        {
+            RecordEvent(
+                AtcSessionEventType.InitialControllerAssigned,
+                callsign: Aircraft.Callsign,
+                toStation: station,
+                text: $"初始管制席位设为{station}。");
+        }
+
         RefreshExpectedNextStation();
     }
 
@@ -72,7 +89,15 @@ public sealed class AtcSession
             nextPhase);
 
         if (!result.IsAccepted)
+        {
+            RecordEvent(
+                AtcSessionEventType.FlightPhaseTransitionRejected,
+                text: result.Message,
+                phaseTransitionStatus: result.Status,
+                previousFlightPhase: CurrentFlightPhase,
+                currentFlightPhase: nextPhase);
             return result;
+        }
 
         var previousPhase = CurrentFlightPhase;
         CurrentFlightPhase = nextPhase;
@@ -80,6 +105,12 @@ public sealed class AtcSession
             previousPhase,
             nextPhase,
             DateTimeOffset.UtcNow));
+        RecordEvent(
+            AtcSessionEventType.FlightPhaseChanged,
+            text: result.Message,
+            phaseTransitionStatus: result.Status,
+            previousFlightPhase: previousPhase,
+            currentFlightPhase: nextPhase);
 
         RefreshExpectedNextStation();
         return result;
@@ -143,6 +174,7 @@ public sealed class AtcSession
         PendingHandoffStation = targetStation;
         PendingHandoffFrequency = targetFrequency;
         PendingHandoffStartedAt = DateTimeOffset.UtcNow;
+        PendingHandoffId = Guid.NewGuid().ToString("N");
 
         HandoffHistory.Add(new ControllerHandoffRecord(
             ActiveStation,
@@ -221,10 +253,12 @@ public sealed class AtcSession
 
         var previousStation = ActiveStation;
         var completedFrequency = pendingFrequency;
+        var completedHandoffId = PendingHandoffId;
         ActiveStation = targetStation;
         PendingHandoffStation = null;
         PendingHandoffFrequency = null;
         PendingHandoffStartedAt = null;
+        PendingHandoffId = null;
 
         HandoffHistory.Add(new ControllerHandoffRecord(
             previousStation,
@@ -233,6 +267,15 @@ public sealed class AtcSession
             radioState.ObservedAt,
             completedFrequency.FrequencyMHz,
             completedFrequency.RadioUnit));
+        RecordEvent(
+            AtcSessionEventType.ControllerHandoffCompleted,
+            correlationId: completedHandoffId,
+            fromStation: previousStation,
+            toStation: targetStation,
+            handoffStatus: ControllerHandoffStatus.Completed,
+            frequencyMHz: completedFrequency.FrequencyMHz,
+            radioUnit: completedFrequency.RadioUnit,
+            text: $"已核验{completedFrequency.RadioUnit}活动频率{completedFrequency.FrequencyMHz:0.000} MHz。");
 
         RefreshExpectedNextStation();
 
@@ -257,6 +300,7 @@ public sealed class AtcSession
 
         var targetStation = PendingHandoffStation.Value;
         var frequency = PendingHandoffFrequency;
+        var handoffId = PendingHandoffId;
         HandoffHistory.Add(new ControllerHandoffRecord(
             ActiveStation,
             targetStation,
@@ -264,24 +308,46 @@ public sealed class AtcSession
             DateTimeOffset.UtcNow,
             frequency?.FrequencyMHz,
             frequency?.RadioUnit));
+        RecordEvent(
+            AtcSessionEventType.ControllerHandoffCancelled,
+            correlationId: handoffId,
+            fromStation: ActiveStation,
+            toStation: targetStation,
+            handoffStatus: ControllerHandoffStatus.CancelledByOperator,
+            frequencyMHz: frequency?.FrequencyMHz,
+            radioUnit: frequency?.RadioUnit,
+            text: reason);
 
         PendingHandoffStation = null;
         PendingHandoffFrequency = null;
         PendingHandoffStartedAt = null;
+        PendingHandoffId = null;
 
-        return HandoffResult(ControllerHandoffStatus.CancelledByOperator, reason);
+        return new ControllerHandoffResult
+        {
+            Status = ControllerHandoffStatus.CancelledByOperator,
+            ActiveStation = ActiveStation,
+            ExpectedNextStation = ExpectedNextStation,
+            Message = reason
+        };
     }
 
     public ReadbackDispatchResult ConfigureReadbackMode(ReadbackMode mode)
     {
         _readbackDispatchCoordinator.SetMode(mode);
+        RecordEvent(
+            AtcSessionEventType.ReadbackModeChanged,
+            readbackMode: mode,
+            text: $"复诵模式已设置为{mode}。");
         LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(ReadbackTrigger.Automatic);
+        RecordReadbackDispatchResult(LastReadbackDispatch);
         return LastReadbackDispatch;
     }
 
     public ReadbackDispatchResult TryDispatchPendingReadback(ReadbackTrigger trigger)
     {
         LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(trigger);
+        RecordReadbackDispatchResult(LastReadbackDispatch);
         return LastReadbackDispatch;
     }
 
@@ -315,7 +381,14 @@ public sealed class AtcSession
 
         PendingReadbackInstruction = instruction;
         LastReadbackCorrection = null;
+        RecordEvent(
+            AtcSessionEventType.ReadbackInstructionAssigned,
+            correlationId: instruction.Id,
+            callsign: instruction.Callsign,
+            instructionId: instruction.Id,
+            text: "已建立待复诵指令。");
         LastReadbackDispatch = _readbackDispatchCoordinator.SetPendingInstruction(instruction);
+        RecordReadbackDispatchResult(LastReadbackDispatch);
     }
 
     public ReadbackVerificationResult VerifyReadback(string pilotMessage)
@@ -323,6 +396,26 @@ public sealed class AtcSession
         var instruction = PendingReadbackInstruction;
         var result = _readbackVerifier.Verify(instruction, pilotMessage);
         LastReadbackCorrection = _readbackCorrectionBuilder.Build(instruction, result);
+        RecordEvent(
+            AtcSessionEventType.ReadbackVerified,
+            correlationId: instruction?.Id,
+            callsign: instruction?.Callsign,
+            text: pilotMessage,
+            instructionId: instruction?.Id,
+            readbackStatus: result.Status,
+            readbackCorrectionStatus: LastReadbackCorrection.Status);
+
+        if (LastReadbackCorrection.RequiresCorrection)
+        {
+            RecordEvent(
+                AtcSessionEventType.ReadbackCorrectionGenerated,
+                correlationId: instruction?.Id,
+                callsign: instruction?.Callsign,
+                text: LastReadbackCorrection.Text,
+                instructionId: instruction?.Id,
+                readbackStatus: result.Status,
+                readbackCorrectionStatus: LastReadbackCorrection.Status);
+        }
 
         if (result.Status == ReadbackStatus.Correct && PendingReadbackInstruction is not null)
         {
@@ -343,8 +436,20 @@ public sealed class AtcSession
         if (request.Station == AtcStation.Unknown && ActiveStation != AtcStation.Unknown)
             request = request with { Station = ActiveStation };
 
+        var correlationId = Guid.NewGuid().ToString("N");
+        RecordEvent(
+            AtcSessionEventType.PilotMessageReceived,
+            correlationId: correlationId,
+            callsign: request.Callsign,
+            text: message);
         var response = _engine.Generate(request, Aircraft);
         History.Add(response);
+        RecordEvent(
+            AtcSessionEventType.ControllerResponseGenerated,
+            correlationId: correlationId,
+            callsign: response.Callsign,
+            text: response.Text,
+            toStation: response.Station);
         return response;
     }
 
@@ -357,22 +462,55 @@ public sealed class AtcSession
 
         if (PendingHandoffStation is not null && PendingHandoffStation != ExpectedNextStation)
         {
+            var cancelledStation = PendingHandoffStation.Value;
+            var cancelledFrequency = PendingHandoffFrequency;
+            var cancelledHandoffId = PendingHandoffId;
             HandoffHistory.Add(new ControllerHandoffRecord(
                 ActiveStation,
-                PendingHandoffStation.Value,
+                cancelledStation,
                 ControllerHandoffStatus.CancelledByPhaseChange,
                 DateTimeOffset.UtcNow,
-                PendingHandoffFrequency?.FrequencyMHz,
-                PendingHandoffFrequency?.RadioUnit));
+                cancelledFrequency?.FrequencyMHz,
+                cancelledFrequency?.RadioUnit));
+            RecordEvent(
+                AtcSessionEventType.ControllerHandoffCancelled,
+                correlationId: cancelledHandoffId,
+                fromStation: ActiveStation,
+                toStation: cancelledStation,
+                handoffStatus: ControllerHandoffStatus.CancelledByPhaseChange,
+                frequencyMHz: cancelledFrequency?.FrequencyMHz,
+                radioUnit: cancelledFrequency?.RadioUnit,
+                text: "飞行阶段变化导致待交接目标过期，已取消交接。");
 
             PendingHandoffStation = null;
             PendingHandoffFrequency = null;
             PendingHandoffStartedAt = null;
+            PendingHandoffId = null;
         }
     }
 
-    private ControllerHandoffResult HandoffResult(ControllerHandoffStatus status, string message) =>
-        new()
+    private ControllerHandoffResult HandoffResult(ControllerHandoffStatus status, string message)
+    {
+        var eventType = status switch
+        {
+            ControllerHandoffStatus.PendingRadioVerification => AtcSessionEventType.ControllerHandoffStarted,
+            ControllerHandoffStatus.CancelledByOperator or ControllerHandoffStatus.CancelledByPhaseChange
+                => AtcSessionEventType.ControllerHandoffCancelled,
+            ControllerHandoffStatus.Completed => AtcSessionEventType.ControllerHandoffCompleted,
+            _ => AtcSessionEventType.ControllerHandoffRejected
+        };
+
+        RecordEvent(
+            eventType,
+            correlationId: PendingHandoffId,
+            fromStation: ActiveStation,
+            toStation: PendingHandoffStation,
+            handoffStatus: status,
+            frequencyMHz: PendingHandoffFrequency?.FrequencyMHz,
+            radioUnit: PendingHandoffFrequency?.RadioUnit,
+            text: message);
+
+        return new ControllerHandoffResult
         {
             Status = status,
             ActiveStation = ActiveStation,
@@ -382,4 +520,79 @@ public sealed class AtcSession
             RadioUnit = PendingHandoffFrequency?.RadioUnit,
             Message = message
         };
+    }
+
+    private void RecordReadbackDispatchResult(ReadbackDispatchResult result)
+    {
+        if (result.Status == ReadbackDispatchStatus.NoPendingInstruction)
+            return;
+
+        var eventType = result.Status switch
+        {
+            ReadbackDispatchStatus.ReadyToSpeak => AtcSessionEventType.ReadbackDispatched,
+            ReadbackDispatchStatus.AwaitingManualAction => AtcSessionEventType.ReadbackAwaitingTrigger,
+            _ => AtcSessionEventType.ReadbackDispatchRejected
+        };
+
+        RecordEvent(
+            eventType,
+            correlationId: result.InstructionId,
+            callsign: PendingReadbackInstruction?.Callsign,
+            text: result.IsReadyToSpeak ? result.Text : result.Message,
+            instructionId: result.InstructionId,
+            readbackMode: result.Mode,
+            readbackTrigger: result.Trigger,
+            readbackDispatchStatus: result.Status);
+    }
+
+    private void RecordEvent(
+        AtcSessionEventType type,
+        string? correlationId = null,
+        string? callsign = null,
+        string? text = null,
+        string? instructionId = null,
+        ReadbackMode? readbackMode = null,
+        ReadbackTrigger? readbackTrigger = null,
+        ReadbackDispatchStatus? readbackDispatchStatus = null,
+        ReadbackStatus? readbackStatus = null,
+        ReadbackCorrectionStatus? readbackCorrectionStatus = null,
+        FlightPhaseTransitionStatus? phaseTransitionStatus = null,
+        FlightPhase? previousFlightPhase = null,
+        FlightPhase? currentFlightPhase = null,
+        ControllerHandoffStatus? handoffStatus = null,
+        AtcStation? fromStation = null,
+        AtcStation? toStation = null,
+        decimal? frequencyMHz = null,
+        RadioUnit? radioUnit = null)
+    {
+        var timestamp = DateTimeOffset.UtcNow;
+        if (timestamp < _lastEventTimestamp)
+            timestamp = _lastEventTimestamp;
+        _lastEventTimestamp = timestamp;
+
+        _eventJournal.Add(new AtcSessionEvent
+        {
+            SessionId = SessionId,
+            Sequence = _nextEventSequence++,
+            Timestamp = timestamp,
+            Type = type,
+            CorrelationId = correlationId,
+            Callsign = callsign,
+            Text = text,
+            InstructionId = instructionId,
+            ReadbackMode = readbackMode,
+            ReadbackTrigger = readbackTrigger,
+            ReadbackDispatchStatus = readbackDispatchStatus,
+            ReadbackStatus = readbackStatus,
+            ReadbackCorrectionStatus = readbackCorrectionStatus,
+            PhaseTransitionStatus = phaseTransitionStatus,
+            PreviousFlightPhase = previousFlightPhase,
+            CurrentFlightPhase = currentFlightPhase,
+            HandoffStatus = handoffStatus,
+            FromStation = fromStation,
+            ToStation = toStation,
+            FrequencyMHz = frequencyMHz,
+            RadioUnit = radioUnit
+        });
+    }
 }
