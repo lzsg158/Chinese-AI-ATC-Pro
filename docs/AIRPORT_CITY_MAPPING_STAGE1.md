@@ -36,6 +36,7 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | 现有机场目录中已结构化保存实际行政所在地 | 0/270（当前 schema 尚无此字段） |
 | 本轮已找到完整行政所在地来源的研究记录 | 46 条（尚未导入目录） |
 | 本轮只有部分行政所在地层级来源的研究记录 | 4 条（尚未导入目录） |
+| 本轮仍待取得可访问官方所在地来源的记录 | 1 条 |
 
 注意：这 46 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
 
@@ -83,8 +84,8 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0043 | 常州奔牛国际机场 | 常州市 | 江苏省常州市新北区 | [常州机场官方介绍](https://czjc.changzhou.gov.cn/html/czjc/2016/BQACIIDO_0205/34173.html) |
 | CN-APT-0044 | 上海浦东国际机场 | 上海市 | 上海市浦东新区 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=41) |
 | CN-APT-0046 | 北京大兴国际机场 | 北京市 | 北京市大兴区榆垡/礼贤镇与河北省廊坊市广阳区之间 | [首都机场集团](https://www.cah.com.cn/content/2018/09-20/21964.html) |
-| CN-APT-0050 | 延吉朝阳川国际机场 | 延边朝鲜族自治州/延吉市主节点待复核 | 吉林省延边州延吉市西南部 | [吉林省民航机场集团](https://www.jlairports.com/yanji/contents/60/14.html) |
 | CN-APT-0048 | 张家界荷花机场 | 张家界市 | 湖南省张家界市永定区荷花村 | [湖南省交通运输厅](https://jtt.hunan.gov.cn/jtt/xxgk/zdlyxxgk/zbzb/zbgg/202502/t20250207_33582183.html) |
+| CN-APT-0050 | 延吉朝阳川国际机场 | 延边朝鲜族自治州/延吉市主节点待复核 | 吉林省延边州延吉市西南部 | [吉林省民航机场集团](https://www.jlairports.com/yanji/contents/60/14.html) |
 | CN-APT-0052 | 呼伦贝尔海拉尔国际机场 | 呼伦贝尔市 | 内蒙古自治区呼伦贝尔市海拉尔区东山 | [呼伦贝尔城投集团](https://www.hlbect.com/show.asp?id=244) |
 | CN-APT-0054 | 邯郸机场 | 邯郸市 | 河北省邯郸市邯山区马头镇 | [中国南方航空机场/旅游信息页](https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/Handan2/1cgj30amhm6se.shtml) |
 | CN-APT-0055 | 玉树巴塘机场 | 玉树市 | 青海省玉树藏族自治州玉树市（县/乡镇级场址待核） | [中国东方航空机场指南](https://global.ceair.com/global/static/Announcement/TravelTips/airportguide/airportinfo/Y_Ariport/)；[青海省交通运输厅](https://jtyst.qinghai.gov.cn/jtyst/2025-04/28/article_2025042817315048633.html)（部分证据） |
