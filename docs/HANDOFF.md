@@ -327,3 +327,17 @@ Continue source research and validation for the remaining airports, keeping the 
 
 ### Next task
 Continue source research for the remaining 201 primary service-city mappings and the incomplete physical-location records. Prioritize ambiguous service areas (e.g. multi-city airports) for explicit primary-node review. Update the mapping worklog and handoff after each meaningful batch. Keep unverified catalogue fields null; do not infer from airport names.
+
+
+## 2026-12-16 — Latest nationwide mapping handoff (batch 7)
+
+- Latest data commit: `858706a06fb769deeb4212db23b51c4d9a2c9de7`.
+- Latest data CI run #128: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654968389 — success; Release build 0 warnings/errors; 220/220 Core tests passed.
+- Airport identities: 270/270.
+- Primary service-city mappings: 78/270 verified; 192/270 remain unverified.
+- Administrative-location research: 66 complete, 13 partial, 1 pending.
+- Catalogue version: 0.7.0. Nine new primary service-city mappings were added: Chizhou, Jiamusi, Datong, Zhangjiakou, Korla, Lianyungang, Golmud, Guyuan and Hanzhong.
+- Baishan Changbaishan Airport remains unresolved because the primary ATC service node may be Baishan or the Changbaishan tourism region. Jinzhou Jinzhouwan Airport remains unverified pending better evidence.
+- Do not treat partial administrative-location evidence as complete. Do not infer city names from airport names.
+- User V2 Stage 1 remains 🔄 in progress; do not advance to V2 Stage 2 until all 270 primary service cities and 270 physical administrative locations are independently sourced and checked.
+- Next: continue source-backed mapping for the remaining 192 airports and close the 13 partial location records.

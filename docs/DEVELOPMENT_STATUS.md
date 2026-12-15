@@ -309,3 +309,15 @@ Status: ☑️ Complete (test-maintenance task only; does not complete airport m
 - GitHub Actions run #126: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654169415 — success. Release build: 0 warnings, 0 errors. Core tests: 220 passed, 0 failed, 0 skipped.
 - No real frequencies, MSFS scene identifiers, per-airport scheduled-service statuses or simulator telemetry were added or inferred.
 - MOD-02 nationwide airport mapping remains 🔄 in progress. User V2 Stage 1 remains open; do not mark the module complete or start V2 Stage 2 until all 270 primary service-city and 270 physical administrative-location records are independently sourced and checked.
+
+
+## 2026-12-16 — Seventh nationwide airport mapping batch
+
+- Added 9 evidence-backed primary service-city mappings: Chizhou, Jiamusi, Datong, Zhangjiakou, Korla, Lianyungang, Golmud, Guyuan and Hanzhong.
+- Catalogue version: 0.7.0. Airport identities remain 270/270; primary service-city mappings are now 78/270 verified and 192/270 unverified.
+- Structural checks passed: all 78 verified mappings have non-empty city names and HTTPS source URLs; unverified records retain null city/source fields; identity IDs remain unique and sequential.
+- Administrative-location worklog: 66 complete source records, 13 partial, 1 pending. Partial records are not treated as complete.
+- Data commit: `858706a06fb769deeb4212db23b51c4d9a2c9de7`.
+- GitHub Actions run #128: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654968389 — success; Release build 0 warnings, 0 errors; Core tests 220 passed, 0 failed, 0 skipped.
+- Multi-node cases remain explicitly unresolved: Baishan Changbaishan Airport and Jinzhou Jinzhouwan Airport are not marked verified in this batch.
+- MOD-02 nationwide airport mapping remains 🔄 in progress. User V2 Stage 1 remains open.

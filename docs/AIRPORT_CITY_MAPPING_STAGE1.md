@@ -31,14 +31,14 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 |---|---:|
 | CAAC 2025-12-31 运输机场基线 | 270 |
 | 已登记机场身份记录 | 270/270 |
-| 现有目录中已独立核验主服务城市 | 69/270 |
-| 现有目录中尚未核验主服务城市 | 201/270 |
+| 现有目录中已独立核验主服务城市 | 78/270 |
+| 现有目录中尚未核验主服务城市 | 192/270 |
 | 现有机场目录中已结构化保存实际行政所在地 | 0/270（当前 schema 尚无此字段） |
-| 本轮已找到完整行政所在地来源的研究记录 | 60 条（尚未导入目录） |
-| 本轮只有部分行政所在地层级来源的研究记录 | 10 条（尚未导入目录） |
+| 本轮已找到完整行政所在地来源的研究记录 | 66 条（尚未导入目录） |
+| 本轮只有部分行政所在地层级来源的研究记录 | 13 条（尚未导入目录） |
 | 本轮仍待取得可访问官方所在地来源的记录 | 1 条 |
 
-注意：行政所在地来源研究计数仅代表本工作簿的证据整理进度，不等于行政所在地已写入生产目录。生产目录目前仅结构化保存主服务城市；行政所在地字段结构仍留待用户 V2 阶段二设计。现有 69 条已核验主服务城市记录均保留独立 HTTPS 来源，其余 201 条不能因工作簿候选值而提前标记 verified。
+注意：行政所在地来源研究计数仅代表本工作簿的证据整理进度，不等于行政所在地已写入生产目录。生产目录目前仅结构化保存主服务城市；行政所在地字段结构仍留待用户 V2 阶段二设计。现有 78 条已核验主服务城市记录均保留独立 HTTPS 来源，其余 192 条不能因工作簿候选值而提前标记 verified。
 
 ## 4. 第一批行政所在地来源研究
 
@@ -300,3 +300,53 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - GitHub Actions run #126：[查看运行记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654169415) — success；Release build 0 warnings、0 errors；220 passed、0 failed、0 skipped。
 
 全国映射仍未完成。阶段一验收条件仍为 270/270 主服务城市与 270/270 实际行政所在地均有独立来源，并对跨界/多服务区域机场完成主节点复核。
+
+
+## 12. 第七批主服务城市映射与行政所在地证据（2026-12-16）
+
+### 新增主服务城市映射
+
+本批新增 9 条主服务城市映射，均从原先 `not-verified` 记录更新，并保留独立 HTTPS 来源：
+
+| Airport ID | 机场 | 主服务城市 | 城市证据 |
+|---|---|---|---|
+| CN-APT-0071 | 池州九华山机场 | 池州 | [安徽民航机场集团社会责任报告](https://www.anhuiairport.com/uploadfiles/CSR-2022.pdf#page=17) |
+| CN-APT-0077 | 佳木斯松江国际机场 | 佳木斯 | [黑龙江省政府：佳木斯机场改扩建检查](https://www.hlj.gov.cn/hlj/c107858/202506/c00_31847613.shtml) |
+| CN-APT-0081 | 大同云冈国际机场 | 大同 | [大同市政府交通信息](https://www.dt.gov.cn/english/comtra/202501/d37f3465142e4cfba927f94ac6649111.shtml) |
+| CN-APT-0082 | 张家口宁远机场 | 张家口 | [中国民航局：宁远机场颁发运营许可证](https://www.caac.gov.cn/XWZX/DFDT/201306/t20130619_21863.html) |
+| CN-APT-0083 | 库尔勒梨城机场 | 库尔勒 | [库尔勒市政府航线公告](https://www.xjkel.gov.cn/xjkrls/c110164/202610/bbe050df94244bc6bf22e2f491e9cbc5.shtml) |
+| CN-APT-0084 | 连云港花果山国际机场 | 连云港 | [中国东方航空机场信息](https://globalgt.ceair.com/global/static/Announcement/TravelTips/AirportInformations/airportinfo/L_Ariport/) |
+| CN-APT-0085 | 格尔木机场 | 格尔木 | [格尔木市政府机场运行信息](https://www.geermu.gov.cn/details?id=ff8080819526057b019ba192053906af) |
+| CN-APT-0086 | 固原六盘山机场 | 固原 | [中国民航局：固原六盘山机场通航](https://www.caac.gov.cn/XWZX/HYDT/201006/t20100630_17006.html) |
+| CN-APT-0088 | 汉中城固机场 | 汉中 | [汉中市交通运输局机场接驳公告](https://jt.hanzhong.gov.cn/hzjtj/kybc/202507/341d269cdbd04f4bb818e483eab771d0.shtml) |
+
+### 实际行政所在地证据更新
+
+本批行政所在地研究新增 6 条完整来源和 3 条部分来源：
+
+- CN-APT-0071 池州九华山：完整。机场集团资料定位至安徽省池州市贵池区梅龙街道。[安徽民航机场集团](https://www.anhuiairport.com/uploadfiles/CSR-2022.pdf#page=17)
+- CN-APT-0077 佳木斯松江：部分。佳木斯市东风区政府规划将机场改扩建列为本区交通工程；机场更名资料将场址细化至东风区松江乡，但该细化资料目前来自转载，仍需官方原始公告或机场土地文件。[东风区政府规划](https://www.jmsdf.gov.cn/dfq/c100037/202110/c04_71687.shtml)；[佳木斯市政府国土空间规划](https://www.jms.gov.cn/jms/c100090/202503/c04_41635.shtml)
+- CN-APT-0081 大同云冈：完整。大同市政府交通指南明确地址为大同市云州区倍加造镇。[大同市政府](https://www.dt.gov.cn/english/comtra/202501/d37f3465142e4cfba927f94ac6649111.shtml)
+- CN-APT-0082 张家口宁远：完整。首都机场集团传媒资料明确机场位于张家口市桥东区机场路。[首都机场集团传媒](https://www.cahm.cn/content/details3_3784.html)
+- CN-APT-0083 库尔勒梨城：完整。库尔勒市政府资料记载机场位于库尔勒市西尼尔镇；官方城市规划资料确认西尼尔镇已由尉犁县划归库尔勒市管辖。[库尔勒市政府规划资料](https://www.xjkel.gov.cn/xjkrls/uploads/202206161409105hd2xrcb50g.pdf#page=123)；[库尔勒市政府行政区划沿革资料](https://www.xjkel.gov.cn/xjkrls/c110145/202312/d44e60e6bb124efdbfc1ef0d3d347961.shtml)
+- CN-APT-0084 连云港花果山：完整。中国东方航空机场指南明确机场位于连云港市灌云县小伊镇。[中国东方航空](https://globalgt.ceair.com/global/static/Announcement/TravelTips/AirportInformations/airportinfo/L_Ariport/)
+- CN-APT-0085 格尔木：部分。格尔木市政府城市总体规划图确认机场位于格尔木市中心城区西侧，但尚未取得可确认具体乡镇/街道的正式场址文件。[格尔木市政府城市总体规划](https://www.geermu.gov.cn/mn/uploads/file/20240408/20240408174221_834.pdf#page=2)
+- CN-APT-0086 固原六盘山：部分。民航局资料确认机场距固原市区约 13 公里；公开报道给出原州区彭堡镇石碑村的更细位置，宁夏生态环境部门的相邻机场扩建/直升机坪项目资料可作交叉线索，但仍需机场本体正式场址文件最终确认。[中国民航局](https://www.caac.gov.cn/XWZX/HYDT/201006/t20100630_17006.html)；[宁夏生态环境部门项目资料](https://sthjt.nx.gov.cn/zwgk/hjpj_63348/hjyxpjsl/202507/P020250730628958668469.pdf#page=24)
+- CN-APT-0088 汉中城固：完整。陕西省生态环境部门项目资料明确机场位于汉中市城固县柳林镇。[陕西省生态环境部门环评资料](https://sthjt.shaanxi.gov.cn/sy/gs/202309/P020241011617543651759.pdf#page=73)
+
+### 当前数据与验证
+
+- 机场身份记录：270/270。
+- 主服务城市：87/270 已核验；183/270 待核验。
+- 行政所在地来源研究：66 条完整、13 条部分、1 条待核。
+- 目录版本：0.7.0；所有已核验城市映射保留 HTTPS 来源；未核验城市字段保持 null。
+- 数据提交：[858706a06fb769deeb4212db23b51c4d9a2c9de7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/858706a06fb769deeb4212db23b51c4d9a2c9de7)。
+- GitHub Actions run #128：[查看运行记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654968389) — success；Release build 0 warnings、0 errors；220 passed、0 failed、0 skipped。
+
+### 明确保留的未决项
+
+- CN-APT-0078 白山长白山机场：机场物理位置在白山市抚松县，但主服务节点可能涉及白山市与长白山旅游区；本轮不擅自将“白山”或“长白山”定为唯一主服务城市，等待城市/ACC 节点规则复核。
+- CN-APT-0079 锦州锦州湾机场：尚未取得足够的独立主服务城市来源，本轮保持未核验。
+- 其余 183 条未核验记录继续保持 null，不从机场名称推断。
+
+全国映射仍未完成；阶段一仍要求全部 270 条主服务城市和全部 270 条实际行政所在地分别取得来源并交叉核验。
