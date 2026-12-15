@@ -246,3 +246,9 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 
 ### 当前行政所在地来源研究
 累计 55 条完整来源、7 条部分来源、1 条待核来源。生产机场 JSON 仍未加入行政所在地字段；实际所在地先保存在本工作簿，字段结构待 V2 阶段二设计。
+
+
+### Additional CI run #121
+- Run #121: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49651457080 — failure.
+- Release build succeeded; tests 219 passed, 1 failed, 0 skipped. Exact assertion: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence expected 20, actual 59 (AirportCatalogTests.cs line 35).
+- No code/test changes made during Stage 1.
