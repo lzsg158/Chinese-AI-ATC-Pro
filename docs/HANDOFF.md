@@ -277,3 +277,31 @@ Continue source research and validation for the remaining airports, keeping the 
 - Release build succeeded with 0 warnings/errors; Core tests 219 passed, 1 failed, 0 skipped.
 - Exact failure: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence; AirportCatalogTests.cs line 35 expects 20 but the current airport catalogue contains 59 verified service-city mappings.
 - Do not mark this work complete or claim CI passed. No code/test changes are permitted during user V2 Stage 1.
+
+
+## 2026-12-16 — QA-001 complete: airport mapping test repair
+
+### Authorization and scope
+- User sent the exact authorization phrase: "需求确认完成，开始开发".
+- Applied narrowly to the requested test/CI repair. This does not mean the 270-airport mapping gate is complete and does not silently authorize unrelated product modules.
+
+### Code change
+- Commit: `2b9cc20116aad2ed2dfd16a740fffb4fbf74a017`
+- File changed: `tests/ChineseAiAtc.Core.Tests/AirportCatalogTests.cs`
+- Removed the brittle hard-coded assertion that the total verified city mappings must equal 20.
+- Retained the original 20 named city mappings as regression fixtures.
+- Strengthened evidence checks: every verified mapping must have a non-empty city and an HTTPS source URL; every unverified mapping must keep city/source fields null.
+- No airport JSON data or runtime product code was changed.
+
+### Verification
+- GitHub Actions run #122: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49651817451 — success.
+- Release build: 0 warnings, 0 errors.
+- Core tests: 220 passed, 0 failed, 0 skipped.
+- The patch is a test-maintenance change; it does not claim live MSFS 2024, SimConnect, or third-party aircraft compatibility.
+
+### Current project gate
+- QA-001: ☑️ complete.
+- MOD-02 nationwide airport mapping: 🔄 still incomplete; 59/270 primary service-city mappings verified, 211/270 pending.
+- Actual administrative-location evidence is tracked separately in `docs/AIRPORT_CITY_MAPPING_STAGE1.md`; it is not yet a complete 270/270 dataset.
+- Do not advance to V2 Stage 2 until the user's nationwide mapping acceptance gate is met, unless the user explicitly changes that requirement.
+- Next task remains evidence-backed airport mapping research and documentation. Do not assume this narrow QA authorization approves unrelated feature implementation.
