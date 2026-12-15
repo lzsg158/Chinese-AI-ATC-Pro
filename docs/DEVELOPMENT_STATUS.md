@@ -191,7 +191,7 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Each of the two values requires independent, traceable evidence. Do not infer either value from the airport name alone.
 - Example: Xining Caojiabao Airport has Xining as its primary service city and is physically located in Huzhu Tuzu Autonomous County, Haidong City.
 - Current catalogue status remains 20/270 primary service-city mappings verified and 250/270 unverified.
-- A first research worklog has been added at docs/AIRPORT_CITY_MAPPING_STAGE1.md. It contains 23 complete administrative-location source candidates and 2 partial source candidates; these have not been integrated into the airport JSON and do not count as completed mappings.
+- A first research worklog has been added at docs/AIRPORT_CITY_MAPPING_STAGE1.md. It contains 40 complete administrative-location source candidates, 2 partial source candidates and 1 pending location-source item; these have not been integrated into the airport JSON and do not count as completed mappings.
 - The current airport catalogue schema has no administrativeLocation field. The field hierarchy, source fields, migration and compatibility rules are deferred to the user's V2 Stage 2 technical-architecture work. No source code or schema was changed in this Stage 1 update.
 - User V2 Stage 1 is not complete until all 270 primary service cities and all 270 physical administrative locations have traceable evidence and the 270 records have been cross-checked.
 - Once that gate is met, begin user V2 Stage 2 (technical architecture research) as requested. This is distinct from the repository's historical product Phase 2 and does not authorize formal coding.
