@@ -1,14 +1,31 @@
 # API and Integration Reference
 
-Status: planned contracts; this file does not claim that the integrations are implemented.
+This file distinguishes implemented Core contracts from planned integration boundaries.
 
-## Current internal Core types
+## Implemented Core types
 - AircraftSnapshot: current simulator/demo aircraft state.
-- AtcRequest: parsed pilot request.
-- AtcResponse: deterministic Core response.
-- AtcIntentParser: rule-based intent and field parser.
+- AtcRequest: parsed pilot request, including callsign, station, intent, altitude, speed, heading and detected runway.
+- AtcResponse: deterministic Core response and safety-validation metadata.
+- AtcIntentParser: rule-based intent and field parser. Runway parsing accepts numeric and Chinese digit forms such as 36 and 三六.
 - AtcResponseEngine: conservative response generation.
-- AtcSession: single-aircraft session and in-memory response history.
+- AtcSession: single-aircraft session, active station, response history and pending readback state.
+- ReadbackInstruction: structured pending controller instruction with callsign and optional protected runway, altitude, heading and speed.
+- ReadbackVerifier: compares a pilot text readback against the protected fields of a pending instruction.
+- ReadbackMismatch: identifies the protected field, expected value, actual value and whether the value was omitted.
+- ReadbackVerificationResult: instruction ID, status and mismatch list.
+
+## Readback verification contract
+AtcSession exposes:
+- SetPendingReadbackInstruction(ReadbackInstruction): validates the callsign and requires at least one protected field.
+- VerifyReadback(string): returns a ReadbackVerificationResult and records it in ReadbackHistory.
+
+ReadbackStatus values:
+- NoPendingInstruction: there is no instruction awaiting readback.
+- Correct: every configured protected field was present and matched; the session clears the pending instruction.
+- Incorrect: at least one reported protected value did not match; the instruction remains pending.
+- Incomplete: one or more protected fields were omitted and none of the reported fields were wrong; the instruction remains pending.
+
+Currently supported protected fields: callsign, runway, altitude in feet, heading in degrees and speed in knots. This is a text-level Core capability only. It does not yet provide automatic/manual UI controls, STT/TTS integration, radio playback, correction phrase generation or operational clearance issuance.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
