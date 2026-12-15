@@ -222,3 +222,10 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Added partial location evidence for Dalian Zhoushuizi (airport-company address only) and Yushu Batang (city-level only; county/township still needs confirmation).
 - The mapping worklog now tracks 46 complete physical-location source records, 4 partial records and 1 pending source item.
 - Primary service-city verification in the production airport catalogue remains 20/270. No JSON/schema or source-code change has been made.
+
+
+### Southwest / central location-evidence batch — 2026-12-16
+- Added full physical-location evidence for Lijiang Sanyi, Guilin Liangjiang and Yichang Three Gorges airports using China Southern's airport information pages.
+- Added partial evidence for Guiyang Longdongbao; the city-level relation is clear, but its exact administrative boundary still needs confirmation.
+- The worklog now tracks 49 complete physical-location source records, 5 partial records and 1 pending source item.
+- Primary service-city verification in the production airport catalogue remains 20/270. No JSON/schema or source-code change has been made.
