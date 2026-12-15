@@ -168,7 +168,7 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 - Official CAAC airport identity baseline: 270/270 records.
 - Existing primary service-city mappings with independent evidence: 20/270; remaining 250 are unverified.
 - Added docs/AIRPORT_CITY_MAPPING_STAGE1.md as the Stage 1 research worklog.
-- First research batch found 26 complete administrative-location source candidates, 2 partial candidates and 1 location-source item still pending. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
+- First research batch found 32 complete administrative-location source candidates, 2 partial candidates and 1 location-source item still pending. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
 - The current JSON schema has no administrativeLocation field. No code or schema change was made in this update.
 - docs/DECISIONS.md, PROJECT_MASTER.md, docs/AIRPORT_COVERAGE.md and docs/DEVELOPMENT_STATUS.md now record the confirmed mapping semantics and Stage 1 gate.
 
@@ -188,3 +188,10 @@ Continue source research and validation for the remaining airports, keeping the 
 - Added location evidence for Guangzhou Baiyun, Wuhan Tianhe, Hangzhou Xiaoshan and Jinan Yaoqiang; replaced inaccessible/weak source references for Chongqing Jiangbei, Nanjing Lukou and Qingdao Jiaodong.
 - Primary service-city catalogue verification remains 20/270; no formal code/schema or airport JSON changes.
 - Latest mapping-worklog commit: fb815cbae3a0546d193da1a31421740699da6c89. Continue research; do not close Stage 1 yet.
+
+
+### CAAC location-evidence batch — 2026-12-16
+- Added official CAAC AC-158-CA-2024-06 physical-location evidence for Hohhot Baita, Nanning Wuxu, Changsha Huanghua, Shanghai Pudong, Shanghai Hongqiao and Chengdu Tianfu.
+- Airport mapping worklog now tracks 32 complete physical-location source records, 2 partial records and 1 pending source item.
+- Primary service-city verification remains 20/270; the production airport JSON/schema is unchanged.
+- Latest mapping worklog commit: 04ca3358e2f39cbfa28fbd60bc79e8d26b348bd5. Stage 1 remains open.
