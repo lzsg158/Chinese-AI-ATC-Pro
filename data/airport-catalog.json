@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "CN-MAINLAND-CIVIL-TRANSPORT-AIRPORTS",
+  "catalogVersion": "0.1.0",
+  "origin": "airport-identity-reference-only",
+  "frequencyDataOrigin": "project-authored-fictional",
+  "scope": {
+    "territory": "中国大陆",
+    "included": [
+      "中国大陆颁证民用运输机场"
+    ],
+    "excluded": [
+      "香港特别行政区",
+      "澳门特别行政区",
+      "台湾地区",
+      "通用航空机场",
+      "私人机场",
+      "纯军事机场"
+    ],
+    "baselineDate": "2025-12-31"
+  },
+  "baseline": {
+    "licensedTransportAirportCount": 270,
+    "scheduledServiceAirportCount": 266,
+    "note": "按民航局截至2025年12月31日公布口径；270个档案均纳入目录范围，未开通定期航班/尚未正式投入运行的机场单独标注状态。"
+  },
+  "source": {
+    "agency": "中国民用航空局",
+    "airportListUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/",
+    "statisticsUrl": "https://www.caac.gov.cn/XXGK/XXGK/TJSJ/202602/t20260226_230119.html",
+    "snapshotAsOf": "2025-12-31",
+    "allowedFields": [
+      "airportName",
+      "provinceOrMunicipality",
+      "caacRegion",
+      "airportStatus"
+    ],
+    "prohibitedFields": [
+      "realFrequency",
+      "realControllerPositionFrequency",
+      "realHandoffFrequency"
+    ]
+  },
+  "catalogStatus": "baseline-confirmed-records-being-built",
+  "airportRecords": [],
+  "frequencyPolicy": {
+    "origin": "project-authored-fictional",
+    "copyRealFrequencies": false,
+    "importRealFrequencyTables": false,
+    "frequencyMasterPath": "data/frequency-plan.json"
+  }
+}
