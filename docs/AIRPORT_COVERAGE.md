@@ -34,13 +34,13 @@ Chinese AI ATC Pro 全国机场目录范围：
 - 真实区域管制（区调）频率
 - 真实席位之间的频率交接表
 
-本项目所有频率必须来自 `data/frequency-plan.json`，且 `origin` 必须为 `project-authored-fictional`。
+本项目所有频率必须来自 data/frequency-plan.json，且 origin 必须为 project-authored-fictional。
 
 ## 3. 机场唯一标识
 
-每个机场分配项目内部唯一 ID：`CN-APT-0001` 至 `CN-APT-0270`。ID 按官方名录分页顺序分配，不依赖真实 ICAO/IATA 代码。
+每个机场分配项目内部唯一 ID：CN-APT-0001 至 CN-APT-0270。ID 按官方名录分页顺序分配，不依赖真实 ICAO/IATA 代码。
 
-每条档案保留 `sourcePageNumber` 和 `sourcePageUrl`，可以追溯到官方名录原始分页。当前不预填未经验证的城市名或 MSFS 场景标识。
+每条档案保留 sourcePageNumber 和 sourcePageUrl，可以追溯到官方名录原始分页。当前不预填未经验证的城市名或 MSFS 场景标识。
 
 ## 4. 每座机场的管制席位档案
 
@@ -63,7 +63,7 @@ Chinese AI ATC Pro 全国机场目录范围：
 - 城市节点可以关联一个或多个机场。
 - 城市终端管制可以服务一个机场或一组机场。
 - 城市 ACC 区调按项目原创空域分区建立；扇区可以跨越行政边界，也可以在同一城市拆分多个扇区。
-- 机场、终端、ACC 的交接关系由本项目的 `handoffRoutes` 定义，不从真实管制席位或频率资料复制。
+- 机场、终端、ACC 的交接关系由本项目的 handoffRoutes 定义，不从真实管制席位或频率资料复制。
 
 ## 6. 当前登记状态
 
@@ -131,3 +131,23 @@ Chinese AI ATC Pro 全国机场目录范围：
 | 济南遥墙国际机场 | 济南 | https://www.csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chctslqtg9kb.shtml |
 
 第二批仍然只确认机场—城市身份关联，不代表 MSFS 2024 场景已匹配或频率席位已建立。
+
+
+## 10. 2026-12-16：主服务城市与实际行政所在地分开
+
+用户明确确认采用“主服务城市作为主节点，机场实际行政所在地单独保存”的规则：
+
+- cityName 表示机场的主服务城市/ATC 城市节点，不等同于机场所在行政区。
+- administrativeLocation 表示机场物理场址的真实行政所在地，必须有独立来源。
+- 两个字段不得互相覆盖，也不得仅凭机场名称推断。
+- 示例：西宁曹家堡机场的主服务城市为西宁，实际场址位于海东市互助土族自治县。
+- 多城市服务机场需要选定一个主节点，其他服务区域单独保留。
+- 阶段一的全国映射验收必须同时完成 270 条主服务城市和 270 条实际行政所在地的来源核验。
+
+当前目录 schema 尚无 administrativeLocation 字段。本阶段不直接修改正式代码或 schema；字段层级、来源结构、迁移与兼容规则留待用户 V2 阶段二技术架构研究。
+
+## 11. 第一批实际行政所在地来源研究
+
+已在 docs/AIRPORT_CITY_MAPPING_STAGE1.md 建立来源工作簿。本轮找到 23 条完整行政所在地来源和 2 条部分层级来源，但尚未导入机场 JSON 目录，不能计入 270 条目录验收完成数。
+
+当前主服务城市仍为 20/270 已核验、250/270 待核验。阶段一继续进行；不得提前启动用户 V2 阶段二，直到 270 条主服务城市和 270 条实际行政所在地均完成来源核验。
