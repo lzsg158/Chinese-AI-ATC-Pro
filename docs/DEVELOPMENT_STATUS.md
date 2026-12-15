@@ -247,3 +247,14 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Data commit: e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab.
 - Exact GitHub Actions run #95 was in progress when checked; final conclusion still needs verification.
 - Administrative-location research totals: 50 complete source records, 7 partial and 1 pending. No schema/code changes.
+
+
+### CI result for service-city data commit — 2026-12-16
+- Exact data commit: e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab.
+- GitHub Actions run #95: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650299117 — final conclusion: failure.
+- Demo/Core Release build succeeded with 0 warnings and 0 errors.
+- Core unit tests: 219 passed, 1 failed, 0 skipped.
+- Failing test: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence. It hard-codes an expected count of 20 verified mappings, while the catalogue now contains 54.
+- Independent structural checks passed for the catalogue shape: 270 records, 270 unique sequential IDs, 54 verified city mappings each with a source URL, 216 unverified records still null.
+- Do not report CI as passed or mark the mapping task complete. The fixed test expectation needs reconciliation in a future formal-code stage. User V2 Stage 1 forbids formal code work, so no test/code edits are made now.
+- Current Stage 1 progress: 54/270 primary service cities verified; administrative-location research 50 complete, 7 partial, 1 pending. The production schema still has no administrativeLocation field.
