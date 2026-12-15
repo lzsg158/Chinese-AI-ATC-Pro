@@ -181,3 +181,4 @@ public sealed class MsfsAirportMappingTests
         {"type":"facility","icao":"ZTEST","kind":"airport","index":0,"lat":30.1,"lon":110.2,"elevationM":80,"reportedIcao":"ZTEST","name64":"{{name}}","region":"CN","cityState":"测试省","country":"测试国家","closed":0,"runways":1,"taxiPoints":2,"taxiPaths":1,"parkingSpots":1,"taxiNames":0,"jetways":0,"starts":1,"approaches":0}
         {"type":"facilityResult","icao":"ZTEST","region":"CN","status":"{{facilityStatus}}","reason":"sdk_end"}
         """;
+}
