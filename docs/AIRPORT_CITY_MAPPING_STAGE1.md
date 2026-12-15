@@ -34,11 +34,11 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | 现有目录中已独立核验主服务城市 | 20/270 |
 | 现有目录中尚未核验主服务城市 | 250/270 |
 | 现有机场目录中已结构化保存实际行政所在地 | 0/270（当前 schema 尚无此字段） |
-| 本轮已找到完整行政所在地来源的研究记录 | 46 条（尚未导入目录） |
-| 本轮只有部分行政所在地层级来源的研究记录 | 4 条（尚未导入目录） |
+| 本轮已找到完整行政所在地来源的研究记录 | 49 条（尚未导入目录） |
+| 本轮只有部分行政所在地层级来源的研究记录 | 5 条（尚未导入目录） |
 | 本轮仍待取得可访问官方所在地来源的记录 | 1 条 |
 
-注意：这 46 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
+注意：这 49 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
 
 ## 4. 第一批行政所在地来源研究
 
@@ -71,6 +71,7 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0024 | 西宁曹家堡国际机场 | 西宁市 | 青海省海东市互助土族自治县 | [互助县政府](https://www.huzhu.gov.cn/info/1041/2828.htm)；[AIP ZLXN AD 2.1](https://yinlei.org/x-plane10/doc/ZLXN.pdf)（AIP 镜像，仅用于核对“西宁/曹家堡”城市标注） |
 | CN-APT-0025 | 银川河东国际机场 | 银川市 | 宁夏回族自治区灵武市临河镇 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chfi6dsulk6p.shtml) |
 | CN-APT-0027 | 西安咸阳国际机场 | 西安市 | 陕西省咸阳市渭城区 | [陕西省生态环境厅环评资料](https://sthjt.shaanxi.gov.cn/sy/gs/202101/P020241011626914492852.pdf)；[AIP ZLXY AD 2.1](https://yinlei.org/x-plane10/doc/ZLXY.pdf)（AIP 镜像，仅用于核对“西安/咸阳”城市标注） |
+| CN-APT-0028 | 贵阳龙洞堡国际机场 | 贵阳市 | 贵阳市东郊/龙洞堡临空经济区；具体行政边界待核 | [贵阳市政府机场净空管理规定](https://www.guiyang.gov.cn/zwgk/zfxxgks/zcwj_5889695/gz/202111/W020241108396935155627.pdf#page=9)；[中国南方航空出行信息](https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/Guiyang2/1c2c0idsb5uui.shtml)（部分证据） |
 | CN-APT-0029 | 成都双流国际机场 | 成都市 | 四川省成都市双流区 | [香港特别行政区政府成都生活指南](https://www.cdeto.gov.hk/file/pdf/guidecdsc1.pdf#page=22) |
 | CN-APT-0030 | 昆明长水国际机场 | 昆明市 | 云南省昆明市官渡区（街道层级因2023年区划调整待核） | [亚洲基础设施投资银行环境与社会影响评估](https://www.aiib.org/en/projects/details/2026/_download/China/02-KMA_Environmental-and-Social-Impact-Assessment_July-2025_CN.pdf#page=62) |
 | CN-APT-0031 | 拉萨贡嘎国际机场 | 拉萨市 | 西藏自治区山南市贡嘎县 | [西藏自治区文化和旅游厅](https://wlt.xizang.gov.cn/xwzx_69/xydt/202312/t20231227_395759.html) |
@@ -89,7 +90,10 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0052 | 呼伦贝尔海拉尔国际机场 | 呼伦贝尔市 | 内蒙古自治区呼伦贝尔市海拉尔区东山 | [呼伦贝尔城投集团](https://www.hlbect.com/show.asp?id=244) |
 | CN-APT-0054 | 邯郸机场 | 邯郸市 | 河北省邯郸市邯山区马头镇 | [中国南方航空机场/旅游信息页](https://www.csair.com/h5/cn/tourism_strategy/guonei_lvyougonglve/Handan2/1cgj30amhm6se.shtml) |
 | CN-APT-0055 | 玉树巴塘机场 | 玉树市 | 青海省玉树藏族自治州玉树市（县/乡镇级场址待核） | [中国东方航空机场指南](https://global.ceair.com/global/static/Announcement/TravelTips/airportguide/airportinfo/Y_Ariport/)；[青海省交通运输厅](https://jtyst.qinghai.gov.cn/jtyst/2025-04/28/article_2025042817315048633.html)（部分证据） |
+| CN-APT-0063 | 丽江三义国际机场 | 丽江市 | 云南省丽江市古城区三义行政村 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/19ntagrh6cts6.shtml) |
 | CN-APT-0065 | 深圳宝安机场 | 深圳市 | 广东省深圳市宝安区福永街道 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=45)；[深圳市政府](https://www.sz.gov.cn/xxgk/sydwxxgk/jt/jc/) |
+| CN-APT-0066 | 桂林两江国际机场 | 桂林市 | 广西壮族自治区桂林市临桂区两江镇 | [中国南方航空机场信息页](https://www.csair.com/h5/cn/guonei/Guilin/) |
+| CN-APT-0067 | 宜昌三峡国际机场 | 宜昌市 | 湖北省宜昌市猇亭区机场路1号 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1ch4oroj2mbqn.shtml) |
 | CN-APT-0074 | 上海虹桥国际机场 | 上海市 | 上海市长宁区与闵行区交界处 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=56) |
 | CN-APT-0075 | 成都天府国际机场 | 成都市 | 四川省成都市代管简阳市芦葭镇（成都东部新区建设范围） | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=47) |
 | CN-APT-0089 | 济南遥墙国际机场 | 济南市 | 山东省济南市历城区遥墙镇 | [济南市生态环境局验收资料](https://jnepb.jinan.gov.cn/jnhbj/32512/13527/%E6%B5%8E%E5%8D%97%E9%81%A5%E5%A2%99%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA%E6%8C%87%E5%BB%8A%E5%BB%BA%E8%AE%BE%E5%B7%A5%E7%A8%8B%E9%A1%B9%E7%9B%AE%E9%AA%8C%E6%94%B6%E4%BF%AE%E6%94%B9%E7%BB%88%E7%89%88.pdf) |
@@ -105,6 +109,6 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - AIP 镜像不是官方发布站点。最终归档时优先替换为官方 eAIP/CAAC 原始链接；如暂时只能取得镜像，必须保留其版本/生效日期并标注来源性质。
 - 已确认的 20 条主服务城市映射不得覆盖或删除。
 - 当前 data/airport-catalog.json 和 schema 尚无 administrativeLocation 字段。新增字段、层级结构、来源字段和兼容规则留待用户 V2 阶段二（技术架构）确定；本阶段不改正式代码或 schema。
-- 不能因为本工作簿已有 46 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
+- 不能因为本工作簿已有 49 条完整行政所在地来源，就将 270 个机场映射任务标记完成。
 - 阶段一完成门槛：270/270 主服务城市均有来源，270/270 实际行政所在地均有来源，特殊跨界/多服务城市机场均有明确记录，并完成目录一致性复核。
 - 阶段一完成后，按用户要求进入用户 V2 阶段二（技术架构研究）。这不等于进入正式代码开发；用户 V2 阶段三仍须等待明确授权语句“需求确认完成，开始开发”。
