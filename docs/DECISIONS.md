@@ -34,7 +34,7 @@ This file records explicit user decisions. Do not silently reverse them.
 - Cabin PA: Mandarin and English.
 - Catering: automatic and manual modes.
 - Destination city/landmark introduction: spoken by the purser; automatic playback only once before approach; no automatic playback in other phases.
-- All roles use one Global Audio Manager. No overlapping audio on the same output channel; priorities, interruption and stale-message cancellation are required.
+- All voice roles share Global Audio Manager. No overlapping audio on the same output channel; priorities, interruption and stale-message cancellation are required.
 
 ## Accounts and backend
 - Registration and login support both phone number and email.
@@ -45,3 +45,13 @@ This file records explicit user decisions. Do not silently reverse them.
 - Each feature has a separate checkbox and status.
 - A feature is checked only after code, tests, compatibility checks, documentation and GitHub main commit all pass.
 - User has authorized staged development in the current conversation.
+
+## Airport mapping semantics — confirmed 2026-12-16
+- The airport catalogue's primary city mapping represents the airport's **primary service city / ATC city node**, not necessarily the administrative division containing the airport.
+- The airport's actual administrative location must be stored separately from the primary service city.
+- Both values require independent, traceable evidence. Airport names alone are not sufficient evidence.
+- If an airport serves multiple cities, choose one primary service city and record secondary service areas separately; do not concatenate multiple cities into one primary node.
+- Example: Xining Caojiabao Airport's primary service city is Xining, while its physical site is in Huzhu Tuzu Autonomous County, Haidong City.
+- The 270-airport Stage 1 mapping gate requires evidence for both primary service city and actual administrative location for all 270 records.
+- The current airport JSON schema has no administrative-location field. Its data structure and compatibility rules are to be designed in the user's V2 Stage 2 technical-architecture work; do not silently change the schema during Stage 1.
+- AIP/eAIP may be consulted only for airport identity, city relation and location fields. Real-world frequencies, procedures and handoff data must never be imported into this project.
