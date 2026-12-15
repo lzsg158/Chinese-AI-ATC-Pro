@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "planId": "CN-SIM-FREQ-PLAN",
+  "planVersion": "0.1.0-example",
+  "origin": "project-authored-fictional",
+  "updatedAt": "2026-12-15T00:00:00Z",
+  "regions": [
+    {
+      "id": "REG-SIM-01",
+      "name": "模拟北部管制区",
+      "cityIds": [
+        "CITY-SIM-001"
+      ]
+    }
+  ],
+  "cities": [
+    {
+      "id": "CITY-SIM-001",
+      "name": "模拟城市甲",
+      "regionId": "REG-SIM-01",
+      "terminalPositionIds": [
+        "POS-SIM-APT-001-APP",
+        "POS-SIM-APT-001-DEP"
+      ],
+      "accSectors": [
+        {
+          "id": "ACC-SIM-001",
+          "name": "模拟城市甲区调",
+          "frequency": {
+            "frequencyMHz": 127.325,
+            "spacingKHz": 25,
+            "enabled": true,
+            "radioUnit": "COM1"
+          },
+          "enabled": true,
+          "coverageRef": "COVERAGE-SIM-001",
+          "adjacentSectorIds": [],
+          "handoffTargetSectorIds": []
+        }
+      ]
+    }
+  ],
+  "airports": [
+    {
+      "id": "APT-SIM-001",
+      "name": "模拟机场甲",
+      "cityId": "CITY-SIM-001",
+      "simAirportIdent": "SIM1",
+      "positions": {
+        "clearanceDelivery": {
+          "id": "POS-SIM-APT-001-DEL",
+          "displayName": "放行",
+          "frequency": {
+            "frequencyMHz": 121.025,
+            "spacingKHz": 25,
+            "enabled": true,
+            "radioUnit": "COM1"
+          },
+          "enabled": true,
+          "handoffTargetPositionIds": [
+            "POS-SIM-APT-001-GND"
+          ]
+        },
+        "ground": {
+          "id": "POS-SIM-APT-001-GND",
+          "displayName": "地面",
+          "frequency": {
+            "frequencyMHz": 121.775,
+            "spacingKHz": 25,
+            "enabled": true,
+            "radioUnit": "COM1"
+          },
+          "enabled": true,
+          "handoffTargetPositionIds": [
+            "POS-SIM-APT-001-TWR"
+          ]
+        },
+        "tower": {
+          "id": "POS-SIM-APT-001-TWR",
+          "displayName": "塔台",
+          "frequency": {
+            "frequencyMHz": 118.275,
+            "spacingKHz": 25,
+            "enabled": true,
+            "radioUnit": "COM1"
+          },
+          "enabled": true,
+          "handoffTargetPositionIds": [
+            "POS-SIM-APT-001-DEP"
+          ]
+        },
+        "departure": {
+          "id": "POS-SIM-APT-001-DEP",
+          "displayName": "离场",
+          "frequency": {
+            "frequencyMHz": 124.825,
+            "spacingKHz": 25,
+            "enabled": true,
+            "radioUnit": "COM1"
+          },
+          "enabled": true,
+          "handoffTargetPositionIds": [
+            "ACC-SIM-001"
+          ]
+        },
+        "approach": {
+          "id": "POS-SIM-APT-001-APP",
+          "displayName": "进近",
+          "frequency": {
+            "frequencyMHz": 125.625,
+            "spacingKHz": 25,
+            "enabled": true,
+            "radioUnit": "COM1"
+          },
+          "enabled": true,
+          "handoffTargetPositionIds": [
+            "POS-SIM-APT-001-TWR"
+          ]
+        },
+        "apron": {
+          "id": "POS-SIM-APT-001-APRON",
+          "displayName": "机坪",
+          "frequency": {
+            "frequencyMHz": 122.225,
+            "spacingKHz": 25,
+            "enabled": false,
+            "radioUnit": "COM2"
+          },
+          "enabled": false,
+          "handoffTargetPositionIds": []
+        }
+      }
+    }
+  ],
+  "handoffRoutes": [
+    {
+      "id": "ROUTE-SIM-001",
+      "fromPositionId": "POS-SIM-APT-001-DEL",
+      "toPositionId": "POS-SIM-APT-001-GND",
+      "condition": "放行完成后"
+    },
+    {
+      "id": "ROUTE-SIM-002",
+      "fromPositionId": "POS-SIM-APT-001-GND",
+      "toPositionId": "POS-SIM-APT-001-TWR",
+      "condition": "滑行至跑道等待点后"
+    },
+    {
+      "id": "ROUTE-SIM-003",
+      "fromPositionId": "POS-SIM-APT-001-TWR",
+      "toPositionId": "POS-SIM-APT-001-DEP",
+      "condition": "起飞后按离场程序交接"
+    },
+    {
+      "id": "ROUTE-SIM-004",
+      "fromPositionId": "POS-SIM-APT-001-DEP",
+      "toPositionId": "ACC-SIM-001",
+      "condition": "离场移交条件满足后"
+    }
+  ]
+}
