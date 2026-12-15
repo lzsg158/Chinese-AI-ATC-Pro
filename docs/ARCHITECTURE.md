@@ -462,3 +462,164 @@ Chinese-AI-ATC-Pro/
 ---
 
 **最终架构决策：先把 ATC Core 做成可信、可测试的规则系统；用独立 Bridge 安全连接 MSFS；再接语音和 AI。AI 是管制员的语言能力，不是管制权限本身。**
+
+
+## 13. 用户确认的核心交互需求：复诵与自动/手动转频
+
+本节将以下内容作为正式产品需求，后续 UI、会话状态机、语音管线和 SimConnect Bridge 均必须遵守。
+
+### 13.1 复诵模式：三种方式全部保留
+
+用户必须能在设置中选择以下模式：
+
+1. **自动复诵（Auto Readback）**：管制员发出可复诵的指令后，系统根据已发布的结构化许可生成飞行员复诵，并自动通过无线电播报。
+2. **手动点击复诵（Click Readback）**：管制员发出指令后，界面显示“复诵”按钮；飞行员点击后，系统才播报该许可的复诵内容。
+3. **按键复诵（Hotkey Readback）**：保留可配置键盘快捷键。按下快捷键时，触发与点击按钮相同的复诵动作。快捷键默认值应可配置，不能硬编码为某个不可更改的键。
+
+这三种是“触发复诵的方式”，不是三套不同的许可规则。无论使用哪一种方式，复诵内容都必须从同一份结构化 Clearance 对象生成，避免按钮、热键和自动模式出现不同文本。
+
+### 13.2 复诵内容与状态
+
+建议领域模型：
+
+- `ReadbackMode`: `Automatic`、`ManualClick`、`Hotkey`。
+- `ReadbackStatus`: `NotRequired`、`Pending`、`Queued`、`Transmitting`、`Sent`、`Cancelled`、`Failed`。
+- `ReadbackRecord`: `ClearanceId`、`ExpectedItems`、`ReadbackText`、`Mode`、`Status`、`CreatedAt`、`SentAt`。
+
+工作流程：
+
+1. ATC Core 完成规则校验并正式发布许可。
+2. Phraseology Builder 根据许可生成唯一的标准复诵文本。
+3. 系统按当前模式自动排队、等待点击或等待快捷键。
+4. 复诵通过当前无线电频道发送；必须等待管制员语音结束，不能与管制播报重叠。
+5. 记录复诵已发送、失败或取消，并保留通话历史。
+6. 对需要复诵的关键项目（跑道、航向、高度、速度、频率、应答代码等）保留结构化字段，以便后续做复诵核对。
+
+**重要区分：** 自动复诵只代表系统自动生成并播报飞行员的复诵，不代表许可自动成立。许可只能由 Clearance Validator 发布；复诵也不能修改或扩大原许可内容。若用户取消播报、音频失败或无线电频道不匹配，不能把它记录为成功复诵。
+
+### 13.3 转频模式：自动与手动两种方式
+
+频率转换必须独立于复诵模式配置。建议设置：
+
+- `FrequencyTransferMode`: `Automatic` 或 `Manual`。
+- `RadioUnit`: `COM1`、`COM2`、`COM3`（按飞机实际设备能力显示）。
+- 默认目标电台建议 COM1，但用户可以更改；不得假设所有飞机都有 COM2/COM3。
+
+**自动转频（Automatic Handoff）**
+
+1. 当前管制席位发出“联系某席位，频率 XXX.XXX”的交接指令。
+2. 系统解析并验证目标席位、目标频率、频率格式及当前可用 COM 电台。
+3. 创建 Pending Handoff；界面显示目标席位、频率和倒计时/等待状态。
+4. 飞行员先在当前频道完成该指令的复诵。
+5. 当前复诵发送结束后，Bridge 将目标频率写入选定 COM 的 standby。
+6. 读取 standby 频率确认写入正确，再执行 active/standby swap（或经过验证的等效调谐操作）。
+7. 读取 active frequency，确认与目标频率相符。
+8. 只有确认调谐成功后，ATC Host 才把 ActiveStation 切换到目标席位，并允许在新频道继续通信。
+
+**手动转频（Manual Handoff）**
+
+1. 收到交接指令后，系统显示目标席位和目标频率，并保留 Pending Handoff。
+2. 飞行员可点击“转频”按钮或使用可配置转频快捷键，要求插件执行调谐；也可直接在驾驶舱内手动调节 COM 电台。
+3. 如果飞行员在驾驶舱手动调节，Bridge 监视 COM active frequency；当实际 active frequency 与目标频率匹配时，才确认转频完成。
+4. 如果飞机/第三方航电不支持可靠的频率读取或调谐事件，界面必须明确显示“未验证”，提供手动确认流程；不能假装已经完成转频。
+5. 频率未匹配时，当前席位仍保留为 ActiveStation，不能提前切换到新席位。
+
+### 13.4 复诵与转频的先后关系
+
+频率交接必须遵守以下顺序，避免飞行员还没复诵就离开当前频道：
+
+```text
+当前管制员发出转频指令
+          │
+          ▼
+保存目标席位和频率（Pending Handoff）
+          │
+          ▼
+飞行员复诵当前指令
+          │
+          ▼
+确认复诵音频已在当前频道发送结束
+          │
+          ▼
+       判断转频模式
+       ┌──────┴──────┐
+       ▼             ▼
+    自动转频       手动等待
+       │             │
+       ▼             ▼
+写入待机频率     点击/快捷键/驾驶舱手动调谐
+       │             │
+       ▼             ▼
+切换 active       读取 active frequency
+       └──────┬──────┘
+              ▼
+        核验目标频率
+              │
+       ┌──────┴──────┐
+       ▼             ▼
+     匹配           不匹配/失败
+       │             │
+       ▼             ▼
+切换管制席位    保留原席位并提示
+```
+
+因此，复诵模式和转频模式是两个独立设置，但它们通过 Handoff 状态机进行协调。例如：自动复诵 + 手动转频、手动点击复诵 + 自动转频、按键复诵 + 自动转频，均应支持。
+
+### 13.5 SimConnect 技术映射
+
+MSFS 2024 官方 SDK 提供读取 COM active/standby frequency 的 SimVar，以及调谐和交换频率的 Key Events。Bridge 应优先通过这些接口实现，并在实机上验证不同飞机的兼容性：
+
+- 读取：`COM AVAILABLE`、`COM STATUS`、`COM ACTIVE FREQUENCY`、`COM STANDBY FREQUENCY`、`COM SPACING MODE`。
+- 可选识别：`COM ACTIVE FREQ IDENT`、`COM ACTIVE FREQ TYPE`、`COM STANDBY FREQ IDENT`。
+- 调谐事件：`COM_RADIO_SET_HZ`、`COM_STBY_RADIO_SET_HZ`，以及 COM2/COM3 对应事件。
+- 交换事件：`COM_RADIO_SWAP`、`COM2_RADIO_SWAP`、`COM3_RADIO_SWAP`（按目标电台使用）。
+
+频率 SimVar 使用 BCD16 单位；Key Event 列表同时提供 Hz 形式的调谐事件。代码必须在 MHz、Hz、BCD16 之间使用经过测试的转换函数，不能直接把显示字符串当成 SimConnect 原始数值。
+
+频率有效性检查必须考虑飞机的 COM 可用性和频率间隔（25 kHz / 8.33 kHz）。不能假设所有飞机都具有相同电台数量、相同调谐逻辑或相同航电实现。
+
+官方依据：
+- [MSFS 2024 Aircraft Radio Navigation SimVars](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)
+- [MSFS 2024 Key Events Index](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/key-events/key-events-index/)
+- [Aircraft Radio Navigation Events](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Aircraft_Radio_Navigation_Events.htm)
+
+### 13.6 UI 设计要求
+
+无线电主面板必须始终保留：
+
+- 当前管制席位与当前 active frequency。
+- COM1/COM2（以及可用时 COM3）的 active / standby 显示。
+- 待转入席位、目标频率和转频状态。
+- “复诵”按钮。
+- “转频”按钮（手动模式或需要用户介入时显示）。
+- PTT / 可配置复诵快捷键状态提示。
+- 最近一次复诵文本和发送结果。
+
+设置页提供两个独立选择器：
+
+- 复诵方式：自动 / 点击 / 按键。
+- 转频方式：自动 / 手动。
+
+同时提供快捷键绑定和目标电台选择。快捷键冲突时提示用户重新绑定。
+
+### 13.7 兼容性和失败处理
+
+- SimConnect 未连接：不执行自动调谐；保留待转频信息。
+- COM 电台不可用或故障：不宣称转频成功。
+- active frequency 未匹配目标频率：不切换 ActiveStation。
+- 飞机不支持指定 Key Event：提示手动调谐，不静默失败。
+- 复诵音频还未结束：禁止提前转频。
+- 用户在待转频期间取消/收到新指令：根据 HandoffId 取消旧任务，避免旧频率延迟覆盖新频率。
+- 自动转频失败：保留当前频道状态，显示目标频率和手动操作提示。
+- 记录每次复诵、调谐命令、实际频率读数和切换结果，便于排错。
+
+### 13.8 验收标准
+
+1. 自动复诵模式下，收到可复诵许可后自动播报正确复诵，且不与 ATC 播报重叠。
+2. 点击复诵模式下，不点击按钮就不会自动播报；点击一次只触发一次。
+3. 按键复诵模式下，配置快捷键可以触发同一条复诵，且不会重复排队。
+4. 自动转频模式下，先完成当前频道复诵，再调谐；确认 active frequency 匹配后才切换席位。
+5. 手动转频模式下，点击/快捷键或驾驶舱手动调谐可完成转频；未匹配时保持原席位。
+6. 复诵和转频模式可以任意组合，互不覆盖设置。
+7. SimConnect 断线、COM 不可用、调谐失败或频率不匹配时，均能安全降级。
+8. 上述功能在至少一架默认 MSFS 2024 飞机上完成端到端测试后，才标记为“已验证”；不能只凭代码编译成功就标记完成。
