@@ -197,3 +197,9 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Once that gate is met, begin user V2 Stage 2 (technical architecture research) as requested. This is distinct from the repository's historical product Phase 2 and does not authorize formal coding.
 - User V2 Stage 3 formal development remains locked until the exact user authorization phrase: "需求确认完成，开始开发".
 - Next task: continue researching and validating the remaining airport city/location evidence; preserve the existing 20 verified mappings.
+
+
+### Source-research batch update — 2026-12-16
+- Updated the airport mapping worklog with 26 complete physical-location source records, 2 partial records and 1 pending source item.
+- Added government/airport/operator evidence for Guangzhou Baiyun, Wuhan Tianhe, Hangzhou Xiaoshan and Jinan Yaoqiang; replaced inaccessible or weaker links for Chongqing Jiangbei, Nanjing Lukou and Qingdao Jiaodong.
+- Primary service-city catalogue verification remains 20/270. No catalogue JSON or schema changes have been made.
