@@ -1,0 +1,68 @@
+#include "inventory.hpp"
+#include <cassert>
+#include <iostream>
+using namespace yunji::sim;
+
+int main() {
+    InventoryProgress all;
+    assert(!all.expected() && !all.accounted());
+    assert(all.packet(2, 3, 1, 36, 36)); // SDK may deliver packets out of order.
+    all.row(true);
+    assert(all.expected() == 3 && all.received() == 1 && !all.complete());
+    assert(all.packet(0, 3, 2, 36, 72));
+    all.row(true); all.row(true);
+    assert(!all.accounted());
+    assert(all.packet(1, 3, 1, 36, 36));
+    assert(all.accounted() && !all.complete()); // Packet receipt alone is not enough.
+    all.row(true);
+    assert(all.complete() && all.reportedRows() == 4 && all.validRows() == 4);
+
+    InventoryProgress duplicate;
+    assert(duplicate.packet(0, 2, 1, 36, 36));
+    duplicate.row(true);
+    assert(!duplicate.packet(0, 2, 1, 36, 36));
+    assert(duplicate.packet(1, 2, 1, 36, 36));
+    duplicate.row(true);
+    assert(duplicate.accounted() && !duplicate.complete() && duplicate.rejectedPackets() == 1);
+
+    InventoryProgress corrupted;
+    assert(!corrupted.packet(0, 0, 1, 36, 36));
+    assert(!corrupted.packet(0, 65537, 1, 36, 36));
+    assert(!corrupted.packet(3, 3, 1, 36, 36));
+    assert(!corrupted.packet(2, 3, 0, 36, 0));
+    assert(!corrupted.packet(2, 3, 1, 0, 36));
+    assert(!corrupted.packet(2, 3, 1000001, 36, 36000036));
+    assert(!corrupted.packet(2, 3, 1, 36, 35));
+    assert(!corrupted.packet(2, 3, 1, 36, 37));
+    assert(!corrupted.packet(1, 3, 1, 36, 72));
+    assert(!corrupted.packet(0, 1, 1, 36, 36)); // Conflicting packet total.
+    assert(corrupted.received() == 0 && corrupted.rejectedPackets() == 10);
+
+    InventoryProgress hole;
+    assert(hole.packet(0, 3, 1, 36, 36));
+    assert(hole.packet(2, 3, 1, 36, 36));
+    hole.row(true); hole.row(true);
+    assert(!hole.accounted() && !hole.complete() && hole.validRows() == 2);
+
+    InventoryProgress oneInvalid;
+    assert(oneInvalid.packet(0, 1, 2, 36, 72));
+    oneInvalid.row(true); oneInvalid.row(false);
+    assert(oneInvalid.accounted() && !oneInvalid.complete() && oneInvalid.invalidRows() == 1);
+
+    InventoryProgress empty;
+    assert(empty.packet(0, 1, 0, 36, 0));
+    assert(empty.accounted() && !empty.complete());
+    std::string id = "abc123de ";
+    assert(normalizeIdent(id, 1, 8) && id == "ABC123DE");
+    id = "a";
+    assert(normalizeIdent(id, 1, 8) && id == "A");
+    id = "abcdeF012";
+    assert(!normalizeIdent(id, 1, 8));
+    id = "abc-";
+    assert(!normalizeIdent(id, 1, 8));
+    id.clear();
+    assert(normalizeIdent(id, 0, 2) && !normalizeIdent(id, 1, 8));
+    assert(valid({90, -180}) && !valid({90.001, 0}) &&
+           !valid({0, std::numeric_limits<double>::quiet_NaN()}));
+    std::cout << "SDK airport inventory packet validation: all assertions passed (offline only).\n";
+}

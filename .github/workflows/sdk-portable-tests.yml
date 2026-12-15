@@ -1,0 +1,36 @@
+name: SDK portable component tests
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "sdk/**"
+      - ".github/workflows/sdk-portable-tests.yml"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "sdk/**"
+      - ".github/workflows/sdk-portable-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  portable-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compile and test wire protocol
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/wire_test.cpp -o /tmp/atc-wire-test
+          /tmp/atc-wire-test
+
+      - name: Compile and test airport inventory parser
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventory_test.cpp -o /tmp/atc-inventory-test
+          /tmp/atc-inventory-test
+
+      - name: Compile and test radio protocol
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/radio_protocol_test.cpp -o /tmp/atc-radio-test
+          /tmp/atc-radio-test

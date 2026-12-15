@@ -1,0 +1,741 @@
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <SimConnect.h>
+#include "wire.hpp"
+#include "inventory.hpp"
+#include "radio_protocol.hpp"
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <fcntl.h>
+#include <iomanip>
+#include <initializer_list>
+#include <io.h>
+#include <iostream>
+#include <locale>
+#include <sstream>
+#include <string_view>
+
+namespace {
+using namespace yunji::sim;
+using Clock = std::chrono::steady_clock;
+using namespace std::chrono_literals;
+constexpr DWORD telemetryDefinition = 101, telemetryRequest = 102, facilityDefinition = 103,
+                facilityRequest = 104, pauseEvent = 105, flightEvent = 106, frameEvent = 107, pausedFrameEvent = 108, positionEvent = 109, weatherDefinition = 110, weatherRequest = 111, inventoryRequest = 112,
+                runningEvent = 115, tuneCom1Event = 116, tuneCom2Event = 117;
+constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
+constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
+constexpr auto airportTimeout = 15s;
+constexpr auto inventoryTimeout = 45s;
+std::atomic<bool> stopping = false;
+
+BOOL WINAPI consoleControl(DWORD event) {
+    if (event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT || event == CTRL_CLOSE_EVENT) {
+        stopping = true;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+void line(const std::string& json) {
+    std::cout << json << '\n' << std::flush;
+    if (!std::cout) stopping = true;
+}
+
+void status(const char* code, std::optional<long> error = {}) {
+    std::ostringstream json;
+    json << "{\"type\":\"connection\",\"status\":";
+    quoted(json, code);
+    if (error) json << ",\"code\":" << *error;
+    json << '}';
+    line(json.str());
+}
+
+struct Fields { const char* var; const char* unit; };
+constexpr Fields vars[] {
+    {"PLANE LATITUDE", "degrees"}, {"PLANE LONGITUDE", "degrees"},
+    {"INDICATED ALTITUDE", "feet"}, {"PLANE ALTITUDE", "feet"},
+    {"GROUND VELOCITY", "knots"}, {"VERTICAL SPEED", "ft/min"},
+    {"SIM ON GROUND", "bool"},
+    {"AIRCRAFT AGL", "feet"}, {"GROUND ALTITUDE", "feet"},
+    {"PLANE HEADING DEGREES TRUE", "degrees"},
+};
+constexpr Fields weatherVars[] {
+    {"PRESSURE ALTITUDE", "feet"}, {"KOHLSMAN SETTING MB:1", "millibar"},
+    {"AMBIENT PRESSURE", "millibar"}, {"KOHLSMAN SETTING STD:1", "bool"},
+};
+
+constexpr std::array<Fields, 2> radioFrequencyVars{{
+    {"COM ACTIVE FREQUENCY:1", "Hz"}, {"COM ACTIVE FREQUENCY:2", "Hz"},
+}};
+constexpr std::array<Fields, 3> radioTransmitVars{{
+    {"COM TRANSMIT:1", "bool"}, {"COM TRANSMIT:2", "bool"}, {"COM TRANSMIT:3", "bool"},
+}};
+
+template<class T> std::string sdkIdent(const T& row) {
+    if constexpr (requires { row.ident; }) return Reader(std::as_bytes(std::span(row.ident))).ascii(sizeof row.ident);
+    else if constexpr (requires { row.Ident; }) return Reader(std::as_bytes(std::span(row.Ident))).ascii(sizeof row.Ident);
+    else return Reader(std::as_bytes(std::span(row.Icao))).ascii(sizeof row.Icao);
+}
+
+template<class T> std::string sdkRegion(const T& row) {
+    if constexpr (requires { row.region; }) return Reader(std::as_bytes(std::span(row.region))).ascii(sizeof row.region);
+    else if constexpr (requires { row.Region; }) return Reader(std::as_bytes(std::span(row.Region))).ascii(sizeof row.Region);
+    else return {};
+}
+
+struct Runtime {
+    HANDLE sim{};
+    std::string icao;
+    FacilityProgress facility;
+    bool facilityPending{};
+    bool inventoryMode{};
+    bool inventoryTerminal{};
+    InventoryProgress inventory;
+    bool connectionOpen{};
+    bool telemStale{};
+    std::optional<bool> paused;
+    radio::Snapshot radioState;
+    radio::Guard radioGuard;
+    radio::Framer commandFramer;
+    HANDLE commandPipe{};
+    std::array<bool, 2> radioMapped{};
+    struct RawRadio {
+        Clock::time_point observed;
+        double tx;
+        std::optional<int> khz;
+    };
+    std::array<std::optional<RawRadio>, 3> rawRadio{};
+    std::array<bool, 3> radioRegistered{};
+    std::optional<double> simRate;
+    struct Weather {
+        Clock::time_point observed;
+        std::array<double, std::size(weatherVars)> values;
+    };
+    std::optional<Weather> weather;
+    std::string title;
+    bool haveTitle{};
+    std::uint64_t generation{1};
+    std::uint64_t seq{};
+    Clock::time_point started{Clock::now()}, lastValid{started}, facilityDeadline{};
+    Track tracks;
+
+    ~Runtime() { if (sim) SimConnect_Close(sim); }
+
+    void facilityEnd(const char* reason, bool receivedEnd = false) {
+        const bool done = receivedEnd && facility.complete();
+        std::ostringstream json;
+        json << "{\"type\":\"facilityResult\",\"icao\":";
+        quoted(json, icao);
+        json << ",\"status\":";
+        quoted(json, done ? "complete" : facility.any() ? "partial" : "unavailable");
+        json << ",\"reason\":";
+        quoted(json, done ? "sdk_end" : reason);
+        json << '}';
+        line(json.str());
+        facilityPending = false;
+    }
+
+    void inventoryEnd(const char* reason) {
+        if (inventoryTerminal) return;
+        inventoryTerminal = true;
+        const bool done = inventory.complete();
+        std::ostringstream json;
+        json << "{\"type\":\"airportInventoryResult\",\"status\":";
+        quoted(json, done ? "complete" : inventory.validRows() ? "partial" : "unavailable");
+        json << ",\"reason\":";
+        quoted(json, done ? "all_sdk_packets_received" : reason);
+        json << ",\"expectedPackets\":";
+        if (const auto n = inventory.expected()) json << *n;
+        else json << "null";
+        json << ",\"receivedPackets\":" << inventory.received()
+             << ",\"reportedRows\":" << inventory.reportedRows()
+             << ",\"validRows\":" << inventory.validRows()
+             << ",\"invalidRows\":" << inventory.invalidRows()
+             << ",\"rejectedPackets\":" << inventory.rejectedPackets() << '}';
+        line(json.str());
+    }
+
+    void inventoryPacket(const SIMCONNECT_RECV_FACILITIES_LIST& m, std::span<const std::byte> bytes) {
+        if (m.dwRequestID != inventoryRequest || inventoryTerminal) return;
+        using Row = SIMCONNECT_DATA_FACILITY_AIRPORT;
+        if (!inventory.packet(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, sizeof(Row), bytes.size())) return;
+        for (std::uint32_t i = 0; i < m.dwArraySize; ++i) {
+            Row row{};
+            std::memcpy(&row, bytes.data() + static_cast<std::size_t>(i) * sizeof(Row), sizeof row);
+            std::string ident = sdkIdent(row);
+            std::string region = sdkRegion(row);
+            const bool usable = normalizeIdent(ident, 1, 8) && normalizeIdent(region, 0, 2)
+                && valid({row.Latitude, row.Longitude}) && std::isfinite(row.Altitude)
+                && std::abs(row.Altitude) < 20000;
+            inventory.row(usable);
+            if (!usable) continue;
+            std::ostringstream json;
+            json << std::setprecision(13) << "{\"type\":\"airportInventory\",\"source\":\"MSFS2024_SIMCONNECT\",\"icao\":";
+            quoted(json, ident);
+            json << ",\"region\":";
+            quoted(json, region);
+            json << ",\"lat\":" << row.Latitude << ",\"lon\":" << row.Longitude
+                 << ",\"elevationM\":" << row.Altitude << ",\"elevationFt\":" << row.Altitude / 0.3048
+                 << ",\"packetIndex\":" << m.dwEntryNumber << ",\"rowIndex\":" << i << '}';
+            line(json.str());
+        }
+        if (inventory.accounted()) inventoryEnd("invalid_rows_or_packets");
+    }
+
+    void invalidateRadio() {
+        radioState.telemetry_at.reset();
+        radioState.radio_at.reset();
+        radioState.on_ground.reset();
+        radioState.com1_khz.reset();
+        radioState.com2_khz.reset();
+        radioState.transmit_radio.reset();
+        rawRadio = {};
+    }
+
+    void resetTracks() {
+        tracks.reset();
+        weather.reset();
+        invalidateRadio();
+        radioGuard.reset_generation();
+        radioState.generation = ++generation;
+    }
+
+    void refreshRadio(Clock::time_point now) {
+        auto read = [&](std::size_t i) -> const RawRadio* {
+            const auto& frame = rawRadio[i];
+            if (!frame || !radio::Guard::recent(frame->observed, now)) return nullptr;
+            return &*frame;
+        };
+        const auto a = read(0), b = read(1), c = read(2);
+        radioState.com1_khz = a ? a->khz : std::nullopt;
+        radioState.com2_khz = b ? b->khz : std::nullopt;
+        if (a && b && c) {
+            radioState.radio_at = std::min({a->observed, b->observed, c->observed});
+            radioState.transmit_radio = radio::selected_tx(a->tx, b->tx, c->tx);
+        } else {
+            radioState.radio_at.reset();
+            radioState.transmit_radio.reset();
+        }
+    }
+
+    void radioReport(std::size_t i, std::span<const std::byte> payload) {
+        Reader r(payload);
+        const auto freq = i < 2 ? radio::frequency_khz(r.next<double>()) : std::nullopt;
+        const auto tx = r.next<double>();
+        const auto now = Clock::now();
+        if (r.ok) rawRadio[i] = RawRadio{now, tx, freq};
+        else rawRadio[i].reset();
+        refreshRadio(now);
+        radioGuard.observe(radioState);
+    }
+
+    void radioResult(std::uint64_t id, std::uint64_t requestedGeneration, bool accepted, std::string_view reason) {
+        std::ostringstream json;
+        json << "{\"type\":\"radioResult\",\"id\":" << id
+             << ",\"generation\":" << requestedGeneration << ",\"status\":";
+        quoted(json, accepted ? "accepted" : "denied");
+        json << ",\"reason\":";
+        quoted(json, reason);
+        json << '}';
+        line(json.str());
+    }
+
+    void tune(std::string_view request) {
+        const auto cmd = radio::parse(request);
+        if (!cmd) {
+            radioResult(0, 0, false, "invalid_command");
+            return;
+        }
+        const auto now = Clock::now();
+        refreshRadio(now);
+        const auto err = radioGuard.check(*cmd, radioState, now);
+        if (!err.empty()) {
+            radioResult(cmd->id, cmd->generation, false, err);
+            return;
+        }
+        if (!radioMapped[static_cast<std::size_t>(cmd->radio - 1)]) {
+            radioResult(cmd->id, cmd->generation, false, "sdk_event_unavailable");
+            return;
+        }
+        const auto event = cmd->radio == 1 ? tuneCom1Event : tuneCom2Event;
+        const HRESULT sent = SimConnect_TransmitClientEvent(sim, SIMCONNECT_OBJECT_ID_USER, event,
+                static_cast<DWORD>(cmd->target_khz * 1000), SIMCONNECT_GROUP_PRIORITY_HIGHEST,
+                SIMCONNECT_EVENT_FLAG_GROUPID_IS_PRIORITY);
+        if (FAILED(sent)) {
+            radioResult(cmd->id, cmd->generation, false, "sdk_event_rejected");
+            return;
+        }
+        radioGuard.issued(*cmd, now);
+        radioResult(cmd->id, cmd->generation, true, "submitted_wait_for_readback");
+    }
+
+    void pollCommandPipe() {
+        // No stdin reads from a console, disk or socket. A private host pipe is
+        // the only command source. The host is the sole writer and this child
+        // the sole reader, so the peeked bytes can be read without waiting.
+        if (!commandPipe) return;
+        DWORD available{};
+        if (!PeekNamedPipe(commandPipe, nullptr, 0, nullptr, &available, nullptr)) {
+            commandPipe = nullptr;
+            return;
+        }
+        if (!available) return;
+        std::array<char, 256> buffer{};
+        DWORD read{};
+        if (!ReadFile(commandPipe, buffer.data(), std::min(available, static_cast<DWORD>(buffer.size())), &read, nullptr) || !read) {
+            commandPipe = nullptr;
+            return;
+        }
+        commandFramer.feed(std::string_view(buffer.data(), read), [this](std::string_view command) {
+            if (!stopping) tune(command);
+        });
+    }
+
+    void weatherReport(std::span<const std::byte> payload) {
+        Reader r(payload);
+        Weather frame{Clock::now(), {}};
+        for (auto& v : frame.values) v = r.next<double>();
+        if (r.ok) weather = frame;
+        else weather.reset();
+    }
+
+    void telemetry(std::span<const std::byte> payload) {
+        Reader r(payload);
+        std::array<double, std::size(vars)> a{};
+        for (auto& v : a) v = r.next<double>();
+        const auto model = r.ascii(256);
+        if (!r.ok || !valid({a[0], a[1]}) || a[4] < 0) {
+            tracks.reset();
+            radioState.telemetry_at.reset();
+            radioState.on_ground.reset();
+            return;
+        }
+        if (haveTitle && model != title) resetTracks();
+        title = model;
+        haveTitle = !title.empty();
+        const auto now = Clock::now();
+        if (telemStale) resetTracks();
+        telemStale = false;
+        lastValid = now;
+        radioState.generation = generation;
+        radioState.telemetry_at = now;
+        radioState.on_ground = radio::sdk_bool(a[6]);
+        const double t = std::chrono::duration<double>(now - started).count();
+        const auto track = tracks.observe({a[0], a[1]}, t, a[4], simRate.value_or(0.0), paused.value_or(true));
+        std::ostringstream json;
+        json << std::setprecision(13) << "{\"type\":\"telemetry\",\"source\":\"MSFS2024_SIMCONNECT\",\"seq\":"
+             << ++seq << ",\"generation\":" << generation
+             << ",\"elapsedSeconds\":" << t << ",\"lat\":" << a[0] << ",\"lon\":" << a[1]
+             << ",\"altitudeFt\":" << a[2] << ",\"geometricFt\":" << a[3]
+             << ",\"groundSpeedKt\":" << a[4] << ",\"verticalFpm\":" << a[5]
+             << ",\"onGround\":" << (a[6] != 0 ? "true" : "false")
+             << ",\"aglFt\":" << a[7]
+             << ",\"localTerrainFt\":" << a[8] << ",\"headingDeg\":" << a[9]
+             << ",\"trackDeg\":";
+        if (track) json << *track;
+        else json << "null";
+        json << ",\"simRate\":";
+        if (simRate) json << *simRate;
+        else json << "null";
+        json << ",\"paused\":";
+        if (paused) json << (*paused ? "true" : "false");
+        else json << "null";
+        if (weather && now - weather->observed <= 6s) {
+            const auto& w = weather->values;
+            json << ",\"pressureAltitudeFt\":" << w[0];
+            if (w[1] > 0) json << ",\"barometerHpa\":" << w[1]
+                              << ",\"barometerStd\":" << (w[3] != 0 ? "true" : "false");
+            if (w[2] > 0) json << ",\"ambientPressureHpa\":" << w[2];
+        }
+        refreshRadio(now);
+        auto radioValue = [&](const char* name, std::optional<int> value) {
+            json << ",\"" << name << "\":";
+            if (value) json << *value;
+            else json << "null";
+        };
+        radioValue("com1Khz", radioState.com1_khz);
+        radioValue("com2Khz", radioState.com2_khz);
+        radioValue("transmitRadio", radioState.transmit_radio);
+        json << ",\"aircraft\":";
+        quoted(json, title);
+        json << '}';
+        line(json.str());
+    }
+
+    void facilityRecord(const SIMCONNECT_RECV_FACILITY_DATA& m, std::span<const std::byte> payload) {
+        if (!facilityPending || m.UserRequestId != facilityRequest) return;
+        Reader r(payload);
+        std::ostringstream json;
+        json << std::setprecision(13) << "{\"type\":\"facility\",\"icao\":";
+        quoted(json, icao);
+        json << ",\"index\":" << m.ItemIndex;
+        auto kind = [&](const char* value) { json << ",\"kind\":"; quoted(json, value); };
+        auto number = [&]<class T>(const char* name) { json << ",\"" << name << "\":" << +r.next<T>(); };
+        auto real = [&](const char* name) { number.template operator()<float>(name); };
+        auto integer = [&](const char* name) { number.template operator()<std::int32_t>(name); };
+        auto tiny = [&](const char* name) { number.template operator()<std::int8_t>(name); };
+        auto u32 = [&](const char* name) { number.template operator()<std::uint32_t>(name); };
+        auto str = [&](const char* name, std::size_t count) {
+            json << ",\"" << name << "\":"; quoted(json, r.ascii(count));
+        };
+        auto coords = [&] {
+            const Pos position{r.next<double>(), r.next<double>()};
+            const double elevationM = r.next<double>();
+            if (!valid(position)) r.ok = false;
+            json << ",\"lat\":" << position.lat << ",\"lon\":" << position.lon
+                 << ",\"elevationM\":" << elevationM << ",\"elevationFt\":" << elevationM / 0.3048;
+        };
+        auto offset = [&] { real("biasXM"); real("biasZM"); };
+        std::optional<Group> row;
+        switch (m.Type) {
+        case SIMCONNECT_FACILITY_DATA_AIRPORT: {
+            kind("airport");
+            coords();
+            auto reported = r.ascii(8);
+            while (!reported.empty() && reported.back() == ' ') reported.pop_back();
+            json << ",\"reportedIcao\":";
+            quoted(json, reported);
+            if (reported != icao) r.ok = false;
+            tiny("closed");
+            std::array<std::int32_t, FacilityProgress::groups> counts{};
+            constexpr const char* names[] {"runways", "taxiPoints", "taxiPaths", "parkingSpots",
+                                           "taxiNames", "jetways", "starts", "approaches"};
+            for (std::size_t i = 0; i < counts.size(); ++i) {
+                counts[i] = r.next<std::int32_t>();
+                json << ",\"" << names[i] << "\":" << counts[i];
+            }
+            if (!r.ok || !facility.root(counts)) { facility.reject(); return; }
+            break;
+        }
+        case SIMCONNECT_FACILITY_DATA_RUNWAY:
+            kind("runway"); row = Group::Runway;
+            coords(); real("headingDeg"); real("lengthM"); real("widthM");
+            integer("primaryNumber"); integer("primaryDesignator");
+            integer("secondaryNumber"); integer("secondaryDesignator");
+            tiny("primaryClosed"); tiny("secondaryClosed");
+            tiny("primaryTakeoff"); tiny("primaryLanding");
+            tiny("secondaryTakeoff"); tiny("secondaryLanding");
+            break;
+        case SIMCONNECT_FACILITY_DATA_TAXI_POINT:
+            kind("taxiPoint"); row = Group::TaxiPoint;
+            integer("pointType"); integer("orientation"); offset();
+            break;
+        case SIMCONNECT_FACILITY_DATA_TAXI_PATH:
+            kind("taxiPath"); row = Group::TaxiPath;
+            integer("pathType"); real("widthM"); integer("start"); integer("end");
+            u32("nameIndex"); integer("runwayNumber"); integer("runwayDesignator");
+            break;
+        case SIMCONNECT_FACILITY_DATA_TAXI_PARKING:
+            kind("parking"); row = Group::Parking;
+            integer("parkingType"); integer("pointType"); integer("name"); integer("suffix");
+            u32("number"); real("headingDeg"); real("radiusM"); offset();
+            break;
+        case SIMCONNECT_FACILITY_DATA_TAXI_NAME:
+            kind("taxiName"); row = Group::TaxiName;
+            str("name", 32);
+            break;
+        case SIMCONNECT_FACILITY_DATA_JETWAY:
+            kind("jetway"); row = Group::Jetway;
+            integer("parkingGate"); integer("parkingSuffix"); integer("parkingSpot");
+            break;
+        case SIMCONNECT_FACILITY_DATA_START:
+            kind("start"); row = Group::Start;
+            coords(); real("headingDeg"); integer("number"); integer("designator"); integer("startType");
+            break;
+        case SIMCONNECT_FACILITY_DATA_APPROACH:
+            kind("approach"); row = Group::Approach;
+            integer("approachType"); integer("runwayNumber"); integer("runwayDesignator");
+            str("fafIcao", 8); str("fafRegion", 8);
+            real("fafHeadingDeg"); real("fafAltitudeM");
+            break;
+        default:
+            facility.reject();
+            return;
+        }
+        if (!r.ok || (row && !facility.row(*row, m.ItemIndex, m.ListSize))) {
+            facility.reject();
+            return;
+        }
+        json << '}';
+        line(json.str());
+    }
+
+    HRESULT registerTelemetry() {
+        for (auto f : vars) {
+            const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64);
+            if (FAILED(h)) return h;
+        }
+        if (const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, "TITLE", nullptr,
+                                                          SIMCONNECT_DATATYPE_STRING256); FAILED(h)) return h;
+        return SimConnect_RequestDataOnSimObject(sim, telemetryRequest, telemetryDefinition,
+                                                SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+    }
+
+    void requestWeather() {
+        for (auto f : weatherVars) {
+            const auto h = SimConnect_AddToDataDefinition(sim, weatherDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64);
+            if (FAILED(h)) { status("sim_weather_unavailable", h); return; }
+        }
+        const auto h = SimConnect_RequestDataOnSimObject(sim, weatherRequest, weatherDefinition,
+                                                       SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+        if (FAILED(h)) status("sim_weather_unavailable", h);
+    }
+
+    void requestRadio() {
+        for (std::size_t i = 0; i < radioDefinitions.size(); ++i) {
+            const DWORD definition = radioDefinitions[i];
+            auto add = [&](Fields field) {
+                return SimConnect_AddToDataDefinition(sim, definition, field.var, field.unit, SIMCONNECT_DATATYPE_FLOAT64);
+            };
+            if (i < 2) {
+                if (const auto h = add(radioFrequencyVars[i]); FAILED(h)) {
+                    status("radio_readback_unavailable", h);
+                    continue;
+                }
+            }
+            if (const auto h = add(radioTransmitVars[i]); FAILED(h)) {
+                status("radio_readback_unavailable", h);
+                continue;
+            }
+            const auto h = SimConnect_RequestDataOnSimObject(sim, radioRequests[i], definition,
+                     SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+            if (FAILED(h)) status("radio_readback_unavailable", h);
+            else radioRegistered[i] = true;
+        }
+        const auto input = GetStdHandle(STD_INPUT_HANDLE);
+        if (!input || input == INVALID_HANDLE_VALUE || GetFileType(input) != FILE_TYPE_PIPE) return;
+        commandPipe = input;
+        if (!std::all_of(radioRegistered.begin(), radioRegistered.end(), [](bool b) { return b; })) return;
+        radioMapped[0] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom1Event, "COM_RADIO_SET_HZ"));
+        radioMapped[1] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom2Event, "COM2_RADIO_SET_HZ"));
+    }
+
+    void requestFacility() {
+        if (icao.empty()) return;
+        constexpr const char* fields[] {
+            "OPEN AIRPORT", "LATITUDE", "LONGITUDE", "ALTITUDE", "ICAO", "IS_CLOSED",
+            "N_RUNWAYS", "N_TAXI_POINTS", "N_TAXI_PATHS", "N_TAXI_PARKINGS", "N_TAXI_NAMES", "N_JETWAYS",
+            "N_STARTS", "N_APPROACHES",
+            "OPEN RUNWAY", "LATITUDE", "LONGITUDE", "ALTITUDE", "HEADING", "LENGTH", "WIDTH",
+            "PRIMARY_NUMBER", "PRIMARY_DESIGNATOR", "SECONDARY_NUMBER", "SECONDARY_DESIGNATOR",
+            "PRIMARY_CLOSED", "SECONDARY_CLOSED", "PRIMARY_TAKEOFF", "PRIMARY_LANDING", "SECONDARY_TAKEOFF",
+            "SECONDARY_LANDING", "CLOSE RUNWAY",
+            "OPEN TAXI_POINT", "TYPE", "ORIENTATION", "BIAS_X", "BIAS_Z", "CLOSE TAXI_POINT",
+            "OPEN TAXI_PATH", "TYPE", "WIDTH", "START", "END", "NAME_INDEX", "RUNWAY_NUMBER", "RUNWAY_DESIGNATOR",
+            "CLOSE TAXI_PATH",
+            "OPEN TAXI_PARKING", "TYPE", "TAXI_POINT_TYPE", "NAME", "SUFFIX", "NUMBER", "HEADING", "RADIUS",
+            "BIAS_X", "BIAS_Z", "CLOSE TAXI_PARKING",
+            "OPEN TAXI_NAME", "NAME", "CLOSE TAXI_NAME",
+            "OPEN JETWAY", "PARKING_GATE", "PARKING_SUFFIX", "PARKING_SPOT", "CLOSE JETWAY",
+            "OPEN START", "LATITUDE", "LONGITUDE", "ALTITUDE", "HEADING", "NUMBER", "DESIGNATOR", "TYPE", "CLOSE START",
+            "OPEN APPROACH", "TYPE", "RUNWAY_NUMBER", "RUNWAY_DESIGNATOR", "FAF_ICAO", "FAF_REGION", "FAF_HEADING",
+            "FAF_ALTITUDE", "CLOSE APPROACH",
+            "CLOSE AIRPORT"
+        };
+        for (auto field : fields) {
+            const auto h = SimConnect_AddToFacilityDefinition(sim, facilityDefinition, field);
+            if (FAILED(h)) { facilityEnd("sdk_definition_failed"); return; }
+        }
+        if (FAILED(SimConnect_RequestFacilityData(sim, facilityDefinition, facilityRequest, icao.c_str(), ""))) {
+            facilityEnd("sdk_request_failed");
+            return;
+        }
+        facilityDeadline = Clock::now() + airportTimeout;
+        facilityPending = true;
+    }
+
+    void dispatch(SIMCONNECT_RECV* p, DWORD size) {
+        if (!p || size < sizeof *p || p->dwSize < sizeof *p || p->dwSize > size) return;
+        size = p->dwSize;
+        auto tail = [p,size](const void* data) -> std::optional<std::span<const std::byte>> {
+            const auto* begin = reinterpret_cast<const std::byte*>(p);
+            const auto* bytes = reinterpret_cast<const std::byte*>(data);
+            const auto offset = static_cast<std::size_t>(bytes - begin);
+            if (offset > size) return {};
+            return std::span(bytes, size - offset);
+        };
+        switch (p->dwID) {
+        case SIMCONNECT_RECV_ID_OPEN:
+            connectionOpen = true;
+            radioState.connected = true;
+            status("connected");
+            break;
+        case SIMCONNECT_RECV_ID_QUIT:
+            radioState.connected = false;
+            invalidateRadio();
+            stopping = true;
+            break;
+        case SIMCONNECT_RECV_ID_EVENT:
+            if (size >= sizeof(SIMCONNECT_RECV_EVENT)) {
+                const auto* e = static_cast<SIMCONNECT_RECV_EVENT*>(p);
+                if (e->uEventID == pauseEvent) {
+                    const bool next = e->dwData != 0;
+                    if (!paused || next != *paused) {
+                        tracks.reset();
+                        invalidateRadio();
+                    }
+                    paused = next;
+                    radioState.paused = next;
+                } else if (e->uEventID == positionEvent) resetTracks();
+                else if (e->uEventID == runningEvent) {
+                    const auto next = radio::sdk_bool(e->dwData);
+                    if (next != radioState.running) invalidateRadio();
+                    radioState.running = next;
+                }
+            }
+            break;
+        case SIMCONNECT_RECV_ID_EVENT_FRAME:
+            if (size >= sizeof(SIMCONNECT_RECV_EVENT_FRAME)) {
+                const auto* e = static_cast<SIMCONNECT_RECV_EVENT_FRAME*>(p);
+                if ((e->uEventID == frameEvent || e->uEventID == pausedFrameEvent) &&
+                    std::isfinite(e->fSimSpeed) && e->fSimSpeed > 0)
+                    simRate = static_cast<double>(e->fSimSpeed);
+            }
+            break;
+        case SIMCONNECT_RECV_ID_EVENT_FILENAME:
+            if (size >= sizeof(SIMCONNECT_RECV_EVENT_FILENAME) &&
+                static_cast<SIMCONNECT_RECV_EVENT_FILENAME*>(p)->uEventID == flightEvent) {
+                haveTitle = false;
+                resetTracks();
+            }
+            break;
+        case SIMCONNECT_RECV_ID_SIMOBJECT_DATA:
+            if (size >= sizeof(SIMCONNECT_RECV_SIMOBJECT_DATA)) {
+                const auto* m = static_cast<SIMCONNECT_RECV_SIMOBJECT_DATA*>(p);
+                if (auto bytes = tail(&m->dwData)) {
+                    if (m->dwRequestID == telemetryRequest && m->dwDefineID == telemetryDefinition)
+                        telemetry(*bytes);
+                    if (m->dwRequestID == weatherRequest && m->dwDefineID == weatherDefinition)
+                        weatherReport(*bytes);
+                    for (std::size_t i = 0; i < radioDefinitions.size(); ++i) {
+                        if (m->dwRequestID == radioRequests[i] && m->dwDefineID == radioDefinitions[i]) {
+                            radioReport(i, *bytes);
+                            break;
+                        }
+                    }
+                }
+            }
+            break;
+        case SIMCONNECT_RECV_ID_AIRPORT_LIST:
+            if (inventoryMode && !inventoryTerminal && size >= sizeof(SIMCONNECT_RECV_FACILITIES_LIST)) {
+                const auto* m = static_cast<SIMCONNECT_RECV_AIRPORT_LIST*>(p);
+                if (m->dwRequestID == inventoryRequest) {
+                    if (auto bytes = tail(m->rgData)) inventoryPacket(*m, *bytes);
+                    else inventory.rejectPacket();
+                }
+            }
+            break;
+        case SIMCONNECT_RECV_ID_FACILITY_DATA:
+            if (size >= sizeof(SIMCONNECT_RECV_FACILITY_DATA)) {
+                const auto* m = static_cast<SIMCONNECT_RECV_FACILITY_DATA*>(p);
+                if (auto bytes = tail(&m->Data)) facilityRecord(*m, *bytes);
+            }
+            break;
+        case SIMCONNECT_RECV_ID_FACILITY_DATA_END:
+            if (facilityPending && size >= sizeof(SIMCONNECT_RECV_FACILITY_DATA_END) &&
+                static_cast<SIMCONNECT_RECV_FACILITY_DATA_END*>(p)->RequestId == facilityRequest)
+                facilityEnd("sdk_end_missing_or_invalid_rows", true);
+            break;
+        case SIMCONNECT_RECV_ID_EXCEPTION:
+            if (size >= sizeof(SIMCONNECT_RECV_EXCEPTION))
+                status("sdk_exception", static_cast<SIMCONNECT_RECV_EXCEPTION*>(p)->dwException);
+            break;
+        }
+    }
+
+    int run() {
+        if (const auto h = SimConnect_Open(&sim, "Yunji ATC telemetry", nullptr, 0, nullptr, 0); FAILED(h)) {
+            status("open_failed", h);
+            if (inventoryMode) inventoryEnd("open_failed");
+            return 1;
+        }
+        if (inventoryMode) {
+            const auto h = SimConnect_RequestFacilitiesList(sim, SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT,
+                                                            inventoryRequest);
+            if (FAILED(h)) {
+                status("inventory_request_failed", h);
+                inventoryEnd("sdk_request_failed");
+                return 2;
+            }
+            const auto deadline = Clock::now() + inventoryTimeout;
+            while (!stopping && !inventoryTerminal && Clock::now() < deadline) {
+                for (int n = 0; n < 256 && !stopping && !inventoryTerminal && Clock::now() < deadline; ++n) {
+                    SIMCONNECT_RECV* recv{};
+                    DWORD size{};
+                    if (FAILED(SimConnect_GetNextDispatch(sim, &recv, &size)) || !recv) break;
+                    dispatch(recv, size);
+                }
+                if (!inventoryTerminal && !stopping) Sleep(15);
+            }
+            if (!inventoryTerminal) inventoryEnd(stopping ? "connection_closed_or_cancelled" : "sdk_timeout");
+            return inventory.complete() ? 0 : 4;
+        }
+        if (const auto h = registerTelemetry(); FAILED(h)) {
+            status("telemetry_registration_failed", h);
+            return 2;
+        }
+        if (const auto h = SimConnect_SubscribeToSystemEvent(sim, pauseEvent, "Pause_EX1"); FAILED(h))
+            status("pause_observation_unavailable", h);
+        if (const auto h = SimConnect_SubscribeToSystemEvent(sim, flightEvent, "FlightLoaded"); FAILED(h))
+            status("flight_change_event_unavailable", h);
+        if (const auto h = SimConnect_SubscribeToSystemEvent(sim, frameEvent, "Frame"); FAILED(h))
+            status("simulation_rate_unavailable", h);
+        SimConnect_SubscribeToSystemEvent(sim, pausedFrameEvent, "PauseFrame");
+        SimConnect_SubscribeToSystemEvent(sim, positionEvent, "PositionChanged");
+        if (const auto h = SimConnect_SubscribeToSystemEvent(sim, runningEvent, "Sim"); FAILED(h))
+            status("sim_running_state_unavailable", h);
+        requestWeather();
+        requestRadio();
+        requestFacility();
+        while (!stopping) {
+            bool drained = false;
+            for (int n = 0; n < 256 && !stopping; ++n) {
+                SIMCONNECT_RECV* recv{};
+                DWORD size{};
+                if (FAILED(SimConnect_GetNextDispatch(sim, &recv, &size)) || !recv) {
+                    drained = true;
+                    break;
+                }
+                dispatch(recv, size);
+            }
+            const auto now = Clock::now();
+            if (facilityPending && now >= facilityDeadline) facilityEnd("sdk_timeout");
+            if (!telemStale && now - lastValid > 6s) {
+                telemStale = true;
+                tracks.reset();
+                invalidateRadio();
+                status("telemetry_stale");
+            }
+            if (!connectionOpen && now - started > 15s) {
+                if (facilityPending) facilityEnd("open_ack_timeout");
+                status("open_ack_timeout");
+                return 3;
+            }
+            if (drained && !stopping) pollCommandPipe();
+            Sleep(15);
+        }
+        if (facilityPending) facilityEnd("connection_closed");
+        status("closed");
+        return 0;
+    }
+};
+} // namespace
+
+int main(int argc, char** argv) {
+    std::locale::global(std::locale::classic());
+    _setmode(_fileno(stdout), _O_BINARY);
+    SetConsoleCtrlHandler(consoleControl, TRUE);
+    Runtime runtime;
+    if (argc == 2 && std::string_view(argv[1]) == "--airport-inventory") {
+        runtime.inventoryMode = true;
+        return runtime.run();
+    }
+    if (argc == 2) runtime.icao = argv[1];
+    if (argc > 2 || (argc == 2 && !normalizeIdent(runtime.icao, 3, 7))) {
+        status("invalid_airport_identifier");
+        return 64;
+    }
+    return runtime.run();
+}

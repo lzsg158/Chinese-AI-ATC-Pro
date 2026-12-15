@@ -1,0 +1,71 @@
+# MSFS2024 遥测与受控模拟调频
+
+`YunjiSimConnect.exe` 是独立的 Windows x64 辅助进程，从 MSFS2024 官方 SimConnect 接口读遥测和机场设施。默认只读，不读 EFB，不访问旧项目、外部航空数据库或频率资料。唯一写入例外是下文宿主私有标准输入管道的受控模拟器活动 COM 调频，不涉及现实无线电。
+
+## 开发机验证
+
+在已安装 **MSFS2024** SDK 的 Windows 机上打开 Visual Studio 2022 的 x64 Native Tools PowerShell：
+
+```powershell
+.\sdk\build.ps1 -SdkRoot 'C:\MSFS 2024 SDK' -OutDir '.\out'
+.\out\YunjiSimConnect.exe ZGGG
+```
+
+可用 `MSFS2024_SDK` 代替显式路径。编译器、头文件、链接库均使用本机官方安装；脚本不下载、不上传，也不打包或发布 SDK。启动模拟器进入实际飞行再读取输出，用 Ctrl+C 停止。无参数时只读遥测。一个辅助进程只请求一个机场；需要换机场时，宿主应先关旧进程/管道，再开新进程。宿主应持续读管道，在停止时关闭读端并等待进程退出；超过宿主的有界等待应终止该隔离进程。启动失败不能用模拟数据伪装连接成功。
+
+## 进程输出
+
+标准输出每行一个 JSON 对象；不存在逗号拼接的 JSON 数组。飞机标题和设施标识中的非 ASCII 字节以问号保留可识别的诊断文本，不当作严格机体身份。宿主应按连接进程实例隔离 `seq` 和 `generation`，两者不是跨进程 ID。同一辅助进程内，换机标题、加载飞行、显式定位变化或遥测恢复可提升代际。宿主还需自行判断接收时间，并丢弃旧进程残留的消息。
+
+- `type: connection`：连接状态。只有收到 SDK 的打开回执才报告 `connected`。无回执 15 秒退出，无有效遥测 6 秒报告 `telemetry_stale`；暂停或加载也可能产生采样停顿，不能仅凭这个状态断言串线或断开。
+- `type: telemetry`：`lat/lon` 是地理度；`altitudeFt` 为高度表指示，`geometricFt` 为模拟器的飞机位置高度，`aglFt` 是高出地表的高度，`localTerrainFt` 仅为飞机当前位置的地表高度。该点不证明向前整条航迹净空。地速 `groundSpeedKt`、垂直速度 `verticalFpm` 和接地 `onGround` 为模拟器观测。 `headingDeg` 为机头真航向；`trackDeg` 从连续实际位置推算真航迹，首帧、静止、暂停、掉样或不合物理的跳点时为 `null`，不拿机头航向填补。 `paused`、`simRate` 是各自 SDK 事件的结果，未知时为 `null`。天气/气压读取是独立请求；`pressureAltitudeFt`、`barometerHpa`、`barometerStd`、`ambientPressureHpa` 可能缺失，机载设定和当前位置压力都不是机场真实 QNH。
+- `type: facility`：`icao` 是请求标识，`kind` 指记录种类，`index` 是该类的 SDK 列表索引。采集了下表这些字段，不从 SDK 读取或导入机场现成频率。
+- `type: facilityResult`：`icao`、`status`、`reason`。 `complete` 仅代表收到了同一请求的结束事件且各请求列表索引数量全部吻合；它不能证明第三方场景存在未定义的设施，也不能替代几何和语义检查。 `partial` 是缺少可信结束/部分记录、异常或到达 15 秒上限；`unavailable` 表示没有可用行。应先缓存再按结果启用；不能用不完整的滑行拓扑签发滑行或跑道穿越许可。场景报告零条滑行道，不代表可以自行猜造滑行道。
+
+| kind | 主要字段 |
+| --- | --- |
+| airport | `reportedIcao`（须和请求相同）、`lat/lon`、`elevationM`、`elevationFt`、`closed`、八类列表数量 |
+| runway | 中心点 `lat/lon`、场景标高 `elevationM/elevationFt`、`headingDeg`、`lengthM/widthM`、主副端号及方向后缀、关闭及起降可用标志 |
+| start | `lat/lon`、`elevationM/elevationFt`、`headingDeg`、`number/designator/startType`；不是默认精确着陆门槛 |
+| approach | `approachType/runwayNumber/runwayDesignator`、`fafIcao/fafRegion/fafHeadingDeg/fafAltitudeM`；程序资料不能证明某机当前建立 LOC/GS |
+| taxiPoint | `pointType/orientation/biasXM/biasZM`，保存原始本地米制偏移，保留普通/跑道等待/ILS 等待类型 |
+| taxiPath | `pathType/widthM/start/end/nameIndex/runwayNumber/runwayDesignator`，索引按 SDK 类型解析，关闭路段不能当正常通路 |
+| parking | `parkingType/pointType/name/suffix/number/headingDeg/radiusM/biasXM/biasZM`，停机类型本身不是有廊桥证明 |
+| taxiName | `name`，按列表索引引用 |
+| jetway | `parkingGate/parkingSuffix/parkingSpot`，原始引用不能代替第三方机场关联验证；没有可靠匹配则标为未知，不猜廊桥 |
+
+## 受控模拟器调频
+
+正常会话中的遥测增加可为 `null` 的 `com1Khz`、`com2Khz`、`transmitRadio`。前两者是 SimConnect 活动频率的整 kHz 实测，不能可靠转为整 kHz 时保持未知；不拿备用频率或四舍五入的 8.33 kHz 载波冒充有效读数。后者只由 COM1/2/3 三路实际发射选择唯一确定，不把双接收当发射，不知道通道时不会猜。三路读数分开请求；一路缺失不妨碍保留另一路的活动读数，但会阻止自动调频。
+
+宿主通过仅有单一写者和读者的私有标准输入管道发送 ASCII 行。控制台、文件输入和全球机场采集模式不接受写入。没有有效命令不写模拟器。
+
+```
+TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
+```
+
+- `id` 为每个辅助进程严格递增的正整数；`generation` 是刚收到的遥测代际；`radio` 为 1 或 2。宿主不可为通过命令而虚构当前频率、发射台或代际。桥接独立检查飞机和三路电台观测均为两秒内、接通并在飞行状态、未暂停且确实离地、实际唯一发射电台及旧频率均吻合。新频率必须为 118.000–136.975 MHz 范围的 25 kHz 网格；不会更改备用频率、音频面板选择、自动驾驶或机载计划。
+- 回执格式为 `{"type":"radioResult","id":1,"generation":1,"status":"accepted","reason":"submitted_wait_for_readback"}`。 `accepted` 只表示 SimConnect 已接收设置请求，不是电台成功调频。原生没有实现这些事件的机模、用户主动改频或收到异步异常，都不能据此宣告成功。宿主应要求同一代际中新收到的活动频率回读等于目标值，超时回到人工处理；桥接一次只允许运行一个未完成写请求。
+- 格式无效返回 `denied`，无法关联的消息 ID、代际均为 0。其他拒绝返回真实请求 ID、代际及原因。服务只处理有界长度和有限字节，不等待丢失的换行。
+
+离线检查：`g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/radio_protocol_test.cpp -o /tmp/yunji-radio && /tmp/yunji-radio`。覆盖管道碎片/超长行、重复消息、未知/双选/三号发射电台、二号发射许可、地面/暂停/离线、过期、换代、手动改频及在途调频。Windows 私有管道、真实 MSFS 和机模事件响应仍需原生验证。参考 MSFS2024 官方[活动 COM 变量](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)和[活动 COM 设置事件](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/aircraft-radio-navigation-events/)。
+
+## 机场目录全量采集
+
+```powershell
+.\out\YunjiSimConnect.exe --airport-inventory
+```
+
+此模式不启动遥测请求，也不读机场频率。它调用 [SimConnect_RequestFacilitiesList 的非 EX1 版本](https://docs.flightsimulator.com/msfs2024/html/6_Programming_APIs/SimConnect/API_Reference/Facilities/SimConnect_RequestFacilitesList.htm)。微软文档明确指出机场类型返回整个模拟器世界，而 EX1 是本机视野附近。此程序不请求 VOR、NDB 或航点，不验证现实机场，也不根据 ICAO 前缀推定全国范围。
+
+- 单条 `type: airportInventory`：`source=MSFS2024_SIMCONNECT`、`icao`、`region`、`lat/lon`、`elevationM/elevationFt`、`packetIndex/rowIndex`。它保留 1–8 位英文数字标识；区域可以未提供。全国自编频率工具应按自身服务范围筛选，不用该行认证设施详情。
+- 返回一条终止记录 `type: airportInventoryResult`：`status`、`reason`、`expectedPackets`（未知时为 `null`）、`receivedPackets`、`reportedRows`、`validRows`、`invalidRows`、`rejectedPackets`。已收到的包必须使用同一请求、总包数一致、每个包序号齐全且无重复，字节长度必须吻合该包 SDK 行数，所有机场行均有效，才报告 `complete` 并返回 0。 `partial` 或 `unavailable` 返回非零，客户端不能发布该快照为全量；45 秒等待到期不补造缺包。未逐个请求经纬度以外的地面设施，记录也不证明三方机场覆盖范围。
+- 同一机场标识可以出现在不同地区或场景，目录保留原始记录。全国分配工具必须保留地域诊断，不可将单独的 ICAO 标识当成整个世界唯一数据库键。
+
+`g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventory_test.cpp -o /tmp/yunji-airport-inventory && /tmp/yunji-airport-inventory` 验证离线包边界、乱序、缺包、行长、行错误、重复和完成判断。此测试未连接真实 MSFS2024。
+
+## 验证边界
+
+`g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/wire_test.cpp -o /tmp/yunji-wire && /tmp/yunji-wire` 只验证离线协议、航迹和列表完整性逻辑。原生验收还必须使用官方 SDK 编译，并采集真实模拟器输出，核对 1 倍/2 倍、暂停和恢复、换机、关闭以及一个默认机场和一个第三方机场的设施。未取得该证据前，不把 Linux 测试算作 Windows 或 MSFS 实测。
+
+官方参考：[SimConnect SDK](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/simconnect-sdk/)、[设施定义](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)、[请求飞机数据](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/events-and-data/simconnect_requestdataonsimobject/)、[系统事件](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/general/simconnect_subscribetosystemevent/)。
