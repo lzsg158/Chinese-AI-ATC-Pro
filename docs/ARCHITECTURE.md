@@ -1,0 +1,464 @@
+# Chinese AI ATC Pro — 技术架构研究与设计
+
+> 版本：Architecture Draft 1.0  
+> 研究日期：2026-12-15  
+> 目标平台：Microsoft Flight Simulator 2024  
+> 产品形态：Windows 外部 ATC 桌面伴侣程序 + 可选的模拟器内面板  
+> 当前仓库状态：v0.2 中文规则核心原型
+
+---
+
+## 1. 结论摘要
+
+建议采用 **模块化单体 + 独立 SimConnect Bridge 进程**，而不是把所有功能做成一个 WASM 模块，也不建议一开始就拆成大量微服务。
+
+核心结构：
+
+1. **MSFS Bridge**：独立 Windows 进程，专门处理 SimConnect、飞机/交通/机场数据。
+2. **ATC Host**：主桌面程序，负责会话、管制流程、规则校验、AI 编排、语音和 UI。
+3. **ATC Core**：确定性规则核心，是唯一能批准或拒绝管制许可的模块。
+4. **Voice Pipeline**：普通话语音输入、识别、回读、语音播报。
+5. **AI Dialogue Adapter**：理解自然语言、生成结构化候选意图；不能绕过规则核心。
+6. **可选 In-Sim Panel**：稳定后再增加模拟器内工具栏/面板，不作为第一阶段的依赖。
+
+微软 MSFS 2024 SDK 明确支持 out-of-process SimConnect 应用，也支持 C# 等 .NET 语言；官方建议优先使用独立进程，而不是 in-process WASM，因为独立进程更容易调试，崩溃通常不会拖垮模拟器。官方还说明 SimConnect 客户端目前不是线程安全的。  
+参考：[MSFS 2024 SimConnect SDK](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/simconnect-sdk/)
+
+## 2. 总体架构
+
+```text
+┌──────────────────────────── Microsoft Flight Simulator 2024 ────────────────────────────┐
+│                                                                                           │
+│   User Aircraft     MSFS AI Traffic       Airport / Nav Facilities      Sim Weather       │
+│        │                  │                         │                       │             │
+└────────┼──────────────────┼─────────────────────────┼───────────────────────┼─────────────┘
+         └──────────────────┴──────────────┬──────────┴───────────────────────┘
+                                           │ SimConnect
+                                           ▼
+┌────────────────────────────── MSFS.SimConnectBridge ─────────────────────────────────────┐
+│  C# / .NET Framework 4.8 · x64 · 独立进程                                                 │
+│  • SimConnect 生命周期、消息泵、重连                                                      │
+│  • 用户飞机 SimVar 采集                                                                    │
+│  • AI / SimObject 交通目标采集                                                             │
+│  • Airport / Runway / Taxiway Facility 数据                                                │
+│  • 单线程访问 SimConnect；把数据快照推送给主程序                                           │
+└──────────────────────────────────────┬────────────────────────────────────────────────────┘
+                                       │ Named Pipes · UTF-8 JSON Lines
+                                       ▼
+┌──────────────────────────────────── ATC Host ─────────────────────────────────────────────┐
+│  Windows Desktop · .NET 8                                                                  │
+│                                                                                            │
+│  ┌────────────────────────────── Application Orchestrator ─────────────────────────────┐  │
+│  │ Session Manager · Flight Phase Manager · Controller Handoff · Event Journal         │  │
+│  └───────────────────────────────────┬────────────────────────────────────────────────┘  │
+│                                      │                                                     │
+│  ┌─────────────────────── ATC Core / Deterministic Rules ──────────────────────────────┐  │
+│  │ Intent Parser → State Machine → Clearance Validator → Phraseology Builder            │  │
+│  │ Traffic Conflict Monitor · Runway / Taxiway Rules · Stale Data Guard                 │  │
+│  └───────────────────────────────────┬────────────────────────────────────────────────┘  │
+│                                      │                                                     │
+│  ┌──────────────────┐  ┌─────────────┴──────────┐  ┌──────────────────────────────────┐  │
+│  │ Voice Pipeline   │  │ AI Dialogue Adapter    │  │ Airport / Traffic / Weather      │  │
+│  │ PTT / VAD        │  │ Structured Intent      │  │ Data Providers                   │  │
+│  │ STT / TTS        │  │ Context & Clarification │  │ Cache / Validation               │  │
+│  └──────────────────┘  └────────────────────────┘  └──────────────────────────────────┘  │
+│                                                                                            │
+│  ┌──────────────────────────────── Desktop UI ─────────────────────────────────────────┐  │
+│  │ Radio Panel · Station Selector · Flight Strip · Radar · Alerts · Transcript History │  │
+│  └─────────────────────────────────────────────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────────────────────────────────────────┘
+                                           │
+                                           ▼
+                              Optional Cloud Speech / AI APIs
+```
+
+### 为什么不用单一 WASM 插件承载全部功能？
+
+- 语音识别、AI 网络调用、日志、数据库和 UI 都不适合塞进模拟器内部模块。
+- 外部程序崩溃时，模拟器更容易保持运行。
+- .NET 生态适合实现桌面 UI、语音、网络、数据库和测试。
+- 以后可以增加轻量级模拟器内面板，但把复杂逻辑留在外部进程。
+
+## 3. MSFS 2024 接入层
+
+### 3.1 SimConnect Bridge
+
+建议新增项目：
+
+```text
+src/
+  ChineseAiAtc.SimConnectBridge/
+    ChineseAiAtc.SimConnectBridge.csproj
+    Program.cs
+    SimConnectHostForm.cs
+    SimConnectClient.cs
+    SimVarDefinitions.cs
+    AircraftSnapshotMapper.cs
+    FacilityDataClient.cs
+    TrafficDataClient.cs
+    Ipc/
+      NamedPipeServer.cs
+      BridgeMessage.cs
+```
+
+**目标框架：.NET Framework 4.8（待 Windows CI / SDK 环境验证）。**
+
+原因：MSFS 2024 官方托管 SimConnect 客户端指南要求 .NET Framework 4.7，并示范通过 Win32 窗口消息接收通知，再调用 `ReceiveMessage()`。因此，第一版采用 .NET Framework 4.8 独立 Bridge 是兼容风险较低的方案。现有 ATC Core 继续使用 .NET 8，不直接引用旧托管 SimConnect DLL，而通过 IPC 交换数据。
+
+参考：[Programming SimConnect Clients Using Managed Code](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/programming-simconnect-clients-using-managed-code/)
+
+### 3.2 线程模型（重要）
+
+SimConnect 客户端不是线程安全的，因此：
+
+- 只有 Bridge 的专用消息线程可以调用 SimConnect API。
+- SimConnect 窗口消息到达时，在该线程处理 `ReceiveMessage()`。
+- 不允许 AI、语音、UI 或后台任务直接调用 SimConnect。
+- Bridge 把收到的数据转换成不可变快照，再异步写入 IPC 队列。
+- 所有 request ID、definition ID、event ID 都由集中注册表分配，避免重复。
+
+### 3.3 读取哪些飞行数据
+
+第一阶段建议读取：
+
+| 数据 | 用途 |
+|---|---|
+| 纬度、经度 | 雷达位置、机场范围判断 |
+| 气压/海拔高度 | 高度报告和飞行阶段 |
+| 指示空速、地速 | 速度监控、地面/空中状态辅助 |
+| 磁航向/真航向 | 航向监控 |
+| 垂直速度 | 爬升、下降和高度趋势 |
+| SIM ON GROUND | 地面/空中阶段判断 |
+| 环境风向、风速、气压 | 塔台和进近上下文 |
+| 飞机呼号、机型、飞行计划 | 通话和交通条 |
+
+MSFS SimVar 文档列出了 `PLANE LATITUDE`、`PLANE LONGITUDE`、`PLANE ALTITUDE`、`AIRSPEED INDICATED`、`GROUND VELOCITY`、`PLANE HEADING DEGREES MAGNETIC` 和 `SIM ON GROUND` 等变量。注意：部分变量的单位与名称容易混淆，例如带有 “DEGREES” 的航向变量在文档中可能以弧度作为单位；必须在 Bridge 显式声明单位并统一转换，不能按变量名称猜单位。
+
+参考：[MSFS 2024 Simulation Variables](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/simulation-variables/)
+
+### 3.4 机场与跑道数据
+
+优先使用 SimConnect Facility Data：
+
+- Airport
+- Runway
+- Airport Start / Parking
+- Frequency
+- Taxiway Name / Taxiway Path
+- 其他可用机场设施
+
+官方示例展示了通过 `SimConnect_AddToFacilityDefinition` 和 `SimConnect_RequestFacilityData` 获取机场及跑道数据；设施结构还包括滑行道名称和路径类型。这样可以先使用模拟器自己的机场数据，不必一开始自行解析 BGL。
+
+参考：[SimConnect Facility Data Definition Sample](https://docs.flightsimulator.com/msfs2024/flighting/samples-tutorials/samples/visualstudio/simconnect-samples/) · [Facility Definition API](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)
+
+### 3.5 AI 与多人交通
+
+交通来源应抽象成接口，不把所有交通类型混为一谈：
+
+- `ISimAiTrafficSource`：模拟器 AI 航班。
+- `ISimObjectTrafficSource`：可通过 SimConnect 查询的其他 SimObject。
+- `IMultiplayerTrafficSource`：多人会话中的可见目标；必须按 MSFS 2024 实测确认数据完整度。
+- `IExternalTrafficSource`：未来可选的外部网络适配器。
+
+官方 SimConnect 示例支持创建 AI 航空器、设置航路点、创建 enroute ATC aircraft / parked ATC aircraft，并设置飞行计划。这证明可用 SimConnect 管理部分模拟器 AI 交通；但不能据此承诺所有在线多人玩家的完整身份、航路和状态都能通过同一接口取得。多人交通必须单独验证，并允许数据不完整或不可用。
+
+参考：[MSFS 2024 SimConnect AI Traffic Samples](https://docs.flightsimulator.com/msfs2024/flighting/samples-tutorials/samples/visualstudio/simconnect-samples/)
+
+## 4. ATC Core：系统最重要的部分
+
+AI 不是管制许可的最终决策者。建议把 Core 拆成以下职责：
+
+| 模块 | 职责 |
+|---|---|
+| Intent Parser | 将语音/文字转为标准意图 |
+| Callsign Resolver | 识别呼号、航司、数字和复诵 |
+| Flight Phase Manager | 判断停机、推出、滑行、起飞、爬升、巡航、下降、进近、着陆、复飞 |
+| Station Manager | 管理地面、塔台、离场、进近、区域席位 |
+| Clearance State Machine | 管理请求、待确认、已批准、已撤销、已执行 |
+| Clearance Validator | 检查跑道、航路、高度、交通、气象和前置条件 |
+| Conflict Monitor | 检查跑道占用、地面交叉、空中间隔和冲突趋势 |
+| Phraseology Builder | 按配置的中文民航用语模板生成标准通话 |
+| Readback Checker | 比较飞行员复诵与已发布许可 |
+| Event Journal | 保存每次请求、决策、指令、确认和异常 |
+
+### 4.1 许可决策流程
+
+```text
+飞行员语音/文字
+       │
+       ▼
+语音识别 / 文本输入
+       │
+       ▼
+呼号 + 意图 + 参数解析
+       │
+       ▼
+会话状态与当前管制席位
+       │
+       ▼
+构造结构化 Clearance Proposal
+       │
+       ▼
+确定性 Clearance Validator
+       │
+       ├── 缺少数据 ──→ 询问补充信息 / 保持等待
+       │
+       ├── 条件不满足 ─→ 拒绝 / 等待 / 给出安全提示
+       │
+       └── 条件通过 ──→ 生成标准许可文本
+                              │
+                              ▼
+                         语音播报
+                              │
+                              ▼
+                         飞行员复诵
+                              │
+                              ▼
+                         Readback Checker
+```
+
+**关键规则：**
+
+- AI 可以提出候选意图或候选参数，不能直接把状态改成 “Cleared”。
+- 所有许可都必须有数据来源、时间戳、有效期和校验结果。
+- 数据过期、SimConnect 断开、机场数据缺失或交通状态未知时，禁止发出依赖这些数据的许可。
+- 起飞和着陆许可必须通过跑道状态、风况、间隔和运行配置检查。
+- 滑行许可必须通过机场滑行路线和相关占用检查。
+- 飞行员复诵错误时，要求重读关键项目，不得把错误复诵当作已确认。
+
+## 5. 中文 AI 与语音架构
+
+### 5.1 推荐先采用链式语音管线
+
+```text
+PTT / 麦克风
+    ↓
+VAD / 降噪 / 音频缓冲
+    ↓
+STT（普通话转文字）
+    ↓
+术语、呼号、数字和单位归一化
+    ↓
+AI/NLU 结构化意图解析
+    ↓
+ATC Core 确定性校验
+    ↓
+标准中文 Phraseology
+    ↓
+TTS（普通话语音）
+    ↓
+无线电音效 / 播放 / 中断处理
+```
+
+这种结构比让一个自由对话模型直接生成整段管制许可更容易审计，也便于针对数字、跑道编号、航向、高度、频率和呼号做专项校验。
+
+### 5.2 AI 适配层
+
+建议定义接口，而不是把某个模型写死：
+
+- `ISpeechRecognizer`
+- `ISpeechSynthesizer`
+- `IAtcLanguageUnderstanding`
+- `IAtcDialogueProvider`
+
+可选技术方向：
+
+- Azure Speech：官方支持 zh-CN 普通话实时转写，并提供多种 zh-CN 神经语音；可用于第一版 STT/TTS 适配器。
+- OpenAI Realtime API：支持低延迟语音到语音、会话状态、工具调用和打断，适合后续探索自然语音体验。但如果采用它，必须让模型通过受限工具提交结构化意图，再由 ATC Core 校验；不要允许模型绕过 Core 直接播报未经验证的许可。
+
+参考：[Azure Speech Language and Voice Support](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support) · [OpenAI Realtime API Guide](https://developers.openai.com/api/docs/guides/realtime) · [Realtime Conversations](https://developers.openai.com/api/docs/guides/realtime-conversations)
+
+### 5.3 无线电交互方式
+
+第一阶段建议使用独立桌面程序的 Push-to-talk：
+
+- 可配置键盘快捷键或按钮。
+- AI 播报时，飞行员按下 PTT 可以中断播报。
+- 语音识别失败或置信度不足时，要求重复。
+- 保留文字转录和可点击的复诵内容。
+- 默认不录制或长期保存原始音频，只保存必要的文字记录和事件日志。
+
+**注意：** 不应假设所有第三方飞机的 COM 面板音频都能通过一个通用 SimConnect 接口接管。第一版先实现独立 PTT 和桌面音频；后续再针对支持的飞机增加频率、COM 面板或音频路由适配器。
+
+### 5.4 密钥与隐私
+
+- 不把 API Key 写入 GitHub、HTML、日志或安装包。
+- 桌面端密钥使用 Windows Credential Manager 或用户环境变量。
+- 浏览器端不能放长期密钥；如使用 Realtime 浏览器连接，采用服务器签发的短期会话凭证。
+- 日志默认保存转录和结构化事件，不保存原始音频。
+
+## 6. IPC 协议
+
+Bridge 与 ATC Host 使用 Windows Named Pipes，传输 UTF-8 JSON Lines。
+
+每条消息建议包含：
+
+```json
+{
+  "protocolVersion": 1,
+  "messageId": "unique-id",
+  "sequence": 1024,
+  "type": "aircraft.snapshot",
+  "timestampUtc": "2026-12-15T12:00:00Z",
+  "payload": {
+    "callsign": "CCA1234",
+    "latitudeDegrees": 39.9,
+    "longitudeDegrees": 116.4,
+    "altitudeFeet": 5200,
+    "indicatedAirspeedKnots": 185,
+    "groundSpeedKnots": 178,
+    "headingMagneticDegrees": 35,
+    "verticalSpeedFeetPerMinute": 600,
+    "isOnGround": false
+  }
+}
+```
+
+协议至少需要：
+
+- `bridge.hello` / `host.hello`：版本协商。
+- `aircraft.snapshot`：用户飞机快照。
+- `traffic.snapshot`：交通目标快照。
+- `airport.facility`：机场设施数据。
+- `sim.status`：连接、暂停、加载、退出等状态。
+- `bridge.heartbeat`：心跳和数据新鲜度。
+- `bridge.error`：异常与诊断信息。
+
+协议必须支持版本号、序号、时间戳、重连和全量快照恢复。不要把 C# 内存对象直接跨进程共享。
+
+## 7. UI 与雷达
+
+第一版桌面 UI 建议采用 WPF（.NET 8 Windows），主要区域：
+
+1. 顶部状态栏：MSFS 连接、飞行阶段、机场、当前席位。
+2. 无线电面板：PTT、当前频率、输入文本、AI 播报状态。
+3. 雷达显示：飞机位置、呼号、高度、速度、航向和航迹。
+4. 飞行条：每架飞机的状态、许可、待复诵项目。
+5. 告警区：跑道占用、潜在冲突、数据过期和通信故障。
+6. 通话历史：飞行员原话、识别结果、管制回复和复诵状态。
+
+初期先用本地机场几何和简化地图投影绘制雷达，不要把在线地图服务当作运行必需品。稳定后再考虑模拟器内工具栏面板；MSFS SDK 的 Communication API / CommBus 可用于 SimConnect 客户端与 WASM 模块、JavaScript gauge 或其他客户端交换事件。
+
+## 8. 可靠性、安全和降级策略
+
+| 故障 | 系统行为 |
+|---|---|
+| SimConnect 断开 | 显示断开、尝试重连；禁止依赖实时状态的许可 |
+| 飞机快照过期 | 标记数据陈旧，禁止自动许可 |
+| AI 服务超时 | 回退到确定性提示“请重复/请确认”，不猜测指令 |
+| STT 低置信度 | 请求重读，不自动补全关键数字 |
+| 机场设施缺失 | 禁止自动生成滑行路线和跑道许可 |
+| 跑道状态未知 | 不发起飞/着陆许可 |
+| 交通目标缺失 | 显示监视不完整，不宣称已完成冲突检查 |
+| Bridge 崩溃 | ATC Host 显示故障；模拟器应继续独立运行 |
+| Host 崩溃 | Bridge 可安全关闭；不对用户飞机自动施加控制 |
+
+所有管制许可必须带来源和审计记录，方便复现和排错。
+
+## 9. 建议的代码仓库结构
+
+现有 v0.2 文件保留，逐步重构，不一次性推倒重来。
+
+```text
+Chinese-AI-ATC-Pro/
+├── .github/workflows/
+│   ├── dotnet.yml
+│   └── windows-build.yml                 # 后续增加
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── ROADMAP.md
+│   ├── protocol/
+│   │   └── bridge-v1.schema.json         # 后续增加
+│   └── adr/
+│       ├── ADR-001-out-of-process.md     # 后续增加
+│       └── ADR-002-clearance-safety.md   # 后续增加
+├── phone-demo/
+│   └── index.html
+├── src/
+│   ├── ChineseAiAtc.Core/                # 现有规则核心，继续演进
+│   ├── ChineseAiAtc.Demo/                # 现有命令行演示
+│   ├── ChineseAiAtc.SimConnectBridge/   # .NET Framework 4.8
+│   ├── ChineseAiAtc.Desktop/            # WPF / .NET 8
+│   ├── ChineseAiAtc.Voice/              # STT / TTS / PTT
+│   ├── ChineseAiAtc.AI/                 # AI/NLU adapters
+│   ├── ChineseAiAtc.Data/               # Airport / Traffic / Weather
+│   └── ChineseAiAtc.Tests/              # Unit / contract tests
+└── README.md
+```
+
+第一阶段仍是模块化单体：Core、Voice、AI、Data 在 ATC Host 内以模块组织；只有 SimConnect Bridge 单独进程。以后确有独立部署需求时再拆服务。
+
+## 10. 分阶段交付计划
+
+### Phase A — 架构和 Core 整理
+- 为意图、命令、许可和会话建立明确领域模型。
+- 把 AI 候选意图与许可状态彻底分开。
+- 建立规则测试、通话解析测试和事件日志。
+- 定义 IPC v1 协议。
+
+### Phase B — SimConnect Bridge
+- 建立 .NET Framework 4.8 Bridge。
+- 连接、断开、重连和消息泵。
+- 读取用户飞机基本 SimVar。
+- 将数据通过 Named Pipes 发送到 .NET 8 Host。
+- 用 GitHub Windows Actions 编译验证；最终仍需真实 MSFS 2024 实机测试。
+
+### Phase C — 单机场 ATC 闭环
+- 选择一个测试机场。
+- 读取机场、跑道和滑行道设施。
+- 完成地面/塔台基础会话状态。
+- 只在数据齐全且规则通过时产生相应许可。
+- 记录飞行员复诵和状态变化。
+
+### Phase D — 中文语音
+- PTT、STT、TTS、打断和回读。
+- 呼号、数字、跑道、频率、高度和速度词表。
+- 驾驶舱噪声下的识别评测。
+
+### Phase E — AI 对话与多席位
+- AI 处理自然表达、澄清问题和上下文。
+- 结构化输出必须经过 Core 校验。
+- 地面、塔台、离场、进近、区域管制交接。
+
+### Phase F — 交通与雷达
+- AI 交通和 SimObject 目标。
+- 多人交通能力验证及独立适配器。
+- 跑道占用、滑行冲突和空中冲突告警。
+- 交通条、雷达显示和回放。
+
+### Phase G — 稳定性与发布
+- 断线、延迟、无网络、AI 失败、数据过期等故障测试。
+- 性能与内存测试。
+- Windows 安装包、日志诊断和配置管理。
+- 真实 MSFS 2024 环境验证后再发布 v1.0。
+
+## 11. 当前 v0.2 与目标架构的差距
+
+| 项目 | 当前仓库 | 目标架构 |
+|---|---|---|
+| ATC Core | 简单意图解析和回复规则 | 领域模型、状态机、许可校验和测试 |
+| SimConnect | 尚无 Bridge | 独立 .NET Framework Bridge |
+| IPC | 无 | Named Pipes JSON 协议 |
+| AI | 规则模板 | 结构化 AI/NLU 适配层 |
+| 语音 | 无 | PTT + STT + TTS |
+| 机场 | 无 | SimConnect Facility Data |
+| 交通 | 仅示例飞机快照 | AI / SimObject / Multiplayer adapters |
+| UI | 手机离线演示 | Windows 桌面 ATC 控制台 |
+| 测试 | 基础构建工作流 | 单元、协议、集成和模拟器实测 |
+
+**不要把 v0.2 误认为已具备实际管制能力。** 它是后续架构演进的起点。
+
+## 12. 参考资料（官方文档）
+
+1. [MSFS 2024 SimConnect SDK](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/simconnect-sdk/)
+2. [Programming SimConnect Clients Using Managed Code](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/programming-simconnect-clients-using-managed-code/)
+3. [MSFS 2024 SimConnect Samples](https://docs.flightsimulator.com/msfs2024/flighting/samples-tutorials/samples/visualstudio/simconnect-samples/)
+4. [MSFS 2024 Simulation Variables](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/simulation-variables/)
+5. [SimConnect Facility Data Definition API](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)
+6. [OpenAI Realtime API](https://developers.openai.com/api/docs/guides/realtime)
+7. [OpenAI Realtime Conversations](https://developers.openai.com/api/docs/guides/realtime-conversations)
+8. [Azure Speech Language and Voice Support](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support)
+
+---
+
+**最终架构决策：先把 ATC Core 做成可信、可测试的规则系统；用独立 Bridge 安全连接 MSFS；再接语音和 AI。AI 是管制员的语言能力，不是管制权限本身。**
