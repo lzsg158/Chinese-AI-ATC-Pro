@@ -80,4 +80,4 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Reject a simulator identifier when the record is not marked as a verified scene match.
 - Reject any policy that permits copying or importing real ATC frequencies.
 - Round-trip the full 270-record JSON catalogue.
-- CI acceptance for the M1-04A implementation commit is pending.
+- M1-04A acceptance: commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49541858505; Release build succeeded with 0 warnings/errors; 91 passed, 0 failed, 0 skipped.

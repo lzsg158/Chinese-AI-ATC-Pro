@@ -63,18 +63,19 @@ Last updated: 2026-12-15
 - [ ] Populate nationwide airport, city, ACC and handoff-route data. The production frequency master remains an empty, explicit catalogue skeleton; the sample file is fictional test data only.
 - M1-03 acceptance: commit 00563310fe21027abe9a5d718bd6d5deba4de532; CI run 49538822829 succeeded; Release build passed and 84 tests passed, 0 failed, 0 skipped.
 
-## M1-04A — Official airport identity registry (implementation submitted; CI pending)
+## M1-04A — Official airport identity registry (completed)
 - [x] Read the CAAC transport-airport directory snapshot dated 2025-12-31 across all 27 pages.
 - [x] Register 270 airport identity records, with 270 unique internal IDs and names.
 - [x] Preserve the source page number and URL for every record.
 - [x] Add a versioned airport catalogue model, JSON reader/writer and structural validator.
 - [x] Add airport-catalog.schema.json with a fixed 270-record baseline.
 - [x] Add tests for the official record count, uniqueness, provenance, safe unknown fields, policy and JSON round-trip.
-- [ ] Verify the M1-04A GitHub Actions run for the exact commit.
+- [x] Verify the M1-04A GitHub Actions run for the exact commit.
 - [ ] Verify city names and city-to-airport grouping individually.
 - [ ] Verify MSFS 2024 airport-scene identifiers individually.
 - [ ] Verify scheduled-service status per airport. The official aggregate is 266; the list does not identify the four airports without scheduled service.
 - No frequencies were generated or imported in this subtask. The production frequency master remains empty.
+- M1-04A acceptance: commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; CI run 49541858505 succeeded; Release build passed with 0 warnings and 0 errors; 91 tests passed, 0 failed, 0 skipped.
 
 ## Current development phase
 Phase 2 — Core capability development; M1-04A airport identity registry submitted for CI acceptance.

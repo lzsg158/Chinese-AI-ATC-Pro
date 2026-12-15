@@ -37,7 +37,7 @@ The user has authorized staged development. Continue one bounded task at a time.
 - The official aggregate is 270 licensed transport airports, including 266 airports with scheduled service. The CAAC directory does not mark the four airport-level scheduled-service exceptions; all individual statuses are therefore left not-individually-verified.
 - City names and MSFS scene identifiers are deliberately null until individually verified.
 - Added AirportCatalog model, JSON serialization, validator, JSON Schema and regression tests.
-- The M1-04A commit/CI acceptance is pending. Do not mark this subtask accepted until the exact GitHub Actions run succeeds.
+- M1-04A accepted: implementation commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49541858505 succeeded; Release build had 0 warnings and 0 errors; 91 tests passed, 0 failed, 0 skipped.
 
 ## Next task after M1-04A acceptance
 M1-04B — verify city grouping and MSFS 2024 airport-scene identifiers. Build city nodes only from verified mappings. Then create airport position templates and assign project-authored fictional frequencies in reviewable batches. Do not prefill guessed ICAO/MSFS identifiers or real frequencies.
