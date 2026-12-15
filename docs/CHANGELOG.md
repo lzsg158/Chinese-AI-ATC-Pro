@@ -2,6 +2,14 @@
 
 All notable project changes are recorded here.
 
+## Unreleased — M1-04A official airport identity registry
+- Added 270 airport identity records transcribed from the CAAC 2025-12-31 transport-airport directory (27 pages).
+- Added sequential project IDs and page-level source provenance for every record.
+- Left city mapping, airport-level scheduled-service status and MSFS scene identifiers unverified instead of inferring them.
+- Added AirportCatalog models, JSON reader/writer, validator, JSON Schema and regression tests.
+- The production fictional frequency plan remains empty; no real-world frequency data was imported.
+- CI acceptance is pending for this implementation commit.
+
 ## 2026-12-15 — M1-03 fictional frequency catalogue and radio handoff
 Commit: 00563310fe21027abe9a5d718bd6d5deba4de532
 CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49538822829 (84 passed, 0 failed, 0 skipped)

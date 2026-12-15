@@ -69,3 +69,15 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Radio unavailable, wrong COM unit, tune failure, stale observation or active-frequency mismatch never changes ActiveStation.
 - Actual SimConnect COM I/O requires separate Windows/MSFS 2024 integration tests.
 - M1-03 CI acceptance: commit 00563310fe21027abe9a5d718bd6d5deba4de532; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49538822829; Release build succeeded; 84 passed, 0 failed, 0 skipped.
+
+
+## M1-04A airport identity catalogue regression coverage
+- Load the official 270-record airport catalogue from the repository data file.
+- Assert 270 unique internal IDs and 270 unique airport names.
+- Assert source-page provenance covers all 27 CAAC directory pages.
+- Assert city, per-airport scheduled-service status and MSFS scene identifiers remain explicitly unverified rather than guessed.
+- Reject duplicate airport names.
+- Reject a simulator identifier when the record is not marked as a verified scene match.
+- Reject any policy that permits copying or importing real ATC frequencies.
+- Round-trip the full 270-record JSON catalogue.
+- CI acceptance for the M1-04A implementation commit is pending.

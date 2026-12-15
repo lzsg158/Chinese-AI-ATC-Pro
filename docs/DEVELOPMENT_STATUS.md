@@ -16,7 +16,7 @@ Last updated: 2026-12-15
 - Architecture, roadmap, airport coverage, fictional frequency schema and project handoff documents.
 - Automated MSTest project under tests/ChineseAiAtc.Core.Tests.
 - Core text readback verifier checks callsign, runway, altitude, heading and speed against a pending structured instruction.
-- Airport catalogue baseline is 270, but airportRecords is empty.
+- Airport identity catalogue contains 270 official CAAC list records with unique internal IDs and per-page provenance. City names, per-airport scheduled-service status and MSFS scene identifiers remain unverified.
 - Frequency master has empty regions, cities, airports and handoffRoutes.
 - No actual MSFS 2024 SimConnect Bridge or real simulator integration is complete.
 
@@ -63,20 +63,34 @@ Last updated: 2026-12-15
 - [ ] Populate nationwide airport, city, ACC and handoff-route data. The production frequency master remains an empty, explicit catalogue skeleton; the sample file is fictional test data only.
 - M1-03 acceptance: commit 00563310fe21027abe9a5d718bd6d5deba4de532; CI run 49538822829 succeeded; Release build passed and 84 tests passed, 0 failed, 0 skipped.
 
+## M1-04A — Official airport identity registry (implementation submitted; CI pending)
+- [x] Read the CAAC transport-airport directory snapshot dated 2025-12-31 across all 27 pages.
+- [x] Register 270 airport identity records, with 270 unique internal IDs and names.
+- [x] Preserve the source page number and URL for every record.
+- [x] Add a versioned airport catalogue model, JSON reader/writer and structural validator.
+- [x] Add airport-catalog.schema.json with a fixed 270-record baseline.
+- [x] Add tests for the official record count, uniqueness, provenance, safe unknown fields, policy and JSON round-trip.
+- [ ] Verify the M1-04A GitHub Actions run for the exact commit.
+- [ ] Verify city names and city-to-airport grouping individually.
+- [ ] Verify MSFS 2024 airport-scene identifiers individually.
+- [ ] Verify scheduled-service status per airport. The official aggregate is 266; the list does not identify the four airports without scheduled service.
+- No frequencies were generated or imported in this subtask. The production frequency master remains empty.
+
 ## Current development phase
-Phase 2 — Core capability development.
+Phase 2 — Core capability development; M1-04A airport identity registry submitted for CI acceptance.
 
 ## Next task
-M1-04 — Nationwide airport and fictional frequency data population:
-- Import and normalize the approved project airport catalogue identifiers and city/region grouping.
-- Create standard DEL/GND/TWR/DEP/APP positions and optional APRON positions.
-- Add project-authored fictional frequencies in small, reviewable batches.
-- Build city terminal and ACC sector records plus explicit handoff routes.
-- Run the M1-03 validator after every batch; do not invent missing airport identities or claim national coverage before the data is complete.
+M1-04B — city grouping and simulator scene matching:
+- Verify airport city names and map each airport to a stable project city ID.
+- Verify MSFS 2024 scene identifiers only where the simulator data confirms them; leave unsupported/missing scenes explicitly unmatched.
+- Then create city terminal nodes and ACC sectors.
+- After city grouping is verified, allocate project-authored fictional frequencies in small batches and add explicit handoff routes.
+- Run airport and frequency validators after each batch.
 - Keep real MSFS radio I/O gated on the Windows/SimConnect adapter and simulator tests.
 
+
 ## Product acceptance still pending
-The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, airport coverage data and simulator integration still require implementation. No product module is marked fully complete yet.
+The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, city/scene mapping, fictional frequency allocation, airport facilities data and simulator integration still require implementation. No product module is marked fully complete yet.
 
 ## Development gates
 1. Implement one bounded task at a time.

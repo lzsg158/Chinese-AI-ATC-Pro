@@ -147,3 +147,13 @@ Never commit API keys, phone verification secrets, passwords, access tokens or p
 
 ### Integration boundary
 The Core contains only interfaces and orchestration. No concrete SimConnect COM adapter is implemented. A Windows/MSFS 2024 bridge must implement IRadioController, validate aircraft capability, and prove active/standby readback behavior in simulator tests before automatic or manual radio I/O can be marked complete.
+
+
+## M1-04A airport identity catalogue
+
+- AirportCatalog: versioned identity catalogue with the 2025-12-31 CAAC baseline and source metadata.
+- AirportCatalogRecord: internal airport ID, official name, province/municipality, CAAC region, licence status, per-airport schedule verification status, optional city and simulator identifier, and source-page provenance.
+- AirportCatalogJson.Deserialize/Serialize: JSON reader/writer.
+- AirportCatalogValidator.Validate: checks the 270-record baseline, sequential IDs, duplicate names, province/region values, source-page provenance, status fields and the prohibition on importing real frequency data.
+- AirportCatalogValidationResult: errors and warnings. Pending city, schedule and simulator mappings are warnings until independently verified.
+- Airport catalogue data is an identity reference only. It contains no frequency assignment and does not imply that MSFS airport-scene matching is complete.
