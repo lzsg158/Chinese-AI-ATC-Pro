@@ -147,7 +147,7 @@ public sealed class AtcIntentParser
         if (text.Contains("进近", StringComparison.Ordinal) || ApproachStationRegex.IsMatch(text))
             return AtcStation.Approach;
         if (text.Contains("区调", StringComparison.Ordinal)
-            || text.Contains("区域", StringComparison.Ordinal)
+            || text.Contains("区域管制", StringComparison.Ordinal)
             || CenterStationRegex.IsMatch(text))
             return AtcStation.Center;
 
@@ -166,7 +166,8 @@ public sealed class AtcIntentParser
             "request engine start"))
             return Set(AtcIntent.RequestPushback, 0.95, out confidence);
 
-        if (ContainsAny(text, "申请滑行", "请求滑行", "滑行", "request taxi", "taxi request", "request taxiing"))
+        if (ContainsAny(text, "申请滑行", "请求滑行", "滑行申请", "滑行请求", "request taxi", "taxi request", "request taxiing")
+            || (text.Contains("滑行", StringComparison.Ordinal) && !text.Contains("滑行道", StringComparison.Ordinal)))
             return Set(AtcIntent.RequestTaxi, 0.93, out confidence);
 
         if (ContainsAny(
@@ -195,7 +196,7 @@ public sealed class AtcIntentParser
 
         if (ContainsAny(
             text,
-            "建立联系", "首次联系", "呼叫", "在频率上", "联系",
+            "建立联系", "首次联系", "呼叫", "在频率上",
             "check in", "checking in", "check-in", "initial contact", "establish contact"))
             return Set(AtcIntent.CheckIn, 0.82, out confidence);
 

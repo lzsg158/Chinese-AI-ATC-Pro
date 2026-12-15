@@ -171,6 +171,32 @@ public sealed class AtcIntentParserCoverageTests
         Assert.IsTrue(request.Confidence < 0.5);
     }
 
+
+    [TestMethod]
+    public void Parse_ControllerHandoffPhraseDoesNotBecomePilotCheckIn()
+    {
+        var request = _parser.Parse("请联系进近，保持当前频率。");
+
+        Assert.AreEqual(AtcStation.Approach, request.Station);
+        Assert.AreEqual(AtcIntent.Unknown, request.Intent);
+    }
+
+    [TestMethod]
+    public void Parse_TaxiwayReportDoesNotBecomeTaxiRequest()
+    {
+        var request = _parser.Parse("CCA1234，报告滑行道A1。");
+
+        Assert.AreEqual(AtcIntent.Unknown, request.Intent);
+    }
+
+    [TestMethod]
+    public void Parse_RegionalWeatherPhraseDoesNotInventCenterStation()
+    {
+        var request = _parser.Parse("CCA1234，报告区域内气象情况。");
+
+        Assert.AreEqual(AtcStation.Unknown, request.Station);
+    }
+
     [TestMethod]
     public void Parse_RouteStopsBeforeFollowingAltitudeField()
     {
