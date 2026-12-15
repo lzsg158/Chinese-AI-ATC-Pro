@@ -4,82 +4,153 @@ using ChineseAiAtc.Core.Models;
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
-/// 第一阶段采用确定性规则识别常见中文无线电意图。
-/// 后续 AI/NLU 可以提供候选意图，但最终仍需经过规则校验。
+/// 第一阶段采用确定性规则识别常见中文/英文无线电意图和结构化报告字段。
+/// AI/NLU 只能提供候选内容；冲突或越界字段会被标记为不可信，不会静默采信其中一个值。
 /// </summary>
 public sealed class AtcIntentParser
 {
+    private const string NumberToken =
+        @"(?:[0-9０-９]{1,3}(?:,[0-9０-９]{3})+|[0-9０-９]{1,6}|[零〇一二两三四五六七八九十百千万]{1,8})";
+
     private static readonly Regex AltitudeRegex = new(
-        @"(?:高度|海拔|报告高度)\s*(?<value>\d{2,6})\s*(?<unit>米|公尺|英尺|尺|ft|feet)?",
+        @"(?:报告高度|保持高度|高度|海拔)\s*(?<value>" + NumberToken + @")\s*(?<unit>公尺|米|英尺|尺|feet|ft)?",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex FlightLevelRegex = new(
+        @"(?<![A-Z0-9])(?:FL|FLIGHT\s*LEVEL)\s*(?<value>\d{2,3})(?!\d)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex ChineseFlightLevelRegex = new(
+        @"飞行高度层\s*(?<value>" + NumberToken + @")",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex SpeedRegex = new(
-        @"(?:速度|空速|地速)\s*(?<value>\d{1,3})\s*(?:节|kt|kts)?",
+        @"(?:报告速度|地速|空速|速度|GROUND\s*SPEED|AIRSPEED|SPEED)\s*(?<value>" + NumberToken + @")\s*(?:节|KTS?|KNOTS?)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex HeadingRegex = new(
-        @"(?:航向|磁航向)\s*(?<value>\d{1,3})\s*(?:度)?",
+        @"(?:磁航向|航向|HEADING)\s*(?<value>" + NumberToken + @")\s*(?:度|DEGREES?)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex RunwayRegex = new(
-        @"(?:跑道\s*(?<number>\d{1,2}|[零〇一二两三四五六七八九]{1,2})\s*(?<suffix>左|右|中|L|R|C)?\s*(?:号)?|(?<number2>\d{1,2}|[零〇一二两三四五六七八九]{1,2})\s*(?<suffix2>左|右|中|L|R|C)?\s*(?:号)?\s*跑道)",
+        @"(?:跑道\s*(?<number>" + NumberToken + @")\s*(?<suffix>左|右|中|L|R|C)?\s*(?:号)?|(?<number2>" + NumberToken + @")\s*(?<suffix2>左|右|中|L|R|C)?\s*(?:号)?\s*跑道)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex AirlineCallsignRegex = new(
-        @"(?<callsign>(?:国航|中国国际航空|东航|中国东方航空|南航|中国南方航空|海航|海南航空|川航|四川航空|厦航|厦门航空|深航|深圳航空|山航|山东航空|春秋|春秋航空|吉祥|吉祥航空)\s*\d{3,4}[A-Z]?)",
+        @"(?<callsign>(?:国航|中国国际航空|东航|中国东方航空|南航|中国南方航空|海航|海南航空|川航|四川航空|厦航|厦门航空|深航|深圳航空|山航|山东航空|春秋|春秋航空|吉祥|吉祥航空)\s*\d{3,4}[A-Z]?)(?![A-Z0-9])",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex LatinCallsignRegex = new(
         @"\b(?<callsign>[A-Z]{2,3}\s?\d{1,4}[A-Z]?)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex RouteRegex = new(
+        @"(?:航路|航线|经由|\bROUTE\b)\s*[:：]?\s*(?<value>.+?)(?=\s*[,;.]|\s*(?:报告高度|保持高度|高度|海拔|航向|磁航向|速度|空速|地速|跑道|申请|请求|首次联系|联系)|$)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex ClearanceStationRegex = new(
+        @"\b(?:DEL|DELIVERY|CLEARANCE(?:\s+DELIVERY)?)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex GroundStationRegex = new(
+        @"\b(?:GND|GROUND)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex ApronStationRegex = new(
+        @"\bAPRON\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex TowerStationRegex = new(
+        @"\b(?:TWR|TOWER)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex DepartureStationRegex = new(
+        @"\b(?:DEP|DEPARTURE)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex ApproachStationRegex = new(
+        @"\b(?:APP|APPROACH)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex CenterStationRegex = new(
+        @"\b(?:ACC|CENTER|CENTRE)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public AtcRequest Parse(string text, AircraftSnapshot? aircraft = null)
     {
         var raw = text ?? string.Empty;
         var normalized = Normalize(raw);
+        var untrustedFields = new List<AtcParsedField>();
 
         var station = DetectStation(normalized);
         var intent = DetectIntent(normalized, out var confidence);
 
-        var callsign = aircraft?.Callsign;
-        if (string.IsNullOrWhiteSpace(callsign) || callsign == "未知呼号")
+        var messageCallsign = FindCallsign(normalized, out var callsignUntrusted);
+        if (callsignUntrusted)
+            untrustedFields.Add(AtcParsedField.Callsign);
+
+        var callsign = messageCallsign;
+        if (callsign is null && !callsignUntrusted)
         {
-            callsign = FindCallsign(normalized) ?? "未知呼号";
+            var fallback = aircraft?.Callsign?.Trim();
+            callsign = string.IsNullOrWhiteSpace(fallback) || fallback == "未知呼号"
+                ? "未知呼号"
+                : fallback;
         }
+
+        var altitude = ParseAltitudeFeet(normalized, out var altitudeUntrusted);
+        if (altitudeUntrusted)
+            untrustedFields.Add(AtcParsedField.Altitude);
+
+        var speed = ParseUniqueNumber(SpeedRegex, normalized, 0, 999, out var speedUntrusted);
+        if (speedUntrusted)
+            untrustedFields.Add(AtcParsedField.Speed);
+
+        var heading = ParseUniqueNumber(HeadingRegex, normalized, 0, 359, out var headingUntrusted);
+        if (headingUntrusted)
+            untrustedFields.Add(AtcParsedField.Heading);
+
+        var runway = ParseRunway(normalized, out var runwayUntrusted);
+        if (runwayUntrusted)
+            untrustedFields.Add(AtcParsedField.Runway);
+
+        var route = ParseRoute(normalized, out var routeUntrusted);
+        if (routeUntrusted)
+            untrustedFields.Add(AtcParsedField.Route);
 
         return new AtcRequest
         {
             RawText = raw,
-            Callsign = callsign,
+            Callsign = callsign ?? "未知呼号",
             Station = station,
             Intent = intent,
-            ReportedAltitudeFeet = ParseAltitudeFeet(normalized),
-            ReportedSpeedKnots = ParseNumber(SpeedRegex, normalized),
-            ReportedHeadingDegrees = ParseNumber(HeadingRegex, normalized),
-            ReportedRunway = ParseRunway(normalized),
+            ReportedAltitudeFeet = altitude,
+            ReportedSpeedKnots = speed,
+            ReportedHeadingDegrees = heading,
+            ReportedRunway = runway,
+            ReportedRoute = route,
+            UntrustedFields = untrustedFields.AsReadOnly(),
             Confidence = confidence
         };
     }
 
     private static string Normalize(string value) =>
-        Regex.Replace(value.Trim().Replace('，', ',').Replace('。', ' '), @"\s+", " ");
+        Regex.Replace(
+            value.Trim()
+                .Replace('，', ',')
+                .Replace('。', '.')
+                .Replace('；', ';')
+                .Replace('：', ':'),
+            @"\s+",
+            " ");
 
     private static AtcStation DetectStation(string text)
     {
-        if (text.Contains("放行") || text.Contains("clearance", StringComparison.OrdinalIgnoreCase))
+        if (text.Contains("放行", StringComparison.Ordinal) || ClearanceStationRegex.IsMatch(text))
             return AtcStation.ClearanceDelivery;
-        if (text.Contains("机坪") || text.Contains("apron", StringComparison.OrdinalIgnoreCase))
+        if (text.Contains("机坪", StringComparison.Ordinal) || ApronStationRegex.IsMatch(text))
             return AtcStation.Apron;
-        if (text.Contains("地面") || text.Contains("ground", StringComparison.OrdinalIgnoreCase))
+        if (text.Contains("地面", StringComparison.Ordinal) || GroundStationRegex.IsMatch(text))
             return AtcStation.Ground;
-        if (text.Contains("塔台") || text.Contains("tower", StringComparison.OrdinalIgnoreCase))
+        if (text.Contains("塔台", StringComparison.Ordinal) || TowerStationRegex.IsMatch(text))
             return AtcStation.Tower;
-        if (text.Contains("离场") || text.Contains("departure", StringComparison.OrdinalIgnoreCase))
+        if (text.Contains("离场", StringComparison.Ordinal) || DepartureStationRegex.IsMatch(text))
             return AtcStation.Departure;
-        if (text.Contains("进近") || text.Contains("approach", StringComparison.OrdinalIgnoreCase))
+        if (text.Contains("进近", StringComparison.Ordinal) || ApproachStationRegex.IsMatch(text))
             return AtcStation.Approach;
-        if (text.Contains("区调") || text.Contains("区域") || text.Contains("center", StringComparison.OrdinalIgnoreCase))
+        if (text.Contains("区调", StringComparison.Ordinal)
+            || text.Contains("区域", StringComparison.Ordinal)
+            || CenterStationRegex.IsMatch(text))
             return AtcStation.Center;
+
         return AtcStation.Unknown;
     }
 
@@ -87,21 +158,45 @@ public sealed class AtcIntentParser
     {
         if (ContainsAny(text, "复飞", "go around", "go-around"))
             return Set(AtcIntent.GoAround, 0.98, out confidence);
-        if (ContainsAny(text, "推出开车", "申请推出", "请求推出", "推出", "开车"))
+
+        if (ContainsAny(
+            text,
+            "推出开车", "申请推出", "请求推出", "推出", "开车",
+            "request pushback", "request push back", "pushback request",
+            "request engine start"))
             return Set(AtcIntent.RequestPushback, 0.95, out confidence);
-        if (ContainsAny(text, "申请滑行", "请求滑行", "滑行"))
+
+        if (ContainsAny(text, "申请滑行", "请求滑行", "滑行", "request taxi", "taxi request", "request taxiing"))
             return Set(AtcIntent.RequestTaxi, 0.93, out confidence);
-        if (ContainsAny(text, "申请着陆", "请求着陆", "申请落地", "请求落地", "着陆申请", "进近申请"))
+
+        if (ContainsAny(
+            text,
+            "申请着陆", "请求着陆", "申请落地", "请求落地", "着陆申请", "进近申请",
+            "request landing", "request to land", "landing request"))
             return Set(AtcIntent.RequestLanding, 0.94, out confidence);
-        if (ContainsAny(text, "准备起飞", "准备好起飞", "起飞准备好", "ready for departure"))
+
+        if (ContainsAny(
+            text,
+            "准备起飞", "准备好起飞", "起飞准备好", "ready for departure",
+            "ready for takeoff", "ready for take-off"))
             return Set(AtcIntent.ReadyForDeparture, 0.94, out confidence);
-        if (ContainsAny(text, "申请起飞", "请求起飞", "可以起飞吗", "起飞许可", "request takeoff"))
+
+        if (ContainsAny(
+            text,
+            "申请起飞", "请求起飞", "可以起飞吗", "起飞许可",
+            "request takeoff", "request take-off", "request to take off", "takeoff request"))
             return Set(AtcIntent.RequestTakeoff, 0.95, out confidence);
-        if (ContainsAny(text, "报告高度", "高度", "海拔"))
+
+        if (ContainsAny(text, "报告高度", "保持高度", "高度", "海拔", "report altitude", "altitude", "flight level"))
             return Set(AtcIntent.ReportAltitude, 0.88, out confidence);
-        if (ContainsAny(text, "报告速度", "速度", "空速", "地速"))
+
+        if (ContainsAny(text, "报告速度", "速度", "空速", "地速", "report speed", "speed", "airspeed", "ground speed"))
             return Set(AtcIntent.ReportSpeed, 0.88, out confidence);
-        if (ContainsAny(text, "建立联系", "首次联系", "呼叫", "在频率上", "联系"))
+
+        if (ContainsAny(
+            text,
+            "建立联系", "首次联系", "呼叫", "在频率上", "联系",
+            "check in", "checking in", "check-in", "initial contact", "establish contact"))
             return Set(AtcIntent.CheckIn, 0.82, out confidence);
 
         confidence = 0.10;
@@ -115,86 +210,288 @@ public sealed class AtcIntentParser
     }
 
     private static bool ContainsAny(string text, params string[] phrases) =>
-        phrases.Any(p => text.Contains(p, StringComparison.OrdinalIgnoreCase));
+        phrases.Any(phrase => text.Contains(phrase, StringComparison.OrdinalIgnoreCase));
 
-    private static string? FindCallsign(string text)
+    private static string? FindCallsign(string text, out bool untrusted)
     {
-        var airline = AirlineCallsignRegex.Match(text);
-        if (airline.Success)
-            return Regex.Replace(airline.Groups["callsign"].Value, @"\s+", "").ToUpperInvariant();
+        var candidates = new List<string>();
 
-        var latin = LatinCallsignRegex.Match(text);
-        return latin.Success
-            ? Regex.Replace(latin.Groups["callsign"].Value, @"\s+", "").ToUpperInvariant()
-            : null;
+        foreach (Match match in AirlineCallsignRegex.Matches(text))
+            candidates.Add(NormalizeCallsign(match.Groups["callsign"].Value));
+
+        foreach (Match match in LatinCallsignRegex.Matches(text))
+            candidates.Add(NormalizeCallsign(match.Groups["callsign"].Value));
+
+        var distinct = candidates
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        untrusted = distinct.Length > 1;
+        return distinct.Length == 1 ? distinct[0] : null;
     }
 
-    private static int? ParseNumber(Regex regex, string text)
+    private static string NormalizeCallsign(string value) =>
+        Regex.Replace(value.Trim(), @"\s+", string.Empty).ToUpperInvariant();
+
+    private static int? ParseUniqueNumber(
+        Regex regex,
+        string text,
+        int minimum,
+        int maximum,
+        out bool untrusted)
     {
-        var match = regex.Match(text);
-        return match.Success && int.TryParse(match.Groups["value"].Value, out var value)
-            ? value
-            : null;
-    }
-
-    private static int? ParseAltitudeFeet(string text)
-    {
-        var match = AltitudeRegex.Match(text);
-        if (!match.Success || !int.TryParse(match.Groups["value"].Value, out var value))
-            return null;
-
-        var unit = match.Groups["unit"].Value.ToLowerInvariant();
-        return unit is "米" or "公尺"
-            ? (int)Math.Round(value * 3.28084)
-            : value;
-    }
-
-    private static string? ParseRunway(string text)
-    {
-        var match = RunwayRegex.Match(text);
-        if (!match.Success)
-            return null;
-
-        var rawNumber = match.Groups["number"].Success
-            ? match.Groups["number"].Value
-            : match.Groups["number2"].Value;
-        var rawSuffix = match.Groups["suffix"].Success
-            ? match.Groups["suffix"].Value
-            : match.Groups["suffix2"].Value;
-
-        var normalizedNumber = NormalizeRunwayNumber(rawNumber);
-        if (!int.TryParse(normalizedNumber, out var runwayNumber) || runwayNumber is < 1 or > 36)
-            return null;
-
-        var suffix = rawSuffix.ToUpperInvariant() switch
+        var matches = regex.Matches(text);
+        if (matches.Count == 0)
         {
-            "左" or "L" => "L",
-            "右" or "R" => "R",
-            "中" or "C" => "C",
-            _ => string.Empty
+            untrusted = false;
+            return null;
+        }
+
+        var values = new List<int>();
+        var hasInvalidValue = false;
+        foreach (Match match in matches)
+        {
+            if (!TryParseSpokenNumber(match.Groups["value"].Value, out var value)
+                || value < minimum
+                || value > maximum)
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+
+            values.Add(value);
+        }
+
+        var distinct = values.Distinct().ToArray();
+        untrusted = hasInvalidValue || distinct.Length > 1;
+        if (untrusted || distinct.Length != 1)
+            return null;
+
+        return distinct[0];
+    }
+
+    private static int? ParseAltitudeFeet(string text, out bool untrusted)
+    {
+        var values = new List<int>();
+        var candidateCount = 0;
+        var hasInvalidValue = false;
+
+        foreach (Match match in AltitudeRegex.Matches(text))
+        {
+            candidateCount++;
+            if (!TryParseSpokenNumber(match.Groups["value"].Value, out var value))
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+
+            var unit = match.Groups["unit"].Value.ToLowerInvariant();
+            var feet = unit is "米" or "公尺"
+                ? (int)Math.Round(value * 3.28084)
+                : value;
+
+            if (feet is < 0 or > 100000)
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+
+            values.Add(feet);
+        }
+
+        foreach (Match match in FlightLevelRegex.Matches(text))
+        {
+            candidateCount++;
+            if (!int.TryParse(match.Groups["value"].Value, out var flightLevel)
+                || flightLevel is < 0 or > 999)
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+
+            values.Add(flightLevel * 100);
+        }
+
+        foreach (Match match in ChineseFlightLevelRegex.Matches(text))
+        {
+            candidateCount++;
+            if (!TryParseSpokenNumber(match.Groups["value"].Value, out var flightLevel)
+                || flightLevel is < 0 or > 999)
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+
+            values.Add(flightLevel * 100);
+        }
+
+        if (candidateCount == 0)
+        {
+            untrusted = false;
+            return null;
+        }
+
+        var distinct = values.Distinct().ToArray();
+        untrusted = hasInvalidValue || distinct.Length > 1;
+        if (untrusted || distinct.Length != 1)
+            return null;
+
+        return distinct[0];
+    }
+
+    private static string? ParseRunway(string text, out bool untrusted)
+    {
+        var matches = RunwayRegex.Matches(text);
+        if (matches.Count == 0)
+        {
+            untrusted = false;
+            return null;
+        }
+
+        var values = new List<string>();
+        var hasInvalidValue = false;
+        foreach (Match match in matches)
+        {
+            var rawNumber = match.Groups["number"].Success
+                ? match.Groups["number"].Value
+                : match.Groups["number2"].Value;
+            var rawSuffix = match.Groups["suffix"].Success
+                ? match.Groups["suffix"].Value
+                : match.Groups["suffix2"].Value;
+
+            if (!TryParseSpokenNumber(rawNumber, out var runwayNumber)
+                || runwayNumber is < 1 or > 36)
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+
+            var suffix = rawSuffix.ToUpperInvariant() switch
+            {
+                "左" or "L" => "L",
+                "右" or "R" => "R",
+                "中" or "C" => "C",
+                _ => string.Empty
+            };
+
+            values.Add($"{runwayNumber:00}{suffix}");
+        }
+
+        var distinct = values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        untrusted = hasInvalidValue || distinct.Length > 1;
+        if (untrusted || distinct.Length != 1)
+            return null;
+
+        return distinct[0];
+    }
+
+    private static string? ParseRoute(string text, out bool untrusted)
+    {
+        var matches = RouteRegex.Matches(text);
+        var values = matches
+            .Select(match => Regex.Replace(match.Groups["value"].Value.Trim(), @"\s+", " "))
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        untrusted = matches.Count > 0 && values.Length != 1 || values.Length > 1;
+        return values.Length == 1 && !untrusted ? values[0] : null;
+    }
+
+    private static bool TryParseSpokenNumber(string value, out int result)
+    {
+        result = 0;
+        var normalized = value.Replace(",", string.Empty, StringComparison.Ordinal)
+            .Replace("，", string.Empty, StringComparison.Ordinal)
+            .Trim();
+
+        if (normalized.Length == 0)
+            return false;
+
+        var characters = normalized.Select(character =>
+        {
+            if (character is >= '０' and <= '９')
+                return (char)('0' + character - '０');
+            return character;
+        }).ToArray();
+
+        if (characters.All(character => TryGetChineseDigit(character, out _)))
+        {
+            long digits = 0;
+            foreach (var character in characters)
+            {
+                TryGetChineseDigit(character, out var digit);
+                digits = digits * 10 + digit;
+                if (digits > int.MaxValue)
+                    return false;
+            }
+
+            result = (int)digits;
+            return true;
+        }
+
+        long total = 0;
+        long section = 0;
+        var current = 0;
+        foreach (var character in characters)
+        {
+            if (TryGetChineseDigit(character, out var digit))
+            {
+                current = digit;
+                continue;
+            }
+
+            switch (character)
+            {
+                case '十':
+                    section += (current == 0 ? 1 : current) * 10L;
+                    current = 0;
+                    break;
+                case '百':
+                    section += (current == 0 ? 1 : current) * 100L;
+                    current = 0;
+                    break;
+                case '千':
+                    section += (current == 0 ? 1 : current) * 1000L;
+                    current = 0;
+                    break;
+                case '万':
+                    section += current;
+                    total += section * 10000L;
+                    section = 0;
+                    current = 0;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        var parsed = total + section + current;
+        if (parsed > int.MaxValue)
+            return false;
+
+        result = (int)parsed;
+        return true;
+    }
+
+    private static bool TryGetChineseDigit(char character, out int digit)
+    {
+        digit = character switch
+        {
+            '0' or '零' or '〇' => 0,
+            '1' or '一' => 1,
+            '2' or '二' or '两' => 2,
+            '3' or '三' => 3,
+            '4' or '四' => 4,
+            '5' or '五' => 5,
+            '6' or '六' => 6,
+            '7' or '七' => 7,
+            '8' or '八' => 8,
+            '9' or '九' => 9,
+            _ => -1
         };
 
-        return $"{runwayNumber:00}{suffix}";
-    }
-
-    private static string NormalizeRunwayNumber(string value)
-    {
-        if (value.All(char.IsDigit))
-            return value;
-
-        return new string(value.Select(character => character switch
-        {
-            '零' or '〇' => '0',
-            '一' => '1',
-            '二' or '两' => '2',
-            '三' => '3',
-            '四' => '4',
-            '五' => '5',
-            '六' => '6',
-            '七' => '7',
-            '八' => '8',
-            '九' => '9',
-            _ => character
-        }).ToArray());
+        return digit >= 0;
     }
 }

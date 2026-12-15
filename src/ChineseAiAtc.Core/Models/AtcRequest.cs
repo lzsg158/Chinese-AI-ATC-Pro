@@ -10,5 +10,7 @@ public sealed record AtcRequest
     public int? ReportedSpeedKnots { get; init; }
     public int? ReportedHeadingDegrees { get; init; }
     public string? ReportedRunway { get; init; }
+    public string? ReportedRoute { get; init; }
+    public IReadOnlyList<AtcParsedField> UntrustedFields { get; init; } = Array.Empty<AtcParsedField>();
     public double Confidence { get; init; }
 }

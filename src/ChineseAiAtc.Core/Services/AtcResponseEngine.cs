@@ -9,8 +9,26 @@ public sealed class AtcResponseEngine
 {
     public AtcResponse Generate(AtcRequest request, AircraftSnapshot? aircraft = null)
     {
+        ArgumentNullException.ThrowIfNull(request);
+
         var callsign = request.Callsign;
         var stationName = ToChinese(request.Station);
+
+        if (request.UntrustedFields.Count > 0)
+        {
+            var fields = string.Join("、", request.UntrustedFields.Select(ToChinese));
+            var spokenCallsign = callsign == "未知呼号" ? "航空器" : callsign;
+            return new AtcResponse
+            {
+                Callsign = callsign,
+                Station = request.Station,
+                RecognizedIntent = request.Intent,
+                Text = $"{spokenCallsign}，检测到{fields}报告存在冲突或超出可识别范围的内容，当前未采信相关数据，请重新清晰报告。",
+                RecognitionConfidence = request.Confidence,
+                RequiresOperationalValidation = true,
+                SafetyNote = "解析到冲突或越界字段，已拒绝静默选择或使用不可信数据。"
+            };
+        }
 
         var (text, requiresValidation, note) = request.Intent switch
         {
@@ -103,5 +121,16 @@ public sealed class AtcResponseEngine
         AtcStation.Approach => "进近",
         AtcStation.Center => "区域管制",
         _ => "管制"
+    };
+
+    private static string ToChinese(AtcParsedField field) => field switch
+    {
+        AtcParsedField.Callsign => "呼号",
+        AtcParsedField.Runway => "跑道",
+        AtcParsedField.Altitude => "高度",
+        AtcParsedField.Heading => "航向",
+        AtcParsedField.Speed => "速度",
+        AtcParsedField.Route => "航路",
+        _ => "未知字段"
     };
 }

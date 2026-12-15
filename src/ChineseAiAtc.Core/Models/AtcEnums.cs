@@ -26,6 +26,16 @@ public enum AtcIntent
     GoAround
 }
 
+public enum AtcParsedField
+{
+    Callsign,
+    Runway,
+    Altitude,
+    Heading,
+    Speed,
+    Route
+}
+
 public enum FlightPhase
 {
     Unknown,
