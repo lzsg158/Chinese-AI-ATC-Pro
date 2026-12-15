@@ -54,7 +54,7 @@ Last updated: 2026-12-16
 - 候选机场目录：270 条。
 - MSFS 设施/场景标识已验证：0/270。
 - MSFS 设施/场景标识待验证：270/270。
-- 旧主服务城市来源记录：88/270，历史留档，不计入当前阶段进度。
+- 旧目录含 88 条机场—城市关联记录，去重后为 85 个城市/服务区域名称候选；保存在 `data/city-node-candidates.json`，仅用于初始命名规划，不计入 MSFS 机场映射进度。
 - 旧实际行政所在地来源研究：72 条完整、17 条部分、1 条待核，历史留档，不计入当前阶段进度。
 - 原创频率生产目录：`data/frequency-plan.json` 仍为空骨架；示例数据不计入全国覆盖。
 
@@ -69,3 +69,15 @@ Last updated: 2026-12-16
 ## 7. 历史研究留档
 
 此前按真实世界来源整理的主服务城市/实际行政所在地工作簿保存在 `docs/AIRPORT_CITY_MAPPING_STAGE1.md`。该文件已归档，不再是当前机场映射任务。保留历史数据不代表项目依赖真实民航行政资料。
+
+
+## 8. MSFS 2024 官方设施读取路径（AIRMAP-001）
+
+- 全世界机场设施枚举：`SimConnect_RequestAllFacilities(SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT, requestId)`，要求 SimConnect SDK 1.4.1+（MSFS 2024 Sim Update 3+）。返回可能分成多个 `SIMCONNECT_RECV_AIRPORT_LIST` 数据包，必须校验全部包序号、总包数和记录长度。
+- 不使用 `SimConnect_RequestFacilitiesList_EX1` 做全国扫描；EX1 接口读取飞机现实气泡缓存附近的设施。
+- 单机场详细数据：通过 `SimConnect_AddToFacilityDefinition` 定义字段，再用 `SimConnect_RequestFacilityData` 请求机场、跑道、滑行道节点/路径、停机位、廊桥等子记录，并等待 `SIMCONNECT_RECV_FACILITY_DATA_END`。
+- 当前项目 bridge 在 `sdk/bridge.cpp`；全局清单模式为 `--airport-inventory`，单机场详细模式为 `--airport-facility <ICAO>`。官方 SDK 本身不随仓库分发。
+- SimConnect 设施清单不等于可视化场景包清单。设施存在不证明默认/第三方机场模型已安装或渲染；可视场景需要在 MSFS 实机单独核验。
+- 机场详细请求不读取 `FREQUENCY` 字段，严禁把模拟器机场频率导入项目原创频率目录。
+- 88 条旧机场—城市关联记录对应 85 个唯一名称候选；85 个名称仅作节点命名种子，最终城市终端/ACC 边界、机场归属、频率和交接网络全部由项目原创。
+- 详细接口研究、字段边界和运行步骤见 [MSFS airport facility discovery](MSFS_AIRPORT_FACILITY_DISCOVERY.md)。

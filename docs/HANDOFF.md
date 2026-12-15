@@ -18,7 +18,7 @@ The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the ai
 - Existing 270 airport records are a candidate coverage index, not proof of installed MSFS scenery coverage.
 - V2 Stage 1 now means map those candidate records to MSFS 2024 airport facility/scenery identifiers and record match/availability plus supported geometry capability.
 - No external primary-city, physical-administrative-location or scheduled-service research is required. Stop that research.
-- Existing 88/270 city evidence and administrative-location research are legacy history only; they do not count as current mapping progress.
+- Existing city work contains 88 airport-to-city association rows but only 85 unique city/service-area labels. The 85 labels and 88 seed links are preserved in `data/city-node-candidates.json` as candidate-only planning data; no ATC boundaries, frequencies or operational assignments are implied. Administrative-location research is archived and no longer required.
 - All frequencies, airport positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic are project-authored. Never import real frequencies/procedures/handoff tables or use MSFS frequency fields as the project's frequency source.
 - Read in-simulator aircraft/weather/scenery data only through supported MSFS interfaces. Missing values are unavailable, not guessed.
 - Current catalogue check: 270 candidate records; 0/270 have a verified MSFS scene/facility match; 270 remain unverified for MSFS matching. Legacy city fields show 88/270 verified but are not an active metric.
@@ -40,10 +40,10 @@ The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the ai
 ## Product baseline and limitations
 - .NET 8 Core, parser, response engine, session and console demo exist.
 - Offline phone demo exists.
-- No MSFS SimConnect Bridge or real simulator integration is complete.
-- The official airport identity catalogue contains 270 CAAC-listed records with stable internal IDs and source-page provenance; 69 city mappings have independent evidence URLs and 201 remain unverified.
+- A Windows x64 native SimConnect bridge source exists in `sdk/`, including global airport inventory and per-airport facility geometry queries. It is not yet compiled against the installed official SDK or live-tested in MSFS, so no simulator integration is accepted.
+- The existing 270 airport records are a candidate coverage index. The legacy city catalogue has 88 airport-city association rows / 85 unique candidate labels; they are retained only as planning seeds, not as active evidence-gathering work or final ATC topology.
 - Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
-- The existing airport/city data work is preparatory only; Phase 2 is locked until Phase 1 passes its acceptance gate.
+- The legacy city-source work is archived. Current mapping work is based on MSFS 2024 SimConnect facility enumeration and per-airport geometry; Stage 1 remains open.
 - The production fictional frequency plan still has empty regions, cities, airports and handoff routes. No real frequencies are copied or imported.
 - Flight phase transitions are explicit Core events; they are not inferred from live MSFS telemetry.
 - The Core defines radio contracts and orchestration but does not read or tune actual COM radios.
@@ -389,8 +389,8 @@ Define and verify the MSFS 2024 airport facility/scenery inventory path, then ma
 
 ## V2 Stage 1 task ledger — revised MSFS mapping definition
 
-- `AIRMAP-001` Identify the supported MSFS 2024 airport-facility/scenery inventory path: ☐ not started.
-- `AIRMAP-002` Match the 270 candidate airport records to MSFS facility/scenery identifiers or explicit unavailable states: ☐ not started (0/270 verified).
+- `AIRMAP-001` Identify and validate the supported MSFS 2024 airport-facility/scenery inventory path: 🔄 in progress — official API research is complete; Windows SDK build and live MSFS validation remain pending.
+- `AIRMAP-002` Match the 270 candidate airport records to MSFS facility identifiers or explicit unavailable states: ☐ not started (0/270 verified).
 - `AIRMAP-003` Record default/third-party/facility-only source and per-airport geometry capabilities: ☐ not started.
 - `AIRMAP-004` Validate coverage, missing capabilities and mapping consistency; prepare Stage 1 acceptance report: ☐ not started.
 
@@ -413,3 +413,13 @@ The Option A decision was synchronized across the project documentation in these
 - `eddd690b2195253d650ae2f359b0d5e4435e205c` — docs/CHANGELOG.md.
 
 Latest verified CI for the final documentation commit before this handoff refresh: run #49659407073, success; Release build succeeded, 0 warnings, 0 errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — AIRMAP-001 official facility discovery and city-node seeds
+
+- Confirmed the official MSFS 2024 world-wide facility API: `SimConnect_RequestAllFacilities` (SimConnect SDK 1.4.1+, MSFS 2024 Sim Update 3+), distinct from reality-bubble cache APIs.
+- Updated `sdk/bridge.cpp` to use `SimConnect_RequestAllFacilities`, added one-shot `--airport-facility <ICAO>` detail mode, and added airport name/region/city-state/country fields to the detail response. The facility request still excludes all frequency fields.
+- Updated `sdk/build.ps1` to fail early if the installed official SDK does not expose `SimConnect_RequestAllFacilities`.
+- Created `data/city-node-candidates.json`: 85 unique city/service-area labels and 88 legacy airport-record seed links. These are candidate labels only, not final operational city nodes. Added JSON Schema and regression tests.
+- No MSFS facility matches have been verified yet (0/270); no live MSFS or Windows SDK build has been performed in this environment. AIRMAP-001 remains 🔄 until local SDK compilation and simulator validation pass.
+- Next: build on Windows with official SDK 1.4.1+, run `--airport-inventory`, then test one airport with `--airport-facility <ICAO>`. Preserve full and partial status outputs; do not infer visual scenery presence from a facility record.

@@ -182,3 +182,13 @@ Data commit: 672725b7f5cee5e607e11d94d1e6cdfa3323760a
 - Archived the 88/270 city evidence and administrative-location source work as historical only; they are no longer stage-gate requirements or progress metrics.
 - Reaffirmed that frequencies, controller positions, terminal/ACC sectors, handoff routes and ATC logic are project-authored. No real-world frequencies/procedures/handoff tables or MSFS airport frequency fields may populate the project frequency plan.
 - Documentation-only update; no production code, airport JSON or schema was changed.
+
+
+## 2026-12-16 — AIRMAP-001 official MSFS facility discovery
+
+- Confirmed the official world-wide `SimConnect_RequestAllFacilities` API (SimConnect SDK 1.4.1+, MSFS 2024 Sim Update 3+), distinct from reality-bubble cache APIs.
+- Updated the native bridge to use the world-wide API and added one-shot per-airport detail mode.
+- Added airport `NAME64`, `REGION`, `CITY_STATE` and `COUNTRY` diagnostic fields while continuing to exclude simulator frequency fields.
+- Added SDK preflight validation for the required API version.
+- Preserved the 88 legacy airport-city association rows as 85 unique candidate city/service-area labels in `data/city-node-candidates.json`; no final control areas or frequencies are assigned.
+- Added regression tests for the candidate seed catalogue. Live Windows SDK and MSFS validation remain pending.

@@ -6,7 +6,7 @@ Last updated: 2026-12-16
 - User confirmed Option A: use MSFS 2024 default/installed supported third-party airports and scenery as the airport base; author the ATC system and ATC-specific data independently.
 - Revised V2 Stage 1 target: map the 270 candidate airport records to MSFS airport facility/scenery identifiers and record match/availability plus geometry capability where supported.
 - Current airport catalogue check: 270 candidate records; 0 MSFS scene/facility matches verified; 270 unverified.
-- Legacy city evidence: 88/270. Legacy administrative-location research: 72 complete, 17 partial, 1 pending. Both are historical only and are no longer active acceptance requirements or progress metrics.
+- Legacy city evidence comprises 88 airport-to-city association rows and 85 unique city/service-area labels. The 85 labels are preserved as candidate-only seeds in `data/city-node-candidates.json`; they do not represent final ATC topology. Administrative-location research is archived and no longer an acceptance requirement.
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - This decision update changed documentation only. No source code, JSON catalogue or schema was changed.
@@ -27,9 +27,9 @@ Last updated: 2026-12-16
 - Architecture, roadmap, airport coverage, fictional frequency schema and project handoff documents.
 - Automated MSTest project under tests/ChineseAiAtc.Core.Tests.
 - Core text readback verifier checks callsign, runway, altitude, heading and speed against a pending structured instruction.
-- Airport identity catalogue contains 270 official CAAC list records with unique internal IDs and per-page provenance; 69 airport-to-city mappings have independent evidence URLs and 201 remain unverified. Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
+- The 270 airport records are a candidate coverage index with unique internal IDs. The legacy city labels now yield 88 airport-city association rows / 85 unique candidate labels, retained only as planning seeds. MSFS facility identifiers and visual scenery matches remain unverified.
 - Frequency master has empty regions, cities, airports and handoffRoutes.
-- No actual MSFS 2024 SimConnect Bridge or real simulator integration is complete.
+- A native Windows x64 SimConnect bridge source exists in `sdk/` with global airport inventory and per-airport facility detail modes. It is not yet compiled against the installed official SDK or live-tested in MSFS; integration is not accepted.
 
 ## Completed engineering tasks
 - [x] Create automated Core unit-test project and GitHub Actions test workflow.
@@ -342,3 +342,16 @@ Status: ☑️ Complete (test-maintenance task only; does not complete airport m
 - Data commit: `672725b7f5cee5e607e11d94d1e6cdfa3323760a`.
 - GitHub Actions run #131: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49655727977 — success; Release build 0 warnings, 0 errors; Core tests 220 passed, 0 failed, 0 skipped.
 - MOD-02 nationwide airport mapping remains 🔄 in progress. User V2 Stage 1 remains open.
+
+
+## AIRMAP-001 — MSFS 2024 facility discovery update (2026-12-16)
+
+- Official API research confirmed `SimConnect_RequestAllFacilities` for world-wide facility enumeration. It requires SimConnect SDK 1.4.1 or newer (MSFS 2024 Sim Update 3+); the `*_EX1` facilities-list APIs are reality-bubble cache APIs and are not the world-wide scan.
+- The bridge source in `sdk/bridge.cpp` now calls `SimConnect_RequestAllFacilities`, validates split response packets, and has a one-shot `--airport-facility <ICAO>` mode for detailed facility geometry.
+- Per-airport detail requests expose airport name/region/city-state/country diagnostic strings, runways, taxi points/paths, parking, jetways and approach/start groups. The definition deliberately excludes `FREQUENCY`.
+- `sdk/build.ps1` checks for the 1.4.1+ API before attempting the Windows x64 build.
+- Added `data/city-node-candidates.json`: 88 legacy airport-city association rows collapse to 85 unique city/service-area candidate labels. The 85 labels are planning seeds only; no control area, frequency or operational assignment is defined.
+- Added regression test coverage for the candidate catalogue and all 88 seed links.
+- Portable CI can test packet validation and JSON seed integrity, but cannot compile the native bridge against the licensed SDK or validate a running MSFS instance.
+- Current mapping state: 270 candidate airports; verified MSFS facility identifiers 0/270; geometry compatibility in live MSFS 0/270; visual scenery verified 0/270.
+- AIRMAP-001 remains 🔄 pending Windows SDK build and live MSFS validation. AIRMAP-002 through AIRMAP-004 remain ☐.

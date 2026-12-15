@@ -67,6 +67,8 @@
 - [ ] 确定性规则引擎继续拥有许可决策权。
 
 ## 阶段 4 — MSFS 2024 SimConnect Bridge（等待阶段 3 验收）
+
+当前仓库已有 `sdk/` 下的 Windows x64 native bridge 原型，包含机场全局设施枚举和单机场几何读取代码；它尚未通过官方 SDK Windows 编译和 MSFS 实机兼容性验收，不能打勾或视为集成完成。
 - [ ] 独立 Windows Bridge 进程、连接、断线重连和消息泵。
 - [ ] 读取飞机位置、高度、速度、航向、地面状态和飞行阶段数据。
 - [ ] 读取 COM active/standby。

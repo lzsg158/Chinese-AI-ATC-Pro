@@ -1,0 +1,105 @@
+# AIRMAP-001 — MSFS 2024 airport facility discovery
+
+Last updated: 2026-12-16
+
+## Status
+
+**Research result: verified against the official MSFS 2024 SDK documentation. Runtime compatibility: pending Windows SDK build and live-simulator test.**
+
+This is a bounded discovery task, not the Stage 1 acceptance report. Do not mark AIRMAP-001 complete until the native bridge is compiled with the official SDK and exercised in MSFS 2024.
+
+## 1. Supported API path
+
+### World-wide airport facility enumeration
+
+Use `SimConnect_RequestAllFacilities` with `SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT`.
+
+- Microsoft documents this API as returning the full facility list regardless of distance from the user aircraft.
+- The response is delivered through `SIMCONNECT_RECV_AIRPORT_LIST` / `SIMCONNECT_RECV_FACILITIES_LIST` packets. A large result can span multiple packets; every packet must be processed and validated.
+- The API was added in SimConnect SDK **1.4.1** (MSFS 2024 Sim Update 3). The local build script now checks for the function in the installed `SimConnect.h`.
+- Do not substitute `SimConnect_RequestFacilitiesList_EX1` or `SimConnect_SubscribeToFacilities_EX1` for a world-wide scan: those operate on the reality-bubble facility cache.
+
+Official references:
+- [SimConnect_RequestAllFacilities](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_requestallfacilities/)
+- [MSFS 2024 SDK release notes](https://docs.flightsimulator.com/msfs2024/flighting/introduction/sdk-release-notes/)
+- [SimConnect API version summary](https://devsupport.flightsimulator.com/uploads/short-url/pYlJzwXiQtGlrMKWqkap7dsWjDC.pdf#page=2)
+
+### Per-airport facility details
+
+After a candidate ICAO/region key is identified, use:
+1. `SimConnect_AddToFacilityDefinition` to declare the airport and child data fields.
+2. `SimConnect_RequestFacilityData` (or the typed EX1 variant where required) for that airport.
+3. Consume `SIMCONNECT_RECV_FACILITY_DATA` records until `SIMCONNECT_RECV_FACILITY_DATA_END`.
+
+The official airport facility definition exposes:
+- Airport name, ICAO, region, country and city/state labels.
+- Airport reference point and tower coordinates.
+- Runway counts and runway geometry (center, heading, length, width, runway ends and operational flags).
+- Taxiway points, taxiway paths, taxiway names and parking stands.
+- Jetway and VDGS associations where supplied by the facility data.
+
+Official references:
+- [SimConnect_AddToFacilityDefinition](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)
+- [SimConnect_RequestFacilityData](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/facilities/simconnect_requestfacilitydata/)
+- [Airport XML properties](https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/environment/airports-and-facilities/airport-xml-properties/)
+
+The project bridge deliberately does **not** request the `FREQUENCY` facility child. MSFS airport radio-frequency fields must never populate the project's fictional frequency plan.
+
+## 2. Facility data is not proof of a visible scenery package
+
+A world-wide facility result proves that the simulator exposes an airport facility record. It does not, by itself, prove that:
+- a specific default or third-party visual airport package is installed;
+- all scenery objects are rendered in the current session;
+- every taxiway, parking stand or jetway exists in the visual model;
+- every geometry field is present or valid.
+
+Therefore the mapping ledger must distinguish:
+- `facilityFound`: the SimConnect world-wide facility list contains the airport;
+- `geometryCapability`: the detailed facility request supplies each geometry group completely, partially, or not at all;
+- `visualSceneVerified`: verified separately in a running MSFS session (default or identified third-party scene), never inferred from the facility row alone.
+
+A complete facility response requires a matching facility-end event and all declared child-list counts to be received and validated. Partial responses must not be used to authorize taxi routing or runway-crossing instructions.
+
+## 3. Existing repository bridge baseline
+
+The repository already contains an application-side Windows x64 native bridge in `sdk/`:
+- `--airport-inventory`: requests the world-wide airport facility list and validates multi-packet completeness.
+- `--airport-facility <ICAO>`: one-shot detailed facility query.
+- The detail output includes airport name/region/city-state/country diagnostic strings and the supported runway/taxi/parking/jetway geometry groups.
+- The detail definition excludes `FREQUENCY`.
+- The official SDK files are not bundled. `sdk/build.ps1` requires the locally installed official MSFS 2024 SDK 1.4.1+ and an MSVC x64 environment.
+
+The SDK's string fields are currently emitted as ASCII diagnostic text; non-ASCII bytes are replaced with `?`. Such text must not be used as a definitive match when localization bytes are present. ICAO and region identifiers remain the primary simulator-side keys.
+
+## 4. 88 legacy airport-city associations
+
+The current airport catalogue contains **88 verified airport-to-city association rows**, not 88 distinct city names. They collapse to **85 unique city/service-area labels**; Beijing, Chengdu and Shanghai each have two seed airport associations.
+
+These are retained in `data/city-node-candidates.json`:
+- 85 unique candidate labels;
+- 88 links back to the existing candidate airport record IDs;
+- no coordinates, frequencies, control-area boundaries or operational assignments;
+- every entry is `candidate-only`.
+
+This list is only a naming/planning seed. It does not turn the old real-world source research into an active requirement. The final airport-to-terminal assignments, city terminal topology, ACC sectors, boundaries, frequencies and handoffs will be independently designed by this project after MSFS facility matching. Do not continue external city or administrative-location research.
+
+## 5. Current coverage and next validation
+
+- Candidate airport records: 270.
+- Verified MSFS facility identifiers: 0/270.
+- Detailed geometry compatibility verified in a running MSFS session: 0/270.
+- Visual scenery packages verified in a running MSFS session: 0/270.
+- City/service-area candidate labels retained: 85, linked to 88 legacy airport-city rows.
+- The portable packet tests validate completeness and malformed-packet handling only. They do not validate the native SimConnect ABI or a live simulator.
+
+### Required Windows/MSFS validation
+
+On a Windows x64 development machine:
+1. Install MSFS 2024 SimConnect SDK 1.4.1 or later and Visual Studio 2022 x64 Native Tools.
+2. Build using `sdk/build.ps1` (or `MSFS2024_SDK`).
+3. Start MSFS 2024 and load into a session.
+4. Run `out\\YunjiSimConnect.exe --airport-inventory` and preserve the terminal result line. The result must be `complete`; a partial snapshot is not accepted.
+5. Select a facility identifier from that inventory and run `out\\YunjiSimConnect.exe --airport-facility <ICAO>`.
+6. Repeat detail validation for at least one default airport and one installed third-party airport. Confirm actual runway/taxi/parking/jetway capabilities and separately note visual scene presence.
+
+Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-002, matching the 270 candidate records to actual simulator facility identifiers. Do not use external real-world airport data to fill missing matches.
