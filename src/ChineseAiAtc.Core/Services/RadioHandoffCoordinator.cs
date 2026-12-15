@@ -59,7 +59,19 @@ public sealed class RadioHandoffCoordinator
             return begin;
 
         var radioUnit = targetRadioUnit.Value;
-        var state = await _radio.ReadStateAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+        RadioState state;
+        try
+        {
+            state = await _radio.ReadStateAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return Result(session, ControllerHandoffStatus.RadioUnavailable, "读取 COM 电台状态时发生适配器异常；活动席位未改变，交接保持待确认。");
+        }
 
         if (!state.IsAvailable)
             return Result(session, ControllerHandoffStatus.RadioUnavailable, "无法读取目标 COM 电台；交接保持待确认状态。");
@@ -78,15 +90,39 @@ public sealed class RadioHandoffCoordinator
 
         if (state.StandbyFrequencyMHz != target.Frequency.FrequencyMHz)
         {
-            var tuneResult = await _radio.TuneStandbyAsync(
-                radioUnit,
-                target.Frequency.FrequencyMHz,
-                cancellationToken).ConfigureAwait(false);
+            RadioOperationResult tuneResult;
+            try
+            {
+                tuneResult = await _radio.TuneStandbyAsync(
+                    radioUnit,
+                    target.Frequency.FrequencyMHz,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return Result(session, ControllerHandoffStatus.RadioTuneFailed, "写入 COM 备用频率时发生适配器异常；活动席位未改变，交接保持待确认。");
+            }
 
             if (!tuneResult.IsSuccess)
                 return Result(session, ControllerHandoffStatus.RadioTuneFailed, $"目标频率写入备用频率失败：{tuneResult.Message}");
 
-            state = await _radio.ReadStateAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                state = await _radio.ReadStateAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return Result(session, ControllerHandoffStatus.RadioUnavailable, "写入备用频率后读取 COM 状态时发生适配器异常；活动席位未改变，交接保持待确认。");
+            }
+
             if (!state.IsAvailable)
                 return Result(session, ControllerHandoffStatus.RadioUnavailable, "写入备用频率后无法重新读取 COM 电台状态。");
             if (state.RadioUnit != radioUnit)
@@ -114,11 +150,37 @@ public sealed class RadioHandoffCoordinator
                 ControllerHandoffStatus.PendingRadioVerification,
                 $"目标频率 {target.Frequency.FrequencyMHz:0.000} MHz 已准备到 {radioUnit} 备用频率；手动切换为活动频率后再核验。");
 
-        var activateResult = await _radio.ActivateStandbyAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+        RadioOperationResult activateResult;
+        try
+        {
+            activateResult = await _radio.ActivateStandbyAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return Result(session, ControllerHandoffStatus.RadioTuneFailed, "切换 COM 活动频率时发生适配器异常；逻辑席位未改变，交接保持待确认。");
+        }
+
         if (!activateResult.IsSuccess)
             return Result(session, ControllerHandoffStatus.RadioTuneFailed, $"备用频率已准备，但切换为活动频率失败：{activateResult.Message}");
 
-        var verifiedState = await _radio.ReadStateAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+        RadioState verifiedState;
+        try
+        {
+            verifiedState = await _radio.ReadStateAsync(radioUnit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return Result(session, ControllerHandoffStatus.RadioUnavailable, "切换频率后核验活动 COM 状态时发生适配器异常；逻辑席位未改变，交接保持待确认。");
+        }
+
         return session.TryConfirmControllerHandoff(target.Station, verifiedState);
     }
 
@@ -134,9 +196,21 @@ public sealed class RadioHandoffCoordinator
         if (pendingStation is null || pendingRadioUnit is null)
             return Result(session, ControllerHandoffStatus.NoPendingHandoff, "当前没有具备频率信息的待确认交接。");
 
-        var state = await _radio.ReadStateAsync(
-            pendingRadioUnit.Value,
-            cancellationToken).ConfigureAwait(false);
+        RadioState state;
+        try
+        {
+            state = await _radio.ReadStateAsync(
+                pendingRadioUnit.Value,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return Result(session, ControllerHandoffStatus.RadioUnavailable, "读取待确认 COM 状态时发生适配器异常；逻辑席位保持不变。");
+        }
 
         return session.TryConfirmControllerHandoff(pendingStation.Value, state);
     }
