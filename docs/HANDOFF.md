@@ -12,6 +12,18 @@ Last updated: 2026-12-16
 ## User authorization
 The user has authorized staged development. Continue one bounded task at a time.
 
+## Latest governing decision — MSFS airport base (2026-12-16)
+The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the airport base; build the ATC world independently. This decision supersedes older handoff notes that made real-world primary-city and physical-administrative-location evidence mandatory.
+
+- Existing 270 airport records are a candidate coverage index, not proof of installed MSFS scenery coverage.
+- V2 Stage 1 now means map those candidate records to MSFS 2024 airport facility/scenery identifiers and record match/availability plus supported geometry capability.
+- No external primary-city, physical-administrative-location or scheduled-service research is required. Stop that research.
+- Existing 88/270 city evidence and administrative-location research are legacy history only; they do not count as current mapping progress.
+- All frequencies, airport positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic are project-authored. Never import real frequencies/procedures/handoff tables or use MSFS frequency fields as the project's frequency source.
+- Read in-simulator aircraft/weather/scenery data only through supported MSFS interfaces. Missing values are unavailable, not guessed.
+- Current catalogue check: 270 candidate records; 0/270 have a verified MSFS scene/facility match; 270 remain unverified for MSFS matching. Legacy city fields show 88/270 verified but are not an active metric.
+- Do not begin V2 Stage 2 technical architecture research until the revised V2 Stage 1 airport mapping gate is accepted. Do not begin formal product implementation without the required stage authorization.
+
 ## Accepted implementation commits
 - Phase 1 final Core acceptance: dc2d62f34500bb74f6c67ddf6ff883f1f462330d; exact CI run 49559389225; Release build 0 warnings/0 errors; 220 tests passed, 0 failed, 0 skipped.
 - M1-09 end-to-end workflow: 413f4d56b68ba35c2088853604e5a783b004b2a8; CI run 49557409545; 195/195 tests passed.
@@ -354,3 +366,22 @@ Continue source research for the remaining 201 primary service-city mappings and
 - Do not treat partial administrative-location evidence as complete. Keep all remaining unverified catalogue city fields null.
 - User V2 Stage 1 remains 🔄 in progress; do not advance to V2 Stage 2 until all 270 primary service cities and 270 physical administrative locations are independently sourced and checked.
 - Next: continue source-backed mapping for the remaining 182 airports and close the 17 partial location records.
+
+
+## 2026-12-16 — Option A decision recorded; mapping gate corrected
+
+### Confirmed direction
+Use MSFS 2024 airports/scenery as the base (default and supported installed third-party scenery). Chinese AI ATC Pro independently creates the controller positions, fictional frequencies, terminal/ACC sectors, handoff network, phraseology and ATC logic.
+
+### Current status
+- Repository: `lzsg158/Chinese-AI-ATC-Pro`; branch: `main` only.
+- Latest pre-decision repository commit: `b17179bbb839bc2387bbfc1d4c397dbe32baf7ba`.
+- Airport candidate index: 270 records.
+- MSFS facility/scenery matches verified: 0/270; unverified: 270/270.
+- Legacy primary-city citations: 88/270; historical only, not a completion metric.
+- Legacy physical administrative-location research: 72 complete, 17 partial, 1 pending; archived, no longer required.
+- No code, airport JSON or schema was changed in this decision update.
+- V2 Stage 1 remains open under the revised definition. V2 Stage 2 technical architecture research remains locked.
+
+### Next task
+Define and verify the MSFS 2024 airport facility/scenery inventory path, then map the 270 candidate records to in-simulator identifiers and availability. Do not resume external city/admin-location research. Preserve the original airport and feature requirements.
