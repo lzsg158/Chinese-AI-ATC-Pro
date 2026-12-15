@@ -168,7 +168,7 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 - Official CAAC airport identity baseline: 270/270 records.
 - Existing primary service-city mappings with independent evidence: 20/270; remaining 250 are unverified.
 - Added docs/AIRPORT_CITY_MAPPING_STAGE1.md as the Stage 1 research worklog.
-- First research batch found 49 complete administrative-location source candidates, 5 partial candidates and 1 location-source item still pending. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
+- First research batch found 50 complete administrative-location source candidates, 7 partial candidates and 1 location-source item still pending. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
 - The current JSON schema has no administrativeLocation field. No code or schema change was made in this update.
 - docs/DECISIONS.md, PROJECT_MASTER.md, docs/AIRPORT_COVERAGE.md and docs/DEVELOPMENT_STATUS.md now record the confirmed mapping semantics and Stage 1 gate.
 
@@ -193,14 +193,14 @@ Continue source research and validation for the remaining airports, keeping the 
 ### CAAC location-evidence batch — 2026-12-16
 - Added official CAAC AC-158-CA-2024-06 physical-location evidence for Hohhot Baita, Nanning Wuxu, Changsha Huanghua, Shanghai Pudong, Shanghai Hongqiao and Chengdu Tianfu.
 - Airport mapping worklog now tracks 32 complete physical-location source records, 2 partial records and 1 pending source item.
-- Primary service-city verification is now 51/270; 219/270 remain unverified; the production airport JSON/schema is unchanged.
+- Primary service-city verification is now 54/270; 216/270 remain unverified; the production airport JSON/schema is unchanged.
 - Latest mapping worklog commit: 04ca3358e2f39cbfa28fbd60bc79e8d26b348bd5. Stage 1 remains open.
 
 
 ### Regional location-evidence batch — 2026-12-16
 - Added location evidence for Changchun Longjia, Taiyuan Wusu, Shijiazhuang Zhengding, Yinchuan Hedong, Chengdu Shuangliu, Kunming Changshui, Yanji Chaoyangchuan and Hulunbuir Hailar airports.
 - The mapping worklog now tracks 40 complete physical-location source records, 2 partial records and 1 pending source item.
-- Primary service-city verification is now 51/270; 219/270 remain unverified; the production airport JSON/schema is unchanged.
+- Primary service-city verification is now 54/270; 216/270 remain unverified; the production airport JSON/schema is unchanged.
 - Latest mapping worklog commit: a3259fb9032138e25c371f80c6c6d566d226e75e. Stage 1 remains open.
 
 
@@ -208,7 +208,7 @@ Continue source research and validation for the remaining airports, keeping the 
 - Added full location evidence for Harbin Taiping, Changzhou Benniu, Zhangjiajie Hehua, Handan, Daqing Saertu and Tonghua Sanyuanpu airports.
 - Added partial location evidence for Dalian Zhoushuizi and Yushu Batang; the exact physical location still needs stronger county/township evidence.
 - The mapping worklog now tracks 46 complete physical-location source records, 4 partial records and 1 pending source item.
-- Primary service-city verification is now 51/270; 219/270 remain unverified; production airport JSON/schema is unchanged.
+- Primary service-city verification is now 54/270; 216/270 remain unverified; production airport JSON/schema is unchanged.
 - Latest mapping worklog commit: d0c6ca4e7f948954bda79b0bcc30b41befa1a35e. Stage 1 remains open.
 
 
@@ -216,15 +216,24 @@ Continue source research and validation for the remaining airports, keeping the 
 - Added full physical-location evidence for Lijiang Sanyi, Guilin Liangjiang and Yichang Three Gorges airports.
 - Added partial location evidence for Guiyang Longdongbao; exact administrative boundary still needs confirmation.
 - The mapping worklog now tracks 49 complete physical-location source records, 5 partial records and 1 pending source item.
-- Primary service-city verification is now 51/270; 219/270 remain unverified; production airport JSON/schema is unchanged.
+- Primary service-city verification is now 54/270; 216/270 remain unverified; production airport JSON/schema is unchanged.
 - Latest mapping worklog commit: 9ec0bbd17de055ac9b43e09a0f9a5c5b91685d38. Stage 1 remains open.
 
 
 ### Service-city catalogue batch — 2026-12-16
 - Added 31 source-backed primary service-city mappings to data/airport-catalog.json; preserved the existing 20 verified records.
-- Current city mapping: 51/270 verified; 219/270 remain unverified.
+- Current city mapping: 54/270 verified; 216/270 remain unverified.
 - Structural validation: 270 records, 270 unique sequential IDs, all 51 verified records have cityName and HTTPS source URLs; 219 unverified records retain null cityName/source fields.
 - Data commit: https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/048d1cb9d1b7e7e11c8e22ea521caca0c50a8b54
 - No GitHub Actions push run was returned for this exact commit; do not claim CI passed.
 - Administrative-location research worklog: 46 complete source records, 5 partial and 1 pending; the production schema still has no administrativeLocation field.
 - User V2 Stage 1 remains in progress. Do not start V2 Stage 2 until 270/270 service-city and 270/270 administrative-location mappings are sourced and checked. Formal coding remains locked pending the exact authorization phrase.
+
+
+### Third service-city batch — 2026-12-16
+- Added primary service-city mappings for Luoyang, Ningbo and Kashgar; preserved the previous 51 verified records.
+- Current service-city mapping: 54/270 verified, 216/270 remain unverified.
+- Data commit: https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab
+- Exact GitHub Actions run #95 was in progress when last checked; verify final conclusion before claiming CI passed.
+- Administrative-location research totals: 50 complete source records, 7 partial and 1 pending; the production schema still has no administrativeLocation field.
+- Stage 1 remains open. Do not start V2 Stage 2 until 270/270 city and physical-location mappings have evidence and cross-checks.
