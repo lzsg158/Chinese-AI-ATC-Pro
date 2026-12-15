@@ -215,3 +215,10 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Added location evidence for Changchun Longjia, Taiyuan Wusu, Shijiazhuang Zhengding, Yinchuan Hedong, Chengdu Shuangliu, Kunming Changshui, Yanji Chaoyangchuan and Hulunbuir Hailar airports.
 - The worklog now tracks 40 complete physical-location source records, 2 partial records and 1 pending source item.
 - Primary service-city verification in the production airport catalogue remains 20/270. No JSON/schema or source-code change has been made.
+
+
+### Northeast / regional location-evidence batch — 2026-12-16
+- Added full location evidence for Harbin Taiping, Changzhou Benniu, Zhangjiajie Hehua, Handan, Daqing Saertu and Tonghua Sanyuanpu airports.
+- Added partial location evidence for Dalian Zhoushuizi (airport-company address only) and Yushu Batang (city-level only; county/township still needs confirmation).
+- The mapping worklog now tracks 46 complete physical-location source records, 4 partial records and 1 pending source item.
+- Primary service-city verification in the production airport catalogue remains 20/270. No JSON/schema or source-code change has been made.
