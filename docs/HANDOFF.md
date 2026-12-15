@@ -385,3 +385,31 @@ Use MSFS 2024 airports/scenery as the base (default and supported installed thir
 
 ### Next task
 Define and verify the MSFS 2024 airport facility/scenery inventory path, then map the 270 candidate records to in-simulator identifiers and availability. Do not resume external city/admin-location research. Preserve the original airport and feature requirements.
+
+
+## V2 Stage 1 task ledger — revised MSFS mapping definition
+
+- `AIRMAP-001` Identify the supported MSFS 2024 airport-facility/scenery inventory path: ☐ not started.
+- `AIRMAP-002` Match the 270 candidate airport records to MSFS facility/scenery identifiers or explicit unavailable states: ☐ not started (0/270 verified).
+- `AIRMAP-003` Record default/third-party/facility-only source and per-airport geometry capabilities: ☐ not started.
+- `AIRMAP-004` Validate coverage, missing capabilities and mapping consistency; prepare Stage 1 acceptance report: ☐ not started.
+
+These tasks replace the former external city/admin-location research checklist. No task may be checked until its evidence, tests/compatibility checks where applicable, documentation and main-branch commit are complete.
+
+## Decision documentation commits and CI
+
+The Option A decision was synchronized across the project documentation in these main-branch commits:
+- `92e935fee81544f44aeb176e301be8d70fe688f6` — PROJECT_MASTER.md.
+- `76d59afb52a923793d1f7769c9325733a6ec6bd4` — docs/DECISIONS.md.
+- `fda5a50a73f748ba86b35c572d8a64e657006522` — docs/HANDOFF.md.
+- `c3385177d9835c15df284d24c2bc087ef7abf508` — docs/DEVELOPMENT_STATUS.md.
+- `05481898c2cca66b169e9817f27f13555c6f1789` — archive banner for docs/AIRPORT_CITY_MAPPING_STAGE1.md.
+- `9905834d0bf0ffe28b46e94d118072ebccece468` — docs/AIRPORT_COVERAGE.md.
+- `ef3905d5da651f53d5b3923fe1eeb3f25c2ede4b` — docs/ROADMAP.md.
+- `6d7da86cdbaa8eab663e315ca2e3210693c03a0f` — docs/PHASE_GATES.md.
+- `2f091dab0908e158e96f2bc0dd023c0e67b397fc` — docs/FREQUENCY_PLAN.md.
+- `597dbba98f0747c4af86c8e439bee687b5583a37` — docs/ARCHITECTURE.md.
+- `fba8f97736e7e445702834780b8fb13e3b9c7918` — docs/REQUIREMENTS.md.
+- `eddd690b2195253d650ae2f359b0d5e4435e205c` — docs/CHANGELOG.md.
+
+Latest verified CI for the final documentation commit before this handoff refresh: run #49659407073, success; Release build succeeded, 0 warnings, 0 errors; 220 tests passed, 0 failed, 0 skipped.
