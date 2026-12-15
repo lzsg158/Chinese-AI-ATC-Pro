@@ -69,6 +69,7 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 | CN-APT-0025 | 银川河东国际机场 | 银川市 | 宁夏回族自治区灵武市临河镇 | [中国南方航空机场信息页](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chfi6dsulk6p.shtml) |
 | CN-APT-0027 | 西安咸阳国际机场 | 西安市 | 陕西省咸阳市渭城区 | [陕西省生态环境厅环评资料](https://sthjt.shaanxi.gov.cn/sy/gs/202101/P020241011626914492852.pdf)；[AIP ZLXY AD 2.1](https://yinlei.org/x-plane10/doc/ZLXY.pdf)（AIP 镜像，仅用于核对“西安/咸阳”城市标注） |
 | CN-APT-0029 | 成都双流国际机场 | 成都市 | 四川省成都市双流区 | [香港特别行政区政府成都生活指南](https://www.cdeto.gov.hk/file/pdf/guidecdsc1.pdf#page=22) |
+| CN-APT-0030 | 昆明长水国际机场 | 昆明市 | 云南省昆明市官渡区（街道层级因2023年区划调整待核） | [亚洲基础设施投资银行环境与社会影响评估](https://www.aiib.org/en/projects/details/2026/_download/China/02-KMA_Environmental-and-Social-Impact-Assessment_July-2025_CN.pdf#page=62) |
 | CN-APT-0031 | 拉萨贡嘎国际机场 | 拉萨市 | 西藏自治区山南市贡嘎县 | [西藏自治区文化和旅游厅](https://wlt.xizang.gov.cn/xwzx_69/xydt/202312/t20231227_395759.html) |
 | CN-APT-0032 | 重庆江北国际机场 | 重庆市 | 重庆市渝北区两路街道 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=59) |
 | CN-APT-0033 | 广州白云国际机场 | 广州市 | 广东省广州市白云区人和镇与花都区新华街道、花东镇交界 | [中国民航局机场司指南](https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf#page=42)；[白云机场官方介绍](https://www.baiyun-airports.com/index/show?id=1) |
