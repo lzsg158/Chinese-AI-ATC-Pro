@@ -275,3 +275,10 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - GitHub Actions run #105: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650955870 — failure.
 - Both builds succeeded; tests were 219 passed, 1 failed, 0 skipped. The single failure is AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence, whose hard-coded expected count is 20 while the catalogue now contains 59.
 - Do not mark the mapping task complete or claim CI passed. User V2 Stage 1 prohibits formal code/test edits; keep the test-baseline mismatch for the later formally authorized development stage.
+
+
+### Additional CI run #121 — 2026-12-16
+- Run #121: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49651457080 — failure.
+- Release build succeeded with 0 warnings/errors; Core tests 219 passed, 1 failed, 0 skipped.
+- Exact failure: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence; AirportCatalogTests.cs line 35 expects 20 but the current airport catalogue contains 59 verified service-city mappings.
+- Do not mark this work complete or claim CI passed. No code/test changes are permitted during user V2 Stage 1.
