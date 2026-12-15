@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "catalogId": "CN-MAINLAND-CIVIL-TRANSPORT-AIRPORTS",
-  "catalogVersion": "0.5.0",
+  "catalogVersion": "0.6.0",
   "origin": "airport-identity-reference-only",
   "frequencyDataOrigin": "project-authored-fictional",
   "scope": {
@@ -1102,13 +1102,13 @@
       "caacRegion": "华东地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "池州",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 8,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_7.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.anhuiairport.com/uploadfiles/CSR-2022.pdf#page=17"
     },
     {
       "id": "CN-APT-0072",
@@ -1192,13 +1192,13 @@
       "caacRegion": "东北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "佳木斯",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 8,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_7.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.hlj.gov.cn/hlj/c107858/202506/c00_31847613.shtml"
     },
     {
       "id": "CN-APT-0078",
@@ -1252,13 +1252,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "大同",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 9,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_8.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.dt.gov.cn/english/comtra/202501/d37f3465142e4cfba927f94ac6649111.shtml"
     },
     {
       "id": "CN-APT-0082",
@@ -1267,13 +1267,13 @@
       "caacRegion": "华北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "张家口",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 9,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_8.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.caac.gov.cn/XWZX/DFDT/201306/t20130619_21863.html"
     },
     {
       "id": "CN-APT-0083",
@@ -1282,13 +1282,13 @@
       "caacRegion": "新疆地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "库尔勒",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 9,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_8.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.xjkel.gov.cn/xjkrls/c110164/202610/bbe050df94244bc6bf22e2f491e9cbc5.shtml"
     },
     {
       "id": "CN-APT-0084",
@@ -1297,13 +1297,13 @@
       "caacRegion": "华东地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "连云港",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 9,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_8.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://globalgt.ceair.com/global/static/Announcement/TravelTips/AirportInformations/airportinfo/L_Ariport/"
     },
     {
       "id": "CN-APT-0085",
@@ -1312,13 +1312,13 @@
       "caacRegion": "西北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "格尔木",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 9,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_8.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.geermu.gov.cn/details?id=ff8080819526057b01953bdf12c700c7"
     },
     {
       "id": "CN-APT-0086",
@@ -1327,13 +1327,13 @@
       "caacRegion": "西北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "固原",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 9,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_8.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://www.caac.gov.cn/XWZX/HYDT/201006/t20100630_17006.html"
     },
     {
       "id": "CN-APT-0087",
@@ -1357,13 +1357,13 @@
       "caacRegion": "西北地区",
       "airportStatus": "licensed-transport-airport",
       "scheduledServiceStatus": "not-individually-verified",
-      "cityName": null,
+      "cityName": "汉中",
       "simulatorAirportIdent": null,
       "simulatorMatchStatus": "not-verified",
       "sourcePageNumber": 9,
       "sourcePageUrl": "https://www.caac.gov.cn/GYMH/MHGK/MYJC/index_8.html",
-      "cityMappingStatus": "not-verified",
-      "cityMappingSourceUrl": null
+      "cityMappingStatus": "verified",
+      "cityMappingSourceUrl": "https://jt.hanzhong.gov.cn/hzjtj/kybc/202507/341d269cdbd04f4bb818e483eab771d0.shtml"
     },
     {
       "id": "CN-APT-0089",
