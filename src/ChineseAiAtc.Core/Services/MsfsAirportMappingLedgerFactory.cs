@@ -1,6 +1,30 @@
+using System.Text.Json;
 using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
+
+public static class MsfsAirportMappingLedgerJson
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true
+    };
+
+    public static MsfsAirportMappingLedger Deserialize(string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(json);
+        return JsonSerializer.Deserialize<MsfsAirportMappingLedger>(json, Options)
+            ?? throw new JsonException("MSFS airport mapping ledger JSON produced a null document.");
+    }
+
+    public static string Serialize(MsfsAirportMappingLedger ledger)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        return JsonSerializer.Serialize(ledger, Options);
+    }
+}
 
 public static class MsfsAirportMappingLedgerFactory
 {
@@ -54,6 +78,13 @@ public static class MsfsAirportMappingLedgerValidator
         ArgumentNullException.ThrowIfNull(catalog);
 
         var issues = new List<string>();
+        if (ledger.SchemaVersion != 1) issues.Add("UNSUPPORTED_SCHEMA_VERSION");
+        if (ledger.LedgerId != "chinese-ai-atc-msfs-airport-mapping") issues.Add("INVALID_LEDGER_ID");
+        if (ledger.Simulator != "Microsoft Flight Simulator 2024") issues.Add("INVALID_SIMULATOR");
+        if (ledger.MappingPolicy != "simulator-facility-evidence-only-no-inference") issues.Add("INVALID_MAPPING_POLICY");
+        if (ledger.Status is not ("prepared-not-mapped" or "mapping-in-progress" or "mapping-review-required" or "complete"))
+            issues.Add("INVALID_LEDGER_STATUS");
+
         var expectedIds = catalog.AirportRecords.Select(airport => airport.Id).ToHashSet(StringComparer.Ordinal);
         var actualIds = ledger.AirportMappings.Select(entry => entry.AirportRecordId).ToList();
 

@@ -140,7 +140,8 @@ public sealed record MsfsAirportFacilityImportResult
             var facilityKeys = FacilityRecords.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (facilityKeys.Count != FacilityRecords.Count || !inventoryKeys.SetEquals(facilityKeys)) return false;
 
-            return FacilityRecords.All(row => AirportFacilityNameNormalizer.IsReadable(row.AirportName));
+            return FacilityRecords.All(row => !string.IsNullOrWhiteSpace(row.AirportName)
+                && !row.AirportName.Contains('?') && !row.AirportName.Contains('\uFFFD'));
         }
     }
 }

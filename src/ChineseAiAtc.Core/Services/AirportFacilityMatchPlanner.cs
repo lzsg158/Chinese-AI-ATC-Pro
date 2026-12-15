@@ -14,8 +14,15 @@ public sealed class AirportFacilityMatchPlanner
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(import);
 
+        var inventoryKeys = import.InventoryRecords.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var completeResultKeys = import.FacilityResults
+            .Where(result => result.Status == "complete")
+            .Select(result => result.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var facilitiesByName = import.FacilityRecords
-            .Where(facility => AirportFacilityNameNormalizer.IsReadable(facility.AirportName))
+            .Where(facility => inventoryKeys.Contains(facility.Key)
+                && completeResultKeys.Contains(facility.Key)
+                && AirportFacilityNameNormalizer.IsReadable(facility.AirportName))
             .GroupBy(facility => AirportFacilityNameNormalizer.Normalize(facility.AirportName), StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
 

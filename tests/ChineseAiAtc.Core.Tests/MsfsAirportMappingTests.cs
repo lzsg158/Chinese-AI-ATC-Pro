@@ -32,6 +32,19 @@ public sealed class MsfsAirportMappingTests
     }
 
     [TestMethod]
+    public void RepositoryMappingLedger_DeserializesAndCoversAll270Candidates()
+    {
+        var catalog = LoadCatalog();
+        var path = Path.Combine(AppContext.BaseDirectory, "data", "msfs-airport-mapping.json");
+        var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(path));
+
+        Assert.AreEqual(270, ledger.AirportMappings.Count);
+        Assert.AreEqual(270, ledger.PendingMatchCount);
+        Assert.AreEqual(0, ledger.VerifiedMatchCount);
+        Assert.AreEqual(0, MsfsAirportMappingLedgerValidator.Validate(ledger, catalog).Count);
+    }
+
+    [TestMethod]
     public void JsonlImporter_RequiresCompleteFacilityResultAndRetainsRegion()
     {
         var result = new MsfsAirportFacilityJsonlImporter().Import(Jsonl("测试机场", "complete"));
@@ -96,9 +109,19 @@ public sealed class MsfsAirportMappingTests
     public void MatchPlanner_ReportsAmbiguousFacilityNamesInsteadOfChoosingOne()
     {
         var catalog = SingleAirportCatalog("测试机场");
-        var first = CompleteImport("ZAAA", "CN", "测试机场").FacilityRecords[0];
+        var firstImport = CompleteImport("ZAAA", "CN", "测试机场");
+        var first = firstImport.FacilityRecords[0];
         var second = first with { Icao = "ZBBB", ReportedIcao = "ZBBB", Region = "ZZ" };
-        var import = CompleteImport("ZAAA", "CN", "测试机场") with { FacilityRecords = [first, second] };
+        var secondInventory = firstImport.InventoryRecords[0] with { Icao = "ZBBB", Region = "ZZ", RowIndex = 1 };
+        var secondResult = firstImport.FacilityResults[0] with { Icao = "ZBBB", Region = "ZZ" };
+        var import = firstImport with
+        {
+            InventoryReportedRows = 2,
+            InventoryValidRows = 2,
+            InventoryRecords = [firstImport.InventoryRecords[0], secondInventory],
+            FacilityRecords = [first, second],
+            FacilityResults = [firstImport.FacilityResults[0], secondResult]
+        };
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
 

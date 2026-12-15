@@ -95,8 +95,13 @@ public sealed class MsfsAirportFacilityJsonlImporter
         if (roots.GroupBy(row => row.Key, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
             issues.Add("DUPLICATE_AIRPORT_FACILITY_ROOT");
 
+        var inventoryKeys = inventory.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (facilityResults.Any(result => !inventoryKeys.Contains(result.Key))
+            || roots.Any(root => !inventoryKeys.Contains(root.Key)))
+            issues.Add("FACILITY_DETAIL_NOT_PRESENT_IN_INVENTORY");
+
         var completeFacilities = new List<MsfsAirportFacilityRecord>();
-        foreach (var result in facilityResults.Where(row => row.Status == "complete"))
+        foreach (var result in facilityResults.Where(row => row.Status == "complete" && inventoryKeys.Contains(row.Key)))
         {
             var matchingRoots = roots.Where(row => string.Equals(row.Key, result.Key, StringComparison.OrdinalIgnoreCase)).ToList();
             if (matchingRoots.Count != 1)
