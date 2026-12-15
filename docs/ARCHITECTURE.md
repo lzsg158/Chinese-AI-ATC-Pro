@@ -770,3 +770,17 @@ MSFS 2024 官方 SDK 提供读取 COM active/standby frequency 的 SimVar，以�
 - `data/frequency-plan.json`：引用机场目录 ID，专门保存原创频率和席位/交接配置。
 
 当前 `airportRecords` 和频率主数据中的机场数组仍为空，代表逐条机场档案尚未导入；270 是目标基线，不是已完成档案数。
+
+
+## 16. 2026-12-16 — MSFS airport-base decision (Option A)
+
+The user confirmed that the product uses the airports and scenery available inside MSFS 2024 as its airport base. The project independently builds the Chinese ATC system on top of those airports.
+
+- Runtime airport identity, installed-scene availability and airport geometry must come from MSFS 2024 facilities/scenery or a supported scenery adapter, to the extent those interfaces expose the data.
+- Default and installed supported third-party scenery are in scope. Record source and capability per airport/geometry element.
+- Do not use external real-world primary-city, administrative-location or scheduled-service evidence as a prerequisite for airport mapping.
+- The existing 270-airport list is a candidate coverage index, not proof of installed scenery availability. Current MSFS scene/facility matches verified: 0/270.
+- All project frequencies, airport controller positions, terminal/ACC sectors, handoff routes and ATC phraseology are project-authored. Never import real-world frequencies/procedures/handoff tables, and never use MSFS airport frequency fields as the project's frequency source.
+- If MSFS or a scenery adapter does not expose an airport/geometry field, report it as unavailable. Do not fabricate coordinates, runways, taxiways, parking stands or live telemetry.
+- The earlier requirement to collect 270 primary-service-city and 270 physical-administrative-location citations is superseded. The old research log remains archived for traceability only.
+- Any production schema changes needed to represent scenery source, match state or geometry capabilities belong to the later V2 Stage 2 architecture review; do not silently mutate the schema during this decision update.
