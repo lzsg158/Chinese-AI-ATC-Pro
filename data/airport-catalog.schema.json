@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/chinese-ai-atc/airport-catalog.schema.json",
+  "$id": "https://raw.githubusercontent.com/lzsg158/Chinese-AI-ATC-Pro/main/data/airport-catalog.schema.json",
   "title": "Chinese AI ATC Pro Mainland Civil Transport Airport Identity Catalogue",
   "description": "Official airport identity records only. This schema deliberately excludes real-world ATC frequencies.",
   "type": "object",
@@ -182,7 +182,9 @@
         "scheduledServiceStatus",
         "simulatorMatchStatus",
         "sourcePageNumber",
-        "sourcePageUrl"
+        "sourcePageUrl",
+        "cityMappingStatus",
+        "cityMappingSourceUrl"
       ],
       "properties": {
         "id": {
@@ -246,6 +248,19 @@
         },
         "sourcePageUrl": {
           "type": "string",
+          "format": "uri"
+        },
+        "cityMappingStatus": {
+          "enum": [
+            "not-verified",
+            "verified"
+          ]
+        },
+        "cityMappingSourceUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
           "format": "uri"
         }
       },

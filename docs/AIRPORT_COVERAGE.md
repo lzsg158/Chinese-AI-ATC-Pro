@@ -72,12 +72,12 @@ Chinese AI ATC Pro 全国机场目录范围：
 | 官方名录基线 | 270 |
 | 已登记机场身份档案 | 270 |
 | 唯一机场名称 | 270 |
-| 城市归属已核验 | 0 |
+| 城市归属已核验 | 10 |
 | 定期航班状态逐机场核验 | 0 |
 | MSFS 场景标识已核验 | 0 |
 | 原创模拟频率已批量分配 | 0 |
 
-因此当前状态是“机场身份目录已登记，城市/场景匹配和频率网络建设中”，不能宣称全国 ATC 频率网络已经完成。
+因此当前状态是“机场身份目录已登记、首批 10 条城市映射已核验，其余城市/场景匹配和频率网络建设中”，不能宣称全国 ATC 频率网络已经完成。
 
 ## 7. 后续建库顺序
 
@@ -91,3 +91,23 @@ Chinese AI ATC Pro 全国机场目录范围：
 8. 最后在 MSFS 2024 实机验证 COM 调谐和席位交接。
 
 未完成登记前显示“机场目录建设中”；未完成频率分配和冲突检查前显示“频率未配置”，不能生成或猜测频率。
+
+
+## 8. 已完成的首批城市映射
+
+以下 10 条城市映射已保存独立来源链接；其余机场仍保持 cityName=null、cityMappingStatus=not-verified：
+
+| 机场 | 城市节点 | 映射来源 |
+|---|---|---|
+| 北京首都国际机场 | 北京 | https://zdzqgw.beijing.gov.cn/zqfw/bjsdgjjc/bjsdgjjcjs/202410/t20241012_3917766.html |
+| 上海浦东国际机场 | 上海 | https://www.shanghaiairport.com/pudong/ContactDetails/index.html |
+| 上海虹桥国际机场 | 上海 | https://www.shanghaiairport.com/hongqiao/ContactDetails/index.html |
+| 广州白云国际机场 | 广州 | https://www.baiyun-airports.com/index/show?id=1 |
+| 深圳宝安国际机场 | 深圳 | https://www.sz.gov.cn/xxgk/sydwxxgk/jt/jc/ |
+| 成都双流国际机场 | 成都 | https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/1ciittl6m2bj8.shtml |
+| 成都天府国际机场 | 成都 | https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/202404/P020240508538682913031.pdf |
+| 昆明长水国际机场 | 昆明 | https://km.ynairport.com/jbxx/index.jhtml |
+| 杭州萧山国际机场 | 杭州 | https://www.hzairport.com/mobile/survey/index.html |
+| 武汉天河国际机场 | 武汉 | https://www.wuhan.gov.cn/gwfbpt/szf/whsrmzf/202309/t20230913_2263251.shtml |
+
+这些记录只确认机场与城市的身份关联，不代表 MSFS 2024 场景已匹配，也不代表频率席位已经建立。

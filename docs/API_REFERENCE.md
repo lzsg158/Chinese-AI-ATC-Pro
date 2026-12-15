@@ -157,3 +157,10 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - AirportCatalogValidator.Validate: checks the 270-record baseline, sequential IDs, duplicate names, province/region values, source-page provenance, status fields and the prohibition on importing real frequency data.
 - AirportCatalogValidationResult: errors and warnings. Pending city, schedule and simulator mappings are warnings until independently verified.
 - Airport catalogue data is an identity reference only. It contains no frequency assignment and does not imply that MSFS airport-scene matching is complete.
+
+
+### AirportCatalogRecord city-mapping evidence
+- CityName: project city/terminal grouping name; null until verified.
+- CityMappingStatus: not-verified or verified.
+- CityMappingSourceUrl: independent evidence URL required when CityMappingStatus is verified.
+- AirportCatalogValidator rejects a verified city mapping without a non-empty city name and HTTP(S) evidence URL. Unverified records must keep both city name and city source URL null.

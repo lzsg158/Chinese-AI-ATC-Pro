@@ -55,6 +55,8 @@ public sealed record AirportCatalogRecord
     public string AirportStatus { get; init; } = string.Empty;
     public string ScheduledServiceStatus { get; init; } = "not-individually-verified";
     public string? CityName { get; init; }
+    public string CityMappingStatus { get; init; } = "not-verified";
+    public string? CityMappingSourceUrl { get; init; }
     public string? SimulatorAirportIdent { get; init; }
     public string SimulatorMatchStatus { get; init; } = "not-verified";
     public int SourcePageNumber { get; init; }

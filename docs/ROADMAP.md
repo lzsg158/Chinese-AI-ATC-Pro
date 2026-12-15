@@ -54,10 +54,18 @@
 - [x] 新增 AirportCatalog 模型、JSON 读写、目录校验器和 JSON Schema。
 - [x] 新增目录完整性、重复名称、来源页、未核验场景标识及 JSON 往返测试。
 - [x] GitHub Actions 对本次实现提交验收：commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869；91 passed，0 failed，0 skipped。
-- [ ] 逐机场核验城市、定期航班状态和 MSFS 场景标识。
+- [ ] 逐机场核验定期航班状态和 MSFS 场景标识。
 
-## M1-04B — 城市/场景映射与原创频率网络（后续）
-- 逐条核验机场所在城市和 MSFS 2024 场景标识。
+## M1-04B1 — 首批核心机场城市映射（实现已提交，CI 待验收）
+- [x] 为机场档案新增 cityMappingStatus 与 cityMappingSourceUrl。
+- [x] 核验 10 个核心机场的城市归属并保存独立来源链接。
+- [x] 其余 260 条城市映射保持未核验，不按机场名称推断。
+- [x] 所有 MSFS 场景标识继续保持未核验，等待真实场景清单/模拟器验证。
+- [ ] GitHub Actions 对本批实现提交验收。
+
+## M1-04B2 — 剩余机场城市/场景映射
+- 逐条核验剩余 260 个机场所在城市并映射稳定 cityId。
+- 从真实 MSFS 2024 场景清单或实机检查确认 simulatorAirportIdent；未找到的明确标记 no-match。
 - 建立城市节点及机场关联，再建立机场 DEL/GND/TWR/DEP/APP/APRON 席位模板。
 - 仅由项目原创分配模拟频率，不复制真实频率。
 - 建立城市终端、ACC 扇区和显式交接路线。

@@ -39,7 +39,7 @@
 - [机场覆盖范围与建库规则](docs/AIRPORT_COVERAGE.md)
 - [机场目录主清单](data/airport-catalog.json)
 - [机场目录 Schema](data/airport-catalog.schema.json)
-- 当前已登记 270 条官方机场身份记录；城市归属、定期航班逐机场状态和 MSFS 场景标识仍待单独核验。
+- 当前已登记 270 条官方机场身份记录，其中 10 条核心机场城市映射已有独立来源；其余 260 条城市归属、定期航班逐机场状态和 MSFS 场景标识仍待单独核验。
 
 ## 全国原创模拟频率网络
 

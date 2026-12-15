@@ -81,3 +81,11 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 - Reject any policy that permits copying or importing real ATC frequencies.
 - Round-trip the full 270-record JSON catalogue.
 - M1-04A acceptance: commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49541858505; Release build succeeded with 0 warnings/errors; 91 passed, 0 failed, 0 skipped.
+
+
+## M1-04B1 city-mapping regression coverage
+- Verify exactly 10 airport-to-city mappings are marked verified and each has a source URL.
+- Ensure unverified city records keep both cityName and cityMappingSourceUrl null.
+- Reject a verified city mapping without a source URL.
+- Preserve scheduled-service and MSFS scene identifiers as unverified until separate evidence exists.
+- CI acceptance for the M1-04B1 implementation commit is pending.

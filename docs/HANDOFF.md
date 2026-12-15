@@ -31,16 +31,23 @@ The user has authorized staged development. Continue one bounded task at a time.
 - Readback verification is text-level only. Automatic/manual UI controls, STT/TTS, key/PTT input and spoken correction are not implemented.
 - No product module should be marked fully complete until all of its requirements pass.
 
-## M1-04A implementation submitted for CI
+## M1-04A accepted
 - 270 official CAAC transport-airport identity records were transcribed from the 27-page directory snapshot dated 2025-12-31.
 - Each record has a sequential internal ID CN-APT-0001 through CN-APT-0270 and retains its source page number/URL.
 - The official aggregate is 270 licensed transport airports, including 266 airports with scheduled service. The CAAC directory does not mark the four airport-level scheduled-service exceptions; all individual statuses are therefore left not-individually-verified.
-- City names and MSFS scene identifiers are deliberately null until individually verified.
+- Ten airport city names are verified with independent source URLs; the remaining 260 city mappings and all MSFS scene identifiers remain unverified.
 - Added AirportCatalog model, JSON serialization, validator, JSON Schema and regression tests.
 - M1-04A accepted: implementation commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49541858505 succeeded; Release build had 0 warnings and 0 errors; 91 tests passed, 0 failed, 0 skipped.
 
-## Next task after M1-04A acceptance
-M1-04B — verify city grouping and MSFS 2024 airport-scene identifiers. Build city nodes only from verified mappings. Then create airport position templates and assign project-authored fictional frequencies in reviewable batches. Do not prefill guessed ICAO/MSFS identifiers or real frequencies.
+## M1-04B1 implementation submitted for CI
+- Added cityMappingStatus and cityMappingSourceUrl fields to every airport record.
+- Verified 10 core airport-to-city mappings with independent government, airport-operator, CAAC or airline evidence URLs.
+- Kept the remaining 260 city mappings and all MSFS scene identifiers unverified.
+- Added tests for the city mapping evidence contract.
+- CI acceptance for this implementation commit is pending.
+
+## Next task after M1-04B1 acceptance
+M1-04B2 — continue city mapping for the remaining 260 airports and verify MSFS 2024 airport-scene identifiers. Build city nodes only from verified mappings. Then create airport position templates and assign project-authored fictional frequencies in reviewable batches. Do not prefill guessed ICAO/MSFS identifiers or real frequencies.
 
 ## Current environment caveat
 The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work requires Windows and an actual MSFS 2024 test environment.

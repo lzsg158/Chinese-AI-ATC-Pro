@@ -27,11 +27,39 @@ public sealed class AirportCatalogTests
     }
 
     [TestMethod]
-    public void AirportCatalogue_DoesNotInventCityScheduleOrSimulatorMatches()
+    public void AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence()
+    {
+        var catalog = LoadCatalog();
+        var verified = catalog.AirportRecords.Where(item => item.CityMappingStatus == "verified").ToList();
+
+        Assert.AreEqual(10, verified.Count);
+        var expectedMappings = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["北京首都国际机场"] = "北京",
+            ["上海浦东国际机场"] = "上海",
+            ["上海虹桥国际机场"] = "上海",
+            ["广州白云国际机场"] = "广州",
+            ["深圳宝安国际机场"] = "深圳",
+            ["成都双流国际机场"] = "成都",
+            ["成都天府国际机场"] = "成都",
+            ["昆明长水国际机场"] = "昆明",
+            ["杭州萧山国际机场"] = "杭州",
+            ["武汉天河国际机场"] = "武汉"
+        };
+        foreach (var (airportName, cityName) in expectedMappings)
+            Assert.AreEqual(cityName, verified.Single(item => item.AirportName == airportName).CityName);
+        Assert.IsTrue(verified.All(item => !string.IsNullOrWhiteSpace(item.CityName)));
+        Assert.IsTrue(verified.All(item => Uri.TryCreate(item.CityMappingSourceUrl, UriKind.Absolute, out _)));
+        Assert.IsTrue(catalog.AirportRecords
+            .Where(item => item.CityMappingStatus == "not-verified")
+            .All(item => item.CityName is null && item.CityMappingSourceUrl is null));
+    }
+
+    [TestMethod]
+    public void AirportCatalogue_DoesNotInventScheduleOrSimulatorMatches()
     {
         var catalog = LoadCatalog();
 
-        Assert.IsTrue(catalog.AirportRecords.All(item => item.CityName is null));
         Assert.IsTrue(catalog.AirportRecords.All(item => item.ScheduledServiceStatus == "not-individually-verified"));
         Assert.IsTrue(catalog.AirportRecords.All(item => item.SimulatorAirportIdent is null));
         Assert.IsTrue(catalog.AirportRecords.All(item => item.SimulatorMatchStatus == "not-verified"));
@@ -65,6 +93,27 @@ public sealed class AirportCatalogTests
 
         Assert.IsFalse(result.IsValid);
         Assert.IsTrue(result.Issues.Any(issue => issue.Code == "DUPLICATE_AIRPORT_NAME"));
+    }
+
+    [TestMethod]
+    public void Validator_RejectsVerifiedCityWithoutSourceUrl()
+    {
+        var catalog = LoadCatalog();
+        var changedRecord = catalog.AirportRecords[0] with
+        {
+            CityName = "测试城市",
+            CityMappingStatus = "verified",
+            CityMappingSourceUrl = null
+        };
+        var changed = catalog with
+        {
+            AirportRecords = [changedRecord, .. catalog.AirportRecords.Skip(1)]
+        };
+
+        var result = new AirportCatalogValidator().Validate(changed);
+
+        Assert.IsFalse(result.IsValid);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "CITY_MAPPING_SOURCE_REQUIRED"));
     }
 
     [TestMethod]

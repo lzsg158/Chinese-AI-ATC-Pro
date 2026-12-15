@@ -135,10 +135,22 @@ public sealed class AirportCatalogValidator
             if (airport.ScheduledServiceStatus == "not-individually-verified")
                 schedulePending = true;
 
-            if (airport.CityName is null)
+            if (airport.CityMappingStatus is not ("not-verified" or "verified"))
+                Add("INVALID_CITY_MAPPING_STATUS", $"{path}/cityMappingStatus", "城市映射状态值无效。");
+            if (airport.CityMappingStatus == "verified")
+            {
+                if (string.IsNullOrWhiteSpace(airport.CityName))
+                    Add("VERIFIED_CITY_NAME_REQUIRED", $"{path}/cityName", "已核验的城市映射必须提供非空城市名称。");
+                if (!Uri.TryCreate(airport.CityMappingSourceUrl, UriKind.Absolute, out var citySourceUri)
+                    || citySourceUri.Scheme is not ("http" or "https"))
+                    Add("CITY_MAPPING_SOURCE_REQUIRED", $"{path}/cityMappingSourceUrl", "已核验的城市映射必须提供 HTTP(S) 来源链接。");
+            }
+            else
+            {
                 cityPending = true;
-            else if (string.IsNullOrWhiteSpace(airport.CityName))
-                Add("EMPTY_CITY_NAME", $"{path}/cityName", "城市名称只能为 null 或非空文本。");
+                if (airport.CityName is not null || airport.CityMappingSourceUrl is not null)
+                    Add("UNVERIFIED_CITY_MAPPING_DATA", $"{path}/cityName", "未核验城市映射必须保持城市名称和来源链接为空。");
+            }
 
             if (airport.SimulatorMatchStatus is not ("not-verified" or "verified-match" or "no-match"))
                 Add("INVALID_SIMULATOR_MATCH_STATUS", $"{path}/simulatorMatchStatus", "模拟器匹配状态值无效。");

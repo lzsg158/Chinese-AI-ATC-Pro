@@ -71,21 +71,29 @@ Last updated: 2026-12-15
 - [x] Add airport-catalog.schema.json with a fixed 270-record baseline.
 - [x] Add tests for the official record count, uniqueness, provenance, safe unknown fields, policy and JSON round-trip.
 - [x] Verify the M1-04A GitHub Actions run for the exact commit.
-- [ ] Verify city names and city-to-airport grouping individually.
 - [ ] Verify MSFS 2024 airport-scene identifiers individually.
 - [ ] Verify scheduled-service status per airport. The official aggregate is 266; the list does not identify the four airports without scheduled service.
 - No frequencies were generated or imported in this subtask. The production frequency master remains empty.
 - M1-04A acceptance: commit 3701607bcd9f5474ae491bbfc0d5c31b4b060869; CI run 49541858505 succeeded; Release build passed with 0 warnings and 0 errors; 91 tests passed, 0 failed, 0 skipped.
 
+## M1-04B1 — First verified city-mapping batch (implementation submitted; CI pending)
+- [x] Add cityMappingStatus and cityMappingSourceUrl to every airport identity record.
+- [x] Verify 10 core airports' city associations from government, airport-operator, CAAC or airline sources.
+- [x] Store a separate evidence URL for each verified mapping.
+- [x] Keep the remaining 260 city mappings explicitly unverified.
+- [x] Keep all MSFS scene identifiers unverified; no simulator was available for scene inspection.
+- [x] Add regression tests for verified-city evidence and rejection of a verified mapping without a source URL.
+- [ ] Verify the M1-04B1 GitHub Actions run for the exact commit.
+
 ## Current development phase
-Phase 2 — Core capability development; M1-04A airport identity registry submitted for CI acceptance.
+Phase 2 — Core capability development; M1-04B1 first city-mapping batch submitted for CI acceptance.
 
 ## Next task
-M1-04B — city grouping and simulator scene matching:
-- Verify airport city names and map each airport to a stable project city ID.
-- Verify MSFS 2024 scene identifiers only where the simulator data confirms them; leave unsupported/missing scenes explicitly unmatched.
-- Then create city terminal nodes and ACC sectors.
-- After city grouping is verified, allocate project-authored fictional frequencies in small batches and add explicit handoff routes.
+M1-04B2 — remaining airport city mappings and simulator-scene inventory:
+- Verify the remaining 260 airport city names and map them to stable project city IDs.
+- Verify MSFS 2024 scene identifiers only from an actual simulator scenery inventory or simulator test; leave unsupported/missing scenes explicitly unmatched.
+- Create city terminal nodes and ACC sectors only after the relevant airport mappings are verified.
+- After city grouping is sufficiently complete, allocate project-authored fictional frequencies in small batches and add explicit handoff routes.
 - Run airport and frequency validators after each batch.
 - Keep real MSFS radio I/O gated on the Windows/SimConnect adapter and simulator tests.
 
