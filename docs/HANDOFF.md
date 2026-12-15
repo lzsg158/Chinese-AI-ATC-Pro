@@ -13,6 +13,7 @@ Last updated: 2026-12-15
 The user has authorized staged development. Continue one bounded task at a time.
 
 ## Accepted implementation commits
+- M1-05 Core automatic/manual-click/push-to-talk readback dispatch: b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run 49547530848; 102 tests passed, 0 failed, 0 skipped.
 - Engineering foundation: 258d255ab780471f30566aa7d50894263dbe2441; CI run 49528107029; 7 tests passed.
 - M1-01 structured readback verification: 67bd2b9111434defd50c5909549de78c802066a3; CI run 49529120442; 17 tests passed.
 - M1-02 flight-phase state machine and logical handoff: bc20546261236021829ba7a2632ee188fed76e99; CI run 49533020732; 53 tests passed.
@@ -23,8 +24,9 @@ The user has authorized staged development. Continue one bounded task at a time.
 - .NET 8 Core, parser, response engine, session and console demo exist.
 - Offline phone demo exists.
 - No MSFS SimConnect Bridge or real simulator integration is complete.
-- The official airport identity catalogue now contains 270 CAAC-listed records, each with a stable internal ID and source-page provenance.
-- Airport city grouping, per-airport scheduled-service status and MSFS scene identifiers remain unverified.
+- The official airport identity catalogue contains 270 CAAC-listed records with stable internal IDs and source-page provenance; 20 city mappings have independent evidence URLs and 250 remain unverified.
+- Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
+- The existing airport/city data work is preparatory only; Phase 2 is locked until Phase 1 passes its acceptance gate.
 - The production fictional frequency plan still has empty regions, cities, airports and handoff routes. No real frequencies are copied or imported.
 - Flight phase transitions are explicit Core events; they are not inferred from live MSFS telemetry.
 - The Core defines radio contracts and orchestration but does not read or tune actual COM radios.
@@ -53,8 +55,21 @@ The user has authorized staged development. Continue one bounded task at a time.
 - Tests now assert the exact 20 airport/city pairs.
 - M1-04B2 accepted: implementation commit b78bd6d3c35d252ed1f19c4d17675ad906741ef9; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49544848747 succeeded; Release build had 0 warnings and 0 errors; 93 tests passed, 0 failed, 0 skipped.
 
-## Next task after M1-04B2 acceptance
-M1-04B3 — continue city mapping for the remaining 250 airports and verify MSFS 2024 airport-scene identifiers. Build city nodes only from verified mappings. Then create airport position templates and assign project-authored fictional frequencies in reviewable batches. Do not prefill guessed ICAO/MSFS identifiers or real frequencies.
+## M1-05 accepted — Core readback dispatch modes
+- Added automatic, manual-click and push-to-talk readback modes to AtcSession.
+- Automatic mode creates a deterministic readback text payload when a protected instruction is assigned.
+- Manual-click and push-to-talk modes wait for the matching explicit trigger.
+- Prevents duplicate dispatch of the same pending instruction.
+- A correct text readback clears the pending instruction and dispatch state; incorrect readback keeps it pending.
+- The dispatch result is a text payload for the later speech adapter; it does not claim TTS audio has played.
+- Accepted: commit b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49547530848; Release build passed and 102 tests passed, 0 failed, 0 skipped.
+
+## Current phase and next task
+Phase 1 — Chinese ATC Core and controller workflow remains in progress. Phase 2 is locked. Do not continue city mapping or nationwide frequency population until Phase 1 is accepted.
+
+Next task: M1-06 — deterministic Chinese controller correction phraseology for incorrect and incomplete readbacks. It must identify wrong/missing protected fields, preserve the original pending instruction and clear it only after a correct readback.
+
+The 270-airport identity registry and 20 verified city mappings are existing preparatory data; they do not count as Phase 2 acceptance.
 
 ## Current environment caveat
 The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work requires Windows and an actual MSFS 2024 test environment.

@@ -16,7 +16,7 @@ Last updated: 2026-12-15
 - Architecture, roadmap, airport coverage, fictional frequency schema and project handoff documents.
 - Automated MSTest project under tests/ChineseAiAtc.Core.Tests.
 - Core text readback verifier checks callsign, runway, altitude, heading and speed against a pending structured instruction.
-- Airport identity catalogue contains 270 official CAAC list records with unique internal IDs and per-page provenance. City names, per-airport scheduled-service status and MSFS scene identifiers remain unverified.
+- Airport identity catalogue contains 270 official CAAC list records with unique internal IDs and per-page provenance; 20 airport-to-city mappings have independent evidence URLs and 250 remain unverified. Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
 - Frequency master has empty regions, cities, airports and handoffRoutes.
 - No actual MSFS 2024 SimConnect Bridge or real simulator integration is complete.
 
@@ -93,19 +93,42 @@ Last updated: 2026-12-15
 - [x] Extend tests to assert the exact 20 verified airport/city pairs.
 - [x] Verify the M1-04B2 GitHub Actions run for the exact commit.
 
+## M1-05 — Core readback dispatch modes (completed; voice playback pending)
+- [x] Add automatic, manual-click and push-to-talk readback modes.
+- [x] Automatically create a deterministic readback text payload when an instruction is assigned in automatic mode.
+- [x] Require an explicit click trigger in manual mode.
+- [x] Require a push-to-talk trigger in key mode.
+- [x] Reject mismatched triggers and prevent duplicate dispatch of the same pending instruction.
+- [x] Keep the protected instruction pending until a correct readback is verified.
+- [x] Clear the dispatch state only after correct verification.
+- [x] Add regression tests for all three modes, trigger mismatch, duplicate prevention, retry state and instruction clearing.
+- [ ] Connect dispatch payloads to real TTS playback and the global audio queue; this belongs to the later voice stage and is not claimed complete here.
+- Acceptance: commit b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run 49547530848 succeeded; Release build succeeded and 102 tests passed, 0 failed, 0 skipped.
+
 ## Current development phase
-Phase 2 — Core capability development; M1-04B2 second city-mapping batch accepted.
+**Phase 1 — Chinese ATC core and controller workflow. IN PROGRESS; acceptance gate remains closed.**
+Phase 2 is locked. No further nationwide city mapping, airport-position population or national frequency allocation will be started until every Phase 1 gate is accepted.
 
-M1-04B2 acceptance: commit b78bd6d3c35d252ed1f19c4d17675ad906741ef9; CI run 49544848747 succeeded; Release build passed with 0 warnings and 0 errors; 93 tests passed, 0 failed, 0 skipped.
+The 270-airport identity registry and 20 evidence-backed city mappings already present in the repository are preparatory data work committed earlier. They do not constitute Phase 2 completion or permission to skip the Phase 1 gate.
 
-## Next task
-M1-04B3 — remaining airport city mappings and simulator-scene inventory:
-- Verify the remaining 250 airport city names and map them to stable project city IDs.
-- Verify MSFS 2024 scene identifiers only from an actual simulator scenery inventory or simulator test; leave unsupported/missing scenes explicitly unmatched.
-- Create city terminal nodes and ACC sectors only after the relevant airport mappings are verified.
-- After city grouping is sufficiently complete, allocate project-authored fictional frequencies in small batches and add explicit handoff routes.
-- Run airport and frequency validators after each batch.
-- Keep real MSFS radio I/O gated on the Windows/SimConnect adapter and simulator tests.
+## Phase 1 completion gate
+- [x] Deterministic Chinese ATC parser and conservative response baseline.
+- [x] Structured text readback verification for callsign, runway, altitude, heading and speed.
+- [x] Flight-phase state machine and logical controller handoff.
+- [x] Fictional frequency catalogue model, validation and Core automatic/manual handoff coordinator.
+- [x] Core automatic/manual-click/push-to-talk readback dispatch and duplicate protection.
+- [ ] Controller correction phraseology for incorrect and incomplete readbacks.
+- [ ] Unified session event journal for ATC messages, readbacks, phase changes and handoffs.
+- [ ] Complete deterministic phraseology/parser regression coverage for the agreed Core intents and controller positions.
+- [ ] End-to-end Core workflow acceptance tests covering instruction → readback → correction → phase transition → handoff.
+- [ ] Final Phase 1 documentation and CI acceptance review.
+
+## Next task — M1-06: controller correction phraseology
+- Generate deterministic correction prompts from readback mismatches.
+- Identify the exact incorrect or missing protected field without changing the original clearance.
+- Keep the pending instruction active until a correct readback is verified.
+- Add tests for wrong callsign, runway, altitude, heading, speed and incomplete readbacks.
+- Do not begin Phase 2 work while this task and the remaining Phase 1 gates are open.
 
 ## Product acceptance still pending
 The complete user-facing readback, frequency and controller modules remain incomplete. Automatic/manual voice readback, STT/TTS, actual radio I/O, city/scene mapping, fictional frequency allocation, airport facilities data and simulator integration still require implementation. No product module is marked fully complete yet.

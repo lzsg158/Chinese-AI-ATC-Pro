@@ -2,6 +2,18 @@
 
 All notable project changes are recorded here.
 
+## 2026-12-15 — M1-05 Core readback dispatch modes
+Commit: b54cb07f34a5a89f252f188dfd4f2b8d52f40189
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49547530848 (102 passed, 0 failed, 0 skipped; Release build succeeded)
+- Added automatic, manual-click and push-to-talk readback modes to the Core session.
+- Automatic mode generates a deterministic readback text payload when a protected instruction is assigned.
+- Manual-click and push-to-talk modes require their matching explicit trigger.
+- Added duplicate-dispatch protection and retained pending instructions until correct verification.
+- Correct readback clears the pending dispatch; incorrect readback leaves it active.
+- This is Core text dispatch only; actual TTS playback and audio scheduling remain in the later voice stage.
+- Corrected the development gate: Phase 1 remains active; Phase 2 nationwide data work is locked until Phase 1 acceptance.
+
+
 ## 2026-12-15 — M1-04B2 second verified city-mapping batch
 Commit: b78bd6d3c35d252ed1f19c4d17675ad906741ef9
 CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49544848747 (93 passed, 0 failed, 0 skipped; build 0 warnings/errors)

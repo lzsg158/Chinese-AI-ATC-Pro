@@ -3,6 +3,8 @@
 Legend: [ ] not accepted as complete; [x] only after implementation, automated/manual testing, compatibility checks, documentation and GitHub commit all pass. Requirement confirmation alone never checks a box.
 
 ## 1. Chinese ATC core
+
+Implementation note (2026-12-15): Core automatic/manual-click/push-to-talk dispatch now generates a single readback text payload per pending instruction and is covered by CI. The user-facing automatic/manual/key voice playback requirement remains unchecked until the later STT/TTS and audio-output integration is implemented and tested.
 - [ ] Simplified Chinese ATC conversation and configurable English mode.
 - [ ] Chinese civil-aviation-style phraseology library for DEL, GND, APRON, TWR, DEP, APP and ACC.
 - [ ] Callsign, airline, intent, runway, route, altitude, heading and speed recognition.
