@@ -203,3 +203,9 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Updated the airport mapping worklog with 26 complete physical-location source records, 2 partial records and 1 pending source item.
 - Added government/airport/operator evidence for Guangzhou Baiyun, Wuhan Tianhe, Hangzhou Xiaoshan and Jinan Yaoqiang; replaced inaccessible or weaker links for Chongqing Jiangbei, Nanjing Lukou and Qingdao Jiaodong.
 - Primary service-city catalogue verification remains 20/270. No catalogue JSON or schema changes have been made.
+
+
+### CAAC location-evidence batch — 2026-12-16
+- Used the CAAC Airport Department's AC-158-CA-2024-06 guide as an official physical-location source for additional catalogue airports: Hohhot Baita, Nanning Wuxu, Changsha Huanghua, Shanghai Pudong, Shanghai Hongqiao and Chengdu Tianfu.
+- The worklog now tracks 32 complete physical-location source records, 2 partial records and 1 pending source item.
+- Primary service-city verification in the production airport catalogue remains 20/270; no JSON/schema or source-code change has been made.
