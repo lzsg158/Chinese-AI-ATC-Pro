@@ -2,6 +2,17 @@
 
 All notable project changes are recorded here.
 
+## 2026-12-15 — M1-07 unified ATC session event journal
+Commit: f9321da58a5c9f69e379a8e035b0f90d1d323a4e
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49550147583 (121 passed, 0 failed, 0 skipped; Release build succeeded)
+- Added stable session IDs, unique event IDs, monotonic per-session sequence numbers and non-decreasing UTC timestamps.
+- Correlated pilot messages and controller responses.
+- Recorded readback instruction assignment, mode changes, trigger waits, dispatch, verification and correction.
+- Recorded accepted/rejected phase transitions and controller handoff start, rejection, completion and cancellation.
+- Exposed a read-only event journal while retaining existing typed histories.
+- Durable persistence, search and export remain later product work.
+
+
 ## 2026-12-15 — M1-06 deterministic Chinese readback correction phraseology
 Commit: ecb4689814d2cf1975a1ae367dbff05a9183e0d1
 CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49548858477 (110 passed, 0 failed, 0 skipped; Release build succeeded)

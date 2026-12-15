@@ -13,6 +13,7 @@ Last updated: 2026-12-15
 The user has authorized staged development. Continue one bounded task at a time.
 
 ## Accepted implementation commits
+- M1-07 unified session event journal: f9321da58a5c9f69e379a8e035b0f90d1d323a4; CI run 49550147583; 121 tests passed, 0 failed, 0 skipped.
 - M1-06 deterministic Chinese readback correction phraseology: ecb4689814d2cf1975a1ae367dbff05a9183e0d1; CI run 49548858477; 110 tests passed, 0 failed, 0 skipped.
 - M1-05 Core automatic/manual-click/push-to-talk readback dispatch: b54cb07f34a5a89f252f188dfd4f2b8d52f40189; CI run 49547530848; 102 tests passed, 0 failed, 0 skipped.
 - Engineering foundation: 258d255ab780471f30566aa7d50894263dbe2441; CI run 49528107029; 7 tests passed.
@@ -74,10 +75,20 @@ The user has authorized staged development. Continue one bounded task at a time.
 - Actual spoken correction playback remains pending for the voice stage.
 - Accepted: commit ecb4689814d2cf1975a1ae367dbff05a9183e0d1; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49548858477; Release build passed and 110 tests passed, 0 failed, 0 skipped.
 
+## M1-07 accepted — unified session event journal
+- Added a stable SessionId and unique EventId for each event.
+- Added per-session monotonic sequence numbers and non-decreasing UTC timestamps.
+- Correlates pilot messages with controller responses.
+- Records readback instruction assignment, mode changes, trigger waits, dispatches, verification and correction.
+- Records accepted/rejected phase transitions and handoff start/rejection/completion/cancellation.
+- Exposes a read-only event journal while preserving existing typed histories.
+- Durable persistence/search/export remain later product work.
+- Accepted: commit f9321da58a5c9f69e379a8e035b0f90d1d323a4; CI run https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49550147583; Release build passed and 121 tests passed, 0 failed, 0 skipped.
+
 ## Current phase and next task
 Phase 1 — Chinese ATC Core and controller workflow remains in progress. Phase 2 is locked. Do not continue city mapping or nationwide frequency population until Phase 1 is accepted.
 
-Next task: M1-07 — unified session event journal for pilot/controller messages, readback attempts, correction results, flight-phase transitions and controller handoffs.
+Next task: M1-08 — deterministic parser and Chinese phraseology coverage for every agreed Core intent and controller position.
 
 The 270-airport identity registry and 20 verified city mappings are existing preparatory data; they do not count as Phase 2 acceptance.
 

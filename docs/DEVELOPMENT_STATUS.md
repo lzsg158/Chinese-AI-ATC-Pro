@@ -118,7 +118,7 @@ The 270-airport identity registry and 20 evidence-backed city mappings already p
 - [x] Fictional frequency catalogue model, validation and Core automatic/manual handoff coordinator.
 - [x] Core automatic/manual-click/push-to-talk readback dispatch and duplicate protection.
 - [x] Core Chinese correction phraseology for incorrect and incomplete readbacks, validated against the original pending instruction.
-- [ ] Unified session event journal for ATC messages, readbacks, phase changes and handoffs.
+- [x] In-memory unified session event journal for pilot/controller messages, readback attempts/corrections, phase transitions and handoffs; ordered by sequence with event/session/correlation IDs.
 - [ ] Complete deterministic phraseology/parser regression coverage for the agreed Core intents and controller positions.
 - [ ] End-to-end Core workflow acceptance tests covering instruction → readback → correction → phase transition → handoff.
 - [ ] Final Phase 1 documentation and CI acceptance review.
@@ -132,12 +132,23 @@ The 270-airport identity registry and 20 evidence-backed city mappings already p
 - [ ] Connect correction text to actual TTS playback in the later voice stage.
 - Acceptance: commit ecb4689814d2cf1975a1ae367dbff05a9183e0d1; CI run 49548858477 succeeded; Release build succeeded and 110 tests passed, 0 failed, 0 skipped.
 
-## Next task — M1-07: unified session event journal
-- Record pilot messages and controller responses with stable event IDs and timestamps.
-- Record readback attempts and correction results.
-- Record flight-phase transitions and controller handoff state changes.
-- Keep event ordering deterministic and preserve the existing typed histories.
-- Add tests for ordering, correlation IDs, event payloads and session isolation.
+## M1-07 — Unified session event journal (Core in-memory implementation complete)
+- [x] Assign each session a stable SessionId and each event a unique EventId.
+- [x] Append monotonically increasing per-session sequence numbers and non-decreasing UTC timestamps.
+- [x] Correlate pilot messages with generated controller responses.
+- [x] Record readback instruction assignment, mode changes, awaiting-trigger state, dispatch, verification and correction.
+- [x] Record accepted/rejected flight-phase transitions.
+- [x] Record handoff start, rejection, completion and cancellation, correlated by handoff ID.
+- [x] Expose a read-only event-journal view while preserving the existing typed histories.
+- [x] Add tests for ordering, timestamps, correlation, lifecycle events, read-only access and session isolation.
+- [ ] Durable persistence, search and export of event history remain later product work.
+- Acceptance: commit f9321da58a5c9f69e379a8e035b0f90d1d323a4; CI run 49550147583 succeeded; Release build succeeded and 121 tests passed, 0 failed, 0 skipped.
+
+## Next task — M1-08: deterministic phraseology and parser coverage
+- Audit every currently agreed ATC intent and controller position.
+- Add missing deterministic phrases and parsing cases without introducing guessed clearances.
+- Add positive, negative, ambiguity and boundary tests.
+- Keep takeoff/landing safety gates conservative.
 - Do not begin Phase 2 work while this task and the remaining Phase 1 gates are open.
 
 ## Product acceptance still pending

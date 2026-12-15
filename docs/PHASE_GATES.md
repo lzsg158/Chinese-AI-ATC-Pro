@@ -44,22 +44,23 @@ Complete the simulator-independent deterministic ATC Core and its controller wor
 - Core automatic/manual frequency-handoff coordinator.
 - Core automatic/manual-click/push-to-talk readback dispatch, with duplicate protection.
 - Deterministic Chinese correction phraseology for incorrect/incomplete readbacks, tied to the original instruction ID and expected values.
+- Unified in-memory session event journal with event/session/correlation IDs, monotonic sequence, timestamps and read-only access.
 
 Latest accepted Core implementations:
 - M1-05 commit: `b54cb07f34a5a89f252f188dfd4f2b8d52f40189`; CI: 102 passed, 0 failed, 0 skipped.
 - M1-06 commit: `ecb4689814d2cf1975a1ae367dbff05a9183e0d1`; CI: 110 passed, 0 failed, 0 skipped.
-- Dispatch and correction results are text payloads only; TTS audio playback is not implemented.
+- M1-07 commit: `f9321da58a5c9f69e379a8e035b0f90d1d323a4e`; CI: 121 passed, 0 failed, 0 skipped.
+- Dispatch and correction results are text payloads only; TTS audio playback is not implemented. The event journal is in-memory; durable storage/search/export are not implemented.
 
 ### Remaining work — complete in this order
 
-1. M1-07: unified event journal for pilot messages, controller responses, readback attempts, correction results, phase transitions and handoffs.
-2. M1-08: complete and regression-test deterministic Core phraseology/parser coverage for the agreed intents and controller positions.
-3. M1-09: end-to-end Core workflow tests: instruction → readback → correction → correct verification → phase transition → handoff.
-4. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
+1. M1-08: complete and regression-test deterministic Core phraseology/parser coverage for the agreed intents and controller positions.
+2. M1-09: end-to-end Core workflow tests: instruction → readback → correction → correct verification → phase transition → handoff.
+3. Final Phase 1 review: requirements, tests, failure handling, documentation and exact-commit CI evidence.
 
 ### Phase 1 acceptance condition
 
-All five remaining steps must be completed and accepted. Only then may Phase 2 begin.
+All remaining steps must be completed and accepted. Only then may Phase 2 begin.
 
 ## Phase 2 — Nationwide airport, city and fictional-frequency network
 
@@ -91,7 +92,7 @@ Existing groundwork:
 
 ## Phase 4 — MSFS 2024 SimConnect Bridge
 
-<badge color="secondary">Locked</badge>
+**Status: Locked**
 
 - Independent Windows Bridge process.
 - Simulator connection lifecycle and telemetry.
