@@ -31,14 +31,14 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 |---|---:|
 | CAAC 2025-12-31 运输机场基线 | 270 |
 | 已登记机场身份记录 | 270/270 |
-| 现有目录中已独立核验主服务城市 | 78/270 |
-| 现有目录中尚未核验主服务城市 | 192/270 |
+| 现有目录中已独立核验主服务城市 | 88/270 |
+| 现有目录中尚未核验主服务城市 | 182/270 |
 | 现有机场目录中已结构化保存实际行政所在地 | 0/270（当前 schema 尚无此字段） |
-| 本轮已找到完整行政所在地来源的研究记录 | 66 条（尚未导入目录） |
-| 本轮只有部分行政所在地层级来源的研究记录 | 13 条（尚未导入目录） |
+| 本轮已找到完整行政所在地来源的研究记录 | 72 条（尚未导入目录） |
+| 本轮只有部分行政所在地层级来源的研究记录 | 17 条（尚未导入目录） |
 | 本轮仍待取得可访问官方所在地来源的记录 | 1 条 |
 
-注意：行政所在地来源研究计数仅代表本工作簿的证据整理进度，不等于行政所在地已写入生产目录。生产目录目前仅结构化保存主服务城市；行政所在地字段结构仍留待用户 V2 阶段二设计。现有 78 条已核验主服务城市记录均保留独立 HTTPS 来源，其余 192 条不能因工作簿候选值而提前标记 verified。
+注意：行政所在地来源研究计数仅代表本工作簿的证据整理进度，不等于行政所在地已写入生产目录。生产目录目前仅结构化保存主服务城市；行政所在地字段结构仍留待用户 V2 阶段二设计。现有 88 条已核验主服务城市记录均保留独立 HTTPS 来源，其余 182 条不能因工作簿候选值而提前标记 verified。
 
 ## 4. 第一批行政所在地来源研究
 
@@ -350,3 +350,49 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - 其余 183 条未核验记录继续保持 null，不从机场名称推断。
 
 全国映射仍未完成；阶段一仍要求全部 270 条主服务城市和全部 270 条实际行政所在地分别取得来源并交叉核验。
+
+
+## 13. 第八批主服务城市映射与行政所在地证据（2026-12-16）
+
+### 新增主服务城市映射
+
+本批新增 10 条主服务城市映射，均从原先 `not-verified` 记录更新，并保留独立 HTTPS 来源：
+
+| Airport ID | 机场 | 主服务城市 | 城市证据 |
+|---|---|---|---|
+| CN-APT-0091 | 襄阳刘集机场 | 襄阳 | [中国南方航空机场信息](https://www.csair.com/au/zh/tourguide/airport_service/airports_info/domestic/1ch4pprv3sluu.shtml) |
+| CN-APT-0092 | 绵阳南郊机场 | 绵阳 | [中国国际航空机场信息](https://m.airchina.com.cn/ac/c/invoke/bdgl/mig%40pgzhcn) |
+| CN-APT-0097 | 珠海金湾机场 | 珠海 | [珠海机场官方简介](https://www.zhairport.com/about/index.html) |
+| CN-APT-0098 | 北海福成机场 | 北海 | [广西机场管理集团机场简介](https://cont.airport.gx.cn/html/xsgs/bhjc/) |
+| CN-APT-0099 | 衡阳南岳机场 | 衡阳 | [湖南机场集团机场简介](https://www.hunanairport.cn/content/hyAirPort.html) |
+| CN-APT-0100 | 南阳姜营机场 | 南阳 | [南阳市人民政府答复](https://www.nanyang.gov.cn/2021/11-23/319571.html) |
+| CN-APT-0101 | 景德镇罗家机场 | 景德镇 | [景德镇市人民政府机场介绍](https://jdz.gov.cn/zjcd/mljdz/sj/t934005.shtml) |
+| CN-APT-0102 | 泉州晋江国际机场 | 泉州 | [福建省商务厅：泉州机场航线与城市服务](https://swt.fujian.gov.cn/xxgk/jgzn/jgcs/kaglc/zwdt/202607/t20260702_7170747.htm) |
+| CN-APT-0104 | 衢州机场 | 衢州 | [浙江省机场集团机场介绍](https://www.zjairports.com/newMember.html) |
+| CN-APT-0113 | 常德桃花源机场 | 常德 | [湖南机场集团机场简介](https://www.hunanairport.cn/content/cdAirPort.html) |
+
+### 实际行政所在地证据更新
+
+本批行政所在地研究新增 6 条完整来源和 4 条部分来源：
+
+- CN-APT-0091 襄阳刘集：部分。南航机场信息确认场址在襄阳市襄州区刘集机场；“刘集街道”细化目前仅有二级转载资料，继续寻找襄州区政府或机场土地/规划原件。[南航机场信息](https://www.csair.com/au/zh/tourguide/airport_service/airports_info/domestic/1ch4pprv3sluu.shtml)；[街道级交叉资料](https://xf.bendibao.com/news/2021129/11499.shtm)
+- CN-APT-0092 绵阳南郊：部分。国航机场信息确认机场位于绵阳市；地图资料显示涪城区南郊机场东路，但尚未取得政府/机场正式场址文件确认区级边界。[中国国际航空](https://m.airchina.com.cn/ac/c/invoke/bdgl/mig%40pgzhcn)；[地图交叉核对](https://www.amap.com/place/B033002WUN)
+- CN-APT-0097 珠海金湾：完整。珠海机场官方简介确认机场位于珠海市金湾区金海中路；珠海市生态环境部门项目公示进一步确认三灶镇金海中路南侧的机场周边位置。[珠海机场](https://www.zhairport.com/about/index.html)；[珠海市生态环境局](https://ssthjj.zhuhai.gov.cn/zxfw/xmgsgg/spqgs/content/post_3786349.html)
+- CN-APT-0098 北海福成：完整。广西机场管理集团北海机场公司公告列明办公楼地址为北海市银海区福成镇北海福成机场。[北海福成机场公司公告](https://bh.airport.gx.cn/html/zbcg/370.html)
+- CN-APT-0099 衡阳南岳：完整。湖南机场集团明确机场位于衡南县云集镇。[湖南机场集团](https://www.hunanairport.cn/content/hyAirPort.html)
+- CN-APT-0100 南阳姜营：部分。南阳市政府答复明确机场位于南阳市城乡一体化示范区；该示范区为功能区表述，尚需补齐正式行政区/乡镇场址边界。[南阳市人民政府](https://www.nanyang.gov.cn/2021/11-23/319571.html)
+- CN-APT-0101 景德镇罗家：完整。景德镇市政府明确机场位于景德镇市浮梁县洪源镇罗家村。[景德镇市人民政府](https://jdz.gov.cn/zjcd/mljdz/sj/t934005.shtml)
+- CN-APT-0102 泉州晋江：部分。晋江市政府批准的机场片区控规调整涉及青阳街道东部及新塘街道北部，但该规划调整地块不能直接等同机场全部物理边界；继续核验机场用地红线。[晋江市人民政府](https://www.jinjiang.gov.cn/xxgk/zfxxgkzl/ml/03/202507/t20250714_3189621.htm)
+- CN-APT-0104 衢州：完整。衢通控股发布的机场改扩建环评公示明确场址为衢州市柯城区城北机场路沙湾村。[衢通控股](https://www.zjqzjt.com/news.aspx?id=20&newsid=1622)
+- CN-APT-0113 常德桃花源：完整。湖南机场集团明确机场位于常德市鼎城区斗姆湖社区。[湖南机场集团](https://www.hunanairport.cn/content/cdAirPort.html)
+
+### 当前数据与验证
+
+- 机场身份记录：270/270。
+- 主服务城市：88/270 已核验；182/270 待核验。
+- 行政所在地来源研究：72 条完整、17 条部分、1 条待核。
+- 目录版本：0.7.0；所有已核验城市映射保留 HTTPS 来源；未核验城市字段保持 null。
+- 数据提交：[672725b7f5cee5e607e11d94d1e6cdfa3323760a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/672725b7f5cee5e607e11d94d1e6cdfa3323760a)。
+- GitHub Actions run #131：[查看运行记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49655727977) — success；Release build 0 warnings、0 errors；220 passed、0 failed、0 skipped。
+
+全国映射仍未完成。阶段一仍要求全部 270 条主服务城市和全部 270 条实际行政所在地分别取得来源并交叉核验。

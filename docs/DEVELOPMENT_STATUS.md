@@ -321,3 +321,14 @@ Status: ☑️ Complete (test-maintenance task only; does not complete airport m
 - GitHub Actions run #128: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654968389 — success; Release build 0 warnings, 0 errors; Core tests 220 passed, 0 failed, 0 skipped.
 - Multi-node cases remain explicitly unresolved: Baishan Changbaishan Airport and Jinzhou Jinzhouwan Airport are not marked verified in this batch.
 - MOD-02 nationwide airport mapping remains 🔄 in progress. User V2 Stage 1 remains open.
+
+
+## 2026-12-16 — Eighth nationwide airport mapping batch
+
+- Added 10 evidence-backed primary service-city mappings: Xiangyang, Mianyang, Zhuhai, Beihai, Hengyang, Nanyang, Jingdezhen, Quanzhou, Quzhou and Changde.
+- Catalogue version remains 0.7.0. Airport identities remain 270/270; primary service-city mappings are now 88/270 verified and 182/270 unverified.
+- Structural checks passed: all 88 verified mappings have non-empty city names and HTTPS evidence URLs; unverified records retain null city/source fields; identity IDs remain unique and sequential.
+- Administrative-location worklog: 72 complete source records, 17 partial, 1 pending. Partial records are not treated as complete.
+- Data commit: `672725b7f5cee5e607e11d94d1e6cdfa3323760a`.
+- GitHub Actions run #131: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49655727977 — success; Release build 0 warnings, 0 errors; Core tests 220 passed, 0 failed, 0 skipped.
+- MOD-02 nationwide airport mapping remains 🔄 in progress. User V2 Stage 1 remains open.

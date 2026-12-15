@@ -163,3 +163,13 @@ Data commit: 858706a06fb769deeb4212db23b51c4d9a2c9de7
 - Administrative-location evidence worklog now tracks 66 complete, 13 partial and 1 pending records.
 - Explicitly left Baishan Changbaishan and Jinzhou Jinzhouwan city mappings unresolved.
 - CI run #128 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — Eighth nationwide airport service-city mapping batch
+
+Data commit: 672725b7f5cee5e607e11d94d1e6cdfa3323760a
+
+- Added ten source-backed primary service-city mappings: Xiangyang, Mianyang, Zhuhai, Beihai, Hengyang, Nanyang, Jingdezhen, Quanzhou, Quzhou and Changde.
+- Catalogue version remains 0.7.0; 88/270 primary service-city mappings verified, 182 pending.
+- Administrative-location evidence worklog now tracks 72 complete, 17 partial and 1 pending records.
+- CI run #131 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.

@@ -221,3 +221,13 @@ Chinese AI ATC Pro 全国机场目录范围：
 - GitHub Actions run #128：[查看](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654968389) — success；Release build 0 warnings/errors；220 tests passed, 0 failed, 0 skipped。
 - 白山长白山机场、锦州锦州湾机场仍未标记城市映射完成；部分行政所在地证据不计入完整数量。
 - 阶段一尚未验收。
+
+
+## 19. 第八批全国机场映射进度（2026-12-16）
+- 机场身份记录：270/270。
+- 主服务城市已核验：88/270；待核验：182/270。
+- 行政所在地来源研究：72 条完整、17 条部分、1 条待核。
+- 新增 10 条主服务城市映射，目录版本保持 0.7.0。
+- 数据提交：[672725b7f5cee5e607e11d94d1e6cdfa3323760a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/672725b7f5cee5e607e11d94d1e6cdfa3323760a)。
+- GitHub Actions run #131：[查看](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49655727977) — success；Release build 0 warnings/errors；220 tests passed, 0 failed, 0 skipped。
+- 部分行政所在地证据不计入完整数量；阶段一尚未验收。

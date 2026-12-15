@@ -341,3 +341,16 @@ Continue source research for the remaining 201 primary service-city mappings and
 - Do not treat partial administrative-location evidence as complete. Do not infer city names from airport names.
 - User V2 Stage 1 remains 🔄 in progress; do not advance to V2 Stage 2 until all 270 primary service cities and 270 physical administrative locations are independently sourced and checked.
 - Next: continue source-backed mapping for the remaining 192 airports and close the 13 partial location records.
+
+
+## 2026-12-16 — Latest nationwide mapping handoff (batch 8)
+
+- Latest data commit: `672725b7f5cee5e607e11d94d1e6cdfa3323760a`.
+- Latest data CI run #131: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49655727977 — success; Release build 0 warnings/errors; 220/220 Core tests passed.
+- Airport identities: 270/270.
+- Primary service-city mappings: 88/270 verified; 182/270 remain unverified.
+- Administrative-location research: 72 complete, 17 partial, 1 pending.
+- Catalogue version: 0.7.0. Ten new primary service-city mappings were added: Xiangyang, Mianyang, Zhuhai, Beihai, Hengyang, Nanyang, Jingdezhen, Quanzhou, Quzhou and Changde.
+- Do not treat partial administrative-location evidence as complete. Keep all remaining unverified catalogue city fields null.
+- User V2 Stage 1 remains 🔄 in progress; do not advance to V2 Stage 2 until all 270 primary service cities and 270 physical administrative locations are independently sourced and checked.
+- Next: continue source-backed mapping for the remaining 182 airports and close the 17 partial location records.
