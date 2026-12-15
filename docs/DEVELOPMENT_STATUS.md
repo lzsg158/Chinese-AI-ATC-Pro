@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -17,7 +17,7 @@ Last updated: 2026-12-15
 - Architecture, roadmap, airport coverage, fictional frequency schema and project handoff documents.
 - Automated MSTest project under tests/ChineseAiAtc.Core.Tests.
 - Core text readback verifier checks callsign, runway, altitude, heading and speed against a pending structured instruction.
-- Airport identity catalogue contains 270 official CAAC list records with unique internal IDs and per-page provenance; 20 airport-to-city mappings have independent evidence URLs and 250 remain unverified. Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
+- Airport identity catalogue contains 270 official CAAC list records with unique internal IDs and per-page provenance; 69 airport-to-city mappings have independent evidence URLs and 201 remain unverified. Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
 - Frequency master has empty regions, cities, airports and handoffRoutes.
 - No actual MSFS 2024 SimConnect Bridge or real simulator integration is complete.
 
@@ -297,3 +297,15 @@ Status: ☑️ Complete (test-maintenance task only; does not complete airport m
 - The patch changes test expectations only; it does not claim MSFS 2024 runtime or aircraft compatibility validation.
 - Nationwide airport mapping remains incomplete: 59/270 primary service-city mappings are verified; the physical administrative-location research worklog remains separate and incomplete.
 - Scope boundary: this authorization fixes the requested test failure. It does not mark Stage 1 airport mapping complete or authorize unrelated product modules by implication.
+
+
+## 2026-12-16 — Sixth nationwide airport mapping batch
+
+- Added 10 evidence-backed primary service-city mappings to `data/airport-catalog.json`: Dalian, Yinchuan, Lanzhou, Ganzhou, Dongying, Anqing, Mudanjiang, Shenyang, Yuncheng and Zhongwei.
+- Catalogue version: 0.5.0. Airport identities remain 270/270; primary service-city mappings are now 69/270 verified and 201/270 unverified.
+- Structural validation: all 69 verified mappings have a non-empty city name and HTTPS evidence URL; all 201 unverified mappings retain null city/source fields; IDs remain unique and sequential.
+- Administrative-location worklog: 60 complete source records, 10 partial, 1 pending. These are research records only; the production schema still has no administrativeLocation field.
+- Data commit: `f8fc47fe51fbf2820261ccf291440d81d1c2a6be`.
+- GitHub Actions run #126: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654169415 — success. Release build: 0 warnings, 0 errors. Core tests: 220 passed, 0 failed, 0 skipped.
+- No real frequencies, MSFS scene identifiers, per-airport scheduled-service statuses or simulator telemetry were added or inferred.
+- MOD-02 nationwide airport mapping remains 🔄 in progress. User V2 Stage 1 remains open; do not mark the module complete or start V2 Stage 2 until all 270 primary service-city and 270 physical administrative-location records are independently sourced and checked.

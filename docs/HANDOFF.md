@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Project
 - Name: Chinese AI ATC Pro
@@ -29,7 +29,7 @@ The user has authorized staged development. Continue one bounded task at a time.
 - .NET 8 Core, parser, response engine, session and console demo exist.
 - Offline phone demo exists.
 - No MSFS SimConnect Bridge or real simulator integration is complete.
-- The official airport identity catalogue contains 270 CAAC-listed records with stable internal IDs and source-page provenance; 20 city mappings have independent evidence URLs and 250 remain unverified.
+- The official airport identity catalogue contains 270 CAAC-listed records with stable internal IDs and source-page provenance; 69 city mappings have independent evidence URLs and 201 remain unverified.
 - Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
 - The existing airport/city data work is preparatory only; Phase 2 is locked until Phase 1 passes its acceptance gate.
 - The production fictional frequency plan still has empty regions, cities, airports and handoff routes. No real frequencies are copied or imported.
@@ -305,3 +305,25 @@ Continue source research and validation for the remaining airports, keeping the 
 - Actual administrative-location evidence is tracked separately in `docs/AIRPORT_CITY_MAPPING_STAGE1.md`; it is not yet a complete 270/270 dataset.
 - Do not advance to V2 Stage 2 until the user's nationwide mapping acceptance gate is met, unless the user explicitly changes that requirement.
 - Next task remains evidence-backed airport mapping research and documentation. Do not assume this narrow QA authorization approves unrelated feature implementation.
+
+
+## 2026-12-16 — Latest nationwide airport mapping handoff
+
+### Current status
+- QA-001 test-baseline repair: ☑️ complete. CI run #122 passed 220/220 tests.
+- Latest airport catalogue data commit: `f8fc47fe51fbf2820261ccf291440d81d1c2a6be`.
+- Latest data CI run #126: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654169415 — success; Release build 0 warnings/0 errors; 220 passed, 0 failed, 0 skipped.
+- Airport identities: 270/270.
+- Primary service-city mappings: 69/270 verified, 201/270 unverified.
+- Administrative-location evidence worklog: 60 complete, 10 partial, 1 pending. Administrative-location data is not yet in the production JSON schema.
+- Catalogue version: 0.5.0. The 10 new mappings are Dalian, Yinchuan, Lanzhou, Ganzhou, Dongying, Anqing, Mudanjiang, Shenyang, Yuncheng and Zhongwei.
+- No frequency data, MSFS airport-scene identifiers, per-airport scheduled-service status or live simulator data was invented or imported.
+
+### Stage gate
+- User V2 Stage 1 (nationwide mapping) remains 🔄 in progress.
+- Do not begin V2 Stage 2 until 270/270 primary service-city mappings and 270/270 actual administrative-location mappings have independent source evidence and cross-checks, including multi-city service-node decisions.
+- User V2 Stage 2 is technical architecture research, not formal code implementation.
+- The latest exact authorization phrase was applied to the narrow QA-001 test repair; it does not authorize unrelated product implementation by implication.
+
+### Next task
+Continue source research for the remaining 201 primary service-city mappings and the incomplete physical-location records. Prioritize ambiguous service areas (e.g. multi-city airports) for explicit primary-node review. Update the mapping worklog and handoff after each meaningful batch. Keep unverified catalogue fields null; do not infer from airport names.

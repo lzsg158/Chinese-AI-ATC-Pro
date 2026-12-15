@@ -141,3 +141,14 @@ Commit: 2b9cc20116aad2ed2dfd16a740fffb4fbf74a017
 - Strengthened evidence validation so verified city mappings require HTTPS source URLs and non-empty city names.
 - No airport data or runtime product code changed.
 - CI run #122 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — Sixth nationwide airport service-city mapping batch
+
+Data commit: f8fc47fe51fbf2820261ccf291440d81d1c2a6be
+
+- Added 10 source-backed primary service-city mappings: Dalian, Yinchuan, Lanzhou, Ganzhou, Dongying, Anqing, Mudanjiang, Shenyang, Yuncheng and Zhongwei.
+- Airport identity baseline remains 270 records; primary service-city mapping progress is now 69/270 verified, 201 pending.
+- Catalogue version updated to 0.5.0. All verified mappings have HTTPS evidence; unverified city fields remain null.
+- Administrative-location worklog now tracks 60 complete, 10 partial and 1 pending source records. No administrative-location schema field was added.
+- CI run #126 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.

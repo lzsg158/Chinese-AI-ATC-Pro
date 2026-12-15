@@ -31,14 +31,14 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 |---|---:|
 | CAAC 2025-12-31 运输机场基线 | 270 |
 | 已登记机场身份记录 | 270/270 |
-| 现有目录中已独立核验主服务城市 | 59/270 |
-| 现有目录中尚未核验主服务城市 | 211/270 |
+| 现有目录中已独立核验主服务城市 | 69/270 |
+| 现有目录中尚未核验主服务城市 | 201/270 |
 | 现有机场目录中已结构化保存实际行政所在地 | 0/270（当前 schema 尚无此字段） |
-| 本轮已找到完整行政所在地来源的研究记录 | 55 条（尚未导入目录） |
-| 本轮只有部分行政所在地层级来源的研究记录 | 7 条（尚未导入目录） |
+| 本轮已找到完整行政所在地来源的研究记录 | 60 条（尚未导入目录） |
+| 本轮只有部分行政所在地层级来源的研究记录 | 10 条（尚未导入目录） |
 | 本轮仍待取得可访问官方所在地来源的记录 | 1 条 |
 
-注意：这 50 条是来源研究进度，不等于机场目录已完成映射，也不等于 cityMappingStatus 已更新。现有 20 条已核验主服务城市记录必须保留；其余记录不能因本工作簿出现候选值而提前标记 verified。
+注意：行政所在地来源研究计数仅代表本工作簿的证据整理进度，不等于行政所在地已写入生产目录。生产目录目前仅结构化保存主服务城市；行政所在地字段结构仍留待用户 V2 阶段二设计。现有 69 条已核验主服务城市记录均保留独立 HTTPS 来源，其余 201 条不能因工作簿候选值而提前标记 verified。
 
 ## 4. 第一批行政所在地来源研究
 
@@ -252,3 +252,51 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - Run #121: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49651457080 — failure.
 - Release build succeeded; tests 219 passed, 1 failed, 0 skipped. Exact assertion: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence expected 20, actual 59 (AirportCatalogTests.cs line 35).
 - No code/test changes made during Stage 1.
+
+
+## 11. 第六批主服务城市映射与行政所在地证据（2026-12-16）
+
+### 新增主服务城市映射
+
+本批新增 10 条主服务城市映射，均保留独立 HTTPS 来源，且只更新原先为 `not-verified` 的记录：
+
+| Airport ID | 机场 | 主服务城市 | 城市证据 |
+|---|---|---|---|
+| CN-APT-0020 | 大连周水子国际机场 | 大连 | [中国南方航空机场信息](https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/18h95q7cs5glv.shtml) |
+| CN-APT-0025 | 银川河东国际机场 | 银川 | [中国南方航空机场信息](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chfi6dsulk6p.shtml) |
+| CN-APT-0026 | 兰州中川国际机场 | 兰州 | [中国南方航空机场信息](https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/1chcv9v76tcc1.shtml) |
+| CN-APT-0038 | 赣州黄金机场 | 赣州 | [赣州市现代流通体系建设中长期规划](https://www.ganzhou.gov.cn/zfxxgk/c144158/202502/b98d0bd540de4fd183507eea7eb7c1ba.shtml) |
+| CN-APT-0039 | 东营胜利机场 | 东营 | [山东省地方志·东营飞机场](https://shandong-chorography.org/database/g5/section/1/article/112/) |
+| CN-APT-0041 | 安庆天柱山机场 | 安庆 | [中国民航局：海航集团与安庆市政府深化合作](https://www.caac.gov.cn/PHONE/XWZX/HYDT/200811/t20081124_17759.html) |
+| CN-APT-0049 | 牡丹江海浪国际机场 | 牡丹江 | [首都机场集团机场介绍](https://www.cah.com.cn/content/2023/01-29/7030476855249473536.html) |
+| CN-APT-0051 | 沈阳桃仙国际机场 | 沈阳 | [中国南方航空机场信息](https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/18h96rcahn1di.shtml) |
+| CN-APT-0053 | 运城盐湖国际机场 | 运城 | [运城市政府部门公开的机场公司资料](https://gxj.yuncheng.gov.cn/uploadfiles/202409/11/2024091116124197449456.pdf#page=2) |
+| CN-APT-0056 | 中卫沙坡头机场 | 中卫 | [宁夏检察机关关于中卫沙坡头机场的调查通报](https://nx.jcy.gov.cn/hlxy/qwfb/202311/t20231106_791102.html) |
+
+### 实际行政所在地证据更新
+
+行政所在地与主服务城市分开记录；以下内容只写入本研究工作簿，未新增生产 JSON 字段：
+
+- CN-APT-0020 大连周水子：部分证据。民航局维修单位批准清单列出机场公司在大连市甘井子区的地址；公司地址不能单独证明整个机场边界，继续寻找机场场址/规划原件。[民航局文件](https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/201511/P020151103347822063062.pdf#page=141)
+- CN-APT-0025 银川河东：完整来源已在前批记录；机场位于银川市代管的灵武市临河乡。[中国南方航空机场信息](https://csair.com/sg/zh/tourguide/airport_service/airports_info/domestic/1chfi6dsulk6p.shtml)
+- CN-APT-0026 兰州中川：完整来源。甘肃省生态环境主管部门公开资料记载机场位于兰州市北部永登县中川镇。[甘肃省生态环境部门项目资料](https://sthj.gansu.gov.cn/__local/4/9A/30/A39F83DCDB07C2E08BBAD8A4614_6C0B7A54_9D5C0A.pdf#page=12)
+- CN-APT-0038 赣州黄金：完整来源。赣州市政府公开规划资料记载机场位于南康区凤岗镇峨眉村一带。[赣州市城市管理部门规划 PDF](https://cgj.ganzhou.gov.cn/gzscsgl/c102863/202201/609061e99f2a43bab31f884824803d79/files/53325c04b5304722bebe53304fffd21f.pdf#page=28)
+- CN-APT-0039 东营胜利：部分证据。山东地方志记载机场在东营市政府驻地东北方向约 13 公里；地图服务将现址标至垦利区，但仍需政府或机场正式场址文件确认区县边界。[山东地方志](https://shandong-chorography.org/database/g5/section/1/article/112/)；[地图位置交叉核对](https://ditu.amap.com/place/B02220NX98)
+- CN-APT-0041 安庆天柱山：部分证据。安庆市发改部门关于机场防洪治涝工程的批复转载资料记载项目位于大龙山南侧、宜秀区大桥街道北部；继续寻找该批复的官方原始发布页。[批复转载检索页](https://www.bidcenter.com.cn/zhaobiao/agencies_1158_340800_17/)
+- CN-APT-0049 牡丹江海浪：完整来源。首都机场集团机场介绍记载机场位于牡丹江市西安区南部。[首都机场集团](https://www.cah.com.cn/content/2023/01-29/7030476855249473536.html)
+- CN-APT-0051 沈阳桃仙：完整来源。南航机场信息页列出桃仙乡位置；沈阳市浑南区生态环境部门 2025 年批复进一步定位机场内南航基地项目至浑南区桃仙镇宁路村。[南航机场信息](https://www.csair.com/tw/zh/tourguide/airport_service/airports_info/domestic/18h96rcahn1di.shtml)；[沈阳市生态环境部门批复](https://sthjj.shenyang.gov.cn/zwgk/fdzdgknr/hjyxpjgs/jsxmhjyxpjwjspjdgg/202507/P020250718418578736560.pdf#page=1)
+- CN-APT-0053 运城盐湖：完整来源。运城市工信部门公开的机场公司资料记载机场位于运城市东北方向陶村镇张孝村，距市中心 11.5 公里。[运城市政府部门资料](https://gxj.yuncheng.gov.cn/uploadfiles/202409/11/2024091116124197449456.pdf#page=2)
+- CN-APT-0056 中卫沙坡头：部分证据。学术研究记载机场位于中卫市城区以北迎水镇姚滩村；宁夏检察机关资料确认机场属于中卫市检察机关调查范围，但仍需取得机场所在地政府的正式场址文件。[学术研究](https://cjournal.hep.com.cn/1003-4315/CN/10.13432/j.cnki.jgsau.2025.03.025)；[宁夏检察机关资料](https://nx.jcy.gov.cn/hlxy/qwfb/202311/t20231106_791102.html)
+
+本批后，行政所在地来源研究累计 **60 条完整、10 条部分、1 条待核**。Dalian 的部分证据是既有记录的补强，不重复计数；Yinchuan 的完整证据为既有记录复核，不重复计数。
+
+### 数据结构检查与 CI
+
+- 机场身份记录：270/270；内部 ID 唯一且连续。
+- 主服务城市：69/270 已核验；201/270 待核验。
+- 所有 69 条已核验城市映射均有非空城市名称及 HTTPS 来源；201 条未核验记录仍保持 `cityName=null`、`cityMappingSourceUrl=null`。
+- 目录版本：0.5.0；未增加行政所在地 schema 字段，未填写未经核验的 MSFS 场景标识或定期航班状态。
+- 数据提交：[f8fc47fe51fbf2820261ccf291440d81d1c2a6be](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f8fc47fe51fbf2820261ccf291440d81d1c2a6be)。
+- GitHub Actions run #126：[查看运行记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49654169415) — success；Release build 0 warnings、0 errors；220 passed、0 failed、0 skipped。
+
+全国映射仍未完成。阶段一验收条件仍为 270/270 主服务城市与 270/270 实际行政所在地均有独立来源，并对跨界/多服务区域机场完成主节点复核。
