@@ -202,3 +202,10 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - .NET CI run #49662543285 passed: Release build 0 warnings/errors; 221 tests passed, 0 failed, 0 skipped.
 - SDK portable CI run #49662543383 passed: wire and airport inventory packet assertions passed offline.
 - Native Windows SDK build and live MSFS 2024 validation remain pending; AIRMAP-001 is still in progress.
+
+
+## 2026-12-16 — AIRMAP-001 handoff/status verification
+
+- Updated the authoritative handoff with the latest AIRMAP-001 task ledger, 85 city-node candidates / 88 seed associations and the Windows/MSFS validation requirement.
+- Documentation snapshot CI run #49662864309 passed: Release build 0 warnings/errors; 221 tests passed, 0 failed, 0 skipped.
+- No claim of native bridge compilation or live simulator compatibility is made.

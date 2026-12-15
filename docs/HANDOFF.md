@@ -431,7 +431,7 @@ Latest verified CI for the final documentation commit before this handoff refres
 
 ### Current repository state
 - Repository: `lzsg158/Chinese-AI-ATC-Pro`; branch: `main` only.
-- Latest main commit: `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`.
+- Latest verified implementation commit: `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`. Latest handoff/status documentation snapshot before this refresh: `58615ce49b556523e1ef811c33eb60a1d53d9368`.
 - Relevant implementation commits:
   - `ce826fac2995579b7b76b898226e617e66f2232d`: switched global inventory to `SimConnect_RequestAllFacilities`, added single-airport detail mode and airport name/region/city-state/country output.
   - `f00e16de3d9ac1384d6a9082585bc132c88f422b`: added 85 city/service-area candidate labels and 88 seed links, JSON Schema and regression test.
@@ -440,7 +440,7 @@ Latest verified CI for the final documentation commit before this handoff refres
 - CI for latest code commit `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`:
   - .NET run #49662543285: success; Release build 0 warnings, 0 errors; 221 passed, 0 failed, 0 skipped.
   - SDK portable run #49662543383: success; wire helpers and airport inventory packet-validation assertions passed (offline only).
-- The portable CI does not compile the Windows bridge against the official SDK and does not connect to MSFS. Native Windows build and simulator runtime remain unverified.
+- The documentation snapshot CI run #49662864309 also passed: Release build 0 warnings/errors; 221 tests passed. The portable CI does not compile the Windows bridge against the official SDK and does not connect to MSFS. Native Windows build and simulator runtime remain unverified.
 
 ### Airport mapping status
 - Candidate airport records: 270.
