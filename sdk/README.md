@@ -68,7 +68,7 @@ TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
 .\\out\\YunjiSimConnect.exe --airport-facility <ICAO>
 ```
 
-该模式调用 `SimConnect_RequestFacilityData`，输出机场名称（`name64`）、区域（`region`）、城市/州（`cityState`）、国家（`country`）以及跑道、滑行道节点/路径、停机位、廊桥等设施记录，收到结束事件后退出。字符串输出保留 ASCII 诊断文本；如果模拟器返回非 ASCII 本地化字节，当前 Reader 会以 `?` 替代，不能把乱码作为匹配证据。机场匹配仍须结合 ICAO、region、名称/城市信息并人工确认。请求定义明确不包含 `FREQUENCY`，不得从 MSFS 导入任何机场频率。
+该模式调用 `SimConnect_RequestFacilityData`，输出机场名称（`name64`）、区域（`region`）、城市/州（`cityState`）、国家（`country`）以及跑道、滑行道节点/路径、停机位、廊桥等设施记录，收到结束事件后退出。可选 `REGION` 用于消除同 ICAO 标识的歧义；应优先使用全局清单对应行返回的 region。字符串输出保留 ASCII 诊断文本；如果模拟器返回非 ASCII 本地化字节，当前 Reader 会以 `?` 替代，不能把乱码作为匹配证据。机场匹配仍须结合 ICAO、region、名称/城市信息并人工确认。请求定义明确不包含 `FREQUENCY`，不得从 MSFS 导入任何机场频率。
 
 `g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventory_test.cpp -o /tmp/yunji-airport-inventory && /tmp/yunji-airport-inventory` 验证离线包边界、乱序、缺包、行长、行错误、重复和完成判断。此测试未连接真实 MSFS2024。
 

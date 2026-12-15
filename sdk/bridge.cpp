@@ -88,6 +88,7 @@ template<class T> std::string sdkRegion(const T& row) {
 struct Runtime {
     HANDLE sim{};
     std::string icao;
+    std::string region;
     FacilityProgress facility;
     bool facilityPending{};
     bool inventoryMode{};
@@ -549,7 +550,7 @@ struct Runtime {
             const auto h = SimConnect_AddToFacilityDefinition(sim, facilityDefinition, field);
             if (FAILED(h)) { facilityEnd("sdk_definition_failed"); return; }
         }
-        if (FAILED(SimConnect_RequestFacilityData(sim, facilityDefinition, facilityRequest, icao.c_str(), ""))) {
+        if (FAILED(SimConnect_RequestFacilityData(sim, facilityDefinition, facilityRequest, icao.c_str(), region.c_str()))) {
             facilityEnd("sdk_request_failed");
             return;
         }
@@ -759,11 +760,12 @@ int main(int argc, char** argv) {
         runtime.inventoryMode = true;
         return runtime.run();
     }
-    if (argc == 3 && std::string_view(argv[1]) == "--airport-facility") {
+    if ((argc == 3 || argc == 4) && std::string_view(argv[1]) == "--airport-facility") {
         runtime.facilityOnlyMode = true;
         runtime.icao = argv[2];
-        if (!normalizeIdent(runtime.icao, 3, 8)) {
-            status("invalid_airport_identifier");
+        if (!normalizeIdent(runtime.icao, 3, 8) ||
+            (argc == 4 && !normalizeIdent(runtime.region = argv[3], 1, 2))) {
+            status("invalid_airport_identifier_or_region");
             return 64;
         }
         return runtime.run();

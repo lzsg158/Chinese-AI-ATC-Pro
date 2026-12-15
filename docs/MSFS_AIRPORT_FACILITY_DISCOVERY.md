@@ -64,7 +64,7 @@ A complete facility response requires a matching facility-end event and all decl
 
 The repository already contains an application-side Windows x64 native bridge in `sdk/`:
 - `--airport-inventory`: requests the world-wide airport facility list and validates multi-packet completeness.
-- `--airport-facility <ICAO>`: one-shot detailed facility query.
+- `--airport-facility <ICAO> [REGION]`: one-shot detailed facility query; pass the inventory region when the ICAO is not globally unique.
 - The detail output includes airport name/region/city-state/country diagnostic strings and the supported runway/taxi/parking/jetway geometry groups.
 - The detail definition excludes `FREQUENCY`.
 - The official SDK files are not bundled. `sdk/build.ps1` requires the locally installed official MSFS 2024 SDK 1.4.1+ and an MSVC x64 environment.
@@ -99,7 +99,7 @@ On a Windows x64 development machine:
 2. Build using `sdk/build.ps1` (or `MSFS2024_SDK`).
 3. Start MSFS 2024 and load into a session.
 4. Run `out\\YunjiSimConnect.exe --airport-inventory` and preserve the terminal result line. The result must be `complete`; a partial snapshot is not accepted.
-5. Select a facility identifier from that inventory and run `out\\YunjiSimConnect.exe --airport-facility <ICAO>`.
+5. Select a facility identifier from that inventory and run `out\\YunjiSimConnect.exe --airport-facility <ICAO> [REGION]`, using the region from the inventory row when present.
 6. Repeat detail validation for at least one default airport and one installed third-party airport. Confirm actual runway/taxi/parking/jetway capabilities and separately note visual scene presence.
 
 Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-002, matching the 270 candidate records to actual simulator facility identifiers. Do not use external real-world airport data to fill missing matches.
