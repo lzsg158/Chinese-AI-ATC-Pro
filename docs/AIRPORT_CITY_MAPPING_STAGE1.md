@@ -225,3 +225,24 @@ Status: 🔄 进行中（不得据此宣称全国映射完成）
 - CN-APT-0093 喀什徕宁机场：已用新疆民政厅标准地名公告升级为完整来源。
 
 所在地研究累计：57 条完整来源、7 条部分来源、1 条待核来源。
+
+
+## 10. 第五批证据与最新 CI 状态（2026-12-16）
+
+### 最新主服务城市目录
+- 主服务城市已核验：59/270。
+- 尚未核验：211/270。
+- 结构检查：270 条记录、270 个唯一连续 ID；59 条 verified 记录均有非空城市名和 HTTPS 来源；211 条 not-verified 记录的 cityName 与 cityMappingSourceUrl 均保持 null。
+- 新增 5 条主服务城市映射的数据提交：[60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60ff6a9cce24a80bbd56a75dd34c88d9b31be3d7)。
+- 喀什徕宁机场的城市来源随后加强为新疆民政厅标准地名公告：[83ac1353501b1461f1a0836c4a525ef4923740d2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/83ac1353501b1461f1a0836c4a525ef4923740d2)。
+
+### 最新 GitHub Actions 结果
+- Run #104：[查看](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650834238)，failure。
+- Run #105：[查看](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49650955870)，failure。
+- 两次构建步骤均成功；Core 测试均为 219 passed、1 failed、0 skipped。
+- 唯一失败仍是 AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence：测试写死 expected 20，实际目录为 59。
+- 这属于测试基线未随目录数据扩展而更新；但 GitHub Actions 仍然是失败状态，不能打勾。
+- 用户 V2 阶段一禁止正式代码开发，所以本阶段不修改测试代码、不绕过测试。将测试基线调整留待正式开发授权后执行。
+
+### 当前行政所在地来源研究
+累计 57 条完整来源、7 条部分来源、1 条待核来源。生产机场 JSON 仍未加入行政所在地字段；实际所在地先保存在本工作簿，字段结构待 V2 阶段二设计。
