@@ -246,7 +246,7 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Current service-city mapping: 59/270 verified, 211/270 remain unverified.
 - Data commit: e0177e5ff61a1bf216a3fc7ac8c2469bc47e23ab.
 - Exact GitHub Actions run #95 was in progress when checked; final conclusion still needs verification.
-- Administrative-location research totals: 50 complete source records, 7 partial and 1 pending. No schema/code changes.
+- Administrative-location research totals: 55 complete source records, 7 partial and 1 pending. No schema/code changes.
 
 
 ### CI result for service-city data commit — 2026-12-16
@@ -257,7 +257,7 @@ Status: 🔄 In progress. This is a requirements/data-research task, not formal 
 - Failing test: AirportCatalogue_OnlyStoresCityMappingsWithSourceEvidence. It hard-codes an expected count of 20 verified mappings, while the catalogue now contains 54.
 - Independent structural checks passed for the catalogue shape: 270 records, 270 unique sequential IDs, 54 verified city mappings each with a source URL, 216 unverified records still null.
 - Do not report CI as passed or mark the mapping task complete. The fixed test expectation needs reconciliation in a future formal-code stage. User V2 Stage 1 forbids formal code work, so no test/code edits are made now.
-- Current Stage 1 progress: 59/270 primary service cities verified; administrative-location research 50 complete, 7 partial, 1 pending. The production schema still has no administrativeLocation field.
+- Current Stage 1 progress: 59/270 primary service cities verified; administrative-location research 55 complete, 7 partial, 1 pending. The production schema still has no administrativeLocation field.
 
 
 ### Fourth airport mapping batch — 2026-12-16
