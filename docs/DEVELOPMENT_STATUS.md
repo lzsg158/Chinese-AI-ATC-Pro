@@ -180,3 +180,20 @@ Phase 1 acceptance applies only to the simulator-independent deterministic ATC C
 4. Update docs and checkboxes only after acceptance.
 5. Commit directly to main; never create a branch.
 6. Do not claim MSFS integration without a Windows MSFS 2024 test.
+
+
+## 2026-12-16 — User V2 Stage 1 nationwide airport mapping
+
+Status: 🔄 In progress. This is a requirements/data-research task, not formal code development.
+
+- User confirmed that the airport's primary service city/ATC node and its physical administrative location must be stored separately.
+- The existing city mapping field represents the primary service city. It must not be replaced with the airport's physical county/district.
+- Each of the two values requires independent, traceable evidence. Do not infer either value from the airport name alone.
+- Example: Xining Caojiabao Airport has Xining as its primary service city and is physically located in Huzhu Tuzu Autonomous County, Haidong City.
+- Current catalogue status remains 20/270 primary service-city mappings verified and 250/270 unverified.
+- A first research worklog has been added at docs/AIRPORT_CITY_MAPPING_STAGE1.md. It contains 23 complete administrative-location source candidates and 2 partial source candidates; these have not been integrated into the airport JSON and do not count as completed mappings.
+- The current airport catalogue schema has no administrativeLocation field. The field hierarchy, source fields, migration and compatibility rules are deferred to the user's V2 Stage 2 technical-architecture work. No source code or schema was changed in this Stage 1 update.
+- User V2 Stage 1 is not complete until all 270 primary service cities and all 270 physical administrative locations have traceable evidence and the 270 records have been cross-checked.
+- Once that gate is met, begin user V2 Stage 2 (technical architecture research) as requested. This is distinct from the repository's historical product Phase 2 and does not authorize formal coding.
+- User V2 Stage 3 formal development remains locked until the exact user authorization phrase: "需求确认完成，开始开发".
+- Next task: continue researching and validating the remaining airport city/location evidence; preserve the existing 20 verified mappings.
