@@ -168,7 +168,7 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 - Official CAAC airport identity baseline: 270/270 records.
 - Existing primary service-city mappings with independent evidence: 20/270; remaining 250 are unverified.
 - Added docs/AIRPORT_CITY_MAPPING_STAGE1.md as the Stage 1 research worklog.
-- First research batch found 46 complete administrative-location source candidates, 4 partial candidates and 1 location-source item still pending. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
+- First research batch found 49 complete administrative-location source candidates, 5 partial candidates and 1 location-source item still pending. These are not yet written into the airport JSON catalogue and do not count as completed catalogue mappings.
 - The current JSON schema has no administrativeLocation field. No code or schema change was made in this update.
 - docs/DECISIONS.md, PROJECT_MASTER.md, docs/AIRPORT_COVERAGE.md and docs/DEVELOPMENT_STATUS.md now record the confirmed mapping semantics and Stage 1 gate.
 
@@ -210,3 +210,11 @@ Continue source research and validation for the remaining airports, keeping the 
 - The mapping worklog now tracks 46 complete physical-location source records, 4 partial records and 1 pending source item.
 - Primary service-city verification remains 20/270; production airport JSON/schema is unchanged.
 - Latest mapping worklog commit: d0c6ca4e7f948954bda79b0bcc30b41befa1a35e. Stage 1 remains open.
+
+
+### Southwest / central location-evidence batch — 2026-12-16
+- Added full physical-location evidence for Lijiang Sanyi, Guilin Liangjiang and Yichang Three Gorges airports.
+- Added partial location evidence for Guiyang Longdongbao; exact administrative boundary still needs confirmation.
+- The mapping worklog now tracks 49 complete physical-location source records, 5 partial records and 1 pending source item.
+- Primary service-city verification remains 20/270; production airport JSON/schema is unchanged.
+- Latest mapping worklog commit: 9ec0bbd17de055ac9b43e09a0f9a5c5b91685d38. Stage 1 remains open.
