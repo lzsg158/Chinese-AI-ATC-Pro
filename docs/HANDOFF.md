@@ -113,3 +113,43 @@ The current assistant execution environment has no .NET SDK. Use GitHub Actions 
 - Main .NET CI run `49552990140`: Release build passed; 121/121 Core tests passed.
 - These checks do not compile the Windows `bridge.cpp`, use the official SDK, or validate a live MSFS 2024 session. The imported directory contains no official `SimConnect.h` or `SimConnect.lib`; its build script requires the official SDK installed locally on Windows.
 - This is isolated source staging and offline component testing only. No SimConnect runtime integration was started; Phase 1 has since been accepted as the simulator-independent Core/workflow only. SimConnect runtime work remains outside Phase 1.
+
+
+## 2026-12-15 — V2 new-window recovery and governance
+
+### Repository recovery
+- Recovered the canonical private repository `lzsg158/Chinese-AI-ATC-Pro`; canonical branch remains `main` only.
+- Confirmed that all nine requested project documents exist: `PROJECT_MASTER.md` at the repository root and the remaining eight under `docs/`.
+- Pre-handoff main HEAD: `a9536f500c67f73b2a8e590794a6af381bac8796`; its push workflow run `49562618974` completed successfully.
+- No source-code changes were made as part of this recovery.
+
+### Current accepted implementation and product state
+- Phase 1 (simulator-independent deterministic ATC Core and logical controller workflow) is accepted and closed.
+- Accepted Core commit: `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`; exact Release CI run `49559389225`; 220 passed, 0 failed, 0 skipped; 0 build warnings and 0 build errors.
+- Phase 2 (nationwide airport/city/frequency network) remains locked and not started. Phase 1 acceptance does not automatically authorize Phase 2.
+- Airport identity catalogue: 270/270 records registered; 20 city mappings evidence-verified and 250 unverified; per-airport scheduled-service status individually verified: 0; MSFS scene identifiers verified: 0.
+- Production fictional frequency plan: 0 regions, 0 cities, 0 airports with positions, 0 handoff routes. Do not claim national frequency coverage.
+- The imported `sdk/` directory is application-side bridge source staged from `lzsg158/YUNJI-ATC-NEW` commit `00ba102ebc377d2edc125acdc6919ad27548fb49`. Portable offline tests passed 3/3, but the directory does not contain the official `SimConnect.h` or `SimConnect.lib`; the native Windows bridge and live MSFS 2024 integration remain unverified.
+
+### V2 governance rules from the user
+- The user's new top-level workflow has three gates: Stage 1 requirements confirmation; Stage 2 technical architecture/API/data/compatibility research; Stage 3 formal development.
+- Formal coding/development is prohibited until the user explicitly sends the exact authorization phrase: **`需求确认完成，开始开发`**.
+- The user's 44 product modules in the V2 startup instruction are the preserved product-scope baseline. They must be decomposed into uniquely numbered tasks and must not be removed.
+- Keep the existing repository roadmap phases 0–7 and milestones M1-01–M1-09 as historical/product implementation tracking. Do not confuse the repository's accepted "Phase 1" (Core implementation) with the user's new three-stage governance gates.
+- No active code task is in progress. Current conversation work is project recovery and Stage 1 requirements/status reconciliation only. Wait for the user's next task; do not begin nationwide data population or implementation without authorization.
+- Every product task uses the user's status symbols: `☐` not started, `🔄` in progress, `☑️` implemented and tested, `⚠️` issue pending. A task is complete only after implementation, tests, compatibility checks, documentation and a successful commit to `main`.
+
+### Known documentation consistency items
+- `docs/ARCHITECTURE.md` §15 contains an older statement that the airport identity records are empty; the current `data/airport-catalog.json` contains 270 records. The current airport status is described in `docs/AIRPORT_COVERAGE.md` and `docs/DEVELOPMENT_STATUS.md`.
+- `sdk/IMPORT-NOTES.md` still contains an older sentence saying Phase 1 is active; current `docs/PHASE_GATES.md` and this handoff state that Phase 1 is accepted and Phase 2 is separately locked.
+- These are documentation cleanup items only; they were not changed during this recovery.
+
+### Open design/verification items to carry into requirements and architecture review
+- Complete the 250 outstanding airport-to-city mappings and verify airport scene identifiers and scheduled-service status from reliable sources.
+- Define the nationwide city/region/ACC topology, airport seat configurations and project-authored fictional frequency assignments; validate all handoff routes and conflicts.
+- Verify Doubao STT/TTS endpoints, models, authorized voice-ID listing/preview, quota and account requirements. Doubao remains the requested provider; older architecture alternatives must not silently replace it.
+- Validate official MSFS 2024 SDK availability and build the native bridge on Windows; prove SimConnect telemetry and COM radio behavior in a live simulator session.
+- Determine actual multiplayer traffic visibility and per-aircraft/default/third-party capability support without bypassing licensing or protection.
+- Define old/new AIRAC mismatch handling and the supported SimBrief/manual flight-plan interfaces.
+- Select a mainland-accessible cloud provider only after validating free quotas, SMS costs, data location and migration/export.
+- Complete the detailed UI, diagnostics, account, update, internet-cafe security and single-installer architecture before release work.
