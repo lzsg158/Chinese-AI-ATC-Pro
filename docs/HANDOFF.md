@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#v2-window-recovery-1217) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0503-receiver-next) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1172,3 +1172,12 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 - **架构**：Windows Host、独立 x64 SimConnect Bridge、.NET 8 确定性 Core，豆包接入统一音频调度仍按设计推进。沿用 MSFS 设施与地景及项目原创频率。机场实测 0/270，B01 正式路线审核及实飞均为 0/8；正式频率主表为空。
 - **待确认**：机场编号跨版本迁移、并席及全程区调拓扑与正式赋频、飞行计划及 AIRAC 冲突、机模及联机可见性、运行信任来源、豆包音色与资费、云服务和安装更新方案。阶段二送审稿不等于批准所有候选投入运行。
 - **下一项**：等待用户安排。继续时仍走原清单 [MOD-09 / R05.03](#r0503-live)，在 Host 侧核对进程实例、机场、飞行代次及请求号，验证完整设施批次、拒绝过期数据。Bridge 已有离线验证，不重复开发。实机先验大兴、济南；R03.04 的 COM 主备读数、单位与机模兼容仍待验证。
+
+<a id="r0503-receiver-next"></a>
+## 2026-12-17 · MOD-09 / R05.03 接收组件与下一步
+
+原仓库仍只用 main。已在现有 .NET 8 Core 项目加入 [实时机场设施接收组件](API_REFERENCE.md#r0503-receiver)，并为同一[离线专项](TESTING.md#r0503-receiver-test)增加 Windows CI 步骤。只接受完成核对的本次设施批次，旧进程、旧代次、旧请求、过期遥测、重复或截断的记录不能覆盖当前设施。不以设施读取控制独立遥测、基础管制、电台或飞行员手动操作；缺滑行数据不产生引导。
+
+局部 Linux Release 专项 28/28 通过，并经独立源码复核。生产 Windows Host 和当前地景证据源尚未接入；6 秒超时是 Host 侧自接收遥测开始计时，不是模拟器发出时间。断流应标明 EOF 或显式关闭，恢复后须使用新的进程令牌。没有借测试记录更新正式机场设施账本、频率或授权。
+
+44 模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36；140 追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。实机机场 0/270，B01 审核和实飞均 0/8。当前仍是 R05.03 开发中，待后续在实际 Host 接线，按原任务先核验大兴、济南，不能把合成记录当实测。不重复本组件，不调用模拟器写入。提交文件与 CI 见 [main 记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。

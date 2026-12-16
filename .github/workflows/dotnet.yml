@@ -159,3 +159,6 @@ jobs:
         run: python tools/verify_sim_route_pilot.py
       - name: Exercise radio and fallback qualification regression on Windows
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --filter "FullyQualifiedName~RadioWriteCoordinatorV2Tests|FullyQualifiedName~FallbackCandidateQualificationV2Tests|FullyQualifiedName~FallbackRuleOfficialVerificationGateV3Tests"
+
+      - name: Exercise live airport facility receiver on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~LiveAirportFacilityReceiverTests"

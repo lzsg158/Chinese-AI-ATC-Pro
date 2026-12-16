@@ -411,3 +411,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · 阶段三恢复，MOD-09 / R05.03
 
 带机场参数的实时 Bridge 在连接及首个有效遥测后请求设施。失败最多重试两次，单次 15 秒，分别等待 1 秒及 3 秒。通过列表校验后才输出同一请求的数据，明确缺滑行数据时允许保留完整的其他设施记录。专用写线程隔离慢输出并限制缓存。管道完全堵塞时仍可能收不到数据，输出失败或控制消息严重积压时结束隔离连接，Host 需要负责恢复。无参数遥测、机场清单、单机场和批量扫描命令保持原用法。未修改正式地景账本、频率、自动驾驶或电台写入规则。[代码 9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0) 的 [SDK 离线检查](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235031) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235051) 已通过，含 Linux C++、Windows MSVC x64 电台和设施恢复、Windows 实际匿名管道停读、两平台机场扫描回归、Ubuntu Core 476/476 及 Windows 定向 104/104。尚未在游戏中验收。
+
+## 2026-12-17 · MOD-09 / R05.03 设施接收组件
+
+为后续 Windows Host 提供 .NET 接收层，核对当前机场证据、进程实例、飞行代次、请求与完整列表；故障、过期或场景变化时清除旧快照。增加同一专项的 Windows 离线回归，不声称桌面接入或实机验收。未改正式设施账本、频率和其他功能，完成数不变。
