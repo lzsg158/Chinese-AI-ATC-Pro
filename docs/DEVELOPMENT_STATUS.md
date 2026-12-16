@@ -678,8 +678,8 @@ MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0
 
 ## 2026-12-16 · ARCH-204-W02 备用候选资格离线实现（CI 待最终核验）
 
-🔄 ARCH-204-W02 已实现只读资格核验器、规则/直连模型和 32 项专项测试。代码提交 [ff3ae87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ff3ae8776150c9e8c2321820bd42b0516cd58ea4)。该提交的 Ubuntu Release 构建 0 警告、0 错误，Core 460/460；Windows 原有离线航线及 56 项电台测试通过。随后扩展 Windows 筛选器，要求同一 Windows 作业再运行 32 项 W02 专项用例；该双平台复验正在由本次文档/工作流提交触发，尚未计入完成状态。
+☑️ ARCH-204-W02 只读备用候选资格核验通过离线验收。代码提交 [ff3ae87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ff3ae8776150c9e8c2321820bd42b0516cd58ea4)，文档与 Windows 测试筛选器提交 [6fcdb80](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6fcdb805ad91c6c8ac8b40140df6cfb3f9f30a2b)。精确提交 [CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Release 0 警告、0 错误，Core 460/460；Windows Release 0 警告、0 错误，电台与 W02 组合回归 88/88。
 
 核验包括 Approved/Draft/Revoked、审核元数据、有效期、三版本、机场/航段/方向、故障证据、源席权限、飞行员接管、ControlEpoch、在途操作收束、12 项 COM 能力、唯一直接有向边、目标启用及故障域独立性。基于 ARCH-202 原始 CSV 的 472 个机场方向均无 Approved 规则，返回 ManualOnly；资格 API 不提供新交接、电台写入或活动席变更接口。
 
-本轮没有建立正式备用规则、没有变更频率主表、没有启用自动备用。审批签名/撤销服务真实性、真实 Host、Bridge、MSFS 和 COM 实测仍未完成。W02 在双平台复验通过且文档提交后再勾选。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113；机场实机 0/270，B01 精确路线和实机均 0/8。
+本轮没有建立正式备用规则、没有变更频率主表、没有启用自动备用。审批签名/撤销服务真实性、真实 Host、Bridge、MSFS 和 COM 实测仍未完成。W02 仅作为离线候选资格工程子任务勾选；不改变任何产品模块完成状态。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113；机场实机 0/270，B01 精确路线和实机均 0/8。

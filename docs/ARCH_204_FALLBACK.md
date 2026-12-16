@@ -227,7 +227,7 @@ W01 实现第 6.2 节中主目标证据的会话核对。只跟踪本次待处�
 <a id="fallback-candidate-w02"></a>
 ## 8. ARCH-204-W02 · 备用交接候选资格离线实现
 
-🔄 W02 代码已提交，等待本提交的 Ubuntu/Windows 双平台 CI 完成后再决定离线验收状态。
+☑️ ARCH-204-W02 只读备用候选资格核验已通过离线代码、测试、Windows 兼容性、文档和 main 提交验收。范围仅限候选资格评估，不启用运行时备用。
 
 ### 8.1 实现范围
 
@@ -256,4 +256,4 @@ W01 实现第 6.2 节中主目标证据的会话核对。只跟踪本次待处�
 
 ### 8.5 本次 CI 门禁
 
-代码提交 `ff3ae8776150c9e8c2321820bd42b0516cd58ea4` 的 Ubuntu Release/Core 测试已通过 460/460，0 警告、0 错误。Windows 任务现已扩展为同时执行 RadioWriteCoordinatorV2Tests 和 FallbackCandidateQualificationV2Tests；本次文档提交的双平台结果尚待确认。未运行 MSFS、真实 Host、真实 COM 或审批服务。
+代码提交 `ff3ae8776150c9e8c2321820bd42b0516cd58ea4` 及文档/Windows 工作流提交 `6fcdb805ad91c6c8ac8b40140df6cfb3f9f30a2b` 已通过 [CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406)：Ubuntu Release 构建 0 警告、0 错误，Core 460/460；Windows Release 构建 0 警告、0 错误，电台与 W02 组合回归 88/88。未运行 MSFS、真实 Host、真实 COM 或审批服务。

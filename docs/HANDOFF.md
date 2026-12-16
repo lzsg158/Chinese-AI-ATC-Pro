@@ -1003,7 +1003,7 @@ V2 阶段三继续。原仓库只使用 main。换窗口先核对本节、[开�
 
 V2 阶段三，继续只使用原仓库 `main`。本次执行有用户明确授权。最新代码提交：[ff3ae87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ff3ae8776150c9e8c2321820bd42b0516cd58ea4)。
 
-🔄 ARCH-204-W02 已提交只读候选资格核验器及 32 项专项测试。Ubuntu Release/Core 测试为 460/460，0 警告、0 错误；同一提交的 Windows 离线航线检查及既有 56 项电台回归通过。Windows 工作流已扩展为追加运行 32 项 W02 专项测试，须检查本交接更新对应 CI 后才能勾选 W02。当前不将 W02 标为完成。
+☑️ ARCH-204-W02 只读备用候选资格核验已通过离线验收。代码提交：[ff3ae87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ff3ae8776150c9e8c2321820bd42b0516cd58ea4)；文档与 Windows 测试筛选器提交：[6fcdb80](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6fcdb805ad91c6c8ac8b40140df6cfb3f9f30a2b)。精确 CI [49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Release 0 警告、0 错误，Core 460/460；Windows Release 0 警告、0 错误，电台与 W02 组合回归 88/88。
 
 实现文件：
 - `src/ChineseAiAtc.Core/Models/FallbackHandoffV2Models.cs`
@@ -1024,7 +1024,7 @@ V2 阶段三，继续只使用原仓库 `main`。本次执行有用户明确授�
 - MOD-19 / R03.04 仍为 ⚠️；44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线及实机均 0/8。
 
 ### 下一步
-1. 检查本次工作流：确认 Linux 全量测试与 Windows W02 专项测试均通过。
-2. 若通过，将 ARCH-204-W02 离线候选资格任务更新为 ☑️，并记录 CI 与最终提交。
-3. 后续工作先评审真实审核/撤销权威来源与证据签名契约；在此之前不创建正式备用规则或启用自动备用。
+1. ☑️ ARCH-204-W02 离线候选资格子任务已通过；不改变 44 个产品模块及 140 个追踪项的完成统计。
+2. 下一项先评审真实规则审核/撤销权威来源、签名摘要校验和发布链；确认可信来源前不创建正式备用规则，不启用自动备用。
+3. 随后再设计 Host 将当前权威故障证据、规则审批快照和撤销事件接入会话的边界。
 4. 真实运行验证仍按 LIVE-01/02/04 和 AIRMAP-001 进行。

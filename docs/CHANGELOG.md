@@ -380,4 +380,5 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 - 新增 `FallbackHandoffRuleV2`、`FallbackDirectedLinkV2` 和只读 `FallbackCandidateQualificationV2`；不接入运行时写入、席位切换或新交接创建。
 - 新增 32 项专项回归，覆盖审核/撤销、有效期、版本与范围、故障证据、飞行员接管、控制代次、在途操作、COM 能力、唯一直接边、目标启用、故障域隔离及多候选拒绝。
 - 基于 ARCH-202 CSV 对 236 条单连接机场记录分别核对进/出两个方向，共 472 项无 Approved 规则的 ManualOnly 检查。
-- 更新 Windows CI，使其也运行 W02 专项用例。正式备用规则仍为 0；频率主表未变；真实 Host 审批信任链及 MSFS/COM 实测未完成。
+- 更新 Windows CI，使其也运行 W02 专项用例。[CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Core 460/460，Windows 电台+W02 88/88，两端 Release 均 0 警告、0 错误。
+- 正式备用规则仍为 0；频率主表未变；真实 Host 审批信任链及 MSFS/COM 实测未完成。W02 离线候选资格工程子任务已验收。

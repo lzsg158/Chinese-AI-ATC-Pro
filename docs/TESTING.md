@@ -361,3 +361,5 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 - 使用 `ARCH_202_AIRPORTS.csv` 与 `ARCH_202_LINKS.csv` 重新核对 270 条机场记录、570 条有向边、260 个节点、229 个单连接节点、236 条关联机场记录，并逐机场分别测试进/出两个方向：472 次无 Approved 规则。每次均返回 ManualOnly、无候选、零新交接请求、零电台写入、零位置变化。
 
 472 项是当前 ARCH-202 离线拓扑草案的审查单元，不代表 236 座真实机场已完成实机映射，也不代表真实运行网络或备用许可。专项用例使用合成请求、规则、故障域和电台能力，不连接 MSFS/Bridge/Host。
+
+[CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Core 460/460；Windows 定向组合回归 88/88；两端 Release 构建均 0 警告、0 错误。Windows 88 项包含既有 56 项电台回归和本组 32 项 W02 测试。
