@@ -338,3 +338,7 @@ Exact commit b36dabfbd2e6cfc42f53bda29320b374a5c64dc8 passed GitHub Actions run 
 ## Unreleased · latest handoff snapshot
 
 Recorded the latest verified main baseline and exact-commit CI evidence for the ARCH-203/204 review. No implementation or acceptance status changed.
+
+## 2026-12-16 · V2 测试编译修复
+
+修复 ARCH-203/204 回执测试 CS1061，补测重试和证据版本隔离。[a2d6e00 的验证](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49798591908) 367 项通过。同步 API 审查、测试、进度与交接记录。

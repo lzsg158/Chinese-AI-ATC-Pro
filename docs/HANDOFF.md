@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16
 
-> [最新交接与下一项任务](#current-plan-b) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#v2-regression-current) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -875,3 +875,12 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 3. 实机任务：AIRMAP 全国设施 0/270；R02.07-B01 精确路线 0/8、实机 0/8，等待 Windows + MSFS 2024。
 
 本轮没有代码变更、没有功能验收勾选。44 个模块：☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项：☑️ 0、🔄 26、⚠️ 1、☐ 113。此快照是本次文档更新前的最后核验基线；下一窗口仍须先读取 main 最新 HANDOFF 和 DEVELOPMENT_STATUS，再继续，不得使用旧提交号覆盖新 HEAD。
+
+<a id="v2-regression-current"></a>
+## 2026-12-16 · ARCH-203/204 最新 V2 回归记录
+
+🔄 [a2d6e00](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a2d6e004fd9db344152555b6e970e5c1f2bb7192) 修复 [f809e77 构建失败](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49792486280)。测试不再引用不存在的 CanCommit。确认 Unknown 回执可关联、已终止但不能认定已生效。新增同目标重试的旧交接号和旧操作号隔离，以及计划与频率版本不匹配的失效证据拒绝测试。
+
+[精确提交 CI 49798591908](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49798591908) 通过。Release 构建 0 警告、0 错误，Core 367/367 通过，Windows simulation-pilot 离线冒烟测试通过。当前 main 已含 V2 模型、适配器接口和校验器。本轮仅修复与增加测试并同步文档，未改运行逻辑。[接口核对及备用规则审批建议](API_REFERENCE.md#v2-review-current) 仍待评审。
+
+下一项沿 ARCH-203/204 验证飞行员接管后旧 ControlEpoch 的迟到回执不能改变会话、Unknown 操作不能重复交换，核对 Host 最新恢复事件对失效证据的撤销。当前单次校验无法替代会话状态核对。未启用备用规则或真实 COM 写入。实机映射 0/270，R02.07-B01 精确路线 0/8、实机 0/8。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。最新文档提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。

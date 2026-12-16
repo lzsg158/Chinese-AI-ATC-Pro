@@ -229,3 +229,7 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 - 只有离线测试通过后，仍须在 Windows/MSFS 2024 下对默认、付费及可兼容修改版机模分别进行 LIVE-01/02 实测。
 
 本节是能力差距与未来测试计划，不是已完成的适配器或实机验收。
+
+## ARCH-203/204 · V2 回执和失效证据回归
+
+[HandoffV2ContractTests](../tests/ChineseAiAtc.Core.Tests/HandoffV2ContractTests.cs) 先用正确请求建立正例，逐个更换 handoffId、operationId、planVersion、frequencyPlanVersion，确保其余条件有效时拒绝旧值。Unknown 必须已终止且仍可关联，但不能通过 IsAppliedReceiptForCurrentContext。运行 dotnet test tests/ChineseAiAtc.Core.Tests -c Release。此组测试不连接模拟器。

@@ -263,3 +263,23 @@ Future V2 contract should introduce:
 - ControllerAvailabilityObservation: logical ATC Host seat health. SimConnect connection/telemetry status is not a controller-seat health signal.
 
 All async results must match the original handoffId and context. Do not bind a late callback to whatever PendingHandoffId happens to be current when it returns. These are design proposals; current public Core signatures remain unchanged until the V2 architecture review is approved.
+
+<a id="v2-review-current"></a>
+## ARCH-203/204 · V2 接口与当前代码核对（2026-12-16）
+
+此前“仅设计”的描述只适用于历史提交。当前已有 [V2 适配器接口](../src/ChineseAiAtc.Core/Services/IRadioControllerV2.cs)、[电台模型](../src/ChineseAiAtc.Core/Models/RadioV2Models.cs)、[交接上下文与证据](../src/ChineseAiAtc.Core/Models/HandoffV2Models.cs)和[校验器](../src/ChineseAiAtc.Core/Services/HandoffV2ContractValidator.cs)。保留 M1-09 原接口。以下是接入前的审查结论，尚未批准实际自动写入。
+
+| 条件 | 现有接口能判断什么 | 调用方还需保证什么 |
+|---|---|---|
+| RadioCapabilitySnapshot | 检查设备、连接代次、序号、时效和能力集合 | 按当前机模重取能力，用实际观测核对目标间隔。能力未知时不得尝试自动交换 |
+| HandoffOperationContext | 固定席位、阶段、计划、覆盖、频率版本、代次和 ControlEpoch | 会话保管唯一有效请求，每次异步返回与写入前比较当前上下文。单独校验旧快照无法发现飞行员已接管 |
+| RadioOperationReceipt | 按请求、操作、设备、代次、目标及读回时序检查。Submitted 仅表示已提交。Unknown 已终止且未证实生效 | 只读查询原操作，未知结果禁止重发交换。先查命令是否收束，再取新鲜主备读数。确认备用写入不能代替确认活动频率 |
+| ControllerContactObservation | 验证请求、目标、设备、来源、代次、顺序和 Verified 状态 | 由可信目标席服务提供实际回应。缺失时保持联系未确认，禁止用调谐结果推断 |
+| ControllerAvailabilityObservation | 按三个版本、授权来源、代次、方向和对象筛选明确失效事件 | 由本地 ATC Host 授权的席位状态源发布。核实证据原文与摘要、记录最新序号，恢复事件使旧失效证据失效。摘要格式合法本身不足以证明来源 |
+
+ARCH-204 建议的备用规则审批边界如下。仅供阶段二评审，当前不创建运行规则。
+
+1. 草稿固定原目标和替代目标、允许方向、精确航段或机场、适用版本、故障域与证据摘要。目标席失效和单向连接失效分别处理。
+2. 审核时排除依赖同一失效席位、同一失效服务或同一故障链路的候选。故障域不明、覆盖不明或多个候选无法唯一选定时保持人工处理。记录审核者、版本和审批摘要。
+3. 发布前核实审批记录与实际内容一致。撤销或换版立即阻止新的自动写入，作废待处理许可，隔离已发出的操作并只读核对。撤销不得触发反向调谐。签发者管理、签名验证及真实健康事件接入仍待落实。
+4. 即使失效事件校验通过，也只允许进入规则核验。未批准、过期或已撤销的规则没有转频权限。断线、静默、Unknown 与音频故障均不得授予备用许可。
