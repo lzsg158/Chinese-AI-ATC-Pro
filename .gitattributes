@@ -1,1 +1,3 @@
 /data/simulation-pilot/*.json text eol=lf
+/data/simulation-pilot/pln/*.pln text eol=lf
+/data/simulation-pilot/pln/*.json text eol=lf

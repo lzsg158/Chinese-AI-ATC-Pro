@@ -297,3 +297,7 @@ Added two independently specified Daxing–Jinan plans and one distinct return, 
 ## Unreleased · Read-only route preview
 
 Added the Demo route-preview command, with Chinese text and JSON outputs, using independently pinned route and channel files. Added Core and Linux/Windows pilot regressions; no live clearance, frequency writes, SimBrief client, or new pilot data.
+
+## Unreleased · Pinned PLN route preview
+
+Added an offline MSFS mission-style PLN subset reader, a separate reviewed binding, the Demo route-preview-pln entry point, and synthesized offline fixtures and tests. Existing route, catalog and frequency authority is unchanged; no EFB/SimBrief integration or simulator connection.

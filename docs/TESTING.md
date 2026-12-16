@@ -182,3 +182,7 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 ## 区调预览回归
 
 `RoutePreviewServiceTests` 以合成包验证同端点路线不会混配、反向和不同导航版本被拒、摘要或数据不合法不会给出部分分配。试点 CLI 在 GitHub Linux/Windows 运行 `tools/verify_sim_route_pilot.py`：核对三条计划的前后席位、全部航段、显示名称和原创频率；拒绝东西线混接、倒放去程及错误的频道摘要；另核对中文预览不夹带另一条路的区调。仍不计为实际 MSFS 放行和转频。
+
+## PLN 离线导入回归
+
+GitHub Linux 和 Windows 的 `tools/verify_sim_route_pilot.py` 使用自行制作的 PLN XML、独立绑定与现有航线包，核对三个样本的离场／逐航段区调／进近与 JSON 预览完全一致；核对同端点错绑、修改文件字节和错误绑定摘要均返回空分配。单元测试另验证重名航点须有明确身份、重复关键字段和航点、无效 XML、未支持程序，以及不一致的导航版本。测试不验证 PLN 能被游戏载入，也不计入 MSFS 2024 实机验收。

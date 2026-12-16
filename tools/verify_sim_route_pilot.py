@@ -72,6 +72,17 @@ def main():
     names = {x["id"]: x["airportName"] for x in official["airportRecords"]}
     require(names[DAXING] == "北京大兴国际机场" and names[JINAN] == "济南遥墙国际机场",
             "pilot endpoint no longer matches airport catalogue")
+    pln_dir = DATA / "pln"
+    pln_manifest = read(pln_dir / "pins.json")
+    require(pln_manifest["scope"] == "offline-simulation-pln-fixtures"
+            and set(pln_manifest["files"]) == {Path(name).stem + "-binding.json" for name in CASES},
+            "wrong PLN sample manifest")
+    pln_hashes = pln_manifest["files"]
+
+    def preview_pln(pln, binding, binding_pin, expected_code=0):
+        return demo("route-preview-pln", pln, binding, binding_pin, DATA / "catalog.json", pin,
+                    DATA / "channels.json", channels_pin, "--json", expected_code=expected_code)
+
     expected_edges = set()
     seen_keys = set()
     for name, (origin, destination, dep, app, expected) in CASES.items():
@@ -108,6 +119,15 @@ def main():
                 == [(p, by_position[p]["displayName"], by_position[p]["channelKHz"],
                      leg["fromFixId"], leg["toFixId"]) for p, leg in zip(expected, plan["legs"])],
                 f"wrong preview endpoints, ordered display/number or fixes: {name}")
+        stem = Path(name).stem
+        pln = pln_dir / (stem + ".pln")
+        binding = pln_dir / (stem + "-binding.json")
+        binding_pin = pln_hashes[binding.name]
+        require(hashlib.sha256(binding.read_bytes()).hexdigest() == binding_pin
+                and read(binding)["plnSha256"] == hashlib.sha256(pln.read_bytes()).hexdigest(),
+                f"wrong raw PLN or binding pin: {name}")
+        require(preview_pln(pln, binding, binding_pin) == preview,
+                f"PLN preview changed the ordered route or channels: {name}")
 
     require(len(catalog["definitions"]) == len(CASES)
             and {d["routeKey"] for d in catalog["definitions"]} == seen_keys, "wrong catalogue route list")
@@ -134,6 +154,21 @@ def main():
             require(preview["isReady"] is False and preview["rows"] == []
                     and preview["departure"] is None and preview["approach"] is None
                     and len(preview["diagnostics"]) > 0, "unapproved preview was partially displayed")
+        mutated_pln = Path(d) / "altered.pln"
+        east_pln = pln_dir / "east.pln"
+        east_binding = pln_dir / "east-binding.json"
+        west_binding = pln_dir / "west-binding.json"
+        mutated_pln.write_bytes(east_pln.read_bytes() + b"\x20")
+        for pln, binding, binding_pin, diagnostic in [
+            (east_pln, west_binding, pln_hashes[west_binding.name], "PLN_HASH_MISMATCH"),
+            (mutated_pln, east_binding, pln_hashes[east_binding.name], "PLN_HASH_MISMATCH"),
+            (east_pln, east_binding, "0" * 64, "PLN_BINDING_PIN_MISMATCH"),
+        ]:
+            blocked_pln = preview_pln(pln, binding, binding_pin, expected_code=2)
+            require(blocked_pln["isReady"] is False and blocked_pln["rows"] == []
+                    and blocked_pln["departure"] is None and blocked_pln["approach"] is None
+                    and any(message.startswith(diagnostic) for message in blocked_pln["diagnostics"]),
+                    "invalid PLN or binding produced a partial preview")
         # Human-readable output must show original frequencies and its read-only purpose.
         human = subprocess.run(["dotnet", str(DEMO), "route-preview", str(DATA / "east.json"),
                                 str(DATA / "catalog.json"), pin, str(DATA / "channels.json"), channels_pin],
@@ -144,6 +179,7 @@ def main():
 
     print("Pilot: 3 exact offline routes, 9 intervals, 8 original simulated channels, 10 directed edges; unlisted reverse blocked.")
     print("Preview: 3 exact JSON views and east human-readable view verified; mixed path, unlisted reverse and wrong channel pin blocked.")
+    print("PLN: 3 pinned pilot previews match JSON; wrong binding, changed XML bytes, and wrong pin blocked.")
 
 
 if __name__ == "__main__":

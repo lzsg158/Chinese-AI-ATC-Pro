@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SimBase.Document Type="AceXML" version="1,0">
+  <Descr>AceXML Document</Descr>
+  <FlightPlan.FlightPlan>
+    <Title>Offline pilot east</Title>
+    <FPType>IFR</FPType>
+    <DepartureID>ZBAD</DepartureID>
+    <DestinationID>ZSJN</DestinationID>
+    <AppVersion>
+      <AppVersionMajor>10</AppVersionMajor>
+    </AppVersion>
+    <ATCWaypoint id="ZBAD">
+      <ATCWaypointType>Airport</ATCWaypointType>
+      <ICAO>
+        <ICAOIdent>ZBAD</ICAOIdent>
+      </ICAO>
+    </ATCWaypoint>
+    <ATCWaypoint id="SE001">
+      <ATCWaypointType>Intersection</ATCWaypointType>
+      <ICAO>
+        <ICAORegion>ZZ</ICAORegion>
+        <ICAOIdent>SE001</ICAOIdent>
+      </ICAO>
+    </ATCWaypoint>
+    <ATCWaypoint id="SE002">
+      <ATCWaypointType>Intersection</ATCWaypointType>
+      <ICAO>
+        <ICAORegion>ZZ</ICAORegion>
+        <ICAOIdent>SE002</ICAOIdent>
+      </ICAO>
+    </ATCWaypoint>
+    <ATCWaypoint id="ZSJN">
+      <ATCWaypointType>Airport</ATCWaypointType>
+      <ICAO>
+        <ICAOIdent>ZSJN</ICAOIdent>
+      </ICAO>
+    </ATCWaypoint>
+  </FlightPlan.FlightPlan>
+</SimBase.Document>

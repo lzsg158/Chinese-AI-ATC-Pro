@@ -27,3 +27,14 @@ dotnet run --project src/ChineseAiAtc.Demo -- route-preview "$p/east.json" "$p/c
 ```
 
 将 `east.json` 换成 `west.json` 或 `return.json` 可查看另两条航线。需要结构化输出时再加 `--json`。样本编号用于试点，不是实际导航数据。
+
+## 从 PLN 样本预览
+
+```powershell
+$p = "data/simulation-pilot"
+$m = Get-Content -Raw "$p/manifest.json" | ConvertFrom-Json
+$b = Get-Content -Raw "$p/pln/pins.json" | ConvertFrom-Json
+dotnet run --project src/ChineseAiAtc.Demo -- route-preview-pln "$p/pln/east.pln" "$p/pln/east-binding.json" $b.files.'east-binding.json' "$p/catalog.json" $m.files.'catalog.json' "$p/channels.json" $m.files.'channels.json'
+```
+
+东线、西线和返程的 PLN 是自行制作的离线解析样本，不是 MSFS 导出文件或实际航图。各 PLN 与同名绑定须成对使用。这里的摘要仅用于这个已知样本；正式审核后的输入应使用独立可信发布记录中的摘要，不能拿输入自身充当凭证。
