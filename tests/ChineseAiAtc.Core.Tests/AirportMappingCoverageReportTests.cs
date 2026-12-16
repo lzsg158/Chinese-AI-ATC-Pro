@@ -39,7 +39,7 @@ public sealed class AirportMappingCoverageReportTests
     {
         Icao = icao,
         ReportedIcao = icao,
-        Region = "CN",
+        Region = icao[..2],
         AirportName = name,
         CityState = "测试城市",
         Country = country,
@@ -60,8 +60,8 @@ public sealed class AirportMappingCoverageReportTests
     {
         var facilities = new[]
         {
-            Facility("ZAAA", "机场甲", "China"),
-            Facility("ZBBB", "机场乙", "未知国家")
+            Facility("ZBAA", "机场甲", "China"),
+            Facility("ZBZZ", "机场乙", "未知国家")
         };
         return new MsfsAirportFacilityImportResult
         {
