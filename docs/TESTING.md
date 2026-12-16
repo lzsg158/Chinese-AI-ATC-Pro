@@ -182,3 +182,7 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 ## 区调预览回归
 
 `RoutePreviewServiceTests` 以合成包验证同端点路线不会混配、反向和不同导航版本被拒、摘要或数据不合法不会给出部分分配。试点 CLI 在 GitHub Linux/Windows 运行 `tools/verify_sim_route_pilot.py`：核对三条计划的前后席位、全部航段、显示名称和原创频率；拒绝东西线混接、倒放去程及错误的频道摘要；另核对中文预览不夹带另一条路的区调。仍不计为实际 MSFS 放行和转频。
+
+## R02.07 · 批次覆盖统计回归
+
+`RouteCoverageBatchAuditTests` 检查正常、空批次、缺配、同端点不同路径、重复或无效项、摘要错配和上限。原有 Linux／Windows 试点脚本用 Demo 入口核对三个已配样本，并用含未登记反向航路的清单验证分母保持且整批失败。删掉缺配项但仍用原摘要须被拦住。通过不计作实机覆盖。

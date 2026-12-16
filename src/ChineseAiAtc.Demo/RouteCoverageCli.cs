@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ChineseAiAtc.Core.Services;
@@ -18,19 +19,39 @@ internal static class RouteCoverageCli
     {
         var isReleaseTest = args[0] == "route-release-test";
         var isPreview = args[0] == "route-preview";
-        var validUsage = isPreview
+        var isBatchReport = args[0] == "route-coverage-report";
+        var validUsage = isBatchReport
+            ? args.Length == 7
+            : isPreview
             ? args.Length == 6 || (args.Length == 7 && args[6] == "--json")
             : args.Length == (isReleaseTest ? 4 : 2);
         if (!validUsage)
         {
             Console.Error.WriteLine("用法：route-key <route.json>、route-check <coverage-request.json> 或 route-release-test <route.json> <reviewed-catalog.json> <trusted-sha256>");
             Console.Error.WriteLine("只读预览：route-preview <route.json> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256> [--json]");
+            Console.Error.WriteLine("覆盖核对：route-coverage-report <routes.json> <routes-sha256> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256>");
             return 64;
         }
 
         try
         {
-            using var document = JsonDocument.Parse(ReadBounded(args[1]));
+            var input = ReadBounded(args[1]);
+            if (isBatchReport && (args[2].Length != 64 || !args[2].All(Uri.IsHexDigit)
+                || !string.Equals(Convert.ToHexString(SHA256.HashData(input.Span)), args[2], StringComparison.OrdinalIgnoreCase)))
+            {
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    mode = "offline-route-coverage-report",
+                    isComplete = false,
+                    expectedCount = (int?)null,
+                    readyCount = 0,
+                    blockedCount = (int?)null,
+                    rows = Array.Empty<RouteCoverageBatchRow>(),
+                    diagnostics = new[] { "BATCH_PIN_MISMATCH: 缺少可信的应覆盖清单摘要，或清单被改动；无法认定分母。" }
+                }, JsonOptions));
+                return Blocked;
+            }
+            using var document = JsonDocument.Parse(input);
             RejectDuplicateProperties(document.RootElement);
             if (args[0] == "route-key")
             {
@@ -45,6 +66,27 @@ internal static class RouteCoverageCli
 
             if (isPreview)
                 return RunPreview(args, document.RootElement);
+
+            if (isBatchReport)
+            {
+                var routes = document.RootElement.Deserialize<List<RoutePlan?>>(JsonOptions)
+                    ?? throw new JsonException("缺少航线清单。");
+                var catalogue = ReviewedRouteCatalog.Load(ReadBounded(args[3]), args[4], out var diagnostic);
+                var report = RouteCoverageBatchAudit.Audit(routes, catalogue, ReadBounded(args[5]), args[6]);
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    mode = "offline-route-coverage-report",
+                    isComplete = report.IsComplete,
+                    expectedCount = report.ExpectedCount,
+                    readyCount = report.ReadyCount,
+                    blockedCount = report.BlockedCount,
+                    rows = report.Rows,
+                    diagnostics = catalogue is null
+                        ? new[] { diagnostic }.Concat(report.Diagnostics).ToArray()
+                        : report.Diagnostics
+                }, JsonOptions));
+                return report.IsComplete ? 0 : Blocked;
+            }
 
             if (isReleaseTest)
             {

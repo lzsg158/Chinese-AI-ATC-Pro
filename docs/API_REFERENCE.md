@@ -225,3 +225,13 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 `dotnet run --project src/ChineseAiAtc.Demo -- route-preview <route.json> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256> [--json]`
 
 输入为既有 RoutePlan JSON，不是原始 SimBrief 或 AIRAC 文件。两个摘要须从**同一份可信审核发布记录**取得。程序校验字节、匹配精确航线和版本，核对离场／进近频率及每个区调的项目原创条目，接受仅离线、针对首批试点的 25 kHz 样本。文本输出离场、按序航段与进近；`--json` 返回 mode、isReady、routeKey、originAirportId、destinationAirportId、departure、rows、approach、diagnostics。失败退出码 2 且不出现可用席位或部分列表；错误输入用法沿用退出码 64/65。不会签发许可、调用运行时改航或访问电台。只有 MSFS 2024 宿主接口实现并验证后，才可把它带入真正的放行流程。
+
+## R02.07 · 航线批次覆盖核对
+
+```text
+route-coverage-report <routes.json> <routes-sha256> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256>
+```
+
+`routes.json` 是本次应审核的既有 `RoutePlan` JSON 数组（不是外部飞行计划导入）；三份摘要从适用于同一批次的独立审核记录取得。清单被删改、摘要不符时不承认分母，`expectedCount` 与 `blockedCount` 为 null。不能用重算摘要来掩盖删除。最多 128 条；超限报告原分母且全数阻塞，不生成部分报告。
+
+每行用零基 `index` 关联原清单，提供 `routeKey`、`isReady`、`diagnostics`。相同端点、不同航路独立核对；同一精确航线的重复项全部阻塞，坏条目和缺配不从分母删掉。只有非空且全部齐全才退出 0；未通过退出 2，语法／输入错误退出 64／65。使用原有逐段、席位及原创频道核对，不返回许可或可执行分配。

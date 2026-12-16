@@ -297,3 +297,7 @@ Added two independently specified Daxing–Jinan plans and one distinct return, 
 ## Unreleased · Read-only route preview
 
 Added the Demo route-preview command, with Chinese text and JSON outputs, using independently pinned route and channel files. Added Core and Linux/Windows pilot regressions; no live clearance, frequency writes, SimBrief client, or new pilot data.
+
+## Unreleased · R02.07 reviewed route batch audit
+
+Audit every entry in a pinned expected route list against the existing offline reviewed route and channel catalogues. Retain duplicate, invalid and unassigned entries in the reported denominator. No new input integration or runtime authority.

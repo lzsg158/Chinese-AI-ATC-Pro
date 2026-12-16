@@ -134,6 +134,32 @@ def main():
             require(preview["isReady"] is False and preview["rows"] == []
                     and preview["departure"] is None and preview["approach"] is None
                     and len(preview["diagnostics"]) > 0, "unapproved preview was partially displayed")
+        batch = Path(d) / "expected-routes.json"
+
+        def report(routes, expected_code, batch_pin=None):
+            batch.write_bytes(json.dumps(routes).encode("utf-8"))
+            digest = batch_pin or hashlib.sha256(batch.read_bytes()).hexdigest()
+            return demo("route-coverage-report", batch, digest, DATA / "catalog.json", pin,
+                        DATA / "channels.json", channels_pin, expected_code=expected_code)
+
+        baseline_routes = [read(DATA / name) for name in CASES]
+        full = report(baseline_routes, 0)
+        require(full["mode"] == "offline-route-coverage-report" and full["isComplete"] is True
+                and (full["expectedCount"], full["readyCount"], full["blockedCount"]) == (3, 3, 0)
+                and {row["routeKey"] for row in full["rows"]} == seen_keys
+                and [row["index"] for row in full["rows"]] == [0, 1, 2]
+                and all(row["isReady"] is True and "assignments" not in row for row in full["rows"]),
+                "unexpected approved route counts or row detail")
+        missing = report([*baseline_routes, reverse], 2)
+        locked_batch_pin = hashlib.sha256(batch.read_bytes()).hexdigest()
+        require(missing["isComplete"] is False
+                and (missing["expectedCount"], missing["readyCount"], missing["blockedCount"]) == (4, 3, 1)
+                and missing["rows"][3]["isReady"] is False and missing["rows"][3]["diagnostics"],
+                "unlisted route disappeared from the denominator")
+        trimmed = report(baseline_routes, 2, locked_batch_pin)
+        require(trimmed["isComplete"] is False and trimmed["expectedCount"] is None
+                and trimmed["rows"] == [] and trimmed["diagnostics"][0].startswith("BATCH_PIN_MISMATCH:"),
+                "a missing route could be removed without changing the approved batch pin")
         # Human-readable output must show original frequencies and its read-only purpose.
         human = subprocess.run(["dotnet", str(DEMO), "route-preview", str(DATA / "east.json"),
                                 str(DATA / "catalog.json"), pin, str(DATA / "channels.json"), channels_pin],
@@ -144,6 +170,7 @@ def main():
 
     print("Pilot: 3 exact offline routes, 9 intervals, 8 original simulated channels, 10 directed edges; unlisted reverse blocked.")
     print("Preview: 3 exact JSON views and east human-readable view verified; mixed path, unlisted reverse and wrong channel pin blocked.")
+    print("Coverage batch: 3 ready; with an unlisted route 3 of 4 ready; trimming the pinned batch rejected.")
 
 
 if __name__ == "__main__":
