@@ -262,7 +262,7 @@ W01 实现第 6.2 节中主目标证据的会话核对。只跟踪本次待处�
 <a id="dual-approval-w03"></a>
 ## 9. ARCH-204-W03 · 官方数字签名 + 本地管理员二次确认
 
-🔄 离线双重审核验证门已实现，等待本提交的 Ubuntu/Windows CI 通过后验收。该设计落实用户选择的 C 方案。
+☑️ ARCH-204-W03 离线双重审核验证门已通过代码、测试、Windows 兼容性、文档和 main 提交验收。精确 CI [49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 通过：Ubuntu Core 484/484、Windows 定向回归 112/112，两平台 Release 均 0 警告、0 错误。该设计落实用户选择的 C 方案。
 
 ### 9.1 双重审核职责
 

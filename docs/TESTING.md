@@ -378,3 +378,6 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 - 规则过期和仅带 Revoked 状态的规则不能通过。
 
 所有官方私钥均由测试进程临时生成，测试结束即释放；没有私钥或真实签名凭据写入仓库。测试验证的是 Core 离线密码学门禁和 Host 接口契约，不是 Windows 管理员认证、DPAPI/CNG 持久化或生产密钥发布服务。
+
+
+W03 精确提交 [CI 49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 通过：Ubuntu Core 484/484、Windows 定向组合回归 112/112，均 0 失败、0 跳过；两平台 Release 构建均 0 警告、0 错误。Windows 112 项包含既有 56 项电台回归、32 项 W02 和 24 项 W03 用例。

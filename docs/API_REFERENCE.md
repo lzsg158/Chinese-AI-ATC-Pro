@@ -398,3 +398,6 @@ Confirmed 只说明本次换席已取得一条有效应答。真实 Host 订阅�
 7. 门禁通过仅允许进入后续只读候选资格核验。结果的 `MayActivateRuntime`、`MayCreateHandoffRequest`、`MayWriteRadio` 和 `MayChangeActivePosition` 永远为 false。
 
 **尚未完成的信任边界：** 仓库不包含官方私钥，也没有生产官方公钥。生产公钥必须通过受信任应用更新/根密钥引导固定；不能从普通网络响应直接信任。Windows Host 的管理员验证、设备绑定证明生成/验证、本地禁用存储和撤销序号持久化尚未实现。当前 Core 接口和测试证明离线验证逻辑，不代表生产双重审核服务已上线。
+
+
+W03 离线验证验收：[CI 49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 已通过，Ubuntu Core 484/484、Windows 定向回归 112/112，两平台 Release 构建均 0 警告、0 错误。该结果仅验收 Core 密码学与 Host 接口契约，不代表生产 Host 身份认证或密钥发布上线。
