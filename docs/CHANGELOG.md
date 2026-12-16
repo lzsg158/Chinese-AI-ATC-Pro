@@ -333,3 +333,8 @@ Recorded the gap between the existing PendingHandoffId/event correlation and the
 ## Unreleased · ARCH-203/204 documentation CI verification
 
 Exact commit b36dabfbd2e6cfc42f53bda29320b374a5c64dc8 passed GitHub Actions run 49787732979: Release build 0 warnings/0 errors, 334 Core tests passed, Windows simulation-pilot smoke passed. This verifies repository regression health only; it does not accept the radio adapter or fallback-handoff feature.
+
+
+## Unreleased · latest handoff snapshot
+
+Recorded the latest verified main baseline and exact-commit CI evidence for the ARCH-203/204 review. No implementation or acceptance status changed.

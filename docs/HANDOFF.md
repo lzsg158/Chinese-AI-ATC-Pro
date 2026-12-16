@@ -863,3 +863,15 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 - 44 个模块和 140 个追踪任务的完成数未改变；机场实机映射 0/270；R02.07-B01 精确路线 0/8、实机通过 0/8。
 
 下一项：继续阶段二，完成 V2 RadioCapabilitySnapshot、HandoffOperationContext、命令提交/读回/未知状态和 ControllerContactObservation 的最终 API 评审；ARCH-204 的主席失效证据与备用规则审批流程仍未关闭。随后才安排对应实现任务。Windows/MSFS 2024 实机项目继续等待实际环境。
+
+
+## 2026-12-16 · 最终接手快照
+
+最后核验的 main 基线为 25ba1691e846d03d7aed120d3f1487fec94da6c5；精确 CI [49788069955](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49788069955) 成功（Release 0 警告/0 错误、334 Core tests passed、Windows simulation-pilot smoke passed）。SDK portable tests 与 Windows/Ubuntu scanner recovery 的最近一次完整通过记录为 [49787187291](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49787187291)。
+
+当前接手重点：
+1. ARCH-203：完成 RadioCapabilitySnapshot、HandoffOperationContext、命令提交/读回/Unknown 状态和 ControllerContactObservation 的最终 API 评审。
+2. ARCH-204：确定权威主席失效证据来源、备用规则审核/撤销流程与故障域约束。
+3. 实机任务：AIRMAP 全国设施 0/270；R02.07-B01 精确路线 0/8、实机 0/8，等待 Windows + MSFS 2024。
+
+本轮没有代码变更、没有功能验收勾选。44 个模块：☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项：☑️ 0、🔄 26、⚠️ 1、☐ 113。此快照是本次文档更新前的最后核验基线；下一窗口仍须先读取 main 最新 HANDOFF 和 DEVELOPMENT_STATUS，再继续，不得使用旧提交号覆盖新 HEAD。
