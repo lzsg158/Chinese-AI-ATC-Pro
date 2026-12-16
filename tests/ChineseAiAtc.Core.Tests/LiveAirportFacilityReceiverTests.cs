@@ -12,7 +12,7 @@ public sealed class LiveAirportFacilityReceiverTests
     private const uint First = 0x20000001;
     private const string Key = "CN-APT-0001";
     private const string Connected = """{"type":"connection","status":"connected"}""";
-    private sealed class Clock : TimeProvider
+    internal sealed class Clock : TimeProvider
     {
         public long Ticks { get; set; }
         public override long TimestampFrequency => 1000;
@@ -21,7 +21,7 @@ public sealed class LiveAirportFacilityReceiverTests
 
     // Synthetic only. Use the actual mapping and scene-review APIs to obtain
     // the ledger; the live JSONL cannot grant itself verified status.
-    private sealed class Session(bool taxi = true)
+    internal sealed class Session(bool taxi = true)
     {
         public readonly Clock Clock = new();
         public readonly AirportCatalog Catalog = new()

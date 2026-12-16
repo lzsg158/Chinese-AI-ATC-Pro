@@ -415,3 +415,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · MOD-09 / R05.03 设施接收组件
 
 为后续 Windows Host 提供 .NET 接收层，核对当前机场证据、进程实例、飞行代次、请求与完整列表；故障、过期或场景变化时清除旧快照。增加同一专项的 Windows 离线回归，不声称桌面接入或实机验收。未改正式设施账本、频率和其他功能，完成数不变。
+
+## 2026-12-17 · MOD-09 / R05.03 子进程接线
+
+新增只读宿主进程适配器，连接既有实时设施接收组件与 Bridge 标准输出；启动、退出、撤销及换代隔离。新增真实子进程管道的离线集成用例及 Windows CI。不改真实地景或许可证据，不声称实际桌面 UI、SimConnect 或 MSFS 2024 已验收。

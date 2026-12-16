@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0503-receiver-next) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0503-host-process) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1181,3 +1181,12 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 局部 Linux Release 专项 28/28 通过，并经独立源码复核。[代码及测试提交 94872a3](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/94872a3d36f68bff489f357138dc7b35b3308f0a) 的 [GitHub Actions 49889532343](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49889532343) 通过：Ubuntu Release 构建通过、Core 全量 504/504，Windows 接收专项 28/28、既有电台及相关回归 104/104，均无失败或跳过。生产 Windows Host 和当前地景证据源尚未接入；6 秒超时是 Host 侧自接收遥测开始计时，不是模拟器发出时间。断流应标明 EOF 或显式关闭，恢复后须使用新的进程令牌。没有借测试记录更新正式机场设施账本、频率或授权。
 
 44 模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36；140 追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。实机机场 0/270，B01 审核和实飞均 0/8。当前仍是 R05.03 开发中，待后续在实际 Host 接线，按原任务先核验大兴、济南，不能把合成记录当实测。不重复本组件，不调用模拟器写入。提交文件与 CI 见 [main 记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="r0503-host-process"></a>
+## 2026-12-17 · MOD-09 / R05.03 进程接线与下一步
+
+原仓库只用 main。[启动和只读管道适配器](API_REFERENCE.md#r0503-process-host)复用上轮接收组件。允许有效机场绑定或仅遥测；标准输入关闭不发命令，标准输出有界、错误输出独立排空。连接未确认有启动上限，遥测过期不再供读取，重启使用新进程令牌。连接后的持续沉默不会自行重启。每次取得设施前由调用方提供新核实的当前地景证据；缺失、变化或撤销时作废设施快照，不影响独立遥测。进程完成本身不是实机验收。见[子进程回归](TESTING.md#r0503-process-host-test)。
+
+本轮前置 Linux Release 专项 38/38、独立源码审查通过；离线测试使用真实管道与合成子进程，不是官方原生 Bridge 或 MSFS 运行。没有修改正式机场、区调频率、管制许可、电台或自动驾驶。44 模块保持 0/7/1/36、140 追踪项保持 0/27/1/112（完成/开发中/待处理/未开始），机场实测 0/270，B01 正式审核和实飞均为 0/8。
+
+**下一步** 仍沿原清单 R05.03：用可运行的 Windows Host 接线及独立的当前地景证据，配合官方 SDK 在 MSFS 2024 核验大兴、济南。现有仓库未交付完整桌面 Host，不能用运行适配器代替实机或擅自启动其他模块。未达到五项验收，不打勾。提交记录见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。

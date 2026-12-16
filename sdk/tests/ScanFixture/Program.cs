@@ -1,5 +1,30 @@
 using System.Text.Json;
 
+// Isolated live-pipe fixture, copied beside a per-test marker. No SDK.
+var live = Path.Combine(AppContext.BaseDirectory, "live-test");
+if (File.Exists(live + ".jsonl"))
+{
+    if (args.Length > 1 || args.Length == 1 && args[0] != "ZBXX") return 65;
+    if (!Console.IsInputRedirected || Console.Read() != -1) return 66;
+    File.WriteAllText(live + ".args", string.Join(",", args));
+    Console.Error.Write(new string('x', 256 * 1024));
+    Console.Error.Flush();
+    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+    Console.Write(File.ReadAllText(live + ".jsonl"));
+    Console.Out.Flush();
+    for (var i = 0; i < 1800 && !File.Exists(live + ".exit"); i++)
+    {
+        if (File.Exists(live + ".next"))
+        {
+            Console.Write(File.ReadAllText(live + ".next"));
+            Console.Out.Flush();
+            File.Delete(live + ".next");
+        }
+        Thread.Sleep(25);
+    }
+    return 0;
+}
+
 // Test process for the scanner's real command-line and exit-code handling.
 // Refuse use outside an isolated test directory. Never connect to MSFS.
 var root = Environment.GetEnvironmentVariable("ATC_SCAN_FIXTURE_DIR");

@@ -411,3 +411,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 `LiveAirportFacilityReceiverTests` 使用离线 Bridge 格式记录与可控时钟。核对成功批次、交错遥测、列表完整性、重试隔离、旧进程与代次、机场及地景证据变化、连接丢失及降级。Windows Actions 复跑同一专项，不替代实际 SimConnect。
 
 实机仍按 [R05.03 验收](#r0503-live)执行。Host 接好进程读取及当前地景证据源后，先用大兴、济南验证地景切换、换机、定位、断线重启、输出延迟、缺滑行数据，保留代码及 SDK/模拟器版本与原始证据。一并核对设施不可用时，独立遥测和基础管制继续，不能用缺数路径发布滑行引导。
+
+<a id="r0503-process-host-test"></a>
+## R05.03 · Bridge 子进程离线联合回归
+
+正式 Bridge 的实际调用路径由 Windows Host 负责。离线回归通过同一宿主管道启动测试专用子进程，验证遥测和设施解析、场景批准撤销及连接生命周期；用例不启动 MSFS，也不证实任何地区的真实机场几何。发布前用官方 SDK 编译过的 Bridge 在 Windows/MSFS 2024 复测，先验大兴、济南；记录使用的地景包、设施证据、重连后的进程身份，以及设施故障时遥测与飞行仍能继续。
