@@ -399,3 +399,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 代码提交的 [SDK 离线测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992865) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992951) 通过，Ubuntu Core 476/476，Windows 定向 104/104。[1b92617](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1b9261736e30520ea758f2ba2149ec5696d782dd) 仅更新 `.github/workflows/sdk-portable-tests.yml`，新增的 [Windows MSVC x64 电台协议测试步骤](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49874268654/job/153692487983) 已通过。尚未用官方 SDK 编译完整 Bridge 或接入 MSFS 2024。
 
 ⚠️ 完整主备读回和兼容性仍待验，未更新产品完成数。
+
+## 2026-12-17 · V2 阶段二 · ARCH-201 机场标识复核
+
+当前按用户要求先完成 V2 阶段二技术架构，暂停阶段三正式开发。保留已有实现和历史验收记录，阶段二完成并经用户确认后再恢复编码。[ARCH-201 复核](ARCHITECTURE.md#arch201-review)记录了目录换版风险、账本与地景证据、v1 兼容性、绑定失效及回退设计。仅文档变更，未改动产品功能、数据、测试或清单勾选。

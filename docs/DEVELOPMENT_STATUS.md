@@ -10,7 +10,7 @@ Last updated: 2026-12-17
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- V2 阶段三已获授权，阶段二仍有待审设计。沿用[方案 B](#current-plan-b)，实机验收后置至发布前。[最新任务与状态](#r0304-standby-readback) 优先于下方历史进度。
+- 当前按用户要求先完成 V2 阶段二技术架构，暂停阶段三正式开发。保留已有实现和历史验收记录，阶段二完成并经用户确认后再恢复编码。见[最新任务与状态](#arch201-current)及[阶段规则](PHASE_GATES.md)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -506,7 +506,7 @@ Status: source implementation added; CI and live simulator acceptance pending.
 
 | 任务 | 状态 | 进度 |
 |---|---|---|
-| ARCH-201 | 🔄 | [机场标识与频率网络首轮设计](ARCHITECTURE.md#stage2-data) 已核对目录、账本、频率模型、校验器及 COM 契约，草案未写入运行数据 |
+| ARCH-201 | 🔄 | [ARCH-201 复核](ARCHITECTURE.md#arch201-review) 已比对 270 个机场键并复核 v1 顺序约束。目录换版及独立机场键兼容方案待确认 |
 | ARCH-202 | 🔄 | [设计稿](ARCH_202_NETWORK.md) 和[静态复核](ARCH_202_CHECKS.md) 已提交评审，暂未定稿。270 条分组、260 个节点、570 条有向连接，不计实机覆盖 |
 | ARCH-203 | 🔄 | [连续区调与转频](ARCH_203_HANDOFF.md) 首轮设计和[离线推演](ARCH_203_CHECKS.md) 已记录，运行时关联编号和实际 COM 待验证 |
 | ARCH-204 | 🔄 | [备用交接与人工处理](ARCH_204_FALLBACK.md) 已提交评审，未进入实现 |
@@ -706,3 +706,10 @@ MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0
 代码提交的 [SDK 离线测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992865) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992951) 通过，Ubuntu Core 476/476，Windows 定向 104/104。[1b92617](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1b9261736e30520ea758f2ba2149ec5696d782dd) 仅更新 `.github/workflows/sdk-portable-tests.yml`，新增的 [Windows MSVC x64 电台协议测试步骤](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49874268654/job/153692487983) 已通过。尚未用官方 SDK 编译完整 Bridge 或接入 MSFS 2024。
 
 下一步仍按 R03.04 核对机模可用性与主备读数的有效性，再接入 Host。按 [LIVE-01/02](PHASE_GATES.md#deferred-live-checks) 用官方 SDK、Windows x64 和 MSFS 2024 对照驾驶舱，逐路手调备用频率、手动交换并检查缺一路、切换机型与重连。保留每种机模的版本、读数和证据。未经验证不得接通写入或换席。
+
+<a id="arch201-current"></a>
+## 2026-12-17 · V2 阶段二 · ARCH-201 机场标识复核
+
+🔄 [ARCH-201 复核](ARCHITECTURE.md#arch201-review)。基线 [47b556c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/47b556c4be7dd6c19cffd828e753e293888a5f18)。逐条比较目录、账本和节点分组，三者各有 270 个唯一机场编号且集合一致。10 个节点各含两场。顺序与重编号推演表明，必须区分来源页码、机场身份、节点和设施键。现有 v1 文件和代码未变，未建立运行绑定。
+
+44 个模块保持 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项保持 ☑️ 0、🔄 26、⚠️ 1、☐ 113。⚠️ MOD-19 / R03.04 保持原状态，暂停后续编码。机场实测 0/270。后续仅按 ARCH-202 复核并席、归属和有向交接，不改变频率主表。

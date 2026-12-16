@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0304-standby-readback) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#arch201-current) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1128,3 +1128,15 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 - 下一步仍按 R03.04 核对机模可用性与主备读数的有效性，再接入 Host。按 [LIVE-01/02](PHASE_GATES.md#deferred-live-checks) 用官方 SDK、Windows x64 和 MSFS 2024 对照驾驶舱，逐路手调备用频率、手动交换并检查缺一路、切换机型与重连。保留每种机模的版本、读数和证据。未经验证不得接通写入或换席。
 - 机场实测仍从 AIRMAP-001 的大兴、济南开始，实测 0/270。B01 正式路线审核 0/8，实飞 0/8。正式备用规则 0，未满足发布条件。
 - 本次交接只更新 `docs/HANDOFF.md`、`docs/DEVELOPMENT_STATUS.md` 和 `docs/CHANGELOG.md`，最新提交见[原仓库 main 记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="arch201-current"></a>
+## 2026-12-17 · V2 阶段二 · ARCH-201 机场标识复核
+
+**当前顺序**　当前按用户要求先完成 V2 阶段二技术架构，暂停阶段三正式开发。保留已有实现和历史验收记录，阶段二完成并经用户确认后再恢复编码。本节取代上节继续开发 R03.04 的安排。换窗口先看本节、[阶段规则](PHASE_GATES.md)、[开发状态](DEVELOPMENT_STATUS.md#arch201-current)及[原清单](#44-个模块与逐项状态)。原仓库仅用 main。
+
+- 🔄 [ARCH-201 复核](ARCHITECTURE.md#arch201-review)。本轮完成文档与只读数据比对，未定稿。目录、账本、节点草案各 270 个唯一机场键，集合一致。北京首都和大兴共用一个节点，必须按机场分别识别。重排后按行号重发 ID 有误绑风险。
+- **待确认**　建议冻结 v1 目录编号，换版逐项核对身份。新版频率计划保留原机场与席位 ID，单列目录键。账本、安装环境与设施证据重新核对后才允许建立运行绑定。v1 主表、架构接口及正式数据均未改变。
+- **保留边界**　Windows Host、独立 SimConnect Bridge、.NET 8 Core 和统一音频调度架构不变。方案 A 沿用 MSFS 设施及地景和项目原创频率，方案 B 仅保留发布前实测安排。机场实测 0/270，B01 精确路线审核与实飞各 0/8，正式备用规则 0。电脑实测先按 AIRMAP-001 采集大兴、济南，LIVE-01/02 电台及机模兼容仍待验。
+- **进度**　44 个模块保持 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项保持 ☑️ 0、🔄 26、⚠️ 1、☐ 113。⚠️ MOD-19 / R03.04 不变。已有代码保留，未新增任务或勾选。
+- **下一项**　按 ARCH-202 复核[全国节点与席位草案](ARCH_202_NETWORK.md)，先检查同节点双机场、并席时具体席位的归属、连接方向和缺失覆盖的处理。ARCH-201 建议保持待确认，不能直接写入正式配置。
+- **提交**　前次交接 [47b556c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/47b556c4be7dd6c19cffd828e753e293888a5f18)。本次仅更新文档，见[最新 main 提交及文件清单](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
