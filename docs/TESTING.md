@@ -426,3 +426,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ## R05.05 · 离线滑行规划测试
 
 `OfflineTaxiRoutePlannerTests` 覆盖同号机位和滑行点、最短路线等长稳定排序、关闭/越权捷径、等待点、跑道和中途机位、未知与缺数据、过期或换场、连续性和方向逐段验证。Windows CI 运行同一专项。不以合成路网取代当前地景、占用和许可。实机需审定路网与许可来源后，先验大兴、济南默认及适用第三方地景，对照实际等待点、跑道及关闭区。
+
+<a id="r0602-manual"></a>
+## R06.02 · 手动计划草稿离线验证
+
+`ManualRouteDraftTests` 核对目录编号、声明版本、标签、连续重复拒绝、非连续重复保留、航路位置及容量边界。GitHub Actions 同时从实际 Demo 命令入口核查有效草稿输出与无效输入整单拒绝，Windows 复跑 Core 专项。样本航点只用于合成验证；尚未核对真实航点、导航周期、主界面编辑和整版替换。

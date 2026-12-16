@@ -2,6 +2,33 @@ using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
+if (args.Length > 0 && args[0] == "route-manual")
+{
+    if (args.Length is < 6 or > 515)
+    {
+        Console.Error.WriteLine("用法：route-manual <起飞机场目录编号> <到达机场目录编号> <导航版本> <航点> [via:航路名] <航点> ...");
+        return 64;
+    }
+    try
+    {
+        var catalogPath = Path.Combine(AppContext.BaseDirectory, "data", "airport-catalog.json");
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath));
+        var draft = ManualRouteDraft.Preview(catalog, args[1], args[2], args[3], args[4..]);
+        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(draft,
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+        return 0;
+    }
+    catch (ArgumentException error)
+    {
+        Console.Error.WriteLine($"手动计划草稿无效：{error.Message}");
+        return 65;
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+    {
+        Console.Error.WriteLine("无法读取内置机场目录。");
+        return 65;
+    }
+}
 if (args.Length > 0 && args[0] is "route-key" or "route-check" or "route-release-test" or "route-preview" or "route-coverage-report")
     return RouteCoverageCli.Run(args);
 

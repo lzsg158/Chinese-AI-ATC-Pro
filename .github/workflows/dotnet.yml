@@ -128,6 +128,19 @@ jobs:
           test "$code" = 2
           jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/incomplete-result.json"
 
+      - name: Exercise manual flight plan input (offline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          demo=(dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release --no-build --)
+          "${demo[@]}" route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 B A | jq -e '.source == "manual" and (.isResolved | not) and .waypoints[1].via == "V1" and .waypoints[2].occurrence == 2'
+          result="$(mktemp)"
+          trap 'rm -f "$result"' EXIT
+          code=0
+          "${demo[@]}" route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A A > "$result" || code=$?
+          test "$code" = 65
+          test ! -s "$result"
+
       - name: Verify pinned simulation pilot routes
         run: python3 tools/verify_sim_route_pilot.py
 
@@ -171,3 +184,6 @@ jobs:
 
       - name: Exercise reviewed taxi route validation on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~OfflineTaxiRoutePlannerTests"
+
+      - name: Exercise manual flight plan draft on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~ManualRouteDraftTests"

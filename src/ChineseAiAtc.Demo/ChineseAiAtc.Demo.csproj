@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ChineseAiAtc.Core\ChineseAiAtc.Core.csproj" />
+    <None Include="../../data/airport-catalog.json" Link="data/airport-catalog.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

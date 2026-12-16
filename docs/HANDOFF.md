@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0505-offline) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0602-manual) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -639,7 +639,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-10 | ☐ 游戏内滑行引导 | ☐ R05.06 绿色箭头 <br> ☐ R05.07 HUD <br> ☐ R05.08 滑行道名、转弯、等待点和偏航 |
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
 | MOD-12 | ☐ SimBrief | ☐ R06.01 授权读取计划 <br> ☐ R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR |
-| MOD-13 | ☐ 手动计划 | ☐ R06.02 输入航路和航点 |
+| MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（离线草稿已接入，完整交互待验） |
 | MOD-14 | ☐ AIRAC 兼容 | ☐ R06.05 FMS、MSFS、SimBrief 新旧周期 <br> ☐ R06.06 冲突提示和手动替代 <br> ☐ R06.07 缺失不伪造、不静默替换 |
 | MOD-15 | ☐ 机模兼容 | ☐ R07.01 默认 <br> ☐ R07.02 付费 <br> ☐ R07.03 可兼容修改版 <br> ☐ R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测 <br> ☐ R07.05 机型能力档案和降级 <br> ☐ R07.06 缺失隔离 |
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
@@ -1206,3 +1206,12 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 本窗口 [R05.04 提交 4d682d0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/4d682d05d55c81ea2e039b292c2982e698356491) 的 [GitHub CI 49894076928](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49894076928) Ubuntu Release 525/525 及 Windows 机位专项 11/11 通过，仍待可信实机机位、地景和真实连桥状态。
 
 44 模块为 ☑️ 0、🔄 8、⚠️ 1、☐ 35；140 项为 ☑️ 0、🔄 29、⚠️ 1、☐ 110。阶段三仍进行，不报告整体完成。实机场证据仍 0/270，B01 审核与实飞均 0/8。本轮未新建清单任务、不改正式机场和频率。R05.03、R05.04、R05.05 保持开发中，实机后置；实际 Windows Host、当前地景及许可来源均仍未接通。下一轮先按原清单做可离线独立验证的子任务，不建设超出清单的界面或产品。用户要求阶段三完成后再汇报。
+
+<a id="r0602-manual"></a>
+## 2026-12-17 · 阶段三 · MOD-13 / R06.02 手动航线草稿入口
+
+仍只在原仓库 main、严格按原清单开发。新入口为[手动计划草稿](API_REFERENCE.md#r0602-manual)：保留声明导航版本、两端机场目录键、航点和航路，未核实的航点只作草稿。不读取 .PLN/EFB、SimBrief 或其他外部计划，不替换现有会话或触发自动管制。真实导航版本、桌面交互及整版审核/替换仍需后续验证。
+
+前一项 [R05.05 提交 997bfba](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/997bfbadf9a9aa8204575a4c499298f86fb8d195) 的[精确 GitHub CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49894544271) Ubuntu 全量 531/531、Windows 路线专项 6/6，其他专项均通过。仍没有实机路网、占用或许可提供方。R05.03 至 R05.05 待实机，R06.02 待完整交互与兼容性验收，任何一项都没有打勾。
+
+44 模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。机场实测 0/270，B01 仍未审核或实飞。不新增或改动清单范围、不重做已有功能。下一步沿原清单继续手动草稿与已审草稿的逐项差异和整版提交（R06.02），不激活未解析数据；待有可信导航输入才核对 R06.05–07。用户要求阶段三全部完成才汇报，未完成不能当正式版。
