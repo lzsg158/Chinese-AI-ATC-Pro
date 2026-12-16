@@ -115,3 +115,6 @@
 
 
 AIRMAP-003 的本机包盘点脚本会随全国扫描生成 JSON/Markdown 证据，但不会将包目录存在直接视为可视地景已安装。
+
+
+- ☑️ AIRMAP-003 package inventory code: committed and CI-tested (run #49700837211). The full AIRMAP-003 gate remains 🔄 until real Windows/MSFS package inventory, VFS mount and visible-scene checks are completed.

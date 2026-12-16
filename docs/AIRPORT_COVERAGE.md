@@ -114,3 +114,6 @@ CI：Release 构建 0 warnings / 0 errors，265 项 Core 测试通过。SDK port
 ### 本机机场/地景包证据
 
 全国扫描脚本另行生成 msfs-scenery-package-inventory.json 和 .md，列出本机官方/社区包目录、包类型和机场 ICAO 候选。该文件不进入当前设施身份覆盖率计算，也不会自动改变 SceneStatus；VFS 挂载和实际可视地景仍须独立验证。
+
+
+本机包盘点代码已通过 SDK portable CI #49700837211 的 PowerShell 解析和模拟目录测试；这不是用户实际安装包扫描，也不改变 0/270 的实机设施覆盖基线。

@@ -433,3 +433,10 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - Scans Community, Community2024, Official, Official2020, Official2024 and StreamedPackages; reads manifest.json/layout.json; extracts airport ICAO candidates from official package-name convention and AirportServices/ICAO paths.
 - Classifies explicit Package Order Hints only; missing hints remain unknown. Folder presence never sets VFS mount state or visual-scene verification.
 - Integrated the package inventory into sdk/scan-airports.ps1 and added a fixture-based PowerShell test plus CI parser/test step. CI for this change is pending.
+
+
+### Exact-commit CI verification — 2026-12-16
+- Commit: 175da48e8e727c62f4ba7452a136eb4790fb82f4.
+- .NET run [#49700837125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49700837125): both Release builds succeeded with 0 warnings/errors; airport import, strict auto-verification and baseline coverage-report CLI smoke tests passed; 267/267 Core tests passed.
+- SDK portable run [#49700837211](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49700837211): wire, airport inventory and radio C++ tests passed; all three PowerShell scripts parsed; fixture-based scenery package inventory test passed.
+- This validates source and portable tests only. Native Windows official SDK compilation, VFS mount inspection and live MSFS 2024 scanning remain outstanding. Canonical facility identity baseline remains 0/270.

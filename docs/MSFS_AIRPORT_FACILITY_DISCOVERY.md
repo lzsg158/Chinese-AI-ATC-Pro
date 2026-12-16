@@ -232,3 +232,7 @@ Outputs: sdk/out/msfs-scenery-package-inventory.json and sdk/out/msfs-scenery-pa
 This is package-folder evidence only. It cannot prove VFS mount state, active package precedence or visible scenery. MountState remains unknown and SceneVerificationStatus remains not-verified; do not mark a scene verified from this inventory alone.
 
 Microsoft references: [VFS package roots and UserCfg.opt](https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/tools_info/virtual-file-system/virtual-file-system-information/), [manifest/layout package structure](https://docs.flightsimulator.com/msfs2024/flighting/introduction/using-the-sdk/), [Package Order Hints](https://docs.flightsimulator.com/msfs2024/flighting/sdk-tools/package-tool/package-tool-xml-properties/), [airport package naming](https://docs.flightsimulator.com/msfs2024/flighting/devmode/editors/project-editor/the-project-editor/), [AirportServices ICAO folders](https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/environment/living-world/airport-services/airport-services/).
+
+
+### Package inventory CI result
+The package inventory script and its fixture test passed SDK portable CI run [#49700837211](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49700837211). This is a synthetic package-directory fixture test, not a scan of the user's installed simulator.

@@ -160,3 +160,5 @@ The original deterministic Core Phase 1 remains accepted. The user has now confi
 - Current real-simulator coverage remains 0/270. Source implementation and hosted tests cannot substitute for Windows SDK compilation and a live MSFS 2024 scan.
 
 - AIRMAP-003 groundwork: a read-only MSFS 2024 local package inventory scanner now reads UserCfg.opt/InstalledPackagesPath, package manifest/layout and airport package ICAO candidates. It does not prove VFS mount state or visual scenery; actual simulator review remains required.
+
+- Latest source CI: .NET run #49700837125 passed 267/267 Core tests and both Release builds; SDK portable run #49700837211 passed C++ portable tests and the scenery-package PowerShell fixture test. These checks do not unlock V2 Stage 2 because no live 270-airport MSFS mapping acceptance exists yet.

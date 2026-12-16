@@ -531,3 +531,10 @@ The earlier v1 condition `Region=CN` was based on an incorrect interpretation of
 - Outputs msfs-scenery-package-inventory.json and .md. It reads manifest/layout, uses Package Order Hint when present, and extracts airport candidates from package naming and AirportServices/ICAO paths.
 - scan-airports.ps1 invokes the package scanner automatically. The scanner never claims VFS mount state or visible-scene verification; SceneStatus remains independent.
 - Fixture-based PowerShell tests and CI parser checks are added; hosted CI is pending.
+
+
+### Latest verified commit — 2026-12-16
+- Commit 175da48e8e727c62f4ba7452a136eb4790fb82f4 adds the local MSFS 2024 scenery-package inventory.
+- .NET CI #49700837125 passed: 267/267 Core tests, both Release builds with 0 warnings/errors, and all CLI smoke tests.
+- SDK portable CI #49700837211 passed: C++ portable tests, PowerShell parser checks and fixture-based package-inventory test.
+- Still not a live simulator acceptance: package mount state and visible scenery remain unverified, and facility identity coverage remains 0/270 until the Windows/MSFS scan is run.

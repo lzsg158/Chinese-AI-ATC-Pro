@@ -95,3 +95,6 @@ GitHub Actions run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/
 scan-airports.ps1 会调用 scan-scenery-packages.ps1，读取 MSFS 2024 UserCfg.opt 指向的安装包根目录，并盘点 Community/Community2024/Official/Official2020/Official2024/StreamedPackages。机场包候选 ICAO 来自包命名约定和 AirportServices/ICAO/ 路径；Package Order Hint 只在清单提供时使用。
 
 输出 msfs-scenery-package-inventory.json 与 .md。目录存在不证明 VFS 已挂载，也不证明机场可视地景生效，因此不会自动核验 SceneStatus。
+
+
+Package inventory implementation was validated in SDK portable CI run #49700837211. The fixture test checks Community2024 airport-package detection, Official2024 generic airport data classification, regional scenery classification, and the rule that folder presence does not verify VFS mount or visible scenery. Actual machine package inventory remains pending.
