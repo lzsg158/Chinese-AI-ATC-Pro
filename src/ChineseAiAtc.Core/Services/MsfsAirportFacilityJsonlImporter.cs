@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using ChineseAiAtc.Core.Models;
@@ -138,7 +139,8 @@ public sealed class MsfsAirportFacilityJsonlImporter
             InventoryRecords = inventory,
             FacilityRecords = completeFacilities,
             FacilityResults = facilityResults,
-            Issues = issues
+            Issues = issues,
+            SourceSha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(jsonl)))
         };
     }
 
@@ -150,7 +152,8 @@ public sealed class MsfsAirportFacilityJsonlImporter
 
         var icao = ReadString(root, "icao");
         var region = ReadString(root, "region");
-        if (string.IsNullOrWhiteSpace(icao) || !TryReadDouble(root, "lat", out var latitude)
+        if (string.IsNullOrWhiteSpace(icao) || string.IsNullOrWhiteSpace(region)
+            || !TryReadDouble(root, "lat", out var latitude)
             || !TryReadDouble(root, "lon", out var longitude)
             || !TryReadDouble(root, "elevationM", out var elevation)
             || !TryReadInt(root, "packetIndex", out var packetIndex)
@@ -179,6 +182,7 @@ public sealed class MsfsAirportFacilityJsonlImporter
         var region = ReadString(root, "region");
 
         if (string.IsNullOrWhiteSpace(icao) || string.IsNullOrWhiteSpace(reportedIcao)
+            || string.IsNullOrWhiteSpace(region)
             || !TryReadDouble(root, "lat", out var latitude)
             || !TryReadDouble(root, "lon", out var longitude)
             || !TryReadDouble(root, "elevationM", out var elevation)
@@ -223,7 +227,7 @@ public sealed class MsfsAirportFacilityJsonlImporter
         var icao = ReadString(root, "icao");
         var region = ReadString(root, "region");
         var status = ReadString(root, "status");
-        if (string.IsNullOrWhiteSpace(icao)
+        if (string.IsNullOrWhiteSpace(icao) || string.IsNullOrWhiteSpace(region)
             || status is not ("complete" or "partial" or "unavailable"))
             return false;
 

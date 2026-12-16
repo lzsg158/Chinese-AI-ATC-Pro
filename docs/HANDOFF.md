@@ -458,3 +458,20 @@ Latest verified CI for the final documentation commit before this handoff refres
 
 ### Next required action
 On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ and Visual Studio 2022 x64 Native Tools. From the repository's `sdk` directory, build with `.\build.ps1`; then run `.\out\YunjiSimConnect.exe --airport-inventory`. The terminal result must be `complete`. Choose a returned inventory row and run `.\out\YunjiSimConnect.exe --airport-facility <ICAO> [REGION]`. Preserve the JSONL output and provide it for the next mapping step. A facility record alone must never be reported as proof that a visual scenery package is installed.
+
+## 2026-12-16 — AIRMAP-002 mapping decision workflow implementation
+
+### Implemented
+- Mapping ledger schema 2 with per-status counts, retained ambiguous facility candidates, facility-verification state, reviewer audit, independent scenery audit and review history.
+- Exact normalized-name candidates are suggestions only. No decision is emitted from an incomplete, unreadable or duplicate facility scan.
+- no-exact-name-candidate is deliberately narrower than airport absent: it means only that the completed readable scan had no exact normalized-name candidate.
+- One facility key (ICAO|region) cannot be selected for multiple catalogue identities.
+- Facility review requires reviewer ID, UTC timestamp, current evidence SHA-256 and explicit approve/reject. Scene review is a separate action and requires its own evidence reference/digest; verified visual scenery also requires a scenery package ID.
+- A changed scan digest archives old review records and resets the current decision. Reapplying the same digest preserves the existing review.
+
+### Still not complete
+- No MSFS 2024 inventory JSONL has been captured in this environment; the checked-in mapping file remains 0/270 verified.
+- No Windows SDK native bridge build or live MSFS 2024 runtime validation has been performed.
+- No geometry or visual scenery acceptance has been claimed.
+- Next: run the full .NET CI; then obtain a complete airport-inventory plus per-facility detail export from the user's Windows MSFS 2024 session and apply it through the new ledger service. Keep AIRMAP-001/AIRMAP-002 open until that evidence exists.
+

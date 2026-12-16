@@ -14,17 +14,22 @@
     "airportCount",
     "verifiedMatchCount",
     "pendingMatchCount",
+    "suggestedMatchCount",
+    "ambiguousMatchCount",
+    "noExactNameCandidateCount",
+    "rejectedCandidateCount",
+    "unavailableMatchCount",
     "airportMappings"
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "ledgerId": {
       "const": "chinese-ai-atc-msfs-airport-mapping"
     },
     "ledgerVersion": {
-      "type": "string"
+      "const": "0.2.0"
     },
     "simulator": {
       "const": "Microsoft Flight Simulator 2024"
@@ -53,222 +58,461 @@
       "minimum": 0,
       "maximum": 270
     },
+    "suggestedMatchCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 270
+    },
+    "ambiguousMatchCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 270
+    },
+    "noExactNameCandidateCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 270
+    },
+    "rejectedCandidateCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 270
+    },
+    "unavailableMatchCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 270
+    },
     "airportMappings": {
       "type": "array",
       "minItems": 270,
       "maxItems": 270,
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "airportRecordId",
-          "matchStatus",
-          "facility",
-          "sceneStatus",
-          "geometry",
-          "evidence"
-        ],
-        "properties": {
-          "airportRecordId": {
-            "type": "string",
-            "pattern": "^CN-APT-[0-9]{4}$"
-          },
-          "matchStatus": {
-            "enum": [
-              "pending-msfs-data",
-              "suggested-needs-review",
-              "verified-match",
-              "ambiguous",
-              "no-match",
-              "unavailable"
-            ]
-          },
-          "facility": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": false,
-            "required": [
-              "icao",
-              "region",
-              "airportName",
-              "cityState",
-              "country",
-              "latitude",
-              "longitude",
-              "elevationM",
-              "runways",
-              "taxiPoints",
-              "taxiPaths",
-              "parkingSpots",
-              "taxiNames",
-              "jetways",
-              "starts",
-              "approaches"
-            ],
-            "properties": {
-              "icao": {
-                "type": "string",
-                "minLength": 1
-              },
-              "region": {
-                "type": "string",
-                "minLength": 1
-              },
-              "airportName": {
-                "type": "string",
-                "minLength": 1
-              },
-              "cityState": {
-                "type": "string"
-              },
-              "country": {
-                "type": "string"
-              },
-              "latitude": {
-                "type": "number",
-                "minimum": -90,
-                "maximum": 90
-              },
-              "longitude": {
-                "type": "number",
-                "minimum": -180,
-                "maximum": 180
-              },
-              "elevationM": {
-                "type": "number"
-              },
-              "runways": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "taxiPoints": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "taxiPaths": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "parkingSpots": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "taxiNames": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "jetways": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "starts": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "approaches": {
-                "type": "integer",
-                "minimum": 0
-              }
+        "$ref": "#/$defs/airportMapping"
+      }
+    }
+  },
+  "$defs": {
+    "facilityReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "icao",
+        "region",
+        "airportName",
+        "cityState",
+        "country",
+        "latitude",
+        "longitude",
+        "elevationM",
+        "runways",
+        "taxiPoints",
+        "taxiPaths",
+        "parkingSpots",
+        "taxiNames",
+        "jetways",
+        "starts",
+        "approaches"
+      ],
+      "properties": {
+        "icao": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "airportName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cityState": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "elevationM": {
+          "type": "number"
+        },
+        "runways": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "taxiPoints": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "taxiPaths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parkingSpots": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "taxiNames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jetways": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "starts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approaches": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "facilityReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewerId",
+        "reviewedAtUtc",
+        "decision",
+        "evidenceSha256",
+        "selectedFacilityKey",
+        "facilitySnapshot",
+        "candidateFacilitiesSnapshot",
+        "note"
+      ],
+      "properties": {
+        "reviewerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewedAtUtc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "evidenceSha256": {
+          "type": "string",
+          "pattern": "^[A-Fa-f0-9]{64}$"
+        },
+        "selectedFacilityKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "facilitySnapshot": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/facilityReference"
+            },
+            {
+              "type": "null"
             }
-          },
-          "sceneStatus": {
-            "enum": [
-              "not-verified",
-              "default-scenery-verified",
-              "third-party-scenery-verified",
-              "facility-only",
-              "not-installed",
-              "unavailable"
-            ]
-          },
-          "geometry": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "runways",
-              "taxiwayNetwork",
-              "parking",
-              "jetways"
-            ],
-            "properties": {
-              "runways": {
-                "enum": [
-                  "unknown",
-                  "records-present",
-                  "no-records",
-                  "partial"
-                ]
-              },
-              "taxiwayNetwork": {
-                "enum": [
-                  "unknown",
-                  "records-present",
-                  "no-records",
-                  "partial"
-                ]
-              },
-              "parking": {
-                "enum": [
-                  "unknown",
-                  "records-present",
-                  "no-records",
-                  "partial"
-                ]
-              },
-              "jetways": {
-                "enum": [
-                  "unknown",
-                  "records-present",
-                  "no-records",
-                  "partial"
-                ]
-              }
+          ]
+        },
+        "candidateFacilitiesSnapshot": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/facilityReference"
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "sceneReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewerId",
+        "reviewedAtUtc",
+        "sceneStatus",
+        "facilityKey",
+        "evidenceReference",
+        "evidenceSha256",
+        "sceneryPackageId",
+        "note"
+      ],
+      "properties": {
+        "reviewerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewedAtUtc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sceneStatus": {
+          "enum": [
+            "default-scenery-verified",
+            "third-party-scenery-verified",
+            "facility-only",
+            "not-installed",
+            "unavailable"
+          ]
+        },
+        "facilityKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceReference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceSha256": {
+          "type": "string",
+          "pattern": "^[A-Fa-f0-9]{64}$"
+        },
+        "sceneryPackageId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "inventoryStatus",
+        "facilityStatus",
+        "matchMethod",
+        "humanReviewed",
+        "evidenceSha256",
+        "facilityKey",
+        "inventoryRecordCount",
+        "facilityRecordCount"
+      ],
+      "properties": {
+        "source": {
+          "const": "MSFS2024_SIMCONNECT"
+        },
+        "inventoryStatus": {
+          "enum": [
+            "complete",
+            "partial",
+            "unavailable"
+          ]
+        },
+        "facilityStatus": {
+          "enum": [
+            "complete",
+            "partial",
+            "unavailable"
+          ]
+        },
+        "matchMethod": {
+          "enum": [
+            "exact-normalized-name",
+            "manual-review"
+          ]
+        },
+        "humanReviewed": {
+          "type": "boolean"
+        },
+        "evidenceSha256": {
+          "type": "string",
+          "pattern": "^([A-Fa-f0-9]{64})?$"
+        },
+        "facilityKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inventoryRecordCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "facilityRecordCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "airportMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "airportRecordId",
+        "matchStatus",
+        "facility",
+        "candidateFacilities",
+        "facilityVerificationStatus",
+        "facilityReview",
+        "facilityReviewHistory",
+        "sceneStatus",
+        "sceneReview",
+        "sceneReviewHistory",
+        "geometry",
+        "evidence"
+      ],
+      "properties": {
+        "airportRecordId": {
+          "type": "string",
+          "pattern": "^CN-APT-[0-9]{4}$"
+        },
+        "matchStatus": {
+          "enum": [
+            "pending-msfs-data",
+            "pending-incomplete-facility-scan",
+            "pending-unreadable-facility-names",
+            "suggested-needs-review",
+            "verified-match",
+            "ambiguous",
+            "no-exact-name-candidate",
+            "candidate-rejected",
+            "unavailable"
+          ]
+        },
+        "facility": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/facilityReference"
+            },
+            {
+              "type": "null"
             }
-          },
-          "evidence": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": false,
-            "required": [
-              "source",
-              "inventoryStatus",
-              "facilityStatus",
-              "matchMethod",
-              "humanReviewed"
-            ],
-            "properties": {
-              "source": {
-                "const": "MSFS2024_SIMCONNECT"
-              },
-              "inventoryStatus": {
-                "enum": [
-                  "complete",
-                  "partial",
-                  "unavailable"
-                ]
-              },
-              "facilityStatus": {
-                "enum": [
-                  "complete",
-                  "partial",
-                  "unavailable"
-                ]
-              },
-              "matchMethod": {
-                "enum": [
-                  "exact-normalized-name",
-                  "manual-review"
-                ]
-              },
-              "humanReviewed": {
-                "type": "boolean"
-              }
+          ]
+        },
+        "candidateFacilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/facilityReference"
+          }
+        },
+        "facilityVerificationStatus": {
+          "enum": [
+            "not-reviewed",
+            "verified",
+            "rejected"
+          ]
+        },
+        "facilityReview": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/facilityReview"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facilityReviewHistory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/facilityReview"
+          }
+        },
+        "sceneStatus": {
+          "enum": [
+            "not-verified",
+            "default-scenery-verified",
+            "third-party-scenery-verified",
+            "facility-only",
+            "not-installed",
+            "unavailable"
+          ]
+        },
+        "sceneReview": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sceneReview"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sceneReviewHistory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sceneReview"
+          }
+        },
+        "geometry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runways",
+            "taxiwayNetwork",
+            "parking",
+            "jetways"
+          ],
+          "properties": {
+            "runways": {
+              "enum": [
+                "unknown",
+                "records-present",
+                "no-records",
+                "partial"
+              ]
+            },
+            "taxiwayNetwork": {
+              "enum": [
+                "unknown",
+                "records-present",
+                "no-records",
+                "partial"
+              ]
+            },
+            "parking": {
+              "enum": [
+                "unknown",
+                "records-present",
+                "no-records",
+                "partial"
+              ]
+            },
+            "jetways": {
+              "enum": [
+                "unknown",
+                "records-present",
+                "no-records",
+                "partial"
+              ]
             }
           }
+        },
+        "evidence": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

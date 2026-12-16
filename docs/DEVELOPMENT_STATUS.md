@@ -375,3 +375,17 @@ Status: ☑️ Complete (test-maintenance task only; does not complete airport m
 - GitHub Actions run #49662864309 passed: Release build 0 warnings/errors; 221 passed, 0 failed, 0 skipped.
 - Latest verified implementation commit remains `b6fb3a3c81f14386636ca4b32f5a78173b0cc27b`; SDK portable run #49662543383 passed offline protocol/inventory tests.
 - Native Windows SDK compilation and live MSFS 2024 testing remain pending.
+
+## AIRMAP-002 — mapping decision ledger implementation (2026-12-16)
+
+Status: implementation committed; live MSFS mapping remains blocked pending a complete facility inventory export from a Windows MSFS 2024 session.
+
+- Added schema 2 mapping-ledger fields for candidate facilities, independent facility-verification status, reviewer audit records, scene-review audit records, append-only review histories and per-status coverage counters.
+- Added a conservative planner contract: a complete readable unique facility scan is required for positive suggestions and no-exact-name decisions. Duplicate facility keys are never deduplicated. no-exact-name-candidate does not claim that an airport is absent from MSFS.
+- Added MsfsAirportMappingDecisionService.ApplyImport to persist one decision for each catalogue airport and recalculate the ledger.
+- Added attributed facility approval/rejection, stale-evidence rejection, unique selected-facility enforcement and separate scenery review requiring its own evidence reference, SHA-256 and package identity for verified visual scenery.
+- Identical evidence re-import preserves human review; changed evidence archives previous facility/scene reviews and resets current verification.
+- Added schema 1 to 2 migration for unreviewed ledgers. Legacy reviewed rows without attributable audit data are rejected rather than silently grandfathered.
+- The checked-in mapping ledger remains 0/270 verified; no MSFS facility data or visual-scene results were fabricated. AIRMAP-002 code/tests do not constitute AIRMAP-001 native Windows SDK or live-simulator acceptance.
+- CI evidence will be added after the exact main-branch commit completes.
+

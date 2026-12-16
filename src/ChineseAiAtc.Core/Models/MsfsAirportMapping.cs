@@ -1,25 +1,56 @@
 namespace ChineseAiAtc.Core.Models;
 
+public static class MsfsAirportMappingStatuses
+{
+    public const string PendingMsfsData = "pending-msfs-data";
+    public const string PendingIncompleteFacilityScan = "pending-incomplete-facility-scan";
+    public const string PendingUnreadableFacilityNames = "pending-unreadable-facility-names";
+    public const string SuggestedNeedsReview = "suggested-needs-review";
+    public const string VerifiedMatch = "verified-match";
+    public const string Ambiguous = "ambiguous";
+    public const string NoExactNameCandidate = "no-exact-name-candidate";
+    public const string CandidateRejected = "candidate-rejected";
+    public const string Unavailable = "unavailable";
+}
+
+public static class MsfsAirportFacilityVerificationStatuses
+{
+    public const string NotReviewed = "not-reviewed";
+    public const string Verified = "verified";
+    public const string Rejected = "rejected";
+}
+
 public sealed record MsfsAirportMappingLedger
 {
-    public int SchemaVersion { get; init; } = 1;
+    public int SchemaVersion { get; init; } = 2;
     public string LedgerId { get; init; } = "chinese-ai-atc-msfs-airport-mapping";
-    public string LedgerVersion { get; init; } = "0.1.0";
+    public string LedgerVersion { get; init; } = "0.2.0";
     public string Simulator { get; init; } = "Microsoft Flight Simulator 2024";
     public string MappingPolicy { get; init; } = "simulator-facility-evidence-only-no-inference";
     public string Status { get; init; } = "prepared-not-mapped";
     public int AirportCount { get; init; }
     public int VerifiedMatchCount { get; init; }
     public int PendingMatchCount { get; init; }
+    public int SuggestedMatchCount { get; init; }
+    public int AmbiguousMatchCount { get; init; }
+    public int NoExactNameCandidateCount { get; init; }
+    public int RejectedCandidateCount { get; init; }
+    public int UnavailableMatchCount { get; init; }
     public List<MsfsAirportMappingEntry> AirportMappings { get; init; } = [];
 }
 
 public sealed record MsfsAirportMappingEntry
 {
     public string AirportRecordId { get; init; } = string.Empty;
-    public string MatchStatus { get; init; } = "pending-msfs-data";
+    public string MatchStatus { get; init; } = MsfsAirportMappingStatuses.PendingMsfsData;
     public MsfsAirportFacilityReference? Facility { get; init; }
+    public List<MsfsAirportFacilityReference> CandidateFacilities { get; init; } = [];
+    public string FacilityVerificationStatus { get; init; } = MsfsAirportFacilityVerificationStatuses.NotReviewed;
+    public MsfsAirportFacilityReview? FacilityReview { get; init; }
+    public List<MsfsAirportFacilityReview> FacilityReviewHistory { get; init; } = [];
     public string SceneStatus { get; init; } = "not-verified";
+    public MsfsAirportSceneReview? SceneReview { get; init; }
+    public List<MsfsAirportSceneReview> SceneReviewHistory { get; init; } = [];
     public MsfsAirportGeometryCapability Geometry { get; init; } = new();
     public MsfsAirportMappingEvidence? Evidence { get; init; }
 }
@@ -59,6 +90,34 @@ public sealed record MsfsAirportMappingEvidence
     public string FacilityStatus { get; init; } = "complete";
     public string MatchMethod { get; init; } = "exact-normalized-name";
     public bool HumanReviewed { get; init; }
+    public string EvidenceSha256 { get; init; } = string.Empty;
+    public string? FacilityKey { get; init; }
+    public int InventoryRecordCount { get; init; }
+    public int FacilityRecordCount { get; init; }
+}
+
+public sealed record MsfsAirportFacilityReview
+{
+    public string ReviewerId { get; init; } = string.Empty;
+    public DateTimeOffset ReviewedAtUtc { get; init; }
+    public string Decision { get; init; } = string.Empty;
+    public string EvidenceSha256 { get; init; } = string.Empty;
+    public string? SelectedFacilityKey { get; init; }
+    public MsfsAirportFacilityReference? FacilitySnapshot { get; init; }
+    public List<MsfsAirportFacilityReference> CandidateFacilitiesSnapshot { get; init; } = [];
+    public string? Note { get; init; }
+}
+
+public sealed record MsfsAirportSceneReview
+{
+    public string ReviewerId { get; init; } = string.Empty;
+    public DateTimeOffset ReviewedAtUtc { get; init; }
+    public string SceneStatus { get; init; } = string.Empty;
+    public string FacilityKey { get; init; } = string.Empty;
+    public string EvidenceReference { get; init; } = string.Empty;
+    public string EvidenceSha256 { get; init; } = string.Empty;
+    public string? SceneryPackageId { get; init; }
+    public string? Note { get; init; }
 }
 
 public sealed record MsfsAirportInventoryRecord
@@ -115,6 +174,7 @@ public sealed record MsfsAirportFacilityImportResult
     public List<MsfsAirportFacilityRecord> FacilityRecords { get; init; } = [];
     public List<MsfsAirportFacilityResult> FacilityResults { get; init; } = [];
     public List<string> Issues { get; init; } = [];
+    public string SourceSha256 { get; init; } = string.Empty;
 
     public bool HasCompleteFacilityScan
     {
@@ -140,8 +200,13 @@ public sealed record MsfsAirportFacilityImportResult
             var facilityKeys = FacilityRecords.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (facilityKeys.Count != FacilityRecords.Count || !inventoryKeys.SetEquals(facilityKeys)) return false;
 
-            return FacilityRecords.All(row => !string.IsNullOrWhiteSpace(row.AirportName)
-                && !row.AirportName.Contains('?') && !row.AirportName.Contains('\uFFFD'));
+            return FacilityRecords.All(row => !string.IsNullOrWhiteSpace(row.Icao)
+                && !string.IsNullOrWhiteSpace(row.Region)
+                && string.Equals(row.Icao, row.ReportedIcao, StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(row.AirportName)
+                && !row.AirportName.Contains('?') && !row.AirportName.Contains('\uFFFD')
+                && double.IsFinite(row.Latitude) && row.Latitude is >= -90 and <= 90
+                && double.IsFinite(row.Longitude) && row.Longitude is >= -180 and <= 180);
         }
     }
 }
@@ -155,4 +220,6 @@ public sealed record AirportFacilityMatchSuggestion
     public string? Region { get; init; }
     public string? FacilityName { get; init; }
     public string Reason { get; init; } = string.Empty;
+    public string EvidenceSha256 { get; init; } = string.Empty;
+    public List<MsfsAirportFacilityReference> CandidateFacilities { get; init; } = [];
 }

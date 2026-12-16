@@ -74,7 +74,7 @@ public sealed class MsfsAirportMappingTests
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
 
-        Assert.AreEqual("suggested-exact-name-needs-review", suggestion.Status);
+        Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, suggestion.Status);
         Assert.AreEqual("ZTEST", suggestion.Icao);
         Assert.AreEqual("CN", suggestion.Region);
     }
@@ -125,7 +125,7 @@ public sealed class MsfsAirportMappingTests
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
 
-        Assert.AreEqual("ambiguous-facility-name", suggestion.Status);
+        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, suggestion.Status);
         Assert.IsNull(suggestion.Icao);
     }
 
@@ -137,7 +137,7 @@ public sealed class MsfsAirportMappingTests
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
 
-        Assert.AreEqual("no-match-complete-scan", suggestion.Status);
+        Assert.AreEqual(MsfsAirportMappingStatuses.NoExactNameCandidate, suggestion.Status);
     }
 
     private static AirportCatalog SingleAirportCatalog(string name) => new()

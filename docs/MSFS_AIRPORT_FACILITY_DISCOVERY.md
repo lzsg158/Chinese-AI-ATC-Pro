@@ -112,3 +112,29 @@ Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-
 - SDK portable CI run [#49662543383](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49662543383): wire helpers and airport inventory packet validation passed offline.
 - These CI results do not compile the native bridge against the installed official SDK and do not constitute live MSFS compatibility evidence.
 - The one-shot detail CLI accepts `--airport-facility <ICAO> [REGION]`; supply the region from the global inventory row when available to disambiguate repeated identifiers.
+
+## 7. AIRMAP-002 — decision ledger and human-review workflow (implementation 0.2.0)
+
+### Candidate decision rules
+- The planner uses exact normalized airport-name equality only to produce a candidate. It never auto-accepts a candidate.
+- The entire MSFS airport inventory and all detailed airport facility records must be complete, readable, and unique before any positive or negative name decision is produced.
+- Duplicate inventory keys, duplicate facility-result keys, duplicate airport-root keys, missing regions, mismatched reported ICAO values, incomplete detail responses, or unreadable localized names block name-based decisions.
+- no-exact-name-candidate means only that no exact normalized-name candidate was found in a complete readable scan. It does not mean the airport is absent from MSFS or that a similarly named/aliased facility does not exist.
+- Ambiguous candidates are retained in candidateFacilities; the engine never chooses the first row or silently deduplicates repeated facilities.
+
+### Ledger write and audit
+- MsfsAirportMappingDecisionService.ApplyImport writes one decision for each of the 270 catalogue identities and recalculates all status totals.
+- The raw JSONL input is SHA-256 hashed. That digest is stored with the mapping evidence and must be supplied back during human review; stale evidence cannot be approved.
+- Facility review records reviewer ID, UTC timestamp, approve/reject decision, evidence digest, selected facility key, and facility snapshots.
+- A simulator facility key (ICAO|region) can be selected for only one airport identity. Duplicate selection is rejected by the service and ledger validator.
+- Re-importing an identical source digest preserves the existing review. Re-importing changed evidence moves old facility/scene reviews into append-only history and resets the current verification state for re-review.
+
+### Independent verification layers
+- matchStatus describes the candidate/mapping workflow.
+- facilityVerificationStatus is independently not-reviewed, verified, or rejected. Only an attributed human approval creates verified-match.
+- sceneStatus and sceneReview independently describe the visual scenery package. A facility match never sets a scenery status. Visual verification requires a reviewer, UTC timestamp, evidence reference and SHA-256 digest; default/third-party visual-scene verification also requires an identified scenery package.
+- Geometry capability is recorded from facility detail counts only; no runway/taxiway/parking/jetway geometry is fabricated.
+
+### Current data status
+The checked-in ledger remains an empty, 270-row template. It is migrated to schema 2 but contains no MSFS scan evidence: 0 verified facility identities, 0 human-reviewed matches and 0 visual-scene verifications. Native Windows SDK build and live MSFS 2024 validation remain pending.
+

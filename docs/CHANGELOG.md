@@ -209,3 +209,11 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Updated the authoritative handoff with the latest AIRMAP-001 task ledger, 85 city-node candidates / 88 seed associations and the Windows/MSFS validation requirement.
 - Documentation snapshot CI run #49662864309 passed: Release build 0 warnings/errors; 221 tests passed, 0 failed, 0 skipped.
 - No claim of native bridge compilation or live simulator compatibility is made.
+
+## 0.2.0 — 2026-12-16
+- Added schema-v2 MSFS airport mapping decision ledger with per-status coverage counters and backward migration for unreviewed schema-v1 ledgers.
+- Persisted exact-name facility suggestions and ambiguous candidates without automatic acceptance or silent deduplication.
+- Added source JSONL SHA-256 evidence, attributed facility review, selected-facility uniqueness checks and append-only review history.
+- Added independent visual scenery review with reviewer, UTC timestamp, evidence reference/digest and scenery package identity.
+- Clarified that no exact normalized-name candidate in a complete scan does not prove the airport is absent from MSFS.
+

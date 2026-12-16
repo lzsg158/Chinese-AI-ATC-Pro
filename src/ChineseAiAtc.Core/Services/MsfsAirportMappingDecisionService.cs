@@ -1,0 +1,329 @@
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// Applies MSFS facility scan decisions to the persistent 270-airport ledger.
+/// Candidate generation never approves a match; a separate attributed review is required.
+/// Facility identity review and visual-scene review are independent operations.
+/// </summary>
+public sealed class MsfsAirportMappingDecisionService
+{
+    private static readonly HashSet<string> SceneStatuses = new(StringComparer.Ordinal)
+    {
+        "default-scenery-verified", "third-party-scenery-verified",
+        "facility-only", "not-installed", "unavailable"
+    };
+
+    private readonly AirportFacilityMatchPlanner planner;
+
+    public MsfsAirportMappingDecisionService(AirportFacilityMatchPlanner? planner = null)
+    {
+        this.planner = planner ?? new AirportFacilityMatchPlanner();
+    }
+
+    public MsfsAirportMappingLedger ApplyImport(
+        AirportCatalog catalog,
+        MsfsAirportMappingLedger ledger,
+        MsfsAirportFacilityImportResult import)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(import);
+
+        EnsureValidLedger(catalog, ledger);
+        var suggestions = planner.CreateSuggestions(catalog, import);
+        var suggestionsById = suggestions.ToDictionary(item => item.AirportRecordId, StringComparer.Ordinal);
+        var expectedIds = catalog.AirportRecords.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        if (suggestionsById.Count != expectedIds.Count || !expectedIds.SetEquals(suggestionsById.Keys))
+            throw new InvalidDataException("The planner did not return exactly one decision for every airport catalogue record.");
+
+        var currentById = ledger.AirportMappings.ToDictionary(item => item.AirportRecordId, StringComparer.Ordinal);
+        var nextEntries = new List<MsfsAirportMappingEntry>(catalog.AirportRecords.Count);
+
+        foreach (var airport in catalog.AirportRecords)
+        {
+            var current = currentById[airport.Id];
+            var suggestion = suggestionsById[airport.Id];
+            if (!MsfsAirportMappingEvidenceDigest.IsValid(suggestion.EvidenceSha256))
+                throw new InvalidDataException($"Decision for {airport.Id} has no valid source evidence digest.");
+
+            // Reapplying the same source must not erase an existing human decision.
+            if (current.FacilityReview is not null
+                && string.Equals(current.Evidence?.EvidenceSha256, suggestion.EvidenceSha256,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                nextEntries.Add(current);
+                continue;
+            }
+
+            var facilityHistory = (current.FacilityReviewHistory ?? []).ToList();
+            if (current.FacilityReview is not null)
+                facilityHistory.Add(current.FacilityReview);
+
+            var sceneHistory = (current.SceneReviewHistory ?? []).ToList();
+            if (current.SceneReview is not null)
+                sceneHistory.Add(current.SceneReview);
+
+            var candidates = suggestion.CandidateFacilities ?? [];
+            MsfsAirportFacilityReference? selected = null;
+            if (suggestion.Status == MsfsAirportMappingStatuses.SuggestedNeedsReview)
+            {
+                if (candidates.Count != 1)
+                    throw new InvalidDataException($"An exact-name suggestion for {airport.Id} must contain exactly one unique facility candidate.");
+                selected = candidates[0];
+                candidates = [];
+            }
+
+            var evidence = new MsfsAirportMappingEvidence
+            {
+                Source = "MSFS2024_SIMCONNECT",
+                InventoryStatus = NormalizeInventoryStatus(import.InventoryStatus),
+                FacilityStatus = import.HasCompleteFacilityScan
+                    ? "complete"
+                    : import.FacilityRecords.Count > 0 ? "partial" : "unavailable",
+                MatchMethod = "exact-normalized-name",
+                HumanReviewed = false,
+                EvidenceSha256 = suggestion.EvidenceSha256,
+                FacilityKey = selected is null ? null : MsfsAirportMappingLedgerValidator.FacilityKey(selected),
+                InventoryRecordCount = import.InventoryRecords.Count,
+                FacilityRecordCount = import.FacilityRecords.Count
+            };
+
+            nextEntries.Add(current with
+            {
+                MatchStatus = suggestion.Status,
+                Facility = selected,
+                CandidateFacilities = candidates.ToList(),
+                FacilityVerificationStatus = MsfsAirportFacilityVerificationStatuses.NotReviewed,
+                FacilityReview = null,
+                FacilityReviewHistory = facilityHistory,
+                SceneStatus = "not-verified",
+                SceneReview = null,
+                SceneReviewHistory = sceneHistory,
+                Geometry = selected is null ? new MsfsAirportGeometryCapability() : ToGeometry(selected),
+                Evidence = evidence
+            });
+        }
+
+        var updated = MsfsAirportMappingLedgerFactory.Recalculate(ledger with
+        {
+            SchemaVersion = 2,
+            LedgerVersion = "0.2.0",
+            AirportMappings = nextEntries
+        });
+        EnsureValidLedger(catalog, updated);
+        return updated;
+    }
+
+    public MsfsAirportMappingLedger ReviewFacilityMatch(
+        AirportCatalog catalog,
+        MsfsAirportMappingLedger ledger,
+        string airportRecordId,
+        string decision,
+        string reviewerId,
+        DateTimeOffset reviewedAtUtc,
+        string expectedEvidenceSha256,
+        string? selectedFacilityKey = null,
+        string? note = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(ledger);
+        EnsureValidLedger(catalog, ledger);
+        ArgumentException.ThrowIfNullOrWhiteSpace(airportRecordId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reviewerId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedEvidenceSha256);
+
+        if (reviewedAtUtc.Offset != TimeSpan.Zero)
+            throw new ArgumentException("Review timestamp must be UTC (offset +00:00).", nameof(reviewedAtUtc));
+        if (!MsfsAirportMappingEvidenceDigest.IsValid(expectedEvidenceSha256))
+            throw new ArgumentException("A 64-character SHA-256 evidence digest is required.", nameof(expectedEvidenceSha256));
+
+        var normalizedDecision = decision?.Trim().ToLowerInvariant();
+        if (normalizedDecision is not ("approved" or "rejected"))
+            throw new ArgumentException("Facility review decision must be 'approved' or 'rejected'.", nameof(decision));
+
+        var index = ledger.AirportMappings.FindIndex(item => item.AirportRecordId == airportRecordId);
+        if (index < 0)
+            throw new KeyNotFoundException($"Airport record {airportRecordId} does not exist in the mapping ledger.");
+
+        var entry = ledger.AirportMappings[index];
+        if (entry.MatchStatus is not (MsfsAirportMappingStatuses.SuggestedNeedsReview or MsfsAirportMappingStatuses.Ambiguous))
+            throw new InvalidOperationException($"Airport {airportRecordId} has no reviewable facility candidate.");
+
+        var evidence = entry.Evidence
+            ?? throw new InvalidOperationException($"Airport {airportRecordId} has no source evidence.");
+        if (!string.Equals(evidence.EvidenceSha256, expectedEvidenceSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The evidence digest is stale. Re-import the current MSFS facility scan before reviewing.");
+
+        var candidates = entry.Facility is not null
+            ? new List<MsfsAirportFacilityReference> { entry.Facility }
+            : (entry.CandidateFacilities ?? []).ToList();
+        if (candidates.Count == 0)
+            throw new InvalidOperationException("There are no facility candidates to review.");
+
+        MsfsAirportFacilityReference? selected = null;
+        if (!string.IsNullOrWhiteSpace(selectedFacilityKey))
+        {
+            selected = candidates.SingleOrDefault(candidate =>
+                string.Equals(MsfsAirportMappingLedgerValidator.FacilityKey(candidate),
+                    selectedFacilityKey.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (selected is null)
+                throw new InvalidOperationException("The selected facility key is not one of this airport's recorded candidates.");
+        }
+        else if (normalizedDecision == "approved" && candidates.Count == 1)
+        {
+            selected = candidates[0];
+        }
+
+        if (normalizedDecision == "approved")
+        {
+            if (selected is null)
+                throw new InvalidOperationException("An ambiguous candidate set requires an explicit selected facility key.");
+
+            var selectedKey = MsfsAirportMappingLedgerValidator.FacilityKey(selected);
+            var alreadySelected = ledger.AirportMappings.Any(other =>
+                other.AirportRecordId != airportRecordId
+                && other.Facility is not null
+                && string.Equals(MsfsAirportMappingLedgerValidator.FacilityKey(other.Facility),
+                    selectedKey, StringComparison.OrdinalIgnoreCase));
+            if (alreadySelected)
+                throw new InvalidOperationException($"MSFS facility {selectedKey} is already selected for another airport identity.");
+        }
+
+        var review = new MsfsAirportFacilityReview
+        {
+            ReviewerId = reviewerId.Trim(),
+            ReviewedAtUtc = reviewedAtUtc,
+            Decision = normalizedDecision!,
+            EvidenceSha256 = evidence.EvidenceSha256,
+            SelectedFacilityKey = selected is null ? null : MsfsAirportMappingLedgerValidator.FacilityKey(selected),
+            FacilitySnapshot = selected,
+            CandidateFacilitiesSnapshot = candidates,
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
+        };
+
+        var updatedEntry = normalizedDecision == "approved"
+            ? entry with
+            {
+                MatchStatus = MsfsAirportMappingStatuses.VerifiedMatch,
+                Facility = selected,
+                CandidateFacilities = [],
+                FacilityVerificationStatus = MsfsAirportFacilityVerificationStatuses.Verified,
+                FacilityReview = review,
+                Evidence = evidence with
+                {
+                    HumanReviewed = true,
+                    MatchMethod = "manual-review",
+                    FacilityKey = MsfsAirportMappingLedgerValidator.FacilityKey(selected!)
+                },
+                Geometry = ToGeometry(selected!)
+            }
+            : entry with
+            {
+                MatchStatus = MsfsAirportMappingStatuses.CandidateRejected,
+                Facility = null,
+                CandidateFacilities = candidates,
+                FacilityVerificationStatus = MsfsAirportFacilityVerificationStatuses.Rejected,
+                FacilityReview = review,
+                Evidence = evidence with { HumanReviewed = true, MatchMethod = "manual-review" }
+            };
+
+        var entries = ledger.AirportMappings.ToList();
+        entries[index] = updatedEntry;
+        var updated = MsfsAirportMappingLedgerFactory.Recalculate(ledger with { AirportMappings = entries });
+        EnsureValidLedger(catalog, updated);
+        return updated;
+    }
+
+    public MsfsAirportMappingLedger ReviewScene(
+        AirportCatalog catalog,
+        MsfsAirportMappingLedger ledger,
+        string airportRecordId,
+        string sceneStatus,
+        string reviewerId,
+        DateTimeOffset reviewedAtUtc,
+        string evidenceReference,
+        string evidenceSha256,
+        string? sceneryPackageId = null,
+        string? note = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(ledger);
+        EnsureValidLedger(catalog, ledger);
+        ArgumentException.ThrowIfNullOrWhiteSpace(airportRecordId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reviewerId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(evidenceReference);
+        ArgumentException.ThrowIfNullOrWhiteSpace(evidenceSha256);
+
+        if (reviewedAtUtc.Offset != TimeSpan.Zero)
+            throw new ArgumentException("Scene review timestamp must be UTC (offset +00:00).", nameof(reviewedAtUtc));
+        if (!MsfsAirportMappingEvidenceDigest.IsValid(evidenceSha256))
+            throw new ArgumentException("A 64-character SHA-256 scene evidence digest is required.", nameof(evidenceSha256));
+
+        var normalizedStatus = sceneStatus?.Trim();
+        if (normalizedStatus is null || !SceneStatuses.Contains(normalizedStatus))
+            throw new ArgumentException("A supported scene status other than 'not-verified' is required.", nameof(sceneStatus));
+        if (normalizedStatus is "default-scenery-verified" or "third-party-scenery-verified"
+            && string.IsNullOrWhiteSpace(sceneryPackageId))
+            throw new ArgumentException("Verified visual scenery requires an identified scenery package.", nameof(sceneryPackageId));
+
+        var index = ledger.AirportMappings.FindIndex(item => item.AirportRecordId == airportRecordId);
+        if (index < 0)
+            throw new KeyNotFoundException($"Airport record {airportRecordId} does not exist in the mapping ledger.");
+
+        var entry = ledger.AirportMappings[index];
+        if (entry.MatchStatus != MsfsAirportMappingStatuses.VerifiedMatch
+            || entry.FacilityVerificationStatus != MsfsAirportFacilityVerificationStatuses.Verified
+            || entry.Facility is null)
+            throw new InvalidOperationException("Visual-scene review requires a separately verified airport-facility identity.");
+
+        var sceneReview = new MsfsAirportSceneReview
+        {
+            ReviewerId = reviewerId.Trim(),
+            ReviewedAtUtc = reviewedAtUtc,
+            SceneStatus = normalizedStatus,
+            FacilityKey = MsfsAirportMappingLedgerValidator.FacilityKey(entry.Facility),
+            EvidenceReference = evidenceReference.Trim(),
+            EvidenceSha256 = evidenceSha256.ToUpperInvariant(),
+            SceneryPackageId = string.IsNullOrWhiteSpace(sceneryPackageId) ? null : sceneryPackageId.Trim(),
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
+        };
+
+        var history = (entry.SceneReviewHistory ?? []).ToList();
+        if (entry.SceneReview is not null)
+            history.Add(entry.SceneReview);
+
+        var entries = ledger.AirportMappings.ToList();
+        entries[index] = entry with
+        {
+            SceneStatus = normalizedStatus,
+            SceneReview = sceneReview,
+            SceneReviewHistory = history
+        };
+
+        var updated = ledger with { AirportMappings = entries };
+        EnsureValidLedger(catalog, updated);
+        return updated;
+    }
+
+    private static string NormalizeInventoryStatus(string? status) =>
+        status is "complete" or "partial" or "unavailable" ? status : "unavailable";
+
+    private static MsfsAirportGeometryCapability ToGeometry(MsfsAirportFacilityReference facility) => new()
+    {
+        Runways = facility.Runways > 0 ? "records-present" : "no-records",
+        TaxiwayNetwork = facility.TaxiPoints > 0 && facility.TaxiPaths > 0
+            ? "records-present"
+            : facility.TaxiPoints > 0 || facility.TaxiPaths > 0 ? "partial" : "no-records",
+        Parking = facility.ParkingSpots > 0 ? "records-present" : "no-records",
+        Jetways = facility.Jetways > 0 ? "records-present" : "no-records"
+    };
+
+    private static void EnsureValidLedger(AirportCatalog catalog, MsfsAirportMappingLedger ledger)
+    {
+        var issues = MsfsAirportMappingLedgerValidator.Validate(ledger, catalog);
+        if (issues.Count != 0)
+            throw new InvalidDataException("MSFS airport mapping ledger validation failed: " + string.Join(", ", issues));
+    }
+}
