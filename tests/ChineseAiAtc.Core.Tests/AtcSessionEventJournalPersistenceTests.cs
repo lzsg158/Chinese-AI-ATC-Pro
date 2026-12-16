@@ -1,5 +1,7 @@
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
+using System.Text;
+using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ChineseAiAtc.Core.Tests;
@@ -32,6 +34,204 @@ public sealed class AtcSessionEventJournalPersistenceTests
             Assert.AreEqual((long)restored.Count, summaries[0].EventCount);
             Assert.AreEqual(restored[^1].Timestamp, summaries[0].LastEventAt);
             Assert.IsTrue(summaries[0].FileSizeBytes > 0);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void SearchCallHistory_FiltersAcrossSessionsAndReturnsNewestFirst()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var older = new AtcSession(eventJournalSink: store);
+            older.SetActiveStation(AtcStation.Ground);
+            older.ProcessPilotMessage("CCA1234，地面，申请滑行。");
+
+            Thread.Sleep(2);
+
+            var newer = new AtcSession(eventJournalSink: store);
+            newer.SetActiveStation(AtcStation.Tower);
+            newer.ProcessPilotMessage("MU123，塔台，报告高度三千英尺。");
+
+            var reader = new AtcSessionEventJournalFileStore(directory);
+            var all = reader.SearchCallHistory(new AtcCallHistorySearchQuery());
+            Assert.AreEqual(2, all.Count);
+            Assert.AreEqual("MU123", all[0].Callsign);
+            Assert.AreEqual("CCA1234", all[1].Callsign);
+
+            var byCallsign = reader.SearchCallHistory(new AtcCallHistorySearchQuery
+            {
+                Callsign = "cca1234",
+                Text = "申请滑行",
+                ControllerStation = AtcStation.Ground
+            });
+            Assert.AreEqual(1, byCallsign.Count);
+            Assert.AreEqual(older.SessionId, byCallsign[0].SessionId);
+
+            var bySession = reader.SearchCallHistory(new AtcCallHistorySearchQuery
+            {
+                SessionId = newer.SessionId,
+                Text = "报告高度"
+            });
+            Assert.AreEqual(1, bySession.Count);
+            Assert.AreEqual("MU123", bySession[0].Callsign);
+
+            var noMatch = reader.SearchCallHistory(new AtcCallHistorySearchQuery
+            {
+                Callsign = "CCA1234",
+                ControllerStation = AtcStation.Tower
+            });
+            Assert.AreEqual(0, noMatch.Count);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void SearchCallHistory_AppliesUtcTimeBoundsAndResultLimit()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var first = new AtcSession(eventJournalSink: store);
+            first.SetActiveStation(AtcStation.Ground);
+            first.ProcessPilotMessage("CCA1234，地面，申请滑行。");
+
+            Thread.Sleep(2);
+
+            var second = new AtcSession(eventJournalSink: store);
+            second.SetActiveStation(AtcStation.Ground);
+            second.ProcessPilotMessage("CCA1235，地面，申请滑行。");
+
+            var reader = new AtcSessionEventJournalFileStore(directory);
+            var firstCall = reader.ReadCallHistory(first.SessionId).Single();
+            var secondCall = reader.ReadCallHistory(second.SessionId).Single();
+
+            var bounded = reader.SearchCallHistory(new AtcCallHistorySearchQuery
+            {
+                FromUtc = firstCall.ReceivedAtUtc,
+                ToUtc = secondCall.ReceivedAtUtc,
+                MaxResults = 1
+            });
+
+            Assert.AreEqual(1, bounded.Count);
+            Assert.AreEqual(second.SessionId, bounded[0].SessionId);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void SearchCallHistory_RejectsInvalidFiltersAndBounds()
+    {
+        var store = new AtcSessionEventJournalFileStore(NewDirectory());
+
+        Assert.ThrowsException<ArgumentException>(() =>
+            store.SearchCallHistory(new AtcCallHistorySearchQuery { SessionId = "not-a-guid" }));
+        Assert.ThrowsException<ArgumentException>(() =>
+            store.SearchCallHistory(new AtcCallHistorySearchQuery { ControllerStation = AtcStation.Unknown }));
+        Assert.ThrowsException<ArgumentException>(() =>
+            store.SearchCallHistory(new AtcCallHistorySearchQuery
+            {
+                FromUtc = DateTimeOffset.UtcNow,
+                ToUtc = DateTimeOffset.UtcNow.AddMinutes(-1)
+            }));
+        Assert.ThrowsException<ArgumentException>(() =>
+            store.SearchCallHistory(new AtcCallHistorySearchQuery
+            {
+                FromUtc = DateTimeOffset.Now
+            }));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+            store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 0 }));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+            store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 10_001 }));
+    }
+
+    [TestMethod]
+    public void SearchCallHistory_RejectsCorruptSessionInsteadOfReturningPartialResults()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var valid = new AtcSession(eventJournalSink: store);
+            valid.SetActiveStation(AtcStation.Ground);
+            valid.ProcessPilotMessage("CCA1234，地面，申请滑行。");
+
+            var corruptId = Guid.NewGuid().ToString("N");
+            File.WriteAllText(Path.Combine(directory, corruptId + ".jsonl"), "{not-json}\n");
+
+            var reader = new AtcSessionEventJournalFileStore(directory);
+            Assert.ThrowsException<InvalidDataException>(() =>
+                reader.SearchCallHistory(new AtcCallHistorySearchQuery()));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void WriteSessionJsonLines_ExportsValidatedEventsWithoutChangingSourceOrClosingStream()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var session = new AtcSession(eventJournalSink: store);
+            session.SetActiveStation(AtcStation.Ground);
+            session.ProcessPilotMessage("CCA1234，地面，申请滑行。");
+            var before = store.ReadSession(session.SessionId).ToArray();
+
+            using var destination = new MemoryStream();
+            store.WriteSessionJsonLines(session.SessionId, destination);
+
+            Assert.IsTrue(destination.CanWrite);
+            var lines = Encoding.UTF8.GetString(destination.ToArray())
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            Assert.AreEqual(before.Length, lines.Length);
+
+            for (var index = 0; index < lines.Length; index++)
+            {
+                using var document = JsonDocument.Parse(lines[index]);
+                Assert.AreEqual(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+                var exportedEvent = document.RootElement.GetProperty("event");
+                Assert.AreEqual(before[index].EventId, exportedEvent.GetProperty("eventId").GetString());
+                Assert.AreEqual(before[index].SessionId, exportedEvent.GetProperty("sessionId").GetString());
+                Assert.AreEqual(before[index].Sequence, exportedEvent.GetProperty("sequence").GetInt64());
+            }
+
+            CollectionAssert.AreEqual(before, store.ReadSession(session.SessionId).ToArray());
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void WriteSessionJsonLines_RejectsNonWritableDestination()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var session = new AtcSession(eventJournalSink: store);
+            session.SetActiveStation(AtcStation.Ground);
+
+            using var destination = new MemoryStream(new byte[1], writable: false);
+            Assert.ThrowsException<ArgumentException>(() =>
+                store.WriteSessionJsonLines(session.SessionId, destination));
         }
         finally
         {

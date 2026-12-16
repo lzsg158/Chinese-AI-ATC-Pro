@@ -301,6 +301,78 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
     }
 
     /// <summary>
+    /// Searches validated call history across all sessions, or within one selected session.
+    /// Any corrupt session file aborts the search instead of returning a misleading partial result.
+    /// </summary>
+    public IReadOnlyList<AtcCallHistoryEntry> SearchCallHistory(AtcCallHistorySearchQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ValidateSearchQuery(query);
+
+        var sessionIds = query.SessionId is null
+            ? ListSessions().Select(item => item.SessionId).ToArray()
+            : [query.SessionId];
+
+        var callsign = string.IsNullOrWhiteSpace(query.Callsign) ? null : query.Callsign.Trim();
+        var searchText = string.IsNullOrWhiteSpace(query.Text) ? null : query.Text.Trim();
+        var matches = new List<AtcCallHistoryEntry>();
+
+        foreach (var sessionId in sessionIds)
+        {
+            foreach (var entry in ReadCallHistory(sessionId))
+            {
+                if (callsign is not null
+                    && !string.Equals(entry.Callsign, callsign, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (query.ControllerStation is { } station && entry.ControllerStation != station)
+                    continue;
+
+                if (query.FromUtc is { } from && entry.ReceivedAtUtc < from)
+                    continue;
+
+                if (query.ToUtc is { } to && entry.ReceivedAtUtc > to)
+                    continue;
+
+                if (searchText is not null
+                    && !(entry.PilotMessage?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+                    && !(entry.ControllerResponse?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false))
+                    continue;
+
+                matches.Add(entry);
+            }
+        }
+
+        return matches
+            .OrderByDescending(item => item.ReceivedAtUtc)
+            .ThenBy(item => item.SessionId, StringComparer.Ordinal)
+            .ThenByDescending(item => item.ReceivedSequence)
+            .Take(query.MaxResults)
+            .ToList()
+            .AsReadOnly();
+    }
+
+    /// <summary>
+    /// Exports a fully validated session as canonical versioned JSONL.
+    /// The destination stream remains owned by the caller and the source journal is never modified.
+    /// </summary>
+    public void WriteSessionJsonLines(string sessionId, Stream destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!destination.CanWrite)
+            throw new ArgumentException("导出目标流不可写。", nameof(destination));
+
+        var events = ReadSession(sessionId);
+        foreach (var item in events)
+        {
+            var line = JsonSerializer.SerializeToUtf8Bytes(
+                new JournalLine(CurrentSchemaVersion, item), SerializerOptions);
+            destination.Write(line);
+            destination.WriteByte(LineFeed);
+        }
+    }
+
+    /// <summary>
     /// Returns every readback lifecycle event in original session order, including
     /// mode changes, instruction assignment, dispatch, verification and correction.
     /// </summary>
@@ -351,6 +423,38 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
             .OrderByDescending(item => item.LastEventAt)
             .ThenBy(item => item.SessionId, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    private static void ValidateSearchQuery(AtcCallHistorySearchQuery query)
+    {
+        if (query.SessionId is not null && !IsSessionId(query.SessionId))
+            throw new ArgumentException("会话编号格式无效。", nameof(query));
+
+        if (query.Callsign is { Length: > 32 })
+            throw new ArgumentException("呼号搜索条件超过长度限制。", nameof(query));
+
+        if (query.Text is { Length: > 512 })
+            throw new ArgumentException("文本搜索条件超过长度限制。", nameof(query));
+
+        if (query.ControllerStation is { } station
+            && (!Enum.IsDefined(station) || station == AtcStation.Unknown))
+            throw new ArgumentException("管制席位搜索条件无效。", nameof(query));
+
+        if (query.FromUtc is { } from
+            && (from == default || from.Offset != TimeSpan.Zero))
+            throw new ArgumentException("开始时间必须是有效 UTC 时间。", nameof(query));
+
+        if (query.ToUtc is { } to
+            && (to == default || to.Offset != TimeSpan.Zero))
+            throw new ArgumentException("结束时间必须是有效 UTC 时间。", nameof(query));
+
+        if (query.FromUtc is { } lower
+            && query.ToUtc is { } upper
+            && lower > upper)
+            throw new ArgumentException("搜索开始时间不能晚于结束时间。", nameof(query));
+
+        if (query.MaxResults is < 1 or > 10_000)
+            throw new ArgumentOutOfRangeException(nameof(query), "搜索结果数量必须在 1 至 10000 之间。");
     }
 
     private string GetSessionPath(string sessionId) =>

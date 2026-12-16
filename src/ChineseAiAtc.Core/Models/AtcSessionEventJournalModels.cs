@@ -28,3 +28,19 @@ public sealed record AtcCallHistoryEntry(
     DateTimeOffset? ResponseAtUtc,
     long? ResponseSequence,
     AtcStation? ControllerStation);
+
+
+/// <summary>
+/// Optional filters for searching locally persisted pilot/controller call history.
+/// Time bounds refer to the pilot message's UTC receipt time.
+/// </summary>
+public sealed record AtcCallHistorySearchQuery
+{
+    public string? SessionId { get; init; }
+    public string? Callsign { get; init; }
+    public string? Text { get; init; }
+    public AtcStation? ControllerStation { get; init; }
+    public DateTimeOffset? FromUtc { get; init; }
+    public DateTimeOffset? ToUtc { get; init; }
+    public int MaxResults { get; init; } = 500;
+}
