@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#stage2-review) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0503-live) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-模块汇总为 ☑️ 0、🔄 6、⚠️ 1、☐ 37。🔄 表示存在部分成果，当前仅机场映射是待继续的项目任务。MOD-03 只有模型校验基础，MOD-05 只有席位解析与逻辑，MOD-18 只有文本，MOD-44 持续维护。MOD-09 指地图产品，采集工具计在 MOD-02。☐ 表示未见该产品范围的实现记录。此分类是本次对账快照，不据此计算工时或代码完成率。
+44 个模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36。140 个追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。🔄 表示已有部分工作。MOD-09 本次只推进 R05.03 实时设施读取，批量采集工具仍计入 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0503-live)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -635,7 +635,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-06 | ☐ 全程雷达与引导 | ☐ R04.01 自机目标和飞行条 <br> ☐ R04.04 飞行参数与航迹 <br> ☐ R04.05 航向高度速度引导 <br> ☐ R04.06 进近、复飞与交接 <br> ☐ R04.07 跑道占用及地空冲突 <br> ☐ V06 进近排序 |
 | MOD-07 | ☐ 语音引导联动 | ☐ R04.08 语音雷达引导 <br> ☐ V07 可选自动驾驶联动 |
 | MOD-08 | ☐ 飞行员优先 | ☐ R04.09 随时接管并解除联动 |
-| MOD-09 | ☐ 独立机场地图 | ☐ R05.01 地图显示 <br> ☐ R05.02 默认及第三方地景识别 <br> ☐ R05.03 跑道、滑行道节点、机坪与机位数据 <br> ☐ R05.05 滑行路线规划校验 <br> ☐ R05.09 按可靠几何重算 |
+| MOD-09 | 🔄 独立机场地图 | ☐ R05.01 地图显示 <br> ☐ R05.02 默认及第三方地景识别 <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> ☐ R05.05 滑行路线规划校验 <br> ☐ R05.09 按可靠几何重算 |
 | MOD-10 | ☐ 游戏内滑行引导 | ☐ R05.06 绿色箭头 <br> ☐ R05.07 HUD <br> ☐ R05.08 滑行道名、转弯、等待点和偏航 |
 | MOD-11 | ☐ 机位识别 | ☐ R05.04 区分廊桥和远机位 |
 | MOD-12 | ☐ SimBrief | ☐ R06.01 授权读取计划 <br> ☐ R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR |
@@ -1151,3 +1151,14 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 - **实测与外部依赖**　机场 0/270，B01 精确路线审核和实飞各 0/8，正式备用规则 0。按 AIRMAP-001 先看大兴、济南，随后按 [LIVE-01 至 05](PHASE_GATES.md#deferred-live-checks) 验设备、机模、地图、交通、语音、安装和断云。豆包资源与音色授权、云商实际免费额度和短信费用、官方生产信任根与撤销服务尚未核实或部署。没有签发运行授权。
 - **验证记录**　[设计提交 e73c12c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e73c12cf35ebfd7daaab35079df2f957759be8ba) 的 [CI 49878990720](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49878990720) 已通过。Ubuntu Core 476/476，Windows 定向 104/104，均无失败或跳过。另见[只读复核](TESTING.md)。本次交接提交仅同步项目总览、阶段规则、路线图、进度、测试、变更日志和本文件。完整文件名见[本文件提交历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。
 - **下一步**　等待用户确认阶段二。确认恢复阶段三后，优先沿用原任务 ⚠️ MOD-19 / R03.04，核对 COM 可用性、状态、频道间隔与主备读数有效性。官方变量表与现有 Hz 请求的单位换算要用实机证明，不重写已有只读遥测，不接通直接调频。未满足五项验收要求不得勾选。
+
+<a id="r0503-live"></a>
+## 2026-12-17 · MOD-09 / R05.03 实时机场读取与故障隔离
+
+**当前安排**　用户在阶段二评审后明确要求开始开发，并优先保障航班连续运行。按此恢复 V2 阶段三，先处理原清单 MOD-09 / R05.03 的实时机场设施读取。本节取代前文阶段三暂停或优先继续 R03.04 的历史安排。当前仅在[原仓库 main](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)工作，换窗口先看本节、[进度](DEVELOPMENT_STATUS.md#r0503-live)和[原清单](#44-个模块与逐项状态)。
+
+- **清单**　🔄 MOD-09 / R05.03 进入开发。44 个模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36。140 个追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。只更新一个原追踪项及其所属模块，没有新增编号或提前打勾。
+- **架构**　保留 Windows Host、原生 C++ x64 SimConnect Bridge、.NET 8 Core 和统一语音调度设计。带机场参数的实时 Bridge 在连接及首个有效遥测后请求设施。失败最多重试两次，单次 15 秒，分别等待 1 秒及 3 秒。通过列表校验后才输出同一请求的数据，明确缺滑行数据时允许保留完整的其他设施记录。专用写线程隔离慢输出并限制缓存。管道完全堵塞时仍可能收不到数据，输出失败或控制消息严重积压时结束隔离连接，Host 需要负责恢复。见[实时协议](../sdk/README.md#live-facility)。没有重启游戏、写入模拟器或改变扫描证据格式。
+- **证据**　[代码 9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0) 的 [SDK 离线检查](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235031) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235051) 已通过，含 Linux C++、Windows MSVC x64 电台和设施恢复、Windows 实际匿名管道停读、两平台机场扫描回归、Ubuntu Core 476/476 及 Windows 定向 104/104。本次进度及文档提交见[交接文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。每次提交消息列出修改文件。
+- **待测**　[实机验证](TESTING.md#r0503-live)需官方 SDK、Windows x64 和 MSFS 2024。先测大兴、济南的场景切换和故障恢复，再测完整航程。机场实测 0/270，B01 审核 0/8、实飞 0/8，正式备用规则 0。离线检查不能证明整航班不会卡死。方案 A、B 及唯一安装程序要求不变。
+- **下一步**　沿用 R05.03，在 Host 侧按进程实例、机场、飞行代次及请求号接收完整批次，校验当前地景和设施证据，防止旧包覆盖新数据。R05.05、R05.09 的规划与重算依赖可靠路网和许可，未执行。R03.04 仍为 ⚠️，主备读数及单位须实测。

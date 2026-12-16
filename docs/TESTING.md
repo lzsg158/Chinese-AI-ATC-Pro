@@ -394,3 +394,13 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 - 使用原始 Git blob 核对目录、城市候选、两份 ARCH-202 表及 ARCH-203 场景后，将两篇检查文档的只读 Python 片段按顺序分别运行。Python 3.12.14 保持断言开启。复现 [ARCH-202](ARCH_202_CHECKS.md) 的 8 组错误输入拒绝和 3 种分组结果，复现 [ARCH-203](ARCH_203_CHECKS.md) 的 48 个场景、66,770 个非直连方向、4,364 条连续路径和 26,184 次组合推演。
 - 按 [ARCH-204](ARCH_204_FALLBACK.md#stage2-review) 的逐条断边与逐个移除汇接点方法复算，分别有 458 个方向中断、28 个汇接点移除场景出现其他节点失联。离线副本已与正式配置隔离。
 - 机型、音色、站点、费用、安装和真实链路仍按[实机清单](PHASE_GATES.md#deferred-live-checks)验证，尤其须对照驾驶舱验证频率读数单位。未在本轮执行 MSFS 联调、生产语音调用或账号操作。
+
+<a id="r0503-live"></a>
+## 2026-12-17 · MOD-09 / R05.03 实时机场读取与故障隔离
+
+[代码 9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0) 的 [SDK 离线检查](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235031) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235051) 已通过，含 Linux C++、Windows MSVC x64 电台和设施恢复、Windows 实际匿名管道停读、两平台机场扫描回归、Ubuntu Core 476/476 及 Windows 定向 104/104。
+
+- 在仓库根目录执行 `g++ -std=c++20 -pthread -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all sdk/live_facility_test.cpp -o live_facility_test && timeout 30s ./live_facility_test`。覆盖重试边界、迟到请求、部分列表隔离、端点越界、持续零滑行数据、缓存上限、失败退出及恢复。阻塞输出时提交 50,000 条遥测，释放后核对最新遥测、控制消息优先级和批次隔离。Windows 使用 MSVC 额外测试真正的匿名管道停读和取消。CI 不含官方 SimConnect SDK。
+- 本地运行 AddressSanitizer 与 UndefinedBehaviorSanitizer 检查通过。另用工作区临时 Win32/SimConnect 替身调用 Bridge 的实际请求、设施解析和遥测方法，9 种合成场景重复 100 轮。场景为成功、请求失败、超时、未加载滑行数据、端点越界、截断、换代、持续缺行及持续零滑行数据。临时替身只用于本轮检查，不随产品发布，不代表已在游戏中飞行。终态为完整但滑行数据缺失时，保留其他有效记录并要求停用依赖滑行数据的功能。
+- 实机待测（AIRMAP-001/003、LIVE-01/03）。用官方 SDK 和 MSVC x64 编译完整 Bridge，按[实时协议](../sdk/README.md#live-facility)持续读取。先核对大兴、济南的默认及已安装第三方地景。记录游戏、机型、地景、代码版本、进程、代次、请求号、遥测间隔、队列异常和结果。测试加载缓慢、漏行、旧 END、换机、暂停恢复、重定位和 Host 停读后恢复。核实未跨请求拼接，完整缺滑行数据时可继续查看可信设施，失效时没有旧引导。
+- 全程验收仍需 Host、管制、地图及对应机型集成。起飞前及落地后分别制造机场数据异常，检查独立遥测、文字管制、人工操作、可靠电台状态和退出均能工作。断开管道时必须标明数据失效，重开后拒绝旧进程消息。记录整航班时长、最长停顿和内存趋势，不用离线压力循环替代。

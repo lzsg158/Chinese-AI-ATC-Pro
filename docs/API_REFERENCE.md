@@ -399,3 +399,8 @@ Confirmed 只说明本次换席已取得一条有效应答。真实 Host 订阅�
 7. 门禁通过仅允许进入后续只读候选资格核验。结果的 `MayActivateRuntime`、`MayCreateHandoffRequest`、`MayWriteRadio` 和 `MayChangeActivePosition` 永远为 false。
 
 **尚未完成的信任边界：** 仓库不包含官方私钥或生产公钥。生产公钥必须通过受信任应用更新/根密钥引导固定，不能从普通网络响应直接信任。官方签名工具、正式发布服务、撤销快照发布服务、撤销/审批最高序号持久化及真实 Host 集成尚未实现。当前 Core 接口和测试只证明离线密码学验证逻辑，不代表生产签名与撤销服务已上线。
+
+<a id="r0503-live"></a>
+## 2026-12-17 · MOD-09 / R05.03 实时机场读取与故障隔离
+
+[实时协议](../sdk/README.md#live-facility)只扩展带 ICAO 参数的飞行会话。新增 facilityRetry 通知，facility 与 facilityResult 增加 generation、requestId、attempt。每次重试单独编号，成功行先于对应结果。最终结果的 taxiData 区分存在记录、缺少滑行数据和未知。缺字段或缺少对应完成结果时禁止自动启用引导。导入账本仍只使用原专用扫描证据，禁止将实时输出当作完整扫描。该接口未实现地图、机位匹配、滑行路线重算或驾驶舱控制。
