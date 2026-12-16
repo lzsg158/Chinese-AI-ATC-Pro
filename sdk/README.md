@@ -232,3 +232,6 @@ pwsh -NoProfile -File .\sdk\scan-airports.ps1 -SdkRoot "C:\MSFS 2024 SDK"
 如果 Bridge 尚未编译，脚本会自动调用 build.ps1；如果已编译则直接使用。也可以设置 MSFS2024_SDK 环境变量后省略 -SdkRoot。中断后使用 -Resume 续扫；需要清空旧检查点重新开始时使用 -Reset。-NoAutoBuild 可关闭自动编译。
 
 扫描需要 MSFS 2024 正在运行并处于可响应 SimConnect 的状态。完整世界设施清单和逐机场设施详情可能耗时较长；工作目录和检查点会保存在输出 JSONL 文件旁边。脚本不会因为部分批次失败就伪造完整覆盖率。
+
+
+The automatic bridge-build orchestration and CLI review commands have passed hosted CI. This does not verify the local MSFS 2024 SDK installation or a live simulator session.

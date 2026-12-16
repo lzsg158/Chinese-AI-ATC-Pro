@@ -164,3 +164,5 @@ The original deterministic Core Phase 1 remains accepted. The user has now confi
 - Latest source CI: .NET run #49700837125 passed 267/267 Core tests and both Release builds; SDK portable run #49700837211 passed C++ portable tests and the scenery-package PowerShell fixture test. These checks do not unlock V2 Stage 2 because no live 270-airport MSFS mapping acceptance exists yet.
 
 - Manual review workflow: review-facility and review-scene CLI commands are implemented and passed exact-commit CI #49701426901. Scene review is blocked until facility identity is verified and requires evidence SHA-256 plus package ID for verified visual-scene statuses.
+
+- Exact CI for automatic native-bridge build orchestration and review CLI: .NET #49701917094 and SDK portable #49701917226 passed. The Windows native build and live simulator mapping gate remain open.

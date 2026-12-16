@@ -123,3 +123,5 @@ AIRMAP-003 的本机包盘点脚本会随全国扫描生成 JSON/Markdown 证据
 - ☑️ 人工审核 CLI：review-facility / review-scene 已实现并通过 CI #49701426901 的端到端命令测试。实际机场审核仍需真实扫描证据。
 
 - ☑️ 扫描启动流程：scan-airports.ps1 可在缺少 Bridge 时自动调用 build.ps1，并支持显式 SDK 路径；原生编译和实机扫描仍待 Windows 验证。
+
+- ☑️ 扫描脚本自动构建入口和人工审核 CLI 已通过托管 CI；仍需在 Windows/MSFS 2024 实际运行，不能把 CI 结果计作 270 个机场已映射。

@@ -450,3 +450,10 @@ Status: source implementation added; CI and live simulator acceptance pending.
 
 
 - Added optional automatic native bridge build to sdk/scan-airports.ps1. It uses the local MSFS2024_SDK environment variable or -SdkRoot and still requires MSVC x64 Native Tools; this improves launch workflow but does not constitute a native compile in this environment.
+
+
+### Latest exact-commit CI — 2026-12-16
+- Commit: 04796ffa3d37aa325e62dc54db50e0d922868ebd.
+- .NET run [#49701917094](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701917094): Release builds 0 warnings/errors; import, facility-review, scene-review, strict auto-verification and coverage-report CLI smoke tests passed; 267/267 Core tests passed.
+- SDK portable run [#49701917226](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701917226): all portable C++ tests and PowerShell parser/package-inventory fixture tests passed.
+- The auto-build path itself still requires native Windows/MSVC/official SDK verification; no live MSFS scan has occurred. Facility identity coverage remains 0/270.

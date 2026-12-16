@@ -548,3 +548,10 @@ The earlier v1 condition `Region=CN` was based on an incorrect interpretation of
 
 ### Scan startup simplification
 sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable is missing. The user still needs a Windows x64 Native Tools PowerShell environment, the official MSFS 2024 SDK and a running simulator. -Resume continues saved batches; -Reset discards the previous checkpoint; -NoAutoBuild disables auto-build.
+
+
+### Latest exact-commit CI — 2026-12-16
+- Commit: 04796ffa3d37aa325e62dc54db50e0d922868ebd.
+- .NET run [#49701917094](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701917094): Release builds 0 warnings/errors; import, facility-review, scene-review, strict auto-verification and coverage-report CLI smoke tests passed; 267/267 Core tests passed.
+- SDK portable run [#49701917226](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701917226): all portable C++ tests and PowerShell parser/package-inventory fixture tests passed.
+- The auto-build path itself still requires native Windows/MSVC/official SDK verification; no live MSFS scan has occurred. Facility identity coverage remains 0/270.
