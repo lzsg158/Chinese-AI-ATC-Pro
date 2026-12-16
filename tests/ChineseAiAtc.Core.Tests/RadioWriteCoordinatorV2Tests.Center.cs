@@ -125,6 +125,29 @@ public sealed partial class RadioWriteCoordinatorV2Tests
     }
 
     [TestMethod]
+    public async Task Center_RerouteCannotSkipOrRewindAtRepeatedPosition()
+    {
+        var s = CenterSession();
+        var active = ActivateCenters(s, "ABAC");
+        var same = CenterPlan("ABAC");
+        RouteReleaseDecision At(int i) => s.CenterRoutes.Reroute(active.Stamp, i, "X" + i,
+            "A", same.Plan, same.Catalog);
+
+        Assert.IsFalse(At(2).Accepted);
+        Assert.AreSame(active, s.CenterRoutes.Active);
+        Assert.IsTrue(await SessionSwap(s, BeginCrossing(s, active, 0, 100), () => { }));
+        Assert.IsTrue(await SessionSwap(s, BeginCrossing(s, active, 1, 105), () => { }));
+        var stale = At(0);
+        Assert.IsFalse(stale.Accepted);
+        Assert.AreSame(active, stale.Active);
+        StringAssert.StartsWith(stale.Diagnostics.Single(), "STALE_CENTER_LEG");
+        var accepted = At(2);
+        Assert.IsTrue(accepted.Accepted);
+        Assert.IsNull(s.SetCenterBoundary(Crossing(accepted.Active!, 0)));
+        Assert.IsNotNull(s.SetCenterBoundary(Crossing(accepted.Active!, 2)));
+    }
+
+    [TestMethod]
     public void Center_SameOwnerNeedsNoSwapAndApproachCannotCross()
     {
         var s = CenterSession();

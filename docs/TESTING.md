@@ -275,3 +275,25 @@ dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter FullyQualifiedName
 ## ARCH-203-W02 · 会话与电台
 
 沿用上节 RadioWriteCoordinatorV2Tests 过滤器，现有 20 项。新增 6 项使用真实 AtcSession 和延迟模拟回执。地面转塔台成功后，重复证明只产生一次待取通知。其余五项分别在回执返回前改航并恢复原计划且重开交接、进入爬升、模拟接管提高控制权序号、重连提高连接代次、新增受保护复诵。核验迟到结果可在证明与新读数齐全时解除占用，不能切换席位或产生通知。测试未读取真实驾驶舱，也未驱动音频队列。
+
+<a id="center-crossing-tests"></a>
+## ARCH-203-W03 · 连续区调离线回归
+
+[八项回归](../tests/ChineseAiAtc.Core.Tests/RadioWriteCoordinatorV2Tests.Center.cs) 使用合成航段、项目测试频道、独立测试目录与可延迟回执的适配器。Windows 现有电台测试筛选器包含该测试类。可单独执行以下命令。
+
+```sh
+dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter "FullyQualifiedName~RadioWriteCoordinatorV2Tests.Center_"
+```
+
+| 场景 | 预期结果 |
+|---|---|
+| A → B → C | 角色始终为 Center，具体席位按顺序变化。两次交接编号独立，旧证明不能完成新交接，每次只取一次通知 |
+| A → B → A → C | 拒绝跳过 B，回到 A 后即使刷新激活标识也不能重放第一段 |
+| A → B → A → C 中途改航 | 禁止提前以第二次 A 为锚点或回退至第一次 A。拒绝后保留原计划，实际到达第二次 A 后可正常改航 |
+| A → A → B | 相邻同席免交换，下降阶段可核验下一席，进入进近后拒绝原交接 |
+| 反向边、缺失覆盖、普通接口 | 反向边和不完整计划不能激活，普通 SetRoute 与旧角色接口不能越权 |
+| 错误证据 | 拒绝过期标识、越界编号、错误航点、席位、频率版本或来源、停用及不兼容频道 |
+| 在途时重新激活相同内容 | 旧交接失效，迟到结果不推进席位或产生通知 |
+| 撤回授权及新增复诵 | 撤权后迟到交换仅按条件解除隔离，待复诵期间不能开始下一次交接 |
+
+此处不验证实机航点触发、Host 证据来源、官方 SDK、机模、语音或备用规则。

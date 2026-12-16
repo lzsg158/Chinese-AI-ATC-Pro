@@ -20,6 +20,7 @@ public sealed class RouteReleaseGate
 {
     private readonly object _sync;
     private readonly Action? _onActivationChanged;
+    private readonly Func<int, bool>? _canPublishAt;
     internal int FirstUnflownLeg { get; private set; }
     internal ReviewedRouteCatalog? CurrentCatalog { get; private set; }
 
@@ -27,10 +28,11 @@ public sealed class RouteReleaseGate
 
     // The offline session serializes plan publication, revocation and radio
     // dispatch on one gate. Never hold the lock during catalogue validation.
-    internal RouteReleaseGate(object sync, Action onActivationChanged)
+    internal RouteReleaseGate(object sync, Action onActivationChanged, Func<int, bool> canPublishAt)
     {
         _sync = sync;
         _onActivationChanged = onActivationChanged;
+        _canPublishAt = canPublishAt;
     }
 
     private ActiveRouteSnapshot? _active;
@@ -102,6 +104,11 @@ public sealed class RouteReleaseGate
         {
             if (!ReferenceEquals(incumbent, _active))
                 return new(false, _active, new[] { "STALE_ACTIVATION: 预检期间原版本已经改变。" });
+
+            // A radio handoff may have advanced the leg while the plan was checked.
+            // Recheck under the session lock, even if the activation stamp is unchanged.
+            if (incumbent is not null && _canPublishAt?.Invoke(boundary) == false)
+                return new(false, _active, new[] { "STALE_CENTER_LEG: 改航锚点回退或越过尚未交接的区调。" });
 
             _active = new ActiveRouteSnapshot(Guid.NewGuid(), check.RouteKey, catalog.Sha256,
                 frozen, check.Assignments);

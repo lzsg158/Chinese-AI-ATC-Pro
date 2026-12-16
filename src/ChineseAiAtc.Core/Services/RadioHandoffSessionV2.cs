@@ -35,7 +35,7 @@ public sealed class RadioHandoffSessionV2
         ArgumentException.ThrowIfNullOrWhiteSpace(initialId);
         positionId = initialId;
         session.SetActiveStation(initial);
-        CenterRoutes = new RouteReleaseGate(Gate, OnActivationChanged);
+        CenterRoutes = new RouteReleaseGate(Gate, OnActivationChanged, CanPublishAt);
     }
 
     public AtcStation ActiveStation { get { lock (Gate) return session.ActiveStation; } }
@@ -61,6 +61,16 @@ public sealed class RadioHandoffSessionV2
             trackedAssignments = assignments;
             centerLeg = CenterRoutes.FirstUnflownLeg;
         }
+    }
+
+    private bool CanPublishAt(int anchor)
+    {
+        if (anchor < centerLeg) return false;
+        if (!CanCrossCenter) return true;
+        if (trackedAssignments is null || anchor >= trackedAssignments.Count) return false;
+        for (var i = centerLeg; i <= anchor; i++)
+            if (trackedAssignments[i].PositionId != positionId) return false;
+        return true;
     }
 
     private bool CanCrossCenter => session.ActiveStation == AtcStation.Center
@@ -177,7 +187,8 @@ public sealed class RadioHandoffSessionV2
         && session.PendingReadbackInstruction is null && c.FlightPhaseVersion == phaseVersion
         && c.FlightPhase == session.CurrentFlightPhase && c.SourcePositionId == positionId
         && c.SourceStation == session.ActiveStation && route is not null
-        && c.TargetStation == route.Target && Expected(route) && c.PlanVersion == route.PlanVersion && c.CoverageVersion == route.CoverageVersion
+        && c.TargetStation == route.Target && Expected(route)
+        && c.PlanVersion == route.PlanVersion && c.CoverageVersion == route.CoverageVersion
         && c.FrequencyPlanVersion == route.FrequencyPlanVersion && c.RouteKey == route.RouteKey
         && c.LegIndex == route.LegIndex && c.TargetPositionId == route.TargetId;
 
