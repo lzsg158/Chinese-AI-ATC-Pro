@@ -23,6 +23,11 @@ public sealed class RadioHandoffSessionV2
     private HandoffNoticeV2? notice;
     private long phaseVersion;
     private string positionId;
+    private CenterBoundaryV2? boundary;
+    private int centerLeg;
+    private IReadOnlyList<RouteAssignment>? trackedAssignments;
+
+    public RouteReleaseGate CenterRoutes { get; }
 
     public RadioHandoffSessionV2(RadioWriteCoordinatorV2 writes, AtcStation initial, string initialId)
     {
@@ -30,6 +35,7 @@ public sealed class RadioHandoffSessionV2
         ArgumentException.ThrowIfNullOrWhiteSpace(initialId);
         positionId = initialId;
         session.SetActiveStation(initial);
+        CenterRoutes = new RouteReleaseGate(Gate, OnActivationChanged);
     }
 
     public AtcStation ActiveStation { get { lock (Gate) return session.ActiveStation; } }
@@ -43,12 +49,48 @@ public sealed class RadioHandoffSessionV2
         notice = null;
     }
 
+    // Called under the same lock used by Begin, DispatchAsync and TryComplete.
+    private void OnActivationChanged()
+    {
+        Invalidate();
+        route = null;
+        boundary = null;
+        var assignments = CenterRoutes.Active!.Assignments;
+        if (!ReferenceEquals(assignments, trackedAssignments))
+        {
+            trackedAssignments = assignments;
+            centerLeg = CenterRoutes.FirstUnflownLeg;
+        }
+    }
+
+    private bool CanCrossCenter => session.ActiveStation == AtcStation.Center
+        && session.CurrentFlightPhase is FlightPhase.Cruise or FlightPhase.Descent;
+
+    /// <summary>Replace Host evidence. Invalid or withdrawn evidence cancels the old authorization.</summary>
+    public RadioRouteV2? SetCenterBoundary(CenterBoundaryV2? approval)
+    {
+        lock (Gate)
+        {
+            var resolved = CanCrossCenter ? approval?.Resolve(CenterRoutes, positionId, centerLeg) : null;
+            if (resolved is not null && approval == boundary && route == resolved) return route;
+            Invalidate();
+            boundary = resolved is null ? null : approval;
+            route = resolved;
+            return route;
+        }
+    }
+
+    private bool Expected(RadioRouteV2 candidate) => boundary is null
+        ? candidate.Target == session.ExpectedNextStation
+        : CanCrossCenter && candidate == boundary.Resolve(CenterRoutes, positionId, centerLeg);
+
     public void SetRoute(RadioRouteV2? approved)
     {
         lock (Gate)
         {
-            if (approved == route) return;
+            if (approved == route && boundary is null) return;
             Invalidate();
+            boundary = null;
             route = approved;
         }
     }
@@ -61,6 +103,7 @@ public sealed class RadioHandoffSessionV2
             phaseVersion++;
             Invalidate();
             route = null;
+            boundary = null;
             return true;
         }
     }
@@ -88,6 +131,7 @@ public sealed class RadioHandoffSessionV2
             if (!writes.AdvanceControl(generation, epoch)) return false;
             Invalidate();
             route = null;
+            boundary = null;
             return true;
         }
     }
@@ -101,18 +145,22 @@ public sealed class RadioHandoffSessionV2
             if (pending is not null && !writes.Current(pending)) Invalidate();
             if (pending is not null || approved != route || approved.SourceId != positionId
                 || string.Equals(approved.SourceId, approved.TargetId, StringComparison.OrdinalIgnoreCase)
-                || session.PendingReadbackInstruction is not null || session.ExpectedNextStation != approved.Target)
+                || session.PendingReadbackInstruction is not null || !Expected(approved))
                 return null;
             var target = new FrequencyAssignment { RadioUnit = approved.Unit,
                 FrequencyMHz = approved.TargetMHz, SpacingKHz = approved.SpacingKHz };
-            var result = session.TryBeginControllerHandoff(approved.Target, target);
+            var result = boundary is null
+                ? session.TryBeginControllerHandoff(approved.Target, target)
+                : session.BeginCenterCrossing(target);
             if (result.Status != ControllerHandoffStatus.PendingRadioVerification) return null;
             try
             {
                 var c = new HandoffOperationContext(session.SessionId, session.PendingHandoffId!,
                     positionId, approved.TargetId, session.ActiveStation, approved.Target,
                     approved.PlanVersion, approved.CoverageVersion, approved.FrequencyPlanVersion,
-                    approved.RouteKey, approved.LegIndex, null, null, session.CurrentFlightPhase,
+                    approved.RouteKey, approved.LegIndex, null,
+                    boundary is null ? null : FormattableString.Invariant($"ACC/{approved.RouteKey}/{approved.LegIndex}"),
+                    session.CurrentFlightPhase,
                     phaseVersion, generation, baseline, null, null, 0, null, null, 0,
                     approved.Unit, approved.SourceMHz, standbyMHz, approved.TargetMHz,
                     approved.SpacingKHz, session.PendingHandoffStartedAt!.Value, epoch);
@@ -128,8 +176,8 @@ public sealed class RadioHandoffSessionV2
         c == pending && writes.Current(c) && c.HandoffId == session.PendingHandoffId
         && session.PendingReadbackInstruction is null && c.FlightPhaseVersion == phaseVersion
         && c.FlightPhase == session.CurrentFlightPhase && c.SourcePositionId == positionId
-        && c.SourceStation == session.ActiveStation && c.TargetStation == session.ExpectedNextStation
-        && route is not null && c.PlanVersion == route.PlanVersion && c.CoverageVersion == route.CoverageVersion
+        && c.SourceStation == session.ActiveStation && route is not null
+        && c.TargetStation == route.Target && Expected(route) && c.PlanVersion == route.PlanVersion && c.CoverageVersion == route.CoverageVersion
         && c.FrequencyPlanVersion == route.FrequencyPlanVersion && c.RouteKey == route.RouteKey
         && c.LegIndex == route.LegIndex && c.TargetPositionId == route.TargetId;
 
@@ -164,10 +212,12 @@ public sealed class RadioHandoffSessionV2
                 ActiveFrequencyMHz = after.ActiveFrequencyMHz, StandbyFrequencyMHz = after.StandbyFrequencyMHz
             });
             if (result.Status != ControllerHandoffStatus.Completed) { Invalidate(); return false; }
+            if (boundary is not null) centerLeg = boundary.SourceLegIndex + 1;
             positionId = c.TargetPositionId;
             notice = new(session.SessionId, c.HandoffId, positionId);
             pending = null;
             route = null;
+            boundary = null;
             return true;
         }
     }

@@ -29,6 +29,7 @@ public sealed class ReviewedRouteCatalog
     }
 
     public string Sha256 { get; }
+    public string CoverageVersion => _snapshot.CoverageVersion;
     public string FrequencyVersion => _snapshot.FrequencyVersion;
 
     // Expose only immutable frequency references; sidecar consumers may not edit the snapshot.

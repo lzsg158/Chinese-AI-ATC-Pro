@@ -123,9 +123,23 @@ public sealed class AtcSession
     /// </summary>
     public ControllerHandoffResult TryBeginControllerHandoff(
         AtcStation targetStation,
-        FrequencyAssignment targetFrequency)
+        FrequencyAssignment targetFrequency) =>
+        BeginHandoff(targetStation, targetFrequency, false);
+
+    // Only the V2 owner can supply an approved crossing between distinct ACC
+    // positions. Role-only callers retain the original AlreadyActive guard.
+    internal ControllerHandoffResult BeginCenterCrossing(FrequencyAssignment targetFrequency) =>
+        BeginHandoff(AtcStation.Center, targetFrequency, true);
+
+    private bool InCenterPhase => ActiveStation == AtcStation.Center
+        && _flightPhaseStateMachine.GetRequiredControllerStation(CurrentFlightPhase) == AtcStation.Center;
+
+    private ControllerHandoffResult BeginHandoff(AtcStation targetStation,
+        FrequencyAssignment targetFrequency, bool centerCrossing)
     {
         ArgumentNullException.ThrowIfNull(targetFrequency);
+        if (centerCrossing && !InCenterPhase)
+            return HandoffResult(ControllerHandoffStatus.WrongTarget, "当前席位或阶段不允许区调间交接。");
 
         if (targetStation == AtcStation.Unknown || !Enum.IsDefined(targetStation))
             return HandoffResult(ControllerHandoffStatus.WrongTarget, "目标管制席位无效。");
@@ -145,17 +159,17 @@ public sealed class AtcSession
                 ControllerHandoffStatus.AlreadyPending,
                 $"正在等待无线电确认转至 {PendingHandoffStation}。");
 
-        if (targetStation == ActiveStation)
+        if (!centerCrossing && targetStation == ActiveStation)
             return HandoffResult(
                 ControllerHandoffStatus.AlreadyActive,
                 "目标席位已经是当前活动席位。");
 
-        if (ExpectedNextStation is null)
+        if (!centerCrossing && ExpectedNextStation is null)
             return HandoffResult(
                 ControllerHandoffStatus.NoExpectedHandoff,
                 "当前飞行阶段没有待交接的目标席位。");
 
-        if (targetStation != ExpectedNextStation)
+        if (!centerCrossing && targetStation != ExpectedNextStation)
             return HandoffResult(
                 ControllerHandoffStatus.WrongTarget,
                 $"当前阶段预期交接至 {ExpectedNextStation}，不能交接至 {targetStation}。");
@@ -209,7 +223,9 @@ public sealed class AtcSession
                 ControllerHandoffStatus.NoPendingHandoff,
                 "当前没有等待确认的管制席位交接。");
 
-        if (targetStation != PendingHandoffStation || targetStation != ExpectedNextStation)
+        // A pending Center -> Center can only have been created by BeginCenterCrossing.
+        if (targetStation != PendingHandoffStation ||
+            (targetStation != ExpectedNextStation && !(targetStation == AtcStation.Center && InCenterPhase)))
             return HandoffResult(
                 ControllerHandoffStatus.StaleTarget,
                 "交接目标已过期或与待交接席位不一致。");

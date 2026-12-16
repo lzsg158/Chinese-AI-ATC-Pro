@@ -18,7 +18,21 @@ public sealed record RouteReleaseDecision(
 /// </summary>
 public sealed class RouteReleaseGate
 {
-    private readonly object _sync = new();
+    private readonly object _sync;
+    private readonly Action? _onActivationChanged;
+    internal int FirstUnflownLeg { get; private set; }
+    internal ReviewedRouteCatalog? CurrentCatalog { get; private set; }
+
+    public RouteReleaseGate() => _sync = new();
+
+    // The offline session serializes plan publication, revocation and radio
+    // dispatch on one gate. Never hold the lock during catalogue validation.
+    internal RouteReleaseGate(object sync, Action onActivationChanged)
+    {
+        _sync = sync;
+        _onActivationChanged = onActivationChanged;
+    }
+
     private ActiveRouteSnapshot? _active;
 
     public ActiveRouteSnapshot? Active
@@ -62,6 +76,7 @@ public sealed class RouteReleaseGate
             if (_active is null || _active.Stamp != expectedStamp)
                 return false;
             _active = _active with { Stamp = Guid.NewGuid() };
+            _onActivationChanged?.Invoke();
             return true;
         }
     }
@@ -90,6 +105,9 @@ public sealed class RouteReleaseGate
 
             _active = new ActiveRouteSnapshot(Guid.NewGuid(), check.RouteKey, catalog.Sha256,
                 frozen, check.Assignments);
+            FirstUnflownLeg = boundary;
+            CurrentCatalog = catalog;
+            _onActivationChanged?.Invoke();
             return new(true, _active, Array.Empty<string>());
         }
     }

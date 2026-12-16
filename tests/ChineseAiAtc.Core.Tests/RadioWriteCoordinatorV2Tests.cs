@@ -8,7 +8,7 @@ using Result = ChineseAiAtc.Core.Services.RadioWriteResolution;
 namespace ChineseAiAtc.Core.Tests;
 
 [TestClass]
-public sealed class RadioWriteCoordinatorV2Tests
+public sealed partial class RadioWriteCoordinatorV2Tests
 {
     private static readonly DateTimeOffset Start = new(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
     private const Kind Swap = Kind.ActivateStandby;
@@ -263,22 +263,24 @@ public sealed class RadioWriteCoordinatorV2Tests
         Action interrupt, long epoch = 9, long generation = 7)
     {
         var at = c.StartedAtUtc;
+        var baseline = c.RadioObservationSequenceBaseline;
+        var operation = "swap-" + c.HandoffId;
         clock.Now = at;
         var delayed = new TaskCompletionSource<RadioOperationReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
         adapter.Delayed = delayed.Task;
         var caps = new RadioCapabilitySnapshot(c.RadioUnit, RadioAvailabilityStatus.Available,
-            7, 101, at, new(Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes), 25m);
+            7, baseline + 1, at, new(Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes), 25m);
         var before = new RadioObservation(c.RadioUnit, RadioAvailabilityStatus.Available,
-            Route.SourceMHz, Route.TargetMHz, 25m, 7, 102, at);
-        var task = s.DispatchAsync(c, "s1", Swap, caps, before);
+            c.ExpectedActiveFrequencyMHz, c.TargetFrequencyMHz, 25m, 7, baseline + 2, at);
+        var task = s.DispatchAsync(c, operation, Swap, caps, before);
         Assert.IsTrue(coordinator.IsBlocked(c.RadioUnit));
         interrupt();
-        delayed.SetResult(new RadioOperationReceipt("s1", c.HandoffId, c.RadioUnit, 7, Swap,
-            Status.ObservedApplied, c.TargetFrequencyMHz, at, at, 103));
+        delayed.SetResult(new RadioOperationReceipt(operation, c.HandoffId, c.RadioUnit, 7, Swap,
+            Status.ObservedApplied, c.TargetFrequencyMHz, at, at, baseline + 3));
         Assert.IsTrue(await task);
-        var proof = new RadioCommandSettlement(c, "s1", Swap, generation, epoch, 104, at);
+        var proof = new RadioCommandSettlement(c, operation, Swap, generation, epoch, baseline + 4, at);
         var after = new RadioObservation(c.RadioUnit, RadioAvailabilityStatus.Available,
-            Route.TargetMHz, Route.SourceMHz, 25m, generation, 105, at);
+            c.TargetFrequencyMHz, c.ExpectedActiveFrequencyMHz, 25m, generation, baseline + 5, at);
         var committed = s.TryComplete(proof, after);
         Assert.IsFalse(coordinator.IsBlocked(c.RadioUnit));
         Assert.IsFalse(s.TryComplete(proof, after));
