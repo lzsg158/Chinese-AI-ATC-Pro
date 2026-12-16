@@ -1,8 +1,0 @@
-{
-  "scope": "offline-simulation-pln-fixtures",
-  "files": {
-    "east-binding.json": "80dc5a0d9afc36d3ea2ec1b80abd45a7c6b01041dcf903a2d2131a1be22f406d",
-    "west-binding.json": "01b0eedc5822ba1cbfcf30d2ed5057e03204c7d31433dca35d1000ff31c9f710",
-    "return-binding.json": "476be683cd478fd143d8925adc84435ef3db24b348858b4ad06ef79d8feec362"
-  }
-}

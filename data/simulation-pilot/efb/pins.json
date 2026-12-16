@@ -1,8 +1,0 @@
-{
-  "scope": "offline-simulation-efb-fixtures",
-  "files": {
-    "east-binding.json": "79127753a68c0212e5c2271dea03aff2c41b9d860205733f7ac112f53ac08033",
-    "west-binding.json": "64d5a13d796ab6b49fd3dc5a70b3eebc7afc6415c4ca1eab4dbbbe494548ca9a",
-    "return-binding.json": "fd5fb336112691df188d8a00ae229b19d5ce9edeacfb50c56933196f3c955131"
-  }
-}

@@ -18,34 +18,18 @@ internal static class RouteCoverageCli
     {
         var isReleaseTest = args[0] == "route-release-test";
         var isPreview = args[0] == "route-preview";
-        var isPlnPreview = args[0] == "route-preview-pln";
-        var validUsage = isPlnPreview
-            ? args.Length == 8 || (args.Length == 9 && args[8] == "--json")
-            : isPreview
+        var validUsage = isPreview
             ? args.Length == 6 || (args.Length == 7 && args[6] == "--json")
             : args.Length == (isReleaseTest ? 4 : 2);
         if (!validUsage)
         {
             Console.Error.WriteLine("用法：route-key <route.json>、route-check <coverage-request.json> 或 route-release-test <route.json> <reviewed-catalog.json> <trusted-sha256>");
             Console.Error.WriteLine("只读预览：route-preview <route.json> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256> [--json]");
-            Console.Error.WriteLine("PLN 只读预览：route-preview-pln <flight.pln> <binding.json> <binding-sha256> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256> [--json]");
             return 64;
         }
 
         try
         {
-            if (isPlnPreview)
-            {
-                var route = MsfsPlnRouteImporter.Import(ReadBounded(args[1]), ReadBounded(args[2]), args[3],
-                    out var importDiagnostic);
-                var asJson = args.Length == 9;
-                if (route is null)
-                    return WritePreview(null,
-                        new RoutePreviewResult(false, "", [], [importDiagnostic], null, null),
-                        [importDiagnostic], asJson);
-                return RunPreview(route, args[4], args[5], args[6], args[7], asJson);
-            }
-
             using var document = JsonDocument.Parse(ReadBounded(args[1]));
             RejectDuplicateProperties(document.RootElement);
             if (args[0] == "route-key")
@@ -60,8 +44,7 @@ internal static class RouteCoverageCli
             }
 
             if (isPreview)
-                return RunPreview(document.RootElement.Deserialize<RoutePlan>(JsonOptions)
-                    ?? throw new JsonException("缺少航线。"), args[2], args[3], args[4], args[5], args.Length == 7);
+                return RunPreview(args, document.RootElement);
 
             if (isReleaseTest)
             {
@@ -98,29 +81,23 @@ internal static class RouteCoverageCli
         }
     }
 
-    private static int RunPreview(RoutePlan route, string catalogPath, string catalogPin,
-        string channelsPath, string channelsPin, bool asJson)
+    private static int RunPreview(string[] args, JsonElement document)
     {
-        var catalogue = ReviewedRouteCatalog.Load(ReadBounded(catalogPath), catalogPin, out var catalogDiagnostic);
-        var result = RoutePreviewService.Preview(route, catalogue, ReadBounded(channelsPath), channelsPin);
+        var route = document.Deserialize<RoutePlan>(JsonOptions) ?? throw new JsonException("缺少航线。");
+        var catalogue = ReviewedRouteCatalog.Load(ReadBounded(args[2]), args[3], out var catalogDiagnostic);
+        var result = RoutePreviewService.Preview(route, catalogue, ReadBounded(args[4]), args[5]);
         var diagnostics = catalogue is null
             ? new[] { catalogDiagnostic }.Concat(result.Diagnostics).ToArray()
             : result.Diagnostics;
-        return WritePreview(route, result, diagnostics, asJson);
-    }
-
-    private static int WritePreview(RoutePlan? route, RoutePreviewResult result,
-        IReadOnlyList<string> diagnostics, bool asJson)
-    {
-        if (asJson)
+        if (args.Length == 7)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 mode = "offline-route-preview",
                 isReady = result.IsReady,
                 routeKey = result.RouteKey,
-                originAirportId = route?.OriginAirportId,
-                destinationAirportId = route?.DestinationAirportId,
+                originAirportId = route.OriginAirportId,
+                destinationAirportId = route.DestinationAirportId,
                 departure = result.Departure,
                 rows = result.Rows,
                 approach = result.Approach,
@@ -130,7 +107,7 @@ internal static class RouteCoverageCli
         else
         {
             Console.WriteLine("航线区调预览（仅离线模拟，不执行放行或转频）");
-            if (result.IsReady && route is not null && result.Departure is { } dep && result.Approach is { } app)
+            if (result.IsReady && result.Departure is { } dep && result.Approach is { } app)
             {
                 Console.WriteLine($"{route.OriginAirportId} → {route.DestinationAirportId}");
                 Console.WriteLine($"离场：{dep.DisplayName}，频率 {FormatChannel(dep.ChannelKHz)}");

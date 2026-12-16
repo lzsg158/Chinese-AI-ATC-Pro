@@ -225,19 +225,3 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 `dotnet run --project src/ChineseAiAtc.Demo -- route-preview <route.json> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256> [--json]`
 
 输入为既有 RoutePlan JSON，不是原始 SimBrief 或 AIRAC 文件。两个摘要须从**同一份可信审核发布记录**取得。程序校验字节、匹配精确航线和版本，核对离场／进近频率及每个区调的项目原创条目，接受仅离线、针对首批试点的 25 kHz 样本。文本输出离场、按序航段与进近；`--json` 返回 mode、isReady、routeKey、originAirportId、destinationAirportId、departure、rows、approach、diagnostics。失败退出码 2 且不出现可用席位或部分列表；错误输入用法沿用退出码 64/65。不会签发许可、调用运行时改航或访问电台。只有 MSFS 2024 宿主接口实现并验证后，才可把它带入真正的放行流程。
-
-## MSFS XML 航线文件离线预览
-
-```text
-route-preview-pln <flight.pln> <binding.json> <binding-sha256> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256> [--json]
-```
-
-`MsfsPlnRouteImporter.Import` 校验审核记录的外部摘要、原始 PLN 字节摘要、起降机场、有序航点身份和航线键。绑定文件包含审核选定的导航版本、内部机场与航点 ID、离场及进近席位；PLN 的 AppVersion 只标明文件格式，不是 AIRAC。外部三个摘要应来自同一份可信审核记录，不能根据收到的未知文件重新计算后当作已审核。导入得到的路线还必须精确通过原有目录和原创频道校验才能预览。
-
-只接受 [MSFS 2024 任务 PLN XML](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/mission-xml-files/flight-plan-xml-pln-file-properties/) 的 IFR、有序、已绑定身份子集。不会用坐标猜航点；暂不支持 EFB 扩展、重复航点、机场间中途落地、自定义航点、航路或程序展开。字段不足、身份冲突、不支持字段或摘要不符均拒绝，无部分分配。CLI 用法、I/O、校验结果分别使用退出码 64、65、2；预览通过为 0。仅预览，无许可、改航、COM 写入或模拟器读取。
-
-### MSFS 2024 EFB 的 IFR 子集
-
-相同的 `route-preview-pln` 命令可接收按 [MSFS 2024 SDK EFB 格式](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/mission-xml-files/efb-flight-plan-xml-pln-file-properties/) 编写的已绑定文件。绑定 `format` 必须是 `msfs-efb-pln-binding-v1`，不能和任务 PLN 的绑定互换。EFB XML 用起降字段确定两个机场，用有序航点确定中间路径，不重复添加机场航点。文件须是 IFR，含标题、描述、正整数巡航英尺高度、主版本至少为 12、四字母起降代码及带两字符 ICAO 区码的有名航点（Intersection、VOR、NDB）。主版本不代替导航资料版本；巡航高度字段不产生许可或飞行指令。
-
-绑定中，首尾的 `id` 等于各自机场代码且不填 `region`，中间点 `id` 采用 `类型-ICAO区码-标识`；各点仍有明确内部 `fixId`。跑道或程序等字段不会被忽略后强行匹配：不支持离场／到达／进近程序、跑道或过渡、航路及自定义、坐标航点。带 XML 航点别名或 ICAOAirport 限定的文件也暂不支持。实际 EFB 导出文件兼容性仍待验证。
