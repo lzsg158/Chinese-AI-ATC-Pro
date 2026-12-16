@@ -485,6 +485,7 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 - ICAO+Region remains the facility identity key. Empty region is only reconciled from a unique matching detail result/root; ambiguous identifiers are not guessed.
 - Offline tests cover manifest parsing and empty-region reconciliation.
 - .NET CI run [#49685118680](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685118680) passed: 251/251 tests, 0 warnings/errors. SDK portable run [#49685118343](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685118343) passed, including PowerShell syntax parsing.
+- Latest .NET run [#49685619161](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685619161) passed the import CLI end-to-end smoke test, confirmed a generated schema-v2 ledger with one candidate suggestion, and confirmed the baseline input remained untouched.
 
 ### Still required
 - Run sdk/build.ps1 on Windows x64 against the locally installed official MSFS 2024 SDK.

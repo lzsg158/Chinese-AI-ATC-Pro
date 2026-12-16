@@ -181,3 +181,6 @@ The canonical mapping ledger remains 0/270 verified until evidence and human rev
 - .NET build/test run [#49685118680](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685118680): Release builds succeeded with 0 warnings and 0 errors; 251 tests passed, 0 failed, 0 skipped.
 - SDK portable run [#49685118343](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685118343): wire protocol, airport inventory/manifest parser, radio protocol and PowerShell scanner syntax checks passed.
 - These checks do not compile the Windows-only bridge.cpp against the installed official SDK and do not constitute a live MSFS 2024 scan.
+
+- Latest .NET CI run [#49685619161](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685619161) also exercised the import CLI end-to-end with a synthetic one-airport fixture: the CLI created a valid schema-v2 generated ledger with one review-required suggestion, initialized a missing baseline in memory, and did not create/overwrite the baseline file. All 251 Core tests passed with 0 build warnings/errors.
+

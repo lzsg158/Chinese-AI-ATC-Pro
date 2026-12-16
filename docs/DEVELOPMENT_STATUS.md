@@ -401,5 +401,6 @@ Status: source implementation added; native Windows/MSFS execution is pending.
 - Added tools/ChineseAiAtc.AirportMapping to apply scans through the existing importer/decision service and write a separate generated ledger without modifying the canonical baseline.
 - Added unique-ICAO empty-region reconciliation; it never resolves ambiguous repeated identifiers by guessing.
 - Added offline parser regression tests and importer regression tests. .NET CI run #49685118680 passed: 251/251 tests, 0 warnings/errors. SDK portable CI run #49685118343 passed: C++ portable tests and PowerShell scanner syntax check.
+- Added a CI end-to-end CLI smoke test using a synthetic one-airport fixture; it produced a schema-v2 generated ledger with one review-required suggestion and did not write the missing baseline input. Latest .NET run #49685619161 passed: 251 tests, 0 warnings/errors.
 - No Windows SDK build or live MSFS facility scan has been performed. The source workflow is CI-verified only; AIRMAP-001/AIRMAP-002 and Stage 1 remain open; canonical mapping remains 0/270 verified.
 

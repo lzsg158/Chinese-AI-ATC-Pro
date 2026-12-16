@@ -223,4 +223,5 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Added .NET airport mapping import CLI that writes a separate generated ledger.
 - Added conservative reconciliation for missing inventory region when a unique detail identity supplies the region.
 - Added offline regression coverage for batch manifests and empty-region import behavior.
+- Added a CI end-to-end smoke test for the mapping import CLI, including safe initialization when no baseline ledger exists.
 
