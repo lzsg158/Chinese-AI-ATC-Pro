@@ -347,3 +347,28 @@ Confirmed 只说明本次换席已取得一条有效应答。真实 Host 订阅�
 5. `RevokeAvailabilitySource(request)` 仅撤销该请求的状态来源。无来源、来源撤销、请求失效或已经完成换席时，`Availability` 返回 null。换席后若新席发生故障，须按新的活动席重新判断。快照只描述读取当时的证据，不可缓存为交接许可。
 
 电台连接、设备状态、收发选择、语音错误和联系超时均不能产生权威席位故障。本轮未接入真实发布服务，也没有启用备用规则。
+
+
+<a id="fallback-candidate-v2"></a>
+## ARCH-204-W02 · 备用交接候选资格核验（只读）
+
+实现入口：
+
+- `FallbackHandoffRuleV2`：规则编号与版本、审核状态、审核记录/审核方/证据摘要、审核时间、撤销记录、计划/覆盖/频率版本、机场或精确航段范围、源席/主目标/失败对象/备用目标、主故障域、备用依赖故障域、飞行阶段、COM 单元、所需能力和有效期。
+- `FallbackDirectedLinkV2`：当前覆盖版本中的一条具体有向直连，分别提供启用状态、目标席启用状态和依赖故障域。
+- `FallbackCandidateQualificationInputV2`：不可变请求、W01 当前主目标故障证据、可信拓扑故障域快照、当前有向边、COM 能力快照、源席交出权、飞行员接管状态、在途命令收束状态、控制代次和 UTC 评估时间。
+- `FallbackCandidateQualificationV2.Evaluate`：纯只读资格核验，不连接会话、电台适配器、调度器或位置变更接口。
+
+判定要求：
+
+1. 只接受当前 W01 状态为 Current、序号与观察一致且由当前请求验证的明确主目标/主连接 Unavailable 证据。Unknown、Available、过期、错对象或错序号均拒绝。
+2. 必须仍由当前源席持有交出权；飞行员接管、控制代次变化或旧电台操作未明确收束时拒绝。
+3. 规则必须为 Approved，具有审核记录、审核方、64 位十六进制 SHA-256 格式摘要及不晚于当前时刻的审核时间；Draft 和 Revoked 永远不能候选。有效期采用起始包含、结束不包含。
+4. planVersion、coverageVersion、frequencyPlanVersion、airportRecordId、routeKey、legIndex、sourcePositionId、primaryTargetPositionId、失败类型/对象、飞行阶段和 COM 必须与当前请求精确一致。
+5. 备用目标不得等于源席或主目标。只查找规则指定 ID 的唯一直接有向边，要求 source → fallback 方向、当前覆盖版本、连接启用、目标席启用。反向边、多跳、缺边、重复边或复用主连接 ID 均拒绝。
+6. 规则中的主故障域必须与当前权威拓扑快照完全一致；规则备用依赖必须与当前备用直连的依赖集合完全一致；两组集合不得相交。缺失、冲突或共享故障域均拒绝。
+7. 规则必须明确列出全部 12 项当前安全电台能力，且当前同一 COM、同一连接代次的能力快照必须全部 Supported 并且新鲜。跨 COM 能力不作推断。
+
+唯一合格规则的结果仅为 `SingleCandidateAvailableForReview`。它不是运行许可、不是自动备用授权，也不能创建新 handoffId。结果对象的 `MayCreateHandoffRequest`、`MayWriteRadio`、`MayChangeActivePosition` 永远为 false。零候选或多候选一律 ManualOnly，不会按顺序挑选第一条。
+
+**信任边界：** 当前代码检查审核字段完整性和摘要格式，但不验证签名、审核方身份或撤销服务真实性。Approved 是规则数据的声明，不等于可信授权。真实 Host 审核/撤销发布服务仍须另行设计和验证。此接口没有接入运行时，也没有任何正式备用规则。

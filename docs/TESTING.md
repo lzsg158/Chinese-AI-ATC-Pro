@@ -338,3 +338,26 @@ dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter "FullyQualifiedNam
 | 区调换席及回应超时 | 使用 W03 的有向边，换席后关闭原证据，W04 等待结束不会重开旧故障 |
 
 未覆盖实际 Host 授权链、MSFS、机模或自动备用。472 个机场方向的备用规则审查仍单列。
+
+
+<a id="fallback-candidate-tests"></a>
+## ARCH-204-W02 · 备用候选资格离线回归
+
+[32 项专项用例](../tests/ChineseAiAtc.Core.Tests/FallbackCandidateQualificationV2Tests.cs)，在 Ubuntu 全量测试及 Windows 定向测试中执行。单独运行：
+
+```sh
+dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Release --filter "FullyQualifiedName~FallbackCandidateQualificationV2Tests"
+```
+
+覆盖：
+
+- Approved、Draft、Revoked、缺少审核记录/审核方/摘要、摘要格式错误、未来审核时间、未生效及过期规则。
+- plan/coverage/frequency 三个版本、机场键、routeKey/legIndex、源席、主目标、失败对象、飞行阶段及 COM 精确匹配。
+- 主目标或主连接的权威失效证据、Unknown/Available/Expired、对象错配和观察序号不一致。
+- 源席失去交出权、飞行员接管、ControlEpoch 改变、在途操作未收束。
+- 缺少/不新鲜/错误代次/未知能力的 COM 快照，以及规则未列全 12 项安全能力。
+- 备用目标等于源席/主目标、目标席禁用、连接禁用、反向边、多跳、缺失/重复直连、覆盖版本错误、复用主连接 ID。
+- 主故障域与权威拓扑不符、备用依赖与直连不符、故障域重叠、零候选、多候选和重复规则 ID。
+- 使用 `ARCH_202_AIRPORTS.csv` 与 `ARCH_202_LINKS.csv` 重新核对 270 条机场记录、570 条有向边、260 个节点、229 个单连接节点、236 条关联机场记录，并逐机场分别测试进/出两个方向：472 次无 Approved 规则。每次均返回 ManualOnly、无候选、零新交接请求、零电台写入、零位置变化。
+
+472 项是当前 ARCH-202 离线拓扑草案的审查单元，不代表 236 座真实机场已完成实机映射，也不代表真实运行网络或备用许可。专项用例使用合成请求、规则、故障域和电台能力，不连接 MSFS/Bridge/Host。

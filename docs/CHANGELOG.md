@@ -373,3 +373,11 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-16 · ARCH-204-W01 席位与有向连接健康事件离线验收
 
 新增待交接目标席及单向连接的独立事件记录、证据摘要比对、过期与恢复检查。[ee24b52](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee24b52c4045e9e35963f306844666bccb2fc952) 的 [CI 49815599433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 428/428。Windows 离线航线检查通过，并重跑其中的 [56 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433/job/153483915971)。两平台均无失败或跳过。 同步更新接口、架构、功能清单、测试、状态和交接记录。
+
+
+## 2026-12-16 · ARCH-204-W02 备用候选资格离线实现
+
+- 新增 `FallbackHandoffRuleV2`、`FallbackDirectedLinkV2` 和只读 `FallbackCandidateQualificationV2`；不接入运行时写入、席位切换或新交接创建。
+- 新增 32 项专项回归，覆盖审核/撤销、有效期、版本与范围、故障证据、飞行员接管、控制代次、在途操作、COM 能力、唯一直接边、目标启用、故障域隔离及多候选拒绝。
+- 基于 ARCH-202 CSV 对 236 条单连接机场记录分别核对进/出两个方向，共 472 项无 Approved 规则的 ManualOnly 检查。
+- 更新 Windows CI，使其也运行 W02 专项用例。正式备用规则仍为 0；频率主表未变；真实 Host 审批信任链及 MSFS/COM 实测未完成。

@@ -157,5 +157,5 @@ jobs:
         run: dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
       - name: Verify exact pilot bytes and route assignments on Windows
         run: python tools/verify_sim_route_pilot.py
-      - name: Exercise cross-request COM isolation on Windows
-        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --filter "FullyQualifiedName~RadioWriteCoordinatorV2Tests"
+      - name: Exercise radio and fallback qualification regression on Windows
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --filter "FullyQualifiedName~RadioWriteCoordinatorV2Tests|FullyQualifiedName~FallbackCandidateQualificationV2Tests"

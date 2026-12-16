@@ -996,3 +996,35 @@ V2 阶段三继续。原仓库只使用 main。换窗口先核对本节、[开�
 ☐ ARCH-204-W02 建议按[备用交接评审稿](ARCH_204_FALLBACK.md)实现只读的备用候选资格核验。用合成规则检查审批、撤销、版本、有效期、方向、唯一直连和故障域隔离。核对 472 个无已批准备用的机场方向，确保零自动写入、零换席。不得将离线样本发布为运行许可。
 
 实机按 AIRMAP-001 先核对大兴及济南。真实主备读写、手调、机模与音频继续由 LIVE-01/02/04 跟踪。
+
+
+<a id="handoff-after-204-w02"></a>
+## 2026-12-16 · ARCH-204-W02 备用候选资格离线实现
+
+V2 阶段三，继续只使用原仓库 `main`。本次执行有用户明确授权。最新代码提交：[ff3ae87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ff3ae8776150c9e8c2321820bd42b0516cd58ea4)。
+
+🔄 ARCH-204-W02 已提交只读候选资格核验器及 32 项专项测试。Ubuntu Release/Core 测试为 460/460，0 警告、0 错误；同一提交的 Windows 离线航线检查及既有 56 项电台回归通过。Windows 工作流已扩展为追加运行 32 项 W02 专项测试，须检查本交接更新对应 CI 后才能勾选 W02。当前不将 W02 标为完成。
+
+实现文件：
+- `src/ChineseAiAtc.Core/Models/FallbackHandoffV2Models.cs`
+- `src/ChineseAiAtc.Core/Services/FallbackCandidateQualificationV2.cs`
+- `tests/ChineseAiAtc.Core.Tests/FallbackCandidateQualificationV2Tests.cs`
+- `tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj`
+
+已更新：API_REFERENCE、TESTING、ARCH_204_FALLBACK、DEVELOPMENT_STATUS、CHANGELOG、DECISIONS、HANDOFF 和 Windows CI 工作流。资格核验只返回唯一候选供进一步审核；结果始终禁止创建新交接、写 COM 或改变活动席位。零候选、多候选、无审核、撤销、过期、版本/身份不符、反向/多跳、目标禁用、故障域重叠、接管、旧命令未收束或能力未知均拒绝。
+
+### 472 方向审查
+测试从 ARCH-202 CSV 重算：270 条机场记录、570 条有向边、260 个节点、229 个单连接节点、236 条相关机场记录。236 × 2 = 472 个方向全部使用空规则集，全部 ManualOnly、无候选、无新交接请求、无电台写入、无活动席变更。这是离线草案拓扑核验，不是实机机场映射或运行网络验收。
+
+### 尚未完成的边界
+- 正式 Approved 备用规则仍为 0，正式频率主表未改动。
+- 规则审核摘要只做格式检查；签名、审核方认证、撤销服务真实性和发布流程仍待设计。
+- 真实 Host 权威失效事件、Bridge 主备读写/手调/命令收束、目标席回应来源仍待接入。
+- 未连接 MSFS 2024，未做真实 COM 或机模兼容测试。
+- MOD-19 / R03.04 仍为 ⚠️；44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线及实机均 0/8。
+
+### 下一步
+1. 检查本次工作流：确认 Linux 全量测试与 Windows W02 专项测试均通过。
+2. 若通过，将 ARCH-204-W02 离线候选资格任务更新为 ☑️，并记录 CI 与最终提交。
+3. 后续工作先评审真实审核/撤销权威来源与证据签名契约；在此之前不创建正式备用规则或启用自动备用。
+4. 真实运行验证仍按 LIVE-01/02/04 和 AIRMAP-001 进行。
