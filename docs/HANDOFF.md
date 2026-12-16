@@ -1222,3 +1222,10 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 沿用原仓库 main 和原清单。本轮补上[仅会话内的草稿审阅和整版替换](API_REFERENCE.md#r0602-edit)。差异按输入位置显示，不以标签推断真实航点；只有确认当前版本的准确草稿才整体替换。不写活动计划、不读取 .PLN/EFB、不激活自动管制。扩大既有 Windows 手动草稿测试集，[测试说明](TESTING.md#r0602-edit)。上一提交 `5f35728` 的[精确 GitHub CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49895685620) Ubuntu 全量 535/535、Windows 专项 4/4 通过。最新提交及文件清单见 [main](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
 
 R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/待处理/未开始）。下一步先核对本次 main CI，再按原清单继续现有桌面交互和可离线核验项；不得用合成样本代替可信导航数据或实际兼容性验收，也不为了草稿另造 UI。机场实测仍 0/270，B01 正式审核与实飞仍 0/8。用户要求阶段三完成后再汇报。
+
+<a id="airmap004-mutable-ledger"></a>
+## 2026-12-17 · 阶段三 · AIRMAP-004 全国报告回归修正
+
+修正两个既有检查将正式账本写死为“已核验 0、待处理 270”的问题。原 270 个稳定目录键、证据校验及空账本工厂测试不变；自带的单机场合成扫描只用于检验覆盖从零变为非零。没有导入或改写正式地景、设施、映射或频率。见[测试说明](TESTING.md#airmap004-mutable-ledger)与 [main 历史及 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+正式实测仍 0/270。AIRMAP-004 仍未验收；先按 AIRMAP-001/002/003 取得大兴、济南的真实证据，再做正式导入。R06.02 仍为 🔄，不改变[上节](#r0602-edit)安排。清单统计不变，阶段三不作提前汇报。

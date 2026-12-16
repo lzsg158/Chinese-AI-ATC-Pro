@@ -60,13 +60,29 @@ jobs:
           test -s /tmp/atc-auto-generated-ledger.json
           test ! -e /tmp/atc-auto-empty-baseline.json
           jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].facilityVerificationStatus == "verified" and .airportMappings[0].evidence.autoVerified == true and (.airportMappings[0].evidence.sourceScanSha256 | length) == 64' /tmp/atc-auto-generated-ledger.json
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- report --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-auto-generated-ledger.json --output /tmp/atc-auto-coverage-report.md --json-output /tmp/atc-auto-coverage-report.json
+          jq -e '.catalogueAirportCount == 1 and .ledgerAirportCount == 1 and .facilityVerifiedCount == 1 and .autoVerifiedCount == 1 and .pendingCount == 0' /tmp/atc-auto-coverage-report.json
 
       - name: Generate canonical 270-airport coverage report
         run: |
           dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- report --catalog data/airport-catalog.json --ledger data/msfs-airport-mapping.json --output /tmp/atc-canonical-coverage-report.md --json-output /tmp/atc-canonical-coverage-report.json
           test -s /tmp/atc-canonical-coverage-report.md
           test -s /tmp/atc-canonical-coverage-report.json
-          jq -e '.catalogueAirportCount == 270 and .facilityVerifiedCount == 0 and .pendingCount == 270' /tmp/atc-canonical-coverage-report.json
+          jq -e --slurpfile ledger data/msfs-airport-mapping.json '
+            ($ledger[0].airportMappings) as $rows
+            | .catalogueAirportCount == 270
+              and .ledgerAirportCount == ($rows | length)
+              and .ledgerAirportCount == .catalogueAirportCount
+              and .facilityVerifiedCount == ([$rows[] | select(
+                .matchStatus == "verified-match"
+                and .facilityVerificationStatus == "verified"
+                and .facility != null)] | length)
+              and .pendingCount == ([$rows[] | select(
+                .matchStatus == "pending-msfs-data"
+                or .matchStatus == "pending-incomplete-facility-scan"
+                or .matchStatus == "pending-unreadable-facility-names")] | length)
+              and ((.geometry.aprons | [.recordsPresent, .partial, .noRecords, .unknown] | add) == .facilityVerifiedCount)
+          ' /tmp/atc-canonical-coverage-report.json
 
 
       - name: Exercise exact route coverage CLI

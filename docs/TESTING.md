@@ -436,3 +436,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ## R06.02 · 审阅与整版替换离线回归
 
 原 `ManualRouteDraftTests` CI 测试集覆盖元数据与位置差异、确认前后读到的草稿、过期或跨编辑会话审阅拒绝、并发确认只能成功一个、跨目录版本拒绝和无变化不升级版本。仍需桌面编辑流程和可信导航数据验收。
+
+<a id="airmap004-mutable-ledger"></a>
+## AIRMAP-004 · 全国覆盖报告允许真实证据累积
+
+CI 保留空账本工厂的 0/270 基线测试。提交的账本仍须通过证据校验，并覆盖 270 个稳定机场编号；报告的已核验、待处理和机坪数量按当前记录校验，不再要求账本永远为空。CI 也使用现有单机场合成扫描校验非零覆盖报告，合成结果不写入全国账本。

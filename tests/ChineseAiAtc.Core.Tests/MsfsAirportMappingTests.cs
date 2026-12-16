@@ -39,11 +39,20 @@ public sealed class MsfsAirportMappingTests
         var path = Path.Combine(AppContext.BaseDirectory, "data", "msfs-airport-mapping.json");
         var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(path));
 
-        Assert.AreEqual(270, ledger.AirportMappings.Count);
-        Assert.IsTrue(ledger.AirportMappings.All(entry => entry.Geometry.Aprons == "unknown"));
-        Assert.AreEqual(270, ledger.PendingMatchCount);
-        Assert.AreEqual(0, ledger.VerifiedMatchCount);
-        Assert.AreEqual(0, MsfsAirportMappingLedgerValidator.Validate(ledger, catalog).Count);
+        var issues = MsfsAirportMappingLedgerValidator.Validate(ledger, catalog);
+        Assert.AreEqual(0, issues.Count, string.Join(", ", issues));
+        var expectedIds = Enumerable.Range(1, 270).Select(index => $"CN-APT-{index:D4}").ToArray();
+        CollectionAssert.AreEquivalent(expectedIds, catalog.AirportRecords.Select(record => record.Id).ToArray());
+        CollectionAssert.AreEquivalent(expectedIds, ledger.AirportMappings.Select(row => row.AirportRecordId).ToArray());
+
+        var report = new AirportMappingCoverageReportBuilder().Build(catalog, ledger);
+        Assert.AreEqual(expectedIds.Length, report.CatalogueAirportCount);
+        Assert.AreEqual(expectedIds.Length, report.LedgerAirportCount);
+        Assert.AreEqual(ledger.VerifiedMatchCount, report.FacilityVerifiedCount);
+        Assert.AreEqual(ledger.PendingMatchCount, report.PendingCount);
+        var aprons = report.Geometry.Aprons;
+        Assert.AreEqual(report.FacilityVerifiedCount,
+            aprons.RecordsPresent + aprons.Partial + aprons.NoRecords + aprons.Unknown);
     }
 
     [TestMethod]
