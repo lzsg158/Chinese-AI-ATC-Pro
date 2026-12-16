@@ -58,6 +58,17 @@ public sealed class MsfsAirportMappingTests
     }
 
     [TestMethod]
+    public void JsonlImporter_AllowsAnEmptyRegionWhenTheIcaoKeyIsUnique()
+    {
+        var jsonl = Jsonl("测试机场", "complete").Replace("\"region\":\"CN\"", "\"region\":\"\"");
+        var result = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
+
+        Assert.IsTrue(result.HasCompleteFacilityScan);
+        Assert.AreEqual(string.Empty, result.InventoryRecords.Single().Region);
+        Assert.AreEqual(string.Empty, result.FacilityRecords.Single().Region);
+    }
+
+    [TestMethod]
     public void JsonlImporter_DoesNotTrustPartialFacilityRows()
     {
         var result = new MsfsAirportFacilityJsonlImporter().Import(Jsonl("测试机场", "partial"));

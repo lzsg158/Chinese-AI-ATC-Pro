@@ -187,7 +187,7 @@ public sealed record MsfsAirportFacilityImportResult
                 || InventoryValidRows != InventoryRecords.Count
                 || InventoryInvalidRows != 0
                 || InventoryRejectedPackets != 0
-                || InventoryRecords.Any(row => string.IsNullOrWhiteSpace(row.Icao) || string.IsNullOrWhiteSpace(row.Region)))
+                || InventoryRecords.Any(row => string.IsNullOrWhiteSpace(row.Icao)))
                 return false;
 
             var inventoryKeys = InventoryRecords.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -201,7 +201,6 @@ public sealed record MsfsAirportFacilityImportResult
             if (facilityKeys.Count != FacilityRecords.Count || !inventoryKeys.SetEquals(facilityKeys)) return false;
 
             return FacilityRecords.All(row => !string.IsNullOrWhiteSpace(row.Icao)
-                && !string.IsNullOrWhiteSpace(row.Region)
                 && string.Equals(row.Icao, row.ReportedIcao, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(row.AirportName)
                 && !row.AirportName.Contains('?') && !row.AirportName.Contains('\uFFFD')

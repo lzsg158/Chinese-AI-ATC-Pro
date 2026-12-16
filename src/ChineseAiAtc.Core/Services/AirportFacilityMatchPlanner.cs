@@ -97,7 +97,7 @@ public sealed class AirportFacilityMatchPlanner
                     suggestions.Add(new AirportFacilityMatchSuggestion
                     {
                         AirportRecordId = airport.Id,
-                        AirportName = airport.AirportName,
+                        AirportName = airport.AirportName ?? string.Empty,
                         Status = MsfsAirportMappingStatuses.SuggestedNeedsReview,
                         Icao = match.Icao,
                         Region = match.Region,

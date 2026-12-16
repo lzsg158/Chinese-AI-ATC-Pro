@@ -272,7 +272,6 @@ public static class MsfsAirportMappingLedgerValidator
     private static bool IsValidFacility(MsfsAirportFacilityReference facility) =>
         facility is not null
         && !string.IsNullOrWhiteSpace(facility.Icao)
-        && !string.IsNullOrWhiteSpace(facility.Region)
         && !string.IsNullOrWhiteSpace(facility.AirportName)
         && double.IsFinite(facility.Latitude) && facility.Latitude is >= -90 and <= 90
         && double.IsFinite(facility.Longitude) && facility.Longitude is >= -180 and <= 180

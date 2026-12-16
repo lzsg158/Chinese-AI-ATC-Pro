@@ -118,7 +118,7 @@ Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-
 ### Candidate decision rules
 - The planner uses exact normalized airport-name equality only to produce a candidate. It never auto-accepts a candidate.
 - The entire MSFS airport inventory and all detailed airport facility records must be complete, readable, and unique before any positive or negative name decision is produced.
-- Duplicate inventory keys, duplicate facility-result keys, duplicate airport-root keys, missing regions, mismatched reported ICAO values, incomplete detail responses, or unreadable localized names block name-based decisions.
+- Duplicate inventory keys, duplicate facility-result keys, duplicate airport-root keys, repeated ICAO keys that cannot be disambiguated by the available region value, mismatched reported ICAO values, incomplete detail responses, or unreadable localized names block name-based decisions.
 - no-exact-name-candidate means only that no exact normalized-name candidate was found in a complete readable scan. It does not mean the airport is absent from MSFS or that a similarly named/aliased facility does not exist.
 - Ambiguous candidates are retained in candidateFacilities; the engine never chooses the first row or silently deduplicates repeated facilities.
 
@@ -126,7 +126,7 @@ Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-
 - MsfsAirportMappingDecisionService.ApplyImport writes one decision for each of the 270 catalogue identities and recalculates all status totals.
 - The raw JSONL input is SHA-256 hashed. That digest is stored with the mapping evidence and must be supplied back during human review; stale evidence cannot be approved.
 - Facility review records reviewer ID, UTC timestamp, approve/reject decision, evidence digest, selected facility key, and facility snapshots.
-- A simulator facility key (ICAO|region) can be selected for only one airport identity. Duplicate selection is rejected by the service and ledger validator.
+- A simulator facility key (ICAO|region (region may be empty when the simulator does not supply one)) can be selected for only one airport identity. Duplicate selection is rejected by the service and ledger validator.
 - Re-importing an identical source digest preserves the existing review. Re-importing changed evidence moves old facility/scene reviews into append-only history and resets the current verification state for re-review.
 
 ### Independent verification layers
