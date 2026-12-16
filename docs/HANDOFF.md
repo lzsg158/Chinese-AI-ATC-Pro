@@ -1187,6 +1187,6 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 
 原仓库只用 main。[启动和只读管道适配器](API_REFERENCE.md#r0503-process-host)复用上轮接收组件。允许有效机场绑定或仅遥测；标准输入关闭不发命令，标准输出有界、错误输出独立排空。连接未确认有启动上限，遥测过期不再供读取，重启使用新进程令牌。连接后的持续沉默不会自行重启。每次取得设施前由调用方提供新核实的当前地景证据；缺失、变化或撤销时作废设施快照，不影响独立遥测。进程完成本身不是实机验收。见[子进程回归](TESTING.md#r0503-process-host-test)。
 
-本轮前置 Linux Release 专项 38/38、独立源码审查通过；离线测试使用真实管道与合成子进程，不是官方原生 Bridge 或 MSFS 运行。没有修改正式机场、区调频率、管制许可、电台或自动驾驶。44 模块保持 0/7/1/36、140 追踪项保持 0/27/1/112（完成/开发中/待处理/未开始），机场实测 0/270，B01 正式审核和实飞均为 0/8。
+[进程接线提交 2d8248e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2d8248e29cc959bc610b1f047974675cab2fd408) 经独立源码审查和离线回归。[首轮 .NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891074678) 的 Windows 临时文件清理失败，修复测试夹具后，[提交 905099a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/905099ad4634f764c906459ac99310ecbddb0955) 的 [精确 CI 49891781941](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891781941) 通过：Ubuntu Release 全量 514/514，Windows 子进程专项 10/10、设施接收 28/28、既有回归 104/104，均无失败或跳过。进程接线提交的 [SDK 便携回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891074750) 也通过。测试使用真实管道与合成子进程，不是官方原生 Bridge 或 MSFS 运行。没有修改正式机场、区调频率、管制许可、电台或自动驾驶。44 模块保持 0/7/1/36、140 追踪项保持 0/27/1/112（完成/开发中/待处理/未开始），机场实测 0/270，B01 正式审核和实飞均为 0/8。
 
 **下一步** 仍沿原清单 R05.03：用可运行的 Windows Host 接线及独立的当前地景证据，配合官方 SDK 在 MSFS 2024 核验大兴、济南。现有仓库未交付完整桌面 Host，不能用运行适配器代替实机或擅自启动其他模块。未达到五项验收，不打勾。提交记录见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
