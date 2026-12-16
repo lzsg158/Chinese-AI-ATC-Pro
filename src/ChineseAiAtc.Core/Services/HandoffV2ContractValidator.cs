@@ -81,19 +81,25 @@ public static class HandoffV2ContractValidator
     public static bool IsVerifiedControllerContact(
         HandoffOperationContext context, ControllerContactObservation observation, DateTimeOffset nowUtc)
     {
+        return IsCorrelatedContact(context, observation)
+            && observation.VerificationStatus == ControllerContactVerificationStatus.Verified
+            && IsFresh(observation.ReceivedAtUtc, context.StartedAtUtc, nowUtc);
+    }
+
+    internal static bool IsCorrelatedContact(
+        HandoffOperationContext context, ControllerContactObservation observation)
+    {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(observation);
         return context.ControllerContactSourceId is not null
             && context.ControllerContactSourceGeneration is not null
-            && observation.VerificationStatus == ControllerContactVerificationStatus.Verified
             && observation.SessionId == context.SessionId
             && observation.HandoffId == context.HandoffId
             && observation.TargetPositionId == context.TargetPositionId
             && observation.SourceId == context.ControllerContactSourceId
             && observation.RadioUnit == context.RadioUnit
             && observation.SourceGeneration == context.ControllerContactSourceGeneration
-            && observation.ObservationSequence > context.ControllerContactSequenceBaseline
-            && IsFresh(observation.ReceivedAtUtc, context.StartedAtUtc, nowUtc);
+            && observation.ObservationSequence > context.ControllerContactSequenceBaseline;
     }
 
     public static bool IsAuthoritativeControllerFailure(

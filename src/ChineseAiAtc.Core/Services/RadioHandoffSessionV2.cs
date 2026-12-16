@@ -21,6 +21,9 @@ public sealed class RadioHandoffSessionV2
     private RadioRouteV2? route;
     private HandoffOperationContext? pending;
     private HandoffNoticeV2? notice;
+    private HandoffContactV2? contact;
+    private static readonly ControllerContactSnapshotV2 NoContact =
+        new(ControllerContactStateV2.NotAttempted, null, null, null, null);
     private long phaseVersion;
     private string positionId;
     private CenterBoundaryV2? boundary;
@@ -47,6 +50,7 @@ public sealed class RadioHandoffSessionV2
         if (session.PendingHandoffId is not null) session.CancelControllerHandoff();
         pending = null;
         notice = null;
+        contact = null;
     }
 
     // Called under the same lock used by Begin, DispatchAsync and TryComplete.
@@ -98,7 +102,7 @@ public sealed class RadioHandoffSessionV2
     {
         lock (Gate)
         {
-            if (approved == route && boundary is null) return;
+            if (approved is not null && approved == route && boundary is null) return;
             Invalidate();
             boundary = null;
             route = approved;
@@ -123,7 +127,10 @@ public sealed class RadioHandoffSessionV2
         ArgumentNullException.ThrowIfNull(instruction);
         lock (Gate)
         {
-            Invalidate();
+            // An unrelated instruction from the current seat does not erase a
+            // completed exchange. A new readback during a transfer still revokes it.
+            if (pending is not null) Invalidate();
+            notice = null;
             session.SetPendingReadbackInstruction(instruction);
         }
     }
@@ -147,9 +154,19 @@ public sealed class RadioHandoffSessionV2
     }
 
     public HandoffOperationContext? Begin(RadioRouteV2 approved, long generation, long epoch,
-        long baseline, decimal standbyMHz)
+        long baseline, decimal standbyMHz) =>
+        Begin(approved, generation, epoch, baseline, standbyMHz, null);
+
+    public HandoffOperationContext? Begin(RadioRouteV2 approved, long generation, long epoch,
+        long baseline, decimal standbyMHz, ControllerContactSourceV2? contactSource)
     {
         ArgumentNullException.ThrowIfNull(approved);
+        if (contactSource is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(contactSource.SourceId);
+            ArgumentOutOfRangeException.ThrowIfNegative(contactSource.Generation);
+            ArgumentOutOfRangeException.ThrowIfNegative(contactSource.SequenceBaseline);
+        }
         lock (Gate)
         {
             if (pending is not null && !writes.Current(pending)) Invalidate();
@@ -171,10 +188,12 @@ public sealed class RadioHandoffSessionV2
                     approved.RouteKey, approved.LegIndex, null,
                     boundary is null ? null : FormattableString.Invariant($"ACC/{approved.RouteKey}/{approved.LegIndex}"),
                     session.CurrentFlightPhase,
-                    phaseVersion, generation, baseline, null, null, 0, null, null, 0,
+                    phaseVersion, generation, baseline, contactSource?.SourceId, contactSource?.Generation,
+                    contactSource?.SequenceBaseline ?? 0, null, null, 0,
                     approved.Unit, approved.SourceMHz, standbyMHz, approved.TargetMHz,
                     approved.SpacingKHz, session.PendingHandoffStartedAt!.Value, epoch);
                 if (!writes.Current(c)) { Invalidate(); return null; }
+                contact = new HandoffContactV2(c);
                 pending = c;
                 return c;
             }
@@ -225,6 +244,7 @@ public sealed class RadioHandoffSessionV2
             if (result.Status != ControllerHandoffStatus.Completed) { Invalidate(); return false; }
             if (boundary is not null) centerLeg = boundary.SourceLegIndex + 1;
             positionId = c.TargetPositionId;
+            contact!.Switched(after, writes.UtcNow);
             notice = new(session.SessionId, c.HandoffId, positionId);
             pending = null;
             route = null;
@@ -233,10 +253,45 @@ public sealed class RadioHandoffSessionV2
         }
     }
 
+    private HandoffContactV2? CurrentContact()
+    {
+        if (contact is not null && !contact.Current(writes)) Invalidate();
+        return contact;
+    }
+
+    public ControllerContactSnapshotV2 Contact
+    {
+        get { lock (Gate) return CurrentContact()?.Snapshot ?? NoContact; }
+    }
+
+    public bool TryRecordContact(ControllerContactObservation response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        lock (Gate) return CurrentContact()?.Observe(response, writes.UtcNow) == true;
+    }
+
+    /// <summary>Host timeout or manual stop. A late timer must not undo a verified answer.</summary>
+    public bool EndContactWait(string handoffId)
+    {
+        lock (Gate)
+        {
+            var active = CurrentContact();
+            return active is not null && active.Snapshot.State == ControllerContactStateV2.AwaitingResponse
+                && active.Close(handoffId);
+        }
+    }
+
+    /// <summary>Host lost trust in this request's response source, including during dispatch.</summary>
+    public bool RevokeContactSource(string handoffId)
+    {
+        lock (Gate) return CurrentContact()?.Close(handoffId) == true;
+    }
+
     public HandoffNoticeV2? TakeNotice()
     {
         lock (Gate)
         {
+            if (CurrentContact() is null) return null;
             var result = notice;
             notice = null;
             return result;

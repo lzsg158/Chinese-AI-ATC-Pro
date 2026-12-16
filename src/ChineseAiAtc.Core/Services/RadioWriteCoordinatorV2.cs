@@ -84,6 +84,14 @@ public sealed class RadioWriteCoordinatorV2
     // Sessions use the same short critical section as dispatch and settlement.
     // Never await an adapter while holding this lock.
     internal object SessionGate => sync;
+    internal DateTimeOffset UtcNow => clock.GetUtcNow();
+
+    // Caller holds SessionGate. A peer session may have started a new write
+    // on this COM, or settled it without changing the connection generation.
+    internal bool IsCurrentRead(HandoffOperationContext request, RadioObservation read) =>
+        Current(request) && !pending.ContainsKey(request.RadioUnit)
+        && lastRead.TryGetValue(request.RadioUnit, out var sequence)
+        && sequence == read.ObservationSequence;
 
     internal void Revoke(HandoffOperationContext request)
     {
