@@ -126,6 +126,13 @@ public sealed record ClearanceValidationResult(
     IReadOnlyList<ClearanceValidationFailure> Failures,
     string? EvidenceSnapshotId)
 {
+    /// <summary>
+    /// The structurally valid evidence used for this decision. Retained for audit even
+    /// when the evidence is stale or conflicts with the current session context.
+    /// Structurally invalid provider payloads are intentionally omitted.
+    /// </summary>
+    public OperationalClearanceEvidenceSnapshot? EvidenceSnapshot { get; init; }
+
     public bool CanPresentForControllerReview =>
         Status == ClearanceValidationStatus.ValidatedForControllerReview;
 }

@@ -14,6 +14,7 @@ public sealed class AtcSession
     private readonly ReadbackCorrectionBuilder _readbackCorrectionBuilder = new();
     private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
+    private readonly OperationalClearanceGate _operationalClearanceGate;
     private readonly List<AtcSessionEvent> _eventJournal = [];
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
     private long _nextEventSequence = 1;
@@ -42,10 +43,14 @@ public sealed class AtcSession
     public List<FlightPhaseTransitionRecord> FlightPhaseHistory { get; } = [];
     public List<ControllerHandoffRecord> HandoffHistory { get; } = [];
 
-    public AtcSession(AircraftSnapshot? aircraft = null, IAtcSessionEventJournalSink? eventJournalSink = null)
+    public AtcSession(
+        AircraftSnapshot? aircraft = null,
+        IAtcSessionEventJournalSink? eventJournalSink = null,
+        OperationalClearanceGate? operationalClearanceGate = null)
     {
         Aircraft = aircraft ?? new AircraftSnapshot();
         _eventJournalSink = eventJournalSink;
+        _operationalClearanceGate = operationalClearanceGate ?? new OperationalClearanceGate(null);
         EventJournalPersistenceStatus = eventJournalSink is null
             ? AtcSessionEventJournalPersistenceStatus.NotConfigured
             : AtcSessionEventJournalPersistenceStatus.Healthy;
@@ -461,6 +466,96 @@ public sealed class AtcSession
         return result;
     }
 
+    /// <summary>
+    /// Reviews an operational-clearance candidate against trusted host evidence and
+    /// records the request and outcome in this session's append-only audit journal.
+    /// The supplied airport ID must come from the host/simulator adapter, never from NLU.
+    /// A successful result is only eligible for controller review; this method never
+    /// issues a clearance or commands simulator/radio equipment.
+    /// </summary>
+    public async Task<ClearanceValidationResult> ReviewOperationalClearanceAsync(
+        OperationalClearanceProposal proposal,
+        string airportId,
+        DateTimeOffset? nowUtc = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+
+        var correlationId = Guid.NewGuid().ToString("N");
+        var auditProposal = CreateAuditSafeProposal(proposal);
+        RecordEvent(
+            AtcSessionEventType.OperationalClearanceReviewRequested,
+            correlationId: correlationId,
+            callsign: auditProposal.Callsign,
+            text: "已收到运行许可审核申请；尚未发出许可。",
+            clearanceProposal: auditProposal);
+
+        var context = new OperationalClearanceContext(
+            SessionId,
+            Aircraft.Callsign,
+            airportId ?? string.Empty,
+            ActiveStation,
+            CurrentFlightPhase);
+
+        ClearanceValidationResult result;
+        try
+        {
+            result = await _operationalClearanceGate.ValidateAsync(
+                proposal,
+                context,
+                nowUtc ?? DateTimeOffset.UtcNow,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            RecordEvent(
+                AtcSessionEventType.OperationalClearanceReviewCancelled,
+                correlationId: correlationId,
+                callsign: auditProposal.Callsign,
+                text: "运行许可审核已取消；未发出许可。",
+                clearanceProposal: auditProposal);
+            throw;
+        }
+        catch (Exception)
+        {
+            result = new ClearanceValidationResult(
+                ClearanceValidationStatus.Rejected,
+                Array.AsReadOnly(new[] { ClearanceValidationFailure.EvidenceProviderFailure }),
+                null);
+        }
+
+        // The host/provider may be asynchronous. Never accept a positive result if
+        // the live session identity, controller position or flight phase changed meanwhile.
+        if (ActiveStation != context.ActiveStation
+            || CurrentFlightPhase != context.CurrentFlightPhase
+            || !string.Equals(Aircraft.Callsign, context.Callsign, StringComparison.OrdinalIgnoreCase))
+        {
+            result = result with
+            {
+                Status = ClearanceValidationStatus.Rejected,
+                Failures = Array.AsReadOnly(
+                    result.Failures
+                        .Append(ClearanceValidationFailure.ContextMismatch)
+                        .Distinct()
+                        .ToArray())
+            };
+        }
+
+        var resultText = result.CanPresentForControllerReview
+            ? "安全审核通过，可提交管制员复核；尚未发出许可。"
+            : $"安全审核未通过：{string.Join("、", result.Failures)}；未发出许可。";
+
+        RecordEvent(
+            AtcSessionEventType.OperationalClearanceReviewCompleted,
+            correlationId: correlationId,
+            callsign: auditProposal.Callsign,
+            text: resultText,
+            clearanceProposal: auditProposal,
+            clearanceValidation: result);
+
+        return result;
+    }
+
     public AtcResponse ProcessPilotMessage(string message)
     {
         var request = _parser.Parse(message, Aircraft);
@@ -591,6 +686,27 @@ public sealed class AtcSession
             readbackDispatchStatus: result.Status);
     }
 
+    private static OperationalClearanceProposal CreateAuditSafeProposal(
+        OperationalClearanceProposal proposal) =>
+        proposal with
+        {
+            ProposalId = LimitAuditValue(proposal.ProposalId, 64) ?? string.Empty,
+            SessionId = LimitAuditValue(proposal.SessionId, 64) ?? string.Empty,
+            Callsign = LimitAuditValue(proposal.Callsign, 64) ?? string.Empty,
+            AirportId = LimitAuditValue(proposal.AirportId, 64) ?? string.Empty,
+            Intent = Enum.IsDefined(proposal.Intent) ? proposal.Intent : AtcIntent.Unknown,
+            RequestedByStation = Enum.IsDefined(proposal.RequestedByStation)
+                ? proposal.RequestedByStation
+                : AtcStation.Unknown,
+            Runway = LimitAuditValue(proposal.Runway, 16),
+            GroundRouteId = LimitAuditValue(proposal.GroundRouteId, 64)
+        };
+
+    private static string? LimitAuditValue(string? value, int maximumLength) =>
+        value is null || value.Length <= maximumLength
+            ? value
+            : value[..maximumLength];
+
     private void RecordEvent(
         AtcSessionEventType type,
         string? correlationId = null,
@@ -609,7 +725,9 @@ public sealed class AtcSession
         AtcStation? fromStation = null,
         AtcStation? toStation = null,
         decimal? frequencyMHz = null,
-        RadioUnit? radioUnit = null)
+        RadioUnit? radioUnit = null,
+        OperationalClearanceProposal? clearanceProposal = null,
+        ClearanceValidationResult? clearanceValidation = null)
     {
         var timestamp = DateTimeOffset.UtcNow;
         if (timestamp < _lastEventTimestamp)
@@ -638,7 +756,9 @@ public sealed class AtcSession
             FromStation = fromStation,
             ToStation = toStation,
             FrequencyMHz = frequencyMHz,
-            RadioUnit = radioUnit
+            RadioUnit = radioUnit,
+            ClearanceProposal = clearanceProposal,
+            ClearanceValidation = clearanceValidation
         };
         _eventJournal.Add(item);
         PersistEvent(item);

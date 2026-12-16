@@ -224,6 +224,8 @@ jobs:
 
       - name: Exercise operational clearance gate on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~OperationalClearanceGateTests"
+      - name: Exercise ATC session clearance audit on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~AtcSessionClearanceReviewTests"
 
       - name: Exercise manual flight plan confirmation on Windows (offline)
         shell: pwsh

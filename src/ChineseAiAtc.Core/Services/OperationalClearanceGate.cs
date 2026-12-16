@@ -96,14 +96,20 @@ public sealed class OperationalClearanceGate
         if (evidence is null)
             return Rejected(ClearanceValidationFailure.EvidenceUnavailable);
 
+        var auditEvidence = IsStructurallyValidEvidence(evidence) ? evidence : null;
+        var evidenceSnapshotId = IsGuidN(evidence.SnapshotId) ? evidence.SnapshotId : null;
+
         ValidateEvidence(proposal, context, evidence, nowUtc, failures);
         if (failures.Count > 0)
-            return Rejected(failures, evidence.SnapshotId);
+            return Rejected(failures, evidenceSnapshotId, auditEvidence);
 
         return new ClearanceValidationResult(
             ClearanceValidationStatus.ValidatedForControllerReview,
             Array.Empty<ClearanceValidationFailure>(),
-            evidence.SnapshotId);
+            evidenceSnapshotId)
+        {
+            EvidenceSnapshot = auditEvidence
+        };
     }
 
     private void ValidateEvidence(
@@ -113,18 +119,7 @@ public sealed class OperationalClearanceGate
         DateTimeOffset nowUtc,
         ISet<ClearanceValidationFailure> failures)
     {
-        if (!IsGuidN(evidence.SnapshotId)
-            || !IsGuidN(evidence.SessionId)
-            || !IsValidCallsign(evidence.Callsign)
-            || !IsValidAirportId(evidence.AirportId)
-            || !Enum.IsDefined(evidence.ActiveStation)
-            || !Enum.IsDefined(evidence.CurrentFlightPhase)
-            || !Enum.IsDefined(evidence.StandAreaStatus)
-            || !Enum.IsDefined(evidence.GroundRouteStatus)
-            || !Enum.IsDefined(evidence.RunwayCrossingStatus)
-            || !Enum.IsDefined(evidence.RunwayOccupancy)
-            || !Enum.IsDefined(evidence.WeatherStatus)
-            || !Enum.IsDefined(evidence.TrafficStatus))
+        if (!IsStructurallyValidEvidence(evidence))
         {
             failures.Add(ClearanceValidationFailure.InvalidEvidence);
             return;
@@ -197,11 +192,34 @@ public sealed class OperationalClearanceGate
 
     private static ClearanceValidationResult Rejected(
         IEnumerable<ClearanceValidationFailure> failures,
-        string? evidenceSnapshotId = null) =>
+        string? evidenceSnapshotId = null,
+        OperationalClearanceEvidenceSnapshot? evidenceSnapshot = null) =>
         new(
             ClearanceValidationStatus.Rejected,
             failures.Distinct().ToList().AsReadOnly(),
-            evidenceSnapshotId);
+            evidenceSnapshotId)
+        {
+            EvidenceSnapshot = evidenceSnapshot
+        };
+
+    private static bool IsStructurallyValidEvidence(
+        OperationalClearanceEvidenceSnapshot evidence) =>
+        IsGuidN(evidence.SnapshotId)
+        && IsGuidN(evidence.SessionId)
+        && IsValidCallsign(evidence.Callsign)
+        && IsValidAirportId(evidence.AirportId)
+        && evidence.ObservedAtUtc != default
+        && evidence.ObservedAtUtc.Offset == TimeSpan.Zero
+        && Enum.IsDefined(evidence.ActiveStation)
+        && Enum.IsDefined(evidence.CurrentFlightPhase)
+        && Enum.IsDefined(evidence.StandAreaStatus)
+        && Enum.IsDefined(evidence.GroundRouteStatus)
+        && Enum.IsDefined(evidence.RunwayCrossingStatus)
+        && Enum.IsDefined(evidence.RunwayOccupancy)
+        && Enum.IsDefined(evidence.WeatherStatus)
+        && Enum.IsDefined(evidence.TrafficStatus)
+        && IsBounded(evidence.Runway, 16)
+        && IsBounded(evidence.GroundRouteId, 64);
 
     private static bool IsValidProposal(OperationalClearanceProposal proposal) =>
         IsGuidN(proposal.ProposalId)
@@ -242,6 +260,9 @@ public sealed class OperationalClearanceGate
             AtcIntent.RequestLanding => phase == FlightPhase.Approach,
             _ => false
         };
+
+    private static bool IsBounded(string? value, int maximumLength) =>
+        value is null || value.Length <= maximumLength;
 
     private static bool IsGuidN(string? value) =>
         value is { Length: 32 } && Guid.TryParseExact(value, "N", out _);

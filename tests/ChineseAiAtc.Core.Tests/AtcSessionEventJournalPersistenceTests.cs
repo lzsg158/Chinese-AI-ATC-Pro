@@ -212,7 +212,7 @@ public sealed class AtcSessionEventJournalPersistenceTests
             for (var index = 0; index < lines.Length; index++)
             {
                 using var document = JsonDocument.Parse(lines[index]);
-                Assert.AreEqual(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+                Assert.AreEqual(AtcSessionEventJournalFileStore.CurrentSchemaVersion, document.RootElement.GetProperty("schemaVersion").GetInt32());
                 var exportedEvent = document.RootElement.GetProperty("event");
                 Assert.AreEqual(before[index].EventId, exportedEvent.GetProperty("eventId").GetString());
                 Assert.AreEqual(before[index].SessionId, exportedEvent.GetProperty("sessionId").GetString());
@@ -457,12 +457,54 @@ public sealed class AtcSessionEventJournalPersistenceTests
             var path = Path.Combine(directory, sessionId + ".jsonl");
             var line = File.ReadAllText(path);
             line = line.Replace(
-                "\"schemaVersion\":1",
-                "\"SchemaVersion\":1,\"schemaVersion\":1",
+                "\"schemaVersion\":2",
+                "\"SchemaVersion\":2,\"schemaVersion\":2",
                 StringComparison.Ordinal);
             File.WriteAllText(path, line);
 
             Assert.ThrowsException<InvalidDataException>(() => store.ReadSession(sessionId));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void FileStore_ReadsLegacySchemaVersionOneEvents()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var sessionId = Guid.NewGuid().ToString("N");
+            var eventId = Guid.NewGuid().ToString("N");
+            var timestamp = DateTimeOffset.UtcNow;
+            var legacyLine = JsonSerializer.Serialize(new
+            {
+                schemaVersion = 1,
+                @event = new
+                {
+                    eventId,
+                    sessionId,
+                    sequence = 1,
+                    timestamp,
+                    type = "pilotMessageReceived",
+                    text = "legacy-event"
+                }
+            });
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(
+                Path.Combine(directory, sessionId + ".jsonl"),
+                legacyLine + "\n",
+                new UTF8Encoding(false));
+
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var restored = store.ReadSession(sessionId);
+
+            Assert.AreEqual(1, restored.Count);
+            Assert.AreEqual(eventId, restored[0].EventId);
+            Assert.AreEqual(AtcSessionEventType.PilotMessageReceived, restored[0].Type);
+            Assert.AreEqual("legacy-event", restored[0].Text);
         }
         finally
         {

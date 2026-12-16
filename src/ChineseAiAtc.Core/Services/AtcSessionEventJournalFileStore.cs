@@ -11,7 +11,7 @@ namespace ChineseAiAtc.Core.Services;
 /// </summary>
 public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSink
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
     public const int MaxEventBytes = 64 * 1024;
     public const long MaxSessionBytes = 32 * 1024 * 1024;
     public const int MaxEventsPerSession = 100_000;
@@ -223,7 +223,7 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
                 }
 
                 var item = envelope?.Event;
-                if (envelope?.SchemaVersion != CurrentSchemaVersion
+                if (!IsSupportedSchemaVersion(envelope?.SchemaVersion)
                     || item is null
                     || !IsValidEvent(item)
                     || item.SessionId != sessionId
@@ -395,6 +395,19 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
             .AsReadOnly();
     }
 
+    /// <summary>
+    /// Returns the clearance-review request, completion and cancellation events
+    /// in their original append-only session order.
+    /// </summary>
+    public IReadOnlyList<AtcSessionEvent> ReadClearanceReviewHistory(string sessionId) =>
+        ReadSession(sessionId)
+            .Where(item => item.Type is
+                AtcSessionEventType.OperationalClearanceReviewRequested
+                or AtcSessionEventType.OperationalClearanceReviewCompleted
+                or AtcSessionEventType.OperationalClearanceReviewCancelled)
+            .ToList()
+            .AsReadOnly();
+
     public IReadOnlyList<AtcSessionEventJournalSummary> ListSessions()
     {
         if (!Directory.Exists(_directoryPath))
@@ -479,7 +492,95 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && IsDefined(item.HandoffStatus)
         && IsDefined(item.FromStation)
         && IsDefined(item.ToStation)
-        && IsDefined(item.RadioUnit);
+        && IsDefined(item.RadioUnit)
+        && IsValidClearanceAudit(item);
+
+    private static bool IsSupportedSchemaVersion(int? version) =>
+        version is 1 or CurrentSchemaVersion;
+
+    private static bool IsValidClearanceAudit(AtcSessionEvent item)
+    {
+        var hasProposal = item.ClearanceProposal is not null;
+        var hasValidation = item.ClearanceValidation is not null;
+
+        return item.Type switch
+        {
+            AtcSessionEventType.OperationalClearanceReviewRequested
+            or AtcSessionEventType.OperationalClearanceReviewCancelled =>
+                hasProposal && !hasValidation && IsValidAuditProposal(item.ClearanceProposal),
+
+            AtcSessionEventType.OperationalClearanceReviewCompleted =>
+                hasProposal
+                && hasValidation
+                && IsValidAuditProposal(item.ClearanceProposal)
+                && IsValidAuditValidation(item.ClearanceValidation),
+
+            _ => !hasProposal && !hasValidation
+        };
+    }
+
+    private static bool IsValidAuditProposal(OperationalClearanceProposal? proposal) =>
+        proposal is not null
+        && IsBounded(proposal.ProposalId, 64)
+        && IsBounded(proposal.SessionId, 64)
+        && IsBounded(proposal.Callsign, 64)
+        && IsBounded(proposal.AirportId, 64)
+        && Enum.IsDefined(proposal.Intent)
+        && Enum.IsDefined(proposal.RequestedByStation)
+        && IsBounded(proposal.Runway, 16)
+        && IsBounded(proposal.GroundRouteId, 64);
+
+    private static bool IsValidAuditValidation(ClearanceValidationResult? validation)
+    {
+        if (validation is null
+            || !Enum.IsDefined(validation.Status)
+            || validation.Failures is null
+            || validation.Failures.Count > Enum.GetValues<ClearanceValidationFailure>().Length
+            || validation.Failures.Any(failure => !Enum.IsDefined(failure))
+            || !IsBounded(validation.EvidenceSnapshotId, 64))
+            return false;
+
+        if (validation.EvidenceSnapshot is { } evidence
+            && (!IsStructurallyValidAuditEvidence(evidence)
+                || !string.Equals(validation.EvidenceSnapshotId, evidence.SnapshotId, StringComparison.Ordinal)))
+            return false;
+
+        return validation.Status switch
+        {
+            ClearanceValidationStatus.ValidatedForControllerReview =>
+                validation.Failures.Count == 0
+                && IsSessionId(validation.EvidenceSnapshotId)
+                && validation.EvidenceSnapshot is not null,
+
+            ClearanceValidationStatus.Rejected =>
+                validation.Failures.Count > 0
+                && (validation.EvidenceSnapshotId is null || IsSessionId(validation.EvidenceSnapshotId)),
+
+            _ => false
+        };
+    }
+
+    private static bool IsStructurallyValidAuditEvidence(
+        OperationalClearanceEvidenceSnapshot evidence) =>
+        IsSessionId(evidence.SnapshotId)
+        && IsSessionId(evidence.SessionId)
+        && IsBounded(evidence.Callsign, 64)
+        && IsBounded(evidence.AirportId, 64)
+        && evidence.ObservedAtUtc != default
+        && evidence.ObservedAtUtc.Offset == TimeSpan.Zero
+        && Enum.IsDefined(evidence.ActiveStation)
+        && Enum.IsDefined(evidence.CurrentFlightPhase)
+        && Enum.IsDefined(evidence.StandAreaStatus)
+        && Enum.IsDefined(evidence.GroundRouteStatus)
+        && Enum.IsDefined(evidence.RunwayCrossingStatus)
+        && Enum.IsDefined(evidence.RunwayOccupancy)
+        && Enum.IsDefined(evidence.WeatherStatus)
+        && Enum.IsDefined(evidence.TrafficStatus)
+        && IsBounded(evidence.Runway, 16)
+        && IsBounded(evidence.GroundRouteId, 64);
+
+    private static bool IsBounded(string? value, int maximumLength) =>
+        value is null || value.Length <= maximumLength;
 
     private static bool IsDefined<T>(T? value) where T : struct, Enum =>
         value is null || Enum.IsDefined(value.Value);

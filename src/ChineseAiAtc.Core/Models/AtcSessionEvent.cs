@@ -17,7 +17,10 @@ public enum AtcSessionEventType
     ControllerHandoffStarted,
     ControllerHandoffRejected,
     ControllerHandoffCompleted,
-    ControllerHandoffCancelled
+    ControllerHandoffCancelled,
+    OperationalClearanceReviewRequested,
+    OperationalClearanceReviewCompleted,
+    OperationalClearanceReviewCancelled
 }
 
 /// <summary>
@@ -48,4 +51,6 @@ public sealed record AtcSessionEvent
     public AtcStation? ToStation { get; init; }
     public decimal? FrequencyMHz { get; init; }
     public RadioUnit? RadioUnit { get; init; }
+    public OperationalClearanceProposal? ClearanceProposal { get; init; }
+    public ClearanceValidationResult? ClearanceValidation { get; init; }
 }
