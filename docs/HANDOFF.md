@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0503-live) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#v2-window-recovery-1217) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1162,3 +1162,13 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 - **证据**　[代码 9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0) 的 [SDK 离线检查](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235031) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235051) 已通过，含 Linux C++、Windows MSVC x64 电台和设施恢复、Windows 实际匿名管道停读、两平台机场扫描回归、Ubuntu Core 476/476 及 Windows 定向 104/104。本次进度及文档提交见[交接文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。每次提交消息列出修改文件。
 - **待测**　[实机验证](TESTING.md#r0503-live)需官方 SDK、Windows x64 和 MSFS 2024。先测大兴、济南的场景切换和故障恢复，再测完整航程。机场实测 0/270，B01 审核 0/8、实飞 0/8，正式备用规则 0。离线检查不能证明整航班不会卡死。方案 A、B 及唯一安装程序要求不变。
 - **下一步**　沿用 R05.03，在 Host 侧按进程实例、机场、飞行代次及请求号接收完整批次，校验当前地景和设施证据，防止旧包覆盖新数据。R05.05、R05.09 的规划与重算依赖可靠路网和许可，未执行。R03.04 仍为 ⚠️，主备读数及单位须实测。
+
+<a id="v2-window-recovery-1217"></a>
+## 2026-12-17 · 新窗口恢复核对（V2）
+
+已从 [main 快照 51f1bb4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/51f1bb4291ab826e4d89716957ed20aeacea26d2) 读回九份指定文档。项目总览在根目录，其余八份在 `docs/`。原需求、12 项原则和唯一 Windows 安装程序 `Chinese-AI-ATC-Pro-Setup.exe` 沿用；本次只更新本交接文件，不改代码、不新增任务、不改勾选。最新提交另见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+- **状态**：[逐项清单](#44-个模块与逐项状态)复数为 44 个模块（☑️ 0、🔄 7、⚠️ 1、☐ 36）、140 个追踪项（☑️ 0、🔄 27、⚠️ 1、☐ 112）。工程里程碑 0 和离线 Core 里程碑 1 已验收，不等同完整产品模块。上轮功能代码为 [9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0)。恢复基线的 [SDK 离线 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49885151000) 和 [.NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49885151122) 均通过，不是实机验收。
+- **架构**：Windows Host、独立 x64 SimConnect Bridge、.NET 8 确定性 Core，豆包接入统一音频调度仍按设计推进。沿用 MSFS 设施与地景及项目原创频率。机场实测 0/270，B01 正式路线审核及实飞均为 0/8；正式频率主表为空。
+- **待确认**：机场编号跨版本迁移、并席及全程区调拓扑与正式赋频、飞行计划及 AIRAC 冲突、机模及联机可见性、运行信任来源、豆包音色与资费、云服务和安装更新方案。阶段二送审稿不等于批准所有候选投入运行。
+- **下一项**：等待用户安排。继续时仍走原清单 [MOD-09 / R05.03](#r0503-live)，在 Host 侧核对进程实例、机场、飞行代次及请求号，验证完整设施批次、拒绝过期数据。Bridge 已有离线验证，不重复开发。实机先验大兴、济南；R03.04 的 COM 主备读数、单位与机模兼容仍待验证。
