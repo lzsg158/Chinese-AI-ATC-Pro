@@ -126,7 +126,7 @@ Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-
 - MsfsAirportMappingDecisionService.ApplyImport writes one decision for each of the 270 catalogue identities and recalculates all status totals.
 - The raw JSONL input is SHA-256 hashed. That digest is stored with the mapping evidence and must be supplied back during human review; stale evidence cannot be approved.
 - Facility review records reviewer ID, UTC timestamp, approve/reject decision, evidence digest, selected facility key, and facility snapshots.
-- A simulator facility key (ICAO|region (region may be empty when the simulator does not supply one)) can be selected for only one airport identity. Duplicate selection is rejected by the service and ledger validator.
+- A simulator facility key uses ICAO plus region. If the simulator does not supply a region, the empty region is retained; repeated identical keys remain invalid. A facility key can be selected for only one airport identity. Duplicate selection is rejected by the service and ledger validator.
 - Re-importing an identical source digest preserves the existing review. Re-importing changed evidence moves old facility/scene reviews into append-only history and resets the current verification state for re-review.
 
 ### Independent verification layers
@@ -138,3 +138,6 @@ Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-
 ### Current data status
 The checked-in ledger remains an empty, 270-row template. It is migrated to schema 2 but contains no MSFS scan evidence: 0 verified facility identities, 0 human-reviewed matches and 0 visual-scene verifications. Native Windows SDK build and live MSFS 2024 validation remain pending.
 
+### Hosted CI for implementation
+- Main commit `06840cfbdd31393091615fc22acdaea42c47825b` — [Actions run 49680869948](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49680869948): Release build succeeded with 0 warnings and 0 errors; 250 tests passed, 0 failed, 0 skipped.
+- This run validates the .NET core logic and importer tests only. It does not compile the native SimConnect bridge against the locally installed SDK and does not validate a live MSFS 2024 session.

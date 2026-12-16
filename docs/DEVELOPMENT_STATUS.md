@@ -387,5 +387,6 @@ Status: implementation committed; live MSFS mapping remains blocked pending a co
 - Identical evidence re-import preserves human review; changed evidence archives previous facility/scene reviews and resets current verification.
 - Added schema 1 to 2 migration for unreviewed ledgers. Legacy reviewed rows without attributable audit data are rejected rather than silently grandfathered.
 - The checked-in mapping ledger remains 0/270 verified; no MSFS facility data or visual-scene results were fabricated. AIRMAP-002 code/tests do not constitute AIRMAP-001 native Windows SDK or live-simulator acceptance.
-- CI evidence will be added after the exact main-branch commit completes.
-
+- Main implementation commit `099e6179e2a6dbbc512e90054208c69afb8cc776`: Release build succeeded; 249 tests passed, 0 failed, 1 nullable warning (subsequently corrected).
+- Follow-up main commit `06840cfbdd31393091615fc22acdaea42c47825b`: [Actions run 49680869948](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49680869948) passed; Release build 0 warnings, 0 errors; 250 passed, 0 failed, 0 skipped.
+- MSFS inventory region is optional when the simulator does not supply one; uniqueness remains enforced on the combined ICAO/region key. No facility match or scenery result has been added to the checked-in 270-row ledger.

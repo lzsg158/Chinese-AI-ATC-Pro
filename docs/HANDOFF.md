@@ -473,5 +473,5 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 - No MSFS 2024 inventory JSONL has been captured in this environment; the checked-in mapping file remains 0/270 verified.
 - No Windows SDK native bridge build or live MSFS 2024 runtime validation has been performed.
 - No geometry or visual scenery acceptance has been claimed.
-- Next: run the full .NET CI; then obtain a complete airport-inventory plus per-facility detail export from the user's Windows MSFS 2024 session and apply it through the new ledger service. Keep AIRMAP-001/AIRMAP-002 open until that evidence exists.
-
+- CI for main commit `06840cfbdd31393091615fc22acdaea42c47825b` passed in [run 49680869948](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49680869948): 250/250 tests, 0 warnings and 0 errors.
+- Next: obtain a complete airport-inventory plus per-facility detail export from a Windows MSFS 2024 session and apply it through the new ledger service. Keep AIRMAP-001/AIRMAP-002 open until that simulator evidence exists.
