@@ -36,14 +36,14 @@ public sealed class HandoffV2ContractTests
     public void Context_RequiresRouteKeyAndLegIndexTogether() =>
         Assert.ThrowsException<ArgumentException>(() => new HandoffOperationContext(
             "S", "H", "A", "B", AtcStation.Ground, AtcStation.Tower, "P", "C", "F",
-            "ROUTE", null, null, null, null, FlightPhase.Climb, 1, 1, 0, null, null, 0, null, null, 0,
+            "ROUTE", null, null, null, FlightPhase.Climb, 1, 1, 0, null, null, 0, null, null, 0,
             RadioUnit.COM1, 121.775m, null, 118.275m, 25m, DateTimeOffset.UtcNow, 1));
 
     [TestMethod]
     public void Context_RequiresAirportOrExactRouteLeg() =>
         Assert.ThrowsException<ArgumentException>(() => new HandoffOperationContext(
             "S", "H", "A", "B", AtcStation.Ground, AtcStation.Tower, "P", "C", "F",
-            null, null, null, FlightPhase.Climb, 1, 1, 0, null, null, 0, null, null, 0,
+            null, null, null, null, FlightPhase.Climb, 1, 1, 0, null, null, 0, null, null, 0,
             RadioUnit.COM1, 121.775m, null, 118.275m, 25m, DateTimeOffset.UtcNow, 1));
 
     [TestMethod]
@@ -270,7 +270,7 @@ public sealed class HandoffV2ContractTests
     public void ControllerAvailability_UnknownStatusCannotTriggerFallback()
     {
         var c = Context();
-        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion,
+        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion, c.CoverageVersion, c.FrequencyPlanVersion,
             c.ControllerAvailabilityAuthorityGeneration!.Value, c.ControllerAvailabilitySequenceBaseline + 1,
             DateTimeOffset.UtcNow, ControllerAvailabilitySubjectKind.Position, c.TargetPositionId, null, null,
             ControllerAvailabilityStatus.Unknown, ControllerAvailabilityFailureKind.Unknown,
@@ -282,7 +282,7 @@ public sealed class HandoffV2ContractTests
     public void ControllerAvailability_WrongDirectedLinkCannotTriggerFallback()
     {
         var c = Context();
-        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion,
+        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion, c.CoverageVersion, c.FrequencyPlanVersion,
             c.ControllerAvailabilityAuthorityGeneration!.Value, c.ControllerAvailabilitySequenceBaseline + 1,
             DateTimeOffset.UtcNow, ControllerAvailabilitySubjectKind.DirectedHandoffLink, "LINK-2",
             "POS-OTHER", c.TargetPositionId, ControllerAvailabilityStatus.Unavailable,
@@ -295,7 +295,7 @@ public sealed class HandoffV2ContractTests
     public void ControllerAvailability_WrongAuthorityGenerationCannotTriggerFallback()
     {
         var c = Context();
-        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion,
+        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion, c.CoverageVersion, c.FrequencyPlanVersion,
             c.ControllerAvailabilityAuthorityGeneration!.Value + 1, c.ControllerAvailabilitySequenceBaseline + 1,
             DateTimeOffset.UtcNow, ControllerAvailabilitySubjectKind.Position, c.TargetPositionId, null, null,
             ControllerAvailabilityStatus.Unavailable, ControllerAvailabilityFailureKind.PositionDisabled,
@@ -307,7 +307,7 @@ public sealed class HandoffV2ContractTests
     public void ControllerAvailability_ExactDirectedLinkFailureIsAccepted()
     {
         var c = Context();
-        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion,
+        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion, c.CoverageVersion, c.FrequencyPlanVersion,
             c.ControllerAvailabilityAuthorityGeneration!.Value, c.ControllerAvailabilitySequenceBaseline + 1,
             DateTimeOffset.UtcNow, ControllerAvailabilitySubjectKind.DirectedHandoffLink, "LINK-1",
             c.SourcePositionId, c.TargetPositionId, ControllerAvailabilityStatus.Unavailable,
