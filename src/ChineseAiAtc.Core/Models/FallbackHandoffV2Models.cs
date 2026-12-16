@@ -73,6 +73,7 @@ public enum FallbackRuleRejectionCodeV2
     SharedFaultDomain,
     RequiredRadioCapabilitiesIncomplete,
     FallbackTargetDisabled,
+    FallbackLinkSameAsPrimary,
     DuplicateRuleIdentity
 }
 

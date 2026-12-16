@@ -142,6 +142,8 @@ public static class FallbackCandidateQualificationV2
         var evidence = input.PrimaryFailureEvidence;
         if (evidence is null || evidence.State != AvailabilityEvidenceStateV2.Current || evidence.Observation is null)
             return FallbackCandidateQualificationReasonV2.PrimaryFailureEvidenceMissing;
+        if (evidence.Sequence != evidence.Observation.ObservationSequence)
+            return FallbackCandidateQualificationReasonV2.PrimaryFailureNotAuthoritative;
         if (!HandoffV2ContractValidator.IsAuthoritativeControllerFailure(
             input.Request, evidence.Observation, input.NowUtc))
             return FallbackCandidateQualificationReasonV2.PrimaryFailureNotAuthoritative;
@@ -160,6 +162,8 @@ public static class FallbackCandidateQualificationV2
         var now = input.NowUtc;
         var failure = input.PrimaryFailureEvidence!.Observation!;
 
+        if (rule.RevocationRecordId is not null || rule.RevokedAtUtc is not null)
+            return FallbackRuleRejectionCodeV2.Revoked;
         if (rule.ApprovalRecordId is null || rule.ReviewAuthorityId is null
             || rule.ApprovalEvidenceDigest is null || rule.ReviewedAtUtc is null)
             return FallbackRuleRejectionCodeV2.ApprovalEvidenceMissing;
@@ -199,6 +203,10 @@ public static class FallbackCandidateQualificationV2
             return FallbackRuleRejectionCodeV2.PrimaryFaultDomainsMismatch;
         if (rule.FallbackDependencyDomainIds.Count == 0)
             return FallbackRuleRejectionCodeV2.FallbackDependenciesMissing;
+
+        if (request.DirectedHandoffLinkId is not null
+            && rule.FallbackDirectedHandoffLinkId == request.DirectedHandoffLinkId)
+            return FallbackRuleRejectionCodeV2.FallbackLinkSameAsPrimary;
 
         var matchingLinks = input.DirectedLinks
             .Where(link => link.LinkId == rule.FallbackDirectedHandoffLinkId).ToArray();

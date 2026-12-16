@@ -68,6 +68,7 @@ public sealed class FallbackCandidateQualificationV2Tests
         FallbackRuleReviewStatusV2 status = FallbackRuleReviewStatusV2.Approved,
         string? approvalRecordId = "APPROVAL-1", string? reviewAuthorityId = "REVIEW-AUTH",
         string? digest = null, DateTimeOffset? reviewedAt = null,
+        string? revocationRecordId = null, DateTimeOffset? revokedAt = null,
         DateTimeOffset? validFrom = null, DateTimeOffset? validUntil = null,
         string? planVersion = null, string? coverageVersion = null, string? frequencyVersion = null,
         string? airportRecordId = null, string? routeKey = null, int? legIndex = null,
@@ -82,8 +83,8 @@ public sealed class FallbackCandidateQualificationV2Tests
         return new FallbackHandoffRuleV2(
             ruleId, "1", status, approvalRecordId, reviewAuthorityId,
             digest ?? new string('b', 64), reviewedAt ?? now.AddMinutes(-2),
-            status == FallbackRuleReviewStatusV2.Revoked ? "REVOCATION-1" : null,
-            status == FallbackRuleReviewStatusV2.Revoked ? now.AddMinutes(-1) : null,
+            status == FallbackRuleReviewStatusV2.Revoked ? "REVOCATION-1" : revocationRecordId,
+            status == FallbackRuleReviewStatusV2.Revoked ? now.AddMinutes(-1) : revokedAt,
             planVersion ?? c.PlanVersion, coverageVersion ?? c.CoverageVersion,
             frequencyVersion ?? c.FrequencyPlanVersion,
             airportRecordId ?? c.AirportRecordId, routeKey ?? c.RouteKey, legIndex ?? c.LegIndex,
@@ -517,4 +518,39 @@ public sealed class FallbackCandidateQualificationV2Tests
         }
         Assert.AreEqual(472, checkedDirections);
     }
+
+    [TestMethod]
+    public void ApprovedStatusCannotOverrideRevocationMetadata()
+    {
+        var c = Context();
+        var result = Evaluate(Input(c), Rule(c,
+            revocationRecordId: "REVOCATION-2", revokedAt: Now.AddSeconds(-1)));
+        Assert.AreEqual(FallbackRuleRejectionCodeV2.Revoked,
+            result.RuleEvaluations.Single().RejectionCode);
+    }
+
+    [TestMethod]
+    public void FallbackLinkCannotReuseTheFailedPrimaryLinkIdentity()
+    {
+        var c = Context(airportRecordId: null, routeKey: "ROUTE-LINK", legIndex: 1);
+        var result = Evaluate(Input(c, links: new[]
+        {
+            Link(c, linkId: c.DirectedHandoffLinkId!, to: "POS-FALLBACK")
+        }), Rule(c, linkId: c.DirectedHandoffLinkId!));
+        Assert.AreEqual(FallbackRuleRejectionCodeV2.FallbackLinkSameAsPrimary,
+            result.RuleEvaluations.Single().RejectionCode);
+    }
+
+    [TestMethod]
+    public void AvailabilitySnapshotSequenceMustMatchItsObservation()
+    {
+        var c = Context();
+        var now = Now;
+        var observation = Failure(c, now, ControllerAvailabilityFailureKind.PositionDisabled);
+        var mismatched = new AvailabilityEvidenceV2(
+            AvailabilityEvidenceStateV2.Current, observation.ObservationSequence + 1, observation);
+        Assert.AreEqual(FallbackCandidateQualificationReasonV2.PrimaryFailureNotAuthoritative,
+            Evaluate(Input(c, mismatched, now: now), Rule(c)).Reason);
+    }
+
 }
