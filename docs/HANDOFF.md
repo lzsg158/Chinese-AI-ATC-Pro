@@ -1178,6 +1178,6 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 
 原仓库仍只用 main。已在现有 .NET 8 Core 项目加入 [实时机场设施接收组件](API_REFERENCE.md#r0503-receiver)，并为同一[离线专项](TESTING.md#r0503-receiver-test)增加 Windows CI 步骤。只接受完成核对的本次设施批次，旧进程、旧代次、旧请求、过期遥测、重复或截断的记录不能覆盖当前设施。不以设施读取控制独立遥测、基础管制、电台或飞行员手动操作；缺滑行数据不产生引导。
 
-局部 Linux Release 专项 28/28 通过，并经独立源码复核。生产 Windows Host 和当前地景证据源尚未接入；6 秒超时是 Host 侧自接收遥测开始计时，不是模拟器发出时间。断流应标明 EOF 或显式关闭，恢复后须使用新的进程令牌。没有借测试记录更新正式机场设施账本、频率或授权。
+局部 Linux Release 专项 28/28 通过，并经独立源码复核。[代码及测试提交 94872a3](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/94872a3d36f68bff489f357138dc7b35b3308f0a) 的 [GitHub Actions 49889532343](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49889532343) 通过：Ubuntu Release 构建通过、Core 全量 504/504，Windows 接收专项 28/28、既有电台及相关回归 104/104，均无失败或跳过。生产 Windows Host 和当前地景证据源尚未接入；6 秒超时是 Host 侧自接收遥测开始计时，不是模拟器发出时间。断流应标明 EOF 或显式关闭，恢复后须使用新的进程令牌。没有借测试记录更新正式机场设施账本、频率或授权。
 
 44 模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36；140 追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。实机机场 0/270，B01 审核和实飞均 0/8。当前仍是 R05.03 开发中，待后续在实际 Host 接线，按原任务先核验大兴、济南，不能把合成记录当实测。不重复本组件，不调用模拟器写入。提交文件与 CI 见 [main 记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
