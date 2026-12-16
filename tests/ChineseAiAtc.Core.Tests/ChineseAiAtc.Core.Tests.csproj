@@ -18,5 +18,7 @@
     <None Include="../../data/airport-catalog.json" Link="data/airport-catalog.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../data/city-node-candidates.json" Link="data/city-node-candidates.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../data/msfs-airport-mapping.json" Link="data/msfs-airport-mapping.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/ARCH_202_AIRPORTS.csv" Link="data/ARCH_202_AIRPORTS.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/ARCH_202_LINKS.csv" Link="data/ARCH_202_LINKS.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
