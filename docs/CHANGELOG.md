@@ -313,3 +313,8 @@ Added two pinned synthetic directions for Daxing and Beijing Capital sharing Bei
 ## Unreleased · R02.07 first pending acceptance register
 
 Recorded eight predeclared simulator test requests, their missing evidence and the release/runtime gates. This is a documentation-only change; no route assignments, production frequencies, or acceptance marks added.
+
+
+## Unreleased · ARCH-204 fallback handoff design review
+
+Refined the offline fallback-handoff design with explicit failure-evidence boundaries, a versioned reviewed-rule contract, unique direct-fallback eligibility, separated handoff/radio/contact/control states, pilot-takeover behavior, audit fields and a future acceptance matrix. Documentation only: no runtime behavior, fallback rule, production frequency or module completion status changed.
