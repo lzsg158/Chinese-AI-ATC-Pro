@@ -178,3 +178,7 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 ## SIM-COV-01 固定模拟航线包
 
 `python3 tools/verify_sim_route_pilot.py` 先核对独立文件摘要、机场目录编号和八个原创频道的引用，再经 Release Demo 的 `route-release-test` 核实三条线路的不同运行结果。独立预期席位序列用于识别同起降两方案互串；倒放去程且尝试使用同一包会被拒绝。只计离线样本，不计全国覆盖、兼容验收或塔台与地面功能。
+
+## 区调预览回归
+
+`RoutePreviewServiceTests` 以合成包验证同端点路线不会混配、反向和不同导航版本被拒、摘要或数据不合法不会给出部分分配。试点 CLI 在 GitHub Linux/Windows 运行 `tools/verify_sim_route_pilot.py`：核对三条计划的前后席位、全部航段、显示名称和原创频率；拒绝东西线混接、倒放去程及错误的频道摘要；另核对中文预览不夹带另一条路的区调。仍不计为实际 MSFS 放行和转频。

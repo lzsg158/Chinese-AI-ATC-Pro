@@ -2,7 +2,7 @@ using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
-if (args.Length > 0 && args[0] is "route-key" or "route-check" or "route-release-test")
+if (args.Length > 0 && args[0] is "route-key" or "route-check" or "route-release-test" or "route-preview")
     return RouteCoverageCli.Run(args);
 
 var aircraft = new AircraftSnapshot

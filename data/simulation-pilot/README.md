@@ -15,3 +15,15 @@
 - [manifest.json](manifest.json)：离线审核版本所固定的精确文件摘要，从可信的仓库提交读取，不能重新计算待测文件的摘要并把它当成审核证据。复核覆盖飞机计划顺序、精确席位、方向、频率来源与频道栅格；不代替实机或正式发布审批。
 
 在仓库根目录先构建 Release Demo，再运行 `python3 tools/verify_sim_route_pilot.py`，会逐条经过实际的离线放行入口并验证未登记的反向路线被拒绝。包未写入 `data/frequency-plan.json`，也不会默认载入 Windows／MSFS 2024。
+
+## 在放行前看全程区调（只读预览）
+
+在仓库根目录运行，下面是 PowerShell 示例：
+
+```powershell
+$p = 'data/simulation-pilot'
+$m = Get-Content -Raw "$p/manifest.json" | ConvertFrom-Json
+dotnet run --project src/ChineseAiAtc.Demo -- route-preview "$p/east.json" "$p/catalog.json" $m.files.'catalog.json' "$p/channels.json" $m.files.'channels.json'
+```
+
+将 `east.json` 换成 `west.json` 或 `return.json` 可查看另两条航线。需要结构化输出时再加 `--json`。样本编号用于试点，不是实际导航数据。

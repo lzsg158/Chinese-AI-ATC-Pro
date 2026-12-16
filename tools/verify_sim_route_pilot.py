@@ -45,6 +45,7 @@ def main():
         require(hashlib.sha256((DATA / name).read_bytes()).hexdigest() == pin, f"pin mismatch: {name}")
 
     pin = manifest["files"]["catalog.json"]
+    channels_pin = manifest["files"]["channels.json"]
     catalog = read(DATA / "catalog.json")
     channels = read(DATA / "channels.json")
     require(channels["schemaVersion"] == 1 and channels["mode"] == "offline-simulation-pilot"
@@ -94,6 +95,19 @@ def main():
                 and [(row["legIndex"], row["positionId"], row["frequencyId"]) for row in rows]
                 == [(i, p, "FX-" + p) for i, p in enumerate(expected)],
                 f"wrong exact seat order, route key or catalogue pin: {name}")
+        preview = demo("route-preview", f, DATA / "catalog.json", pin,
+                       DATA / "channels.json", channels_pin, "--json")
+        require(preview["mode"] == "offline-route-preview" and preview["isReady"] is True
+                and preview["routeKey"] == key
+                and (preview["originAirportId"], preview["destinationAirportId"]) == (origin, destination)
+                and (preview["departure"]["positionId"], preview["approach"]["positionId"]) == (dep, app)
+                and (preview["departure"]["channelKHz"], preview["approach"]["channelKHz"])
+                == (by_position[dep]["channelKHz"], by_position[app]["channelKHz"])
+                and [(row["positionId"], row["displayName"], row["channelKHz"],
+                      row["fromFixId"], row["toFixId"]) for row in preview["rows"]]
+                == [(p, by_position[p]["displayName"], by_position[p]["channelKHz"],
+                     leg["fromFixId"], leg["toFixId"]) for p, leg in zip(expected, plan["legs"])],
+                f"wrong preview endpoints, ordered display/number or fixes: {name}")
 
     require(len(catalog["definitions"]) == len(CASES)
             and {d["routeKey"] for d in catalog["definitions"]} == seen_keys, "wrong catalogue route list")
@@ -110,8 +124,26 @@ def main():
         path.write_text(json.dumps(reverse), encoding="utf-8")
         blocked = demo("route-release-test", path, DATA / "catalog.json", pin, expected_code=2)
         require(blocked["accepted"] is False and blocked["active"] is None, "unlisted reverse was activated")
+        raw = read(DATA / "east.json")
+        raw["legs"][1]["toFixId"] = raw["legs"][2]["fromFixId"] = "SIM-WEST-02"
+        mixed = Path(d) / "mixed.json"
+        mixed.write_text(json.dumps(raw), encoding="utf-8")
+        for route, channel_pin in [(mixed, channels_pin), (path, channels_pin), (DATA / "east.json", "0" * 64)]:
+            preview = demo("route-preview", route, DATA / "catalog.json", pin,
+                           DATA / "channels.json", channel_pin, "--json", expected_code=2)
+            require(preview["isReady"] is False and preview["rows"] == []
+                    and preview["departure"] is None and preview["approach"] is None
+                    and len(preview["diagnostics"]) > 0, "unapproved preview was partially displayed")
+        # Human-readable output must show original frequencies and its read-only purpose.
+        human = subprocess.run(["dotnet", str(DEMO), "route-preview", str(DATA / "east.json"),
+                                str(DATA / "catalog.json"), pin, str(DATA / "channels.json"), channels_pin],
+                               capture_output=True, text=True, encoding="utf-8", timeout=15)
+        require(human.returncode == 0 and "不执行放行或转频" in human.stdout
+                and "天津区调，频率 122.075" in human.stdout
+                and "石家庄区调" not in human.stdout, "human preview mislabels east route")
 
     print("Pilot: 3 exact offline routes, 9 intervals, 8 original simulated channels, 10 directed edges; unlisted reverse blocked.")
+    print("Preview: 3 exact JSON views and east human-readable view verified; mixed path, unlisted reverse and wrong channel pin blocked.")
 
 
 if __name__ == "__main__":

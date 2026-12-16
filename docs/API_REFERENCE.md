@@ -219,3 +219,9 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - 审核包为 UTF-8 JSON：schemaVersion 为 1，含 coverageVersion、frequencyVersion、definitions、frequencies、edges。独立可信的校验值来源应是审核后的配置或审核记录，不能采用待导入文件自报的值。比较的是未经重排、替换或规范化的整文件字节；一致只证明文件等于所钉版本，不证明频率来源或审核者身份。
 - 首次 `RouteReleaseGate.Activate` 必须有审核包和精确匹配的全程计划，含离场、进近及有向交接；仅有巡航区调覆盖不能标成放行就绪。输出只代表离线测试，返回码 0 通过、2 阻止、64 用法错误、65 输入错误。
 - 改航使用 `RouteReleaseGate.Reroute`，要求当前激活标记、由调用方已独立确认的航点／区调席位与航段发生位置。完整修订计划保留已飞部分。通过才在 Core 中替换快照，失败保留旧快照；这不是授权继续沿旧航线飞行，也不是新的 ATC 许可。宿主仍负责核实遥测、已飞进度、许可、复诵及 COM。
+
+## 飞行计划区调预览
+
+`dotnet run --project src/ChineseAiAtc.Demo -- route-preview <route.json> <catalog.json> <catalog-sha256> <channels.json> <channels-sha256> [--json]`
+
+输入为既有 RoutePlan JSON，不是原始 SimBrief 或 AIRAC 文件。两个摘要须从**同一份可信审核发布记录**取得。程序校验字节、匹配精确航线和版本，核对离场／进近频率及每个区调的项目原创条目，接受仅离线、针对首批试点的 25 kHz 样本。文本输出离场、按序航段与进近；`--json` 返回 mode、isReady、routeKey、originAirportId、destinationAirportId、departure、rows、approach、diagnostics。失败退出码 2 且不出现可用席位或部分列表；错误输入用法沿用退出码 64/65。不会签发许可、调用运行时改航或访问电台。只有 MSFS 2024 宿主接口实现并验证后，才可把它带入真正的放行流程。

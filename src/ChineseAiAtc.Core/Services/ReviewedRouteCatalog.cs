@@ -29,6 +29,10 @@ public sealed class ReviewedRouteCatalog
     }
 
     public string Sha256 { get; }
+    public string FrequencyVersion => _snapshot.FrequencyVersion;
+
+    // Expose only immutable frequency references; sidecar consumers may not edit the snapshot.
+    internal IReadOnlyList<RouteFrequency> FrequencyReferences => Array.AsReadOnly(_snapshot.Frequencies);
 
     public static ReviewedRouteCatalog? Load(ReadOnlyMemory<byte> bytes, string? expectedSha256,
         out string diagnostic)
@@ -78,7 +82,7 @@ public sealed class ReviewedRouteCatalog
         RouteCoverageValidator.Validate(route, _snapshot.CoverageVersion, _snapshot.FrequencyVersion,
             _snapshot.Definitions, _snapshot.Frequencies, _snapshot.Edges);
 
-    private static void CheckMembers(JsonElement value)
+    internal static void CheckMembers(JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Array)
         {

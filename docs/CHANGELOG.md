@@ -293,3 +293,7 @@ Added pinned reviewed-route catalogue loading, offline initial-release and rerou
 ## Unreleased · Offline simulation pilot data
 
 Added two independently specified Daxing–Jinan plans and one distinct return, separate offline-only numeric allocations, and pinned-data CLI regression. No canonical frequency or MSFS data changed.
+
+## Unreleased · Read-only route preview
+
+Added the Demo route-preview command, with Chinese text and JSON outputs, using independently pinned route and channel files. Added Core and Linux/Windows pilot regressions; no live clearance, frequency writes, SimBrief client, or new pilot data.
