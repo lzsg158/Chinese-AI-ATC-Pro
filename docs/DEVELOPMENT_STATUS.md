@@ -10,7 +10,7 @@ Last updated: 2026-12-17
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；当前离线子任务推进 R01.10 确定性安全许可审核门。生产 Host/UI、证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](#r0110-clearance-gate)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件和决策时刻证据新鲜度校验。生产 Host/UI、可信证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](#r0110-session-audit)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -849,3 +849,14 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 精确 CI：[49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125) 全部通过：Ubuntu Release/Core 575/575；Windows 定向许可审核 16/16；无失败、无跳过。
 
 **未完成边界**：生产证据提供器尚未实现，审核门尚未接入 AtcSession 事件日志和 Windows Host；没有真实 COM/SimConnect 写入，没有 MSFS 实机验收。R01.10 / MOD-01 继续 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；没有新增编号或改变勾选。
+
+
+
+## 2026-12-17 · MOD-01 / R01.10 · AtcSession 接线、持久化审计与证据新鲜度
+
+新增 `AtcSession.ReviewOperationalClearanceAsync`，由会话自身提供 SessionId、飞机呼号、当前席位和飞行阶段；机场 ID 必须由可信 Host/模拟器适配器提供。每次审核记录申请及完成/取消事件，使用相同关联编号。审核完成事件保存结构化候选、审核状态、拒绝原因、证据快照 ID 和结构有效的完整证据快照。异步取证期间如会话呼号、席位或飞行阶段变化，结果强制拒绝。无证据提供器时默认拒绝。新增 `ReadClearanceReviewHistory`；日志写入 schema V2，并兼容读取 V1。证据新鲜度按证据提供器返回后的决策时刻计算，取证期间超出有效期的数据会被拒绝。
+
+代码提交：[6c7758b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6c7758b13d4211231cfd71b4e10d4ffc4a4873eb)；精确 CI：[49934211075](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934211075) 成功：Ubuntu 581/581，Windows 会话审核定向 5/5。证据新鲜度修正提交：[90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2)；精确 CI：[49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009) 成功：Ubuntu 582/582；Windows 许可审核 17/17、会话审核 5/5、持久化日志 21/21，完整 Windows job 成功。
+
+**边界**：生产证据提供器、Windows Host 接线、UI 审核操作、MSFS/COM 实机验证仍未完成。R01.10 / MOD-01 继续 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；无新增任务编号、无完成勾选变化。
+

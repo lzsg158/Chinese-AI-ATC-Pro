@@ -500,3 +500,25 @@ Added regression coverage for:
 - Response-engine regression proving takeoff and landing requests remain non-clearance responses pending validation.
 
 Code commit: [7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64). Exact CI: [run 49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125). Ubuntu Release/Core: 575 passed, 0 failed, 0 skipped. Windows targeted clearance-gate suite: 16 passed, 0 failed, 0 skipped. Both CI jobs succeeded. No MSFS live test or production evidence-provider integration is implied.
+
+
+
+## 2026-12-17 · R01.10 AtcSession clearance-review audit integration
+
+Added regression coverage for:
+- Default AtcSession configuration without an evidence provider: rejection is fail-closed and both request/completion events are recorded with one correlation ID.
+- Successful review: the result remains `ValidatedForControllerReview`, the complete structurally valid evidence snapshot is durably round-tripped, and no clearance-issued event is generated.
+- Proposal callsign mismatch: rejection occurs before the evidence provider is called.
+- Live session callsign change during asynchronous evidence retrieval: an otherwise positive gate result is downgraded to rejection with `ContextMismatch`.
+- Cancellation: a cancellation audit event is written and cancellation is rethrown.
+- Reading clearance-review history from the persisted journal.
+- Backward compatibility: schema V1 journal records remain readable; new writes and exports use schema V2.
+
+Session integration code commit: [6c7758b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6c7758b13d4211231cfd71b4e10d4ffc4a4873eb); exact CI [49934211075](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934211075): Ubuntu Release/Core 581 passed, Windows session-audit tests 5 passed, and the full Windows job succeeded.
+
+## 2026-12-17 · R01.10 evidence-freshness-at-decision-time regression
+
+The gate now measures evidence age at the end of the asynchronous provider lookup, using monotonic elapsed time from lookup start. Added a delayed-provider test proving a snapshot that becomes older than the five-second limit before the provider returns is rejected.
+
+Fix commit: [90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2); exact CI [49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009): Ubuntu Release/Core 582 passed, 0 failed, 0 skipped. Windows full job succeeded; clearance-gate suite 17 passed, session-audit suite 5 passed, durable-journal suite 21 passed. No MSFS live test or production Host/evidence-provider integration is implied.
+

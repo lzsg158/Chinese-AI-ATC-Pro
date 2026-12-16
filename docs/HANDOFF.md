@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0110-clearance-gate) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0110-session-audit) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1372,3 +1372,42 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增编号、无完成状态变化。
 
 **下一步**：在原 R01.10 范围内，将许可审核结果接入 AtcSession 和可持久化审计事件，再由 Host 提供受信任的模拟器/项目数据证据。没有可靠证据时继续保持拒绝，不允许 AI 绕过审核。
+
+
+
+<a id="r0110-session-audit"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · AtcSession 接线、持久化审计与证据新鲜度
+
+**代码提交**：[6c7758b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6c7758b13d4211231cfd71b4e10d4ffc4a4873eb)（会话接线）；[90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2)（证据新鲜度修正）。均提交到原仓库 `main` 分支。
+
+**实现**
+- AtcSession 可注入 `OperationalClearanceGate`；未注入时默认使用无证据提供器的审核门，所有需要证据的申请 fail-closed。
+- `ReviewOperationalClearanceAsync` 使用会话内部的 SessionId、Aircraft.Callsign、ActiveStation 和 CurrentFlightPhase 形成可信上下文；机场 ID 由 Host/模拟器适配器传入，不能由 NLU 编造。
+- 申请事件与完成/取消事件使用同一个关联 ID；完成事件记录结构化候选、审核状态、拒绝原因、证据快照 ID 和结构有效的完整证据快照。
+- 异步取证期间如会话呼号、当前席位或飞行阶段变化，即使审核门原先返回通过，也会强制降级为拒绝。
+- 新增 `ReadClearanceReviewHistory(sessionId)`。
+- 本地 JSONL schema 升级为 V2，继续读取历史 V1 文件；新写入和导出使用 V2。
+- 证据新鲜度以证据提供器返回后的决策时刻核验，计入异步取证耗时；取证期间超过有效期的快照拒绝通过。
+- 正向结果仍只有 `ValidatedForControllerReview`，不会签发许可、播放语音、调谐 COM 或写入 MSFS。
+
+**精确验证**
+- [GitHub Actions 49934211075](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934211075) 成功：Ubuntu Release/Core 581 通过；Windows 会话审核定向测试 5/5；完整 Windows job 成功。
+- [GitHub Actions 49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009) 成功：Ubuntu Release/Core 582 通过、0 失败、0 跳过；Windows 许可审核 17/17、会话审核 5/5、持久化日志 21/21；完整 Windows job 成功。
+
+**修改文件**
+- `.github/workflows/dotnet.yml`
+- `src/ChineseAiAtc.Core/Models/AtcSessionEvent.cs`
+- `src/ChineseAiAtc.Core/Models/OperationalClearanceModels.cs`
+- `src/ChineseAiAtc.Core/Services/AtcSession.cs`
+- `src/ChineseAiAtc.Core/Services/AtcSessionEventJournalFileStore.cs`
+- `src/ChineseAiAtc.Core/Services/OperationalClearanceGate.cs`
+- `tests/ChineseAiAtc.Core.Tests/AtcSessionClearanceReviewTests.cs`
+- `tests/ChineseAiAtc.Core.Tests/AtcSessionEventJournalPersistenceTests.cs`
+- `tests/ChineseAiAtc.Core.Tests/OperationalClearanceGateTests.cs`
+
+**未完成边界**：生产证据提供器尚未实现，Windows Host/UI 尚未接线；尚无 MSFS/COM 实机验收。日志存储仍为可选注入，最终桌面产品默认目录、保留策略和加密仍待 Host 集成。R01.10 / MOD-01 继续 🔄，不得打勾。
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增任务编号或完成状态变化。
+
+**下一步**：继续 R01.10 原范围，为 Host 建立可信运行证据提供器，把已有机场机位/滑行路线和未来 SimConnect 跑道、气象、交通数据映射到审核证据模型；没有可靠证据仍保持拒绝，不允许 AI 绕过。
+

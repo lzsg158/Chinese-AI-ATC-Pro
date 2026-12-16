@@ -508,4 +508,19 @@ Context checks bind the proposal to the current session, callsign, airport, acti
 
 All four require a verified active radio and a UTC evidence snapshot no older than five seconds by default (the configured maximum is bounded to one minute). Pushback requires a clear stand area and validated ground route. Taxi requires a validated route and runway crossing marked NotRequired or Authorized. Takeoff/landing require an exact runway match, clear runway occupancy, weather marked WithinLimits and traffic separation marked Satisfied.
 
-The only positive result is `ValidatedForControllerReview`; this means the candidate may be presented for controller review, not that a clearance has been issued. The current repository contains the interface and deterministic gate but no production evidence provider or Host integration, so the default no-provider configuration always fails closed.
+The only positive result is `ValidatedForControllerReview`; this means the candidate may be presented for controller review, not that a clearance has been issued. AtcSession integration and durable audit events are described below; a production evidence provider and Windows Host integration are still absent, so the default no-provider configuration always fails closed.
+
+
+
+### R01.10 · AtcSession 接线与持久化审核事件
+
+`AtcSession` accepts an optional `OperationalClearanceGate` in its constructor. When omitted, it creates a gate with no evidence provider, so reviews fail closed by default.
+
+`ReviewOperationalClearanceAsync(proposal, airportId, nowUtc, cancellationToken)` builds the trusted session context from the session's own ID, current aircraft callsign, active controller station and flight phase. The airport ID must be supplied by the host/simulator adapter, not by NLU. The method records a `OperationalClearanceReviewRequested` event before validation, then records either `OperationalClearanceReviewCompleted` or `OperationalClearanceReviewCancelled` with the same correlation ID. A session identity, active station or flight-phase change while the evidence provider is running forces a rejected result.
+
+Completed audit events retain the bounded proposal, validation status, every rejection reason, evidence snapshot ID and the complete structurally valid evidence snapshot. Structurally invalid evidence is not copied into the audit payload. `ReadClearanceReviewHistory(sessionId)` returns request/completion/cancellation events in original sequence.
+
+Evidence freshness is evaluated at decision time, including the elapsed duration of the asynchronous evidence-provider lookup; a snapshot that was fresh when requested but too old when returned is rejected.
+
+The only positive result is `ValidatedForControllerReview`; neither this method nor the audit log issues a clearance, plays speech, tunes COM or writes to MSFS. Local journal schema V2 writes the new fields and continues to read V1 and V2 records. Production evidence-provider and Windows Host integration remain outstanding.
+

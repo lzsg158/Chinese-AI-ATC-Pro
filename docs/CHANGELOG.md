@@ -475,3 +475,14 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · MOD-01 / R01.10 确定性安全许可审核门
 
 新增推离/滑行/起飞/着陆的结构化许可候选与确定性证据审核门。仅可信 Host 证据提供器可供数；缺少、过期、冲突或无效证据一律拒绝。正向结果仅允许提交管制员复核，不等于发出许可，不写 COM 或 MSFS。代码提交 [7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64)；CI [49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125)：Ubuntu 575/575、Windows 定向 16/16，全部通过。生产证据提供器、AtcSession 接线和实机验证仍待完成；R01.10 不打勾。
+
+
+
+## 2026-12-17 · MOD-01 / R01.10 AtcSession 审核接线与持久化审计
+
+将安全许可审核门接入 AtcSession，增加审核申请/完成/取消事件及同一关联编号；完整记录审核结论、拒绝原因和结构有效的证据快照。会话呼号、席位或飞行阶段在异步取证期间发生变化时，原本通过的结果会被降级为拒绝。新增许可审核历史查询；本地日志升级为 V2 并继续读取 V1。代码提交 [6c7758b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6c7758b13d4211231cfd71b4e10d4ffc4a4873eb)；CI [49934211075](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934211075)：Ubuntu 581/581、Windows 新增定向测试 5/5，全部通过。
+
+## 2026-12-17 · MOD-01 / R01.10 证据新鲜度最终时刻核验
+
+修正异步取证耗时导致的证据过期窗口：现在以证据提供器返回后的审核时刻计算数据年龄，取证期间超过五秒的数据会被拒绝。新增延迟提供器回归测试。代码提交 [90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2)；CI [49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009)：Ubuntu 582/582、Windows 许可审核 17/17、会话审核 5/5，全部通过。生产证据提供器、Windows Host/UI 和 MSFS 实机验收仍待完成；R01.10 不打勾。
+
