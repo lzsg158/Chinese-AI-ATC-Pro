@@ -392,7 +392,7 @@ Define and verify the MSFS 2024 airport facility/scenery inventory path, then ma
 ## V2 Stage 1 task ledger — revised MSFS mapping definition
 
 - `AIRMAP-001` Identify and validate the supported MSFS 2024 airport-facility/scenery inventory path: 🔄 in progress — official API research is complete; Windows SDK build and live MSFS validation remain pending.
-- `AIRMAP-002` Match the 270 candidate airport records to MSFS facility identifiers or explicit unavailable states: ☐ not started (0/270 verified).
+- `AIRMAP-002` Match the 270 candidate airport records to MSFS facility identifiers or explicit unavailable states: 🔄 decision-ledger implementation complete; execution awaits a complete live MSFS facility export (0/270 verified).
 - `AIRMAP-003` Record default/third-party/facility-only source and per-airport geometry capabilities: ☐ not started.
 - `AIRMAP-004` Validate coverage, missing capabilities and mapping consistency; prepare Stage 1 acceptance report: ☐ not started.
 
@@ -452,7 +452,7 @@ Latest verified CI for the final documentation commit before this handoff refres
 
 ### Task ledger
 - `AIRMAP-001` Official API research and bridge source update: 🔄 in progress; waiting for local official SDK build and live MSFS validation.
-- `AIRMAP-002` Match 270 candidate airport records to MSFS facility identifiers or explicit unavailable states: ☐ not started.
+- `AIRMAP-002` Match 270 candidate airport records to MSFS facility identifiers or explicit unavailable states: 🔄 decision-ledger implementation complete; live mapping execution pending (0/270 verified).
 - `AIRMAP-003` Verify per-airport runway/taxi/parking/jetway geometry and visual scene source: ☐ not started.
 - `AIRMAP-004` Validate nationwide coverage and prepare Stage 1 acceptance report: ☐ not started.
 
