@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0109-search-export) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0110-clearance-gate) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1349,3 +1349,26 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增编号、无完成状态变化。
 
 **下一步**：继续原清单 MOD-01 的安全许可校验 R01.10 离线 Core 子任务；R01.09 的 Host/UI 集成仍归入桌面产品集成范围，后续在 Windows Host 建立后接线，不用空界面冒充完成。
+
+
+<a id="r0110-clearance-gate"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 确定性安全许可审核门
+
+**代码提交**：[7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64)。
+
+**实现**
+- 新增结构化 `OperationalClearanceProposal`、可信上下文和证据快照、`IOperationalClearanceEvidenceProvider`、`OperationalClearanceGate`。
+- 支持推出、滑行、起飞、着陆四类候选。
+- 校验会话、呼号、机场、席位、飞行阶段；要求活动电台已核实和 UTC 证据新鲜度（默认 5 秒）。
+- 推出要求机位周边清空且推出路线有效；滑行要求路线有效且跑道穿越不需要许可或已有授权；起飞/着陆要求跑道匹配且空闲、气象在许可范围、交通间隔已确认。
+- 缺少证据提供器、空证据、异常、过期/未来数据、未知状态或上下文不一致均拒绝。
+- 结果只有 `ValidatedForControllerReview`，仅可呈交管制员复核；不代表许可已发出，不调用 TTS、COM 或 SimConnect。
+- AI/NLU 不得作为可信证据提供器。当前尚无生产证据提供器，默认无提供器时所有候选 fail-closed。
+
+**精确验证**：[GitHub Actions 49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125) 成功：Ubuntu Release/Core 575/575；Windows 定向许可审核 16/16；两项 job 均成功。
+
+**未完成**：生产证据提供器、AtcSession/事件日志接线、Host 用户界面及真实 MSFS/COM 兼容性验收。R01.10 / MOD-01 继续 🔄，不得打勾。
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增编号、无完成状态变化。
+
+**下一步**：在原 R01.10 范围内，将许可审核结果接入 AtcSession 和可持久化审计事件，再由 Host 提供受信任的模拟器/项目数据证据。没有可靠证据时继续保持拒绝，不允许 AI 绕过审核。

@@ -485,3 +485,18 @@ Added regression coverage for:
 - Explicit +08:00 offset in the non-UTC test so the test is independent of the CI runner's local timezone.
 
 Code commit: [a7719fc](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a7719fcfce019f4ede59617a1cc974f2e5957a4a). Exact CI: [run 49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622). Ubuntu Release/Core: 559 passed, 0 failed, 0 skipped. Windows targeted durable-event-journal suite: 20 passed, 0 failed, 0 skipped. Both CI jobs succeeded. These are offline Core and Windows file-store tests; production Host/UI and MSFS 2024 live integration remain outstanding.
+
+
+## 2026-12-17 · R01.10 deterministic operational-clearance gate
+
+Added regression coverage for:
+- Valid evidence paths for pushback, taxi, takeoff and landing; positive results are explicitly `ValidatedForControllerReview`, never an issued clearance.
+- Missing evidence provider, provider exception, null evidence, stale/future evidence and invalid proposal/context.
+- Session, callsign, airport, controller-station and flight-phase mismatch; invalid context is rejected before the provider is called.
+- Pushback stand-area and ground-route checks.
+- Taxi route validation and runway-crossing authorization.
+- Takeoff/landing exact runway match, runway occupancy, weather status and traffic-separation status.
+- Active-radio verification.
+- Response-engine regression proving takeoff and landing requests remain non-clearance responses pending validation.
+
+Code commit: [7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64). Exact CI: [run 49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125). Ubuntu Release/Core: 575 passed, 0 failed, 0 skipped. Windows targeted clearance-gate suite: 16 passed, 0 failed, 0 skipped. Both CI jobs succeeded. No MSFS live test or production evidence-provider integration is implied.

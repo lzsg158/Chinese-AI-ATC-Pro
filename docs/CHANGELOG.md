@@ -470,3 +470,8 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · MOD-01 / R01.09 通话搜索与 JSONL 导出
 
 新增跨会话/单会话通话搜索（呼号、文本、席位、UTC 时间、结果数过滤）和完整版本化 JSONL 导出。搜索在任一会话损坏时整体失败，导出先验证源日志且不修改原始记录。代码提交 [a7719fc](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a7719fcfce019f4ede59617a1cc974f2e5957a4a)；CI [49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622)：Ubuntu 559/559、Windows 定向 20/20，全部通过。生产 Host/UI、保留策略、加密和实机验证仍未完成；R01.09 不打勾.
+
+
+## 2026-12-17 · MOD-01 / R01.10 确定性安全许可审核门
+
+新增推离/滑行/起飞/着陆的结构化许可候选与确定性证据审核门。仅可信 Host 证据提供器可供数；缺少、过期、冲突或无效证据一律拒绝。正向结果仅允许提交管制员复核，不等于发出许可，不写 COM 或 MSFS。代码提交 [7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64)；CI [49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125)：Ubuntu 575/575、Windows 定向 16/16，全部通过。生产证据提供器、AtcSession 接线和实机验证仍待完成；R01.10 不打勾。

@@ -10,7 +10,7 @@ Last updated: 2026-12-17
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。R05.03 的离线接收和进程适配已有实现，实机仍待 Windows/MSFS；当前 MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，生产 Host/UI 仍未接线。见[最新任务与状态](#r0109-search-export)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；当前离线子任务推进 R01.10 确定性安全许可审核门。生产 Host/UI、证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](#r0110-clearance-gate)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -118,7 +118,7 @@ Last updated: 2026-12-17
 
 ## Current development phase
 **Phase 1 — Chinese ATC Core and controller workflow: ACCEPTED and CLOSED (2026-12-15).**
-V2 Stage 3 development is active. MOD-01 / R01.09 Core now includes durable local event history, call/readback queries, call-history search and JSONL export. Production desktop Host/UI integration and live MSFS checks remain pending. Nationwide deployment has not been accepted.
+V2 Stage 3 development is active. MOD-01 / R01.09 Core includes durable event history, call/readback queries, search and JSONL export; MOD-01 / R01.10 has a fail-closed deterministic clearance-review gate. Production Host integration, trusted evidence providers and live MSFS checks remain pending. Nationwide deployment has not been accepted.
 
 ## Phase 1 completion gate — all criteria accepted
 - [x] Deterministic Chinese ATC parser and conservative response baseline.
@@ -837,3 +837,15 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 精确 CI：[49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622) 全部通过：Ubuntu Release/Core 559/559；Windows 定向持久化日志 20/20；两项 job 均成功。
 
 **边界**：尚无生产 Windows Host 和用户界面接线；未完成 UI 搜索/导出操作、保留策略和静态数据加密，也未进行 MSFS 2024 实机测试。R01.09 与 MOD-01 仍保持 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；没有新增编号或改变勾选。
+
+
+## 2026-12-17 · MOD-01 / R01.10 · 确定性安全许可审核门离线子任务
+
+新增 `OperationalClearanceGate`、`IOperationalClearanceEvidenceProvider` 和结构化许可候选/证据/结果模型。支持推出、滑行、起飞、着陆四类候选。审核将候选绑定当前会话、呼号、机场、席位和飞行阶段；所有操作要求已核实活动电台和 UTC 新鲜证据（默认不超过 5 秒）。推出核验机位周边与推出路线；滑行核验路线及跑道穿越授权；起飞/着陆核验跑道一致、跑道空闲、气象符合条件及交通间隔满足。缺少提供器、数据缺失、过期、未来时间、冲突或提供器异常均 fail-closed。
+
+**正向结果仅为 `ValidatedForControllerReview`**，不能直接发出许可、播放语音、调谐 COM 或写入 MSFS。现有 `AtcResponseEngine` 对起飞/着陆申请仍明确返回非许可回复。
+
+代码提交：[7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64)。
+精确 CI：[49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125) 全部通过：Ubuntu Release/Core 575/575；Windows 定向许可审核 16/16；无失败、无跳过。
+
+**未完成边界**：生产证据提供器尚未实现，审核门尚未接入 AtcSession 事件日志和 Windows Host；没有真实 COM/SimConnect 写入，没有 MSFS 实机验收。R01.10 / MOD-01 继续 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；没有新增编号或改变勾选。

@@ -492,3 +492,20 @@ Search validates all session files before returning. If any session file is malf
 `WriteSessionJsonLines(sessionId, destination)` exports the complete validated session as canonical schema-versioned JSONL. It validates the entire source journal before writing, leaves destination-stream ownership with the caller, and does not mutate the stored source journal. Stream write errors propagate to the caller; export is an explicit host action and is not part of ATC message processing.
 
 These are Core data APIs. A production Windows Host and user-facing search/export screens remain a separate integration task; no UI or MSFS live acceptance is implied.
+
+
+### R01.10 · 确定性安全许可审核门
+
+`OperationalClearanceGate.ValidateAsync(proposal, context, nowUtc)` accepts only structured candidates for pushback, taxi, takeoff and landing. It does not create spoken clearance text, issue an operational clearance, tune COM or write to MSFS.
+
+The gate obtains current data only through the trusted host boundary `IOperationalClearanceEvidenceProvider`. AI/NLU code must not supply or implement this provider. A missing provider, null snapshot, provider exception, invalid identity, stale/future timestamp, unknown state or conflicting evidence is rejected.
+
+Context checks bind the proposal to the current session, callsign, airport, active controller position role and flight phase:
+- Pushback: GND/APRON while Parked.
+- Taxi: GND while Parked or Pushback.
+- Takeoff: TWR while Taxi.
+- Landing: TWR while Approach.
+
+All four require a verified active radio and a UTC evidence snapshot no older than five seconds by default (the configured maximum is bounded to one minute). Pushback requires a clear stand area and validated ground route. Taxi requires a validated route and runway crossing marked NotRequired or Authorized. Takeoff/landing require an exact runway match, clear runway occupancy, weather marked WithinLimits and traffic separation marked Satisfied.
+
+The only positive result is `ValidatedForControllerReview`; this means the candidate may be presented for controller review, not that a clearance has been issued. The current repository contains the interface and deterministic gate but no production evidence provider or Host integration, so the default no-provider configuration always fails closed.
