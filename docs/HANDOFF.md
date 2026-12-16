@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16
 
-> [最新交接与下一项任务](#radio-write-handoff) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#handoff-after-w02) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -928,7 +928,7 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 ☑️ ARCH-203-W01　[同一 COM 跨请求写入隔离](API_REFERENCE.md#radio-write-v2)通过[离线验收](TESTING.md#radio-write-regression)。只验收使用模拟适配器的 .NET 8 Core 组件。[977fd92](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/977fd92f96ae43dba762e364cb8007ce415e1663) 的 [CI 49805066311](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311) 通过。Ubuntu Release 两次构建均为 0 警告、0 错误，Core 386/386 通过。Windows 离线航线检查及 [14 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311/job/153446900973) 通过。两平台均无失败或跳过。Windows 重跑的是上述 386 项中的 14 项。
 
 - [cd7736f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd7736f044e23249b6943388961df0f30702e05a) 增加 Core 协调器和测试。[462676e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/462676e85a7fff262a72f817fab5a383edccbcd3) 补齐取消处理、回归及契约。[977fd92](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/977fd92f96ae43dba762e364cb8007ce415e1663) 更新 Windows CI 和测试矩阵。验收文档提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
-- [技术边界](ARCH_203_HANDOFF.md)为每个 Bridge 共享一个协调器。未确认的调谐或交换阻断同一 COM 的新写入。只有旧操作已无法再改变设备且取得更晚的主备实读，才可解除占用。撤权或结果未知时不得追认，不得据此换席。协调器尚未接入 AtcSession 和实际设备。
+- [技术边界](ARCH_203_HANDOFF.md)为每个 Bridge 共享一个协调器。未确认的调谐或交换阻断同一 COM 的新写入。只有旧操作已无法再改变设备且取得更晚的主备实读，才可解除占用。撤权或结果未知时不得追认，不得据此换席。W01 验收时尚未接入会话。下文 W02 已接入离线 AtcSession，实际设备仍待验证。
 - ⚠️ MOD-19 / R03.04 仍缺实际 Bridge 主备读写和交换验证。未写入模拟器，未改变正式频率或启用备用规则。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 已审核精确路线 0/8、实机 0/8。
 
 ☑️ ARCH-203-W02 离线会话接入。仅验收受控适配器下的 Core 路径。[17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 增加 RadioHandoffSessionV2、协调器按请求撤权和 6 项回归。[CI 49806963869](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869) 通过。Ubuntu Release 0 警告、0 错误，Core 392/392。Windows 离线航线检查及同一测试集中的 [20 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869/job/153453513120) 通过，均无失败或跳过。
@@ -938,3 +938,16 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 🔄 ARCH-203/204 下一项核对连续区调的同角色不同席位交接。现有 AtcSession 仍按飞行阶段预期角色限制目标，须先确保具体有向边、覆盖和目标席位身份有效，保留未授权路径拒绝测试。Host 事件、实际手调检测、目标席回应、备用规则审批与 LIVE-01/02 仍待验。
 
 保留[其他未决事项](#v2-recovery-ledger)。实机按 AIRMAP-001 先核对大兴及济南。唯一发行文件仍为 `Chinese-AI-ATC-Pro-Setup.exe`，尚未达到发布条件。
+
+<a id="handoff-after-w02"></a>
+## 2026-12-16 · W02 后的新窗口交接
+
+**V2 阶段三已获授权。本次仅恢复项目并核对进度，等待用户安排下一项任务。** 换窗口先读 main 最新交接末节，再查[开发状态](DEVELOPMENT_STATUS.md)与[提交历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。本轮只更新 `docs/HANDOFF.md`，没有代码或验收变动。
+
+已核对 [e71daaa](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e71daaadbde41c7e9258b06af36ceb20468becc8) 的九份指定文档。该提交在 [17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 后补充 W02 验收记录。[CI 49807438921](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49807438921) 两次 Release 构建 0 警告、0 错误，Ubuntu Core 392/392，Windows 离线航线检查通过，并重跑其中 20 项电台测试，均无失败或跳过。
+
+- ☑️ ARCH-203-W01、W02 均限离线验收。Windows Host 负责授权与事件，独立 SimConnect Bridge 负责设备接口，.NET 8 Core 校验管制许可。[RadioHandoffSessionV2](API_REFERENCE.md#offline-session-v2) 已封装 AtcSession，使用共享写入协调器。换席通知仅供本地取用，尚无实际语音播放或目标席回应确认。
+- [逐项清单](#44-个模块与逐项状态)与[需求](REQUIREMENTS.md)一致。126 个 R 编号与 14 个 V 编号无重复、无缺项。44 个完整模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。⚠️ MOD-19 / R03.04 保留实机主备频率读写、交换和手调检测待验状态。
+- 机场目录与账本的 270 个编号一致，全部待采集，实机 0/270，证实不可用 0。正式频率表四类集合均为空。[B01](R02_07_ACCEPTANCE_BATCH_01.md) 已审核精确路线 0/8、实机 0/8。沿用方案 A 和 B，实机先按 AIRMAP-001 核对大兴及济南，发布前完成[实机清单](PHASE_GATES.md#deferred-live-checks)。
+- ☐ ARCH-203-W03 为本次给上一节既定下一项补记的工程编号，归属 ARCH-203/204。核对连续区调中两个不同席位同为 Center 时的交接。验证源席、目标席、当前航段覆盖和有向交接权限，保留拒绝未授权路径的回归。尚未实施，不增加产品清单分母。
+- 待评审事项包括 Host 失效与恢复证据、备用规则审批撤销、并席和原创频率分配，以及[计划与 AIRAC、机模、音频、UI 和国内云服务细节](#v2-recovery-ledger)。保留全部已确认需求和统一安装程序要求。
