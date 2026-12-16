@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ChineseAiAtc.Core.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -15,6 +16,7 @@ public sealed class LiveAirportBridgeHostTests
     {
         public readonly LiveAirportFacilityReceiverTests.Session Data = new LiveAirportFacilityReceiverTests.Session().Open();
         private readonly string directory = Directory.CreateTempSubdirectory("ATC bridge test ").FullName;
+        private readonly List<string> copiedFiles = [];
         public string PathToBridge => Path.Combine(directory, "YunjiSimConnect.exe");
         public string Marker => Path.Combine(directory, "live-test");
         public string Batch => StreamStart + string.Join("\n", Data.Batch()) + "\n";
@@ -23,7 +25,11 @@ public sealed class LiveAirportBridgeHostTests
         {
             var apphost = OperatingSystem.IsWindows() ? "ScanFixture.exe" : "ScanFixture";
             foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "LiveBridgeFixture")))
-                File.Copy(file, Path.GetFileName(file) == apphost ? PathToBridge : Path.Combine(directory, Path.GetFileName(file)));
+            {
+                var copy = Path.GetFileName(file) == apphost ? PathToBridge : Path.Combine(directory, Path.GetFileName(file));
+                File.Copy(file, copy);
+                copiedFiles.Add(copy);
+            }
             if (!OperatingSystem.IsWindows())
                 File.SetUnixFileMode(PathToBridge, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         }
@@ -43,7 +49,38 @@ public sealed class LiveAirportBridgeHostTests
             File.Move(Marker + ".tmp", Marker + ".next");
         }
 
-        public void Dispose() => Directory.Delete(directory, recursive: true);
+        public void Dispose()
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.Delete(directory, recursive: true);
+                return;
+            }
+
+            // File.Copy can preserve ReadOnly. Even after the awaited child
+            // has exited, Windows may briefly lock a copied apphost or DLL.
+            var started = Stopwatch.GetTimestamp();
+            while (true)
+            {
+                try
+                {
+                    foreach (var file in copiedFiles)
+                    {
+                        if (!File.Exists(file)) continue;
+                        var attributes = File.GetAttributes(file);
+                        if ((attributes & FileAttributes.ReadOnly) != 0)
+                            File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+                    }
+                    Directory.Delete(directory, recursive: true);
+                    return;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException
+                    && Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(5))
+                {
+                    Thread.Sleep(100);
+                }
+            }
+        }
     }
 
     private static async Task Until(Func<bool> check)
@@ -153,10 +190,16 @@ public sealed class LiveAirportBridgeHostTests
     public async Task MissingOpenAcknowledgementExpiresWithoutAReadOrExternalCancellation()
     {
         using var child = new Child();
-        var host = child.Launch("", null);
+        using var cancellation = new CancellationTokenSource();
+        var host = child.Launch("", null, cancellation.Token);
         var watchdog = Task.Delay(TimeSpan.FromSeconds(27));
         var finished = await Task.WhenAny(host.Completion, watchdog);
-        Assert.AreSame(host.Completion, finished);
+        if (finished == watchdog)
+        {
+            cancellation.Cancel();
+            await host.Completion.WaitAsync(TimeSpan.FromSeconds(8));
+            Assert.Fail("Host did not stop on its own startup deadline.");
+        }
         await Assert.ThrowsExceptionAsync<TimeoutException>(() => host.Completion);
         Assert.IsNull(host.LatestTelemetry);
         Assert.IsNull(host.CurrentFacilities(child.Scene));
