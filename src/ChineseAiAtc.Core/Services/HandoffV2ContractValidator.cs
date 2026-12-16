@@ -103,33 +103,39 @@ public static class HandoffV2ContractValidator
     }
 
     public static bool IsAuthoritativeControllerFailure(
-        HandoffOperationContext context, ControllerAvailabilityObservation observation, DateTimeOffset nowUtc)
+        HandoffOperationContext context, ControllerAvailabilityObservation observation, DateTimeOffset nowUtc) =>
+        IsCorrelatedAvailability(context, observation)
+        && observation.Status == ControllerAvailabilityStatus.Unavailable
+        && observation.FailureKind == (observation.SubjectKind == ControllerAvailabilitySubjectKind.Position
+            ? ControllerAvailabilityFailureKind.PositionDisabled
+            : ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled)
+        && IsFresh(observation.ObservedAtUtc, context.StartedAtUtc, nowUtc);
+
+    // Filter by authority and subject before ordering, never by failure status.
+    internal static bool IsCorrelatedAvailability(
+        HandoffOperationContext context, ControllerAvailabilityObservation observation)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(observation);
         if (context.ControllerAvailabilityAuthorityId is null
             || context.ControllerAvailabilityAuthorityGeneration is null
-            || observation.Status != ControllerAvailabilityStatus.Unavailable
             || observation.SessionId != context.SessionId
             || observation.PlanVersion != context.PlanVersion
             || observation.CoverageVersion != context.CoverageVersion
             || observation.FrequencyPlanVersion != context.FrequencyPlanVersion
             || observation.AuthorityId != context.ControllerAvailabilityAuthorityId
             || observation.AuthorityGeneration != context.ControllerAvailabilityAuthorityGeneration
-            || observation.ObservationSequence <= context.ControllerAvailabilitySequenceBaseline
-            || !IsFresh(observation.ObservedAtUtc, context.StartedAtUtc, nowUtc))
+            || observation.ObservationSequence <= context.ControllerAvailabilitySequenceBaseline)
             return false;
 
         return observation.SubjectKind switch
         {
             ControllerAvailabilitySubjectKind.Position =>
-                observation.FailureKind == ControllerAvailabilityFailureKind.PositionDisabled
-                && observation.SubjectId == context.TargetPositionId,
+                observation.SubjectId == context.TargetPositionId,
             ControllerAvailabilitySubjectKind.DirectedHandoffLink =>
                 context.RouteKey is not null
                 && context.DirectedHandoffLinkId is not null
                 && observation.SubjectId == context.DirectedHandoffLinkId
-                && observation.FailureKind == ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled
                 && observation.FromPositionId == context.SourcePositionId
                 && observation.ToPositionId == context.TargetPositionId,
             _ => false

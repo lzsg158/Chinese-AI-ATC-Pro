@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
@@ -5,7 +6,11 @@ namespace ChineseAiAtc.Core.Services;
 /// <summary>Host-approved route and assignment. Replace on any routing or version change.</summary>
 public sealed record RadioRouteV2(string PlanVersion, string CoverageVersion, string FrequencyPlanVersion,
     string RouteKey, int LegIndex, string SourceId, string TargetId, AtcStation Target,
-    RadioUnit Unit, decimal SourceMHz, decimal TargetMHz, decimal SpacingKHz);
+    RadioUnit Unit, decimal SourceMHz, decimal TargetMHz, decimal SpacingKHz)
+{
+    // Non-ACC routes need an explicit reviewed ID to receive directed-link evidence.
+    public string? DirectedHandoffLinkId { get; init; }
+}
 
 public sealed record HandoffNoticeV2(string SessionId, string HandoffId, string PositionId);
 
@@ -22,6 +27,7 @@ public sealed class RadioHandoffSessionV2
     private HandoffOperationContext? pending;
     private HandoffNoticeV2? notice;
     private HandoffContactV2? contact;
+    private HandoffAvailabilityV2? availability;
     private static readonly ControllerContactSnapshotV2 NoContact =
         new(ControllerContactStateV2.NotAttempted, null, null, null, null);
     private long phaseVersion;
@@ -51,6 +57,7 @@ public sealed class RadioHandoffSessionV2
         pending = null;
         notice = null;
         contact = null;
+        availability = null;
     }
 
     // Called under the same lock used by Begin, DispatchAsync and TryComplete.
@@ -158,9 +165,20 @@ public sealed class RadioHandoffSessionV2
         Begin(approved, generation, epoch, baseline, standbyMHz, null);
 
     public HandoffOperationContext? Begin(RadioRouteV2 approved, long generation, long epoch,
-        long baseline, decimal standbyMHz, ControllerContactSourceV2? contactSource)
+        long baseline, decimal standbyMHz, ControllerContactSourceV2? contactSource) =>
+        Begin(approved, generation, epoch, baseline, standbyMHz, contactSource, null);
+
+    public HandoffOperationContext? Begin(RadioRouteV2 approved, long generation, long epoch,
+        long baseline, decimal standbyMHz, ControllerContactSourceV2? contactSource,
+        ControllerAvailabilitySourceV2? availabilitySource)
     {
         ArgumentNullException.ThrowIfNull(approved);
+        if (availabilitySource is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(availabilitySource.AuthorityId);
+            ArgumentOutOfRangeException.ThrowIfNegative(availabilitySource.Generation);
+            ArgumentOutOfRangeException.ThrowIfNegative(availabilitySource.SequenceBaseline);
+        }
         if (contactSource is not null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(contactSource.SourceId);
@@ -186,14 +204,16 @@ public sealed class RadioHandoffSessionV2
                     positionId, approved.TargetId, session.ActiveStation, approved.Target,
                     approved.PlanVersion, approved.CoverageVersion, approved.FrequencyPlanVersion,
                     approved.RouteKey, approved.LegIndex, null,
-                    boundary is null ? null : FormattableString.Invariant($"ACC/{approved.RouteKey}/{approved.LegIndex}"),
+                    boundary is null ? approved.DirectedHandoffLinkId : FormattableString.Invariant($"ACC/{approved.RouteKey}/{approved.LegIndex}"),
                     session.CurrentFlightPhase,
                     phaseVersion, generation, baseline, contactSource?.SourceId, contactSource?.Generation,
-                    contactSource?.SequenceBaseline ?? 0, null, null, 0,
+                    contactSource?.SequenceBaseline ?? 0, availabilitySource?.AuthorityId,
+                    availabilitySource?.Generation, availabilitySource?.SequenceBaseline ?? 0,
                     approved.Unit, approved.SourceMHz, standbyMHz, approved.TargetMHz,
                     approved.SpacingKHz, session.PendingHandoffStartedAt!.Value, epoch);
                 if (!writes.Current(c)) { Invalidate(); return null; }
                 contact = new HandoffContactV2(c);
+                availability = availabilitySource is null ? null : new HandoffAvailabilityV2(c);
                 pending = c;
                 return c;
             }
@@ -245,10 +265,51 @@ public sealed class RadioHandoffSessionV2
             if (boundary is not null) centerLeg = boundary.SourceLegIndex + 1;
             positionId = c.TargetPositionId;
             contact!.Switched(after, writes.UtcNow);
+            availability = null;
             notice = new(session.SessionId, c.HandoffId, positionId);
             pending = null;
             route = null;
             boundary = null;
+            return true;
+        }
+    }
+
+    /// <summary>Only the pending primary target and its exact directed link are in scope.</summary>
+    public HandoffAvailabilitySnapshotV2? Availability
+    {
+        get
+        {
+            lock (Gate)
+                return pending is not null && availability is not null && Authorized(pending)
+                    ? availability.Read(writes.UtcNow) : null;
+        }
+    }
+
+    /// <summary>
+    /// True means the observation changed the evidence ledger, including a
+    /// conflict or an invalid digest. Read Availability to determine status.
+    /// Host authenticates the publisher and binds the original bytes to the event.
+    /// </summary>
+    public bool RecordAvailability(HandoffOperationContext request,
+        ControllerAvailabilityObservation observation, ReadOnlySpan<byte> evidence = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(observation);
+        // Hash outside the shared radio lock. Check the request again under the lock.
+        var digest = observation.Status == ControllerAvailabilityStatus.Unavailable && !evidence.IsEmpty
+            ? Convert.ToHexString(SHA256.HashData(evidence)) : null;
+        lock (Gate)
+            return availability is not null && Authorized(request)
+                && availability.Record(observation, digest, writes.UtcNow);
+    }
+
+    public bool RevokeAvailabilitySource(HandoffOperationContext request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        lock (Gate)
+        {
+            if (availability is null || !Authorized(request)) return false;
+            availability = null;
             return true;
         }
     }
