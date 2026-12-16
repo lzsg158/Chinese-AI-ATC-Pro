@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "coverageVersion": "SIM-COV-01",
+  "frequencyVersion": "SIM-FREQ-01",
+  "definitions": [
+    {
+      "routeKey": "9215057A0630B380661C12B300FA4D590D43132710B12AC59225B49E6137A547",
+      "coverageVersion": "SIM-COV-01",
+      "frequencyVersion": "SIM-FREQ-01",
+      "assignments": [
+        {
+          "legIndex": 0,
+          "positionId": "ACC-BJ",
+          "frequencyId": "FX-ACC-BJ"
+        },
+        {
+          "legIndex": 1,
+          "positionId": "ACC-TJ",
+          "frequencyId": "FX-ACC-TJ"
+        },
+        {
+          "legIndex": 2,
+          "positionId": "ACC-JN",
+          "frequencyId": "FX-ACC-JN"
+        }
+      ]
+    },
+    {
+      "routeKey": "AE1F88627640544D41B5C5DADA640558BB0DEA9CE2202F1B1FD9CC5BE7E8D16C",
+      "coverageVersion": "SIM-COV-01",
+      "frequencyVersion": "SIM-FREQ-01",
+      "assignments": [
+        {
+          "legIndex": 0,
+          "positionId": "ACC-BJ",
+          "frequencyId": "FX-ACC-BJ"
+        },
+        {
+          "legIndex": 1,
+          "positionId": "ACC-SJZ",
+          "frequencyId": "FX-ACC-SJZ"
+        },
+        {
+          "legIndex": 2,
+          "positionId": "ACC-JN",
+          "frequencyId": "FX-ACC-JN"
+        }
+      ]
+    },
+    {
+      "routeKey": "757D0E79F8C848B000172AE21AA5041FEA394EF046E5AE7911645127F3EEADB8",
+      "coverageVersion": "SIM-COV-01",
+      "frequencyVersion": "SIM-FREQ-01",
+      "assignments": [
+        {
+          "legIndex": 0,
+          "positionId": "ACC-JN",
+          "frequencyId": "FX-ACC-JN"
+        },
+        {
+          "legIndex": 1,
+          "positionId": "ACC-TJ",
+          "frequencyId": "FX-ACC-TJ"
+        },
+        {
+          "legIndex": 2,
+          "positionId": "ACC-BJ",
+          "frequencyId": "FX-ACC-BJ"
+        }
+      ]
+    }
+  ],
+  "frequencies": [
+    {
+      "frequencyId": "FX-DEP-0046",
+      "positionId": "DEP-0046",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-ACC-BJ",
+      "positionId": "ACC-BJ",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-ACC-TJ",
+      "positionId": "ACC-TJ",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-ACC-SJZ",
+      "positionId": "ACC-SJZ",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-ACC-JN",
+      "positionId": "ACC-JN",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-APP-0089",
+      "positionId": "APP-0089",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-DEP-0089",
+      "positionId": "DEP-0089",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-APP-0046",
+      "positionId": "APP-0046",
+      "origin": "project-authored-fictional"
+    }
+  ],
+  "edges": [
+    {
+      "fromPositionId": "DEP-0046",
+      "toPositionId": "ACC-BJ"
+    },
+    {
+      "fromPositionId": "ACC-BJ",
+      "toPositionId": "ACC-TJ"
+    },
+    {
+      "fromPositionId": "ACC-TJ",
+      "toPositionId": "ACC-JN"
+    },
+    {
+      "fromPositionId": "ACC-JN",
+      "toPositionId": "APP-0089"
+    },
+    {
+      "fromPositionId": "ACC-BJ",
+      "toPositionId": "ACC-SJZ"
+    },
+    {
+      "fromPositionId": "ACC-SJZ",
+      "toPositionId": "ACC-JN"
+    },
+    {
+      "fromPositionId": "DEP-0089",
+      "toPositionId": "ACC-JN"
+    },
+    {
+      "fromPositionId": "ACC-JN",
+      "toPositionId": "ACC-TJ"
+    },
+    {
+      "fromPositionId": "ACC-TJ",
+      "toPositionId": "ACC-BJ"
+    },
+    {
+      "fromPositionId": "ACC-BJ",
+      "toPositionId": "APP-0046"
+    }
+  ]
+}

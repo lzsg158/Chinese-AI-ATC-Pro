@@ -1,0 +1,21 @@
+{
+  "originAirportId": "CN-APT-0046",
+  "destinationAirportId": "CN-APT-0089",
+  "navigationVersion": "SIM-ROUTE-01",
+  "departurePositionId": "DEP-0046",
+  "approachPositionId": "APP-0089",
+  "legs": [
+    {
+      "fromFixId": "SIM-DX-OUT",
+      "toFixId": "SIM-WEST-01"
+    },
+    {
+      "fromFixId": "SIM-WEST-01",
+      "toFixId": "SIM-WEST-02"
+    },
+    {
+      "fromFixId": "SIM-WEST-02",
+      "toFixId": "SIM-JN-IN"
+    }
+  ]
+}

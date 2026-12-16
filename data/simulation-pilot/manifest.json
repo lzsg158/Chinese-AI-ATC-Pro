@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "scope": "offline-simulation-pilot",
+  "files": {
+    "catalog.json": "5297089e8343db56b7f1770eefed4ddaef56a940d6f678aeb9aabc991517c1a8",
+    "channels.json": "ac7638d5b54e54eb9989077f02a8365e35e99bc9ad92b0704ca848351fc4b338",
+    "east.json": "b91ee0b09f1e6453cda4164254f8b083d8c3d0dcac41218187d63cef2e327c5d",
+    "west.json": "9b94bdaf0473df3af5493ad96b0ecd31b92d02b6b3632c5451e774e510e7a43d",
+    "return.json": "2986780105bd0798967016b490aeb8371b9d2bcbf79ddcdc28c3c6ac21e52a1c"
+  }
+}

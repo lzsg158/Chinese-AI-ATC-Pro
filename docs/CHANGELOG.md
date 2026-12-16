@@ -289,3 +289,7 @@ Added offline exact-route/interval coverage validator, route-key and route-check
 ## Unreleased · Reviewed route release preflight
 
 Added pinned reviewed-route catalogue loading, offline initial-release and reroute gating, and an offline Demo route-release-test command. No live clearance, simulator writes, or canonical route data were added.
+
+## Unreleased · Offline simulation pilot data
+
+Added two independently specified Daxing–Jinan plans and one distinct return, separate offline-only numeric allocations, and pinned-data CLI regression. No canonical frequency or MSFS data changed.

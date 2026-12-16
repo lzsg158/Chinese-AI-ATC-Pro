@@ -128,6 +128,9 @@ jobs:
           test "$code" = 2
           jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/incomplete-result.json"
 
+      - name: Verify pinned simulation pilot routes
+        run: python3 tools/verify_sim_route_pilot.py
+
       - name: Run Core unit tests
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release
 
