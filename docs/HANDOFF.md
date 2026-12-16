@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16
 
-> [最新交接与下一项任务](#handoff-after-w02) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#handoff-after-w03) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -951,3 +951,18 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 - 机场目录与账本的 270 个编号一致，全部待采集，实机 0/270，证实不可用 0。正式频率表四类集合均为空。[B01](R02_07_ACCEPTANCE_BATCH_01.md) 已审核精确路线 0/8、实机 0/8。沿用方案 A 和 B，实机先按 AIRMAP-001 核对大兴及济南，发布前完成[实机清单](PHASE_GATES.md#deferred-live-checks)。
 - ☐ ARCH-203-W03 为本次给上一节既定下一项补记的工程编号，归属 ARCH-203/204。核对连续区调中两个不同席位同为 Center 时的交接。验证源席、目标席、当前航段覆盖和有向交接权限，保留拒绝未授权路径的回归。尚未实施，不增加产品清单分母。
 - 待评审事项包括 Host 失效与恢复证据、备用规则审批撤销、并席和原创频率分配，以及[计划与 AIRAC、机模、音频、UI 和国内云服务细节](#v2-recovery-ledger)。保留全部已确认需求和统一安装程序要求。
+
+<a id="handoff-after-w03"></a>
+## 2026-12-16 · ARCH-203-W03 连续区调离线验收
+
+V2 阶段三。保留原仓库 main、方案 A 和 B、五项验收要求与唯一安装程序。换窗口先读本节和[开发状态](DEVELOPMENT_STATUS.md)，再核对 [main 最新提交](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+☑️ ARCH-203-W03　[连续区调交接](ARCH_203_HANDOFF.md#center-session-w03)完成离线验收。巡航和下降时，同为 Center 的不同席位可按生效航线逐段交接。错误方向、缺失覆盖、身份不匹配、越席、撤权及旧激活标识均不能推进交接。已核对重复席位下的改航起点与进度。
+
+[60d12ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60d12ecc32c114a9f6e7472f2fd755f6670afadc) 加入连续换席和测试。[acafb99](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/acafb99215cc8759ec3c24281d47782bb4b78493) 增加改航发布保护。[CI 49810572058](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 400/400。Windows 离线航线检查通过，另重跑其中的 [28 项电台测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058/job/153466211271)。两平台均无失败或跳过。
+
+[接口](API_REFERENCE.md#center-boundary-v2)由可信 Host 提供已核实的边界和频道，W01 管理设备写入，W02 管理会话，W03 复核生效计划与相邻区调。此次采用模拟适配器，未连接真实 MSFS。
+
+[功能清单](#44-个模块与逐项状态)保留原编号。MOD-04 的正式配置仍为 ☐，MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线和实机均为 0/8。未改正式频率表。
+
+☐ ARCH-203-W04 建议下一步核对目标席回应。在已确认换席后按会话、交接编号、目标席、COM、来源、代次和时序关联可信回应，拒绝迟到、重复或错席消息。当前换席通知只交给本地待取接口。Host 事件来源、实际手调与主备读写、音频、备用规则审批及 LIVE-01/02 仍待验。实机仍从 AIRMAP-001 核对大兴和济南开始。

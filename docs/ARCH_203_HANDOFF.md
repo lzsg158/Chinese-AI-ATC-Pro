@@ -221,3 +221,12 @@ ControllerAvailabilityObservation 属于 ATC Host 的逻辑席位健康状态，
 ☑️ ARCH-203-W02 离线会话接入。仅验收受控适配器下的 Core 路径。[17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 增加 RadioHandoffSessionV2、协调器按请求撤权和 6 项回归。[CI 49806963869](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869) 通过。Ubuntu Release 0 警告、0 错误，Core 392/392。Windows 离线航线检查及同一测试集中的 [20 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869/job/153453513120) 通过，均无失败或跳过。
 
 新增[离线会话](API_REFERENCE.md#offline-session-v2)串行复核交接号、阶段与路由版本、复诵及控制权。设备解除占用和逻辑换席分别处理。模拟手调通过 Host 撤权事件注入。真实机模、同角色跨扇区、目标席回应和全局音频仍未验收。
+
+<a id="center-session-w03"></a>
+## 11. ARCH-203-W03 · 同角色的区调间交接
+
+旧版角色入口仍会拒绝重复交接至 Center。V2 会话在巡航、下降阶段按具体席位 ID 识别相邻区调。只有会话持有的生效计划和 Host 核实的交接边界同时有效，才允许调用内部区调交接入口。计划校验沿用 ReviewedRouteCatalog 和 RouteCoverageValidator 的唯一责任席、原创频率引用和正向直连检查。
+
+- 会话提供专用 RouteReleaseGate。计划审核在锁外完成，发布、撤权、写入及确认与 W01 共用锁，发布前复核已交接进度。改航不能以重复席位为由回退或跳过未交接的区调。计划成功更换或激活标识刷新后，旧请求不能恢复。
+- W02 每次核对当前交出段、段末航点和下一段。连续同席航段无需交换。合法的 A → B → A 必须保留两次不同交接。完成交换后再次核对授权，更新具体席位与航段，保留 Center 角色，只产生一次可取通知。
+- Host 仍需核实航段位置、频道绑定、交出许可与设备能力。测试使用合成数据。未批准同频并席、自动备用、实际设备写入或音频播放。详见[接口](API_REFERENCE.md#center-boundary-v2)和[测试矩阵](TESTING.md#center-crossing-tests)。

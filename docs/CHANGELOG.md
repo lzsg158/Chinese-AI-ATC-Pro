@@ -359,3 +359,9 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ☑️ ARCH-203-W02 离线会话接入。仅验收受控适配器下的 Core 路径。[17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 增加 RadioHandoffSessionV2、协调器按请求撤权和 6 项回归。[CI 49806963869](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869) 通过。Ubuntu Release 0 警告、0 错误，Core 392/392。Windows 离线航线检查及同一测试集中的 [20 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869/job/153453513120) 通过，均无失败或跳过。
 
 保留旧会话入口。新增离线换席通知和在途撤权处理，未启用真实 COM 或备用规则。
+
+## 2026-12-16 · ARCH-203-W03 连续区调离线验收
+
+- [60d12ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60d12ecc32c114a9f6e7472f2fd755f6670afadc) 新增边界核验和七项离线测试，[399 项 Core 和 Windows 27 项电台回归通过](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810121748)。
+- [acafb99](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/acafb99215cc8759ec3c24281d47782bb4b78493) 防止改航回退或跳过重复席位，补充第八项测试、接口和测试说明。[CI 49810572058](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 400/400。Windows 离线航线检查通过，另重跑其中的 [28 项电台测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058/job/153466211271)。两平台均无失败或跳过。
+- 同步总纲、需求、架构、开发状态、变更记录与交接。

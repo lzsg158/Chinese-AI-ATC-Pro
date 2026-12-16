@@ -827,3 +827,7 @@ The user confirmed that the product uses the airports and scenery available insi
 🔄 ARCH-203 [交接时序与设备能力矩阵](ARCH_203_HANDOFF.md) 建议把具体席位 ID 与管制角色分开，用交接编号关联每次异步操作，保留飞行员接管优先权。只有新鲜且与本次任务匹配的活动侧读数才能确认交接。[离线推演](ARCH_203_CHECKS.md) 使用合成事件，实机能力待 LIVE-01、LIVE-02 核验。
 
 ☐ ARCH-204 下一项评估 229 个单连接节点的故障影响、备用交接和人工处理路径。
+
+## 20. V2 阶段三 · 区调席位与交接进度
+
+☑️ ARCH-203-W03　[连续区调交接](ARCH_203_HANDOFF.md#center-session-w03)完成离线验收。巡航和下降时，同为 Center 的不同席位可按生效航线逐段交接。错误方向、缺失覆盖、身份不匹配、越席、撤权及旧激活标识均不能推进交接。已核对重复席位下的改航起点与进度。 交接依据、接口及设备限制见[会话说明](API_REFERENCE.md#center-boundary-v2)。ARCH-204 已有[备用交接评审稿](ARCH_204_FALLBACK.md)，运行规则尚未批准。

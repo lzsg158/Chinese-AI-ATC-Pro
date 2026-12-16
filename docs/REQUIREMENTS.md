@@ -203,3 +203,7 @@ A checkbox is checked only when implementation, automated tests, relevant compat
 ☑️ ARCH-203-W01　[同一 COM 跨请求写入隔离](API_REFERENCE.md#radio-write-v2)通过[离线验收](TESTING.md#radio-write-regression)。只验收使用模拟适配器的 .NET 8 Core 组件。[977fd92](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/977fd92f96ae43dba762e364cb8007ce415e1663) 的 [CI 49805066311](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311) 通过。Ubuntu Release 两次构建均为 0 警告、0 错误，Core 386/386 通过。Windows 离线航线检查及 [14 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311/job/153446900973) 通过。两平台均无失败或跳过。Windows 重跑的是上述 386 项中的 14 项。
 
 本项属于现有功能的工程子任务。MOD-19 及 R03.04 仍为 ⚠️，实机主备转频和席位交接待验。保留全部 126 个产品复选框及 14 个 V2 补充项的状态。
+
+## 2026-12-16 · ARCH-203-W03 连续区调离线验收
+
+☑️ ARCH-203-W03　[连续区调交接](ARCH_203_HANDOFF.md#center-session-w03)完成离线验收。巡航和下降时，同为 Center 的不同席位可按生效航线逐段交接。错误方向、缺失覆盖、身份不匹配、越席、撤权及旧激活标识均不能推进交接。已核对重复席位下的改航起点与进度。 本项细化 R02.07、R03.05 至 R03.07。仅保留[离线回归](TESTING.md#center-crossing-tests)验收，正式区调网络、实机转频和目标席回应仍待核验。未增加产品复选框。
