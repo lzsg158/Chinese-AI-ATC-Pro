@@ -247,3 +247,8 @@ Chinese AI ATC Pro 必须让用户专注于 MSFS 2024 飞行。机场身份、�
 代码提交 [e93286c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e93286c9460924d31a4c3a56a8ad28b9e30dac8e)；精确 CI [49926746688](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49926746688) 通过：Ubuntu 553/553，Windows 定向 14/14。
 
 生产 Windows Host 接线、用户界面、文本搜索/导出、保留策略、加密和 MSFS 2024 实机验证仍待完成；R01.09 与 MOD-01 不因此标记完成。
+
+
+## 2026-12-17 · R01.09 通话历史搜索与事件导出补充
+
+在本地持久化、通话/回复配对和复诵生命周期查询基础上，Core 增加跨会话或单会话通话搜索，以及完整版本化 JSONL 导出。搜索支持呼号、消息文本、管制席位、UTC 时间范围和有上限的结果数；发现损坏会话时拒绝返回部分搜索结果。导出先完整校验源历史，且不修改原日志。实现和测试不依赖 MSFS 实机；生产 Windows Host/UI 接线与实机验证仍待完成。

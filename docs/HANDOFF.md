@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0109-call-readback-history) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0109-search-export) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1326,3 +1326,26 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **未完成边界**　生产 Windows Host 接线、UI 查询界面、文本搜索/导出、记录保留策略、加密和 MSFS 2024 实机验证仍未完成。不能把本轮离线 Core 查询能力等同于完整 R01.09 验收。
 
 **清单状态**　R01.09 / MOD-01 继续 🔄；44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新任务编号、无完成勾选变化。下一步仍按 R01.09 原要求推进 Host/界面集成；依赖用户电脑或 MSFS 的部分继续后置，不要求用户排障。
+
+<a id="r0109-search-export"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.09 · 通话搜索与事件导出
+
+**本轮代码提交**：[a7719fc](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a7719fcfce019f4ede59617a1cc974f2e5957a4a)。只在原仓库 `main` 分支提交，没有创建分支或新仓库。
+
+**新增 Core 能力**
+1. `SearchCallHistory(AtcCallHistorySearchQuery)`：跨全部会话或指定会话搜索；支持呼号精确匹配（忽略大小写）、飞行员/管制文本包含匹配、管制席位、起止 UTC 时间过滤；默认 500 条、上限 10,000 条；最新通话优先，返回只读结果。
+2. `WriteSessionJsonLines(sessionId, destination)`：导出完整且经过验证的版本化 JSONL 事件历史；源日志不被修改；目标流由调用方负责关闭。
+3. 数据保护：时间边界必须为 UTC，拒绝倒置时间范围、非法过滤条件和越界结果数；搜索遇到任何损坏或截断会话时整体失败，不返回部分结果；导出先完整读取并验证，再写目标流。
+
+**精确验证**：[GitHub Actions 49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622) 已完成并成功。Ubuntu Release/Core 全量测试 559 通过、0 失败、0 跳过；Windows 定向事件日志测试 20 通过、0 失败、0 跳过。两个 CI job 均成功。此前 CI 曾发现本地时区依赖的测试假设，已改为明确 +08:00 偏移并由最终 CI 验证通过。
+
+**本轮文件**
+- `src/ChineseAiAtc.Core/Models/AtcSessionEventJournalModels.cs`
+- `src/ChineseAiAtc.Core/Services/AtcSessionEventJournalFileStore.cs`
+- `tests/ChineseAiAtc.Core.Tests/AtcSessionEventJournalPersistenceTests.cs`
+
+**未完成边界**：生产 Windows Host 尚未建立/接线；UI 搜索和导出操作、记录保留策略、静态数据加密及 MSFS 2024 实机验证仍未完成。当前交付是 Core API，不代表完整桌面产品验收。R01.09 / MOD-01 继续 🔄，不得打勾。
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增编号、无完成状态变化。
+
+**下一步**：继续原清单 MOD-01 的安全许可校验 R01.10 离线 Core 子任务；R01.09 的 Host/UI 集成仍归入桌面产品集成范围，后续在 Windows Host 建立后接线，不用空界面冒充完成。

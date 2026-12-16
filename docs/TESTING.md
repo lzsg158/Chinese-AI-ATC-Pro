@@ -472,3 +472,16 @@ Added tests for:
 - Ensuring call-history and readback-history result collections cannot be modified by callers.
 
 Exact code commit: [e93286c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e93286c9460924d31a4c3a56a8ad28b9e30dac8e). Exact GitHub Actions run: [49926746688](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49926746688). Ubuntu Release/Core suite: 553 passed, 0 failed, 0 skipped. Windows targeted event-journal suite: 14 passed, 0 failed, 0 skipped. Both CI jobs succeeded. These are offline Core/file-store tests, not production Host or MSFS 2024 live acceptance.
+
+## 2026-12-17 · R01.09 call-history search and event-journal export
+
+Added regression coverage for:
+- Searching multiple sessions newest-first.
+- Exact case-insensitive callsign filtering, message substring filtering, controller-station filtering and session-scoped search.
+- Inclusive UTC time bounds and maximum-result limits.
+- Rejection of malformed session IDs, unknown stations, non-UTC timestamps, inverted ranges and out-of-range limits.
+- Fail-closed search when any persisted session is corrupt; no partial result set is returned.
+- Exporting every validated event in versioned JSONL, checking schema version, event identity and sequence, and confirming the source journal remains unchanged and the destination stream remains open.
+- Explicit +08:00 offset in the non-UTC test so the test is independent of the CI runner's local timezone.
+
+Code commit: [a7719fc](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a7719fcfce019f4ede59617a1cc974f2e5957a4a). Exact CI: [run 49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622). Ubuntu Release/Core: 559 passed, 0 failed, 0 skipped. Windows targeted durable-event-journal suite: 20 passed, 0 failed, 0 skipped. Both CI jobs succeeded. These are offline Core and Windows file-store tests; production Host/UI and MSFS 2024 live integration remain outstanding.

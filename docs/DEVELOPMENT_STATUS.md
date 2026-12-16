@@ -10,7 +10,7 @@ Last updated: 2026-12-17
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。R05.03 的离线接收和进程适配已有实现，实机仍待 Windows/MSFS；当前最近的离线 Core 子任务为 MOD-01 / R01.09 本地持久化事件历史。见[最新任务与状态](#r0109-event-journal-persistence)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。R05.03 的离线接收和进程适配已有实现，实机仍待 Windows/MSFS；当前 MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，生产 Host/UI 仍未接线。见[最新任务与状态](#r0109-search-export)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -118,7 +118,7 @@ Last updated: 2026-12-17
 
 ## Current development phase
 **Phase 1 — Chinese ATC Core and controller workflow: ACCEPTED and CLOSED (2026-12-15).**
-V2 Stage 3 development is active. The current bounded offline subtask is MOD-01 / R01.09 durable local event history; desktop Host integration and live MSFS checks remain pending. Nationwide deployment has not been accepted.
+V2 Stage 3 development is active. MOD-01 / R01.09 Core now includes durable local event history, call/readback queries, call-history search and JSONL export. Production desktop Host/UI integration and live MSFS checks remain pending. Nationwide deployment has not been accepted.
 
 ## Phase 1 completion gate — all criteria accepted
 - [x] Deterministic Chinese ATC parser and conservative response baseline.
@@ -825,3 +825,15 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 精确 CI：[49926746688](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49926746688) 已通过：Ubuntu Release/Core 553/553；Windows 定向事件日志 14/14；两项 CI job 均成功。
 
 **尚未完成**：生产 Windows Host 接线、用户界面、文本搜索/导出、保留策略和加密；未进行 MSFS 2024 实机测试。R01.09 和 MOD-01 仍为 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；无新增任务编号。
+
+## 2026-12-17 · MOD-01 / R01.09 · 通话历史搜索与事件导出
+
+新增 Core 查询与导出接口：
+- `SearchCallHistory(AtcCallHistorySearchQuery)` 支持跨会话或指定会话搜索；可按呼号（忽略大小写精确匹配）、飞行员/管制文本片段、管制席位、UTC 时间范围过滤；默认最多返回 500 条，允许 1–10,000 条；按最新通话优先排序，结果只读。
+- `WriteSessionJsonLines(sessionId, destination)` 将完整、已校验的会话导出为带 schemaVersion 的 JSONL；先完整校验源文件，再写入目标流；目标流由调用方持有，导出不改写原始日志。
+- 任一会话文件损坏、截断或顺序异常时，跨会话搜索整体拒绝返回部分结果。拒绝非法会话键、未知席位、非 UTC 时间、倒置时间范围和超限结果数量。
+
+代码提交：[a7719fc](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a7719fcfce019f4ede59617a1cc974f2e5957a4a)。
+精确 CI：[49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622) 全部通过：Ubuntu Release/Core 559/559；Windows 定向持久化日志 20/20；两项 job 均成功。
+
+**边界**：尚无生产 Windows Host 和用户界面接线；未完成 UI 搜索/导出操作、保留策略和静态数据加密，也未进行 MSFS 2024 实机测试。R01.09 与 MOD-01 仍保持 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；没有新增编号或改变勾选。

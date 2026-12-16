@@ -475,3 +475,20 @@ AtcSessionEventJournalFileStore 的数据格式与约束：
 `ReadReadbackHistory(sessionId)` returns all readback lifecycle events in original event order: mode changes, instruction assignment, waiting for a trigger, dispatch, dispatch rejection, verification and correction. The returned collection is read-only and retains the original event IDs, instruction IDs, statuses, timestamps and sequence numbers.
 
 Both methods first call `ReadSession`, so they inherit full file-integrity, schema, event identity, ordering and truncation checks. These are Core query APIs; a production Windows Host, UI screens, text search/export, retention policy and encryption remain outstanding.
+
+### R01.09 · 通话历史搜索与 JSONL 导出
+
+`AtcSessionEventJournalFileStore.SearchCallHistory(AtcCallHistorySearchQuery)` supports:
+- Optional session ID; when omitted, search all locally persisted sessions.
+- Exact callsign match, case-insensitive.
+- Case-insensitive substring search across pilot message and controller response.
+- Exact controller-station filter.
+- Inclusive UTC receipt-time bounds (`FromUtc` / `ToUtc`).
+- Bounded result count: default 500, allowed range 1–10,000.
+- Results ordered newest-first and returned as a read-only collection.
+
+Search validates all session files before returning. If any session file is malformed, truncated or inconsistent, the operation fails closed rather than returning partial or misleading results. Time bounds must be explicit UTC offsets; inverted ranges and invalid filters are rejected.
+
+`WriteSessionJsonLines(sessionId, destination)` exports the complete validated session as canonical schema-versioned JSONL. It validates the entire source journal before writing, leaves destination-stream ownership with the caller, and does not mutate the stored source journal. Stream write errors propagate to the caller; export is an explicit host action and is not part of ATC message processing.
+
+These are Core data APIs. A production Windows Host and user-facing search/export screens remain a separate integration task; no UI or MSFS live acceptance is implied.
