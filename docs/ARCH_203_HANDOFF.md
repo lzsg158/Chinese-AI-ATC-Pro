@@ -22,7 +22,7 @@
 | [RadioHandoffCoordinator](../src/ChineseAiAtc.Core/Services/RadioHandoffCoordinator.cs) | 准备时取得起终点 ID，却只把角色与分配传给会话。VerifyPendingHandoffAsync 等待后以角色与状态确认 | 在第一次异步调用前捕获不可变请求标识。任何回调必须核对原请求，禁止回调时改取当前编号代替 |
 | [AtcSession](../src/ChineseAiAtc.Core/Services/AtcSession.cs) | 已生成 PendingHandoffId，检查设备、观测时间和频道。确认入口未接收发起读数时的编号 | 保留既有检查，补充关联编号、会话与连接代次、计划版本、预期席位和观测序号。取消也须匹配编号 |
 | [FrequencyPlanCatalog](../src/ChineseAiAtc.Core/Services/FrequencyPlanCatalog.cs) | 按方向查起终点，不计算 Condition | 将有向边、有效覆盖、阶段、启用状态与交出许可一起校验。目标不唯一、条件未知或仅有间接路径时不自动选席 |
-| [IRadioController](../src/ChineseAiAtc.Core/Services/IRadioController.cs) 与 [Bridge](../sdk/bridge.cpp) | 接口分开读状态、写备用和激活。桥接代码可见 COM1/2 活动读数及受限活动写入，缺少完整备用交接链路 | 由适配器明确报告能力，禁止用直接改活动频道替代主备交换。COM3 发射状态也不能证明该设备可调谐 |
+| [IRadioController](../src/ChineseAiAtc.Core/Services/IRadioController.cs) 与 [Bridge](../sdk/bridge.cpp) | 接口分开读状态、写备用和激活。桥接代码可见 COM1/2 主备读数及受限活动写入，缺少完整备用交接链路 | 由适配器明确报告能力，禁止用直接改活动频道替代主备交换。COM3 发射状态也不能证明该设备可调谐 |
 
 **同一目标重试的风险。** H1 异步读取期间取消，H2 向相同目标重新发起。若 H1 的采样发生在 H2 开始后，时间、设备、角色和频道都可能匹配。此时仍须丢弃 H1。这个场景来自接口分析，尚未在实际运行中复现。
 
@@ -87,7 +87,7 @@ SDK 存在这些通用事件和变量，不保证每一种第三方机模都完�
 | COM2 活动频率读取 | 有，读取 COM ACTIVE FREQUENCY:2 |
 | COM3 活动频率读取 | 无 |
 | COM1/2/3 发射选择观察 | 有，读取 COM TRANSMIT:1/2/3；这只表示发射选择，不是收到目标席回应 |
-| COM1/2 备用频率读取 | 无 |
+| COM1/2 备用频率读取 | R03.04 已增加独立的 COM STANDBY FREQUENCY:1/2 只读订阅，待实机验证 |
 | COM3 备用频率读取 | 无 |
 | COM1/2/3 备用频率写入 | 无 |
 | COM1/2/3 活动/备用交换 | 无 |
@@ -101,7 +101,7 @@ SDK 存在这些通用事件和变量，不保证每一种第三方机模都完�
 
 ### 7.3 与现有 .NET 接口的差异
 
-现有 IRadioController 契约要求读取活动与备用频率、只写备用、激活备用并在之后重新读取核实。现有 C++ Bridge 不满足上述接口。RadioState 虽有 StandbyFrequencyMHz 字段，但当前 Bridge 协议没有传送该值。RadioOperationResult 的 Succeeded 也不能直接代表 SimConnect 事件已完成，因为 Bridge 当前回执的 accepted 语义是“已提交，等待读回”。
+现有 IRadioController 契约要求读取活动与备用频率、只写备用、激活备用并在之后重新读取核实。现有 C++ Bridge 不满足上述接口。Bridge 的 com1StandbyKhz 和 com2StandbyKhz 为可空的独立观测，尚未接入 RadioState.StandbyFrequencyMHz。缺失时禁止用活动值代替。RadioOperationResult 的 Succeeded 也不能直接代表 SimConnect 事件已完成，因为 Bridge 当前回执的 accepted 语义是“已提交，等待读回”。
 
 **强制限制：不得把当前 TUNE 命令接到 TuneStandbyAsync，也不得把 COM_RADIO_SET_HZ 当成备用调谐或把 accepted 当成调谐成功。**
 

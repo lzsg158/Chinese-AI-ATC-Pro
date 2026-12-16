@@ -2,13 +2,72 @@
 #include <cassert>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <string>
 #include <vector>
 
 using namespace yunji::sim::radio;
 using namespace std::chrono_literals;
 
+static void test_standby_readback() {
+    const Clock::time_point now{134s};
+    StandbyReadback standby;
+    const auto& first = standby_channels[0];
+    const auto& second = standby_channels[1];
+    assert(std::string_view(first.variable) == "COM STANDBY FREQUENCY:1");
+    assert(std::string_view(second.variable) == "COM STANDBY FREQUENCY:2");
+    auto json = [&](Clock::time_point time) {
+        std::ostringstream out;
+        standby.append_json(out, time);
+        return out.str();
+    };
+    auto report = [&](const StandbyChannel& channel, double hz, Clock::time_point time) {
+        standby.observe(channel.request, channel.definition, 1, std::as_bytes(std::span{&hz, 1}), time);
+    };
+    constexpr auto empty = R"(,"com1StandbyKhz":null,"com2StandbyKhz":null)";
+    constexpr auto second_only = R"(,"com1StandbyKhz":null,"com2StandbyKhz":123500)";
+    constexpr auto both = R"(,"com1StandbyKhz":118025,"com2StandbyKhz":123500)";
+    assert(json(now) == empty);
+    report(first, 118025000, now);
+    assert(json(now - 1ms) == empty);
+    assert(json(now) == R"(,"com1StandbyKhz":118025,"com2StandbyKhz":null)");
+    report(second, 123499999.99, now + 1s);
+    assert(json(now + 2s) == both);
+    assert(json(now + 2001ms) == second_only);
+    assert(json(now + 3001ms) == empty);
+    standby.clear();
+    assert(json(now + 1s) == empty);
+
+    report(second, 123500000, now);
+    for (double bad : {0.0, 118008333.0, 137000000.0, std::numeric_limits<double>::infinity(),
+                       std::numeric_limits<double>::quiet_NaN()}) {
+        report(first, 118025000, now);
+        report(first, bad, now);
+        assert(json(now) == second_only);
+    }
+
+    const std::array<double, 2> values{118025000, 123500000};
+    const auto bytes = std::as_bytes(std::span{values});
+    const auto one = bytes.first(sizeof(double));
+    for (auto malformed : {bytes.first(0), bytes.first(7), bytes.first(16)}) {
+        report(first, 118025000, now);
+        standby.observe(first.request, first.definition, 1, malformed, now);
+        assert(json(now) == second_only);
+    }
+    report(first, 118025000, now);
+    standby.observe(first.request, second.definition, 1, one, now);
+    assert(json(now) == second_only);
+    report(first, 118025000, now);
+    standby.observe(first.request, first.definition, 2, one, now);
+    assert(json(now) == second_only);
+    standby.observe(121, first.definition, 1, one, now); // active COM1 request
+    assert(json(now) == second_only);
+    report(first, 118025000, now);
+    assert(json(now) == both);
+}
+
 int main() {
+    test_standby_readback();
     const auto cmd = parse("TUNE 8 2 1 118000 127025\r");
     assert(cmd && cmd->id == 8 && cmd->generation == 2 && cmd->radio == 1 &&
            cmd->expected_khz == 118000 && cmd->target_khz == 127025);
@@ -106,5 +165,5 @@ int main() {
     changed.transmit_radio = 2;
     ++request.id;
     assert(guard.check(request, changed, now).empty());
-    std::cout << "Simulator COM pipe framing and retune guards passed (offline only).\n";
+    std::cout << "Simulator COM standby readback, pipe framing and retune guards passed (offline only).\n";
 }

@@ -275,12 +275,18 @@ Package order hints are classified conservatively: GENERIC_AIRPORT/BESPOKE_AIRPO
 不从损坏的 layout 中提取部分候选。服务包目录中的 airport-life 前缀不作为机场代码。包目录状态不影响已有设施身份，不改变地景审核结论。未发现可读取目录不等于游戏内没有机场。
 
 
+## R03.04 · 备用频率只读遥测
+
+正常遥测增加 `com1StandbyKhz` 和 `com2StandbyKhz`。各路单独按秒请求 `COM STANDBY FREQUENCY:1` 和 `:2`，按 Hz 接收一个 FLOAT64，沿用活动频率的整 kHz 校验。单路同步注册或请求失败会报告 `radio_standby_unavailable`，另一侧及原有活动频率、发射选择订阅继续运行。
+
+缺值、无效报文、无法可靠表示为整 kHz 的载波及超过两秒的旧值均输出 `null`。旧版 Bridge 缺少字段时也按未知处理。暂停状态改变、重置飞行或切换机型时清除缓存。各侧数据独立采样，遥测行不能证明主备同时更新、飞行员手调或交换成功。备用读数不参与 TUNE 校验，也不刷新活动频率的有效期。
+
 ## IRadioController 兼容性边界
 
 当前 SDK Bridge 的 TUNE 管道是受限的活动 COM 频率直写接口，不是完整的 IRadioController 实现：
 
 - TUNE 使用 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ，直接设置活动频率；不写备用频率。
-- 当前没有备用频率读回、备用写入或活动/备用交换；COM3 仅观察发射选择，没有频率读写。
+- COM1/2 增加只读备用频率遥测，尚无备用写入或活动/备用交换。COM3 仅观察发射选择，没有频率读写。
 - 当前守卫只接受 25 kHz 网格且要求飞机离地；不支持据此宣称 8.33 kHz 或地面阶段转频可用。
 - accepted / submitted_wait_for_readback 仅表示事件提交；宿主必须等待同代次的新鲜活动频率观测。
 - 不得将该 TUNE 命令映射为 .NET IRadioController.TuneStandbyAsync 或 ActivateStandbyAsync。完整主备链路完成前，不允许用活动频率直写绕过备用电台流程。

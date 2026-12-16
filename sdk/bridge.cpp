@@ -110,6 +110,7 @@ struct Runtime {
     bool telemStale{};
     std::optional<bool> paused;
     radio::Snapshot radioState;
+    radio::StandbyReadback standby;
     radio::Guard radioGuard;
     radio::Framer commandFramer;
     HANDLE commandPipe{};
@@ -223,6 +224,7 @@ struct Runtime {
         radioState.com2_khz.reset();
         radioState.transmit_radio.reset();
         rawRadio = {};
+        standby.clear();
     }
 
     void resetTracks() {
@@ -389,6 +391,7 @@ struct Runtime {
         radioValue("com1Khz", radioState.com1_khz);
         radioValue("com2Khz", radioState.com2_khz);
         radioValue("transmitRadio", radioState.transmit_radio);
+        standby.append_json(json, now);
         json << ",\"aircraft\":";
         quoted(json, title);
         json << '}';
@@ -547,6 +550,15 @@ struct Runtime {
             if (FAILED(h)) status("radio_readback_unavailable", h);
             else radioRegistered[i] = true;
         }
+        // A missing standby SimVar must not disable active frequency or TX telemetry.
+        for (const auto& channel : radio::standby_channels) {
+            auto h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.variable,
+                                                    "Hz", SIMCONNECT_DATATYPE_FLOAT64);
+            if (SUCCEEDED(h))
+                h = SimConnect_RequestDataOnSimObject(sim, channel.request, channel.definition,
+                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+            if (FAILED(h)) status("radio_standby_unavailable", h);
+        }
         const auto input = GetStdHandle(STD_INPUT_HANDLE);
         if (!input || input == INVALID_HANDLE_VALUE || GetFileType(input) != FILE_TYPE_PIPE) return;
         commandPipe = input;
@@ -664,6 +676,7 @@ struct Runtime {
                         telemetry(*bytes);
                     if (m->dwRequestID == weatherRequest && m->dwDefineID == weatherDefinition)
                         weatherReport(*bytes);
+                    standby.observe(m->dwRequestID, m->dwDefineID, m->dwDefineCount, *bytes, Clock::now());
                     for (std::size_t i = 0; i < radioDefinitions.size(); ++i) {
                         if (m->dwRequestID == radioRequests[i] && m->dwDefineID == radioDefinitions[i]) {
                             radioReport(i, *bytes);

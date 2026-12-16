@@ -1,4 +1,5 @@
 #pragma once
+#include "wire.hpp"
 #include <array>
 #include <charconv>
 #include <chrono>
@@ -132,5 +133,54 @@ private:
     struct Pending { int radio{}, target_khz{}; Clock::time_point expires{}; };
     std::uint64_t newest_{};
     std::optional<Pending> pending_;
+};
+
+// Keep optional standby subscriptions separate from the active/TX frames.
+// Neither standby observations nor their timestamps participate in Guard.
+struct StandbyChannel {
+    std::uint32_t definition, request;
+    const char* variable;
+    const char* json_key;
+};
+inline constexpr std::array<StandbyChannel, 2> standby_channels{{
+    {124, 126, "COM STANDBY FREQUENCY:1", "com1StandbyKhz"},
+    {125, 127, "COM STANDBY FREQUENCY:2", "com2StandbyKhz"},
+}};
+
+class StandbyReadback {
+public:
+    void observe(std::uint32_t request, std::uint32_t definition, std::uint32_t count,
+                 std::span<const std::byte> payload, Clock::time_point now) {
+        for (std::size_t i = 0; i < standby_channels.size(); ++i) {
+            const auto& channel = standby_channels[i];
+            if (request != channel.request) continue;
+            auto& sample = samples_[i];
+            sample.reset();
+            if (definition != channel.definition || count != 1 || payload.size() != sizeof(double))
+                return;
+            Reader reader(payload);
+            const auto khz = frequency_khz(reader.next<double>());
+            if (reader.ok && khz) sample = Sample{now, *khz};
+            return;
+        }
+    }
+
+    void clear() noexcept { samples_ = {}; }
+
+    void append_json(std::ostream& out, Clock::time_point now) const {
+        for (std::size_t i = 0; i < standby_channels.size(); ++i) {
+            out << ",\"" << standby_channels[i].json_key << "\":";
+            const auto& sample = samples_[i];
+            if (sample && Guard::recent(sample->observed, now)) out << sample->khz;
+            else out << "null";
+        }
+    }
+
+private:
+    struct Sample {
+        Clock::time_point observed;
+        int khz;
+    };
+    std::array<std::optional<Sample>, standby_channels.size()> samples_{};
 };
 } // namespace yunji::sim::radio

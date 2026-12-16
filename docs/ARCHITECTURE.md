@@ -798,7 +798,7 @@ The user confirmed that the product uses the airports and scenery available insi
 | [设施账本](../src/ChineseAiAtc.Core/Models/MsfsAirportMapping.cs) | AirportRecordId 关联目录，设施、地景、几何、证据各自记录 | 仅已核验的设施可绑定运行环境，先核实来源与时效，再按功能检查几何字段 |
 | [频率计划](../src/ChineseAiAtc.Core/Models/FrequencyPlan.cs) | AirportCatalogId 指向目录，FrequencyAirport 有 Id、CityId、SimAirportIdent、Positions | 目录 ID 本身不能证明机场行与设施一一对应。正式机场行要求模拟器标识 |
 | [频率校验器](../src/ChineseAiAtc.Core/Services/FrequencyPlanValidator.cs) | 空标识会产生 SIM_AIRPORT_IDENT_REQUIRED。城市、席位、扇区和交接目标有引用校验 | 保持现有正式校验。离线草案与可用计划分离，不用占位标识通过校验 |
-| [无线电接口](../src/ChineseAiAtc.Core/Services/IRadioController.cs) | 要求读回、写入备用侧、激活与再次读回 | [现有 Bridge](../sdk/bridge.cpp) 只提供受限活动频率操作，不能声明已支持备用侧流程 |
+| [无线电接口](../src/ChineseAiAtc.Core/Services/IRadioController.cs) | 要求读回、写入备用侧、激活与再次读回 | [现有 Bridge](../sdk/bridge.cpp) 提供 COM1/2 主备独立读取及受限活动频率直写，备用写入和交换仍缺失 |
 
 ### 离线草案到运行时的建议步骤
 

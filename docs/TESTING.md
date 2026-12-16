@@ -379,3 +379,9 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 所有官方私钥均由测试进程临时生成，测试结束即释放；没有私钥或真实签名凭据写入仓库。测试验证的是 Core 离线密码学验证，不是生产密钥根信任引导、签名发布服务、撤销序号持久化或真实 Host 集成。
 
 精确提交 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 的 [GitHub Actions 49843320208](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843320208) 已通过：Ubuntu Release 构建 0 警告、0 错误，Core 476/476；Windows Release 构建 0 警告、0 错误，定向电台/备用资格/官方签名与撤销回归 104/104；Windows simulation-pilot 构建及离线路线验证通过。两平台均 0 失败、0 跳过。
+
+## 2026-12-17 · MOD-19 / R03.04 备用频率只读遥测
+
+- 离线复现命令为 `g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all sdk/radio_protocol_test.cpp -o radio_test && ./radio_test`。同时回归 wire_test 和 inventory_test。
+- 用合成 FLOAT64 报文检查 COM1/2 的变量与 JSON 字段映射、单路缺失、两秒边界、未来时间、清空与恢复。验证错误定义、字段计数、截断、超长、非有限数、越界及不能精确映射至整 kHz 的载波，错误路应立即输出 null，另一路保持原读数。活动请求不可写入备用缓存。
+- LIVE-01 待测。Windows x64 用官方 SDK 和 MSVC 构建 Bridge。在 MSFS 2024 下记录机型、版本、提交和遥测。逐路手调 COM1/2 备用频率，核对驾驶舱与相应字段，确认活动读数和发射选择未受影响。再由飞行员操作交换，分别比对两侧稳定后的读数。测试缺一路、暂停恢复、换机和重连，确认无旧值沿用。按 LIVE-02 对各类机模记录差异，不能用独立采样推断交换已完成。
