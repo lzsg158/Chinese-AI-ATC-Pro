@@ -747,3 +747,12 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 [ARCH-202 基线 f67dd02](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f67dd02aa5b65b0db29c355cffe07a6c030d5b3d) 的 [.NET 测试 287/287 通过](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49723315969)。ARCH-203 另做 48 组事件检查与 26,184 次两段交接推演，均符合设计预期，未接入产品。复诵与转频独立设置，飞行员接管后停止后续写入。现有异步确认入口未接收原请求编号，需防止同目标重试误认旧回读。备用读写、用户手调检测、超时和在途写入边界仍待验证。
 
 MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度不变。方案 A、方案 B 与发布前检查继续有效。本次文档提交和修改文件见 [main 交接历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。新窗口读取最新交接后继续 ARCH-204，不得从测试图自动生成实机交接许可。
+
+## 2026-12-16 · V2 接手核对
+
+本轮仅恢复项目，不新增代码、不创建分支、不调整验收状态。核对基线：[main `f0868f0`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f0868f02093ede5a8838d1ab962afb48e664af05)。已核对 PROJECT_MASTER.md、REQUIREMENTS.md、ARCHITECTURE.md、DEVELOPMENT_STATUS.md、DECISIONS.md、API_REFERENCE.md、TESTING.md、CHANGELOG.md 和本交接文件。方案 A 继续决定数据来源，方案 B 允许阶段二离线设计先行，发布前实机验收不豁免。
+
+- 44 个正式模块：☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个原追踪项和五项验收门槛不变。早期 Phase 1 Core 与五项离线机场工具的验收仍有效，不等于正式模块验收。
+- 270 条机场候选记录全部登记；实机核验 0/270，270 条待采集，尚无条目被证实不可用。88 条旧城市关系仅作设计参考。正式原创频率表仍未填充。基线 [.NET CI 49724923219](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49724923219) 通过 287 项离线 Core 测试，不代替 Windows/MSFS 2024 实机验证。
+- 架构保持 Windows Host、独立 SimConnect Bridge、确定性 ATC Core；豆包语音由可替换接口与全局音频调度承接，不能绕过 Core。ARCH-201/202/203 为设计待审。机场稳定键、共享城市节点、连续区调同角色交接、自动转频回读与飞行员手调仲裁仍未定稿或实测。
+- 下一项：☐ ARCH-204，评估 229 个单连接节点的备用交接与人工处理路径，等用户安排。正式编码继续遵守指定口令；实机 AIRMAP/LIVE 项仍见上方发布前清单。
