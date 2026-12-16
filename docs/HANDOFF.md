@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0109-event-journal-persistence) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0109-call-readback-history) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1308,3 +1308,21 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **未完成边界**　当前没有生产 Windows Host，故存储尚未在最终桌面应用中默认启用。搜索、导出、保留策略、加密和 UI 查询仍未完成；无云备份、无 MSFS 写入、无实机测试。本子任务不代表 R01.09 或 MOD-01 完成。
 
 **项目统计**　44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。没有新增任务编号或改变完成勾选。下一轮继续原清单中不依赖用户电脑的工作；实机和 Host 依赖继续单独保留。
+
+
+<a id="r0109-call-readback-history"></a>
+## 2026-12-17 · MOD-01 / R01.09 · 通话与复诵历史查询
+
+**本轮代码**　[提交 e93286c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e93286c9460924d31a4c3a56a8ad28b9e30dac8e)。
+
+**新增能力**
+- `AtcSessionEventJournalFileStore.ReadCallHistory(sessionId)`：用相关 ID 配对飞行员通话和管制回复；按原始序号排列。若飞行员通话已保存但回复尚未保存，仍保留该条记录并把回复字段留空。
+- `ReadReadbackHistory(sessionId)`：完整返回复诵模式变化、指令分配、等待触发、复诵分发/拒绝、核验和中文纠正事件。
+- 查询结果均为只读集合。空/重复关联编号、无原始通话的管制回复、回复早于原始通话及大小写不同的重复 JSON 字段均拒绝。
+- 所有查询先执行完整会话文件校验，不绕过已有身份、序号、时间戳、格式和截断检查。
+
+**精确验证**　[GitHub Actions 49926746688](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49926746688) 全部通过：Ubuntu Release/Core 553/553；Windows 定向事件日志 14/14；无失败、无跳过。
+
+**未完成边界**　生产 Windows Host 接线、UI 查询界面、文本搜索/导出、记录保留策略、加密和 MSFS 2024 实机验证仍未完成。不能把本轮离线 Core 查询能力等同于完整 R01.09 验收。
+
+**清单状态**　R01.09 / MOD-01 继续 🔄；44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新任务编号、无完成勾选变化。下一步仍按 R01.09 原要求推进 Host/界面集成；依赖用户电脑或 MSFS 的部分继续后置，不要求用户排障。

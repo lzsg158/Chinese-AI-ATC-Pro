@@ -812,3 +812,16 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 - 精确 CI [49925208700](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49925208700) 通过：Ubuntu Release/Core 全量及 Windows 定向事件日志测试均成功。
 
 边界：生产 Windows Host 尚不存在/未接线，当前应用未默认启用持久化；界面、搜索、导出、保留策略和加密未完成。R01.09 与 MOD-01 保持 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；本轮未新增任务编号。
+
+
+## 2026-12-17 · MOD-01 / R01.09 · 通话与复诵历史查询子任务
+
+在前一提交的版本化本地 JSONL 持久化基础上，新增两类 Core 查询：
+- `ReadCallHistory(sessionId)`：按共享关联 ID 配对飞行员通话和管制回复；保留尚无持久化回复的飞行员通话；拒绝重复/缺失关联、孤立回复和回复顺序倒置。
+- `ReadReadbackHistory(sessionId)`：按原序返回复诵模式、指令分配、等待触发、分发、分发拒绝、核验和中文纠正事件。
+- 两类查询均返回只读集合；同时拒绝仅大小写不同的重复 JSON 字段，防止读取时出现字段歧义。
+
+代码提交：[e93286c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e93286c9460924d31a4c3a56a8ad28b9e30dac8e)。
+精确 CI：[49926746688](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49926746688) 已通过：Ubuntu Release/Core 553/553；Windows 定向事件日志 14/14；两项 CI job 均成功。
+
+**尚未完成**：生产 Windows Host 接线、用户界面、文本搜索/导出、保留策略和加密；未进行 MSFS 2024 实机测试。R01.09 和 MOD-01 仍为 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；无新增任务编号。

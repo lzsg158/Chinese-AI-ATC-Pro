@@ -459,3 +459,16 @@ AtcSessionEventJournalPersistenceTests 覆盖：
 - 未配置存储时明确保持内存模式。
 
 精确提交 b072ace 的 GitHub Actions 49925208700 运行 Ubuntu Release/Core 全量测试和 Windows 定向事件日志测试。它们验证本地文件存储与 Core 隔离，不代表生产 Host 已接线，也不替代 MSFS 2024 实机验证。
+
+
+## 2026-12-17 · R01.09 call/readback history query regression
+
+Added tests for:
+- Pairing multiple pilot messages with their controller responses by correlation ID and preserving original sequence.
+- Retaining a pilot message whose controller response was not durably recorded.
+- Rejecting an orphan controller response and a response that appears before its pilot message.
+- Returning all readback lifecycle events in order, including a generated Chinese correction.
+- Rejecting case-insensitive duplicate JSON property names.
+- Ensuring call-history and readback-history result collections cannot be modified by callers.
+
+Exact code commit: [e93286c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e93286c9460924d31a4c3a56a8ad28b9e30dac8e). Exact GitHub Actions run: [49926746688](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49926746688). Ubuntu Release/Core suite: 553 passed, 0 failed, 0 skipped. Windows targeted event-journal suite: 14 passed, 0 failed, 0 skipped. Both CI jobs succeeded. These are offline Core/file-store tests, not production Host or MSFS 2024 live acceptance.

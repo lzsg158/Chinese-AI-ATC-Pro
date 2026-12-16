@@ -461,3 +461,17 @@ AtcSessionEventJournalFileStore 的数据格式与约束：
 - ListSessions 返回目录中经过完整校验的会话摘要。
 
 本实现不选择默认目录，不访问云服务，不写入 MSFS，也不自动接入尚未建立的生产 Windows Host。Host 接线、界面查询、搜索、导出、保留策略及加密仍未完成；因此这是 R01.09 的离线 Core 子任务，不代表完整产品功能已验收。
+
+
+### R01.09 · 通话历史与复诵历史查询
+
+`AtcSessionEventJournalFileStore.ReadCallHistory(sessionId)` reconstructs conversation turns from `PilotMessageReceived` and `ControllerResponseGenerated` events sharing a correlation ID.
+
+- Each entry includes session/correlation IDs, callsign, pilot message, received UTC timestamp and sequence, optional controller response, optional response UTC timestamp and sequence, and controller station.
+- A pilot message remains visible when the session ends before its response is durably recorded; the response fields are null rather than silently dropping the call.
+- Duplicate/blank correlation IDs, controller responses without a matching pilot message, and responses recorded before their pilot message are rejected as invalid history.
+- Results are ordered by the original pilot-message sequence and exposed through a read-only collection.
+
+`ReadReadbackHistory(sessionId)` returns all readback lifecycle events in original event order: mode changes, instruction assignment, waiting for a trigger, dispatch, dispatch rejection, verification and correction. The returned collection is read-only and retains the original event IDs, instruction IDs, statuses, timestamps and sequence numbers.
+
+Both methods first call `ReadSession`, so they inherit full file-integrity, schema, event identity, ordering and truncation checks. These are Core query APIs; a production Windows Host, UI screens, text search/export, retention policy and encryption remain outstanding.
