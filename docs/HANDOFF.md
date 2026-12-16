@@ -1028,3 +1028,26 @@ V2 阶段三，继续只使用原仓库 `main`。本次执行有用户明确授�
 2. 下一项先评审真实规则审核/撤销权威来源、签名摘要校验和发布链；确认可信来源前不创建正式备用规则，不启用自动备用。
 3. 随后再设计 Host 将当前权威故障证据、规则审批快照和撤销事件接入会话的边界。
 4. 真实运行验证仍按 LIVE-01/02/04 和 AIRMAP-001 进行。
+
+
+<a id="handoff-after-204-w03"></a>
+## 2026-12-16 · ARCH-204-W03 官方签名 + 本地管理员二次确认
+
+用户已选择 C。V2 阶段三继续，只使用原仓库 main。当前任务 🔄，不可提前打勾。
+
+本轮新增：
+- `src/ChineseAiAtc.Core/Models/FallbackRuleApprovalV3Models.cs`
+- `src/ChineseAiAtc.Core/Services/FallbackRuleDualApprovalGateV3.cs`
+- `tests/ChineseAiAtc.Core.Tests/FallbackRuleDualApprovalGateV3Tests.cs`
+
+核心约束：规则规范化摘要覆盖全部策略和审批字段；官方 ECDSA P-256/SHA-256 签名绑定摘要、authority、key ID、签署时间和审批序号；官方撤销快照签名有效、最长 24 小时且序号不回退；本地管理员确认绑定同一摘要，由 Host 验证 Windows 管理员身份、设备绑定 OS 保护证明和本地停用清单。任何缺失、过期、未知、撤销或验证失败均拒绝。门禁通过也只允许进入只读候选资格核验，不激活运行时、不创建交接、不写 COM、不换席。
+
+本轮首个代码提交 `ef2a17f` 的 CI 发现模型命名空间引用和 SHA helper 引用错误，已在后续提交修复；不要将该失败提交作为完成证据。修复提交 `2e37ab5`，测试提交 `b15a856`，文档提交 `ef3afae` 与决策/状态提交 `afbc119`。最终 HANDOFF 提交后，必须检查最新 CI 结果。Windows CI 筛选器已加入 `FallbackRuleDualApprovalGateV3Tests`。
+
+生产边界尚未实现：官方私钥与生产公钥/根信任更新、官方签名发布工具、Windows 管理员认证、设备保护证明生成与存储、本地停用/撤销序号持久化、真实 Host 集成。不得在这些完成前声称生产双重审核已上线或导入正式备用规则。
+
+下一步：
+1. 检查本次提交的 Ubuntu 全量测试与 Windows 定向测试。
+2. 若通过，记录精确 CI 与最终提交，将 W03 离线验证子任务勾选；若失败，先修复再测。
+3. 随后单独开发 Windows Host 本地管理员验证和安全持久化，不把测试模拟器当作生产实现。
+4. 继续保持正式备用规则 0、频率主表不变、MSFS/COM 未实测的状态。
