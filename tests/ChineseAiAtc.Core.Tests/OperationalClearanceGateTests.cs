@@ -154,6 +154,56 @@ public sealed class OperationalClearanceGateTests
     }
 
     [TestMethod]
+    public async Task ValidateAsync_WrongControllerStationAndFlightPhaseFailBeforeEvidenceLookup()
+    {
+        var validContext = CreateContext(AtcIntent.RequestTakeoff);
+        var wrongStation = validContext with { ActiveStation = AtcStation.Ground };
+        var wrongPhase = validContext with { CurrentFlightPhase = FlightPhase.Approach };
+        var stationProvider = new TestEvidenceProvider(null);
+        var phaseProvider = new TestEvidenceProvider(null);
+
+        var stationResult = await new OperationalClearanceGate(stationProvider).ValidateAsync(
+            CreateProposal(AtcIntent.RequestTakeoff, wrongStation),
+            wrongStation,
+            Now);
+        var phaseResult = await new OperationalClearanceGate(phaseProvider).ValidateAsync(
+            CreateProposal(AtcIntent.RequestTakeoff, wrongPhase),
+            wrongPhase,
+            Now);
+
+        CollectionAssert.Contains(stationResult.Failures.ToArray(), ClearanceValidationFailure.StationNotAllowed);
+        CollectionAssert.Contains(phaseResult.Failures.ToArray(), ClearanceValidationFailure.FlightPhaseNotAllowed);
+        Assert.AreEqual(0, stationProvider.CallCount);
+        Assert.AreEqual(0, phaseProvider.CallCount);
+    }
+
+    [TestMethod]
+    public async Task ValidateAsync_AirportOrSessionMismatchFailsBeforeEvidenceLookup()
+    {
+        var context = CreateContext(AtcIntent.RequestLanding);
+        var airportMismatch = CreateProposal(AtcIntent.RequestLanding, context) with
+        {
+            AirportId = "ZSPD"
+        };
+        var sessionMismatch = CreateProposal(AtcIntent.RequestLanding, context) with
+        {
+            SessionId = Guid.NewGuid().ToString("N")
+        };
+        var airportProvider = new TestEvidenceProvider(null);
+        var sessionProvider = new TestEvidenceProvider(null);
+
+        var airportResult = await new OperationalClearanceGate(airportProvider).ValidateAsync(
+            airportMismatch, context, Now);
+        var sessionResult = await new OperationalClearanceGate(sessionProvider).ValidateAsync(
+            sessionMismatch, context, Now);
+
+        CollectionAssert.Contains(airportResult.Failures.ToArray(), ClearanceValidationFailure.ContextMismatch);
+        CollectionAssert.Contains(sessionResult.Failures.ToArray(), ClearanceValidationFailure.ContextMismatch);
+        Assert.AreEqual(0, airportProvider.CallCount);
+        Assert.AreEqual(0, sessionProvider.CallCount);
+    }
+
+    [TestMethod]
     public async Task ValidateAsync_TakeoffRejectsOccupiedRunwayUnsafeWeatherAndTrafficConflict()
     {
         var context = CreateContext(AtcIntent.RequestTakeoff);
