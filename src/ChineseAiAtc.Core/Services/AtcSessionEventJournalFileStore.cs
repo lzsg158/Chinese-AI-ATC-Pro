@@ -311,7 +311,7 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
 
         string[] sessionIds = query.SessionId is null
             ? ListSessions().Select(item => item.SessionId).ToArray()
-            : new[] { query.SessionId };
+            : new[] { query.SessionId! };
 
         var callsign = string.IsNullOrWhiteSpace(query.Callsign) ? null : query.Callsign.Trim();
         var searchText = string.IsNullOrWhiteSpace(query.Text) ? null : query.Text.Trim();

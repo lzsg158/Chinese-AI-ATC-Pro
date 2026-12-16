@@ -140,22 +140,22 @@ public sealed class AtcSessionEventJournalPersistenceTests
             var store = new AtcSessionEventJournalFileStore(directory);
 
             Assert.ThrowsException<ArgumentException>(() =>
-            store.SearchCallHistory(new AtcCallHistorySearchQuery { SessionId = "not-a-guid" }));
-        Assert.ThrowsException<ArgumentException>(() =>
-            store.SearchCallHistory(new AtcCallHistorySearchQuery { ControllerStation = AtcStation.Unknown }));
-        Assert.ThrowsException<ArgumentException>(() =>
-            store.SearchCallHistory(new AtcCallHistorySearchQuery
-            {
-                FromUtc = DateTimeOffset.UtcNow,
-                ToUtc = DateTimeOffset.UtcNow.AddMinutes(-1)
-            }));
-        Assert.ThrowsException<ArgumentException>(() =>
-            store.SearchCallHistory(new AtcCallHistorySearchQuery
-            {
-                FromUtc = DateTimeOffset.Now
-            }));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
-            store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 0 }));
+                store.SearchCallHistory(new AtcCallHistorySearchQuery { SessionId = "not-a-guid" }));
+            Assert.ThrowsException<ArgumentException>(() =>
+                store.SearchCallHistory(new AtcCallHistorySearchQuery { ControllerStation = AtcStation.Unknown }));
+            Assert.ThrowsException<ArgumentException>(() =>
+                store.SearchCallHistory(new AtcCallHistorySearchQuery
+                {
+                    FromUtc = DateTimeOffset.UtcNow,
+                    ToUtc = DateTimeOffset.UtcNow.AddMinutes(-1)
+                }));
+            Assert.ThrowsException<ArgumentException>(() =>
+                store.SearchCallHistory(new AtcCallHistorySearchQuery
+                {
+                    FromUtc = new DateTimeOffset(2026, 12, 17, 8, 0, 0, TimeSpan.FromHours(8))
+                }));
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+                store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 0 }));
             Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
                 store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 10_001 }));
         }
