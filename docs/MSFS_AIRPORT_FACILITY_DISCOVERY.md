@@ -236,3 +236,7 @@ Microsoft references: [VFS package roots and UserCfg.opt](https://docs.flightsim
 
 ### Package inventory CI result
 The package inventory script and its fixture test passed SDK portable CI run [#49700837211](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49700837211). This is a synthetic package-directory fixture test, not a scan of the user's installed simulator.
+
+
+### One-command Windows scan startup
+The nationwide scanner now attempts to build the native bridge automatically when the executable is missing, using the local official SDK and MSVC x64 environment. Run from Visual Studio 2022 x64 Native Tools PowerShell with `pwsh -File sdk/scan-airports.ps1 -SdkRoot <installed-sdk-root>`. Use `-Resume` for the saved checkpoint and `-Reset` only when intentionally discarding it. `-NoAutoBuild` disables the build attempt.

@@ -218,3 +218,17 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 ~~~
 
 review-scene 会对 evidence-file 计算 SHA-256，并保存证据路径、摘要、审核人、UTC 时间、Package ID 和备注。地景包目录清单本身不能证明画面生效；确认视觉地景时应提供能支持该结论的截图或其他实机证据。每次审核写入独立输出账本，不覆盖原始基线或输入账本。
+
+
+
+## 一键启动全国机场扫描
+
+从安装了 MSFS 2024 SDK 的 Windows 电脑上，打开 Visual Studio 2022 的 x64 Native Tools PowerShell，然后运行：
+
+~~~powershell
+pwsh -NoProfile -File .\sdk\scan-airports.ps1 -SdkRoot "C:\MSFS 2024 SDK"
+~~~
+
+如果 Bridge 尚未编译，脚本会自动调用 build.ps1；如果已编译则直接使用。也可以设置 MSFS2024_SDK 环境变量后省略 -SdkRoot。中断后使用 -Resume 续扫；需要清空旧检查点重新开始时使用 -Reset。-NoAutoBuild 可关闭自动编译。
+
+扫描需要 MSFS 2024 正在运行并处于可响应 SimConnect 的状态。完整世界设施清单和逐机场设施详情可能耗时较长；工作目录和检查点会保存在输出 JSONL 文件旁边。脚本不会因为部分批次失败就伪造完整覆盖率。

@@ -241,3 +241,5 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Verified the ICAO-region v2 and scenery-package inventory updates in CI: 267/267 Core tests; PowerShell parser and fixture package inventory tests passed.
 
 - Added review-facility and review-scene CLI commands for attributed manual decisions with evidence digests and package IDs; validated by end-to-end CLI CI smoke tests.
+
+- Simplified nationwide scan startup: scan-airports.ps1 can auto-build the native bridge with the local official SDK and MSVC x64 environment, while retaining explicit resume/reset controls.

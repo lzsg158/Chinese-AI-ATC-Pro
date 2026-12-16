@@ -544,3 +544,7 @@ The earlier v1 condition `Region=CN` was based on an incorrect interpretation of
 - New CLI commands: review-facility and review-scene. The first records facility approve/reject decisions and candidate snapshots; the second records scene status, reviewer, UTC time, evidence file SHA-256 and scenery package ID.
 - A scene cannot be reviewed until facility identity is verified. Default/third-party visual-scene verification requires a package ID. The package inventory alone is not proof of active or visible scenery.
 - Exact CI run #49701426901 passed 267/267 Core tests, both Release builds with 0 warnings/errors, and the import/review/automatic-match/report CLI smoke tests.
+
+
+### Scan startup simplification
+sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable is missing. The user still needs a Windows x64 Native Tools PowerShell environment, the official MSFS 2024 SDK and a running simulator. -Resume continues saved batches; -Reset discards the previous checkpoint; -NoAutoBuild disables auto-build.

@@ -7,6 +7,8 @@ param(
     [switch]$Resume,
     [switch]$Reset,
     [switch]$SkipLedgerImport,
+    [switch]$NoAutoBuild,
+    [string]$SdkRoot = $env:MSFS2024_SDK,
     [string]$DotNetPath = 'dotnet'
 )
 
@@ -145,7 +147,26 @@ if ($Resume -and $Reset) { throw 'Resume 与 Reset 不能同时使用。' }
 if ($BatchSize -lt 1 -or $BatchSize -gt 500) { throw 'BatchSize 必须在 1 到 500 之间。' }
 if ($RetryCount -lt 0 -or $RetryCount -gt 3) { throw 'RetryCount 必须在 0 到 3 之间。' }
 if (-not (Test-Path -LiteralPath $BridgePath -PathType Leaf)) {
-    throw "找不到 SimConnect Bridge：$BridgePath。请先在 x64 Native Tools PowerShell 中运行 sdk\build.ps1。"
+    if (-not $NoAutoBuild) {
+        $buildScriptPath = Join-Path $PSScriptRoot 'build.ps1'
+        if (-not (Test-Path -LiteralPath $buildScriptPath -PathType Leaf)) {
+            throw "找不到 SimConnect Bridge，也找不到构建脚本：$buildScriptPath。"
+        }
+        Write-Host '未发现已编译的 Bridge，尝试使用本机官方 MSFS 2024 SDK 自动编译……'
+        $buildArguments = @{ OutDir = (Split-Path -Parent $BridgePath) }
+        if (-not [string]::IsNullOrWhiteSpace($SdkRoot)) {
+            $buildArguments.SdkRoot = $SdkRoot
+        }
+        try {
+            & $buildScriptPath @buildArguments | Out-Null
+        }
+        catch {
+            throw "SimConnect Bridge 自动编译失败。请在 Visual Studio 2022 x64 Native Tools PowerShell 中运行，并确认已安装 MSFS 2024 SDK。详细信息：$($_.Exception.Message)"
+        }
+    }
+    if (-not (Test-Path -LiteralPath $BridgePath -PathType Leaf)) {
+        throw "找不到 SimConnect Bridge：$BridgePath。请安装 MSFS 2024 官方 SDK，并从 Visual Studio 2022 x64 Native Tools PowerShell 运行 sdk\scan-airports.ps1；也可先单独运行 sdk\build.ps1。"
+    }
 }
 
 if ($Reset -and (Test-Path -LiteralPath $WorkDirectory)) { Remove-Item -LiteralPath $WorkDirectory -Recurse -Force }

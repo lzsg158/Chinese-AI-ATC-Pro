@@ -447,3 +447,6 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - Scene review requires a separately verified facility identity; verified default/third-party scenery statuses require a package ID. Evidence files are SHA-256 hashed and stored with the review.
 - .NET run [#49701426901](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701426901) passed both Release builds with 0 warnings/errors, import/review/auto-match/report CLI smoke tests, and 267/267 Core tests.
 - Manual review tooling does not create actual simulator evidence. Live 270-airport facility scanning and visual-scene verification remain pending.
+
+
+- Added optional automatic native bridge build to sdk/scan-airports.ps1. It uses the local MSFS2024_SDK environment variable or -SdkRoot and still requires MSVC x64 Native Tools; this improves launch workflow but does not constitute a native compile in this environment.
