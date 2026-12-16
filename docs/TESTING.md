@@ -250,3 +250,23 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 运行 `dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter FullyQualifiedName~Sequence_`。此过滤条件用于定位时序检查。完整回归另跑未过滤的测试集。
 
 验收边界为单次交接的有序事件。模型的 Writes 是意图计数，Applied 是命令回执计数，不代表实际写入或切换管制席。健康事件按被评估的首条主体限定范围，先隔离授权来源与版本，再取最新序号，最后核验失效。禁止先过滤掉恢复事件。后续需验证跨请求的在途操作隔离、会话并发和从真实 Host 取得的证据。
+
+<a id="radio-write-regression"></a>
+## 2026-12-16 · ARCH-203-W01 跨请求电台写入回归
+
+[RadioWriteCoordinatorV2Tests](../tests/ChineseAiAtc.Core.Tests/RadioWriteCoordinatorV2Tests.cs) 以固定 UTC 时钟和 IRadioControllerV2 测试适配器调用正式 Core 协调器。按名称单独运行：
+
+```sh
+dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter FullyQualifiedName~RadioWriteCoordinatorV2Tests
+```
+
+| 模拟输入 | 必须观察到的结果 |
+|---|---|
+| 同一 COM 上 32 个请求竞争 | 仅一个调用进入适配器，另一台 COM 可独立处理 |
+| Unknown、TimedOut、Cancelled、Rejected | 新交接或新会话均不能插入调谐或交换。迟到成功无效。解除隔离后拒绝重复交接号、操作号和过期观测基线 |
+| Submitted 及错配回执 | 等待关联终态，独立确认命令不再影响设备，取得序号更高的主备读数后才能核实结果 |
+| 错误设备、来源请求、编号、控制权、代次或顺序，读数缺项或过期 | 不解除在途隔离 |
+| 重连、接管、调用异常、发出前取消或回执后取消 | 拒绝旧控制权与迟到结果，发出前取消不消耗编号，已发操作须复核设备 |
+| 备用调谐再交换、手调偏差、间隔冲突 | 每一步独立核验，拒绝重复交换和错误主备状态 |
+
+共 14 个测试用例。完整 CI 还执行原有 Core 和 Windows 离线航线回归。设备收束证明采用合成输入。需要在 LIVE-01/02 验证真实数据来源、故障时序和机模兼容。未验证真实 COM 写入、AtcSession 接入或备用交接。
