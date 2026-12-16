@@ -211,7 +211,11 @@ public sealed class HandoffV2ContractTests
             RadioOperationKind.ActivateStandby, RadioOperationLifecycleStatus.Unknown,
             c.TargetFrequencyMHz, DateTimeOffset.UtcNow.AddMilliseconds(-100));
         Assert.IsTrue(receipt.IsTerminal);
-        Assert.IsFalse(receipt.CanCommit);
+        Assert.IsFalse(receipt.IsObservedApplied);
+        Assert.IsTrue(HandoffV2ContractValidator.IsCorrelatedReceipt(
+            c, receipt, "OP-1", RadioOperationKind.ActivateStandby));
+        Assert.IsFalse(HandoffV2ContractValidator.IsAppliedReceiptForCurrentContext(
+            c, receipt, "OP-1", RadioOperationKind.ActivateStandby, DateTimeOffset.UtcNow));
     }
 
     [TestMethod]
@@ -339,5 +343,41 @@ public sealed class HandoffV2ContractTests
             ControllerAvailabilityStatus.Unavailable, ControllerAvailabilityFailureKind.PositionDisabled,
             c.ControllerAvailabilityAuthorityId!, "EV-3", new string('f', 64));
         Assert.IsFalse(HandoffV2ContractValidator.IsAuthoritativeControllerFailure(c, observation, DateTimeOffset.UtcNow));
+    }
+
+    [TestMethod]
+    public void AppliedReceipt_SameTargetRetryRejectsOldHandoffAndOperation()
+    {
+        var c = Context(handoffId: "RETRY");
+        var now = c.StartedAtUtc.AddSeconds(2);
+        RadioOperationReceipt Applied(string request, string operation) =>
+            new(operation, request, c.RadioUnit, c.RadioConnectionGeneration,
+                RadioOperationKind.ActivateStandby, RadioOperationLifecycleStatus.ObservedApplied,
+                c.TargetFrequencyMHz, now.AddSeconds(-1), now, c.RadioObservationSequenceBaseline + 1);
+        bool Accept(RadioOperationReceipt receipt) =>
+            HandoffV2ContractValidator.IsAppliedReceiptForCurrentContext(
+                c, receipt, "OP-2", RadioOperationKind.ActivateStandby, now);
+
+        Assert.IsTrue(Accept(Applied(c.HandoffId, "OP-2")));
+        Assert.IsFalse(Accept(Applied("PREVIOUS", "OP-2")));
+        Assert.IsFalse(Accept(Applied(c.HandoffId, "OP-1")));
+    }
+
+    [TestMethod]
+    public void ControllerAvailability_PlanAndFrequencyVersionsMustBothMatch()
+    {
+        var c = Context();
+        var now = c.StartedAtUtc.AddSeconds(2);
+        bool Accept(string plan, string frequencies) =>
+            HandoffV2ContractValidator.IsAuthoritativeControllerFailure(c,
+                new ControllerAvailabilityObservation(c.SessionId, plan, c.CoverageVersion, frequencies,
+                    c.ControllerAvailabilityAuthorityGeneration!.Value, c.ControllerAvailabilitySequenceBaseline + 1,
+                    now, ControllerAvailabilitySubjectKind.Position, c.TargetPositionId, null, null,
+                    ControllerAvailabilityStatus.Unavailable, ControllerAvailabilityFailureKind.PositionDisabled,
+                    c.ControllerAvailabilityAuthorityId!, "EV-4", new string('a', 64)), now);
+
+        Assert.IsTrue(Accept(c.PlanVersion, c.FrequencyPlanVersion));
+        Assert.IsFalse(Accept("PLAN-OLD", c.FrequencyPlanVersion));
+        Assert.IsFalse(Accept(c.PlanVersion, "FREQ-OLD"));
     }
 }
