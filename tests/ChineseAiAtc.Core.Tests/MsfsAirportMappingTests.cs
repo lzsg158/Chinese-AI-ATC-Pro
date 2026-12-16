@@ -52,7 +52,7 @@ public sealed class MsfsAirportMappingTests
         Assert.AreEqual("complete", result.InventoryStatus);
         Assert.AreEqual(1, result.InventoryRecords.Count);
         Assert.AreEqual(1, result.FacilityRecords.Count);
-        Assert.AreEqual("CN", result.FacilityRecords[0].Region);
+        Assert.AreEqual("ZB", result.FacilityRecords[0].Region);
         Assert.IsTrue(result.HasCompleteFacilityScan);
         Assert.AreEqual(0, result.Issues.Count);
     }
@@ -66,9 +66,9 @@ public sealed class MsfsAirportMappingTests
         var result = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
 
         Assert.IsTrue(result.HasCompleteFacilityScan);
-        Assert.AreEqual("CN", result.InventoryRecords.Single().Region);
-        Assert.AreEqual("CN", result.FacilityRecords.Single().Region);
-        Assert.AreEqual("CN", result.FacilityResults.Single().Region);
+        Assert.AreEqual("ZB", result.InventoryRecords.Single().Region);
+        Assert.AreEqual("ZB", result.FacilityRecords.Single().Region);
+        Assert.AreEqual("ZB", result.FacilityResults.Single().Region);
     }
 
     [TestMethod]
@@ -96,20 +96,20 @@ public sealed class MsfsAirportMappingTests
     public void MatchPlanner_ProducesReviewableExactNameSuggestionButNeverAutoAccepts()
     {
         var catalog = SingleAirportCatalog("测试机场");
-        var import = CompleteImport("ZTEST", "CN", "测试机场");
+        var import = CompleteImport("ZBAA", "ZB", "测试机场");
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
 
         Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, suggestion.Status);
-        Assert.AreEqual("ZTEST", suggestion.Icao);
-        Assert.AreEqual("CN", suggestion.Region);
+        Assert.AreEqual("ZBAA", suggestion.Icao);
+        Assert.AreEqual("ZB", suggestion.Region);
     }
 
     [TestMethod]
     public void MatchPlanner_RefusesToDeclareNoMatchFromPartialGlobalCoverage()
     {
         var catalog = SingleAirportCatalog("目标机场");
-        var import = CompleteImport("ZTEST", "CN", "其他机场") with { InventoryStatus = "partial" };
+        var import = CompleteImport("ZBAA", "ZB", "其他机场") with { InventoryStatus = "partial" };
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
 
@@ -120,9 +120,9 @@ public sealed class MsfsAirportMappingTests
     public void MatchPlanner_DoesNotUseUnreadableLocalizedFacilityNameAsEvidence()
     {
         var catalog = SingleAirportCatalog("目标机场");
-        var import = CompleteImport("ZTEST", "CN", "??????") with
+        var import = CompleteImport("ZBAA", "ZB", "??????") with
         {
-            FacilityRecords = [CompleteImport("ZTEST", "CN", "??????").FacilityRecords[0] with { AirportName = "??????" }]
+            FacilityRecords = [CompleteImport("ZBAA", "ZB", "??????").FacilityRecords[0] with { AirportName = "??????" }]
         };
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
@@ -135,11 +135,11 @@ public sealed class MsfsAirportMappingTests
     public void MatchPlanner_ReportsAmbiguousFacilityNamesInsteadOfChoosingOne()
     {
         var catalog = SingleAirportCatalog("测试机场");
-        var firstImport = CompleteImport("ZAAA", "CN", "测试机场");
+        var firstImport = CompleteImport("ZBAA", "ZB", "测试机场");
         var first = firstImport.FacilityRecords[0];
-        var second = first with { Icao = "ZBBB", ReportedIcao = "ZBBB", Region = "ZZ" };
-        var secondInventory = firstImport.InventoryRecords[0] with { Icao = "ZBBB", Region = "ZZ", RowIndex = 1 };
-        var secondResult = firstImport.FacilityResults[0] with { Icao = "ZBBB", Region = "ZZ" };
+        var second = first with { Icao = "ZBZZ", ReportedIcao = "ZBZZ", Region = "ZB" };
+        var secondInventory = firstImport.InventoryRecords[0] with { Icao = "ZBZZ", Region = "ZB", RowIndex = 1 };
+        var secondResult = firstImport.FacilityResults[0] with { Icao = "ZBZZ", Region = "ZB" };
         var import = firstImport with
         {
             InventoryReportedRows = 2,
@@ -159,7 +159,7 @@ public sealed class MsfsAirportMappingTests
     public void MatchPlanner_DeclaresNoMatchOnlyAfterEveryInventoryFacilityHasReadableCompleteDetails()
     {
         var catalog = SingleAirportCatalog("目标机场");
-        var import = CompleteImport("ZTEST", "CN", "其他机场");
+        var import = CompleteImport("ZBAA", "ZB", "其他机场");
 
         var suggestion = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, import).Single();
 
@@ -202,9 +202,9 @@ public sealed class MsfsAirportMappingTests
     }
 
     private static string Jsonl(string name, string facilityStatus) => $$"""
-        {"type":"airportInventory","source":"MSFS2024_SIMCONNECT","icao":"ZTEST","region":"CN","lat":30.1,"lon":110.2,"elevationM":80,"packetIndex":0,"rowIndex":0}
+        {"type":"airportInventory","source":"MSFS2024_SIMCONNECT","icao":"ZBAA","region":"ZB","lat":30.1,"lon":110.2,"elevationM":80,"packetIndex":0,"rowIndex":0}
         {"type":"airportInventoryResult","status":"complete","reason":"all_sdk_packets_received","reportedRows":1,"validRows":1,"invalidRows":0,"rejectedPackets":0}
-        {"type":"facility","icao":"ZTEST","kind":"airport","index":0,"lat":30.1,"lon":110.2,"elevationM":80,"reportedIcao":"ZTEST","name64":"{{name}}","region":"CN","cityState":"测试省","country":"测试国家","closed":0,"runways":1,"taxiPoints":2,"taxiPaths":1,"parkingSpots":1,"taxiNames":0,"jetways":0,"starts":1,"approaches":0}
-        {"type":"facilityResult","icao":"ZTEST","region":"CN","status":"{{facilityStatus}}","reason":"sdk_end"}
+        {"type":"facility","icao":"ZBAA","kind":"airport","index":0,"lat":30.1,"lon":110.2,"elevationM":80,"reportedIcao":"ZBAA","name64":"{{name}}","region":"ZB","cityState":"测试省","country":"测试国家","closed":0,"runways":1,"taxiPoints":2,"taxiPaths":1,"parkingSpots":1,"taxiNames":0,"jetways":0,"starts":1,"approaches":0}
+        {"type":"facilityResult","icao":"ZBAA","region":"ZB","status":"{{facilityStatus}}","reason":"sdk_end"}
         """;
 }
