@@ -285,7 +285,7 @@ public static class FallbackRuleDualApprovalGateV3
 
     private static bool FixedHexEquals(string left, string right)
     {
-        if (!IsSha256(left) || !IsSha256(right)) return false;
+        if (!FallbackRuleCanonicalizerV3.IsSha256(left) || !FallbackRuleCanonicalizerV3.IsSha256(right)) return false;
         return CryptographicOperations.FixedTimeEquals(
             Convert.FromHexString(left), Convert.FromHexString(right));
     }
