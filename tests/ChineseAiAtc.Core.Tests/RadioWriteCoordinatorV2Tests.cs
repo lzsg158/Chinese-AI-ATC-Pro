@@ -245,4 +245,117 @@ public sealed class RadioWriteCoordinatorV2Tests
         Assert.IsTrue(await Dispatch(c));
         Assert.AreEqual(Result.ReleasedUnconfirmed, coordinator.Reconcile(Proof(c), Read(c, standby: 119.275m)));
     }
+
+    private static readonly RadioRouteV2 Route = new("P", "C", "F", "R", 0, "A", "B",
+        AtcStation.Tower, RadioUnit.COM1, 121.775m, 118.275m, 25m);
+
+    private RadioHandoffSessionV2 OfflineSession()
+    {
+        var s = new RadioHandoffSessionV2(coordinator, AtcStation.Ground, "A");
+        Assert.IsTrue(s.Transition(FlightPhase.Unknown, FlightPhase.Parked));
+        Assert.IsTrue(s.Transition(FlightPhase.Parked, FlightPhase.Taxi));
+        Assert.IsTrue(s.Transition(FlightPhase.Taxi, FlightPhase.Takeoff));
+        s.SetRoute(Route);
+        return s;
+    }
+
+    private async Task<bool> SessionSwap(RadioHandoffSessionV2 s, HandoffOperationContext c,
+        Action interrupt, long epoch = 9, long generation = 7)
+    {
+        var at = c.StartedAtUtc;
+        clock.Now = at;
+        var delayed = new TaskCompletionSource<RadioOperationReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        adapter.Delayed = delayed.Task;
+        var caps = new RadioCapabilitySnapshot(c.RadioUnit, RadioAvailabilityStatus.Available,
+            7, 101, at, new(Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes), 25m);
+        var before = new RadioObservation(c.RadioUnit, RadioAvailabilityStatus.Available,
+            Route.SourceMHz, Route.TargetMHz, 25m, 7, 102, at);
+        var task = s.DispatchAsync(c, "s1", Swap, caps, before);
+        Assert.IsTrue(coordinator.IsBlocked(c.RadioUnit));
+        interrupt();
+        delayed.SetResult(new RadioOperationReceipt("s1", c.HandoffId, c.RadioUnit, 7, Swap,
+            Status.ObservedApplied, c.TargetFrequencyMHz, at, at, 103));
+        Assert.IsTrue(await task);
+        var proof = new RadioCommandSettlement(c, "s1", Swap, generation, epoch, 104, at);
+        var after = new RadioObservation(c.RadioUnit, RadioAvailabilityStatus.Available,
+            Route.TargetMHz, Route.SourceMHz, 25m, generation, 105, at);
+        var committed = s.TryComplete(proof, after);
+        Assert.IsFalse(coordinator.IsBlocked(c.RadioUnit));
+        Assert.IsFalse(s.TryComplete(proof, after));
+        return committed;
+    }
+
+    [TestMethod]
+    public async Task OfflineSession_VerifiedSwapChangesStationAndEmitsOneNotice()
+    {
+        var s = OfflineSession();
+        var c = s.Begin(Route, 7, 9, 100, Route.TargetMHz)!;
+        Assert.IsTrue(await SessionSwap(s, c, () => { }));
+        Assert.AreEqual(AtcStation.Tower, s.ActiveStation);
+        Assert.AreEqual("B", s.PositionId);
+        Assert.AreEqual(c.HandoffId, s.TakeNotice()!.HandoffId);
+        Assert.IsNull(s.TakeNotice());
+    }
+
+    [TestMethod]
+    public async Task OfflineSession_ReplanAndRestoreCannotResurrectOldRequest()
+    {
+        var s = OfflineSession();
+        var c = s.Begin(Route, 7, 9, 100, Route.TargetMHz)!;
+        HandoffOperationContext? retry = null;
+        Assert.IsFalse(await SessionSwap(s, c, () =>
+        {
+            s.SetRoute(Route with { PlanVersion = "P2" });
+            Assert.IsNull(s.Begin(Route, 7, 9, 100, Route.TargetMHz));
+            s.SetRoute(Route);
+            retry = s.Begin(Route, 7, 9, 100, Route.TargetMHz);
+        }));
+        Assert.IsNotNull(retry);
+        Assert.AreNotEqual(c.HandoffId, retry.HandoffId);
+        Assert.AreEqual(AtcStation.Ground, s.ActiveStation);
+        Assert.IsNull(s.TakeNotice());
+    }
+
+    [TestMethod]
+    public async Task OfflineSession_ChangedPhaseRejectsLateSwap()
+    {
+        var s = OfflineSession();
+        var c = s.Begin(Route, 7, 9, 100, Route.TargetMHz)!;
+        Assert.IsFalse(await SessionSwap(s, c, () =>
+            Assert.IsTrue(s.Transition(FlightPhase.Takeoff, FlightPhase.Climb))));
+        Assert.AreEqual(AtcStation.Ground, s.ActiveStation);
+        Assert.IsNull(s.TakeNotice());
+    }
+
+    [TestMethod]
+    public async Task OfflineSession_ManualTakeoverRejectsLateSwap()
+    {
+        var s = OfflineSession();
+        var c = s.Begin(Route, 7, 9, 100, Route.TargetMHz)!;
+        Assert.IsFalse(await SessionSwap(s, c, () => Assert.IsTrue(s.ChangeControl(7, 10)), 10));
+        Assert.AreEqual(AtcStation.Ground, s.ActiveStation);
+        Assert.IsNull(s.TakeNotice());
+    }
+
+    [TestMethod]
+    public async Task OfflineSession_ReconnectFencesPreviousGeneration()
+    {
+        var s = OfflineSession();
+        var c = s.Begin(Route, 7, 9, 100, Route.TargetMHz)!;
+        Assert.IsFalse(await SessionSwap(s, c, () => Assert.IsTrue(s.ChangeControl(8, 9)), 9, 8));
+        Assert.AreEqual(AtcStation.Ground, s.ActiveStation);
+        Assert.IsNull(s.TakeNotice());
+    }
+
+    [TestMethod]
+    public async Task OfflineSession_ProtectedReadbackCancelsAndBlocks()
+    {
+        var s = OfflineSession();
+        var c = s.Begin(Route, 7, 9, 100, Route.TargetMHz)!;
+        Assert.IsFalse(await SessionSwap(s, c, () =>
+            s.RequireReadback(new ReadbackInstruction { Callsign = "CCA1234", Runway = "36" })));
+        Assert.IsNull(s.Begin(Route, 7, 9, 105, Route.TargetMHz));
+        Assert.AreEqual(AtcStation.Ground, s.ActiveStation);
+        Assert.IsNull(s.TakeNotice());
+    }
 }

@@ -28,7 +28,8 @@ public sealed class RadioWriteCoordinatorV2
         public RadioOperationKind Kind { get; } = kind;
         public long Baseline { get; } = baseline;
         public DateTimeOffset IssuedAt { get; } = issuedAt;
-        public bool Cancelled => cancellation.IsCancellationRequested;
+        public bool Revoked { get; set; }
+        public bool Cancelled => Revoked || cancellation.IsCancellationRequested;
         public bool Returned { get; set; }
         public bool Terminal { get; set; }
         public RadioOperationReceipt? Applied { get; set; }
@@ -80,7 +81,22 @@ public sealed class RadioWriteCoordinatorV2
         }
     }
 
-    private bool Current(HandoffOperationContext request) =>
+    // Sessions use the same short critical section as dispatch and settlement.
+    // Never await an adapter while holding this lock.
+    internal object SessionGate => sync;
+
+    internal void Revoke(HandoffOperationContext request)
+    {
+        lock (sync)
+        {
+            var unit = request.RadioUnit;
+            if (pending.TryGetValue(unit, out var write) && write.Request == request)
+                write.Revoked = true;
+            if (prepared.GetValueOrDefault(unit) == request) prepared.Remove(unit);
+        }
+    }
+
+    internal bool Current(HandoffOperationContext request) =>
         request.RadioConnectionGeneration == generation && request.ControlEpoch == epoch;
 
     /// <summary>
