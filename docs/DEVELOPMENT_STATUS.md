@@ -417,4 +417,5 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - Added regression tests for automatic acceptance, unknown/foreign country, missing/conflicting region, explicit ICAO mismatch, automatic override, audit tampering, report totals and output formats. .NET CI run #49696628471 passed: 265/265 tests, 0 warnings/errors; both CLI smoke paths (coverage report and strict auto-verification) passed. SDK portable CI run #49696628468 passed, including PowerShell scanner syntax parsing.
 - No Windows SDK native build or live MSFS 2024 scan has been performed. The canonical baseline remains 0/270 verified; no real airport match or scenery status is fabricated.
 
+- Follow-up CI run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466) passed after adding canonical baseline-report generation. It confirmed the checked-in 270-row ledger is 0 verified / 270 pending and uploaded Markdown+JSON as artifact nationwide-airport-coverage-baseline (artifact ID 16953925514). Release builds: 0 warnings, 0 errors; 265/265 Core tests passed.
 

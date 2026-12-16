@@ -81,3 +81,31 @@ Last updated: 2026-12-16
 - 机场详细请求不读取 `FREQUENCY` 字段，严禁把模拟器机场频率导入项目原创频率目录。
 - 88 条旧机场—城市关联记录对应 85 个唯一名称候选；85 个名称仅作节点命名种子，最终城市终端/ACC 边界、机场归属、频率和交接网络全部由项目原创。
 - 详细接口研究、字段边界和运行步骤见 [MSFS airport facility discovery](MSFS_AIRPORT_FACILITY_DISCOVERY.md)。
+
+## 10. 自动匹配规则与最新全国覆盖报告（2026-12-16）
+
+设施身份自动核验规则为 exact-name-china-region-unique-v1。必须同时满足完整世界机场清单、完整且唯一的 ICAO+Region 设施结果、可读设施名称、有效坐标、目录与 MSFS 机场名称规范化后精确且唯一、国家确认为中国、Region=CN；目录已有 SimulatorAirportIdent 时还必须与设施 ICAO 相同。仅名称相同不自动核验。
+
+- 国家或 Region 缺失/未知：保留候选，待确认。
+- 已知外国国家、非 CN Region、目录 ICAO 冲突或多设施同名：标记歧义/冲突。
+- 扫描不完整、设施数据缺失或名称不可读：待处理，不生成否定匹配。
+- 自动核验有规则版本、检查清单、原始扫描 SHA-256 和绑定目录身份字段的单机场证据摘要。
+- 设施身份核验与视觉地景安装核验分开统计；几何覆盖只统计已核验设施身份。
+
+### 最新基线覆盖报告
+
+GitHub Actions [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466) 已成功生成并上传 Markdown/JSON 全国覆盖报告。打开该运行页面，在 Artifacts 区域下载 nationwide-airport-coverage-baseline。
+
+本次报告读取的是仓库内基线账本，不是一次真实 MSFS 扫描：
+
+| 指标 | 当前基线 |
+|---|---:|
+| 机场目录 | 270 |
+| 已核验设施身份 | 0 |
+| 自动核验 | 0 |
+| 人工核验 | 0 |
+| 待处理 | 270 |
+| 视觉地景已核验 | 0 |
+
+CI：Release 构建 0 warnings / 0 errors，265 项 Core 测试通过。SDK portable 测试和 PowerShell 扫描脚本语法检查通过。Windows 官方 SDK 编译与 MSFS 2024 实机扫描仍未执行，不能将本报告视为实机覆盖验收。
+

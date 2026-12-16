@@ -77,3 +77,7 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 - SDK portable CI run #49696628468: all portable checks and PowerShell scanner syntax parsing passed.
 - The canonical baseline is still 0/270 verified because no live MSFS 2024 scan has been run in this environment.
 
+## Current baseline report artifact
+
+GitHub Actions run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466) generated and uploaded the current canonical baseline report as artifact nationwide-airport-coverage-baseline (Markdown + JSON). It confirms 270 catalogue rows, 0 verified facility identities and 270 pending. This does not represent a live MSFS scan.
+

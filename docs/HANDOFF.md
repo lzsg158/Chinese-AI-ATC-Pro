@@ -515,4 +515,8 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 - The checked-in baseline remains 0/270 verified. Do not mark AIRMAP-001/002/003/004 accepted until live inventory, per-airport details and separate scenery/geometry checks are reviewed. CI confirms source behavior only; no Windows SDK compile or live simulator evidence is implied.
 - The report counts geometry only for verified facility identities and reports visual scenery independently. A facility match must not be described as a verified visual scenery package.
 
+### Latest baseline report artifact
+- GitHub Actions [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466) successfully generated and uploaded nationwide-airport-coverage-baseline (artifact ID 16953925514; Markdown and JSON files).
+- The checked-in canonical 270-row ledger reports 0 verified facility identities, 0 auto verified, 0 human verified, 270 pending, and 0 visually verified scenes. This is a baseline report only; it is not live MSFS scan evidence.
+- The same run passed both Release builds with 0 warnings/errors and 265 Core tests. SDK portable tests and PowerShell syntax parsing passed in run #49696628468.
 

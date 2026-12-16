@@ -210,3 +210,7 @@ Implementation and CI do not constitute a native Windows SDK build or a live MSF
 - SDK portable run [#49696628468](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696628468): wire, airport inventory, radio protocol and PowerShell scanner syntax checks passed.
 - These are hosted source/portable tests only. Native Windows SDK compilation and a live MSFS 2024 scan remain unverified.
 
+### Canonical baseline coverage artifact
+
+The report command was run against data/airport-catalog.json and data/msfs-airport-mapping.json in CI run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466). It confirmed 270 catalogue airports, 0 verified facility identities, 270 pending and 0 visually verified scenes. Markdown and JSON were uploaded as the nationwide-airport-coverage-baseline artifact. This is the repository baseline, not a live simulator scan.
+
