@@ -440,3 +440,10 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - .NET run [#49700837125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49700837125): both Release builds succeeded with 0 warnings/errors; airport import, strict auto-verification and baseline coverage-report CLI smoke tests passed; 267/267 Core tests passed.
 - SDK portable run [#49700837211](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49700837211): wire, airport inventory and radio C++ tests passed; all three PowerShell scripts parsed; fixture-based scenery package inventory test passed.
 - This validates source and portable tests only. Native Windows official SDK compilation, VFS mount inspection and live MSFS 2024 scanning remain outstanding. Canonical facility identity baseline remains 0/270.
+
+
+## 2026-12-16 — manual review CLI and exact-commit CI
+- Added airport-mapping review-facility and review-scene commands. Facility review records approve/reject, reviewer, UTC time, current evidence digest and candidate snapshots; ambiguous approvals require an explicit ICAO|REGION key.
+- Scene review requires a separately verified facility identity; verified default/third-party scenery statuses require a package ID. Evidence files are SHA-256 hashed and stored with the review.
+- .NET run [#49701426901](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701426901) passed both Release builds with 0 warnings/errors, import/review/auto-match/report CLI smoke tests, and 267/267 Core tests.
+- Manual review tooling does not create actual simulator evidence. Live 270-airport facility scanning and visual-scene verification remain pending.

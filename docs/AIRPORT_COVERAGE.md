@@ -117,3 +117,6 @@ CI：Release 构建 0 warnings / 0 errors，265 项 Core 测试通过。SDK port
 
 
 本机包盘点代码已通过 SDK portable CI #49700837211 的 PowerShell 解析和模拟目录测试；这不是用户实际安装包扫描，也不改变 0/270 的实机设施覆盖基线。
+
+
+设施身份和视觉地景均已有命令行人工审核入口。设施审核会保存候选快照和审核人；场景审核要求设施身份先通过核验，并保存证据文件 SHA-256、Package ID、审核人和 UTC 时间。参见 sdk/README.md 的人工审核命令。

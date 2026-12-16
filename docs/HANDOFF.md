@@ -538,3 +538,9 @@ The earlier v1 condition `Region=CN` was based on an incorrect interpretation of
 - .NET CI #49700837125 passed: 267/267 Core tests, both Release builds with 0 warnings/errors, and all CLI smoke tests.
 - SDK portable CI #49700837211 passed: C++ portable tests, PowerShell parser checks and fixture-based package-inventory test.
 - Still not a live simulator acceptance: package mount state and visible scenery remain unverified, and facility identity coverage remains 0/270 until the Windows/MSFS scan is run.
+
+
+### 2026-12-16 — manual review workflow
+- New CLI commands: review-facility and review-scene. The first records facility approve/reject decisions and candidate snapshots; the second records scene status, reviewer, UTC time, evidence file SHA-256 and scenery package ID.
+- A scene cannot be reviewed until facility identity is verified. Default/third-party visual-scene verification requires a package ID. The package inventory alone is not proof of active or visible scenery.
+- Exact CI run #49701426901 passed 267/267 Core tests, both Release builds with 0 warnings/errors, and the import/review/automatic-match/report CLI smoke tests.

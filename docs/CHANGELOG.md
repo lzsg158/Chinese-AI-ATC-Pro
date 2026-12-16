@@ -239,3 +239,5 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Added MSFS 2024 local scenery-package inventory script and integrated it into the nationwide airport scan; added fixture-based PowerShell tests and CI parser coverage. Package-folder presence is not treated as VFS mount or visual-scene verification.
 
 - Verified the ICAO-region v2 and scenery-package inventory updates in CI: 267/267 Core tests; PowerShell parser and fixture package inventory tests passed.
+
+- Added review-facility and review-scene CLI commands for attributed manual decisions with evidence digests and package IDs; validated by end-to-end CLI CI smoke tests.

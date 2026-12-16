@@ -162,3 +162,5 @@ The original deterministic Core Phase 1 remains accepted. The user has now confi
 - AIRMAP-003 groundwork: a read-only MSFS 2024 local package inventory scanner now reads UserCfg.opt/InstalledPackagesPath, package manifest/layout and airport package ICAO candidates. It does not prove VFS mount state or visual scenery; actual simulator review remains required.
 
 - Latest source CI: .NET run #49700837125 passed 267/267 Core tests and both Release builds; SDK portable run #49700837211 passed C++ portable tests and the scenery-package PowerShell fixture test. These checks do not unlock V2 Stage 2 because no live 270-airport MSFS mapping acceptance exists yet.
+
+- Manual review workflow: review-facility and review-scene CLI commands are implemented and passed exact-commit CI #49701426901. Scene review is blocked until facility identity is verified and requires evidence SHA-256 plus package ID for verified visual-scene statuses.

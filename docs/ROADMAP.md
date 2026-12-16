@@ -61,7 +61,7 @@
 ### V2 Stage 1 当前执行记录（2026-12-16）
 - 🔄 AIRMAP-002：修正 SimConnect 机场自动核验规则。官方 SDK 的 `REGION` 是 ICAO 区域标识，`COUNTRY` 是独立国家字段；旧版 `Region=CN` 条件不正确。
 - ☐ AIRMAP-001：在 Windows/MSFS 2024 上完成官方 SDK 原生编译和全球设施清单/270 机场详情实测。
-- 🔄 AIRMAP-003：已加入本机包目录/manifest/layout 盘点和机场 ICAO 候选提取；仍需 Windows/MSFS 实测、VFS 挂载确认及可视地景人工验收。
+- 🔄 AIRMAP-003：已加入本机包目录/manifest/layout 盘点、机场 ICAO 候选提取和设施/地景人工审核 CLI；仍需 Windows/MSFS 实测、VFS 挂载确认及可视地景人工验收。
 - ☐ AIRMAP-004：导入真实扫描证据，完成 270 条机场设施身份与几何覆盖报告。
 - 当前实机数据仍为 0/270；自动匹配程序、CI 或基线报告不计作机场已映射。
 
@@ -118,3 +118,6 @@ AIRMAP-003 的本机包盘点脚本会随全国扫描生成 JSON/Markdown 证据
 
 
 - ☑️ AIRMAP-003 package inventory code: committed and CI-tested (run #49700837211). The full AIRMAP-003 gate remains 🔄 until real Windows/MSFS package inventory, VFS mount and visible-scene checks are completed.
+
+
+- ☑️ 人工审核 CLI：review-facility / review-scene 已实现并通过 CI #49701426901 的端到端命令测试。实际机场审核仍需真实扫描证据。

@@ -201,3 +201,20 @@ Microsoft 官方依据：
 - [机场包与地景 Package Order Hint](https://docs.flightsimulator.com/msfs2024/flighting/sdk-tools/package-tool/package-tool-xml-properties/)
 - [机场包命名约定](https://docs.flightsimulator.com/msfs2024/flighting/devmode/editors/project-editor/the-project-editor/)
 - [AirportServices 按 ICAO 组织的路径](https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/environment/living-world/airport-services/airport-services/)
+
+
+## 人工审核命令
+
+设施身份人工审核（只允许审核当前账本中存在的候选；批准多候选时必须指定 ICAO|REGION 组合键）：
+
+~~~powershell
+dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMapping.csproj --configuration Release -- review-facility --catalog data\airport-catalog.json --ledger sdk\out\msfs-airport-mapping.generated.json --output sdk\out\msfs-airport-mapping.reviewed.json --airport-id CN-APT-0001 --decision approved --reviewer operator --selected-facility-key "ZBAA|ZB"
+~~~
+
+视觉地景人工审核（必须先有独立核验通过的设施身份；已确认默认/第三方可视地景时必须提供 package id）：
+
+~~~powershell
+dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMapping.csproj --configuration Release -- review-scene --catalog data\airport-catalog.json --ledger sdk\out\msfs-airport-mapping.reviewed.json --output sdk\out\msfs-airport-mapping.scene-reviewed.json --airport-id CN-APT-0001 --status third-party-scenery-verified --reviewer operator --evidence-file sdk\out\msfs-scenery-package-inventory.json --scenery-package-id vendor-airport-package --note "已在模拟器中核验机场画面"
+~~~
+
+review-scene 会对 evidence-file 计算 SHA-256，并保存证据路径、摘要、审核人、UTC 时间、Package ID 和备注。地景包目录清单本身不能证明画面生效；确认视觉地景时应提供能支持该结论的截图或其他实机证据。每次审核写入独立输出账本，不覆盖原始基线或输入账本。
