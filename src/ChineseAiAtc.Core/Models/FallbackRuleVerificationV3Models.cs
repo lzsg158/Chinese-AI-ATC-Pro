@@ -2,14 +2,13 @@ using ChineseAiAtc.Core.Services;
 
 namespace ChineseAiAtc.Core.Models;
 
-public enum FallbackRuleDualApprovalStatusV3
+public enum FallbackRuleOfficialVerificationStatusV3
 {
     Rejected,
-    AwaitingLocalConfirmation,
     EligibleForCandidateQualification
 }
 
-public enum FallbackRuleDualApprovalFailureV3
+public enum FallbackRuleOfficialVerificationFailureV3
 {
     None,
     RuleNotApproved,
@@ -36,23 +35,6 @@ public enum FallbackRuleDualApprovalFailureV3
     OfficiallyRevoked,
     RuleNotYetValid,
     RuleExpired,
-    LocalApprovalMissing,
-    LocalApprovalDigestMismatch,
-    LocalApprovalTimeInvalid,
-    LocalApprovalVerifierUnavailable,
-    LocalApprovalProofInvalid,
-    LocalAdministratorNotAuthorized,
-    LocalDeviceMismatch,
-    LocallyDisabled
-}
-
-public enum LocalFallbackRuleApprovalVerificationStatusV3
-{
-    Valid,
-    InvalidProof,
-    AdministratorNotAuthorized,
-    DeviceMismatch,
-    LocallyDisabled
 }
 
 /// <summary>
@@ -233,61 +215,15 @@ public sealed class OfficialFallbackRevocationSnapshotV3
     public string SignatureBase64 { get; }
 }
 
-public sealed class LocalFallbackRuleActivationApprovalV3
-{
-    public LocalFallbackRuleActivationApprovalV3(
-        string approvalRecordId, string ruleDigestSha256, string administratorPrincipalId,
-        string deviceId, DateTimeOffset approvedAtUtc, string protectedProofBase64)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(approvalRecordId);
-        if (!FallbackRuleCanonicalizerV3.IsSha256(ruleDigestSha256))
-            throw new ArgumentException("Rule digest must be a SHA-256 hex value.", nameof(ruleDigestSha256));
-        ArgumentException.ThrowIfNullOrWhiteSpace(administratorPrincipalId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(deviceId);
-        if (approvedAtUtc == default || approvedAtUtc.Offset != TimeSpan.Zero)
-            throw new ArgumentException("Local approval time must be UTC.", nameof(approvedAtUtc));
-        ArgumentException.ThrowIfNullOrWhiteSpace(protectedProofBase64);
-        try { _ = Convert.FromBase64String(protectedProofBase64); }
-        catch (FormatException ex) { throw new ArgumentException("Protected local proof must be base64.", nameof(protectedProofBase64), ex); }
-
-        ApprovalRecordId = approvalRecordId;
-        RuleDigestSha256 = ruleDigestSha256.ToUpperInvariant();
-        AdministratorPrincipalId = administratorPrincipalId;
-        DeviceId = deviceId;
-        ApprovedAtUtc = approvedAtUtc;
-        ProtectedProofBase64 = protectedProofBase64;
-    }
-
-    public string ApprovalRecordId { get; }
-    public string RuleDigestSha256 { get; }
-    public string AdministratorPrincipalId { get; }
-    public string DeviceId { get; }
-    public DateTimeOffset ApprovedAtUtc { get; }
-    public string ProtectedProofBase64 { get; }
-}
-
-/// <summary>
-/// Host boundary: must verify a device-bound, OS-protected local administrator
-/// proof and consult the local disable store. Core deliberately has no
-/// "bool isAdmin" shortcut or permissive default implementation.
-/// </summary>
-public interface ILocalFallbackRuleApprovalVerifierV3
-{
-    LocalFallbackRuleApprovalVerificationStatusV3 Verify(
-        LocalFallbackRuleActivationApprovalV3 approval,
-        string expectedRuleDigestSha256,
-        DateTimeOffset nowUtc);
-}
-
-public sealed record FallbackRuleDualApprovalResultV3(
-    FallbackRuleDualApprovalStatusV3 Status,
-    FallbackRuleDualApprovalFailureV3 Failure,
+public sealed record FallbackRuleOfficialVerificationResultV3(
+    FallbackRuleOfficialVerificationStatusV3 Status,
+    FallbackRuleOfficialVerificationFailureV3 Failure,
     string? RuleDigestSha256,
     long? OfficialApprovalSequence,
     long? RevocationSequence)
 {
     public bool MayEnterCandidateQualification =>
-        Status == FallbackRuleDualApprovalStatusV3.EligibleForCandidateQualification;
+        Status == FallbackRuleOfficialVerificationStatusV3.EligibleForCandidateQualification;
     public bool MayActivateRuntime => false;
     public bool MayCreateHandoffRequest => false;
     public bool MayWriteRadio => false;

@@ -6,28 +6,11 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace ChineseAiAtc.Core.Tests;
 
 [TestClass]
-public sealed class FallbackRuleDualApprovalGateV3Tests
+public sealed class FallbackRuleOfficialVerificationGateV3Tests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
     private const string Authority = "CHINESE-AI-ATC-OFFICIAL";
     private const string KeyId = "OFFICIAL-P256-01";
-
-    private sealed class TestLocalVerifier : ILocalFallbackRuleApprovalVerifierV3
-    {
-        public LocalFallbackRuleApprovalVerificationStatusV3 Status { get; set; } =
-            LocalFallbackRuleApprovalVerificationStatusV3.Valid;
-
-        public int Calls { get; private set; }
-
-        public LocalFallbackRuleApprovalVerificationStatusV3 Verify(
-            LocalFallbackRuleActivationApprovalV3 approval,
-            string expectedRuleDigestSha256,
-            DateTimeOffset nowUtc)
-        {
-            Calls++;
-            return Status;
-        }
-    }
 
     private sealed class Fixture : IDisposable
     {
@@ -36,8 +19,6 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
         public SignedFallbackRulePackageV3 Package { get; }
         public FallbackRuleTrustStoreV3 TrustStore { get; }
         public OfficialFallbackRevocationSnapshotV3 Revocations { get; }
-        public LocalFallbackRuleActivationApprovalV3 LocalApproval { get; }
-        public TestLocalVerifier LocalVerifier { get; } = new();
 
         public Fixture(
             IEnumerable<OfficialFallbackRevocationEntryV3>? revocationEntries = null,
@@ -78,10 +59,6 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
                 revocationValidUntil ?? Now.AddHours(12),
                 revocationEntries ?? Array.Empty<OfficialFallbackRevocationEntryV3>());
 
-            LocalApproval = new LocalFallbackRuleActivationApprovalV3(
-                "LOCAL-APPROVAL-01", digest, "S-1-5-21-1000-500",
-                "DEVICE-TEST-01", Now.AddMinutes(-1),
-                Convert.ToBase64String(new byte[] { 1, 2, 3, 4 }));
         }
 
         public void Dispose() => SigningKey.Dispose();
@@ -98,7 +75,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
         var revoked = status == FallbackRuleReviewStatusV2.Revoked;
         return new FallbackHandoffRuleV2(
             "RULE-DUAL-01", "1", status, "APPROVAL-OFFICIAL-01", Authority,
-            digest, reviewedAt, revoked ? "REVOCATION-LOCAL-01" : null,
+            digest, reviewedAt, revoked ? "REVOCATION-RULE-01" : null,
             revoked ? Now.AddMinutes(-1) : null,
             "PLAN-1", "COVERAGE-1", "FREQUENCY-1",
             "APT-001", null, null, "POS-SOURCE", "POS-PRIMARY",
@@ -157,46 +134,30 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
             Convert.ToBase64String(signatureBytes));
     }
 
-    private static FallbackRuleDualApprovalResultV3 Evaluate(
+    private static FallbackRuleOfficialVerificationResultV3 Evaluate(
         Fixture f,
         SignedFallbackRulePackageV3? package = null,
         FallbackRuleTrustStoreV3? trustStore = null,
         OfficialFallbackRevocationSnapshotV3? revocations = null,
         long minimumRevocationSequence = 4,
-        long minimumApprovalSequence = 6,
-        LocalFallbackRuleActivationApprovalV3? localApproval = null,
-        TestLocalVerifier? verifier = null,
-        bool omitLocalApproval = false) =>
-        FallbackRuleDualApprovalGateV3.Evaluate(
+        long minimumApprovalSequence = 6) =>
+        FallbackRuleOfficialVerificationGateV3.Evaluate(
             package ?? f.Package, trustStore ?? f.TrustStore,
             revocations ?? f.Revocations, minimumRevocationSequence,
-            minimumApprovalSequence, omitLocalApproval ? null : localApproval ?? f.LocalApproval,
-            verifier ?? f.LocalVerifier, Now);
+            minimumApprovalSequence, Now);
 
     [TestMethod]
-    public void ValidOfficialSignatureAndLocalAdministratorProofPassOnlyToCandidateReview()
+    public void ValidOfficialSignatureAndFreshRevocationSnapshotPassOnlyToCandidateReview()
     {
         using var f = new Fixture();
         var result = Evaluate(f);
-        Assert.AreEqual(FallbackRuleDualApprovalStatusV3.EligibleForCandidateQualification, result.Status);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.None, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationStatusV3.EligibleForCandidateQualification, result.Status);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.None, result.Failure);
         Assert.IsTrue(result.MayEnterCandidateQualification);
         Assert.IsFalse(result.MayActivateRuntime);
         Assert.IsFalse(result.MayCreateHandoffRequest);
         Assert.IsFalse(result.MayWriteRadio);
         Assert.IsFalse(result.MayChangeActivePosition);
-        Assert.AreEqual(1, f.LocalVerifier.Calls);
-    }
-
-    [TestMethod]
-    public void MissingLocalApprovalWaitsForExplicitSecondConfirmation()
-    {
-        using var f = new Fixture();
-        var result = Evaluate(f, omitLocalApproval: true);
-        Assert.AreEqual(FallbackRuleDualApprovalStatusV3.AwaitingLocalConfirmation, result.Status);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.LocalApprovalMissing, result.Failure);
-        Assert.IsFalse(result.MayEnterCandidateQualification);
-        Assert.AreEqual(0, f.LocalVerifier.Calls);
     }
 
     [TestMethod]
@@ -208,7 +169,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
             old.AuthorityId, old.KeyId, old.PayloadDigestSha256, old.SignedAtUtc,
             old.ApprovalSequence, Convert.ToBase64String(Enumerable.Repeat((byte)0xA5, 64).ToArray()));
         var result = Evaluate(f, package: new SignedFallbackRulePackageV3(f.Rule, invalid));
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.OfficialSignatureInvalid, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.OfficialSignatureInvalid, result.Failure);
     }
 
     [TestMethod]
@@ -219,7 +180,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
             f.Rule.ReviewedAtUtc!.Value, f.Rule.ValidFromUtc, f.Rule.ValidUntilUtc,
             fallbackTarget: "POS-ATTACKER-CHANGED");
         var result = Evaluate(f, package: new SignedFallbackRulePackageV3(changed, f.Package.OfficialSignature));
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RuleDigestMismatch, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RuleDigestMismatch, result.Failure);
     }
 
     [TestMethod]
@@ -231,7 +192,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
             "UNTRUSTED-AUTHORITY", old.KeyId, old.PayloadDigestSha256,
             old.SignedAtUtc, old.ApprovalSequence, old.SignatureBase64);
         var result = Evaluate(f, package: new SignedFallbackRulePackageV3(f.Rule, wrong));
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.SigningAuthorityMismatch, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.SigningAuthorityMismatch, result.Failure);
     }
 
     [TestMethod]
@@ -239,7 +200,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
     {
         using var f = new Fixture();
         var result = Evaluate(f, trustStore: new FallbackRuleTrustStoreV3(Array.Empty<FallbackRuleTrustedSigningKeyV3>()));
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.TrustedKeyMissing, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.TrustedKeyMissing, result.Failure);
     }
 
     [TestMethod]
@@ -254,7 +215,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
                 key.ValidFromUtc, key.ValidUntilUtc, isRevoked: true)
         });
         var result = Evaluate(f, trustStore: revoked);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.TrustedKeyRevoked, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.TrustedKeyRevoked, result.Failure);
     }
 
     [TestMethod]
@@ -262,7 +223,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
     {
         using var f = new Fixture();
         var result = Evaluate(f, minimumApprovalSequence: f.Package.OfficialSignature.ApprovalSequence + 1);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.ApprovalSequenceRollback, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.ApprovalSequenceRollback, result.Failure);
     }
 
     [TestMethod]
@@ -270,16 +231,16 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
     {
         using var f = new Fixture(signedAt: Now.AddMinutes(1));
         var result = Evaluate(f);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.SignatureFuture, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.SignatureFuture, result.Failure);
     }
 
     [TestMethod]
     public void RevocationSnapshotIsMandatory()
     {
         using var f = new Fixture();
-        var result = FallbackRuleDualApprovalGateV3.Evaluate(
-            f.Package, f.TrustStore, null, 0, 0, f.LocalApproval, f.LocalVerifier, Now);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RevocationSnapshotMissing, result.Failure);
+        var result = FallbackRuleOfficialVerificationGateV3.Evaluate(
+            f.Package, f.TrustStore, null, 0, 0, Now);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RevocationSnapshotMissing, result.Failure);
     }
 
     [TestMethod]
@@ -287,7 +248,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
     {
         using var f = new Fixture(revocationSequence: 5);
         var result = Evaluate(f, minimumRevocationSequence: 6);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RevocationSequenceRollback, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RevocationSequenceRollback, result.Failure);
     }
 
     [TestMethod]
@@ -297,7 +258,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
             revocationIssuedAt: Now.AddHours(-2),
             revocationValidUntil: Now.AddMinutes(-1));
         var result = Evaluate(f);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RevocationSnapshotExpired, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RevocationSnapshotExpired, result.Failure);
     }
 
     [TestMethod]
@@ -307,7 +268,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
             revocationIssuedAt: Now.AddMinutes(-1),
             revocationValidUntil: Now.AddHours(25));
         var result = Evaluate(f);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RevocationSnapshotValidityTooLong, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RevocationSnapshotValidityTooLong, result.Failure);
     }
 
     [TestMethod]
@@ -319,7 +280,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
             old.AuthorityId, old.KeyId, old.Sequence, old.IssuedAtUtc, old.ValidUntilUtc,
             old.Entries, Convert.ToBase64String(Enumerable.Repeat((byte)0x5A, 64).ToArray()));
         var result = Evaluate(f, revocations: invalid);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RevocationSignatureInvalid, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RevocationSignatureInvalid, result.Failure);
     }
 
     [TestMethod]
@@ -332,57 +293,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
         var snapshot = SignRevocations(f.SigningKey, Authority, KeyId, 6,
             Now.AddMinutes(-1), Now.AddHours(12), new[] { entry });
         var result = Evaluate(f, revocations: snapshot, minimumRevocationSequence: 6);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.OfficiallyRevoked, result.Failure);
-    }
-
-    [TestMethod]
-    public void LocalApprovalForDifferentDigestIsRejected()
-    {
-        using var f = new Fixture();
-        var wrong = new LocalFallbackRuleActivationApprovalV3(
-            "LOCAL-OTHER", new string('A', 64), "S-1-5-21-1000-500",
-            "DEVICE-TEST-01", Now.AddMinutes(-1), Convert.ToBase64String(new byte[] { 9 }));
-        var result = Evaluate(f, localApproval: wrong);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.LocalApprovalDigestMismatch, result.Failure);
-        Assert.AreEqual(0, f.LocalVerifier.Calls);
-    }
-
-    [TestMethod]
-    public void LocalApprovalBeforeOfficialSignatureIsRejected()
-    {
-        using var f = new Fixture();
-        var tooEarly = new LocalFallbackRuleActivationApprovalV3(
-            "LOCAL-EARLY", f.Package.OfficialSignature.PayloadDigestSha256,
-            "S-1-5-21-1000-500", "DEVICE-TEST-01",
-            f.Package.OfficialSignature.SignedAtUtc.AddSeconds(-1),
-            Convert.ToBase64String(new byte[] { 1 }));
-        var result = Evaluate(f, localApproval: tooEarly);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.LocalApprovalTimeInvalid, result.Failure);
-    }
-
-    [DataTestMethod]
-    [DataRow(LocalFallbackRuleApprovalVerificationStatusV3.InvalidProof, FallbackRuleDualApprovalFailureV3.LocalApprovalProofInvalid)]
-    [DataRow(LocalFallbackRuleApprovalVerificationStatusV3.AdministratorNotAuthorized, FallbackRuleDualApprovalFailureV3.LocalAdministratorNotAuthorized)]
-    [DataRow(LocalFallbackRuleApprovalVerificationStatusV3.DeviceMismatch, FallbackRuleDualApprovalFailureV3.LocalDeviceMismatch)]
-    [DataRow(LocalFallbackRuleApprovalVerificationStatusV3.LocallyDisabled, FallbackRuleDualApprovalFailureV3.LocallyDisabled)]
-    public void InvalidLocalAdministratorProofOrLocalDisableIsRejected(
-        LocalFallbackRuleApprovalVerificationStatusV3 status,
-        FallbackRuleDualApprovalFailureV3 expected)
-    {
-        using var f = new Fixture();
-        f.LocalVerifier.Status = status;
-        var result = Evaluate(f);
-        Assert.AreEqual(expected, result.Failure);
-        Assert.IsFalse(result.MayEnterCandidateQualification);
-    }
-
-    [TestMethod]
-    public void LocalVerifierMustBeProvided()
-    {
-        using var f = new Fixture();
-        var result = FallbackRuleDualApprovalGateV3.Evaluate(
-            f.Package, f.TrustStore, f.Revocations, 4, 6, f.LocalApproval, null, Now);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.LocalApprovalVerifierUnavailable, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.OfficiallyRevoked, result.Failure);
     }
 
     [TestMethod]
@@ -390,7 +301,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
     {
         using var f = new Fixture(ruleValidUntil: Now.AddSeconds(-1));
         var result = Evaluate(f);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RuleExpired, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RuleExpired, result.Failure);
     }
 
     [TestMethod]
@@ -398,6 +309,6 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
     {
         using var f = new Fixture(reviewStatus: FallbackRuleReviewStatusV2.Revoked);
         var result = Evaluate(f);
-        Assert.AreEqual(FallbackRuleDualApprovalFailureV3.RuleNotApproved, result.Failure);
+        Assert.AreEqual(FallbackRuleOfficialVerificationFailureV3.RuleNotApproved, result.Failure);
     }
 }

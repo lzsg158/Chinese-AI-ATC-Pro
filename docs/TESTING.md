@@ -365,19 +365,15 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 [CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Core 460/460；Windows 定向组合回归 88/88；两端 Release 构建均 0 警告、0 错误。Windows 88 项包含既有 56 项电台回归和本组 32 项 W02 测试。
 
 
-<a id="fallback-rule-dual-approval-tests"></a>
-## ARCH-204-W03 · 官方签名与本地管理员双重审核离线回归
+<a id="fallback-rule-official-verification-tests"></a>
+## ARCH-204 · 官方签名与撤销验证离线回归
 
-[21 个测试方法（含 4 个数据驱动拒绝场景）](../tests/ChineseAiAtc.Core.Tests/FallbackRuleDualApprovalGateV3Tests.cs)。Windows CI 定向筛选器同时执行本组、W02 候选资格和既有电台回归。
+[16 个测试用例](../tests/ChineseAiAtc.Core.Tests/FallbackRuleOfficialVerificationGateV3Tests.cs)。Windows CI 定向筛选器同时执行本组、W02 候选资格和既有电台回归。
 
 覆盖：
-- 临时 P-256 密钥签发的合法规则签名与撤销快照；通过后只允许进入候选资格，不允许激活、创建交接、写 COM 或换席。
-- 签名篡改、规则任一字段篡改、签发 authority 错配、未知公钥、已撤销密钥、审批序号回退、未来签名时间。
-- 缺失撤销快照、撤销序号回退、过期快照、超过 24 小时的快照、撤销签名篡改、官方精确规则撤销。
-- 本地确认缺失、摘要错配、早于官方签名、验证器缺失，以及错误证明、非管理员、设备不匹配和本地停用。
-- 规则过期和仅带 Revoked 状态的规则不能通过。
+- 临时 P-256 密钥签发的合法规则签名与新鲜撤销快照；通过后只允许进入只读候选资格，不允许激活、创建交接、写 COM 或换席。
+- 签名篡改、规则字段篡改、签发 authority 错配、未知公钥、已撤销密钥、审批序号回退及未来签名时间。
+- 缺失撤销快照、撤销序号回退、过期快照、超过 24 小时的快照、撤销签名篡改及官方精确规则撤销。
+- 规则过期，以及仅带 Revoked 状态的规则不能通过。
 
-所有官方私钥均由测试进程临时生成，测试结束即释放；没有私钥或真实签名凭据写入仓库。测试验证的是 Core 离线密码学门禁和 Host 接口契约，不是 Windows 管理员认证、DPAPI/CNG 持久化或生产密钥发布服务。
-
-
-W03 精确提交 [CI 49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 通过：Ubuntu Core 484/484、Windows 定向组合回归 112/112，均 0 失败、0 跳过；两平台 Release 构建均 0 警告、0 错误。Windows 112 项包含既有 56 项电台回归、32 项 W02 和 24 项 W03 用例。
+所有官方私钥均由测试进程临时生成，测试结束即释放；没有私钥或真实签名凭据写入仓库。测试验证的是 Core 离线密码学验证，不是生产密钥根信任引导、签名发布服务、撤销序号持久化或真实 Host 集成。

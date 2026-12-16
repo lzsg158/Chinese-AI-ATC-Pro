@@ -134,23 +134,20 @@ public static class FallbackRuleCanonicalizerV3
 }
 
 /// <summary>
-/// Offline dual-approval gate. It verifies official signatures and revocation
-/// state, then delegates local administrator proof verification to the trusted
-/// Windows Host. Passing this gate only permits candidate qualification.
+/// Offline official-verification gate for signed fallback rules and revocation
+/// state. Passing this gate only permits read-only candidate qualification.
 /// </summary>
-public static class FallbackRuleDualApprovalGateV3
+public static class FallbackRuleOfficialVerificationGateV3
 {
     private static readonly TimeSpan MaximumRevocationSnapshotLifetime = TimeSpan.FromHours(24);
     private const string P256Oid = "1.2.840.10045.3.1.7";
 
-    public static FallbackRuleDualApprovalResultV3 Evaluate(
+    public static FallbackRuleOfficialVerificationResultV3 Evaluate(
         SignedFallbackRulePackageV3 package,
         FallbackRuleTrustStoreV3 trustStore,
         OfficialFallbackRevocationSnapshotV3? revocationSnapshot,
         long minimumRevocationSequence,
         long minimumApprovalSequenceForRule,
-        LocalFallbackRuleActivationApprovalV3? localApproval,
-        ILocalFallbackRuleApprovalVerifierV3? localApprovalVerifier,
         DateTimeOffset nowUtc)
     {
         ArgumentNullException.ThrowIfNull(package);
@@ -165,95 +162,71 @@ public static class FallbackRuleDualApprovalGateV3
         var digest = FallbackRuleCanonicalizerV3.ComputeRuleDigestSha256(rule);
 
         if (rule.ReviewStatus != FallbackRuleReviewStatusV2.Approved)
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleNotApproved, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleNotApproved, digest, signature.ApprovalSequence);
         if (rule.RevocationRecordId is not null || rule.RevokedAtUtc is not null)
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleAlreadyRevoked, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleAlreadyRevoked, digest, signature.ApprovalSequence);
         if (rule.ApprovalRecordId is null || rule.ReviewAuthorityId is null || rule.ReviewedAtUtc is null)
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleApprovalMetadataMissing, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleApprovalMetadataMissing, digest, signature.ApprovalSequence);
         if (!FallbackRuleCanonicalizerV3.IsSha256(rule.ApprovalEvidenceDigest))
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleDigestInvalid, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleDigestInvalid, digest, signature.ApprovalSequence);
         if (!FixedHexEquals(rule.ApprovalEvidenceDigest!, digest))
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleDigestMismatch, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleDigestMismatch, digest, signature.ApprovalSequence);
         if (!FixedHexEquals(signature.PayloadDigestSha256, digest))
-            return Reject(FallbackRuleDualApprovalFailureV3.SignatureDigestMismatch, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.SignatureDigestMismatch, digest, signature.ApprovalSequence);
         if (signature.AuthorityId != rule.ReviewAuthorityId)
-            return Reject(FallbackRuleDualApprovalFailureV3.SigningAuthorityMismatch, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.SigningAuthorityMismatch, digest, signature.ApprovalSequence);
         if (signature.SignedAtUtc != rule.ReviewedAtUtc.Value)
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleApprovalMetadataMissing, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleApprovalMetadataMissing, digest, signature.ApprovalSequence);
         if (signature.SignedAtUtc > nowUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.SignatureFuture, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.SignatureFuture, digest, signature.ApprovalSequence);
         if (signature.ApprovalSequence < minimumApprovalSequenceForRule)
-            return Reject(FallbackRuleDualApprovalFailureV3.ApprovalSequenceRollback, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.ApprovalSequenceRollback, digest, signature.ApprovalSequence);
 
         var signingKey = FindTrustedKey(trustStore, signature.KeyId, signature.AuthorityId);
         if (signingKey is null)
-            return Reject(FallbackRuleDualApprovalFailureV3.TrustedKeyMissing, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.TrustedKeyMissing, digest, signature.ApprovalSequence);
         if (signingKey.IsRevoked)
-            return Reject(FallbackRuleDualApprovalFailureV3.TrustedKeyRevoked, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.TrustedKeyRevoked, digest, signature.ApprovalSequence);
         if (signature.SignedAtUtc < signingKey.ValidFromUtc || signature.SignedAtUtc >= signingKey.ValidUntilUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.SigningKeyNotValidAtSigningTime, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.SigningKeyNotValidAtSigningTime, digest, signature.ApprovalSequence);
         if (!VerifyEcdsaP256(signingKey, FallbackRuleCanonicalizerV3.BuildApprovalSignatureMessage(signature), signature.SignatureBase64))
-            return Reject(FallbackRuleDualApprovalFailureV3.OfficialSignatureInvalid, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.OfficialSignatureInvalid, digest, signature.ApprovalSequence);
 
         if (nowUtc < rule.ValidFromUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleNotYetValid, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleNotYetValid, digest, signature.ApprovalSequence);
         if (nowUtc >= rule.ValidUntilUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.RuleExpired, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RuleExpired, digest, signature.ApprovalSequence);
 
         if (revocationSnapshot is null)
-            return Reject(FallbackRuleDualApprovalFailureV3.RevocationSnapshotMissing, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RevocationSnapshotMissing, digest, signature.ApprovalSequence);
         if (revocationSnapshot.AuthorityId != signature.AuthorityId)
-            return Reject(FallbackRuleDualApprovalFailureV3.RevocationAuthorityMismatch, digest, signature.ApprovalSequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RevocationAuthorityMismatch, digest, signature.ApprovalSequence);
         if (revocationSnapshot.Sequence < minimumRevocationSequence)
-            return Reject(FallbackRuleDualApprovalFailureV3.RevocationSequenceRollback, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RevocationSequenceRollback, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
         if (revocationSnapshot.IssuedAtUtc > nowUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.RevocationSnapshotFuture, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RevocationSnapshotFuture, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
         if (revocationSnapshot.ValidUntilUtc <= nowUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.RevocationSnapshotExpired, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RevocationSnapshotExpired, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
         if (revocationSnapshot.ValidUntilUtc - revocationSnapshot.IssuedAtUtc > MaximumRevocationSnapshotLifetime)
-            return Reject(FallbackRuleDualApprovalFailureV3.RevocationSnapshotValidityTooLong, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RevocationSnapshotValidityTooLong, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
 
         var revocationKey = FindTrustedKey(trustStore, revocationSnapshot.KeyId, revocationSnapshot.AuthorityId);
         if (revocationKey is null)
-            return Reject(FallbackRuleDualApprovalFailureV3.TrustedKeyMissing, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.TrustedKeyMissing, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
         if (revocationKey.IsRevoked)
-            return Reject(FallbackRuleDualApprovalFailureV3.TrustedKeyRevoked, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.TrustedKeyRevoked, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
         if (revocationSnapshot.IssuedAtUtc < revocationKey.ValidFromUtc || revocationSnapshot.IssuedAtUtc >= revocationKey.ValidUntilUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.SigningKeyNotValidAtSigningTime, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.SigningKeyNotValidAtSigningTime, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
         if (!VerifyEcdsaP256(revocationKey, FallbackRuleCanonicalizerV3.BuildRevocationSnapshotSignatureMessage(revocationSnapshot), revocationSnapshot.SignatureBase64))
-            return Reject(FallbackRuleDualApprovalFailureV3.RevocationSignatureInvalid, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.RevocationSignatureInvalid, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
 
         if (revocationSnapshot.Entries.Any(entry =>
             entry.RuleId == rule.RuleId && entry.RuleVersion == rule.RuleVersion
             && FixedHexEquals(entry.PayloadDigestSha256, digest)))
-            return Reject(FallbackRuleDualApprovalFailureV3.OfficiallyRevoked, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
+            return Reject(FallbackRuleOfficialVerificationFailureV3.OfficiallyRevoked, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
 
-        if (localApproval is null)
-            return new(FallbackRuleDualApprovalStatusV3.AwaitingLocalConfirmation,
-                FallbackRuleDualApprovalFailureV3.LocalApprovalMissing, digest,
-                signature.ApprovalSequence, revocationSnapshot.Sequence);
-        if (!FixedHexEquals(localApproval.RuleDigestSha256, digest))
-            return Reject(FallbackRuleDualApprovalFailureV3.LocalApprovalDigestMismatch, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
-        if (localApproval.ApprovedAtUtc < signature.SignedAtUtc || localApproval.ApprovedAtUtc > nowUtc)
-            return Reject(FallbackRuleDualApprovalFailureV3.LocalApprovalTimeInvalid, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
-        if (localApprovalVerifier is null)
-            return Reject(FallbackRuleDualApprovalFailureV3.LocalApprovalVerifierUnavailable, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
-
-        var localStatus = localApprovalVerifier.Verify(localApproval, digest, nowUtc);
-        var localFailure = localStatus switch
-        {
-            LocalFallbackRuleApprovalVerificationStatusV3.Valid => FallbackRuleDualApprovalFailureV3.None,
-            LocalFallbackRuleApprovalVerificationStatusV3.InvalidProof => FallbackRuleDualApprovalFailureV3.LocalApprovalProofInvalid,
-            LocalFallbackRuleApprovalVerificationStatusV3.AdministratorNotAuthorized => FallbackRuleDualApprovalFailureV3.LocalAdministratorNotAuthorized,
-            LocalFallbackRuleApprovalVerificationStatusV3.DeviceMismatch => FallbackRuleDualApprovalFailureV3.LocalDeviceMismatch,
-            LocalFallbackRuleApprovalVerificationStatusV3.LocallyDisabled => FallbackRuleDualApprovalFailureV3.LocallyDisabled,
-            _ => FallbackRuleDualApprovalFailureV3.LocalApprovalProofInvalid
-        };
-        if (localFailure != FallbackRuleDualApprovalFailureV3.None)
-            return Reject(localFailure, digest, signature.ApprovalSequence, revocationSnapshot.Sequence);
-
-        return new(FallbackRuleDualApprovalStatusV3.EligibleForCandidateQualification,
-            FallbackRuleDualApprovalFailureV3.None, digest,
+        return new(FallbackRuleOfficialVerificationStatusV3.EligibleForCandidateQualification,
+            FallbackRuleOfficialVerificationFailureV3.None, digest,
             signature.ApprovalSequence, revocationSnapshot.Sequence);
     }
 
@@ -290,9 +263,9 @@ public static class FallbackRuleDualApprovalGateV3
             Convert.FromHexString(left), Convert.FromHexString(right));
     }
 
-    private static FallbackRuleDualApprovalResultV3 Reject(
-        FallbackRuleDualApprovalFailureV3 failure, string digest,
+    private static FallbackRuleOfficialVerificationResultV3 Reject(
+        FallbackRuleOfficialVerificationFailureV3 failure, string digest,
         long approvalSequence, long? revocationSequence = null) =>
-        new(FallbackRuleDualApprovalStatusV3.Rejected, failure, digest,
+        new(FallbackRuleOfficialVerificationStatusV3.Rejected, failure, digest,
             approvalSequence, revocationSequence);
 }

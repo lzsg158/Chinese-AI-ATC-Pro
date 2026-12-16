@@ -1,8 +1,8 @@
 # Development Status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
-## Current governing decision and status — 2026-12-16
+## Current governing decision and status — 2026-12-17
 - User confirmed Option A: use MSFS 2024 default/installed supported third-party airports and scenery as the airport base; author the ATC system and ATC-specific data independently.
 - Revised V2 Stage 1 target: map the 270 candidate airport records to MSFS airport facility/scenery identifiers and record match/availability plus geometry capability where supported.
 - Current airport catalogue check: 270 candidate records; 0 MSFS scene/facility matches verified; 270 unverified.
@@ -685,10 +685,12 @@ MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0
 本轮没有建立正式备用规则、没有变更频率主表、没有启用自动备用。审批签名/撤销服务真实性、真实 Host、Bridge、MSFS 和 COM 实测仍未完成。W02 仅作为离线候选资格工程子任务勾选；不改变任何产品模块完成状态。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113；机场实机 0/270，B01 精确路线和实机均 0/8。
 
 
-## 2026-12-16 · ARCH-204-W03 官方签名与本地管理员双重审核（离线验收通过）
+## 2026-12-17 · ARCH-204 官方签名与撤销验证范围校正
 
-☑️ ARCH-204-W03 Core 离线双重审核门已通过代码、专项测试、Windows 兼容性、技术文档和 main 提交验收。代码提交 [122aa47](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/122aa47529ce258f90a22d78888574d2214b2294)，验收文档提交 [f23111e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f23111ef38becd1d4b9f5d02b48db97048ea96e8)。精确 CI [49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 通过：Ubuntu Core 484/484，Windows 定向回归 112/112；两平台 Release 构建均 0 警告、0 错误，0 失败、0 跳过。
+根据用户明确批准的范围，已移除本地管理员二次确认、设备绑定确认凭据、本地停用审批接口及其专属测试；保留官方规则签名、规范化 SHA-256 摘要、可信公钥模型、官方撤销快照、24 小时有效期和审批/撤销序号防回退验证。
 
-覆盖官方 P-256 签名、规范化规则摘要、可信公钥/密钥有效期与撤销、审批序号防回退、24 小时撤销快照、精确撤销项、本地管理员摘要绑定、管理员/设备/本地停用验证接口及拒绝路径。所有门禁结果都禁止运行时激活、创建交接、电台写入和换席。
+当前实现属于 ARCH-204 原有审核/撤销设计的内部技术实现，不是新增独立任务，不再使用独立子任务编号，也不计入 44 个产品模块或 140 个追踪项。代码与测试已改名为官方验证语义。清理提交的精确 CI 结果待本次提交运行后补录。
 
-生产官方密钥及根信任更新、官方签名发布工具、Windows 管理员认证、设备保护证明生成/持久化、本地禁用与撤销序号持久化、Host 集成尚未完成。此勾选仅表示 Core 离线验证子任务完成，不表示生产双重审核服务上线。正式备用规则仍为 0，频率主表未改变；44 个模块和 140 个产品追踪项的总完成数不变。
+生产官方私钥/公钥与根信任引导、签名工具及发布服务、撤销快照发布服务、最高已见序号持久化和真实 Host 集成仍未完成。离线验证不等于正式备用规则批准，不启用自动备用，不改变频率主表，不连接 MSFS 或真实 COM。
+
+正式模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个产品追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机核验仍 0/270，正式备用规则仍为 0。

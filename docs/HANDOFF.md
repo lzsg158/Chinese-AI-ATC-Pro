@@ -1,8 +1,8 @@
 # Project Handoff
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#handoff-after-204-w01) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#handoff-after-204-official-verification) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1030,24 +1030,40 @@ V2 阶段三，继续只使用原仓库 `main`。本次执行有用户明确授�
 4. 真实运行验证仍按 LIVE-01/02/04 和 AIRMAP-001 进行。
 
 
-<a id="handoff-after-204-w03"></a>
-## 2026-12-16 · ARCH-204-W03 官方签名 + 本地管理员二次确认
+<a id="handoff-after-204-official-verification"></a>
+## 2026-12-17 · ARCH-204 官方签名与撤销验证范围校正
 
-用户已选择 C。V2 阶段三继续，只使用原仓库 main。☑️ Core 离线双重审核验证子任务已通过五项离线验收。
+用户已明确同意移除本地管理员二次确认及其独立任务记录。V2 阶段三继续，只使用原仓库 `main`。本次范围仅限 ARCH-204，不修改原始 44 个模块、140 个追踪项、五项验收标准或开发阶段规则。
 
-本轮新增：
-- `src/ChineseAiAtc.Core/Models/FallbackRuleApprovalV3Models.cs`
-- `src/ChineseAiAtc.Core/Services/FallbackRuleDualApprovalGateV3.cs`
-- `tests/ChineseAiAtc.Core.Tests/FallbackRuleDualApprovalGateV3Tests.cs`
+### 当前保留的实现
 
-核心约束：规则规范化摘要覆盖全部策略和审批字段；官方 ECDSA P-256/SHA-256 签名绑定摘要、authority、key ID、签署时间和审批序号；官方撤销快照签名有效、最长 24 小时且序号不回退；本地管理员确认绑定同一摘要，由 Host 验证 Windows 管理员身份、设备绑定 OS 保护证明和本地停用清单。任何缺失、过期、未知、撤销或验证失败均拒绝。门禁通过也只允许进入只读候选资格核验，不激活运行时、不创建交接、不写 COM、不换席。
+- `src/ChineseAiAtc.Core/Models/FallbackRuleVerificationV3Models.cs`
+- `src/ChineseAiAtc.Core/Services/FallbackRuleOfficialVerificationGateV3.cs`
+- `tests/ChineseAiAtc.Core.Tests/FallbackRuleOfficialVerificationGateV3Tests.cs`
 
-本轮首个代码提交 `ef2a17f` 的 CI 发现模型命名空间引用和 SHA helper 引用错误，已修复；后续 CI 还发现测试辅助函数把显式 null 本地审批替换成默认测试审批，已修正该测试夹具。最终代码/测试提交 `122aa47`，验收文档提交 `f23111e`，状态/变更日志提交 `4cc4a75`。精确 CI [49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 通过：Ubuntu Core 484/484、Windows 定向回归 112/112，两端 Release 均 0 警告、0 错误。Windows CI 筛选器已加入 `FallbackRuleDualApprovalGateV3Tests`。
+保留规则规范化 SHA-256 摘要、官方 ECDSA P-256 / SHA-256 / IEEE P1363 签名、可信公钥/authority/密钥有效期与撤销校验、审批序号防回退、官方签名撤销快照、24 小时有效期、精确规则撤销项和只读候选资格边界。
 
-生产边界尚未实现：官方私钥与生产公钥/根信任更新、官方签名发布工具、Windows 管理员认证、设备保护证明生成与存储、本地停用/撤销序号持久化、真实 Host 集成。不得在这些完成前声称生产双重审核已上线或导入正式备用规则。
+### 已移除的额外设计
 
-下一步：
-1. ☑️ ARCH-204-W03 Core 离线双重审核验证已验收；不改变 44 个产品模块和 140 个追踪项的完成统计。
-2. 后续开发任务必须直接从原始 44 个模块、140 个追踪项及其既有子任务中选取；不得另立不在清单中的独立任务或改变既定顺序。
-3. Windows Host 管理员验证、安全持久化及官方密钥/撤销服务不作为新增独立任务。若其确属 C 方案落地所必需，只能在对应的既有清单任务范围内作为实现细节处理，不增加模块数、追踪项数量或任务编号。
-4. 继续保持正式备用规则 0、频率主表不变、MSFS/COM 未实测的状态。
+- 本地管理员二次确认记录及其管理员主体/设备 ID/OS 保护证明。
+- 本地管理员身份与设备绑定证明验证接口。
+- 本地停用审批门及其专属失败状态和测试。
+- 之前新增的独立子任务编号、独立完成记录和独立验收身份。
+
+本次范围校正不重写历史提交；原始提交历史保留。官方签名与撤销验证作为 ARCH-204 原有审核/撤销/发布设计的一部分，不新建产品模块或追踪项。
+
+### 当前技术边界
+
+- 通过官方验证门只返回 `EligibleForCandidateQualification`，仍禁止激活运行时、创建交接、写 COM 或改变活动席位。
+- 仓库不含官方私钥或生产公钥；当前传入的信任库对象本身不是信任根。
+- 生产根信任引导、官方签名工具/发布服务、撤销快照发布服务、最高已见审批/撤销序号持久化及真实 Host 集成尚未实现。
+- 正式 Approved 备用规则仍为 0，频率主表未改变；没有连接 MSFS 2024 或执行真实 COM 操作。
+- 本次精确提交 CI 结果待运行后补录；此前 CI 49831046613 测试的是已移除本地审批机制的旧版本，不能作为本次范围校正的验收证据。
+
+### 项目状态
+
+44 个模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机核验仍为 0/270，正式备用规则仍为 0。ARCH-204 继续作为既有架构评审范围，不再另设独立子任务。
+
+### 下一步
+
+本次清理和精确提交 CI 验证完成后，等待用户安排下一项原始清单任务；不得自行创建其他清单外独立任务。

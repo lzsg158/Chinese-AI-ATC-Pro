@@ -374,30 +374,25 @@ Confirmed 只说明本次换席已取得一条有效应答。真实 Host 订阅�
 **信任边界：** 当前代码检查审核字段完整性和摘要格式，但不验证签名、审核方身份或撤销服务真实性。Approved 是规则数据的声明，不等于可信授权。真实 Host 审核/撤销发布服务仍须另行设计和验证。此接口没有接入运行时，也没有任何正式备用规则。
 
 
-<a id="fallback-rule-dual-approval-v3"></a>
-## ARCH-204-W03 · 官方签名与本地管理员双重审核（离线验证门）
+<a id="fallback-rule-official-verification-v3"></a>
+## ARCH-204 · 官方签名、规则摘要与撤销验证（离线验证门）
 
 实现入口：
 
-- `FallbackRuleCanonicalizerV3`：固定字段顺序、UTF-8、BinaryWriter 长度前缀和域分离的规范化二进制编码。规则 SHA-256 摘要覆盖规则身份、审批元数据、机场/航段、方向、席位、故障对象、版本、故障域、飞行阶段、COM 能力和有效期；仅排除摘要字段本身，避免递归。
+- `FallbackRuleCanonicalizerV3`：固定字段顺序、UTF-8、BinaryWriter 长度前缀和域分离的规范化二进制编码。规则 SHA-256 摘要覆盖规则身份、官方审批元数据、机场/航段、方向、席位、故障对象、版本、故障域、飞行阶段、COM 能力和有效期；仅排除摘要字段本身，避免递归。
 - `OfficialFallbackRuleSignatureV3` / `SignedFallbackRulePackageV3`：官方签名信封。固定算法为 ECDSA P-256、SHA-256、IEEE P1363 64 字节签名；签名绑定规则摘要、AuthorityId、KeyId、签署时间和审批序号。
-- `FallbackRuleTrustStoreV3`：由受信任应用启动链固定/注入的官方公钥集合。每个 KeyId 唯一，验证 authority、曲线、有效期及撤销状态。
+- `FallbackRuleTrustStoreV3`：由受信任应用启动链固定/注入的官方公钥集合。每个 KeyId 唯一，验证 authority、曲线、有效期及撤销状态。传入的信任库对象本身不是信任根。
 - `OfficialFallbackRevocationSnapshotV3`：官方签名撤销快照，包含单调递增序号、签发时间、失效时间及精确 ruleId/ruleVersion/digest 撤销项。
-- `LocalFallbackRuleActivationApprovalV3`：绑定完全相同规则摘要的本地确认记录，包含管理员主体、设备 ID、确认时间和不透明受保护证明。
-- `ILocalFallbackRuleApprovalVerifierV3`：Host 安全边界。必须核实当前 Windows 管理员身份、设备绑定的 OS 保护证明及本地停用清单；Core 不提供“isAdmin=true”快捷实现。
-- `FallbackRuleDualApprovalGateV3.Evaluate`：先验证官方签名和最新撤销快照，再验证本地管理员证明。仅两项都通过才返回 `EligibleForCandidateQualification`。
+- `FallbackRuleOfficialVerificationGateV3.Evaluate`：验证官方规则签名和最新撤销快照；只有全部检查通过才返回 `EligibleForCandidateQualification`。
 
 强制规则：
 
-1. 规则内容或审批字段任何一字节变化都会改变规范化摘要，原官方签名和本地确认随即失效。
-2. 官方签名只接受受信任公钥，签署时间必须处于密钥有效期，签名时间必须与规则 ReviewedAtUtc 一致。规则审批序号不得低于本地为该 ruleId 持久化的已见序号。
-3. 必须取得官方签名的撤销快照。快照最长有效 24 小时，过期、未来、签名无效或序号回退均拒绝。Host 必须持久化最高已见撤销序号，防止重放旧快照。
-4. 官方撤销按 ruleId、ruleVersion 和精确摘要匹配。官方撤销或本地停用任一发生，规则立即不能通过门禁。
-5. 本地确认必须晚于官方签名并绑定相同摘要；验证器缺失、证明错误、非管理员、设备不符或本地停用均拒绝。
-6. 任一环节缺失或未知都不能降级为“已批准”。缺少本地确认只返回 AwaitingLocalConfirmation。
+1. 规则内容或审批字段任何一字节变化都会改变规范化摘要，原官方签名随即失效。
+2. 官方签名只接受受信任公钥；签署时间必须处于密钥有效期，并与规则 `ReviewedAtUtc` 一致。规则审批序号不得低于调用方持久化的最低已见序号。
+3. 必须取得官方签名的撤销快照。快照最长有效 24 小时；过期、未来、签名无效、authority 不符或序号回退均拒绝。当前 Core 接收最低撤销序号参数，Host 持久化最高已见序号尚未实现。
+4. 官方撤销按 ruleId、ruleVersion 和精确摘要匹配。命中撤销项即拒绝，不存在本地管理员二次确认或本地停用审批门。
+5. 规则尚未生效、已经过期、未获官方批准或规则对象自带撤销元数据时拒绝。
+6. 任一环节缺失或未知都不能降级为“已批准”；没有新鲜撤销快照时不允许进入候选资格核验。
 7. 门禁通过仅允许进入后续只读候选资格核验。结果的 `MayActivateRuntime`、`MayCreateHandoffRequest`、`MayWriteRadio` 和 `MayChangeActivePosition` 永远为 false。
 
-**尚未完成的信任边界：** 仓库不包含官方私钥，也没有生产官方公钥。生产公钥必须通过受信任应用更新/根密钥引导固定；不能从普通网络响应直接信任。Windows Host 的管理员验证、设备绑定证明生成/验证、本地禁用存储和撤销序号持久化尚未实现。当前 Core 接口和测试证明离线验证逻辑，不代表生产双重审核服务已上线。
-
-
-W03 离线验证验收：[CI 49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 已通过，Ubuntu Core 484/484、Windows 定向回归 112/112，两平台 Release 构建均 0 警告、0 错误。该结果仅验收 Core 密码学与 Host 接口契约，不代表生产 Host 身份认证或密钥发布上线。
+**尚未完成的信任边界：** 仓库不包含官方私钥或生产公钥。生产公钥必须通过受信任应用更新/根密钥引导固定，不能从普通网络响应直接信任。官方签名工具、正式发布服务、撤销快照发布服务、撤销/审批最高序号持久化及真实 Host 集成尚未实现。当前 Core 接口和测试只证明离线密码学验证逻辑，不代表生产签名与撤销服务已上线。
