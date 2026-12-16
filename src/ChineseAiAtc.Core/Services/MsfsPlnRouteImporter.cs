@@ -8,14 +8,16 @@ using System.Xml.Linq;
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
-/// Offline route-identity subset of MSFS mission PLN, not the EFB format or a
-/// simulator file validator. Only an independently reviewed binding may translate
+/// Offline route-identity subsets of MSFS mission and EFB PLN; not a simulator
+/// file validator. Only an independently reviewed binding may translate
 /// source identifiers into project airports, fixes, navigation version and seats.
 /// A successful import still requires the ordinary route and channel checks.
 /// </summary>
 public static class MsfsPlnRouteImporter
 {
     public const int MaxBytes = 1024 * 1024;
+    private const string MissionFormat = "msfs-pln-binding-v1";
+    private const string EfbFormat = "msfs-efb-pln-binding-v1";
 
     private sealed record Binding(string Format, bool? RuntimeEnabled, string PlnSha256,
         string RouteKey, RoutePlan Route, Point[] Waypoints);
@@ -74,7 +76,7 @@ public static class MsfsPlnRouteImporter
 
         try
         {
-            if (!MatchesPlan(pln, binding.Waypoints, out diagnostic))
+            if (!MatchesPlan(pln, binding.Waypoints, binding.Format == EfbFormat, out diagnostic))
                 return null;
         }
         catch (XmlException)
@@ -100,7 +102,7 @@ public static class MsfsPlnRouteImporter
     {
         var route = binding.Route;
         var points = binding.Waypoints;
-        if (binding.Format != "msfs-pln-binding-v1" || binding.RuntimeEnabled != false ||
+        if (binding.Format is not (MissionFormat or EfbFormat) || binding.RuntimeEnabled != false ||
             !IsDigest(binding.PlnSha256) || !IsDigest(binding.RouteKey) ||
             route?.DeparturePositionId is null || route.ApproachPositionId is null ||
             binding.RouteKey != RouteCoverageValidator.GetRouteKey(route) ||
@@ -123,18 +125,22 @@ public static class MsfsPlnRouteImporter
 
             if (i == 0 || i == points.Length - 1)
             {
-                if (p.Type != "Airport" || p.Ident.Length != 4 || !p.Ident.All(char.IsAsciiLetterUpper))
+                if (p.Type != "Airport" || p.Ident.Length != 4 || !p.Ident.All(char.IsAsciiLetterUpper) ||
+                    (binding.Format == EfbFormat && (p.Id != p.Ident || p.Region is not null)))
                     return false;
             }
-            else if (p.Type is not ("Intersection" or "VOR" or "NDB") || p.Region is null)
+            else if (p.Type is not ("Intersection" or "VOR" or "NDB") || p.Region is null ||
+                (binding.Format == EfbFormat && (p.Region.Length != 2 || p.Id != $"{p.Type}-{p.Region}-{p.Ident}")))
                 return false;
         }
         return points[0].Ident != points[^1].Ident && route.OriginAirportId != route.DestinationAirportId;
     }
 
-    private static bool MatchesPlan(byte[] bytes, Point[] points, out string diagnostic)
+    private static bool MatchesPlan(byte[] bytes, Point[] points, bool efb, out string diagnostic)
     {
-        diagnostic = "PLN_UNSUPPORTED: 仅支持非 EFB、无程序和航路扩展的逐点任务计划。";
+        diagnostic = efb
+            ? "PLN_UNSUPPORTED: 仅支持有明确起降机场、无程序扩展的 EFB IFR 固定航点计划。"
+            : "PLN_UNSUPPORTED: 任务计划绑定仅支持无程序和航路扩展的逐点任务计划。";
         using var stream = new MemoryStream(bytes, writable: false);
         using var reader = XmlReader.Create(stream, new XmlReaderSettings
         {
@@ -146,25 +152,44 @@ public static class MsfsPlnRouteImporter
         });
         var doc = XDocument.Load(reader);
         var root = doc.Root;
-        if (root is null || root.Name != "SimBase.Document" ||
-            doc.Nodes().Any(n => n != root) || root.Attributes().Count() != 2 ||
+        // Dispatch only by the pinned format, never by filename, AppVersion or fallback.
+        if (root is null || root.Name != "SimBase.Document" || doc.Nodes().Any(n => n != root) ||
+            root.Element("FlightPlan.FlightPlan") is not { } plan || (string?)plan.Element("FPType") != "IFR" ||
+            plan.Element("AppVersion") is not { } version ||
+            !int.TryParse((string?)version.Element("AppVersionMajor"), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var major))
+            return false;
+
+        if (efb)
+        {
+            // Terminal procedures and their transitions cannot be silently flattened.
+            // CruisingAlt is metadata: the reviewed route, not this value, binds bands.
+            if (root.HasAttributes || !Shape(root, "FlightPlan.FlightPlan") ||
+                !Shape(plan, "Title", "Descr", "FPType", "CruisingAlt", "DepartureID",
+                    "DestinationID", "AppVersion", "ATCWaypoint") ||
+                string.IsNullOrWhiteSpace((string?)plan.Element("Title")) ||
+                string.IsNullOrWhiteSpace((string?)plan.Element("Descr")) ||
+                !int.TryParse((string?)plan.Element("CruisingAlt"), NumberStyles.None,
+                    CultureInfo.InvariantCulture, out var altitude) || altitude <= 0 ||
+                !Shape(version, "AppVersionMajor") || major < 12)
+                return false;
+        }
+        else if (root.Attributes().Count() != 2 ||
             (string?)root.Attribute("Type") != "AceXML" || (string?)root.Attribute("version") != "1,0" ||
             !Shape(root, "Descr", "FlightPlan.FlightPlan") || (string?)root.Element("Descr") != "AceXML Document" ||
-            root.Element("FlightPlan.FlightPlan") is not { } plan ||
             !Shape(plan, "Title", "Descr", "FPType", "RouteType", "CruisingAlt", "DepartureID",
                 "DestinationID", "DepartureName", "DestinationName", "DepartureLLA", "DestinationLLA",
                 "DeparturePosition", "AppVersion", "ATCWaypoint") ||
-            (string?)plan.Element("FPType") != "IFR" ||
             (string?)plan.Element("RouteType") is not (null or "Direct" or "VOR" or "LowAlt" or "HighAlt") ||
-            plan.Element("AppVersion") is not { } version ||
-            !Shape(version, "AppVersionMajor", "AppVersionMinor", "AppVersionBuild") ||
-            !int.TryParse((string?)version.Element("AppVersionMajor"), NumberStyles.None,
-                CultureInfo.InvariantCulture, out var major) || major < 10)
+            !Shape(version, "AppVersionMajor", "AppVersionMinor", "AppVersionBuild") || major < 10)
             return false;
 
+        // EFB waypoints are en-route only. Do not consume an airport or a repeated
+        // endpoint as the first/last en-route fix, or infer airports from fixes.
+        var offset = efb ? 1 : 0;
         var nodes = plan.Elements("ATCWaypoint").ToArray();
         const string mismatch = "PLN_ROUTE_MISMATCH: 起降机场、航点顺序或标识与审核绑定不一致。";
-        if (nodes.Length != points.Length || (string?)plan.Element("DepartureID") != points[0].Ident ||
+        if (nodes.Length != points.Length - 2 * offset || (string?)plan.Element("DepartureID") != points[0].Ident ||
             (string?)plan.Element("DestinationID") != points[^1].Ident)
         {
             diagnostic = mismatch;
@@ -173,12 +198,16 @@ public static class MsfsPlnRouteImporter
         for (var i = 0; i < nodes.Length; i++)
         {
             var node = nodes[i];
-            if (node.Attributes().Count() != 1 || !Shape(node, "ATCWaypointType", "ICAO", "WorldPosition", "Descr") ||
-                node.Element("ICAO") is not { } icao || !Shape(icao, "ICAOIdent", "ICAORegion"))
+            // V1 rejects EFB aliases and terminal ICAOAirport qualifiers rather than
+            // discarding extra identity information or matching on bare ident.
+            var supported = efb
+                ? !node.HasAttributes && Shape(node, "ATCWaypointType", "ICAO")
+                : node.Attributes().Count() == 1 && Shape(node, "ATCWaypointType", "ICAO", "WorldPosition", "Descr");
+            if (!supported || node.Element("ICAO") is not { } icao || !Shape(icao, "ICAOIdent", "ICAORegion"))
                 return false;
 
-            var p = points[i];
-            if ((string?)node.Attribute("id") != p.Id || (string?)node.Element("ATCWaypointType") != p.Type ||
+            var p = points[i + offset];
+            if ((!efb && (string?)node.Attribute("id") != p.Id) || (string?)node.Element("ATCWaypointType") != p.Type ||
                 (string?)icao.Element("ICAOIdent") != p.Ident || (string?)icao.Element("ICAORegion") != p.Region)
             {
                 diagnostic = mismatch;

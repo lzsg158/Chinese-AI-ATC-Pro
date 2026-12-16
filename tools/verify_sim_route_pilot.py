@@ -78,6 +78,11 @@ def main():
             and set(pln_manifest["files"]) == {Path(name).stem + "-binding.json" for name in CASES},
             "wrong PLN sample manifest")
     pln_hashes = pln_manifest["files"]
+    efb_dir = DATA / "efb"
+    efb_manifest = read(efb_dir / "pins.json")
+    require(efb_manifest["scope"] == "offline-simulation-efb-fixtures"
+            and set(efb_manifest["files"]) == set(pln_hashes), "wrong EFB sample manifest")
+    efb_hashes = efb_manifest["files"]
 
     def preview_pln(pln, binding, binding_pin, expected_code=0):
         return demo("route-preview-pln", pln, binding, binding_pin, DATA / "catalog.json", pin,
@@ -128,6 +133,14 @@ def main():
                 f"wrong raw PLN or binding pin: {name}")
         require(preview_pln(pln, binding, binding_pin) == preview,
                 f"PLN preview changed the ordered route or channels: {name}")
+        efb = efb_dir / pln.name
+        efb_binding = efb_dir / binding.name
+        efb_binding_pin = efb_hashes[efb_binding.name]
+        require(hashlib.sha256(efb_binding.read_bytes()).hexdigest() == efb_binding_pin
+                and read(efb_binding)["plnSha256"] == hashlib.sha256(efb.read_bytes()).hexdigest(),
+                f"wrong EFB bytes or binding pin: {name}")
+        require(preview_pln(efb, efb_binding, efb_binding_pin) == preview,
+                f"EFB preview changed the ordered route or channels: {name}")
 
     require(len(catalog["definitions"]) == len(CASES)
             and {d["routeKey"] for d in catalog["definitions"]} == seen_keys, "wrong catalogue route list")
@@ -169,6 +182,29 @@ def main():
                     and blocked_pln["departure"] is None and blocked_pln["approach"] is None
                     and any(message.startswith(diagnostic) for message in blocked_pln["diagnostics"]),
                     "invalid PLN or binding produced a partial preview")
+        east_efb = efb_dir / "east.pln"
+        east_efb_binding = efb_dir / "east-binding.json"
+        west_efb_binding = efb_dir / "west-binding.json"
+        unsupported = Path(d) / "procedure.pln"
+        unsupported.write_bytes(east_efb.read_bytes().replace(
+            b"</FlightPlan.FlightPlan>",
+            b"<DepartureDetails><RunwayNumberFP>1</RunwayNumberFP></DepartureDetails></FlightPlan.FlightPlan>"))
+        blocked_binding = Path(d) / "repinned.json"
+        repinned = read(east_efb_binding)
+        repinned["plnSha256"] = hashlib.sha256(unsupported.read_bytes()).hexdigest()
+        blocked_binding.write_bytes(json.dumps(repinned).encode("utf-8"))
+        for pln, binding, binding_pin, diagnostic in [
+            (east_efb, east_binding, pln_hashes[east_binding.name], "PLN_HASH_MISMATCH"),
+            (east_efb, west_efb_binding, efb_hashes[west_efb_binding.name], "PLN_HASH_MISMATCH"),
+            (unsupported, east_efb_binding, efb_hashes[east_efb_binding.name], "PLN_HASH_MISMATCH"),
+            (unsupported, blocked_binding, hashlib.sha256(blocked_binding.read_bytes()).hexdigest(),
+             "PLN_UNSUPPORTED"),
+        ]:
+            blocked_efb = preview_pln(pln, binding, binding_pin, expected_code=2)
+            require(blocked_efb["isReady"] is False and blocked_efb["rows"] == []
+                    and blocked_efb["departure"] is None and blocked_efb["approach"] is None
+                    and any(message.startswith(diagnostic) for message in blocked_efb["diagnostics"]),
+                    "invalid EFB plan produced a partial preview")
         # Human-readable output must show original frequencies and its read-only purpose.
         human = subprocess.run(["dotnet", str(DEMO), "route-preview", str(DATA / "east.json"),
                                 str(DATA / "catalog.json"), pin, str(DATA / "channels.json"), channels_pin],
@@ -180,6 +216,7 @@ def main():
     print("Pilot: 3 exact offline routes, 9 intervals, 8 original simulated channels, 10 directed edges; unlisted reverse blocked.")
     print("Preview: 3 exact JSON views and east human-readable view verified; mixed path, unlisted reverse and wrong channel pin blocked.")
     print("PLN: 3 pinned pilot previews match JSON; wrong binding, changed XML bytes, and wrong pin blocked.")
+    print("EFB: 3 pinned IFR subset previews match JSON; legacy or wrong-route binding, changed bytes, and re-pinned procedure blocked.")
 
 
 if __name__ == "__main__":

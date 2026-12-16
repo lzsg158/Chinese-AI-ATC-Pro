@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SimBase.Document>
+  <FlightPlan.FlightPlan>
+    <DepartureID>ZSJN</DepartureID>
+    <DestinationID>ZBAD</DestinationID>
+    <Title>Offline EFB parser return</Title>
+    <Descr>Project-authored data for regression testing</Descr>
+    <FPType>IFR</FPType>
+    <CruisingAlt>18000</CruisingAlt>
+    <AppVersion>
+      <AppVersionMajor>12</AppVersionMajor>
+    </AppVersion>
+    <ATCWaypoint>
+      <ATCWaypointType>Intersection</ATCWaypointType>
+      <ICAO>
+        <ICAORegion>ZZ</ICAORegion>
+        <ICAOIdent>SR001</ICAOIdent>
+      </ICAO>
+    </ATCWaypoint>
+    <ATCWaypoint>
+      <ATCWaypointType>Intersection</ATCWaypointType>
+      <ICAO>
+        <ICAORegion>ZZ</ICAORegion>
+        <ICAOIdent>SR002</ICAOIdent>
+      </ICAO>
+    </ATCWaypoint>
+  </FlightPlan.FlightPlan>
+</SimBase.Document>

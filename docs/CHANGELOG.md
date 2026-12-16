@@ -301,3 +301,7 @@ Added the Demo route-preview command, with Chinese text and JSON outputs, using 
 ## Unreleased · Pinned PLN route preview
 
 Added an offline MSFS mission-style PLN subset reader, a separate reviewed binding, the Demo route-preview-pln entry point, and synthesized offline fixtures and tests. Existing route, catalog and frequency authority is unchanged; no EFB/SimBrief integration or simulator connection.
+
+## Unreleased · Pinned EFB PLN route preview
+
+The existing offline CLI now also accepts a separately bound MSFS 2024 EFB IFR waypoint-only subset. Added synthetic fixtures and association regressions; no procedure expansion, simulator connection, or routing authority.

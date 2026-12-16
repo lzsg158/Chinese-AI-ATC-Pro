@@ -38,3 +38,7 @@ dotnet run --project src/ChineseAiAtc.Demo -- route-preview-pln "$p/pln/east.pln
 ```
 
 东线、西线和返程的 PLN 是自行制作的离线解析样本，不是 MSFS 导出文件或实际航图。各 PLN 与同名绑定须成对使用。这里的摘要仅用于这个已知样本；正式审核后的输入应使用独立可信发布记录中的摘要，不能拿输入自身充当凭证。
+
+## 从 EFB 格式样本预览
+
+沿用 `route-preview-pln`，把文件参数替换为 `efb/east.pln`、`efb/east-binding.json` 和 `efb/pins.json` 里的对应绑定摘要。频率与航线目录摘要仍取原试点记录。EFB 样本按官方 XML 结构制作，非游戏导出；只支持已审核起降、明确航点且未包含程序或跑道选择的 IFR 子集。

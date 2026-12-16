@@ -1,0 +1,55 @@
+{
+  "format": "msfs-efb-pln-binding-v1",
+  "runtimeEnabled": false,
+  "plnSha256": "9bfc58c5f5d2c1c5b4517784e9dc9e1b81a9fdee9dfc7eebe1d4d126b029dd41",
+  "routeKey": "AE1F88627640544D41B5C5DADA640558BB0DEA9CE2202F1B1FD9CC5BE7E8D16C",
+  "route": {
+    "originAirportId": "CN-APT-0046",
+    "destinationAirportId": "CN-APT-0089",
+    "navigationVersion": "SIM-ROUTE-01",
+    "departurePositionId": "DEP-0046",
+    "approachPositionId": "APP-0089",
+    "legs": [
+      {
+        "fromFixId": "SIM-DX-OUT",
+        "toFixId": "SIM-WEST-01"
+      },
+      {
+        "fromFixId": "SIM-WEST-01",
+        "toFixId": "SIM-WEST-02"
+      },
+      {
+        "fromFixId": "SIM-WEST-02",
+        "toFixId": "SIM-JN-IN"
+      }
+    ]
+  },
+  "waypoints": [
+    {
+      "id": "ZBAD",
+      "type": "Airport",
+      "ident": "ZBAD",
+      "fixId": "SIM-DX-OUT"
+    },
+    {
+      "id": "Intersection-ZZ-SW001",
+      "type": "Intersection",
+      "ident": "SW001",
+      "region": "ZZ",
+      "fixId": "SIM-WEST-01"
+    },
+    {
+      "id": "Intersection-ZZ-SW002",
+      "type": "Intersection",
+      "ident": "SW002",
+      "region": "ZZ",
+      "fixId": "SIM-WEST-02"
+    },
+    {
+      "id": "ZSJN",
+      "type": "Airport",
+      "ident": "ZSJN",
+      "fixId": "SIM-JN-IN"
+    }
+  ]
+}
