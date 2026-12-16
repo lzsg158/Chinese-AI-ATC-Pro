@@ -59,7 +59,10 @@ try {
     Invoke-Case reorder '-Resume' 0 'inventory'
     $progress = [IO.File]::ReadAllText($checkpoint) | ConvertFrom-Json
     Assert-Scan (($progress.completedBatchIndexes -join ',') -eq '0,1') 'checkpoint was not rebuilt'
-    [IO.File]::WriteAllText($first, [IO.File]::ReadAllText($first).Replace('Test TSTA','Other TSTA'), $utf8)
+    $originalFragment = [IO.File]::ReadAllText($first)
+    $changedFragment = $originalFragment.Replace('Test TSTB', 'Other TSTB')
+    Assert-Scan ($changedFragment -cne $originalFragment) 'corruption test did not modify the fixture'
+    [IO.File]::WriteAllText($first, $changedFragment, $utf8)
     Invoke-Case ok '-Resume' 0 'inventory,TSTA'
     [IO.File]::Delete($second)
     Invoke-Case ok '-Resume' 0 'inventory,TSTC'
