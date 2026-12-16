@@ -145,6 +145,82 @@ public sealed class AirportMappingCoverageReportTests
     }
 
     [TestMethod]
+    public void FollowUp_BaselineBatchesAll270WithoutAssumingManualReview()
+    {
+        var catalog = AirportCatalogJson.Deserialize(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "airport-catalog.json")));
+        var ledger = MsfsAirportMappingLedgerJson.Deserialize(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "msfs-airport-mapping.json")));
+        var builder = new AirportMappingCoverageReportBuilder();
+        var report = builder.Build(catalog, ledger, ReportTime);
+        Assert.AreEqual(270, report.FollowUp.Count);
+        Assert.AreEqual(270, report.FollowUp.Select(item => item.AirportRecordId).Distinct().Count());
+        Assert.IsTrue(report.FollowUp.All(item => item.ActionCode == "scan"));
+        Assert.AreEqual(270, report.ByProvinceOrMunicipality.Sum(group => group.PendingCount));
+        Assert.AreEqual(270, report.ByCaacRegion.Sum(group => group.PendingCount));
+        Assert.AreEqual(270, catalog.AirportRecords.Select(item =>
+            AirportFacilityNameNormalizer.Normalize(item.AirportName)).Distinct().Count());
+        StringAssert.Contains(builder.ToMarkdown(report), "采集完整模拟器设施清单（270 个机场）");
+        using var json = JsonDocument.Parse(builder.ToJson(report));
+        Assert.AreEqual(270, json.RootElement.GetProperty("followUp").GetArrayLength());
+    }
+
+    [TestMethod]
+    public void FollowUp_SeparatesSceneFromMissingGeometryAndSkipsUnverifiedCandidates()
+    {
+        var catalog = Catalog();
+        var service = new MsfsAirportMappingDecisionService();
+        var ledger = service.ApplyImport(catalog, MsfsAirportMappingLedgerFactory.CreateEmpty(catalog), Import());
+        var builder = new AirportMappingCoverageReportBuilder();
+        var report = builder.Build(catalog, ledger, ReportTime);
+        CollectionAssert.AreEqual(new[] { "scene", "geometry", "review" },
+            report.FollowUp.Select(item => item.ActionCode).ToArray());
+        CollectionAssert.AreEqual(new[] { "机坪" }, report.FollowUp[1].MissingGeometry);
+        Assert.AreEqual("CN-APT-0002", report.FollowUp[2].AirportRecordId);
+        Assert.AreEqual(1, report.FacilityVerifiedCount);
+        Assert.AreEqual(0, report.VisualSceneryVerifiedCount);
+
+        var afterScene = service.ReviewScene(catalog, ledger, "CN-APT-0001",
+            "facility-only", "test", ReportTime, "evidence://test", new string('D', 64));
+        var updated = builder.Build(catalog, afterScene, ReportTime);
+        CollectionAssert.AreEqual(new[] { "geometry", "review" },
+            updated.FollowUp.Select(item => item.ActionCode).ToArray());
+        Assert.AreEqual(0, updated.VisualSceneryVerifiedCount);
+    }
+
+    [TestMethod]
+    public void FollowUp_ExplicitZerosAreKnownAndPartialTaxiDataIsFlagged()
+    {
+        var catalog = Catalog();
+        var scan = Import();
+        scan.FacilityRecords[0] = scan.FacilityRecords[0] with { Aprons = 0, TaxiPaths = 0, ParkingSpots = 0 };
+        var ledger = new MsfsAirportMappingDecisionService().ApplyImport(
+            catalog, MsfsAirportMappingLedgerFactory.CreateEmpty(catalog), scan);
+        var todo = new AirportMappingCoverageReportBuilder().Build(catalog, ledger, ReportTime).FollowUp;
+        CollectionAssert.AreEqual(new[] { "滑行道网络" }, todo.Single(item => item.ActionCode == "geometry").MissingGeometry);
+    }
+
+    [TestMethod]
+    public void FollowUp_NoExactMatchRequiresSearchAndIncompleteScanRequiresRescan()
+    {
+        var catalog = Catalog();
+        var scan = Import();
+        scan.FacilityRecords[0] = scan.FacilityRecords[0] with { AirportName = "其他名称" };
+        var service = new MsfsAirportMappingDecisionService();
+        var builder = new AirportMappingCoverageReportBuilder();
+        var baseline = MsfsAirportMappingLedgerFactory.CreateEmpty(catalog);
+        var ledger = service.ApplyImport(catalog, baseline, scan);
+        var report = builder.Build(catalog, ledger, ReportTime);
+        Assert.AreEqual("search", report.FollowUp.First().ActionCode);
+        Assert.AreEqual(0, report.UnavailableCount);
+
+        var incomplete = service.ApplyImport(catalog, baseline, scan with { InventoryStatus = "partial" });
+        var pending = builder.Build(catalog, incomplete, ReportTime);
+        Assert.AreEqual(2, pending.FollowUp.Count);
+        Assert.IsTrue(pending.FollowUp.All(item => item.ActionCode == "rescan"));
+    }
+
+    [TestMethod]
     public void CoverageReport_RejectsInvalidLedgerCounters()
     {
         var catalog = Catalog();

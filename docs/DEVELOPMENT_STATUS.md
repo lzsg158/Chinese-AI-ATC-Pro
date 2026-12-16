@@ -474,4 +474,10 @@ Status: source implementation added; CI and live simulator acceptance pending.
 
 ## 2026-12-16 · AIRMAP-003-O1 离线验证
 
-🔄 MOD-02 / R17.03 / V02 机坪独立记录与审核一致性已提交待 CI。范围仅离线导入、校验、报告及回归测试。原生采集和实际地景验证仍待 Windows/MSFS 2024，270 条均未实测，正式模块验收仍为 0/44。
+🔄 MOD-02 / R17.03 / V02 机坪独立记录与审核一致性已通过离线 CI，实机能力待验。范围仅离线导入、校验、报告及回归测试。原生采集和实际地景验证仍待 Windows/MSFS 2024，270 条均未实测，正式模块验收仍为 0/44。
+
+
+### 2026-12-16 · MOD-02 离线核验
+
+- ☑️ AIRMAP-003-O1　[d696ea2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d696ea2e0704a11a602f862d9e11464304d455d7) 的 [CI 49718275788](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49718275788) 通过，两次 Release 构建 0 警告、0 错误，282 项测试通过，0 失败、0 跳过。覆盖 3000 条乱序样例、旧版账本、机坪独立计数、无效证据、审核否决与历史保留。只验收离线工具。
+- 🔄 AIRMAP-004-O1　覆盖报告新增分组核查待办，待 CI 验证。此项只涉及离线报告。R02.08、R17.03 与 V02 保持 🔄。正式产品仍为 0/44，完整模块状态 6 项进行中，1 项问题待处理，37 项未开始。全国实机核验 0/270，V2 阶段一未通过，下一项实机工作 AIRMAP-001。

@@ -148,3 +148,11 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 - 可选的机场根字段 `aprons` 只代表来源明确给出的独立机坪记录数。当前原生 Bridge 没有提供该字段，旧扫描及未提供计数的机场保留未知。不得用停机位、廊桥、包名、机场名称或地图外观推算。
 - 覆盖报告仅汇总已核验身份。审核人否决已自动确认的设施后，清空当前几何、设施键与地景结论，保存原审核证据及历史。重新批准时按选中设施重新计算几何。
 - 本更新不改变实机采集能力，不修改 270 条基线。
+
+
+### AIRMAP-004-O1 · 核查待办
+
+现有 `report` 命令的 Markdown 增加“核查待办”，JSON 新增 `followUp`。每项含 airportRecordId、airportName、matchStatus、sceneStatus、actionCode、action、missingGeometry。原 unresolvedAirports 保留。
+
+- 未核验身份时每个机场一个动作。scan 统一采集，rescan 补扫，repair-names 检查编码，review 复核唯一候选，resolve 排查冲突，search 从完整扫描查其他名称，reconsider 核查拒绝原因，check-unavailable 复核不可用证据。
+- 已核验身份后，scene 表示待查地景，geometry 逐项列出未知或部分几何。明确计数为零时记为无记录。待办数可能超过机场数，不能作为覆盖率或阶段完成依据。仅生成报告，不修改审核决定。

@@ -175,3 +175,9 @@ A checkbox is checked only when implementation, automated tests, relevant compat
 - MSFS simulator/scenery data may supply airport geometry, aircraft telemetry and in-simulator weather where supported. Missing values must remain unavailable rather than fabricated.
 - Real-world radio frequencies, procedures and handoff tables must never be imported; MSFS airport radio-frequency fields must never populate the project's fictional frequency plan.
 - The previous city/admin-location research worklog is historical only and does not count toward these requirements.
+
+
+### 2026-12-16 · MOD-02 离线核验
+
+- ☑️ AIRMAP-003-O1　[d696ea2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d696ea2e0704a11a602f862d9e11464304d455d7) 的 [CI 49718275788](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49718275788) 通过，两次 Release 构建 0 警告、0 错误，282 项测试通过，0 失败、0 跳过。覆盖 3000 条乱序样例、旧版账本、机坪独立计数、无效证据、审核否决与历史保留。只验收离线工具。
+- 🔄 AIRMAP-004-O1　覆盖报告新增分组核查待办，待 CI 验证。此项只涉及离线报告。R02.08、R17.03 与 V02 保持 🔄。正式产品仍为 0/44，完整模块状态 6 项进行中，1 项问题待处理，37 项未开始。全国实机核验 0/270，V2 阶段一未通过，下一项实机工作 AIRMAP-001。

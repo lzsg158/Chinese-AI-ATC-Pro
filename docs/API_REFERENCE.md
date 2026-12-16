@@ -191,3 +191,11 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 机场根 JSONL 中可选 `aprons`。缺省或 null 为未知，0 表示来源明确返回零条，1 至 2147483647 表示有记录。负数、非整数、字符串和越界值令该根记录无效。此字段是导入协议的扩展，不断言原生 SDK 可读取机坪。旧 Bridge 未发送时不作推断。
 
 账本 v2 的设施引用和审核快照保留可选计数。每项 `geometry.aprons` 取 `unknown`、`no-records`、`records-present`。旧账本省略该字段时读取为 `unknown`。覆盖报告的同名属性是按状态汇总的计数对象，只统计已核验身份。账本结构约束同步兼容现有自动核验审计字段及人工候选来源。
+
+
+### AIRMAP-004-O1 · 核查待办
+
+现有 `report` 命令的 Markdown 增加“核查待办”，JSON 新增 `followUp`。每项含 airportRecordId、airportName、matchStatus、sceneStatus、actionCode、action、missingGeometry。原 unresolvedAirports 保留。
+
+- 未核验身份时每个机场一个动作。scan 统一采集，rescan 补扫，repair-names 检查编码，review 复核唯一候选，resolve 排查冲突，search 从完整扫描查其他名称，reconsider 核查拒绝原因，check-unavailable 复核不可用证据。
+- 已核验身份后，scene 表示待查地景，geometry 逐项列出未知或部分几何。明确计数为零时记为无记录。待办数可能超过机场数，不能作为覆盖率或阶段完成依据。仅生成报告，不修改审核决定。

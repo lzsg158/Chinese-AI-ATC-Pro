@@ -61,6 +61,10 @@ public sealed class AirportMappingCoverageReportBuilder
             Geometry = BuildGeometry(verified),
             ByCaacRegion = BuildGroups(catalog, entries, airport => airport.CaacRegion),
             ByProvinceOrMunicipality = BuildGroups(catalog, entries, airport => airport.ProvinceOrMunicipality),
+            FollowUp = catalog.AirportRecords
+                .OrderBy(airport => airport.Id, StringComparer.Ordinal)
+                .SelectMany(airport => GetFollowUp(airport, entries[airport.Id]))
+                .ToList(),
             UnresolvedAirports = catalog.AirportRecords
                 .Where(airport => !IsVerified(entries[airport.Id]))
                 .OrderBy(airport => airport.Id, StringComparer.Ordinal)
@@ -119,6 +123,31 @@ public sealed class AirportMappingCoverageReportBuilder
         builder.AppendLine();
         AppendGroupTable(builder, "按民航地区覆盖", report.ByCaacRegion);
         AppendGroupTable(builder, "按省级行政区覆盖", report.ByProvinceOrMunicipality);
+        builder.AppendLine("## 核查待办");
+        builder.AppendLine();
+        builder.AppendLine("同一机场可同时需要地景与几何核查。按任务统计，不累计为已核验机场。");
+        builder.AppendLine();
+        if (report.FollowUp.Count == 0)
+            builder.AppendLine("当前没有待办。阶段验收需单独确认。");
+        foreach (var group in report.FollowUp.GroupBy(item => item.ActionCode))
+        {
+            builder.AppendLine($"### {group.First().Action}（{group.Count()} 个机场）");
+            builder.AppendLine();
+            // A shared acquisition issue needs one scan, not 270 identical manual instructions.
+            if (group.Key is "scan" or "rescan" or "repair-names")
+            {
+                builder.AppendLine("先处理整批扫描，受影响的机场见下方未核验清单。");
+                builder.AppendLine();
+                continue;
+            }
+            builder.AppendLine("| 目录 ID | 机场 | 待核查几何 |");
+            builder.AppendLine("|---|---|---|");
+            foreach (var item in group)
+                builder.AppendLine($"| {Escape(item.AirportRecordId)} | {Escape(item.AirportName)} | "
+                    + $"{(item.MissingGeometry.Count == 0 ? "—" : string.Join("、", item.MissingGeometry))} |");
+            builder.AppendLine();
+        }
+        builder.AppendLine();
         builder.AppendLine("## 尚未核验机场");
         builder.AppendLine();
         if (report.UnresolvedAirports.Count == 0)
@@ -199,6 +228,47 @@ public sealed class AirportMappingCoverageReportBuilder
                 };
             })
             .ToList();
+
+    private static IEnumerable<AirportMappingFollowUp> GetFollowUp(
+        AirportCatalogRecord airport, MsfsAirportMappingEntry entry)
+    {
+        AirportMappingFollowUp Item(string code, string action, List<string>? missing = null) =>
+            new(airport.Id, airport.AirportName, entry.MatchStatus, entry.SceneStatus, code, action, missing ?? []);
+
+        if (!IsVerified(entry))
+        {
+            yield return entry.MatchStatus switch
+            {
+                MsfsAirportMappingStatuses.PendingMsfsData => Item("scan", "采集完整模拟器设施清单"),
+                MsfsAirportMappingStatuses.PendingIncompleteFacilityScan => Item("rescan", "补齐不完整扫描后重新导入"),
+                MsfsAirportMappingStatuses.PendingUnreadableFacilityNames => Item("repair-names", "检查名称编码后重新扫描"),
+                MsfsAirportMappingStatuses.SuggestedNeedsReview => Item("review", "复核唯一候选的身份与来源"),
+                MsfsAirportMappingStatuses.Ambiguous => Item("resolve", "核对同名或冲突候选"),
+                MsfsAirportMappingStatuses.NoExactNameCandidate => Item("search", "在同一份完整扫描中搜索其他名称"),
+                MsfsAirportMappingStatuses.CandidateRejected => Item("reconsider", "核查拒绝原因并补充新证据"),
+                MsfsAirportMappingStatuses.Unavailable => Item("check-unavailable", "核对不可用结论的证据"),
+                _ => throw new InvalidDataException("Unsupported airport mapping status.")
+            };
+            yield break;
+        }
+
+        if (entry.SceneStatus == "not-verified")
+            yield return Item("scene", "核查实际地景来源和可见状态");
+
+        // Explicit zero is a known count. Missing or partial data needs separate attention.
+        var missing = new List<string>();
+        void Check(string status, string label)
+        {
+            if (status is "unknown" or "partial") missing.Add(label);
+        }
+        Check(entry.Geometry.Runways, "跑道");
+        Check(entry.Geometry.TaxiwayNetwork, "滑行道网络");
+        Check(entry.Geometry.Aprons, "机坪");
+        Check(entry.Geometry.Parking, "停机位");
+        Check(entry.Geometry.Jetways, "廊桥");
+        if (missing.Count > 0)
+            yield return Item("geometry", "核查未知或不完整的几何能力", missing);
+    }
 
     private static AirportMappingCoverageAirport ToUnresolved(
         AirportCatalogRecord airport,

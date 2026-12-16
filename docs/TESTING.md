@@ -132,3 +132,8 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 ## AIRMAP-003-O1 · 机场离线回归（2026-12-16）
 
 在现有 .NET 8 测试工程运行 MsfsAirportMappingTests、MsfsAirportMappingDecisionServiceTests 和 AirportMappingCoverageReportTests，随主分支执行全套测试。覆盖旧账本、缺失及显式空机坪计数、零与正数、负数及格式越界、人工批准与否决、地景历史归档、五类几何与设施不一致、覆盖报告口径、重复根记录及非法行。批量用例构造 3000 条乱序测试记录，检查空区域补全和标识关联。样例仅在测试中生成，不写入正式数据库。Windows 原生扫描仍需单独验收。
+
+
+### AIRMAP-004-O1 · 待办分组测试
+
+核对仓库 270 个机场 ID、规范化名称和地区统计。测试待扫描、扫描不完整、无精确名称、候选审核、独立地景和几何核查，验证明确零条与未知的区别，确保地景审核不会清除几何缺项。

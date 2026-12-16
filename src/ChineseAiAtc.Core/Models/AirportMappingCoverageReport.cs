@@ -24,6 +24,7 @@ public sealed record AirportMappingCoverageReport
     public AirportMappingGeometryCoverage Geometry { get; init; } = new();
     public List<AirportMappingCoverageGroup> ByCaacRegion { get; init; } = [];
     public List<AirportMappingCoverageGroup> ByProvinceOrMunicipality { get; init; } = [];
+    public List<AirportMappingFollowUp> FollowUp { get; init; } = [];
     public List<AirportMappingCoverageAirport> UnresolvedAirports { get; init; } = [];
 }
 
@@ -71,3 +72,12 @@ public sealed record AirportMappingCoverageAirport
     public List<string> CandidateFacilityKeys { get; init; } = [];
     public string? SelectedFacilityKey { get; init; }
 }
+
+public sealed record AirportMappingFollowUp(
+    string AirportRecordId,
+    string AirportName,
+    string MatchStatus,
+    string SceneStatus,
+    string ActionCode,
+    string Action,
+    List<string> MissingGeometry);
