@@ -199,3 +199,7 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 
 - 未核验身份时每个机场一个动作。scan 统一采集，rescan 补扫，repair-names 检查编码，review 复核唯一候选，resolve 排查冲突，search 从完整扫描查其他名称，reconsider 核查拒绝原因，check-unavailable 复核不可用证据。
 - 已核验身份后，scene 表示待查地景，geometry 逐项列出未知或部分几何。明确计数为零时记为无记录。待办数可能超过机场数，不能作为覆盖率或阶段完成依据。仅生成报告，不修改审核决定。
+
+## ARCH-203 · 待评审的交接接口变更
+
+现有签名与实现保持不变。[交接设计](ARCH_203_HANDOFF.md) 建议为新版会话补充 activePositionId、expectedPositionId。协调器读取前固定会话与连接代次、计划版本、交接编号、阶段版本、起终点和设备。每次读写返回、取消和最终确认都要核对同一请求。回调不得用当前 PendingHandoffId 替换发起时的编号。适配器另需报告能力、观测顺序和在途命令状态。未知能力不授予自动写入。

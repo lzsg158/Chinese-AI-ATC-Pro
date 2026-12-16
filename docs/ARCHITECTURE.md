@@ -822,4 +822,8 @@ The user confirmed that the product uses the airports and scenery available insi
 
 🔄 ARCH-202 [全国节点分组与交接评审稿](ARCH_202_NETWORK.md) 使用 270 个机场键、260 个项目节点与 570 条有向测试连接。[离线复核](ARCH_202_CHECKS.md) 发现 229 个节点只有一个连接。建议单独保存 airportRecordId，保留计划内机场 ID。旧版本不变。并席仅共享通信组，交接需识别具体席位。
 
-☐ ARCH-203 下一项研究连续区调交接与 COM 能力矩阵，核对同角色不同席位、频道间隔、手调接管、过期观测及备用侧不可用时的处理。实机能力待 LIVE-01、LIVE-02 核验。
+## 19. V2 阶段二 · 连续区调交接和 COM 能力
+
+🔄 ARCH-203 [交接时序与设备能力矩阵](ARCH_203_HANDOFF.md) 建议把具体席位 ID 与管制角色分开，用交接编号关联每次异步操作，保留飞行员接管优先权。只有新鲜且与本次任务匹配的活动侧读数才能确认交接。[离线推演](ARCH_203_CHECKS.md) 使用合成事件，实机能力待 LIVE-01、LIVE-02 核验。
+
+☐ ARCH-204 下一项评估 229 个单连接节点的故障影响、备用交接和人工处理路径。

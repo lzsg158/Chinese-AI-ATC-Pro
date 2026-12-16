@@ -1,0 +1,49 @@
+caseId,mode,events,expectedState,tunes,swaps,commits,scenario
+H01,auto,readback source ready guard target,done,1,1,1,完整自动交接
+H02,auto,readback preset guard target,done,0,1,1,备用侧已有目标
+H03,auto,readback target,done,0,0,1,初读已在目标
+H04,manual,readback source,manual,0,0,0,等待驾驶员操作
+H05,manual,readback source click source ready guard target,done,1,1,1,点击授权一次换频
+H06,manual,readback source key preset guard target,done,0,1,1,按键授权一次换频
+H07,manual,readback source target,done,0,0,1,驾驶舱手调目标
+H08,auto,source guard target,blocked,0,0,0,复诵尚未完成
+H09,auto,readback source takeover ready guard target,aborted,1,0,0,写备用后接管
+H10,auto,readback source ready other guard target,aborted,1,0,0,激活前手调第三频道
+H11,auto,readback source ready standby_changed guard,aborted,1,0,0,激活前备用被改动
+H12,auto,readback source ready target guard,done,1,0,1,飞行员先行切到目标
+H13,auto,readback source ready guard other target,aborted,1,1,0,交换后活动为其他频道
+H14,auto,readback source ready guard active_source,aborted,1,1,0,交换后仍为原频道
+H15,auto,readback source ready guard target target,done,1,1,1,重复确认仅提交一次
+H16,auto,readback source ready guard cancel target,aborted,1,1,0,取消后回读迟到
+H17,auto,readback source ready guard replan target,aborted,1,1,0,计划变更使回读失效
+H18,auto,readback source ready phase guard target,aborted,1,0,0,阶段变化使路线失效
+H19,auto,readback source ready new_instruction guard target,aborted,1,0,0,新指令需要复诵
+H20,auto,readback source disconnect ready guard target,aborted,1,0,0,写入期间断线
+H21,auto,readback stale source target,aborted,0,0,0,观测过期
+H22,auto,readback source wrong_com ready,aborted,1,0,0,备用回读设备错误
+H23,auto,readback source tune_fail ready,aborted,1,0,0,写入失败
+H24,auto,readback source ready guard swap_fail target,aborted,1,1,0,交换失败
+H25,auto,readback source ready guard timeout target,aborted,1,1,0,交换结果未知
+H26,auto,readback source guard,standby,1,0,0,跳过备用回读不得交换
+H27,auto,readback source ready,guarding,1,0,0,等待交换前复核
+H28,auto,readback source ready guard,verifying,1,1,0,仅返回操作成功
+H29,auto,readback active_only source target,done,0,0,1,仅活动可读后人工调到目标
+H30,auto,readback active_only source,manual,0,0,0,仅活动可读禁止自动写
+H31,auto,readback unavailable target,aborted,0,0,0,活动不可读
+H32,auto,readback unsupported source target,aborted,0,0,0,设备不支持目标间隔
+H33,auto,readback wrong_com target,aborted,0,0,0,首读设备不符
+H34,auto,readback source ready guard old_target,verifying,1,1,0,旧请求回读不得完成新请求
+H35,auto,readback old_target source ready guard target,done,1,1,1,忽略上一笔后正常完成
+H36,auto,readback source ready guard reordered,verifying,1,1,0,乱序观测无效
+H37,auto,readback source ready guard target disconnect,done,1,1,1,完成后断线不重复提交
+H38,manual,readback source click click source ready guard guard target,done,1,1,1,重复按钮与交换触发
+H39,manual,readback source key takeover source target,aborted,0,0,0,按键后立即接管
+H40,auto,readback source ready guard takeover target,aborted,1,1,0,已发出交换时用户接管
+H41,auto,readback source target,done,1,0,1,写备用期间用户已切到目标
+H42,auto,readback source ready guard bad_time target,aborted,1,1,0,回读时间早于请求或超出容差
+H43,auto,readback source ready guard no_route target,aborted,1,1,0,核验时路线失效
+H44,auto,readback source ready guard target takeover,done,1,1,1,提交后接管不回滚
+H45,manual,readback source click other source,aborted,0,0,0,点击后的新读数显示人工改频
+H46,auto,readback source ready guard source,verifying,1,1,0,重复初读不能触发二次调谐
+H47,auto,readback other,aborted,0,0,0,初始活动频道与原席不符
+H48,auto,readback source ready guard old_target target,done,1,1,1,同目标不同交接号
