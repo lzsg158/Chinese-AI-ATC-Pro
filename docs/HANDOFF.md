@@ -849,3 +849,17 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 已在 ARCH_203_HANDOFF.md 与 API_REFERENCE.md 增补 V2 设计草案：不可变 HandoffOperationContext、逐 COM RadioCapabilitySnapshot、操作回执生命周期、ControllerContactObservation、ControllerAvailabilityObservation 和未来离线验收场景。没有修改现有 Core API 或运行代码。
 
 下一项：继续评审上述 V2 契约的字段和依赖，尤其是用户手调检测、操作收束、控制权 epoch 和位置身份来源；待阶段二架构确认后再安排代码实现。现有 M1-09 仍按其已验收范围保留。
+
+
+## 2026-12-16 · 最新 CI 与接手状态
+
+当前 main HEAD：b36dabfbd2e6cfc42f53bda29320b374a5c64dc8。
+
+- [精确提交 CI 49787732979](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49787732979)：成功。
+- Release 构建：0 警告、0 错误。
+- Core 测试：334/334 通过。
+- Windows simulation-pilot smoke：成功。
+- 最近连续文档提交均在 main；没有创建分支。当前仍未修改运行代码，以上 CI 不计作 ARCH-203/204 功能验收。
+- 44 个模块和 140 个追踪任务的完成数未改变；机场实机映射 0/270；R02.07-B01 精确路线 0/8、实机通过 0/8。
+
+下一项：继续阶段二，完成 V2 RadioCapabilitySnapshot、HandoffOperationContext、命令提交/读回/未知状态和 ControllerContactObservation 的最终 API 评审；ARCH-204 的主席失效证据与备用规则审批流程仍未关闭。随后才安排对应实现任务。Windows/MSFS 2024 实机项目继续等待实际环境。

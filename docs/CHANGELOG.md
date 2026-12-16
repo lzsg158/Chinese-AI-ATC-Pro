@@ -328,3 +328,8 @@ Compared the current native bridge and .NET radio contract with the MSFS 2024 Ke
 ## Unreleased · V2 asynchronous handoff context review
 
 Recorded the gap between the existing PendingHandoffId/event correlation and the current asynchronous coordinator, which does not carry immutable handoff, position, plan, connection-generation and observation context through every adapter call. Added proposed V2 contracts for HandoffOperationContext, per-COM capabilities, non-terminal operation results, controller-contact observations and logical controller-seat availability. Design only; no M1-09 API or runtime code changed.
+
+
+## Unreleased · ARCH-203/204 documentation CI verification
+
+Exact commit b36dabfbd2e6cfc42f53bda29320b374a5c64dc8 passed GitHub Actions run 49787732979: Release build 0 warnings/0 errors, 334 Core tests passed, Windows simulation-pilot smoke passed. This verifies repository regression health only; it does not accept the radio adapter or fallback-handoff feature.
