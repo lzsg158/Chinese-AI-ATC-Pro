@@ -74,14 +74,14 @@ public sealed class RadioWriteCoordinatorV2Tests
             c.RadioConnectionGeneration, sequence, Start);
 
     private Task<bool> Dispatch(HandoffOperationContext c, string id = "OP1", Kind kind = Swap,
-        long? sequence = null, decimal? standby = null, decimal spacing = 25m)
+        long? sequence = null, decimal? standby = null, decimal spacing = 25m, CancellationToken cancellation = default)
     {
         var caps = new RadioCapabilitySnapshot(c.RadioUnit, RadioAvailabilityStatus.Available,
             c.RadioConnectionGeneration, c.RadioObservationSequenceBaseline + 1, Start,
             new(Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes), spacing);
         return coordinator.TryDispatchAsync(c, id, kind, caps,
             Read(c, sequence ?? c.RadioObservationSequenceBaseline + 2, c.ExpectedActiveFrequencyMHz,
-                standby ?? (kind == Swap ? c.TargetFrequencyMHz : c.ExpectedStandbyFrequencyMHz)));
+                standby ?? (kind == Swap ? c.TargetFrequencyMHz : c.ExpectedStandbyFrequencyMHz)), cancellation);
     }
 
     [DataTestMethod]
@@ -209,6 +209,29 @@ public sealed class RadioWriteCoordinatorV2Tests
         Assert.AreEqual(Result.Verified, coordinator.Reconcile(Proof(c, "OP2", sequence: 108), Read(c, 109)));
         Assert.IsFalse(await Dispatch(c, "OP3", sequence: 110));
         Assert.AreEqual(2, adapter.Calls);
+    }
+
+    [TestMethod]
+    public async Task CancelAfterReceiptRevokesSuccessWithoutReleasingDevice()
+    {
+        var c = Request();
+        using var cancel = new CancellationTokenSource();
+        adapter.Response = Status.ObservedApplied;
+        Assert.IsTrue(await Dispatch(c, cancellation: cancel.Token));
+        cancel.Cancel();
+        Assert.IsFalse(await Dispatch(Request("H2"), "OP2"));
+        Assert.AreEqual(Result.ReleasedUnconfirmed, coordinator.Reconcile(Proof(c), Read(c)));
+        Assert.AreEqual(1, adapter.Calls);
+    }
+
+    [TestMethod]
+    public async Task CancelBeforeDispatchDoesNotConsumeOperation()
+    {
+        var c = Request();
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(
+            () => Dispatch(c, cancellation: new CancellationToken(true)));
+        Assert.AreEqual(0, adapter.Calls);
+        Assert.IsTrue(await Dispatch(c));
     }
 
     [TestMethod]

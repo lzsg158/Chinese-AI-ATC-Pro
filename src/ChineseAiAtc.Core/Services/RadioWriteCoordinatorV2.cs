@@ -21,13 +21,14 @@ public enum RadioWriteResolution { StillBlocked, ReleasedUnconfirmed, Verified }
 public sealed class RadioWriteCoordinatorV2
 {
     private sealed class Pending(HandoffOperationContext request, string id,
-        RadioOperationKind kind, long baseline, DateTimeOffset issuedAt)
+        RadioOperationKind kind, long baseline, DateTimeOffset issuedAt, CancellationToken cancellation)
     {
         public HandoffOperationContext Request { get; } = request;
         public string Id { get; } = id;
         public RadioOperationKind Kind { get; } = kind;
         public long Baseline { get; } = baseline;
         public DateTimeOffset IssuedAt { get; } = issuedAt;
+        public bool Cancelled => cancellation.IsCancellationRequested;
         public bool Returned { get; set; }
         public bool Terminal { get; set; }
         public RadioOperationReceipt? Applied { get; set; }
@@ -127,7 +128,7 @@ public sealed class RadioWriteCoordinatorV2
             if (!ready) return false;
 
             write = new Pending(request, operationId, kind,
-                Math.Max(before.ObservationSequence, capabilities.ObservationSequence), now);
+                Math.Max(before.ObservationSequence, capabilities.ObservationSequence), now, cancellationToken);
             pending.Add(unit, write);
             operationIds.Add(operationId);
             attempts.Add(key);
@@ -177,7 +178,7 @@ public sealed class RadioWriteCoordinatorV2
     private bool Record(Pending write, RadioOperationReceipt receipt)
     {
         var now = clock.GetUtcNow();
-        if (write.Terminal || !Current(write.Request)
+        if (write.Terminal || write.Cancelled || !Current(write.Request)
             || receipt.SubmittedAtUtc < write.IssuedAt || receipt.SubmittedAtUtc > now
             || !HandoffV2ContractValidator.IsCorrelatedReceipt(write.Request, receipt, write.Id, write.Kind))
             return false;
@@ -204,7 +205,7 @@ public sealed class RadioWriteCoordinatorV2
             var unit = after.RadioUnit;
             if (!pending.TryGetValue(unit, out var write) || !write.Returned
                 || write.Request != proof.Request || write.Id != proof.OperationId || write.Kind != proof.Kind
-                || (Current(write.Request) && !write.Terminal)
+                || (Current(write.Request) && !write.Cancelled && !write.Terminal)
                 || proof.ConnectionGeneration != generation || proof.ControlEpoch != epoch
                 || proof.SettledAtUtc.Offset != TimeSpan.Zero || proof.SettledAtUtc < write.IssuedAt
                 || proof.SettledAtUtc < controlChangedAt || proof.Sequence <= 0
@@ -221,7 +222,7 @@ public sealed class RadioWriteCoordinatorV2
             pending.Remove(unit);
             lastRead[unit] = after.ObservationSequence;
             var request = write.Request;
-            if (!Current(request) || write.Applied is null)
+            if (!Current(request) || write.Cancelled || write.Applied is null)
                 return RadioWriteResolution.ReleasedUnconfirmed;
 
             if (write.Kind == RadioOperationKind.TuneStandby)
