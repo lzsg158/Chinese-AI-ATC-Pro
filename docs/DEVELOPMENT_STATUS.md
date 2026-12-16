@@ -414,6 +414,7 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - Identical evidence preserves automatic/human decisions; a changed scan or catalogue identity produces a new per-airport evidence digest and resets current verification while archiving review history.
 - Added Markdown/JSON coverage report builder and airport-mapping report CLI. Report includes total/auto/human verified counts, unresolved queue, CAAC-region/province breakdowns, verified-facility geometry coverage and separate visual-scene status.
 - sdk/scan-airports.ps1 now generates msfs-airport-coverage-report.md and .json beside the generated mapping ledger.
-- Added regression tests for automatic acceptance, unknown/foreign country, missing/conflicting region, explicit ICAO mismatch, automatic override, audit tampering, report totals and output formats. CI has not yet run for this commit.
+- Added regression tests for automatic acceptance, unknown/foreign country, missing/conflicting region, explicit ICAO mismatch, automatic override, audit tampering, report totals and output formats. .NET CI run #49696628471 passed: 265/265 tests, 0 warnings/errors; both CLI smoke paths (coverage report and strict auto-verification) passed. SDK portable CI run #49696628468 passed, including PowerShell scanner syntax parsing.
 - No Windows SDK native build or live MSFS 2024 scan has been performed. The canonical baseline remains 0/270 verified; no real airport match or scenery status is fabricated.
+
 

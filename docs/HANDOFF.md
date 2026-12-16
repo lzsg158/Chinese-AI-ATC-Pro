@@ -510,8 +510,9 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 - sdk/out/msfs-airport-coverage-report.json
 
 ### Acceptance boundary
-- Source implementation and automated tests are being added; CI for this update is pending.
+- Source implementation is committed and CI passed: .NET run #49696628471 built both applications with 0 warnings/errors, passed both CLI smoke paths and all 265 Core tests; SDK portable run #49696628468 passed, including the PowerShell scanner parser.
 - No Windows SDK compile or live MSFS 2024 scan has occurred in this environment.
-- The checked-in baseline remains 0/270 verified. Do not mark AIRMAP-001/002/003/004 accepted until live inventory, per-airport details and separate scenery/geometry checks are reviewed.
+- The checked-in baseline remains 0/270 verified. Do not mark AIRMAP-001/002/003/004 accepted until live inventory, per-airport details and separate scenery/geometry checks are reviewed. CI confirms source behavior only; no Windows SDK compile or live simulator evidence is implied.
 - The report counts geometry only for verified facility identities and reports visual scenery independently. A facility match must not be described as a verified visual scenery package.
+
 

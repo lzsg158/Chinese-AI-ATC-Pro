@@ -204,3 +204,9 @@ The new airport-mapping report CLI writes Markdown and JSON coverage outputs. sd
 
 Implementation and CI do not constitute a native Windows SDK build or a live MSFS scan. The checked-in canonical ledger remains 0/270 verified until real simulator evidence is imported.
 
+### CI verification for the automatic-mapping/report implementation
+
+- .NET run [#49696628471](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696628471): Release builds 0 warnings/0 errors; import CLI, strict automatic verification CLI and Markdown/JSON report smoke tests passed; 265 Core tests passed, 0 failed, 0 skipped.
+- SDK portable run [#49696628468](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696628468): wire, airport inventory, radio protocol and PowerShell scanner syntax checks passed.
+- These are hosted source/portable tests only. Native Windows SDK compilation and a live MSFS 2024 scan remain unverified.
+
