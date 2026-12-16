@@ -390,3 +390,8 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 - 官方撤销快照最长有效 24 小时，检查签名、序号回退和精确规则摘要撤销；本地确认绑定相同摘要。
 - 双重审核门禁通过只允许进入候选资格核验，不能激活运行时、创建交接、写电台或换席。
 - 新增离线回归，并扩展 Windows CI。生产密钥、Windows Host 身份验证和持久化服务尚未实现。
+
+
+### ARCH-204-W03 离线验收结果
+
+[CI 49831046613](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49831046613) 通过：Ubuntu Core 484/484、Windows 定向回归 112/112，两端 Release 0 警告、0 错误。W03 离线验证子任务验收完成；生产密钥、Windows Host 身份验证和持久化仍待开发。
