@@ -88,7 +88,7 @@ try {
         throw 'GENERIC_AIRPORT package classification failed.'
     }
     $regional = @($inventory.Packages | Where-Object { $_.PackageOrderHint -eq 'CUSTOM_LOCAL_SCENERY' })
-    if ($regional.Count -ne 1 -or $regional[0].PackageClassification -ne 'regional-or-world-scenery') {
+    if ($regional.Count -ne 1 -or $regional[0].PackageClassification -ne 'third-party-regional-or-world-scenery') {
         throw 'CUSTOM_LOCAL_SCENERY package classification failed.'
     }
     $services = @($inventory.Packages | Where-Object { $_.PackageOrderHint -eq 'CUSTOM_AIRPORT_LIFE' })
