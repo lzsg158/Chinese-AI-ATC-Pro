@@ -727,11 +727,16 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | 任务 | 状态 | 进度 |
 |---|---|---|
 | ARCH-201 | 🔄 | [机场标识与频率网络首轮设计](ARCHITECTURE.md#stage2-data) 已核对目录、账本、频率模型、校验器及 COM 契约，草案未写入运行数据 |
-| ARCH-202 | ☐ | 下一项研究城市节点、机场并席、区调交接和旧计划兼容 |
+| ARCH-202 | 🔄 | [设计稿](ARCH_202_NETWORK.md) 和[静态复核](ARCH_202_CHECKS.md) 已提交评审，暂未定稿。270 条分组、260 个节点、570 条有向连接，不计实机覆盖 |
+| ARCH-203 | ☐ | 下一项核对连续区调交接、主备读写、驾驶舱手调、过期确认和降级场景 |
 | AIRMAP-001 至 003 | ⚠️ | 三项实机部分后置。五项离线工具子任务保留验收。正式目录 270 条，实机 0 条，待采集 270 条，证实不可用 0 条 |
 | AIRMAP-004 | ☐ | 待实扫证据齐备后生成全国验收报告 |
 | LIVE-01 至 05 | ⚠️ | [发布前实机清单](PHASE_GATES.md#deferred-live-checks) 持续跟踪全部实机集成与安装验收 |
 
 44 个模块、140 个原追踪项与五项验收标准保留。模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37。架构研究和实机验收分组不重复计入模块数。正式频率主表四类集合均为空，未新增、虚构或自动分配机场标识。设计登记不代表正式实现。
 
-本轮基于 [ede82ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ede82ee176a66401690743f87901757648d386b9) 更新阶段规则与架构文档，未更改程序、生产数据或分支。最新提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。下次先核对最新交接，继续 ARCH-202。用户可在具备环境后补做实机验证，无需为开始架构研究再等电脑。
+上轮 [c606915](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c6069151d7149761f2a6c0701dd1f277e88f06d3) 已登记方案 B 与 ARCH-201。本次 ARCH-202 文档提交及文件列表见 [main 交接历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。新窗口先读最新交接，再继续 ARCH-203。
+
+### ARCH-202 复核结论与未决项
+
+保持桌面 Host、独立 Bridge 与确定性 Core。88 条候选关系沿用，另提 182 条项目分组。离线图全部节点间可达，229 个节点只有一条连接。10 组双机场共享关系、备用交接条件和新版机场键仍待评审。现有会话按角色拒绝连续 Center 交接，下一项需用具体席位编号分析。正式主表为空，实机仍为 0/270，270 条待采集，证实不可用 0 条。MOD-02 至 MOD-05、MOD-19 未新增验收，44 个模块统计保持不变。
