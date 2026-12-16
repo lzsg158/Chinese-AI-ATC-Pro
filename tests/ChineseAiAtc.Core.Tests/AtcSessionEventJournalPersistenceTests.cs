@@ -40,6 +40,165 @@ public sealed class AtcSessionEventJournalPersistenceTests
     }
 
     [TestMethod]
+    public void ReadCallHistory_PairsMessagesAndResponsesInOriginalOrder()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var session = new AtcSession(eventJournalSink: store);
+            session.SetActiveStation(AtcStation.Ground);
+            session.ProcessPilotMessage("CCA1234，地面，申请滑行。");
+            session.ProcessPilotMessage("CCA1234，滑行道A，等待跑道36外。");
+
+            var history = new AtcSessionEventJournalFileStore(directory)
+                .ReadCallHistory(session.SessionId);
+
+            Assert.AreEqual(2, history.Count);
+            Assert.AreEqual("CCA1234", history[0].Callsign);
+            Assert.AreEqual("CCA1234，地面，申请滑行。", history[0].PilotMessage);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(history[0].ControllerResponse));
+            Assert.IsNotNull(history[0].ResponseAtUtc);
+            Assert.IsTrue(history[0].ResponseSequence > history[0].ReceivedSequence);
+            Assert.AreEqual("CCA1234，滑行道A，等待跑道36外。", history[1].PilotMessage);
+            Assert.IsTrue(history[0].ReceivedSequence < history[1].ReceivedSequence);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void ReadCallHistory_RetainsPilotMessageWhenResponseWasNotDurablyRecorded()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var sessionId = Guid.NewGuid().ToString("N");
+            Assert.IsTrue(store.TryAppend(new AtcSessionEvent
+            {
+                SessionId = sessionId,
+                Sequence = 1,
+                Timestamp = DateTimeOffset.UtcNow,
+                Type = AtcSessionEventType.PilotMessageReceived,
+                CorrelationId = Guid.NewGuid().ToString("N"),
+                Callsign = "CCA1234",
+                Text = "CCA1234，地面，申请滑行。"
+            }, out _));
+
+            var history = store.ReadCallHistory(sessionId);
+
+            Assert.AreEqual(1, history.Count);
+            Assert.IsNull(history[0].ControllerResponse);
+            Assert.IsNull(history[0].ResponseAtUtc);
+            Assert.IsNull(history[0].ResponseSequence);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void ReadCallHistory_RejectsResponseWithoutMatchingPilotMessage()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var sessionId = Guid.NewGuid().ToString("N");
+            Assert.IsTrue(store.TryAppend(new AtcSessionEvent
+            {
+                SessionId = sessionId,
+                Sequence = 1,
+                Timestamp = DateTimeOffset.UtcNow,
+                Type = AtcSessionEventType.ControllerResponseGenerated,
+                CorrelationId = Guid.NewGuid().ToString("N"),
+                Text = "请滑行至跑道外等待。"
+            }, out _));
+
+            Assert.ThrowsException<InvalidDataException>(() => store.ReadCallHistory(sessionId));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void ReadReadbackHistory_ReturnsTheFullReadbackLifecycleInSequence()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var session = new AtcSession(eventJournalSink: store);
+            session.ConfigureReadbackMode(ReadbackMode.ManualClick);
+            session.SetPendingReadbackInstruction(new ReadbackInstruction
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Callsign = "CCA1234",
+                Runway = "36",
+                AltitudeFeet = 3000
+            });
+            session.TryDispatchPendingReadback(ReadbackTrigger.ManualClick);
+            session.VerifyReadback("CCA1234，跑道36号，保持高度4000英尺。");
+
+            var history = new AtcSessionEventJournalFileStore(directory)
+                .ReadReadbackHistory(session.SessionId);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    AtcSessionEventType.ReadbackModeChanged,
+                    AtcSessionEventType.ReadbackInstructionAssigned,
+                    AtcSessionEventType.ReadbackAwaitingTrigger,
+                    AtcSessionEventType.ReadbackDispatched,
+                    AtcSessionEventType.ReadbackVerified,
+                    AtcSessionEventType.ReadbackCorrectionGenerated
+                },
+                history.Select(item => item.Type).ToArray());
+            Assert.IsTrue(history.Zip(history.Skip(1), (first, second) =>
+                second.Sequence > first.Sequence).All(isIncreasing => isIncreasing));
+            Assert.IsTrue(history.Any(item =>
+                item.Type == AtcSessionEventType.ReadbackCorrectionGenerated
+                && item.Text!.Contains("应为3000英尺")));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void FileStore_RejectsPropertyNamesThatDifferOnlyByCase()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var sessionId = Guid.NewGuid().ToString("N");
+            Assert.IsTrue(store.TryAppend(CreateEvent(sessionId, 1), out _));
+
+            var path = Path.Combine(directory, sessionId + ".jsonl");
+            var line = File.ReadAllText(path);
+            line = line.Replace(
+                "\"schemaVersion\":1",
+                "\"SchemaVersion\":1,\"schemaVersion\":1",
+                StringComparison.Ordinal);
+            File.WriteAllText(path, line);
+
+            Assert.ThrowsException<InvalidDataException>(() => store.ReadSession(sessionId));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
     public void FileStore_RejectsDuplicateAndOutOfOrderSequenceNumbers()
     {
         var directory = NewDirectory();

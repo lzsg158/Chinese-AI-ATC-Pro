@@ -244,6 +244,80 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         }
     }
 
+    /// <summary>
+    /// Reconstructs pilot/controller conversation turns using their shared correlation IDs.
+    /// A pilot message without a persisted response is retained as an incomplete turn.
+    /// </summary>
+    public IReadOnlyList<AtcCallHistoryEntry> ReadCallHistory(string sessionId)
+    {
+        var events = ReadSession(sessionId);
+        var pilotMessages = new Dictionary<string, AtcSessionEvent>(StringComparer.Ordinal);
+        var controllerResponses = new Dictionary<string, AtcSessionEvent>(StringComparer.Ordinal);
+
+        foreach (var item in events)
+        {
+            if (item.Type is not (AtcSessionEventType.PilotMessageReceived
+                or AtcSessionEventType.ControllerResponseGenerated))
+                continue;
+
+            if (string.IsNullOrWhiteSpace(item.CorrelationId))
+                throw new InvalidDataException("通话历史缺少关联编号。");
+
+            var target = item.Type == AtcSessionEventType.PilotMessageReceived
+                ? pilotMessages
+                : controllerResponses;
+
+            if (!target.TryAdd(item.CorrelationId, item))
+                throw new InvalidDataException("通话历史包含重复的关联编号。");
+        }
+
+        var entries = new List<AtcCallHistoryEntry>(pilotMessages.Count);
+        foreach (var (correlationId, pilot) in pilotMessages)
+        {
+            controllerResponses.TryGetValue(correlationId, out var response);
+            entries.Add(new AtcCallHistoryEntry(
+                pilot.SessionId,
+                correlationId,
+                pilot.Callsign,
+                pilot.Text,
+                pilot.Timestamp,
+                pilot.Sequence,
+                response?.Text,
+                response?.Timestamp,
+                response?.Sequence,
+                response?.ToStation));
+        }
+
+        if (controllerResponses.Keys.Any(key => !pilotMessages.ContainsKey(key)))
+            throw new InvalidDataException("通话历史包含找不到原始飞行员通话的管制回复。");
+
+        return entries
+            .OrderBy(item => item.ReceivedSequence)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Returns every readback lifecycle event in original session order, including
+    /// mode changes, instruction assignment, dispatch, verification and correction.
+    /// </summary>
+    public IReadOnlyList<AtcSessionEvent> ReadReadbackHistory(string sessionId)
+    {
+        var readbackTypes = new HashSet<AtcSessionEventType>
+        {
+            AtcSessionEventType.ReadbackModeChanged,
+            AtcSessionEventType.ReadbackInstructionAssigned,
+            AtcSessionEventType.ReadbackAwaitingTrigger,
+            AtcSessionEventType.ReadbackDispatched,
+            AtcSessionEventType.ReadbackDispatchRejected,
+            AtcSessionEventType.ReadbackVerified,
+            AtcSessionEventType.ReadbackCorrectionGenerated
+        };
+
+        return ReadSession(sessionId)
+            .Where(item => readbackTypes.Contains(item.Type))
+            .ToArray();
+    }
+
     public IReadOnlyList<AtcSessionEventJournalSummary> ListSessions()
     {
         if (!Directory.Exists(_directoryPath))
@@ -308,7 +382,7 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
     {
         if (element.ValueKind == JsonValueKind.Object)
         {
-            var names = new HashSet<string>(StringComparer.Ordinal);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var property in element.EnumerateObject())
             {
                 if (!names.Add(property.Name))
