@@ -132,3 +132,10 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 ~~~
 
 此路径只对 no-exact-name-candidate 开放，并要求全量扫描完整；人工选择会保存设施快照、当前扫描证据摘要、审核人、UTC 时间和审核备注。已被其他机场占用的设施不能重复分配。
+
+
+### Package-type classification refinement — 2026-12-16
+- The local package inventory now distinguishes GENERIC_AIRPORT and BESPOKE_AIRPORT core airport data, CUSTOM_AIRPORT_LIFE airport-service packages, third-party airport packages/patches, GENERIC_SCENERY core generic scenery, third-party local/world scenery and scenery patches.
+- Exact-commit SDK portable CI [#49704331196](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331196) passed the PowerShell parser and fixture test for Community2024 airport package, Official2024 generic airport data, CUSTOM_AIRPORT_LIFE and regional scenery classification.
+- Exact-commit .NET CI [#49704331227](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331227) passed both Release builds with 0 warnings/errors and 269/269 Core tests.
+- This remains package inventory code/fixture verification; it is not a scan of the user's installed packages or proof of VFS mount/visible scenery.

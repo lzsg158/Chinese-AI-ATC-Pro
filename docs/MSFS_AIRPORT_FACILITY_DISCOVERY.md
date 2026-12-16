@@ -240,3 +240,10 @@ The package inventory script and its fixture test passed SDK portable CI run [#4
 
 ### One-command Windows scan startup
 The nationwide scanner now attempts to build the native bridge automatically when the executable is missing, using the local official SDK and MSVC x64 environment. Run from Visual Studio 2022 x64 Native Tools PowerShell with `pwsh -File sdk/scan-airports.ps1 -SdkRoot <installed-sdk-root>`. Use `-Resume` for the saved checkpoint and `-Reset` only when intentionally discarding it. `-NoAutoBuild` disables the build attempt.
+
+
+### Package-type classification refinement — 2026-12-16
+- The local package inventory now distinguishes GENERIC_AIRPORT and BESPOKE_AIRPORT core airport data, CUSTOM_AIRPORT_LIFE airport-service packages, third-party airport packages/patches, GENERIC_SCENERY core generic scenery, third-party local/world scenery and scenery patches.
+- Exact-commit SDK portable CI [#49704331196](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331196) passed the PowerShell parser and fixture test for Community2024 airport package, Official2024 generic airport data, CUSTOM_AIRPORT_LIFE and regional scenery classification.
+- Exact-commit .NET CI [#49704331227](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331227) passed both Release builds with 0 warnings/errors and 269/269 Core tests.
+- This remains package inventory code/fixture verification; it is not a scan of the user's installed packages or proof of VFS mount/visible scenery.

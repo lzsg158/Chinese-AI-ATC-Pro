@@ -252,3 +252,6 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 ~~~
 
 此路径只对 no-exact-name-candidate 开放，并要求全量扫描完整；人工选择会保存设施快照、当前扫描证据摘要、审核人、UTC 时间和审核备注。已被其他机场占用的设施不能重复分配。
+
+
+Package order hints are classified conservatively: GENERIC_AIRPORT/BESPOKE_AIRPORT are core airport data, CUSTOM_AIRPORT_LIFE is airport services, CUSTOM_AIRPORT and airport patch hints are third-party airport packages, GENERIC_SCENERY is core generic scenery, and CUSTOM_LOCAL_SCENERY/CUSTOM_WORLD_SCENERY plus scenery patch hints are third-party scenery. Missing hints remain unclassified.
