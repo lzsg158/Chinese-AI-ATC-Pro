@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#handoff-after-204-official-verification) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#checklist-audit-current) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1068,3 +1068,48 @@ V2 阶段三，继续只使用原仓库 `main`。本次执行有用户明确授�
 ### 下一步
 
 本次清理和精确提交 CI 验证完成后，等待用户安排下一项原始清单任务；不得自行创建其他清单外独立任务。
+
+
+<a id="checklist-audit-current"></a>
+## 2026-12-17 · V2 开发清单复核与电脑验收安排
+
+V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)、本节、[开发状态](DEVELOPMENT_STATUS.md)和[逐项清单](#44-个模块与逐项状态)。本轮核查基线为 [eb5e3e1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/eb5e3e1cffe1e2a5f90bbfdf5c523a1c06f9abb4)，九份指定文档均在库。本次只更新 `docs/HANDOFF.md`，提交见[本文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。未新增功能、编号或勾选，未执行实机测试。
+
+### 清单与范围
+
+[原需求](REQUIREMENTS.md)的 126 个 R 项全部有对应编号，加上 14 个 V 项共 140 项，无缺号或重复。保留 44 模块、12 项核心原则和唯一安装程序 `Chinese-AI-ATC-Pro-Setup.exe`。完整功能须同时具备代码、功能测试、兼容性测试、技术文档和 main 提交证据才能勾选。
+
+| 层级 | ☑️ 完成 | 🔄 开发中 | ⚠️ 待处理 | ☐ 未开始 |
+|---|---:|---:|---:|---:|
+| 44 个产品模块 | 0 | 6 | 1 | 37 |
+| 140 个产品追踪项 | 0 | 26 | 1 | 113 |
+
+- 🔄 MOD-01 中文管制、02 机场库、03 原创机场频率、05 七席位、18 三种复诵、44 交接管理。
+- ⚠️ MOD-19 / R03.04。[Bridge](../sdk/README.md) 仅有活动频率观测及受限的空中 COM1/2 活动频率直写，尚缺完整主备读写、交换回读和驾驶舱手调验证。
+- ☐ MOD-04、06–17、20–43。MOD-04 / R02.07 的三批离线样本和预检工具用于回归。[正式频率表](../data/frequency-plan.json)的大区、城市、机场和交接路线均为空。
+- 已有工程成果包括 Phase 0、M1-01 至 03、04A、05 至 09、QA-001、AIRMAP-001-O1/O2、003-O1/O2、004-O1、ARCH-203-W01 至 W04 和 ARCH-204-W01/W02。覆盖文本管制与复诵、机场工具、电台写入隔离、会话及连续区调交接、目标席回应、健康事件和只读备用候选资格。W02 按验收正文及 [CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 已通过离线验收，开发状态中的旧标题仍写待核验。不得重复开发或计作完整产品验收。
+- 核对源码、测试和历史勾选后，未发现仍在运行路径中独立于原清单的新增产品功能。控制台和手机离线演示已有 [Phase 0 记录](ROADMAP.md)，不作发行版本。M1-04B1/B2 城市关联研究已归档，不计实机覆盖。曾超出的本地管理员二次确认、设备绑定和本地停用审批已随 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 移除，本轮未见相应实现或测试残留。保留的[官方签名与撤销校验](#handoff-after-204-official-verification)归 ARCH-204，只允许进入候选核验。正式备用规则 0，不能据此发起交接、写电台或换席。
+- 基线 [CI 49843894605](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843894605) 日志显示 Ubuntu Core 476/476、Windows 定向 104/104 通过。两组有重叠，均为离线测试。
+
+### 技术边界和待确认事项
+
+沿用 [Windows Host、独立 x64 SimConnect Bridge、.NET 8 确定性 Core](ARCHITECTURE.md)。计划由豆包 STT/TTS 适配器接入统一语音调度，保留飞行员最高控制权、缺数降级和断云本地管制要求。方案 A 使用 MSFS 设施与地景，管制频率由项目原创。方案 B 允许实测后置，发布前仍须完成。
+
+待定事项包括机场及航线稳定标识、并席与终端/区调拓扑、原创频率分配、飞行计划与 AIRAC 冲突处理、机型及多人可见范围、豆包音色与抢播恢复、界面与更新流程、国内云和短信方案。官方信任根、签名与撤销发布、序号持久化和真实 Host 接入尚未完成。上述事项均不自动转为新增开发任务。
+
+### 需要电脑验证的原清单任务
+
+按[发布前实机清单](PHASE_GATES.md#deferred-live-checks)留存环境、提交、步骤、预期、实测及证据。优先采集机场数据，其他场景待对应功能具备后联调。
+
+| 原编号 | 验证内容 |
+|---|---|
+| ⚠️ AIRMAP-001/002/003 | Windows x64、MSVC、官方 SimConnect SDK 和运行中的 MSFS 2024。先核对大兴、济南，再逐项核对全国设施、默认与第三方地景、跑滑道、机坪、机位和廊桥。目录与账本 270 个唯一编号一致，实测 0/270，确认不可用 0。 |
+| ☐ AIRMAP-004 | 实测后汇总缺项、冲突、覆盖和证据，完成阶段验收。 |
+| ☐ R02.07 | [B01](R02_07_ACCEPTANCE_BATCH_01.md) 精确路线审核 0/8、实飞 0/8。取得正式航路和频率证据后逐条验证全程交接。 |
+| ⚠️ LIVE-01 | 连接、重连、遥测、主备读写与交换、驾驶舱手调、三种复诵与两种转频的六种组合及失败降级。 |
+| ⚠️ LIVE-02 | 默认、付费及兼容修改版机模，飞行员接管、导航周期差异、飞行计划和自动驾驶。 |
+| ⚠️ LIVE-03 | 雷达、可枚举交通和多人飞机、地图与滑行提示、实时气象和 ATIS。 |
+| ⚠️ LIVE-04 | 麦克风及音频输出、角色播报与打断、检查单、记录回放和着陆分析。 |
+| ⚠️ LIVE-05 | 家庭及网吧环境下的自动检测、安装更新、配置保存、安全退出、卸载和断云本地管制。 |
+
+**下一步** 等待用户指定原清单编号。未安排新开发任务。实测首项仍为 AIRMAP-001，未满足发布条件。
