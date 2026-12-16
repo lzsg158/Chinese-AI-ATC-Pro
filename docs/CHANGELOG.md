@@ -382,3 +382,11 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 - 基于 ARCH-202 CSV 对 236 条单连接机场记录分别核对进/出两个方向，共 472 项无 Approved 规则的 ManualOnly 检查。
 - 更新 Windows CI，使其也运行 W02 专项用例。[CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Core 460/460，Windows 电台+W02 88/88，两端 Release 均 0 警告、0 错误。
 - 正式备用规则仍为 0；频率主表未变；真实 Host 审批信任链及 MSFS/COM 实测未完成。W02 离线候选资格工程子任务已验收。
+
+
+## 2026-12-16 · ARCH-204-W03 官方签名 + 本地管理员二次确认
+
+- 根据用户选择 C，新增规则规范化摘要、ECDSA P-256 官方签名验证、受信任公钥模型、签名撤销快照和本地管理员确认记录/验证接口。
+- 官方撤销快照最长有效 24 小时，检查签名、序号回退和精确规则摘要撤销；本地确认绑定相同摘要。
+- 双重审核门禁通过只允许进入候选资格核验，不能激活运行时、创建交接、写电台或换席。
+- 新增离线回归，并扩展 Windows CI。生产密钥、Windows Host 身份验证和持久化服务尚未实现。
