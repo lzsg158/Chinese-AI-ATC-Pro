@@ -1,6 +1,11 @@
 #pragma once
 #include "wire.hpp"
 #include <cstdint>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace yunji::sim {
@@ -63,5 +68,38 @@ private:
     std::uint32_t received_{};
     std::uint64_t reportedRows_{}, validRows_{}, invalidRows_{}, rejectedPackets_{};
 };
+
+
+struct FacilityBatchRequest {
+    std::string icao;
+    std::string region;
+};
+
+// Manifest rows are ASCII "ICAO|REGION"; an empty region is valid.
+// Duplicate composite keys are rejected, while the same ICAO in distinct regions is retained.
+inline bool parseFacilityManifest(std::string_view text, std::vector<FacilityBatchRequest>& output) {
+    std::istringstream input{std::string(text)};
+    std::string line;
+    std::vector<FacilityBatchRequest> parsed;
+    std::unordered_set<std::string> keys;
+    while (std::getline(input, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        const auto separator = line.find('|');
+        if (separator == std::string::npos || line.find('|', separator + 1) != std::string::npos)
+            return false;
+        auto icao = line.substr(0, separator);
+        auto region = line.substr(separator + 1);
+        if (!normalizeIdent(icao, 3, 8) || !normalizeIdent(region, 0, 2))
+            return false;
+        const auto key = icao + "|" + region;
+        if (!keys.insert(key).second) return false;
+        parsed.push_back({std::move(icao), std::move(region)});
+        if (parsed.size() > 100000) return false;
+    }
+    if (parsed.empty()) return false;
+    output = std::move(parsed);
+    return true;
+}
 
 } // namespace yunji::sim

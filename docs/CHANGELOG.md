@@ -217,3 +217,10 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Added independent visual scenery review with reviewer, UTC timestamp, evidence reference/digest and scenery package identity.
 - Clarified that no exact normalized-name candidate in a complete scan does not prove the airport is absent from MSFS.
 
+## Unreleased — 2026-12-16
+- Added single-session MSFS airport facility batch mode with unique per-request IDs and bounded per-airport timeout.
+- Added resumable PowerShell nationwide scan orchestration and JSONL evidence assembly.
+- Added .NET airport mapping import CLI that writes a separate generated ledger.
+- Added conservative reconciliation for missing inventory region when a unique detail identity supplies the region.
+- Added offline regression coverage for batch manifests and empty-region import behavior.
+

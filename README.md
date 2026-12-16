@@ -42,6 +42,24 @@
 - [城市/服务区域节点候选名单](data/city-node-candidates.json)
 - 旧目录中有 88 条机场—城市关联记录，去重后为 85 个城市/服务区域名称候选；它们只作为项目节点命名种子，不代表真实管制区边界、席位、频率或最终机场归属。
 
+
+## Windows 全国机场设施扫描工具
+
+仓库提供 Windows x64 批量设施扫描和账本导入工具，使用本机官方 MSFS 2024 SimConnect SDK：
+
+~~~powershell
+# 在 Visual Studio 2022 x64 Native Tools PowerShell 中编译
+.\sdk\build.ps1 -SdkRoot 'C:\MSFS 2024 SDK'
+
+# MSFS 2024 进入飞行会话后，从仓库根目录扫描并生成独立账本
+.\sdk\scan-airports.ps1
+
+# 恢复中断任务；重新采集全量清单则使用 -Reset
+.\sdk\scan-airports.ps1 -Resume
+~~~
+
+扫描证据默认保存在 sdk/out/msfs-airport-scan.jsonl，生成账本为 sdk/out/msfs-airport-mapping.generated.json，不会覆盖仓库中的基线映射文件。此工具尚需在真实 Windows/MSFS 2024 环境完成 SDK 编译与实机验证；在此之前不能将 270 个机场标记为已核验。详细说明见 [SDK 扫描说明](sdk/README.md) 和 [机场设施发现记录](docs/MSFS_AIRPORT_FACILITY_DISCOVERY.md)。
+
 ## 全国原创模拟频率网络
 
 本项目的全国机场席位、城市终端和城市区调频率全部由项目原创设计，不复制或导入真实民航频率。
@@ -91,6 +109,8 @@ Chinese-AI-ATC-Pro/
 ├── data/
 ├── phone-demo/
 ├── tests/
+├── tools/
+├── sdk/
 └── src/
     ├── ChineseAiAtc.Core/
     └── ChineseAiAtc.Demo/

@@ -26,3 +26,11 @@ The native bridge source includes:
 It is **not yet accepted as a working MSFS integration**. Portable Linux CI validates only the standalone packet/protocol components. It does not compile `bridge.cpp`, validate the official Windows SDK ABI, connect to MSFS, prove third-party scenery behavior or test aircraft compatibility. Those checks require a Windows x64 machine with the supported official SDK and MSFS 2024 running.
 
 Do not mark AIRMAP-001 complete until the bridge builds against the local SDK and its global inventory plus at least one default-airport and one third-party-airport detail query have been exercised in the simulator. Missing or partial facility data must remain explicit; it must never be filled with guessed geometry or real-world frequency data.
+
+## Batch scanning and import workflow
+
+- bridge.cpp now accepts --airport-facility-batch <manifest> and processes ICAO+Region requests sequentially in one SimConnect session.
+- scan-airports.ps1 captures a complete inventory snapshot, scans bounded batches, stores resumable fragments/checkpoints, and assembles the JSONL evidence file.
+- tools/ChineseAiAtc.AirportMapping applies the existing conservative planner to a separate generated ledger; it never overwrites the checked-in baseline ledger.
+- This is source implementation only until the native Windows SDK build and live MSFS 2024 run succeed.
+

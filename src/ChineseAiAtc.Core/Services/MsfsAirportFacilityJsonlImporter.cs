@@ -89,6 +89,38 @@ public sealed class MsfsAirportFacilityJsonlImporter
         if (inventoryStatus == "missing")
             issues.Add("AIRPORT_INVENTORY_RESULT_MISSING");
 
+
+        // The world-wide inventory may omit Region even when the detailed airport
+        // root supplies it. Resolve only when the ICAO is unique in all three
+        // collections; never guess when repeated ICAOs make the key ambiguous.
+        for (var i = 0; i < inventory.Count; i++)
+        {
+            var row = inventory[i];
+            if (!string.IsNullOrWhiteSpace(row.Region)) continue;
+
+            var sameIcaoInventory = inventory.Where(item =>
+                string.Equals(item.Icao, row.Icao, StringComparison.OrdinalIgnoreCase)).ToList();
+            var sameIcaoResults = facilityResults.Where(item =>
+                string.Equals(item.Icao, row.Icao, StringComparison.OrdinalIgnoreCase)).ToList();
+            var sameIcaoRoots = roots.Where(item =>
+                string.Equals(item.Icao, row.Icao, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (sameIcaoInventory.Count != 1 || sameIcaoResults.Count != 1 || sameIcaoRoots.Count != 1)
+                continue;
+
+            var resolvedRegion = !string.IsNullOrWhiteSpace(sameIcaoResults[0].Region)
+                ? sameIcaoResults[0].Region
+                : sameIcaoRoots[0].Region;
+            if (string.IsNullOrWhiteSpace(resolvedRegion)) continue;
+
+            inventory[i] = row with { Region = resolvedRegion };
+            if (string.IsNullOrWhiteSpace(sameIcaoResults[0].Region))
+            {
+                var resultIndex = facilityResults.FindIndex(item => ReferenceEquals(item, sameIcaoResults[0]));
+                if (resultIndex >= 0)
+                    facilityResults[resultIndex] = sameIcaoResults[0] with { Region = resolvedRegion };
+            }
+        }
+
         if (inventory.GroupBy(row => row.Key, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
             issues.Add("DUPLICATE_AIRPORT_INVENTORY_KEY");
         if (facilityResults.GroupBy(row => row.Key, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))

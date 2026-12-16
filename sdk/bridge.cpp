@@ -8,6 +8,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <fcntl.h>
 #include <iomanip>
 #include <initializer_list>
@@ -95,6 +97,13 @@ struct Runtime {
     bool facilityOnlyMode{};
     bool facilityOnlyTerminal{};
     bool facilityOnlyComplete{};
+    bool facilityBatchMode{};
+    bool facilityBatchComplete{true};
+    bool facilityDefinitionReady{};
+    bool facilityDefinitionFailed{};
+    std::vector<FacilityBatchRequest> facilityBatch;
+    std::size_t facilityBatchIndex{};
+    DWORD activeFacilityRequest{facilityRequest};
     bool inventoryTerminal{};
     InventoryProgress inventory;
     bool connectionOpen{};
@@ -127,6 +136,14 @@ struct Runtime {
 
     ~Runtime() { if (sim) SimConnect_Close(sim); }
 
+    void selectFacilityBatchRequest() {
+        const auto& request = facilityBatch.at(facilityBatchIndex);
+        icao = request.icao;
+        region = request.region;
+        facility = FacilityProgress{};
+        activeFacilityRequest = 0x10000u + static_cast<DWORD>(facilityBatchIndex);
+    }
+
     void facilityEnd(const char* reason, bool receivedEnd = false) {
         const bool done = receivedEnd && facility.complete();
         std::ostringstream json;
@@ -141,9 +158,14 @@ struct Runtime {
         json << '}';
         line(json.str());
         facilityPending = false;
-        facilityOnlyTerminal = true;
-        facilityOnlyComplete = done;
-        if (facilityOnlyMode) stopping = true;
+        if (facilityBatchMode) {
+            facilityBatchComplete = facilityBatchComplete && done;
+            facilityOnlyTerminal = facilityBatchIndex + 1 >= facilityBatch.size();
+        } else {
+            facilityOnlyTerminal = true;
+            facilityOnlyComplete = done;
+        }
+        if (facilityOnlyMode && facilityOnlyTerminal) stopping = true;
     }
 
     void inventoryEnd(const char* reason) {
@@ -374,7 +396,7 @@ struct Runtime {
     }
 
     void facilityRecord(const SIMCONNECT_RECV_FACILITY_DATA& m, std::span<const std::byte> payload) {
-        if (!facilityPending || m.UserRequestId != facilityRequest) return;
+        if (!facilityPending || m.UserRequestId != activeFacilityRequest) return;
         Reader r(payload);
         std::ostringstream json;
         json << std::setprecision(13) << "{\"type\":\"facility\",\"icao\":";
@@ -553,11 +575,22 @@ struct Runtime {
             "FAF_ALTITUDE", "CLOSE APPROACH",
             "CLOSE AIRPORT"
         };
-        for (auto field : fields) {
-            const auto h = SimConnect_AddToFacilityDefinition(sim, facilityDefinition, field);
-            if (FAILED(h)) { facilityEnd("sdk_definition_failed"); return; }
+        if (facilityDefinitionFailed) {
+            facilityEnd("sdk_definition_failed");
+            return;
         }
-        if (FAILED(SimConnect_RequestFacilityData(sim, facilityDefinition, facilityRequest, icao.c_str(), region.c_str()))) {
+        if (!facilityDefinitionReady) {
+            for (auto field : fields) {
+                const auto h = SimConnect_AddToFacilityDefinition(sim, facilityDefinition, field);
+                if (FAILED(h)) {
+                    facilityDefinitionFailed = true;
+                    facilityEnd("sdk_definition_failed");
+                    return;
+                }
+            }
+            facilityDefinitionReady = true;
+        }
+        if (FAILED(SimConnect_RequestFacilityData(sim, facilityDefinition, activeFacilityRequest, icao.c_str(), region.c_str()))) {
             facilityEnd("sdk_request_failed");
             return;
         }
@@ -654,7 +687,7 @@ struct Runtime {
             break;
         case SIMCONNECT_RECV_ID_FACILITY_DATA_END:
             if (facilityPending && size >= sizeof(SIMCONNECT_RECV_FACILITY_DATA_END) &&
-                static_cast<SIMCONNECT_RECV_FACILITY_DATA_END*>(p)->RequestId == facilityRequest)
+                static_cast<SIMCONNECT_RECV_FACILITY_DATA_END*>(p)->RequestId == activeFacilityRequest)
                 facilityEnd("sdk_end_missing_or_invalid_rows", true);
             break;
         case SIMCONNECT_RECV_ID_EXCEPTION:
@@ -668,7 +701,14 @@ struct Runtime {
         if (const auto h = SimConnect_Open(&sim, "Yunji ATC telemetry", nullptr, 0, nullptr, 0); FAILED(h)) {
             status("open_failed", h);
             if (inventoryMode) inventoryEnd("open_failed");
-            if (facilityOnlyMode) facilityEnd("open_failed");
+            if (facilityBatchMode) {
+                for (facilityBatchIndex = 0; facilityBatchIndex < facilityBatch.size(); ++facilityBatchIndex) {
+                    selectFacilityBatchRequest();
+                    facilityEnd("open_failed");
+                }
+            } else if (facilityOnlyMode) {
+                facilityEnd("open_failed");
+            }
             return 1;
         }
         if (inventoryMode) {
@@ -691,6 +731,30 @@ struct Runtime {
             }
             if (!inventoryTerminal) inventoryEnd(stopping ? "connection_closed_or_cancelled" : "sdk_timeout");
             return inventory.complete() ? 0 : 4;
+        }
+        if (facilityBatchMode) {
+            if (facilityBatch.empty()) return 64;
+            facilityOnlyMode = true;
+            facilityBatchIndex = 0;
+            selectFacilityBatchRequest();
+            requestFacility();
+            while (!stopping && !facilityOnlyTerminal) {
+                for (int n = 0; n < 256 && !stopping && !facilityOnlyTerminal; ++n) {
+                    SIMCONNECT_RECV* recv{};
+                    DWORD size{};
+                    if (FAILED(SimConnect_GetNextDispatch(sim, &recv, &size)) || !recv) break;
+                    dispatch(recv, size);
+                }
+                if (facilityPending && Clock::now() >= facilityDeadline)
+                    facilityEnd("sdk_timeout");
+                if (!facilityPending && !facilityOnlyTerminal && !stopping) {
+                    ++facilityBatchIndex;
+                    selectFacilityBatchRequest();
+                    requestFacility();
+                }
+                if (!stopping && !facilityOnlyTerminal) Sleep(15);
+            }
+            return facilityBatchComplete ? 0 : 4;
         }
         if (facilityOnlyMode) {
             requestFacility();
@@ -765,6 +829,21 @@ int main(int argc, char** argv) {
     Runtime runtime;
     if (argc == 2 && std::string_view(argv[1]) == "--airport-inventory") {
         runtime.inventoryMode = true;
+        return runtime.run();
+    }
+    if (argc == 3 && std::string_view(argv[1]) == "--airport-facility-batch") {
+        std::ifstream manifest(argv[2], std::ios::binary);
+        if (!manifest) {
+            status("airport_batch_manifest_open_failed");
+            return 66;
+        }
+        const std::string contents((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
+        if (!parseFacilityManifest(contents, runtime.facilityBatch)) {
+            status("invalid_airport_batch_manifest");
+            return 64;
+        }
+        runtime.facilityBatchMode = true;
+        runtime.facilityOnlyMode = true;
         return runtime.run();
     }
     if ((argc == 3 || argc == 4) && std::string_view(argv[1]) == "--airport-facility") {

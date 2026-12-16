@@ -141,3 +141,36 @@ The checked-in ledger remains an empty, 270-row template. It is migrated to sche
 ### Hosted CI for implementation
 - Main commit `06840cfbdd31393091615fc22acdaea42c47825b` — [Actions run 49680869948](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49680869948): Release build succeeded with 0 warnings and 0 errors; 250 tests passed, 0 failed, 0 skipped.
 - This run validates the .NET core logic and importer tests only. It does not compile the native SimConnect bridge against the locally installed SDK and does not validate a live MSFS 2024 session.
+
+## 8. AIRMAP-003 — batch scanner and mapping import tool (source implementation)
+
+The repository now contains the following Windows-side workflow:
+
+- sdk/bridge.cpp --airport-facility-batch <manifest> reuses one SimConnect connection for sequential airport detail requests. Each request has its own request ID and 15-second deadline; repeated ICAO values in different regions are kept distinct.
+- sdk/scan-airports.ps1 obtains a world-wide inventory snapshot, creates ICAO+Region batches, captures JSONL output, writes per-batch checkpoint fragments, supports -Resume and -Reset, and retries incomplete batches without merging partial attempts into the same fragment.
+- tools/ChineseAiAtc.AirportMapping imports the JSONL through the existing .NET Core importer and decision service, validates the resulting schema-v2 ledger, and writes a separate generated ledger. The checked-in baseline ledger is not overwritten.
+- If the inventory row has an empty region but a unique detail root/result supplies one, the importer reconciles it only when the ICAO is unique across inventory, detail roots and result records. Ambiguous cases remain unresolved.
+- The tool never imports real-world frequencies, never invents facility geometry, and never labels a no-match result from incomplete evidence.
+
+### Windows execution
+
+From an x64 Native Tools PowerShell with MSFS 2024 running:
+
+~~~powershell
+.\sdk\build.ps1 -SdkRoot 'C:\MSFS 2024 SDK'
+.\sdk\scan-airports.ps1
+~~~
+
+Resume a saved snapshot with scan-airports.ps1 -Resume; discard it and acquire a new inventory with -Reset. The generated scan and ledger default to sdk\out\. The scanner's .work directory is retained as the recovery checkpoint.
+
+### Acceptance boundary
+
+The scanner and importer source are implemented, but this does not complete AIRMAP-001, AIRMAP-002 or Stage 1. The following remain unverified until a Windows/MSFS environment is available:
+
+1. Native bridge compilation against the user's locally installed official MSFS 2024 SDK.
+2. The world-wide inventory returning a complete packet set.
+3. Sequential batch requests against real airport facilities, including a default airport and an installed third-party airport.
+4. A complete JSONL import and 270-row ledger report based on that live scan.
+
+The canonical mapping ledger remains 0/270 verified until evidence and human review are supplied.
+

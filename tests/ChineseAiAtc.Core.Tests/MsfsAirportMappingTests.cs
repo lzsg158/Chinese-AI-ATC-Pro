@@ -58,7 +58,21 @@ public sealed class MsfsAirportMappingTests
     }
 
     [TestMethod]
-    public void JsonlImporter_AllowsAnEmptyRegionWhenTheIcaoKeyIsUnique()
+    public void JsonlImporter_ResolvesMissingInventoryRegionFromUniqueFacilityIdentity()
+    {
+        var jsonl = Jsonl("测试机场", "complete")
+            .Replace("\"icao\":\"ZTEST\",\"region\":\"CN\",\"lat\":30.1",
+                "\"icao\":\"ZTEST\",\"region\":\"\",\"lat\":30.1");
+        var result = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
+
+        Assert.IsTrue(result.HasCompleteFacilityScan);
+        Assert.AreEqual("CN", result.InventoryRecords.Single().Region);
+        Assert.AreEqual("CN", result.FacilityRecords.Single().Region);
+        Assert.AreEqual("CN", result.FacilityResults.Single().Region);
+    }
+
+    [TestMethod]
+    public void JsonlImporter_AllowsAnEmptyRegionWhenAllUniqueFacilityRecordsOmitIt()
     {
         var jsonl = Jsonl("测试机场", "complete").Replace("\"region\":\"CN\"", "\"region\":\"\"");
         var result = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
@@ -66,6 +80,7 @@ public sealed class MsfsAirportMappingTests
         Assert.IsTrue(result.HasCompleteFacilityScan);
         Assert.AreEqual(string.Empty, result.InventoryRecords.Single().Region);
         Assert.AreEqual(string.Empty, result.FacilityRecords.Single().Region);
+        Assert.AreEqual(string.Empty, result.FacilityResults.Single().Region);
     }
 
     [TestMethod]

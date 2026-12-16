@@ -64,5 +64,18 @@ int main() {
     assert(normalizeIdent(id, 0, 2) && !normalizeIdent(id, 1, 8));
     assert(valid({90, -180}) && !valid({90.001, 0}) &&
            !valid({0, std::numeric_limits<double>::quiet_NaN()}));
-    std::cout << "SDK airport inventory packet validation: all assertions passed (offline only).\n";
+    std::vector<FacilityBatchRequest> batch;
+    assert(parseFacilityManifest("ZBAA|CN\r\nZGGG|\nZSPD|CN\n", batch));
+    assert(batch.size() == 3);
+    assert(batch[0].icao == "ZBAA" && batch[0].region == "CN");
+    assert(batch[1].icao == "ZGGG" && batch[1].region.empty());
+    assert(batch[2].icao == "ZSPD" && batch[2].region == "CN");
+    assert(parseFacilityManifest("ZAAA|CN\nZAAA|US\n", batch) && batch.size() == 2);
+    assert(!parseFacilityManifest("ZAAA|CN\nZAAA|CN\n", batch));
+    assert(!parseFacilityManifest("ZA|CN\n", batch));
+    assert(!parseFacilityManifest("ZAAA|TOO\n", batch));
+    assert(!parseFacilityManifest("ZAAA\n", batch));
+    assert(!parseFacilityManifest("ZAAA|CN|EXTRA\n", batch));
+    assert(!parseFacilityManifest("\n\r\n", batch));
+    std::cout << "SDK airport inventory and batch manifest validation: all assertions passed (offline only).\n";
 }

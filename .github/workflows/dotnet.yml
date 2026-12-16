@@ -22,5 +22,8 @@ jobs:
       - name: Build demo and core
         run: dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
 
+      - name: Build airport mapping import tool
+        run: dotnet build tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release
+
       - name: Run Core unit tests
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release

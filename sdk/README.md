@@ -70,7 +70,64 @@ TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
 
 该模式调用 `SimConnect_RequestFacilityData`，输出机场名称（`name64`）、区域（`region`）、城市/州（`cityState`）、国家（`country`）以及跑道、滑行道节点/路径、停机位、廊桥等设施记录，收到结束事件后退出。可选 `REGION` 用于消除同 ICAO 标识的歧义；应优先使用全局清单对应行返回的 region。字符串输出保留 ASCII 诊断文本；如果模拟器返回非 ASCII 本地化字节，当前 Reader 会以 `?` 替代，不能把乱码作为匹配证据。机场匹配仍须结合 ICAO、region、名称/城市信息并人工确认。请求定义明确不包含 `FREQUENCY`，不得从 MSFS 导入任何机场频率。
 
-`g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventory_test.cpp -o /tmp/yunji-airport-inventory && /tmp/yunji-airport-inventory` 验证离线包边界、乱序、缺包、行长、行错误、重复和完成判断。此测试未连接真实 MSFS2024。
+`
+## 全国机场详细设施批量采集
+
+单次启动 Bridge、复用同一个 SimConnect 会话，按 manifest 顺序逐个请求机场设施详情：
+
+~~~text
+ZBAA|CN
+ZGGG|CN
+ZXYZ|
+~~~
+
+每行格式为 ICAO|REGION；region 允许为空。同一 ICAO 在不同 region 下是不同请求，重复的 ICAO+Region 组合会被拒绝。批量模式为每个机场分配独立 request ID，避免上一个请求的迟到事件串入下一个机场；每个机场仍有独立的 15 秒超时，失败机场输出自己的 facilityResult，不伪装为完整。
+
+~~~powershell
+.\out\YunjiSimConnect.exe --airport-facility-batch .\out\airport-batch.txt
+~~~
+
+### 一键全国扫描与账本导入
+
+在 MSFS 2024 已进入飞行会话、Bridge 已按本机官方 SDK 编译后，从仓库根目录执行：
+
+~~~powershell
+.\sdk\scan-airports.ps1
+~~~
+
+脚本会：
+1. 请求并验证世界范围机场清单；不完整时停止详情请求。
+2. 按 ICAO+Region 生成唯一批次 manifest，通过 Bridge 批量读取详情。
+3. 每 100 个设施请求保存一个批次片段和检查点；失败批次最多重试一次。
+4. 合并原始 JSONL 证据，并调用 .NET 8 导入工具更新 270 条映射账本。
+5. 将生成账本写到 sdk\out\msfs-airport-mapping.generated.json，不会覆盖仓库中的基线 data\msfs-airport-mapping.json。
+
+恢复中断的同一份清单：
+
+~~~powershell
+.\sdk\scan-airports.ps1 -Resume
+~~~
+
+丢弃旧检查点并重新请求一份机场清单：
+
+~~~powershell
+.\sdk\scan-airports.ps1 -Reset
+~~~
+
+仅生成 JSONL、不运行账本导入：
+
+~~~powershell
+.\sdk\scan-airports.ps1 -SkipLedgerImport
+~~~
+
+恢复模式复用原先保存的 inventory snapshot，并要求 BatchSize 与原任务一致；它不会偷偷混合两次不同的模拟器清单。-Reset 才会创建新快照。扫描原始数据、分批片段、错误日志和检查点保存在 msfs-airport-scan.jsonl.work 目录。即使部分批次失败，脚本也会保留证据；导入器会把全体机场维持为待处理状态，而不会根据不完整扫描生成无匹配结论。
+
+如果全局清单未提供 region，但唯一的机场详细根记录/结果提供了 region，导入器只在该 ICAO 于 inventory、root、result 三处均唯一时补齐内部组合键；无法唯一判定时不做推断。
+
+
+~~~bash
+g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventory_test.cpp -o /tmp/yunji-airport-inventory && /tmp/yunji-airport-inventory
+~~~` 验证离线包边界、乱序、缺包、行长、行错误、重复和完成判断。此测试未连接真实 MSFS2024。
 
 ## 验证边界
 

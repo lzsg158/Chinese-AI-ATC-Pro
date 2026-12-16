@@ -475,3 +475,20 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 - No geometry or visual scenery acceptance has been claimed.
 - CI for main commit `06840cfbdd31393091615fc22acdaea42c47825b` passed in [run 49680869948](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49680869948): 250/250 tests, 0 warnings and 0 errors.
 - Next: obtain a complete airport-inventory plus per-facility detail export from a Windows MSFS 2024 session and apply it through the new ledger service. Keep AIRMAP-001/AIRMAP-002 open until that simulator evidence exists.
+
+## 2026-12-16 — AIRMAP-003 batch scanner and import tool
+
+### Source implementation added
+- sdk/bridge.cpp now supports --airport-facility-batch <manifest> using one SimConnect connection and per-airport request IDs.
+- sdk/scan-airports.ps1 runs global inventory capture, batch detail collection, per-batch retry, checkpoint persistence, resume/reset and JSONL assembly.
+- tools/ChineseAiAtc.AirportMapping applies the evidence through the existing .NET importer/decision service and writes sdk/out/msfs-airport-mapping.generated.json; it does not overwrite data/msfs-airport-mapping.json.
+- ICAO+Region remains the facility identity key. Empty region is only reconciled from a unique matching detail result/root; ambiguous identifiers are not guessed.
+- Offline tests cover manifest parsing and empty-region reconciliation.
+
+### Still required
+- Run sdk/build.ps1 on Windows x64 against the locally installed official MSFS 2024 SDK.
+- Run sdk/scan-airports.ps1 with MSFS 2024 in a live flight session.
+- Confirm the global inventory and all detail batches are complete; inspect at least one default and one third-party airport.
+- Import the generated ledger, review the candidate suggestions, and separately verify visual scenery.
+- Until this evidence exists, do not mark AIRMAP-001/AIRMAP-002/AIRMAP-003 or Stage 1 accepted. The checked-in ledger remains 0/270 verified.
+
