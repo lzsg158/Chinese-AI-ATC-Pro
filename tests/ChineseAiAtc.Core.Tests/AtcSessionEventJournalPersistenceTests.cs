@@ -66,6 +66,45 @@ public sealed class AtcSessionEventJournalPersistenceTests
     }
 
     [TestMethod]
+    public void FileStore_RejectsDuplicateEventIdsAndBackwardTimestamps()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var sessionId = Guid.NewGuid().ToString("N");
+            var first = CreateEvent(sessionId, 1);
+            Assert.IsTrue(store.TryAppend(first, out _));
+
+            var duplicateId = CreateEvent(sessionId, 2) with
+            {
+                EventId = first.EventId,
+                Timestamp = first.Timestamp.AddSeconds(1)
+            };
+            Assert.IsFalse(store.TryAppend(duplicateId, out var duplicateError));
+            Assert.AreEqual("DUPLICATE_EVENT_ID", duplicateError);
+
+            var backward = CreateEvent(sessionId, 2) with
+            {
+                Timestamp = first.Timestamp.AddTicks(-1)
+            };
+            Assert.IsFalse(store.TryAppend(backward, out var timestampError));
+            Assert.AreEqual("TIMESTAMP_ORDER", timestampError);
+
+            var second = CreateEvent(sessionId, 2) with
+            {
+                Timestamp = first.Timestamp.AddSeconds(2)
+            };
+            Assert.IsTrue(store.TryAppend(second, out _));
+            Assert.AreEqual(2, store.ReadSession(sessionId).Count);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
     public void FileStore_RejectsCorruptOrTruncatedHistoryInsteadOfReturningPartialEvents()
     {
         var directory = NewDirectory();

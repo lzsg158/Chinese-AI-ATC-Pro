@@ -23,6 +23,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
     private readonly string _directoryPath;
     private readonly object _gate = new();
     private readonly Dictionary<string, long> _lastSequences = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _eventIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _lastTimestamps = new(StringComparer.Ordinal);
     private readonly HashSet<string> _failedSessions = new(StringComparer.Ordinal);
 
     public AtcSessionEventJournalFileStore(string directoryPath)
@@ -75,6 +77,26 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
                 return false;
             }
 
+            if (item.Sequence > MaxEventsPerSession)
+            {
+                errorCode = "EVENT_LIMIT";
+                return false;
+            }
+
+            if (_eventIds.TryGetValue(item.SessionId, out var knownIds)
+                && knownIds.Contains(item.EventId))
+            {
+                errorCode = "DUPLICATE_EVENT_ID";
+                return false;
+            }
+
+            if (_lastTimestamps.TryGetValue(item.SessionId, out var previousTimestamp)
+                && item.Timestamp < previousTimestamp)
+            {
+                errorCode = "TIMESTAMP_ORDER";
+                return false;
+            }
+
             var path = GetSessionPath(item.SessionId);
             if (lastSequence == 0 && File.Exists(path))
             {
@@ -91,6 +113,14 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
 
             try
             {
+                var existingBytes = lastSequence == 0 ? 0 : new FileInfo(path).Length;
+                if (existingBytes + line.Length + 1 > MaxSessionBytes)
+                {
+                    _failedSessions.Add(item.SessionId);
+                    errorCode = "SESSION_SIZE_LIMIT";
+                    return false;
+                }
+
                 Directory.CreateDirectory(_directoryPath);
                 using var stream = new FileStream(
                     path,
@@ -103,6 +133,10 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
                 stream.WriteByte(LineFeed);
                 stream.Flush(flushToDisk: true);
                 _lastSequences[item.SessionId] = item.Sequence;
+                if (!_eventIds.TryGetValue(item.SessionId, out var eventIds))
+                    _eventIds[item.SessionId] = eventIds = new HashSet<string>(StringComparer.Ordinal);
+                eventIds.Add(item.EventId);
+                _lastTimestamps[item.SessionId] = item.Timestamp;
                 return true;
             }
             catch (IOException)
