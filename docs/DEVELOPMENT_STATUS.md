@@ -593,3 +593,10 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 - 因此当前 Bridge 不满足 .NET IRadioController 主备契约，不得接入自动或手动席位转频流程。
 
 🔄 ARCH-203 / ARCH-204 继续阶段二设计审查；本轮没有修改 Bridge/Core 代码、没有增加机模兼容声明、没有执行实机测试或增加模块完成标记。下一步完成 RadioCapabilitySnapshot、命令收束状态和 ControllerContactObservation 的契约评审，再决定实现顺序。LIVE-01/02 仍待 Windows/MSFS 2024 实测。
+
+
+## 2026-12-16 · V2 异步交接上下文审查
+
+进一步检查确认：AtcSession 已有 PendingHandoffId，并写入事件 CorrelationId；但 RadioHandoffCoordinator 没有在每个 await 前固定并传递该 ID、具体 positionId、连接代次、计划版本和观测序号。当前确认 API 仍主要按 AtcStation 角色和当前会话状态确认。RadioState / RadioOperationResult 也缺少 generation、sequence、operationId 和 Submitted/Unknown 等状态。
+
+🔄 ARCH-203 已补充不可变 HandoffOperationContext、逐 COM RadioCapabilitySnapshot、非终态操作回执、目标席回应与逻辑席位健康事件的设计草案及未来离线验收场景。未修改现有 M1-09 API 或代码；M1-09 已验收范围不变。ARCH-203/204 仍处阶段二设计审查，不能标记为最终完成。

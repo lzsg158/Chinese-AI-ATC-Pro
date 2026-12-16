@@ -127,3 +127,85 @@ COM TRANSMIT 只表示驾驶舱选择了哪个发射电台，不表示目标管�
 - 对只支持 25 kHz 的机模，8.33 kHz 频道保持不支持；不允许四舍五入到相邻频道。
 - 地面、空中、COM1/2/3 和默认/第三方机模能力分别验收。
 - 本节为源码与 SDK 文档核对，不是 Bridge 原生构建或 MSFS 实机测试。LIVE-01/02 继续等待真实 Windows/MSFS 2024 环境。
+
+
+## 8. Core 异步交接关联与席位身份核对（2026-12-16）
+
+本轮进一步检查 AtcSession.cs、RadioHandoffCoordinator.cs、IRadioController.cs、RadioModels.cs、ControllerHandoffRecord.cs 和 AtcSessionEvent.cs。
+
+### 8.1 已有能力与真实缺口
+
+- AtcSession 已生成 PendingHandoffId，并把它写入事件的 CorrelationId；因此 Core 并非完全没有交接编号。
+- 但 RadioHandoffCoordinator 在开始异步读写前没有固定保存 PendingHandoffId、计划版本、连接代次和观测序号；IRadioController 的读写方法也不接收本次交接上下文。
+- 异步等待返回后，Coordinator 调用 TryConfirmControllerHandoff(targetStation, state)，当前确认 API 主要按 AtcStation 角色和当前 Pending 状态判断，没有要求调用方提交最初发起的 handoffId。
+- AtcSession.ActiveStation 保存 AtcStation 角色，不保存具体 sourcePositionId / activePositionId。相同角色在不同机场或不同席位实例时，角色相等不能证明席位身份相同。
+- ControllerHandoffRecord 本身不包含 handoffId；AtcSessionEvent 的 CorrelationId 有交接关联，但两种历史记录的关联能力不一致。
+- RadioState 只有 ObservedAt，没有 connectionGeneration、monotonic sequence、设备状态、spacingMode 和能力快照。
+- RadioOperationResult 没有 operationId、connectionGeneration、Submitted / TimedOut / Unknown 等非终态；IsSuccess 只代表 Status == Succeeded。
+- IRadioController 没有读取每个 COM 能力的接口。
+
+这些缺口不否定当前 M1-09 的确定性 Core 验收范围；它们属于 V2 异步适配器、具体席位身份和真实 COM 接入前必须完成的架构增强。
+
+### 8.2 不可变交接上下文建议
+
+每次交接在第一次 await 之前创建不可变 HandoffOperationContext，至少固定：
+
+- sessionId、handoffId；
+- sourcePositionId、targetPositionId，以及 source/target 的 AtcStation 角色；
+- connectionGeneration、observationSequenceBaseline；
+- planVersion、coverageVersion、frequencyPlanVersion；
+- routeKey、legIndex、airportRecordId（适用时）；
+- flightPhaseVersion；
+- radioUnit、expectedActiveFrequency、expectedStandbyFrequency；
+- startedAtUtc、操作触发模式和控制权 epoch。
+
+所有读取、备用写入、交换、回读、取消和最终提交都必须携带同一上下文。异步结果返回时，Core 必须重新验证：
+1. sessionId 与 handoffId 仍是当前请求；
+2. 当前活动 positionId 仍等于原 sourcePositionId；
+3. 计划、航段、阶段、连接代次和控制权 epoch 没有变化；
+4. 返回的 COM、generation、sequence 和目标频率匹配；
+5. 观测发生在对应命令之后且足够新鲜。
+
+任何一项不匹配都拒绝提交。不得在回调中读取“当前 PendingHandoffId”来替代发起时保存的 ID，否则旧回调可能被错误绑定到同目标的新请求。
+
+### 8.3 适配器 API 草案
+
+- IRadioCapabilityProvider.ReadCapabilitiesAsync(radioUnit)：逐 COM 返回 capability snapshot；不支持或未知能力必须显式表达，不能推断。
+- IRadioController.ReadStateAsync(radioUnit)：返回活动/备用频率、可用性、COM 状态、spacingMode、ObservedAt、connectionGeneration 和 monotonic sequence。
+- TuneStandbyAsync / ActivateStandbyAsync：接收 operationId、handoffId、connectionGeneration 和预期旧状态；不得接收后静默改活动侧。
+- RadioOperationResult：区分 Submitted、ObservedApplied、Rejected、TimedOut、Unknown、Cancelled。Submitted 是非终态；ObservedApplied 必须由同设备、同代次、命令之后的新鲜读回支持。
+- AtcSession.TryConfirmControllerHandoff：未来版本应要求完整 HandoffOperationContext，而非只接受 targetStation。提交时同时核对 sourcePositionId、targetPositionId、handoffId 和控制权 epoch。
+- ControllerHandoffRecord：后续持久化或导出时应保存 handoffId 和 positionId；事件日志继续使用同一 correlationId。
+
+当前代码不实现以上草案。本节只是阶段二 API 评审，不修改 M1-09 已验收接口。
+
+### 8.4 在途操作与用户手调规则
+
+- 每个 COM 的写操作必须串行；不允许同一设备并行写备用、交换或直接调谐。
+- SimConnect 接受事件只产生 Submitted，不代表设备状态已变化。
+- 备用写入后等待读回；交换后再次等待活动侧读回。没有读回、读回过期或代次不符时，状态为 Unknown，不得重试交换。
+- 发现用户在驾驶舱手动修改活动或备用频率时，取消自动流程的后续写入；重新读取设备状态并转入人工确认。
+- 取消、换计划、飞行阶段变化、重连和飞行员接管都会使旧 HandoffOperationContext 失效。
+- 旧操作即使在取消后成功返回，也只能记录迟到结果，不能修改当前席位、当前待处理请求或语音队列。
+- 飞行员接管应增加控制权 epoch；旧 epoch 的任何写入结果都不得提交。
+
+### 8.5 目标席回应与主席状态来源
+
+ControllerContactObservation 必须绑定 sessionId、handoffId、targetPositionId、radioUnit、receivedAt、sequence、source 和 messageId。只有活动频率已经核验后、来源可信且与本次请求匹配的新回应才能把联系状态改为 Confirmed。当前 COM TRANSMIT、PTT 或活动频率匹配均不满足这一条件。
+
+ControllerAvailabilityObservation 属于 ATC Host 的逻辑席位健康状态，不属于 MSFS SimConnect Bridge。Bridge connection / telemetry 只能描述模拟器数据连接，不能用来宣告 AI 管制席位失效。未知、超时和沉默保持 Unknown；只有明确且可追溯的席位禁用状态才进入 ARCH-204 备用规则核验。
+
+### 8.6 离线验收场景（未来实现）
+
+1. 旧请求取消后，以相同目标创建新请求；旧请求的迟到读回不能确认新请求。
+2. A→B→A 连接代次变化后，A 的旧命令回执不能提交。
+3. 阶段、航线、频率计划或机场身份变化后，旧上下文全部失效。
+4. 同一 AtcStation 角色对应两个不同 positionId 时，不能仅凭角色相同确认交接。
+5. SimConnect 返回 Submitted 但没有新鲜读回时，操作状态不得为 Succeeded。
+6. 用户在写入前手动修改活动或备用频率时，自动写入必须取消。
+7. 交换命令结果 Unknown 时，不自动重发交换。
+8. 飞行员接管后，旧 epoch 的迟到成功回执不能更新 ActiveStation。
+9. 目标回应的 handoffId、positionId、radioUnit、generation 或 sequence 不匹配时，联系状态不得 Confirmed。
+10. 主席状态事件来自 Bridge 连接断开、语音超时或旧计划版本时，ARCH-204 不得触发备用。
+
+本节所有场景尚未执行，不计入现有 334 项 Core 自动化测试。

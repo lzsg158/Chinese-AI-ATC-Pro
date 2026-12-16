@@ -323,3 +323,8 @@ Refined the offline fallback-handoff design with explicit failure-evidence bound
 ## Unreleased · MSFS 2024 COM bridge capability audit
 
 Compared the current native bridge and .NET radio contract with the MSFS 2024 Key Events and SimVars. Recorded the active-frequency direct-tune limitation, missing standby read/write/swap and COM3 frequency support, 25 kHz/airborne guard limits, accepted-versus-observed semantics, and missing handoff-correlated controller response. Documentation only; no radio code, runtime behavior, production frequency or completion status changed.
+
+
+## Unreleased · V2 asynchronous handoff context review
+
+Recorded the gap between the existing PendingHandoffId/event correlation and the current asynchronous coordinator, which does not carry immutable handoff, position, plan, connection-generation and observation context through every adapter call. Added proposed V2 contracts for HandoffOperationContext, per-COM capabilities, non-terminal operation results, controller-contact observations and logical controller-seat availability. Design only; no M1-09 API or runtime code changed.

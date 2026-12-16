@@ -248,3 +248,18 @@ route-coverage-report <routes.json> <routes-sha256> <catalog.json> <catalog-sha2
 - SDK 公开提供 COM ACTIVE FREQUENCY、COM STANDBY FREQUENCY、COM AVAILABLE、COM STATUS、COM SPACING MODE 等 SimVar，以及活动/备用调谐和交换事件；机模实际能力必须逐机探测与实测，不得只凭 SDK 名称或机型名称推断。
 
 **安全约束：** 在实现并实测备用读写链路前，禁止把当前活动频率直写命令接入自动/手动席位交接流程。没有目标席回应的独立证据时，联系状态保持未知。
+
+
+## V2 Radio / Handoff correlation contract · 评审草案
+
+Current M1-09 Core has PendingHandoffId and records it as the AtcSessionEvent CorrelationId. However, the current RadioHandoffCoordinator does not snapshot and carry that ID, position IDs, plan versions, connection generation and observation sequence through every asynchronous adapter call. Its confirmation path accepts target AtcStation plus RadioState, rather than the original immutable request context.
+
+Future V2 contract should introduce:
+- HandoffOperationContext: immutable sessionId, handoffId, sourcePositionId, targetPositionId, plan/coverage/frequency versions, routeKey/legIndex, airportRecordId when applicable, flightPhaseVersion, connectionGeneration, radioUnit, expected old frequencies, observation sequence baseline and control epoch.
+- RadioCapabilitySnapshot: per-COM active/standby read/write/swap support, availability, COM status, spacing mode, manual-change detection and in-flight command settlement.
+- RadioState: active/standby values plus observedAt, connectionGeneration and monotonic sequence.
+- RadioOperationResult: Submitted, ObservedApplied, Rejected, TimedOut, Unknown and Cancelled. Submitted is non-terminal; only fresh post-command readback can produce ObservedApplied.
+- ControllerContactObservation: handoff-correlated target position response. COM transmit selection and frequency match do not establish controller contact.
+- ControllerAvailabilityObservation: logical ATC Host seat health. SimConnect connection/telemetry status is not a controller-seat health signal.
+
+All async results must match the original handoffId and context. Do not bind a late callback to whatever PendingHandoffId happens to be current when it returns. These are design proposals; current public Core signatures remain unchanged until the V2 architecture review is approved.

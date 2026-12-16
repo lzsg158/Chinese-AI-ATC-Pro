@@ -840,3 +840,12 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 本轮仅完成源码与官方 SDK 文档核对，无代码改动、无实机测试、无功能勾选变化。具体差距和未来测试计划见 ARCH_203_HANDOFF.md、ARCH_204_FALLBACK.md、API_REFERENCE.md、TESTING.md。
 
 下一项：完成 RadioCapabilitySnapshot、操作回执/在途命令收束和 ControllerContactObservation 的接口设计；在架构审查完成前，不接线当前活动频率直写命令，不启用自动备用。B01 / AIRMAP / LIVE 实机仍等待 Windows + MSFS 2024 环境。
+
+
+## 2026-12-16 · V2 异步交接上下文审查交接
+
+确认现有 Core 并非没有 handoffId：AtcSession.PendingHandoffId 已存在，事件 CorrelationId 也记录该 ID。真正缺口是 RadioHandoffCoordinator 没有将原始 handoffId、positionId、planVersion、connectionGeneration 和 sequence 固定传递到每个异步操作；确认 API 仍主要使用 AtcStation 角色。RadioState / RadioOperationResult 也缺少能力快照、代次/序号和 Submitted/Unknown 等非终态。
+
+已在 ARCH_203_HANDOFF.md 与 API_REFERENCE.md 增补 V2 设计草案：不可变 HandoffOperationContext、逐 COM RadioCapabilitySnapshot、操作回执生命周期、ControllerContactObservation、ControllerAvailabilityObservation 和未来离线验收场景。没有修改现有 Core API 或运行代码。
+
+下一项：继续评审上述 V2 契约的字段和依赖，尤其是用户手调检测、操作收束、控制权 epoch 和位置身份来源；待阶段二架构确认后再安排代码实现。现有 M1-09 仍按其已验收范围保留。
