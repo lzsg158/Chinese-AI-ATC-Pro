@@ -142,3 +142,18 @@ jobs:
             /tmp/atc-canonical-coverage-report.md
             /tmp/atc-canonical-coverage-report.json
           if-no-files-found: error
+
+  simulation-pilot-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build Demo for offline pilot smoke
+        run: dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
+      - name: Verify exact pilot bytes and route assignments on Windows
+        run: python tools/verify_sim_route_pilot.py
