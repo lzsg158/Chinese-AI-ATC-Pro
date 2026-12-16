@@ -391,7 +391,7 @@ Status: implementation committed; live MSFS mapping remains blocked pending a co
 - Follow-up main commit `06840cfbdd31393091615fc22acdaea42c47825b`: [Actions run 49680869948](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49680869948) passed; Release build 0 warnings, 0 errors; 250 passed, 0 failed, 0 skipped.
 - MSFS inventory region is optional when the simulator does not supply one; uniqueness remains enforced on the combined ICAO/region key. No facility match or scenery result has been added to the checked-in 270-row ledger.
 
-## AIRMAP-003 — Windows batch scanner and ledger import source (2026-12-16)
+## AIRMAP-002 — Windows batch scanner and ledger import tooling (2026-12-16)
 
 Status: source implementation added; native Windows/MSFS execution is pending.
 
@@ -400,6 +400,6 @@ Status: source implementation added; native Windows/MSFS execution is pending.
 - Added sdk/scan-airports.ps1 for inventory capture, bounded facility batches, per-batch retries, resumable work fragments and final JSONL assembly.
 - Added tools/ChineseAiAtc.AirportMapping to apply scans through the existing importer/decision service and write a separate generated ledger without modifying the canonical baseline.
 - Added unique-ICAO empty-region reconciliation; it never resolves ambiguous repeated identifiers by guessing.
-- Added offline parser regression tests and importer regression tests. Hosted CI must pass before this source task is marked implementation-verified.
-- No Windows SDK build or live MSFS facility scan has been performed. AIRMAP-001/AIRMAP-002 and Stage 1 remain open; canonical mapping remains 0/270 verified.
+- Added offline parser regression tests and importer regression tests. .NET CI run #49685118680 passed: 251/251 tests, 0 warnings/errors. SDK portable CI run #49685118343 passed: C++ portable tests and PowerShell scanner syntax check.
+- No Windows SDK build or live MSFS facility scan has been performed. The source workflow is CI-verified only; AIRMAP-001/AIRMAP-002 and Stage 1 remain open; canonical mapping remains 0/270 verified.
 

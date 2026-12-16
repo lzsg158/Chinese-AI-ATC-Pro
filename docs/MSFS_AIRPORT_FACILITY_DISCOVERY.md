@@ -99,10 +99,10 @@ On a Windows x64 development machine:
 2. Build using `sdk/build.ps1` (or `MSFS2024_SDK`).
 3. Start MSFS 2024 and load into a session.
 4. Run `out\\YunjiSimConnect.exe --airport-inventory` and preserve the terminal result line. The result must be `complete`; a partial snapshot is not accepted.
-5. Select a facility identifier from that inventory and run `out\\YunjiSimConnect.exe --airport-facility <ICAO> [REGION]`, using the region from the inventory row when present.
-6. Repeat detail validation for at least one default airport and one installed third-party airport. Confirm actual runway/taxi/parking/jetway capabilities and separately note visual scene presence.
+5. Run `sdk\\scan-airports.ps1` from the repository root to scan the full inventory in resumable batches and produce the JSONL evidence plus a separate generated ledger.
+6. Independently inspect at least one default airport and one installed third-party airport. Confirm actual runway/taxi/parking/jetway capabilities and separately note visual scene presence.
 
-Only after these tests can AIRMAP-001 be considered accepted. Then begin AIRMAP-002, matching the 270 candidate records to actual simulator facility identifiers. Do not use external real-world airport data to fill missing matches.
+Only after these tests can AIRMAP-001 be considered accepted. AIRMAP-002 execution then uses the complete scan to match the 270 candidate records to actual simulator facility identifiers. Do not use external real-world airport data to fill missing matches.
 
 
 ## 6. Current repository verification
@@ -142,7 +142,7 @@ The checked-in ledger remains an empty, 270-row template. It is migrated to sche
 - Main commit `06840cfbdd31393091615fc22acdaea42c47825b` — [Actions run 49680869948](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49680869948): Release build succeeded with 0 warnings and 0 errors; 250 tests passed, 0 failed, 0 skipped.
 - This run validates the .NET core logic and importer tests only. It does not compile the native SimConnect bridge against the locally installed SDK and does not validate a live MSFS 2024 session.
 
-## 8. AIRMAP-003 — batch scanner and mapping import tool (source implementation)
+## 8. AIRMAP-002 — batch scanner and mapping import tooling (source implementation)
 
 The repository now contains the following Windows-side workflow:
 
@@ -174,3 +174,10 @@ The scanner and importer source are implemented, but this does not complete AIRM
 
 The canonical mapping ledger remains 0/270 verified until evidence and human review are supplied.
 
+
+
+### Hosted CI for scanner/import source
+
+- .NET build/test run [#49685118680](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685118680): Release builds succeeded with 0 warnings and 0 errors; 251 tests passed, 0 failed, 0 skipped.
+- SDK portable run [#49685118343](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685118343): wire protocol, airport inventory/manifest parser, radio protocol and PowerShell scanner syntax checks passed.
+- These checks do not compile the Windows-only bridge.cpp against the installed official SDK and do not constitute a live MSFS 2024 scan.
