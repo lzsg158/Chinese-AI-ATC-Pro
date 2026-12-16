@@ -30,6 +30,18 @@ try {
         )
     }
 
+    $servicesPackage = Join-Path $community2024 'demo-airport-life-zbaa-services'
+    Write-TestJson -Path (Join-Path $servicesPackage 'manifest.json') -Value @{
+        content_type = 'SCENERY'
+        title = 'Beijing Airport Services'
+        creator = 'ATC Test'
+        package_version = '1.0.0'
+        package_order_hint = 'CUSTOM_AIRPORT_LIFE'
+    }
+    Write-TestJson -Path (Join-Path $servicesPackage 'layout.json') -Value @{
+        content = @(@{ path = 'AirportServices/ZBAA/Services.xml'; size = 10; date = 0 })
+    }
+
     $defaultPackage = Join-Path $official2024 'fs-base-airports'
     Write-TestJson -Path (Join-Path $defaultPackage 'manifest.json') -Value @{
         content_type = 'SCENERY'
@@ -61,11 +73,11 @@ try {
 
     $result = & $scriptPath -UserCfgPath $userCfg -OutputPath $jsonPath -MarkdownPath $markdownPath
     if ($result.Status -ne 'complete') { throw "Expected complete package scan, got $($result.Status)." }
-    if ($result.PackageCount -ne 3) { throw "Expected 3 packages, got $($result.PackageCount)." }
-    if ($result.AirportPackageCandidateCount -ne 1) { throw "Expected 1 airport candidate package, got $($result.AirportPackageCandidateCount)." }
+    if ($result.PackageCount -ne 4) { throw "Expected 4 packages, got $($result.PackageCount)." }
+    if ($result.AirportPackageCandidateCount -ne 2) { throw "Expected 2 airport candidate packages, got $($result.AirportPackageCandidateCount)." }
 
     $inventory = [IO.File]::ReadAllText($jsonPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
-    $airport = @($inventory.Packages | Where-Object { $_.AirportIcaoCandidates -contains 'ZBAA' })
+    $airport = @($inventory.Packages | Where-Object { $_.AirportIcaoCandidates -contains 'ZBAA' -and $_.PackageOrderHint -eq 'CUSTOM_AIRPORT' })
     if ($airport.Count -ne 1) { throw "Expected exactly one ZBAA package candidate, got $($airport.Count)." }
     if ($airport[0].PackageClassification -ne 'third-party-airport-package') { throw 'Airport package order hint was not classified correctly.' }
     if ($airport[0].MountState -ne 'unknown-not-exposed-by-folder-inventory') { throw 'Folder inventory must not claim VFS mount state.' }
@@ -79,6 +91,11 @@ try {
     if ($regional.Count -ne 1 -or $regional[0].PackageClassification -ne 'regional-or-world-scenery') {
         throw 'CUSTOM_LOCAL_SCENERY package classification failed.'
     }
+    $services = @($inventory.Packages | Where-Object { $_.PackageOrderHint -eq 'CUSTOM_AIRPORT_LIFE' })
+    if ($services.Count -ne 1 -or $services[0].PackageClassification -ne 'third-party-airport-services-package') {
+        throw 'CUSTOM_AIRPORT_LIFE package classification failed.'
+    }
+
     if (-not (Test-Path -LiteralPath $markdownPath -PathType Leaf)) { throw 'Markdown report was not created.' }
 
     $missingResult = & $scriptPath -UserCfgPath (Join-Path $tempRoot 'missing.opt') -OutputPath (Join-Path $tempRoot 'out\missing.json') -MarkdownPath (Join-Path $tempRoot 'out\missing.md')

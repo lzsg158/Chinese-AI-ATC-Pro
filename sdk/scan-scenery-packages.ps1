@@ -73,11 +73,16 @@ function Get-PackageClassification {
     switch ($PackageOrderHint.ToUpperInvariant()) {
         'GENERIC_AIRPORT' { return 'default-airport-facility-data' }
         'BESPOKE_AIRPORT' { return 'default-airport-override-data' }
+        'CUSTOM_AIRPORT_LIFE' { return 'third-party-airport-services-package' }
         { $_ -in @('CUSTOM_AIRPORT', 'CUSTOM_AIRPORT_PATCH', 'GENERIC_AIRPORT_PATCH', 'BESPOKE_AIRPORT_PATCH') } {
             return 'third-party-airport-package'
         }
-        { $_ -in @('CUSTOM_LOCAL_SCENERY', 'CUSTOM_WORLD_SCENERY', 'GENERIC_SCENERY', 'GENERIC_SCENERY_PATCH', 'CUSTOM_SCENERY_PATCH') } {
-            return 'regional-or-world-scenery'
+        'GENERIC_SCENERY' { return 'default-generic-scenery-data' }
+        { $_ -in @('CUSTOM_LOCAL_SCENERY', 'CUSTOM_WORLD_SCENERY') } {
+            return 'third-party-regional-or-world-scenery'
+        }
+        { $_ -in @('GENERIC_SCENERY_PATCH', 'CUSTOM_SCENERY_PATCH') } {
+            return 'third-party-scenery-patch'
         }
         default {
             if ($AirportIcaoCandidateCount -gt 0) { return 'airport-package-candidate' }
