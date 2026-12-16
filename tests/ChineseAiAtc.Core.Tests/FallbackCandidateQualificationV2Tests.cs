@@ -12,7 +12,7 @@ public sealed class FallbackCandidateQualificationV2Tests
         Enum.GetValues<FallbackRadioCapabilityV2>();
 
     private static HandoffOperationContext Context(
-        string airportRecordId = "APT-001", string? routeKey = null, int? legIndex = null,
+        string? airportRecordId = "APT-001", string? routeKey = null, int? legIndex = null,
         FlightPhase phase = FlightPhase.Climb, string? source = null, string? primary = null,
         long? controlEpoch = null)
     {
@@ -293,7 +293,7 @@ public sealed class FallbackCandidateQualificationV2Tests
     [TestMethod]
     public void LinkFailureMustMatchCurrentDirectedPrimaryLink()
     {
-        var c = Context(failureKind: ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled);
+        var c = Context(airportRecordId: null, routeKey: "ROUTE-LINK", legIndex: 1);
         var now = Now;
         var evidence = new AvailabilityEvidenceV2(
             AvailabilityEvidenceStateV2.Current,
