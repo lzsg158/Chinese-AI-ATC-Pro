@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16
 
-> [最新交接与下一项任务](#handoff-sequence-current) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#v2-recovery-ledger) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -891,3 +891,31 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 🔄 [e80c689](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e80c689bcd7f5e4d22d829b67e659710de72ff79) 的 [CI 49800105016](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800105016) 通过。Release 零警告、零错误，Core 372/372，Windows simulation-pilot 离线检查通过。新增 5 项[时序检查](TESTING.md#handoff-sequence-tests)，覆盖接管、重复回执、未决交换及席位与连接恢复。测试专用模型使用现有 V2 校验器。未改正式运行代码，未执行实际转频，未启用备用规则。
 
 下一项仍属 ARCH-203/204。验证旧请求的交换结果未知时，新交接不能绕过同一 COM 的在途操作限制。区分命令已结束与设备实际已收束，再核对重连与接管的迟到结果。真实 Host 证据、会话接入和实机回归待验。实机映射 0/270，R02.07-B01 精确路线和实机验证均为 0/8。44 模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。最新提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="v2-recovery-ledger"></a>
+## 2026-12-16 · V2 新窗口核对结果与待安排任务
+
+**当前停在项目交接。** 已按原仓库 main 的 [6ea8460](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6ea8460990836ee030116072feaa13c77a627f10) 核对九份文档。该提交更新 CHANGELOG、DEVELOPMENT_STATUS、HANDOFF 和 TESTING 四份文档。[CI 49800435520](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800435520) 两次构建均为 0 警告、0 错误，Core 372 项通过，0 失败、0 跳过，Windows 离线模拟航线检查通过。此次只更新 `docs/HANDOFF.md`，提交见[文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。未写产品代码、未做实机测试、未改变验收状态。
+
+### 清单核对
+
+[逐项清单](#44-个模块与逐项状态)的编号继续沿用。[需求](REQUIREMENTS.md)中 17 节的 126 个产品复选框均未勾选，逐一匹配 126 个 R 编号，另有 14 个 V 编号，无重复或遗漏。
+
+| 范围 | ☑️ 已验收 | 🔄 进行中 | ⚠️ 待处理 | ☐ 未开始 |
+|---|---:|---:|---:|---:|
+| 完整产品模块 | 0 | 6 | 1 | 37 |
+| 产品追踪项 | 0 | 26 | 1 | 113 |
+
+- 🔄 MOD-01、02、03、05、18、44。工程 Phase 0、[Phase 1 独立 Core](PHASE_1_ACCEPTANCE_REPORT.md)、机场身份目录、QA-001 与五项 AIRMAP 离线子任务按原范围保留验收。
+- ⚠️ MOD-19 / R03.04。现有 Bridge 不能完整执行备用频率写入、读回、交换及活动频率确认。V2 接口、模型、校验器与离线测试已存在，尚未接入真实会话及电台。
+- ☐ MOD-04、06 至 17、20 至 43。MOD-04 / R02.07 已有三批离线样本和预检工具，正式区调配置仍未开始。正式频率表的大区、城市、机场、交接路线均为空。
+- [机场目录](../data/airport-catalog.json)与[实机账本](../data/msfs-airport-mapping.json)的 270 个唯一编号一致。全部待采集，证实不可用 0，实机核验 0/270。[B01](R02_07_ACCEPTANCE_BATCH_01.md) 仍保留 8 个请求，已审核精确航线 0/8，实机通过 0/8。[实机清单](PHASE_GATES.md#deferred-live-checks)中 AIRMAP-001 至 003、LIVE-01 至 05 等待实测，AIRMAP-004 待实测后汇总。
+
+### 技术边界与下一项
+
+沿用方案 A 的 MSFS 机场和地景来源，独立编制所有管制数据与原创频率。方案 B 允许 V2 阶段二设计与离线核验先行，发布前仍须完成实机验收。Windows Host 统一编排，独立 SimConnect Bridge 对接模拟器，.NET 8 Core 决定许可，豆包语音经适配器接入全局调度。保留飞行员优先、缺失数据降级及本地基础管制。发行仍限家庭与网吧共用的 `Chinese-AI-ATC-Pro-Setup.exe`。
+
+1. 等用户安排后续工作。当前启动指令仅用于恢复。进入正式开发须用户明确发送「需求确认完成，开始开发」。
+2. 建议接续 [ARCH-203/204](#handoff-sequence-current)。同一 COM 的旧交换结果未知时，核查新交接能否绕过在途操作限制。分别验证命令结束、设备状态确认以及重连或飞行员接管后的迟到回执。保留[已有五项离线检查](TESTING.md#handoff-sequence-tests)，避免重复开发。
+3. [待评审](API_REFERENCE.md#v2-review-current)事项包括 Host 权威失效与恢复事件来源、备用规则签发和撤销、并席与正式频率分配。计划与 AIRAC 冲突处理、机模和多人可见范围、豆包授权与音频中断恢复、桌面 UI、更新流程、国内云额度及短信成本仍待核定。
+4. 实机先按 AIRMAP-001 获取完整设施证据，优先核对大兴和济南。下个窗口先读取 main 最新交接记录及开发状态，再核对提交与 CI。
