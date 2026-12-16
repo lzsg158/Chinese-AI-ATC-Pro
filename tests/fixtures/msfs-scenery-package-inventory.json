@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "simulator": "Microsoft Flight Simulator 2024",
+  "source": "LOCAL_PACKAGE_FOLDER_INVENTORY",
+  "scanStatus": "complete",
+  "packageCount": 1,
+  "airportPackageCandidateCount": 1,
+  "packages": [
+    {
+      "packageId": "ci-test-airport-package",
+      "packageRootSource": "Community2024",
+      "packageOrigin": "community-user-package",
+      "packageOrderHint": "CUSTOM_AIRPORT",
+      "packageClassification": "third-party-airport-package",
+      "airportIcaoCandidates": [
+        "ZBAA"
+      ],
+      "mountState": "unknown-not-exposed-by-folder-inventory",
+      "sceneVerificationStatus": "not-verified"
+    }
+  ]
+}

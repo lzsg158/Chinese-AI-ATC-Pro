@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using ChineseAiAtc.Core.Services;
 
@@ -6,6 +8,8 @@ static int Usage()
     Console.Error.WriteLine("用法：");
     Console.Error.WriteLine("  airport-mapping apply --scan <scan.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
     Console.Error.WriteLine("  airport-mapping report --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <coverage-report.md> [--json-output <coverage-report.json>]");
+    Console.Error.WriteLine("  airport-mapping review-facility --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --decision <approved|rejected> --reviewer <id> [--selected-facility-key <ICAO|REGION>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
+    Console.Error.WriteLine("  airport-mapping review-scene --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --status <scene-status> --reviewer <id> --evidence-file <path> [--scenery-package-id <id>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
     return 64;
 }
 
@@ -39,6 +43,25 @@ static void WriteAtomically(string path, string content)
     var temporaryPath = path + ".tmp";
     File.WriteAllText(temporaryPath, content, new UTF8Encoding(false));
     File.Move(temporaryPath, path, true);
+}
+
+static DateTimeOffset ReadReviewTimestamp(IReadOnlyDictionary<string, string> options)
+{
+    if (!options.TryGetValue("--reviewed-at", out var value) || string.IsNullOrWhiteSpace(value))
+        return DateTimeOffset.UtcNow;
+    return DateTimeOffset.Parse(value, CultureInfo.InvariantCulture).ToUniversalTime();
+}
+
+static string ComputeFileSha256(string path)
+{
+    using var stream = File.OpenRead(path);
+    return Convert.ToHexString(SHA256.HashData(stream));
+}
+
+static void ValidateLedgerForWrite(string outputPath, params string[] inputPaths)
+{
+    if (inputPaths.Contains(outputPath, StringComparer.OrdinalIgnoreCase))
+        throw new InvalidOperationException("输出账本不能覆盖机场目录、输入账本或审核证据文件；请使用独立的 reviewed 文件。");
 }
 
 if (args.Length == 0)
@@ -137,6 +160,104 @@ try
         Console.WriteLine($"Markdown：{outputPath}");
         if (jsonOutputPath is not null)
             Console.WriteLine($"JSON：{jsonOutputPath}");
+        return 0;
+    }
+
+
+    if (command == "review-facility")
+    {
+        var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
+        var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
+        var outputPath = Path.GetFullPath(Required(options, "--output"));
+        var airportRecordId = Required(options, "--airport-id");
+        var decision = Required(options, "--decision");
+        var reviewerId = Required(options, "--reviewer");
+        var selectedFacilityKey = options.TryGetValue("--selected-facility-key", out var selectedKey)
+            ? selectedKey
+            : null;
+        var note = options.TryGetValue("--note", out var reviewNote) ? reviewNote : null;
+
+        foreach (var path in new[] { catalogPath, ledgerPath })
+            if (!File.Exists(path))
+                throw new FileNotFoundException("找不到必需输入文件。", path);
+        ValidateLedgerForWrite(outputPath, catalogPath, ledgerPath);
+
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
+        var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
+        var entry = ledger.AirportMappings.SingleOrDefault(item => item.AirportRecordId == airportRecordId)
+            ?? throw new KeyNotFoundException($"机场目录记录 {airportRecordId} 不存在。");
+        var evidenceSha256 = entry.Evidence?.EvidenceSha256
+            ?? throw new InvalidOperationException($"机场 {airportRecordId} 没有可审核的当前扫描证据。");
+
+        Console.WriteLine($"机场：{airportRecordId}");
+        foreach (var candidate in entry.CandidateFacilities ?? [])
+            Console.WriteLine($"候选设施：{MsfsAirportMappingLedgerValidator.FacilityKey(candidate)} | {candidate.AirportName} | {candidate.Country}");
+        if (entry.Facility is not null)
+            Console.WriteLine($"当前设施：{MsfsAirportMappingLedgerValidator.FacilityKey(entry.Facility)} | {entry.Facility.AirportName}");
+
+        var updated = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
+            catalog,
+            ledger,
+            airportRecordId,
+            decision,
+            reviewerId,
+            ReadReviewTimestamp(options),
+            evidenceSha256,
+            selectedFacilityKey,
+            note);
+        var validationIssues = MsfsAirportMappingLedgerValidator.Validate(updated, catalog);
+        if (validationIssues.Count != 0)
+            throw new InvalidDataException("人工设施审核后的账本未通过校验：" + string.Join(", ", validationIssues));
+
+        WriteAtomically(outputPath, MsfsAirportMappingLedgerJson.Serialize(updated));
+        var reviewedEntry = updated.AirportMappings.Single(item => item.AirportRecordId == airportRecordId);
+        Console.WriteLine($"设施审核结果：{reviewedEntry.MatchStatus}");
+        Console.WriteLine($"审核人：{reviewerId}");
+        Console.WriteLine($"输出：{outputPath}");
+        return 0;
+    }
+
+    if (command == "review-scene")
+    {
+        var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
+        var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
+        var outputPath = Path.GetFullPath(Required(options, "--output"));
+        var airportRecordId = Required(options, "--airport-id");
+        var sceneStatus = Required(options, "--status");
+        var reviewerId = Required(options, "--reviewer");
+        var evidencePath = Path.GetFullPath(Required(options, "--evidence-file"));
+        var sceneryPackageId = options.TryGetValue("--scenery-package-id", out var packageId) ? packageId : null;
+        var note = options.TryGetValue("--note", out var reviewNote) ? reviewNote : null;
+
+        foreach (var path in new[] { catalogPath, ledgerPath, evidencePath })
+            if (!File.Exists(path))
+                throw new FileNotFoundException("找不到必需输入或场景审核证据文件。", path);
+        ValidateLedgerForWrite(outputPath, catalogPath, ledgerPath, evidencePath);
+
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
+        var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
+        var evidenceSha256 = ComputeFileSha256(evidencePath);
+        var updated = new MsfsAirportMappingDecisionService().ReviewScene(
+            catalog,
+            ledger,
+            airportRecordId,
+            sceneStatus,
+            reviewerId,
+            ReadReviewTimestamp(options),
+            evidencePath,
+            evidenceSha256,
+            sceneryPackageId,
+            note);
+        var validationIssues = MsfsAirportMappingLedgerValidator.Validate(updated, catalog);
+        if (validationIssues.Count != 0)
+            throw new InvalidDataException("人工地景审核后的账本未通过校验：" + string.Join(", ", validationIssues));
+
+        WriteAtomically(outputPath, MsfsAirportMappingLedgerJson.Serialize(updated));
+        var reviewedEntry = updated.AirportMappings.Single(item => item.AirportRecordId == airportRecordId);
+        Console.WriteLine($"视觉地景审核结果：{reviewedEntry.SceneStatus}");
+        Console.WriteLine($"证据 SHA-256：{evidenceSha256}");
+        Console.WriteLine($"审核人：{reviewerId}");
+        Console.WriteLine($"输出：{outputPath}");
         return 0;
     }
 

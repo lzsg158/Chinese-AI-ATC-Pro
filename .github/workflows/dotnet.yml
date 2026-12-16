@@ -37,6 +37,15 @@ jobs:
           grep -q "全国机场覆盖报告" /tmp/atc-coverage-report.md
           jq -e '.catalogueAirportCount == 1 and .suggestedCount == 1 and .facilityVerifiedCount == 0' /tmp/atc-coverage-report.json
 
+      - name: Exercise manual facility and scenery review CLI
+        run: |
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- review-facility --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-generated-ledger.json --output /tmp/atc-reviewed-facility.json --airport-id CN-APT-0001 --decision approved --reviewer ci-test
+          test -s /tmp/atc-reviewed-facility.json
+          jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].evidence.humanReviewed == true and .airportMappings[0].evidence.autoVerified == false' /tmp/atc-reviewed-facility.json
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- review-scene --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-reviewed-facility.json --output /tmp/atc-reviewed-scene.json --airport-id CN-APT-0001 --status third-party-scenery-verified --reviewer ci-test --evidence-file tests/fixtures/msfs-scenery-package-inventory.json --scenery-package-id ci-test-airport-package --note ci-smoke
+          test -s /tmp/atc-reviewed-scene.json
+          jq -e '.airportMappings[0].sceneStatus == "third-party-scenery-verified" and .airportMappings[0].sceneReview.sceneryPackageId == "ci-test-airport-package" and (.airportMappings[0].sceneReview.evidenceSha256 | length) == 64' /tmp/atc-reviewed-scene.json
+
       - name: Exercise strict automatic identity verification
         run: |
           dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-auto-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-auto-empty-baseline.json --output /tmp/atc-auto-generated-ledger.json
