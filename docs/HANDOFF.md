@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#checklist-audit-current) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0304-standby-readback) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -645,7 +645,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
 | MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动 <br> 🔄 R01.06 点击 <br> 🔄 R01.07 可配置按键或 PTT <br> 🔄 R01.08 核对及中文纠错 <br> ☐ V18 同一许可文本的播报、失败及取消状态 |
-| MOD-19 | ⚠️ 自动及手动转频 | 🔄 R03.01 自动 <br> 🔄 R03.02 点击或快捷键 <br> ☐ R03.03 驾驶舱手调检测 <br> ⚠️ R03.04 活动与备用频率读回 <br> 🔄 R03.05 原频道复诵结束后调谐 <br> 🔄 R03.06 实际活动频率匹配后换席 <br> 🔄 R03.07 失败保留原席并降级 <br> ☐ V19 复诵和转频独立配置及六种组合 |
+| MOD-19 | ⚠️ 自动及手动转频 | 🔄 R03.01 自动 <br> 🔄 R03.02 点击或快捷键 <br> ☐ R03.03 驾驶舱手调检测 <br> ⚠️ R03.04 活动与备用频率读回（COM1/2 只读遥测已扩展，待实测） <br> 🔄 R03.05 原频道复诵结束后调谐 <br> 🔄 R03.06 实际活动频率匹配后换席 <br> 🔄 R03.07 失败保留原席并降级 <br> ☐ V19 复诵和转频独立配置及六种组合 |
 | MOD-20 | ☐ 国内航司呼号 | ☐ R10.01 航司名称和标识 <br> ☐ R10.02 核实呼号及读音 <br> ☐ R10.03 中英文读法 <br> ☐ R10.04 航班数字读法与匹配 <br> ☐ R10.05 区分 IATA、ICAO 和口头呼号 |
 | MOD-21 | ☐ AI 副驾驶 | ☐ R09.01 各机型航前至关车全流程检查单 <br> ☐ R09.02 自动播报 <br> ☐ R09.03 手动操作及逐项确认 <br> ☐ R09.05 着陆构型提醒 |
 | MOD-22 | ☐ 性能与构型播报 | ☐ R09.04 V1、VR、V2、抬轮、正上升率、起落架及襟翼 <br> ☐ R09.06 核实机型性能数据或采用飞行员输入 |
@@ -1113,3 +1113,18 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 | ⚠️ LIVE-05 | 家庭及网吧环境下的自动检测、安装更新、配置保存、安全退出、卸载和断云本地管制。 |
 
 **下一步** 等待用户指定原清单编号。未安排新开发任务。实测首项仍为 AIRMAP-001，未满足发布条件。
+
+
+<a id="r0304-standby-readback"></a>
+## 2026-12-17 · MOD-19 / R03.04 · COM1/2 备用频率只读遥测
+
+本轮按[原清单](#44-个模块与逐项状态)优先处理已有阻塞项。V2 阶段三已获授权，阶段二待审事项沿用[上次复核](#checklist-audit-current)。只在原仓库 main 开发。⚠️ MOD-19 / R03.04 保持待处理。44 个模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37，140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。未新增任务，未变更正式频率或启用备用调谐、交换及自动换席。
+
+[代码 5c2c9ac](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5c2c9ac9617e6151cee43a122edb545fc083694d) 在 [Bridge](../sdk/bridge.cpp) 中单独订阅 COM1 和 COM2 备用频率，增加可空的 `com1StandbyKhz`、`com2StandbyKhz`。单路缺值、格式异常、过期或无法准确转换为整数 kHz 时输出 null。保留原有活动频率、发射选择和 TUNE 限制。独立读数不能证明主备同步、手调或交换成功。
+
+代码提交的 [SDK 离线测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992865) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992951) 通过，Ubuntu Core 476/476，Windows 定向 104/104。[1b92617](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1b9261736e30520ea758f2ba2149ec5696d782dd) 仅更新 `.github/workflows/sdk-portable-tests.yml`，新增的 [Windows MSVC x64 电台协议测试步骤](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49874268654/job/153692487983) 已通过。尚未用官方 SDK 编译完整 Bridge 或接入 MSFS 2024。
+
+- Windows Host、独立 SimConnect Bridge 和 .NET 8 Core 分工不变。当前只改 Bridge 读取及其离线测试，未接入 IRadioController。见[能力表](ARCH_203_HANDOFF.md)、[测试步骤](TESTING.md)和[开发状态](DEVELOPMENT_STATUS.md#r0304-standby-readback)。
+- 下一步仍按 R03.04 核对机模可用性与主备读数的有效性，再接入 Host。按 [LIVE-01/02](PHASE_GATES.md#deferred-live-checks) 用官方 SDK、Windows x64 和 MSFS 2024 对照驾驶舱，逐路手调备用频率、手动交换并检查缺一路、切换机型与重连。保留每种机模的版本、读数和证据。未经验证不得接通写入或换席。
+- 机场实测仍从 AIRMAP-001 的大兴、济南开始，实测 0/270。B01 正式路线审核 0/8，实飞 0/8。正式备用规则 0，未满足发布条件。
+- 本次交接只更新 `docs/HANDOFF.md`、`docs/DEVELOPMENT_STATUS.md` 和 `docs/CHANGELOG.md`，最新提交见[原仓库 main 记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。

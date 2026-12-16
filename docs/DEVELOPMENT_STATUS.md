@@ -10,7 +10,7 @@ Last updated: 2026-12-17
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 方案 B 已生效，V2 阶段二技术架构进行中。实机验收后置至发布前。[最新任务与状态](#current-plan-b) 优先于下方历史进度。
+- V2 阶段三已获授权，阶段二仍有待审设计。沿用[方案 B](#current-plan-b)，实机验收后置至发布前。[最新任务与状态](#r0304-standby-readback) 优先于下方历史进度。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -694,3 +694,15 @@ MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0
 生产官方私钥/公钥与根信任引导、签名工具及发布服务、撤销快照发布服务、最高已见序号持久化和真实 Host 集成仍未完成。离线验证不等于正式备用规则批准，不启用自动备用，不改变频率主表，不连接 MSFS 或真实 COM。
 
 正式模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个产品追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机核验仍 0/270，正式备用规则仍为 0。
+
+
+<a id="r0304-standby-readback"></a>
+## 2026-12-17 · MOD-19 / R03.04 · COM1/2 备用频率只读遥测
+
+⚠️ MOD-19 / R03.04 保持待处理。44 个模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37，140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。未新增任务，未变更正式频率或启用备用调谐、交换及自动换席。
+
+[代码 5c2c9ac](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5c2c9ac9617e6151cee43a122edb545fc083694d) 在 [Bridge](../sdk/bridge.cpp) 中单独订阅 COM1 和 COM2 备用频率，增加可空的 `com1StandbyKhz`、`com2StandbyKhz`。单路缺值、格式异常、过期或无法准确转换为整数 kHz 时输出 null。保留原有活动频率、发射选择和 TUNE 限制。独立读数不能证明主备同步、手调或交换成功。
+
+代码提交的 [SDK 离线测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992865) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992951) 通过，Ubuntu Core 476/476，Windows 定向 104/104。[1b92617](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1b9261736e30520ea758f2ba2149ec5696d782dd) 仅更新 `.github/workflows/sdk-portable-tests.yml`，新增的 [Windows MSVC x64 电台协议测试步骤](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49874268654/job/153692487983) 已通过。尚未用官方 SDK 编译完整 Bridge 或接入 MSFS 2024。
+
+下一步仍按 R03.04 核对机模可用性与主备读数的有效性，再接入 Host。按 [LIVE-01/02](PHASE_GATES.md#deferred-live-checks) 用官方 SDK、Windows x64 和 MSFS 2024 对照驾驶舱，逐路手调备用频率、手动交换并检查缺一路、切换机型与重连。保留每种机模的版本、读数和证据。未经验证不得接通写入或换席。
