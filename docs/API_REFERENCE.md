@@ -297,3 +297,14 @@ ARCH-204 建议的备用规则审批边界如下。仅供阶段二评审，当�
 | Reconcile | 传入可信适配器对原请求、操作号及类型出具的 RadioCommandSettlement，以及随后取得的主备实读。证明须保证旧写入不会再影响设备，当前连接内的证明与读数使用同一递增序列。重连后须明确覆盖旧代次的在途命令。缺乏证明时保持阻断，禁止用经过时长、目标频率碰巧一致或断线代替。 |
 
 StillBlocked 保留当前 COM 隔离。ReleasedUnconfirmed 解除占用，旧交接不能继续，使用新编号和最新观测重新评估。Verified 仅确认本次调谐或交换，不能确认席位联系、变更管制许可或触发备用规则。备用调谐通过后，同一请求仅允许再交换一次。设备已被其他请求写入时旧资格失效。
+
+<a id="offline-session-v2"></a>
+## ARCH-203-W02 · 离线会话接入
+
+[RadioHandoffSessionV2](../src/ChineseAiAtc.Core/Services/RadioHandoffSessionV2.cs) 独占内部 AtcSession。每个 Bridge 共享 W01 协调器。同步判断与提交在同一锁内，异步等待在锁外。原 M1-09 可独立使用。
+
+1. Host 负责审核方向、设施、覆盖和频率来源。通过 Transition 进入阶段，再用 SetRoute 提供本阶段已批准的 RadioRouteV2。版本、方向或航段变化均撤销旧请求。RequireReadback 先撤销再建立复诵要求，VerifyReadback 沿用原会话校验。
+2. Begin 绑定当前席位、预期角色、阶段版本和会话分配的交接号。DispatchAsync 返回已发出，不表示成功。每次写入传入独立操作号、能力和最新主备观测。Submitted 后仍须按 W01 只读查询并登记终态。
+3. 改航或阶段改变可单独撤销本请求的本地资格，不释放在途占用。实际手调、接管和重连由 Host 调用 ChangeControl 提高控制权序号或连接代次，设备侧仍须拒绝失效命令。不能用本地撤权代替设备侧控制。
+4. 每次调谐或交换后调用 TryComplete。旧请求也须提交收束证明和后续读数。仅经复核的交换完成并由会话确认换席才返回 true。false 也可能表示备用调谐已完成，核查 IsBlocked 和备用读数后才可继续同一请求。异常或取消时保留隔离，按 W01 核查，必要时 SetRoute(null) 撤销。
+5. TakeNotice 单次取走已换席通知，调用方负责后续调度。无目标席回应、播放成功或备用许可含义。

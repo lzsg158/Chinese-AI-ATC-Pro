@@ -215,3 +215,9 @@ ControllerAvailabilityObservation 属于 ATC Host 的逻辑席位健康状态，
 本节更新第 8 节中的测试计划。用户已明确确认需求并启动 V2 阶段三。Core 新增[独立协调器](API_REFERENCE.md#radio-write-v2)，沿用既有 V2 模型及校验器。每个 Bridge 由一个协调器跨会话管理 COM1、COM2、COM3。设备占用从发起调用前开始，经过命令终态、独立收束证明和更晚的主备读数三步复核。撤权后旧命令要继续隔离，不能据迟到回执更新席位。重连后的证明须在新连接内明确关联旧操作。若适配器一直未返回或无法确认设备已稳定，保持该 COM 阻断，转入人工核查。
 
 当前为可离线验证的 Core 组件。仍须由 Host 串行管理会话、授权与撤权，适配器须在设备侧复核控制权并出具可信收束证据。现有 Bridge、AtcSession 和 M1-09 逻辑保持原状。实际写入、触发备用交接及目标席联系确认均未开放。详见[测试矩阵](TESTING.md#radio-write-regression)。
+
+## 10. ARCH-203-W02 · 会话提交边界
+
+☑️ ARCH-203-W02 离线会话接入。仅验收受控适配器下的 Core 路径。[17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 增加 RadioHandoffSessionV2、协调器按请求撤权和 6 项回归。[CI 49806963869](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869) 通过。Ubuntu Release 0 警告、0 错误，Core 392/392。Windows 离线航线检查及同一测试集中的 [20 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869/job/153453513120) 通过，均无失败或跳过。
+
+新增[离线会话](API_REFERENCE.md#offline-session-v2)串行复核交接号、阶段与路由版本、复诵及控制权。设备解除占用和逻辑换席分别处理。模拟手调通过 Host 撤权事件注入。真实机模、同角色跨扇区、目标席回应和全局音频仍未验收。

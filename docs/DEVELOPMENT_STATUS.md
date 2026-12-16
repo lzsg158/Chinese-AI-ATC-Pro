@@ -639,4 +639,8 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 
 ⚠️ MOD-19 / R03.04 仍缺实际 Bridge 主备读写和交换验证。未写入模拟器，未改变正式频率或启用备用规则。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 已审核精确路线 0/8、实机 0/8。
 
-🔄 ARCH-203/204　下一子任务 ☐ ARCH-203-W02。把协调器接入离线会话，串行核对交接编号、计划与阶段版本、复诵及控制权。验证改航、换阶段和驾驶舱手调后迟到回执不能改变席位或语音队列。保留原 M1-09 兼容路径。实际 Host 证据、备用规则审批、设备命令收束证明和 LIVE-01/02 待验。
+☑️ ARCH-203-W02 离线会话接入。仅验收受控适配器下的 Core 路径。[17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 增加 RadioHandoffSessionV2、协调器按请求撤权和 6 项回归。[CI 49806963869](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869) 通过。Ubuntu Release 0 警告、0 错误，Core 392/392。Windows 离线航线检查及同一测试集中的 [20 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869/job/153453513120) 通过，均无失败或跳过。
+
+[离线会话契约](API_REFERENCE.md#offline-session-v2)及[回归范围](TESTING.md#offline-session-tests)已更新。这里的通知只交给本地待取接口，未接入音频播放。未改变 M1-09。44 个模块与 140 个产品追踪项统计不变，MOD-19 仍为 ⚠️。最新文档见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+🔄 ARCH-203/204 下一项核对连续区调的同角色不同席位交接。现有 AtcSession 仍按飞行阶段预期角色限制目标，须先确保具体有向边、覆盖和目标席位身份有效，保留未授权路径拒绝测试。Host 事件、实际手调检测、目标席回应、备用规则审批与 LIVE-01/02 仍待验。

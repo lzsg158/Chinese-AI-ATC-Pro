@@ -270,3 +270,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter FullyQualifiedName
 | 备用调谐再交换、手调偏差、间隔冲突 | 每一步独立核验，拒绝重复交换和错误主备状态 |
 
 共 14 个测试用例。完整 CI 还执行原有 Core 和 Windows 离线航线回归。设备收束证明采用合成输入。需要在 LIVE-01/02 验证真实数据来源、故障时序和机模兼容。未验证真实 COM 写入、AtcSession 接入或备用交接。
+
+<a id="offline-session-tests"></a>
+## ARCH-203-W02 · 会话与电台
+
+沿用上节 RadioWriteCoordinatorV2Tests 过滤器，现有 20 项。新增 6 项使用真实 AtcSession 和延迟模拟回执。地面转塔台成功后，重复证明只产生一次待取通知。其余五项分别在回执返回前改航并恢复原计划且重开交接、进入爬升、模拟接管提高控制权序号、重连提高连接代次、新增受保护复诵。核验迟到结果可在证明与新读数齐全时解除占用，不能切换席位或产生通知。测试未读取真实驾驶舱，也未驱动音频队列。
