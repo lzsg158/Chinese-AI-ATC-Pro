@@ -309,3 +309,7 @@ Added three pinned Daxing–Changsha sample plans with 16 ACC intervals and 15 d
 ## Unreleased · R02.07 shared-ACC, different-airport pilot
 
 Added two pinned synthetic directions for Daxing and Beijing Capital sharing Beijing ACC but using distinct terminal seats. Existing offline checks cover swapped identities and missing dedicated approach handoff. No production or runtime change.
+
+## Unreleased · R02.07 first pending acceptance register
+
+Recorded eight predeclared simulator test requests, their missing evidence and the release/runtime gates. This is a documentation-only change; no route assignments, production frequencies, or acceptance marks added.
