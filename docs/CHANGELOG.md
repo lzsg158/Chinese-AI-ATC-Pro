@@ -346,3 +346,10 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-16 · V2 离线事件顺序测试
 
 新增五项接管、交换去重、席位与有向连接恢复测试。[372 项通过](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800105016)。仅涉及测试及文档。
+
+## 2026-12-16 · V2 阶段三启动与 ARCH-203-W01 离线验收
+
+- [cd7736f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd7736f044e23249b6943388961df0f30702e05a) 增加按设备共享的写入协调器和 12 项回归，[CI 49804574563](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49804574563) 384/384 通过。
+- [462676e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/462676e85a7fff262a72f817fab5a383edccbcd3) 处理发送前及回执后取消，更新接口说明，[CI 49804897592](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49804897592) 386/386 通过。
+- 新增 Windows 专项检查和测试记录。[977fd92](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/977fd92f96ae43dba762e364cb8007ce415e1663) 的 [CI 49805066311](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311) 通过。Ubuntu Release 两次构建均为 0 警告、0 错误，Core 386/386 通过。Windows 离线航线检查及 [14 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311/job/153446900973) 通过。两平台均无失败或跳过。Windows 重跑的是上述 386 项中的 14 项。
+- 更新总纲、需求、ARCH-203、开发状态、变更与交接记录。未开放实机转频。
