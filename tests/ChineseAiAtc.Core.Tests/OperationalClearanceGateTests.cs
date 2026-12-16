@@ -136,7 +136,7 @@ public sealed class OperationalClearanceGateTests
     }
 
     [TestMethod]
-    public async Task ValidateAsync_SessionCallsignAirportStationOrPhaseMismatchFailsBeforeEvidenceLookup()
+    public async Task ValidateAsync_CallsignMismatchFailsBeforeEvidenceLookup()
     {
         var context = CreateContext(AtcIntent.RequestTakeoff);
         var proposal = CreateProposal(AtcIntent.RequestTakeoff, context) with

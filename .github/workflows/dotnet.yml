@@ -222,6 +222,9 @@ jobs:
       - name: Exercise durable ATC event journal on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~AtcSessionEventJournalPersistenceTests"
 
+      - name: Exercise operational clearance gate on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~OperationalClearanceGateTests"
+
       - name: Exercise manual flight plan confirmation on Windows (offline)
         shell: pwsh
         run: |
