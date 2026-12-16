@@ -61,8 +61,8 @@ public sealed class MsfsAirportMappingTests
     public void JsonlImporter_ResolvesMissingInventoryRegionFromUniqueFacilityIdentity()
     {
         var jsonl = Jsonl("测试机场", "complete")
-            .Replace("\"icao\":\"ZTEST\",\"region\":\"CN\",\"lat\":30.1",
-                "\"icao\":\"ZTEST\",\"region\":\"\",\"lat\":30.1");
+            .Replace("\"icao\":\"ZBAA\",\"region\":\"ZB\",\"lat\":30.1",
+                "\"icao\":\"ZBAA\",\"region\":\"\",\"lat\":30.1");
         var result = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
 
         Assert.IsTrue(result.HasCompleteFacilityScan);
@@ -74,7 +74,7 @@ public sealed class MsfsAirportMappingTests
     [TestMethod]
     public void JsonlImporter_AllowsAnEmptyRegionWhenAllUniqueFacilityRecordsOmitIt()
     {
-        var jsonl = Jsonl("测试机场", "complete").Replace("\"region\":\"CN\"", "\"region\":\"\"");
+        var jsonl = Jsonl("测试机场", "complete").Replace("\"region\":\"ZB\"", "\"region\":\"\"");
         var result = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
 
         Assert.IsTrue(result.HasCompleteFacilityScan);
