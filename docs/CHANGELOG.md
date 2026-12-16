@@ -388,4 +388,6 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 
 按用户明确批准的范围，移除额外的本地管理员二次确认、设备绑定确认凭据、本地停用审批接口及其专属测试。保留官方 ECDSA P-256 / SHA-256 签名、规范化规则摘要、可信密钥校验、签名密钥有效期/撤销检查、官方签名撤销快照、24 小时有效期和序号防回退。将实现命名调整为官方验证，不再使用双重审核或独立子任务编号。
 
-官方验证仅用于 ARCH-204 原有规则审核与撤销设计，验证通过仍只允许只读候选资格核验，不激活运行时、不创建交接、不写 COM、不换席。44 个模块、140 个追踪项和正式备用规则数量均不改变。清理提交的精确 CI 结果待本次提交运行后补录。
+官方验证仅用于 ARCH-204 原有规则审核与撤销设计，验证通过仍只允许只读候选资格核验，不激活运行时、不创建交接、不写 COM、不换席。44 个模块、140 个追踪项和正式备用规则数量均不改变。
+
+精确提交 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 的 [GitHub Actions 49843320208](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843320208) 已通过：Ubuntu Release 构建 0 警告、0 错误，Core 476/476；Windows Release 构建 0 警告、0 错误，定向电台/备用资格/官方签名与撤销回归 104/104；Windows simulation-pilot 构建及离线路线验证通过。两平台均 0 失败、0 跳过。

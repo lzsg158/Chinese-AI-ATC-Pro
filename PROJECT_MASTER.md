@@ -10,7 +10,7 @@
 
 ## 当前进度 · 2026-12-17
 
-机场数据沿用方案 A，开发顺序采用方案 B。用户已确认需求并明确启动 V2 阶段三正式开发。ARCH-203-W01 至 W04 已通过离线验收，涵盖电台写入隔离、离线会话、连续区调交接及目标席回应核验。ARCH-204-W01 已通过席位与有向连接健康事件的离线验收；ARCH-204 保留官方签名与撤销快照的离线验证基础，不包含本地管理员二次确认，也不另立独立任务。备用转频尚未启用。阶段一实机验收后置，未决架构事项继续评审。项目正式发布前必须完成全部实机验证。最新任务见 [HANDOFF.md](docs/HANDOFF.md)。
+机场数据沿用方案 A，开发顺序采用方案 B。用户已确认需求并明确启动 V2 阶段三正式开发。ARCH-203-W01 至 W04 已通过离线验收，涵盖电台写入隔离、离线会话、连续区调交接及目标席回应核验。ARCH-204-W01 已通过席位与有向连接健康事件的离线验收；ARCH-204 保留官方签名与撤销快照的离线验证基础，不包含本地管理员二次确认，也不另立独立任务。备用转频尚未启用。本次范围校正提交 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 的 [CI 49843320208](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843320208) 已通过（Ubuntu 476/476、Windows 定向 104/104，构建 0 警告/错误）。阶段一实机验收后置，未决架构事项继续评审。项目正式发布前必须完成全部实机验证。最新任务见 [HANDOFF.md](docs/HANDOFF.md)。
 
 ## Mission
 Build a Chinese-language AI air traffic control companion for MSFS 2024. The deterministic ATC core owns operational validation. AI may interpret natural language and help phrase messages, but must never bypass safety checks or fabricate simulator data.
