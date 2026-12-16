@@ -769,7 +769,7 @@ MSFS 2024 官方 SDK 提供读取 COM active/standby frequency 的 SimVar，以�
 - `data/airport-catalog.json`：机场目录主清单和基线元数据。
 - `data/frequency-plan.json`：引用机场目录 ID，专门保存原创频率和席位/交接配置。
 
-当前 `airportRecords` 和频率主数据中的机场数组仍为空，代表逐条机场档案尚未导入；270 是目标基线，不是已完成档案数。
+截至 2026-12-16，机场目录有 270 条候选身份，映射账本有 270 条待采集记录。正式频率计划的大区、城市、机场、交接路线均为空。
 
 
 ## 16. 2026-12-16 — MSFS airport-base decision (Option A)
@@ -784,3 +784,38 @@ The user confirmed that the product uses the airports and scenery available insi
 - If MSFS or a scenery adapter does not expose an airport/geometry field, report it as unavailable. Do not fabricate coordinates, runways, taxiways, parking stands or live telemetry.
 - The earlier requirement to collect 270 primary-service-city and 270 physical-administrative-location citations is superseded. The old research log remains archived for traceability only.
 - Any production schema changes needed to represent scenery source, match state or geometry capabilities belong to the later V2 Stage 2 architecture review; do not silently mutate the schema during this decision update.
+
+<a id="stage2-data"></a>
+## 17. V2 阶段二首轮设计 · 机场标识与原创网络（2026-12-16）
+
+🔄 ARCH-201 评审范围为 MOD-02 至 MOD-05 和 MOD-19。方案 B 允许先完成设计和离线验证。以下是建议的数据关系，未变更正式结构或运行逻辑。
+
+### 已核对的接口
+
+| 对象 | 仓库现状 | 对后续设计的影响 |
+|---|---|---|
+| [机场目录](../src/ChineseAiAtc.Core/Models/AirportCatalog.cs) | AirportCatalogRecord.Id 是内部编号，SimulatorAirportIdent 可以为空 | 规划时只引用稳定编号，不用名称、城市标签或顺序号推断 ICAO |
+| [设施账本](../src/ChineseAiAtc.Core/Models/MsfsAirportMapping.cs) | AirportRecordId 关联目录，设施、地景、几何、证据各自记录 | 仅已核验的设施可绑定运行环境，先核实来源与时效，再按功能检查几何字段 |
+| [频率计划](../src/ChineseAiAtc.Core/Models/FrequencyPlan.cs) | AirportCatalogId 指向目录，FrequencyAirport 有 Id、CityId、SimAirportIdent、Positions | 目录 ID 本身不能证明机场行与设施一一对应。正式机场行要求模拟器标识 |
+| [频率校验器](../src/ChineseAiAtc.Core/Services/FrequencyPlanValidator.cs) | 空标识会产生 SIM_AIRPORT_IDENT_REQUIRED。城市、席位、扇区和交接目标有引用校验 | 保持现有正式校验。离线草案与可用计划分离，不用占位标识通过校验 |
+| [无线电接口](../src/ChineseAiAtc.Core/Services/IRadioController.cs) | 要求读回、写入备用侧、激活与再次读回 | [现有 Bridge](../sdk/bridge.cpp) 只提供受限活动频率操作，不能声明已支持备用侧流程 |
+
+### 离线草案到运行时的建议步骤
+
+1. 按目录 ID 关联机场草案。建议草案包含 airportRecordId、cityNodeId、positionIds 和版本。候选城市仅供命名参考。城市终端、区调扇区、相邻关系、席位合并和交接边由项目独立设计。
+2. 对草案检查机场 ID 唯一性、引用完整性、频率间隔和冲突、交接方向及可达性。草案不写入正式主表，也不触发调谐。没有模拟器标识不妨碍这一层检查。
+3. 依据同一目录版本和当前模拟器安装的有效账本按 ID 关联。设施键使用 ICAO 与 Region 组合。标识缺失、多义、已拒绝、证据过期或不同设施共享相同 ICAO 而运行接口无法区分时，阻止该机场自动启用，保留原因与手动路径。不得把不完整清单判为机场不存在。
+4. 已核验的设施仍需独立检查目标功能。缺少滑行网络时停用路线和绿色箭头，缺少机坪数据时显示未知。地景包存在不证明画面已加载。可靠数据支持的其他功能可继续。
+5. 仅将已具备足够证据的配置交给正式频率验证与交接逻辑。不能把模拟器中的真实频率当作项目数据。记录计划版本、目录版本、扫描摘要和被排除条目的原因，避免更换地景后复用过期绑定。
+
+### 核查场景与下一项工作
+
+| 条件 | 设计预期 |
+|---|---|
+| 270 个候选均未实测 | 保留 270 个可规划编号，可自动启用的实机映射为 0 |
+| 唯一候选尚无人核准且未通过自动规则 | 进入审核，不生成运行绑定 |
+| 同一设施被两个目录 ID 选中 | 报告冲突，禁止相应自动绑定 |
+| 设施已核验，机坪未知 | 可使用其他已有证据，机坪维持未知 |
+| 备用频率不可读、复诵未结束或活动频率不匹配 | 保留原席位，提示等待或人工处理，不记录虚假成功 |
+
+☐ ARCH-202 下一项评审机场与城市节点的分配、并席规则和跨区域交接。需比较复用 FrequencyAirport.Id 与新增显式 airportRecordId 的兼容性，确认旧数据迁移与回滚方式后方可更改生产结构。另需验证各机模可用 COM 数量、频率间隔、手调检测和降级路径。

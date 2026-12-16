@@ -8,6 +8,10 @@
 - Canonical repository: https://github.com/lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or replacement repositories.
 
+## 当前进度 · 2026-12-16
+
+机场数据沿用方案 A，开发顺序采用方案 B。阶段一实机验收后置，阶段二架构研究进行中。项目正式发布前必须完成全部实机验证。最新任务见 [HANDOFF.md](docs/HANDOFF.md)。
+
 ## Mission
 Build a Chinese-language AI air traffic control companion for MSFS 2024. The deterministic ATC core owns operational validation. AI may interpret natural language and help phrase messages, but must never bypass safety checks or fabricate simulator data.
 
@@ -22,7 +26,7 @@ Use the existing modular architecture:
 See docs/ARCHITECTURE.md for the architecture draft and docs/ROADMAP.md for the milestone sequence.
 
 ## Binding product decisions
-- Airport coverage is mainland China civil transport airports only. The 2025-12-31 baseline target is 270 licensed transport airports; the catalogue is not yet complete.
+- Airport coverage is mainland China civil transport airports only. The 2025-12-31 baseline target is 270 licensed transport airports; all 270 candidate identities are registered. Simulator matches remain unverified.
 - All airport, terminal and ACC frequencies must be authored for this product. Do not copy or import real-world aviation frequencies.
 - MSFS 2024 is the target. Android is a companion/preview environment, not the target for the Windows SimConnect runtime.
 - Automatic and manual readback are required; retain configurable push-to-talk/key operation.
@@ -67,4 +71,4 @@ The user explicitly selected **Option A**: use the airports and airport scenery 
 - Never import real-world aviation frequencies, procedures, controller handoff tables or live airline schedules. Do not read MSFS airport radio-frequency fields to populate the project's fictional frequency plan.
 - The simulator remains the source for simulator state (aircraft position, in-sim weather and supported scenery/facility data). Missing simulator data must be shown as unavailable, not replaced with fabricated telemetry.
 - The user V2 Stage 1 airport-mapping gate is now defined as mapping the 270 candidate airport records to MSFS 2024 airport facilities/scenery, with an explicit match/unavailable status and verified geometry capability where accessible. It no longer requires 270 primary-city or 270 physical-administrative-location citations.
-- User V2 Stage 2 remains technical architecture research and must not begin until the revised Stage 1 mapping gate is accepted. Formal implementation remains governed by the user's separate three-stage authorization workflow.
+- 2026-12-16 · Option B for scheduling supersedes the previous sequencing restriction. V2 Stage 2 technical design is active. Offline work may continue while live checks are pending. All deferred compatibility and simulator checks remain mandatory before release. See [phase gates](docs/PHASE_GATES.md).

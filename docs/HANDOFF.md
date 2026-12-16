@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16
 
-> [跳到本轮交接与逐项清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#current-plan-b) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -26,7 +26,7 @@ The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the ai
 - All frequencies, airport positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic are project-authored. Never import real frequencies/procedures/handoff tables or use MSFS frequency fields as the project's frequency source.
 - Read in-simulator aircraft/weather/scenery data only through supported MSFS interfaces. Missing values are unavailable, not guessed.
 - Current catalogue check: 270 candidate records; 0/270 have a verified MSFS facility match; 270 remain unverified. Legacy city data contains 88 airport-city association rows / 85 unique candidate labels and is not an active matching metric.
-- Do not begin V2 Stage 2 technical architecture research until the revised V2 Stage 1 airport mapping gate is accepted. Do not begin formal product implementation without the required stage authorization.
+- The user approved Option B for sequencing. V2 Stage 2 architecture is active. Defer live checks to the mandatory pre-release review. See the final section for the current status.
 
 ## Accepted implementation commits
 - Phase 1 final Core acceptance: dc2d62f34500bb74f6c67ddf6ff883f1f462330d; exact CI run 49559389225; Release build 0 warnings/0 errors; 220 tests passed, 0 failed, 0 skipped.
@@ -718,3 +718,20 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 - 🔄 AIRMAP-001 下一项需在实际安装 MSFS 2024 的 Windows 环境用官方 SDK 编译 Bridge 并采集全球清单及完整设施详情。托管 Windows CI 只编译了离线协议测试，尚未验证官方 SDK 联接或具体地景编码。
 - 🔄 AIRMAP-002、AIRMAP-003 等待真实证据。全量输出为 `sdk/out/msfs-airport-scan.jsonl`，本地包清单为 `sdk/out/msfs-scenery-package-inventory.json`。按报告处理冲突，独立核对挂载、可视地景和几何能力。当前原生桥接没有独立机坪数量，缺失时保留未知。若仅替换地景细节，清单指纹可能不变，需使用新输出路径重新采集。
 - ☐ AIRMAP-004 待实测完成后生成全国验收报告。不得用测试目录替换正式账本。换窗口先读取 main 的最新 HANDOFF.md。
+
+<a id="current-plan-b"></a>
+## 2026-12-16 · 方案 B 生效，V2 阶段二进行中
+
+用户同意将实机验收集中到发布前。既有方案 A 继续决定机场数据来源。旧记录中“实机映射完成后才能启动阶段二”的限制已经取消。阶段一仍有实机待验项，原工程 Phase 1 独立 Core 的验收继续有效。
+
+| 任务 | 状态 | 进度 |
+|---|---|---|
+| ARCH-201 | 🔄 | [机场标识与频率网络首轮设计](ARCHITECTURE.md#stage2-data) 已核对目录、账本、频率模型、校验器及 COM 契约，草案未写入运行数据 |
+| ARCH-202 | ☐ | 下一项研究城市节点、机场并席、区调交接和旧计划兼容 |
+| AIRMAP-001 至 003 | ⚠️ | 三项实机部分后置。五项离线工具子任务保留验收。正式目录 270 条，实机 0 条，待采集 270 条，证实不可用 0 条 |
+| AIRMAP-004 | ☐ | 待实扫证据齐备后生成全国验收报告 |
+| LIVE-01 至 05 | ⚠️ | [发布前实机清单](PHASE_GATES.md#deferred-live-checks) 持续跟踪全部实机集成与安装验收 |
+
+44 个模块、140 个原追踪项与五项验收标准保留。模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37。架构研究和实机验收分组不重复计入模块数。正式频率主表四类集合均为空，未新增、虚构或自动分配机场标识。设计登记不代表正式实现。
+
+本轮基于 [ede82ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ede82ee176a66401690743f87901757648d386b9) 更新阶段规则与架构文档，未更改程序、生产数据或分支。最新提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。下次先核对最新交接，继续 ARCH-202。用户可在具备环境后补做实机验证，无需为开始架构研究再等电脑。

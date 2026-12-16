@@ -58,4 +58,12 @@ The user selected **Option A**: use airports/scenery inside MSFS 2024 as the air
 - All project ATC frequencies, airport controller positions, terminal/ACC sectors, handoff routes, phraseology and simulated controller logic are authored by this project.
 - Never copy real-world radio frequencies, procedures or handoff tables. Never use MSFS airport frequency fields as input to the project's fictional frequency plan.
 - MSFS telemetry, in-simulator weather and installed scenery data may be read through supported interfaces; unavailable values must not be fabricated.
-- The revised V2 Stage 1 gate is 270 candidate records mapped to MSFS airport facilities/scenery or explicitly classified as unavailable, with geometry capability recorded where supported. V2 Stage 2 technical architecture research remains locked until that gate is accepted.
+- The revised V2 Stage 1 gate is 270 candidate records mapped to MSFS airport facilities/scenery or explicitly classified as unavailable, with geometry capability recorded where supported. This evidence remains mandatory before release under the following scheduling decision.
+
+## 2026-12-16 · 方案 B 仅调整开发顺序
+
+用户同意先推进离线工作、阶段二技术架构及后续开发，统一后置依赖 Windows 实机、MSFS 2024、已安装地景和实际机模的验证。此前要求完成 270 条实机映射后才能开始阶段二的规定失效。方案 A 的机场数据来源与原创频率原则继续有效。
+
+- 独立离线任务的既有验收保留。实机依赖项单列为 ⚠️ 等待实测，完整功能仍须通过原五项验收。
+- 后续离线工作按实际依赖和原授权范围推进。V2 阶段二开展研究与设计。正式编码仍遵循用户原有授权规则。
+- 全部后置检查须在发布前完成。阶段一暂未取得完整实机验收，不能据此放行安装程序。详见 [实机验收清单](PHASE_GATES.md#deferred-live-checks)。

@@ -2,12 +2,13 @@
 
 Last updated: 2026-12-16
 
-## Non-negotiable sequencing rule
+## 2026-12-16 · 方案 B 的阶段推进规则
 
-Only one development phase may be active at a time. The next phase remains locked until the current phase has:
+V2 阶段二技术架构研究已经开始。用户同意将实机依赖后置，允许后续离线工作按依赖顺序推进。此规则覆盖旧版“前一阶段未全部实测不得开始下一阶段”的限制。工程里程碑 0–7 与用户 V2 三阶段分开记录。下列条件用于最终验收，不能凭进入下一阶段提前打勾。
+
 1. All in-scope requirements implemented in real code.
 2. Automated tests for normal, failure and boundary cases.
-3. Relevant integration/compatibility tests where the required environment exists.
+3. All relevant integration and compatibility tests, including deferred live tests before release.
 4. Updated requirements, roadmap, status and handoff documents.
 5. A successful commit to the canonical `main` branch.
 6. A successful GitHub Actions Release build and test run for that exact commit.
@@ -69,12 +70,12 @@ Latest accepted Core implementations:
 - Full report: `docs/PHASE_1_ACCEPTANCE_REPORT.md`.
 
 ### Phase 1 acceptance condition
-**Satisfied. Phase 1 is accepted and closed.** Phase 2 remains locked/not started until separately authorized. The accepted scope is the simulator-independent deterministic Core and logical workflow; real speech, physical UI input, COM I/O, MSFS runtime integration and national data population remain explicitly outside this phase.
+**Satisfied. Phase 1 is accepted and closed.** Offline architecture and planning may proceed under Option B. The accepted scope is the simulator-independent deterministic Core and logical workflow; real speech, physical UI input, COM I/O, MSFS runtime integration and national data population remain explicitly outside this phase.
 
 
 ## Phase 2 — Nationwide MSFS airport mapping and project-authored ATC network
 
-**Status: Locked pending the revised user V2 Stage 1 airport-mapping gate and separate authorization.**
+**Status: Offline planning allowed. Live mapping acceptance outstanding.**
 
 Scope:
 - Map the 270 candidate mainland transport-airport records to MSFS 2024 airport facility/scenery identifiers.
@@ -92,13 +93,13 @@ Existing groundwork:
 - The production fictional frequency plan remains an empty directory skeleton; sample records do not count as national coverage.
 
 User V2 planning gates are separate from this engineering roadmap:
-1. V2 Stage 1: complete the 270-record MSFS airport facility/scenery mapping.
+1. V2 Stage 1: requirements and nationwide airport coverage. Deferred live mapping remains a release requirement.
 2. V2 Stage 2: research and confirm technical architecture, SDK/API access, data structures, aircraft/scenery compatibility and module dependencies.
 3. V2 Stage 3: formal product implementation after the user's required authorization.
 
 ## Phase 3 — Speech and AI dialogue
 
-**Status: Locked**
+**Status: Planned. Offline tasks may proceed once their dependencies and authorization are in place.**
 
 - Doubao STT/TTS integration.
 - Authorized voice-ID discovery, preview and controller/cabin voice profiles.
@@ -108,7 +109,7 @@ User V2 planning gates are separate from this engineering roadmap:
 
 ## Phase 4 — MSFS 2024 SimConnect Bridge
 
-**Status: Locked**
+**Status: Planned. Offline tasks may proceed once their dependencies and authorization are in place.**
 
 - Independent Windows Bridge process.
 - Simulator connection lifecycle and telemetry.
@@ -118,7 +119,7 @@ User V2 planning gates are separate from this engineering roadmap:
 
 ## Phase 5 — Radar, traffic, airport map and taxi guidance
 
-<badge color="secondary">Locked</badge>
+**Status: Planned. Offline tasks follow their dependencies.**
 
 - Simulator traffic and own-aircraft tracking.
 - Radar vectoring and conflict monitoring.
@@ -128,7 +129,7 @@ User V2 planning gates are separate from this engineering roadmap:
 
 ## Phase 6 — Copilot, airline, cabin, weather and flight analysis
 
-<badge color="secondary">Locked</badge>
+**Status: Planned. Offline tasks follow their dependencies.**
 
 - Airline callsigns and pronunciation.
 - Copilot checklists and takeoff/landing callouts.
@@ -138,7 +139,7 @@ User V2 planning gates are separate from this engineering roadmap:
 
 ## Phase 7 — UI, accounts and release
 
-<badge color="secondary">Locked</badge>
+**Status: Offline preparation allowed. Release blocked pending full acceptance.**
 
 - Complete desktop dashboard and module UI.
 - Diagnostics.
@@ -148,12 +149,12 @@ User V2 planning gates are separate from this engineering roadmap:
 
 ## Current instruction
 
-The original deterministic Core Phase 1 remains accepted. The user has now confirmed Option A for airport data: use MSFS 2024 airports/scenery as the base and author the ATC system independently. V2 Stage 1 is the revised 270-record MSFS facility/scenery mapping gate. Do not continue real-world city/administrative-location research. Do not begin V2 Stage 2 technical architecture research until the revised mapping gate is accepted. Formal implementation remains subject to the user's three-stage authorization workflow.
+The simulator-independent Core remains accepted. Option A governs airport data sources. Option B governs scheduling. Continue V2 Stage 2 architecture and API review. Preserve formal development authorization requirements. Do not resume external city or administrative-location research.
 
 
 ## V2 Stage 1 execution note — 2026-12-16
 
-- V2 Stage 1 (270-record MSFS 2024 airport facility/scenery mapping) is the active user-facing gate. V2 Stage 2 technical architecture research remains locked until the 270-airport mapping gate is accepted.
+- All 270 entries still need documented decisions. Outstanding live work is tracked below.
 - The automatic identity rule is being corrected to follow the official SimConnect field semantics: `REGION` is an ICAO region identifier; `COUNTRY` is a separate airport field. Do not compare `REGION` with the country code `CN`.
 - Rule v2 requires a China value in `COUNTRY`, a two-letter ICAO `REGION` matching the first two letters of a standard four-letter airport ICAO ident, a consistent ICAO+Region key across inventory/root/result, unique exact normalized name, complete global scan, valid coordinates and optional catalogue ICAO agreement.
 - Microsoft references: [SIMCONNECT_DATA_FACILITY_AIRPORT](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/) and [AIRPORT REGION / COUNTRY members](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/).
@@ -161,10 +162,29 @@ The original deterministic Core Phase 1 remains accepted. The user has now confi
 
 - AIRMAP-003 groundwork: a read-only MSFS 2024 local package inventory scanner now reads UserCfg.opt/InstalledPackagesPath, package manifest/layout and airport package ICAO candidates. It does not prove VFS mount state or visual scenery; actual simulator review remains required.
 
-- Latest source CI: .NET run #49700837125 passed 267/267 Core tests and both Release builds; SDK portable run #49700837211 passed C++ portable tests and the scenery-package PowerShell fixture test. These checks do not unlock V2 Stage 2 because no live 270-airport MSFS mapping acceptance exists yet.
+- Latest source CI: .NET run #49700837125 passed 267/267 Core tests and both Release builds; SDK portable run #49700837211 passed C++ portable tests and the scenery-package PowerShell fixture test. These historical checks do not count as live mapping acceptance.
 
 - Manual review workflow: review-facility and review-scene CLI commands are implemented and passed exact-commit CI #49701426901. Scene review is blocked until facility identity is verified and requires evidence SHA-256 plus package ID for verified visual-scene statuses.
 
 - Exact CI for automatic native-bridge build orchestration and review CLI: .NET #49701917094 and SDK portable #49701917226 passed. The Windows native build and live simulator mapping gate remain open.
 
 - No-exact-name manual mapping is implemented: search-facilities queries the complete scan; review-facility --scan can attach a selected facility to a no-exact-name airport only when the per-airport evidence digest matches. Exact-commit CI #49703362221 passed 269 Core tests and all CLI smoke tests.
+
+<a id="deferred-live-checks"></a>
+## 发布前实机验收清单
+
+⚠️ 表示等待实测，保留已通过的离线子任务。验收记录需能追溯到代码提交、运行环境、测试步骤、预期与实测结果、受限能力和证据位置。未核验、无精确名称、确认不可用三种状态分别统计。
+
+| 任务 | 状态 | 通过条件 |
+|---|---|---|
+| AIRMAP-001 | ⚠️ | 官方 SDK 与 MSVC x64 原生构建，运行 MSFS 2024，取得完整设施清单、详情和扫描证据 |
+| AIRMAP-002 | ⚠️ | 270 个候选逐条记录经证据确认的设施身份或可解释的未匹配、不可用结果，冲突处理可追溯 |
+| AIRMAP-003 | ⚠️ | 分别记录默认、已安装第三方地景来源与实际可见性，记录跑道、滑行网络、机坪、停机位和廊桥可读能力及限制 |
+| AIRMAP-004 | ☐ | 汇总实测账本、缺项和覆盖报告，核对目录、证据、测试和 main 提交，完成阶段一验收记录 |
+| LIVE-01 | ⚠️ | Bridge 连接、重连、遥测与 COM 主备读写、驾驶舱手调、三种复诵与两种转频组合及失败降级 |
+| LIVE-02 | ⚠️ | 默认、付费及可兼容修改版机模的能力矩阵，手动接管、导航周期差异、飞行计划与自动驾驶联动 |
+| LIVE-03 | ⚠️ | 雷达、可枚举交通与多人目标、机场地图、实际滑行提示、天气和 ATIS 数据可用性 |
+| LIVE-04 | ⚠️ | 真实语音输入输出、角色播报与中断、检查单、记录回放和着陆分析的全航程联调 |
+| LIVE-05 | ⚠️ | 统一安装程序在家庭与网吧环境的检测、升级、配置、退出清理和卸载，云服务异常下本地管制连续性 |
+
+上表按场景归集既有要求，逐项验收仍以 [需求](REQUIREMENTS.md) 和 [测试规范](TESTING.md) 为准。任何应验未验或影响发布的问题仍未处理时，禁止正式发布。

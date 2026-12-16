@@ -10,7 +10,7 @@ Last updated: 2026-12-16
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- V2 Stage 1 remains open; V2 Stage 2 technical architecture research remains locked until the revised mapping gate is accepted.
+- 方案 B 已生效，V2 阶段二技术架构进行中。实机验收后置至发布前。[最新任务与状态](#current-plan-b) 优先于下方历史进度。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -118,7 +118,7 @@ Last updated: 2026-12-16
 
 ## Current development phase
 **Phase 1 — Chinese ATC Core and controller workflow: ACCEPTED and CLOSED (2026-12-15).**
-Phase 2 remains locked/not started pending a separate user instruction. The 270-airport identity registry and 20 evidence-backed city mappings are preparatory records, not Phase 2 population acceptance.
+V2 Stage 2 design is in progress. Nationwide deployment has not been accepted.
 
 ## Phase 1 completion gate — all criteria accepted
 - [x] Deterministic Chinese ATC parser and conservative response baseline.
@@ -498,3 +498,18 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - 🔄 AIRMAP-001 下一项需在实际安装 MSFS 2024 的 Windows 环境用官方 SDK 编译 Bridge 并采集全球清单及完整设施详情。托管 Windows CI 只编译了离线协议测试，尚未验证官方 SDK 联接或具体地景编码。
 - 🔄 AIRMAP-002、AIRMAP-003 等待真实证据。全量输出为 `sdk/out/msfs-airport-scan.jsonl`，本地包清单为 `sdk/out/msfs-scenery-package-inventory.json`。按报告处理冲突，独立核对挂载、可视地景和几何能力。当前原生桥接没有独立机坪数量，缺失时保留未知。若仅替换地景细节，清单指纹可能不变，需使用新输出路径重新采集。
 - ☐ AIRMAP-004 待实测完成后生成全国验收报告。不得用测试目录替换正式账本。换窗口先读取 main 的最新 HANDOFF.md。
+
+<a id="current-plan-b"></a>
+## 2026-12-16 · 方案 B 生效，V2 阶段二进行中
+
+用户同意将实机验收集中到发布前。既有方案 A 继续决定机场数据来源。旧记录中“实机映射完成后才能启动阶段二”的限制已经取消。阶段一仍有实机待验项，原工程 Phase 1 独立 Core 的验收继续有效。
+
+| 任务 | 状态 | 进度 |
+|---|---|---|
+| ARCH-201 | 🔄 | [机场标识与频率网络首轮设计](ARCHITECTURE.md#stage2-data) 已核对目录、账本、频率模型、校验器及 COM 契约，草案未写入运行数据 |
+| ARCH-202 | ☐ | 下一项研究城市节点、机场并席、区调交接和旧计划兼容 |
+| AIRMAP-001 至 003 | ⚠️ | 三项实机部分后置。五项离线工具子任务保留验收。正式目录 270 条，实机 0 条，待采集 270 条，证实不可用 0 条 |
+| AIRMAP-004 | ☐ | 待实扫证据齐备后生成全国验收报告 |
+| LIVE-01 至 05 | ⚠️ | [发布前实机清单](PHASE_GATES.md#deferred-live-checks) 持续跟踪全部实机集成与安装验收 |
+
+44 个模块、140 个原追踪项与五项验收标准保留。模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37。架构研究和实机验收分组不重复计入模块数。正式频率主表四类集合均为空，未新增、虚构或自动分配机场标识。设计登记不代表正式实现。
