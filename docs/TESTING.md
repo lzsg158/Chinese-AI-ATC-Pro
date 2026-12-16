@@ -137,3 +137,7 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 ### AIRMAP-004-O1 · 待办分组测试
 
 核对仓库 270 个机场 ID、规范化名称和地区统计。测试待扫描、扫描不完整、无精确名称、候选审核、独立地景和几何核查，验证明确零条与未知的区别，确保地景审核不会清除几何缺项。
+
+☑️ AIRMAP-004-O1　[9a7a827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9a7a82777625cd9932107db515053e3bc718f4ad) 的 [CI 49718577959](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49718577959) 通过，两次 Release 构建 0 警告、0 错误，286 项通过、0 失败、0 跳过。中文待办与 JSON 逐机场分组已通过真实目录基线和合成场景回归。该次 CI 已生成 nationwide-airport-coverage-baseline 报告（制品 16963550064）。
+
+另行离线检查通过 Draft 2020-12 的机场目录、城市候选、频率主数据和映射账本结构校验。更新后账本 Schema 同时接受旧基线和新增未知机坪字段的基线，拒绝负数、越界和非法类型。设施引用、机场映射、证据、两类审核、几何共六组模型与 Schema 的字段名集合一致。
