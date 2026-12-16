@@ -184,3 +184,23 @@ The canonical mapping ledger remains 0/270 verified until evidence and human rev
 
 - Latest .NET CI run [#49685619161](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49685619161) also exercised the import CLI end-to-end with a synthetic one-airport fixture: the CLI created a valid schema-v2 generated ledger with one review-required suggestion, initialized a missing baseline in memory, and did not create/overwrite the baseline file. All 251 Core tests passed with 0 build warnings/errors.
 
+## 9. AIRMAP-002 automatic identity verification and AIRMAP-004 coverage report source
+
+The .NET mapping planner now supports strict automatic verification. It does not auto-accept an exact name by itself.
+
+Automatic acceptance requires:
+- A complete global inventory and complete one-to-one facility results for every ICAO+Region key.
+- Readable, valid facility records and coordinates.
+- One exact normalized airport-name match in both the catalogue and the complete MSFS facility scan.
+- A recognized China country value and Region=CN.
+- An exact ICAO match whenever the catalogue optional SimulatorAirportIdent is populated.
+- No duplicate selected facility key across catalogue airports.
+
+Unknown country/region values remain review-required suggestions. Known foreign-country or non-CN region conflicts, explicit catalogue-ICAO conflicts and multiple candidates are retained as ambiguous evidence. Incomplete scans remain pending; no-exact-name-candidate still does not prove that an airport is absent.
+
+The ledger stores the raw scan SHA-256 and a per-airport evidence digest covering the scan digest, catalogue identity fields and automatic-rule version. Automatic checks are auditable and revalidated against the catalogue when a ledger is loaded. An automatic match can still be overridden through the existing attributed review API; changed evidence archives the prior review and recomputes the decision.
+
+The new airport-mapping report CLI writes Markdown and JSON coverage outputs. sdk/scan-airports.ps1 now generates both reports under sdk/out/. The report separates facility identity from visual-scene verification and counts geometry only for verified facility identities.
+
+Implementation and CI do not constitute a native Windows SDK build or a live MSFS scan. The checked-in canonical ledger remains 0/270 verified until real simulator evidence is imported.
+

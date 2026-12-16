@@ -20,6 +20,25 @@ public static class MsfsAirportFacilityVerificationStatuses
     public const string Rejected = "rejected";
 }
 
+public static class MsfsAirportMappingVerificationRules
+{
+    public const string ExactNameChinaRegionUnique = "exact-name-china-region-unique-v1";
+
+    public static readonly IReadOnlyList<string> RequiredChecks = Array.AsReadOnly(new[]
+    {
+        "complete-global-inventory",
+        "unique-icao-region-keys",
+        "complete-facility-results",
+        "reported-icao-matches-request",
+        "exact-normalized-name",
+        "unique-catalogue-name",
+        "unique-facility-name",
+        "country-confirmed-china",
+        "region-confirmed-cn",
+        "valid-facility-coordinates"
+    });
+}
+
 public sealed record MsfsAirportMappingLedger
 {
     public int SchemaVersion { get; init; } = 2;
@@ -90,6 +109,11 @@ public sealed record MsfsAirportMappingEvidence
     public string FacilityStatus { get; init; } = "complete";
     public string MatchMethod { get; init; } = "exact-normalized-name";
     public bool HumanReviewed { get; init; }
+    public bool AutoVerified { get; init; }
+    public string SourceScanSha256 { get; init; } = string.Empty;
+    public string AutoVerificationRule { get; init; } = string.Empty;
+    public List<string> AutoVerificationChecks { get; init; } = [];
+    public string DecisionReason { get; init; } = string.Empty;
     public string EvidenceSha256 { get; init; } = string.Empty;
     public string? FacilityKey { get; init; }
     public int InventoryRecordCount { get; init; }
@@ -220,5 +244,10 @@ public sealed record AirportFacilityMatchSuggestion
     public string? FacilityName { get; init; }
     public string Reason { get; init; } = string.Empty;
     public string EvidenceSha256 { get; init; } = string.Empty;
+    public bool AutoVerified { get; init; }
+    public string SourceScanSha256 { get; init; } = string.Empty;
+    public string MatchMethod { get; init; } = "exact-normalized-name";
+    public string AutoVerificationRule { get; init; } = string.Empty;
+    public List<string> AutoVerificationChecks { get; init; } = [];
     public List<MsfsAirportFacilityReference> CandidateFacilities { get; init; } = [];
 }

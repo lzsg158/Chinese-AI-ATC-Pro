@@ -314,6 +314,23 @@ if (-not $SkipLedgerImport) {
     elseif ($importExitCode -ne 0) {
         throw "机场映射账本导入失败，退出码：$importExitCode。"
     }
+
+    if (-not (Test-Path -LiteralPath $generatedLedgerPath -PathType Leaf)) {
+        throw "映射导入没有生成账本文件：$generatedLedgerPath"
+    }
+
+    $coverageMarkdownPath = Join-Path $OutputDirectory 'msfs-airport-coverage-report.md'
+    $coverageJsonPath = Join-Path $OutputDirectory 'msfs-airport-coverage-report.json'
+    Write-Host '正在生成全国机场覆盖报告……'
+    $reportArguments = @('run', '--project', $toolProject, '--configuration', 'Release', '--no-build', '--', 'report', '--catalog', $catalogPath, '--ledger', $generatedLedgerPath, '--output', $coverageMarkdownPath, '--json-output', $coverageJsonPath)
+    $reportRun = Invoke-CapturedProcess -FilePath $DotNetPath -Arguments $reportArguments -Tag 'coverage-report'
+    foreach ($line in $reportRun.Lines) { Write-Host $line }
+    if (-not [string]::IsNullOrWhiteSpace($reportRun.StdErr)) { Write-Host $reportRun.StdErr }
+    if ($reportRun.ExitCode -ne 0) {
+        throw "全国机场覆盖报告生成失败，退出码：$($reportRun.ExitCode)。"
+    }
+    Write-Host "  覆盖报告：$coverageMarkdownPath"
+    Write-Host "  覆盖报告 JSON：$coverageJsonPath"
 }
 
 if (-not $inventoryState.Complete -or $duplicateInventoryKeys -gt 0 -or $completeBatchCount -ne $batchCount -or $importExitCode -eq 2) { exit 2 }

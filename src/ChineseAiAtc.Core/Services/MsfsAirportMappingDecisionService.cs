@@ -4,7 +4,7 @@ namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
 /// Applies MSFS facility scan decisions to the persistent 270-airport ledger.
-/// Candidate generation never approves a match; a separate attributed review is required.
+/// Strict automatic verification is allowed only for exact unique Chinese airport identity evidence.
 /// Facility identity review and visual-scene review are independent operations.
 /// </summary>
 public sealed class MsfsAirportMappingDecisionService
@@ -48,8 +48,9 @@ public sealed class MsfsAirportMappingDecisionService
             if (!MsfsAirportMappingEvidenceDigest.IsValid(suggestion.EvidenceSha256))
                 throw new InvalidDataException($"Decision for {airport.Id} has no valid source evidence digest.");
 
-            // Reapplying the same source must not erase an existing human decision.
-            if (current.FacilityReview is not null
+            // Reapplying identical evidence must preserve both human decisions and
+            // deterministic automatic verification (including any separate scene review).
+            if ((current.FacilityReview is not null || current.Evidence?.AutoVerified == true)
                 && string.Equals(current.Evidence?.EvidenceSha256, suggestion.EvidenceSha256,
                     StringComparison.OrdinalIgnoreCase))
             {
@@ -67,13 +68,23 @@ public sealed class MsfsAirportMappingDecisionService
 
             var candidates = suggestion.CandidateFacilities ?? [];
             MsfsAirportFacilityReference? selected = null;
-            if (suggestion.Status == MsfsAirportMappingStatuses.SuggestedNeedsReview)
+            if (suggestion.Status == MsfsAirportMappingStatuses.SuggestedNeedsReview || suggestion.AutoVerified)
             {
                 if (candidates.Count != 1)
-                    throw new InvalidDataException($"An exact-name suggestion for {airport.Id} must contain exactly one unique facility candidate.");
+                    throw new InvalidDataException($"A single-candidate decision for {airport.Id} must contain exactly one unique facility candidate.");
                 selected = candidates[0];
                 candidates = [];
             }
+
+            if (suggestion.AutoVerified
+                && (suggestion.Status != MsfsAirportMappingStatuses.VerifiedMatch
+                    || suggestion.AutoVerificationRule != MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+                    || !MsfsAirportMappingVerificationRules.RequiredChecks.All(
+                        check => (suggestion.AutoVerificationChecks ?? []).Contains(check, StringComparer.Ordinal))))
+                throw new InvalidDataException($"Automatic verification for {airport.Id} is missing required identity checks.");
+
+            if (suggestion.Status == MsfsAirportMappingStatuses.VerifiedMatch && !suggestion.AutoVerified)
+                throw new InvalidDataException($"Verified match for {airport.Id} has no automatic-verification audit.");
 
             var evidence = new MsfsAirportMappingEvidence
             {
@@ -82,8 +93,13 @@ public sealed class MsfsAirportMappingDecisionService
                 FacilityStatus = import.HasCompleteFacilityScan
                     ? "complete"
                     : import.FacilityRecords.Count > 0 ? "partial" : "unavailable",
-                MatchMethod = "exact-normalized-name",
+                MatchMethod = suggestion.MatchMethod,
                 HumanReviewed = false,
+                AutoVerified = suggestion.AutoVerified,
+                SourceScanSha256 = suggestion.SourceScanSha256,
+                AutoVerificationRule = suggestion.AutoVerificationRule,
+                AutoVerificationChecks = (suggestion.AutoVerificationChecks ?? []).ToList(),
+                DecisionReason = suggestion.Reason,
                 EvidenceSha256 = suggestion.EvidenceSha256,
                 FacilityKey = selected is null ? null : MsfsAirportMappingLedgerValidator.FacilityKey(selected),
                 InventoryRecordCount = import.InventoryRecords.Count,
@@ -95,7 +111,9 @@ public sealed class MsfsAirportMappingDecisionService
                 MatchStatus = suggestion.Status,
                 Facility = selected,
                 CandidateFacilities = candidates.ToList(),
-                FacilityVerificationStatus = MsfsAirportFacilityVerificationStatuses.NotReviewed,
+                FacilityVerificationStatus = suggestion.AutoVerified
+                    ? MsfsAirportFacilityVerificationStatuses.Verified
+                    : MsfsAirportFacilityVerificationStatuses.NotReviewed,
                 FacilityReview = null,
                 FacilityReviewHistory = facilityHistory,
                 SceneStatus = "not-verified",
@@ -148,7 +166,10 @@ public sealed class MsfsAirportMappingDecisionService
             throw new KeyNotFoundException($"Airport record {airportRecordId} does not exist in the mapping ledger.");
 
         var entry = ledger.AirportMappings[index];
-        if (entry.MatchStatus is not (MsfsAirportMappingStatuses.SuggestedNeedsReview or MsfsAirportMappingStatuses.Ambiguous))
+        var isAutomaticallyVerified = entry.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
+            && entry.Evidence?.AutoVerified == true;
+        if (entry.MatchStatus is not (MsfsAirportMappingStatuses.SuggestedNeedsReview or MsfsAirportMappingStatuses.Ambiguous)
+            && !isAutomaticallyVerified)
             throw new InvalidOperationException($"Airport {airportRecordId} has no reviewable facility candidate.");
 
         var evidence = entry.Evidence
@@ -214,6 +235,10 @@ public sealed class MsfsAirportMappingDecisionService
                 Evidence = evidence with
                 {
                     HumanReviewed = true,
+                    AutoVerified = false,
+                    AutoVerificationRule = string.Empty,
+                    AutoVerificationChecks = [],
+                    DecisionReason = "HUMAN_REVIEW_APPROVED",
                     MatchMethod = "manual-review",
                     FacilityKey = MsfsAirportMappingLedgerValidator.FacilityKey(selected!)
                 },
@@ -226,7 +251,15 @@ public sealed class MsfsAirportMappingDecisionService
                 CandidateFacilities = candidates,
                 FacilityVerificationStatus = MsfsAirportFacilityVerificationStatuses.Rejected,
                 FacilityReview = review,
-                Evidence = evidence with { HumanReviewed = true, MatchMethod = "manual-review" }
+                Evidence = evidence with
+                {
+                    HumanReviewed = true,
+                    AutoVerified = false,
+                    AutoVerificationRule = string.Empty,
+                    AutoVerificationChecks = [],
+                    DecisionReason = "HUMAN_REVIEW_REJECTED",
+                    MatchMethod = "manual-review"
+                }
             };
 
         var entries = ledger.AirportMappings.ToList();

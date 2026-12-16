@@ -31,6 +31,18 @@ jobs:
           test -s /tmp/atc-generated-ledger.json
           test ! -e /tmp/atc-empty-baseline.json
           jq -e '.suggestedMatchCount == 1 and .airportMappings[0].matchStatus == "suggested-needs-review"' /tmp/atc-generated-ledger.json
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- report --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-generated-ledger.json --output /tmp/atc-coverage-report.md --json-output /tmp/atc-coverage-report.json
+          test -s /tmp/atc-coverage-report.md
+          test -s /tmp/atc-coverage-report.json
+          grep -q "全国机场覆盖报告" /tmp/atc-coverage-report.md
+          jq -e '.catalogueAirportCount == 1 and .suggestedCount == 1 and .facilityVerifiedCount == 0' /tmp/atc-coverage-report.json
+
+      - name: Exercise strict automatic identity verification
+        run: |
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-auto-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-auto-empty-baseline.json --output /tmp/atc-auto-generated-ledger.json
+          test -s /tmp/atc-auto-generated-ledger.json
+          test ! -e /tmp/atc-auto-empty-baseline.json
+          jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].facilityVerificationStatus == "verified" and .airportMappings[0].evidence.autoVerified == true and (.airportMappings[0].evidence.sourceScanSha256 | length) == 64' /tmp/atc-auto-generated-ledger.json
 
       - name: Run Core unit tests
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release

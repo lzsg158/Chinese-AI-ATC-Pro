@@ -494,3 +494,24 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 - Import the generated ledger, review the candidate suggestions, and separately verify visual scenery.
 - Until this evidence exists, do not mark AIRMAP-001/AIRMAP-002/AIRMAP-003 or Stage 1 accepted. The checked-in ledger remains 0/270 verified.
 
+## 2026-12-16 — automatic mapping and coverage report handoff
+
+### New behavior
+- Strict auto-verification rule: complete global inventory, complete unique ICAO+Region details, readable exact normalized airport-name match unique in catalogue and simulator facilities, China country identity, Region=CN, valid coordinates, and catalogue SimulatorAirportIdent match when present.
+- Unknown country/region metadata remains a review-required suggestion. Known foreign-country or non-CN region conflicts, multiple facilities, or explicit catalogue ICAO conflicts remain ambiguous. Incomplete scans remain pending.
+- Auto-verification stores the rule ID, required checks, raw scan SHA-256 and a per-airport evidence digest that also covers the catalogue identity fields and rule version.
+- The existing review API can override an automatically verified match with an attributed decision. Re-importing identical evidence preserves decisions; changed evidence archives review history and recomputes.
+- New airport-mapping report CLI emits Markdown and JSON coverage reports. The PowerShell scan pipeline creates both reports after applying the JSONL evidence.
+
+### Outputs after a Windows/MSFS scan
+- sdk/out/msfs-airport-scan.jsonl
+- sdk/out/msfs-airport-mapping.generated.json
+- sdk/out/msfs-airport-coverage-report.md
+- sdk/out/msfs-airport-coverage-report.json
+
+### Acceptance boundary
+- Source implementation and automated tests are being added; CI for this update is pending.
+- No Windows SDK compile or live MSFS 2024 scan has occurred in this environment.
+- The checked-in baseline remains 0/270 verified. Do not mark AIRMAP-001/002/003/004 accepted until live inventory, per-airport details and separate scenery/geometry checks are reviewed.
+- The report counts geometry only for verified facility identities and reports visual scenery independently. A facility match must not be described as a verified visual scenery package.
+

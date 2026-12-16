@@ -3,7 +3,9 @@ using ChineseAiAtc.Core.Services;
 
 static int Usage()
 {
-    Console.Error.WriteLine("用法：airport-mapping apply --scan <scan.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
+    Console.Error.WriteLine("用法：");
+    Console.Error.WriteLine("  airport-mapping apply --scan <scan.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
+    Console.Error.WriteLine("  airport-mapping report --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <coverage-report.md> [--json-output <coverage-report.json>]");
     return 64;
 }
 
@@ -14,69 +16,134 @@ static string Required(IReadOnlyDictionary<string, string> options, string name)
     return value;
 }
 
-if (args.Length == 0 || !string.Equals(args[0], "apply", StringComparison.OrdinalIgnoreCase))
+static Dictionary<string, string> ParseOptions(string[] arguments, int startIndex)
+{
+    var options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    for (var i = startIndex; i < arguments.Length; i++)
+    {
+        if (!arguments[i].StartsWith("--", StringComparison.Ordinal) || i + 1 >= arguments.Length)
+            throw new ArgumentException("参数格式无效；每个 -- 参数都必须有一个值。");
+        var key = arguments[i];
+        var value = arguments[++i];
+        if (!options.TryAdd(key, value))
+            throw new ArgumentException($"参数重复：{key}");
+    }
+    return options;
+}
+
+static void WriteAtomically(string path, string content)
+{
+    var directory = Path.GetDirectoryName(path);
+    if (!string.IsNullOrWhiteSpace(directory))
+        Directory.CreateDirectory(directory);
+    var temporaryPath = path + ".tmp";
+    File.WriteAllText(temporaryPath, content, new UTF8Encoding(false));
+    File.Move(temporaryPath, path, true);
+}
+
+if (args.Length == 0)
     return Usage();
 
 try
 {
-    var options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-    for (var i = 1; i < args.Length; i++)
+    var command = args[0].Trim().ToLowerInvariant();
+    var options = ParseOptions(args, 1);
+
+    if (command == "apply")
     {
-        if (!args[i].StartsWith("--", StringComparison.Ordinal) || i + 1 >= args.Length)
-            return Usage();
-        if (!options.TryAdd(args[i], args[++i]))
-            throw new ArgumentException($"参数重复：{args[i - 1]}");
+        var scanPath = Path.GetFullPath(Required(options, "--scan"));
+        var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
+        var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
+        var outputPath = Path.GetFullPath(Required(options, "--output"));
+
+        foreach (var path in new[] { scanPath, catalogPath })
+            if (!File.Exists(path))
+                throw new FileNotFoundException("找不到必需输入文件。", path);
+
+        if (new[] { scanPath, catalogPath, ledgerPath }.Contains(outputPath, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("输出账本不能覆盖扫描证据、机场目录或原始基线账本；请使用独立的 generated 文件。");
+
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
+        var ledger = File.Exists(ledgerPath)
+            ? MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8))
+            : MsfsAirportMappingLedgerFactory.CreateEmpty(catalog);
+        var scanText = File.ReadAllText(scanPath, Encoding.UTF8);
+        var import = new MsfsAirportFacilityJsonlImporter().Import(scanText);
+        var updated = new MsfsAirportMappingDecisionService().ApplyImport(catalog, ledger, import);
+        var validationIssues = MsfsAirportMappingLedgerValidator.Validate(updated, catalog);
+        if (validationIssues.Count != 0)
+            throw new InvalidDataException("生成的映射账本未通过校验：" + string.Join(", ", validationIssues));
+
+        WriteAtomically(outputPath, MsfsAirportMappingLedgerJson.Serialize(updated));
+
+        Console.WriteLine("MSFS 2024 机场扫描导入完成");
+        Console.WriteLine($"全量清单状态：{import.InventoryStatus}");
+        Console.WriteLine($"清单记录：{import.InventoryRecords.Count}");
+        Console.WriteLine($"完整设施记录：{import.FacilityRecords.Count}");
+        Console.WriteLine($"设施结束记录：{import.FacilityResults.Count}");
+        Console.WriteLine($"全量扫描完整：{(import.HasCompleteFacilityScan ? "是" : "否")}");
+        Console.WriteLine($"自动核验：{updated.AirportMappings.Count(entry => entry.Evidence?.AutoVerified == true)}");
+        Console.WriteLine($"人工核验：{updated.AirportMappings.Count(entry => entry.Evidence?.HumanReviewed == true)}");
+        Console.WriteLine($"建议人工审核：{updated.SuggestedMatchCount}");
+        Console.WriteLine($"歧义/冲突候选：{updated.AmbiguousMatchCount}");
+        Console.WriteLine($"无精确名称候选：{updated.NoExactNameCandidateCount}");
+        Console.WriteLine($"待处理：{updated.PendingMatchCount}");
+        Console.WriteLine($"已核验设施身份：{updated.VerifiedMatchCount}");
+        Console.WriteLine($"账本状态：{updated.Status}");
+        Console.WriteLine($"输出：{outputPath}");
+
+        foreach (var issue in import.Issues.Distinct(StringComparer.Ordinal))
+            Console.WriteLine($"扫描问题：{issue}");
+
+        return import.HasCompleteFacilityScan ? 0 : 2;
     }
 
-    var scanPath = Path.GetFullPath(Required(options, "--scan"));
-    var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
-    var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
-    var outputPath = Path.GetFullPath(Required(options, "--output"));
+    if (command == "report")
+    {
+        var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
+        var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
+        var outputPath = Path.GetFullPath(Required(options, "--output"));
+        var jsonOutputPath = options.TryGetValue("--json-output", out var jsonPath)
+            && !string.IsNullOrWhiteSpace(jsonPath)
+                ? Path.GetFullPath(jsonPath)
+                : null;
 
-    foreach (var path in new[] { scanPath, catalogPath })
-        if (!File.Exists(path))
-            throw new FileNotFoundException("找不到必需输入文件。", path);
+        foreach (var path in new[] { catalogPath, ledgerPath })
+            if (!File.Exists(path))
+                throw new FileNotFoundException("找不到必需输入文件。", path);
 
-    if (string.Equals(ledgerPath, outputPath, StringComparison.OrdinalIgnoreCase))
-        throw new InvalidOperationException("输出账本不能覆盖原始基线账本；请使用独立的 generated 文件。");
+        if (new[] { catalogPath, ledgerPath }.Contains(outputPath, StringComparer.OrdinalIgnoreCase)
+            || (jsonOutputPath is not null
+                && (new[] { catalogPath, ledgerPath, outputPath }.Contains(jsonOutputPath, StringComparer.OrdinalIgnoreCase))))
+            throw new InvalidOperationException("报告输出不能覆盖机场目录、映射账本，且 Markdown/JSON 报告必须使用不同路径。");
 
-    var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
-    var ledger = File.Exists(ledgerPath)
-        ? MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8))
-        : MsfsAirportMappingLedgerFactory.CreateEmpty(catalog);
-    var scanText = File.ReadAllText(scanPath, Encoding.UTF8);
-    var import = new MsfsAirportFacilityJsonlImporter().Import(scanText);
-    var updated = new MsfsAirportMappingDecisionService().ApplyImport(catalog, ledger, import);
-    var validationIssues = MsfsAirportMappingLedgerValidator.Validate(updated, catalog);
-    if (validationIssues.Count != 0)
-        throw new InvalidDataException("生成的映射账本未通过校验：" + string.Join(", ", validationIssues));
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
+        var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
+        var reportBuilder = new AirportMappingCoverageReportBuilder();
+        var report = reportBuilder.Build(catalog, ledger);
 
-    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-    var temporaryPath = outputPath + ".tmp";
-    File.WriteAllText(temporaryPath, MsfsAirportMappingLedgerJson.Serialize(updated), new UTF8Encoding(false));
-    File.Move(temporaryPath, outputPath, true);
+        WriteAtomically(outputPath, reportBuilder.ToMarkdown(report));
+        if (jsonOutputPath is not null)
+            WriteAtomically(jsonOutputPath, reportBuilder.ToJson(report));
 
-    Console.WriteLine("MSFS 2024 机场扫描导入完成");
-    Console.WriteLine($"全量清单状态：{import.InventoryStatus}");
-    Console.WriteLine($"清单记录：{import.InventoryRecords.Count}");
-    Console.WriteLine($"完整设施记录：{import.FacilityRecords.Count}");
-    Console.WriteLine($"设施结束记录：{import.FacilityResults.Count}");
-    Console.WriteLine($"全量扫描完整：{(import.HasCompleteFacilityScan ? "是" : "否")}");
-    Console.WriteLine($"建议人工审核：{updated.SuggestedMatchCount}");
-    Console.WriteLine($"歧义候选：{updated.AmbiguousMatchCount}");
-    Console.WriteLine($"无精确名称候选：{updated.NoExactNameCandidateCount}");
-    Console.WriteLine($"待处理：{updated.PendingMatchCount}");
-    Console.WriteLine($"已人工核验：{updated.VerifiedMatchCount}");
-    Console.WriteLine($"账本状态：{updated.Status}");
-    Console.WriteLine($"输出：{outputPath}");
+        Console.WriteLine("全国机场覆盖报告已生成");
+        Console.WriteLine($"机场目录：{report.CatalogueAirportCount}");
+        Console.WriteLine($"已核验设施身份：{report.FacilityVerifiedCount} ({report.FacilityCoveragePercent:0.##}%)");
+        Console.WriteLine($"自动核验：{report.AutoVerifiedCount}");
+        Console.WriteLine($"人工核验：{report.HumanVerifiedCount}");
+        Console.WriteLine($"待处理：{report.PendingCount}");
+        Console.WriteLine($"冲突/歧义：{report.AmbiguousCount}");
+        Console.WriteLine($"视觉地景已核验：{report.VisualSceneryVerifiedCount}");
+        Console.WriteLine($"Markdown：{outputPath}");
+        if (jsonOutputPath is not null)
+            Console.WriteLine($"JSON：{jsonOutputPath}");
+        return 0;
+    }
 
-    foreach (var issue in import.Issues.Distinct(StringComparer.Ordinal))
-        Console.WriteLine($"扫描问题：{issue}");
-
-    return import.HasCompleteFacilityScan ? 0 : 2;
+    return Usage();
 }
 catch (Exception exception)
 {
-    Console.Error.WriteLine($"导入失败：{exception.Message}");
+    Console.Error.WriteLine($"操作失败：{exception.Message}");
     return 1;
 }

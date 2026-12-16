@@ -247,7 +247,7 @@ public static class MsfsAirportMappingLedgerValidator
                 || !GeometryStatuses.Contains(entry.Geometry.Jetways))
                 issues.Add($"INVALID_GEOMETRY_STATUS:{entry.AirportRecordId}");
 
-            ValidateEvidence(entry, issues);
+            ValidateEvidence(entry, catalog, issues);
             ValidateFacilityDecision(entry, issues);
             ValidateReviewHistory(entry, issues);
             ValidateSceneDecision(entry, issues);
@@ -279,7 +279,10 @@ public static class MsfsAirportMappingLedgerValidator
         && new[] { facility.Runways, facility.TaxiPoints, facility.TaxiPaths, facility.ParkingSpots,
             facility.TaxiNames, facility.Jetways, facility.Starts, facility.Approaches }.All(value => value >= 0);
 
-    private static void ValidateEvidence(MsfsAirportMappingEntry entry, List<string> issues)
+    private static void ValidateEvidence(
+        MsfsAirportMappingEntry entry,
+        AirportCatalog catalog,
+        List<string> issues)
     {
         var evidenceRequired = entry.MatchStatus is
             MsfsAirportMappingStatuses.SuggestedNeedsReview
@@ -307,7 +310,8 @@ public static class MsfsAirportMappingLedgerValidator
             issues.Add($"INVALID_EVIDENCE_INVENTORY_STATUS:{entry.AirportRecordId}");
         if (evidence.FacilityStatus is not ("complete" or "partial" or "unavailable"))
             issues.Add($"INVALID_EVIDENCE_FACILITY_STATUS:{entry.AirportRecordId}");
-        if (evidence.MatchMethod is not ("exact-normalized-name" or "manual-review"))
+        if (evidence.MatchMethod is not ("exact-normalized-name" or "manual-review"
+            or MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique))
             issues.Add($"INVALID_EVIDENCE_MATCH_METHOD:{entry.AirportRecordId}");
         if (!string.IsNullOrEmpty(evidence.EvidenceSha256)
             && !MsfsAirportMappingEvidenceDigest.IsValid(evidence.EvidenceSha256))
@@ -325,6 +329,45 @@ public static class MsfsAirportMappingLedgerValidator
             issues.Add($"INVALID_EVIDENCE_RECORD_COUNTS:{entry.AirportRecordId}");
         if (evidence.HumanReviewed != (entry.FacilityReview is not null))
             issues.Add($"HUMAN_REVIEW_FLAG_MISMATCH:{entry.AirportRecordId}");
+
+        if (evidence.AutoVerified)
+        {
+            if (entry.MatchStatus != MsfsAirportMappingStatuses.VerifiedMatch
+                || evidence.HumanReviewed
+                || entry.FacilityReview is not null
+                || evidence.MatchMethod != MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+                || evidence.AutoVerificationRule != MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+                || !MsfsAirportMappingEvidenceDigest.IsValid(evidence.SourceScanSha256)
+                || evidence.InventoryStatus != "complete"
+                || evidence.FacilityStatus != "complete"
+                || evidence.InventoryRecordCount <= 0
+                || evidence.InventoryRecordCount != evidence.FacilityRecordCount
+                || !catalog.AirportRecords.Any(airport =>
+                    airport.Id == entry.AirportRecordId
+                    && AirportFacilityNameNormalizer.Normalize(airport.AirportName ?? string.Empty)
+                        == AirportFacilityNameNormalizer.Normalize(entry.Facility?.AirportName ?? string.Empty)
+                    && catalog.AirportRecords.Count(other =>
+                        AirportFacilityNameNormalizer.Normalize(other.AirportName ?? string.Empty)
+                        == AirportFacilityNameNormalizer.Normalize(airport.AirportName ?? string.Empty)) == 1
+                    && entry.Facility is not null
+                    && AirportFacilityMatchPlanner.IsAutomaticIdentityMatch(airport, entry.Facility))
+                || !MsfsAirportMappingVerificationRules.RequiredChecks.All(
+                    check => (evidence.AutoVerificationChecks ?? []).Contains(check, StringComparer.Ordinal))
+                || (evidence.AutoVerificationChecks ?? []).Distinct(StringComparer.Ordinal).Count()
+                    != (evidence.AutoVerificationChecks ?? []).Count
+                || string.IsNullOrWhiteSpace(evidence.DecisionReason))
+                issues.Add($"INVALID_AUTOMATIC_VERIFICATION_AUDIT:{entry.AirportRecordId}");
+        }
+        else if (!string.IsNullOrEmpty(evidence.AutoVerificationRule)
+            || (evidence.AutoVerificationChecks?.Count ?? 0) != 0
+            || evidence.MatchMethod == MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique)
+        {
+            issues.Add($"UNEXPECTED_AUTOMATIC_VERIFICATION_AUDIT:{entry.AirportRecordId}");
+        }
+
+        if (entry.Facility is not null
+            && !string.Equals(evidence.FacilityKey, FacilityKey(entry.Facility), StringComparison.OrdinalIgnoreCase))
+            issues.Add($"EVIDENCE_FACILITY_KEY_MISMATCH:{entry.AirportRecordId}");
     }
 
     private static void ValidateFacilityDecision(MsfsAirportMappingEntry entry, List<string> issues)
@@ -340,12 +383,23 @@ public static class MsfsAirportMappingLedgerValidator
                 break;
 
             case MsfsAirportMappingStatuses.VerifiedMatch:
+            {
+                var humanApproved = review is not null
+                    && review.Decision == "approved"
+                    && review.SelectedFacilityKey == (entry.Facility is null ? null : FacilityKey(entry.Facility))
+                    && entry.Evidence is { HumanReviewed: true, AutoVerified: false };
+                var automaticallyVerified = review is null
+                    && entry.Evidence is
+                    {
+                        AutoVerified: true,
+                        AutoVerificationRule: MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+                    };
                 if (entry.Facility is null || (entry.CandidateFacilities?.Count ?? 0) != 0
                     || entry.FacilityVerificationStatus != MsfsAirportFacilityVerificationStatuses.Verified
-                    || review is null || review.Decision != "approved"
-                    || review.SelectedFacilityKey != FacilityKey(entry.Facility))
+                    || (!humanApproved && !automaticallyVerified))
                     issues.Add($"INVALID_VERIFIED_MATCH_STATE:{entry.AirportRecordId}");
                 break;
+            }
 
             case MsfsAirportMappingStatuses.CandidateRejected:
                 if (entry.Facility is not null || (entry.CandidateFacilities?.Count ?? 0) == 0

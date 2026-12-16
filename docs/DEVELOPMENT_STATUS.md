@@ -404,3 +404,16 @@ Status: source implementation added; native Windows/MSFS execution is pending.
 - Added a CI end-to-end CLI smoke test using a synthetic one-airport fixture; it produced a schema-v2 generated ledger with one review-required suggestion and did not write the missing baseline input. Latest .NET run #49685619161 passed: 251 tests, 0 warnings/errors.
 - No Windows SDK build or live MSFS facility scan has been performed. The source workflow is CI-verified only; AIRMAP-001/AIRMAP-002 and Stage 1 remain open; canonical mapping remains 0/270 verified.
 
+## 2026-12-16 — AIRMAP-002 strict automatic matching and AIRMAP-004 coverage report
+
+Status: source implementation added; CI and live simulator acceptance pending.
+
+- Added automatic verification rule exact-name-china-region-unique-v1: complete global scan, unique exact normalized airport name, recognized China country, Region=CN, valid facility identity/coordinates, and matching catalogue SimulatorAirportIdent when present.
+- Exact name alone is no longer enough. Unknown country/region stays a single-candidate review item; known foreign country, non-CN region, explicit catalogue-ICAO conflict and multiple facilities are marked ambiguous. Incomplete/unreadable scans remain pending.
+- Added automatic-verification audit fields, required check list, raw scan SHA-256 and per-airport evidence digest bound to catalogue identity and rule version. The validator independently rechecks the selected facility name, country, region, catalogue ICAO and scan completeness metadata.
+- Identical evidence preserves automatic/human decisions; a changed scan or catalogue identity produces a new per-airport evidence digest and resets current verification while archiving review history.
+- Added Markdown/JSON coverage report builder and airport-mapping report CLI. Report includes total/auto/human verified counts, unresolved queue, CAAC-region/province breakdowns, verified-facility geometry coverage and separate visual-scene status.
+- sdk/scan-airports.ps1 now generates msfs-airport-coverage-report.md and .json beside the generated mapping ledger.
+- Added regression tests for automatic acceptance, unknown/foreign country, missing/conflicting region, explicit ICAO mismatch, automatic override, audit tampering, report totals and output formats. CI has not yet run for this commit.
+- No Windows SDK native build or live MSFS 2024 scan has been performed. The canonical baseline remains 0/270 verified; no real airport match or scenery status is fabricated.
+

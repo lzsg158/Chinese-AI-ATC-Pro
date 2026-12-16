@@ -23,7 +23,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     private static MsfsAirportFacilityRecord Facility(string icao, string region, string name) => new()
     {
         Icao = icao, ReportedIcao = icao, Region = region, AirportName = name,
-        CityState = "测试城市", Country = "中国", Latitude = 30.1, Longitude = 110.2,
+        CityState = "测试城市", Country = "测试国家", Latitude = 30.1, Longitude = 110.2,
         ElevationM = 80, Runways = 1, TaxiPoints = 2, TaxiPaths = 1,
         ParkingSpots = 1, TaxiNames = 1, Jetways = 0, Starts = 1, Approaches = 0
     };
@@ -67,6 +67,189 @@ public sealed class MsfsAirportMappingDecisionServiceTests
 
     private static string EvidenceHash(MsfsAirportMappingEntry entry) =>
         entry.Evidence?.EvidenceSha256 ?? throw new InvalidOperationException("Expected mapping evidence.");
+
+
+    [TestMethod]
+    public void ApplyImport_AutoVerifiesOnlyUniqueExactChineseIdentityWithCompleteCnFacilityEvidence()
+    {
+        var catalog = Catalog("测试机场");
+        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+
+        var ledger = Apply(catalog, import);
+        var entry = ledger.AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.VerifiedMatch, entry.MatchStatus);
+        Assert.AreEqual(MsfsAirportFacilityVerificationStatuses.Verified, entry.FacilityVerificationStatus);
+        Assert.AreEqual("ZTEST", entry.Facility?.Icao);
+        Assert.IsNull(entry.FacilityReview);
+        Assert.IsTrue(entry.Evidence?.AutoVerified == true);
+        Assert.IsFalse(entry.Evidence?.HumanReviewed == true);
+        Assert.AreEqual(MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique,
+            entry.Evidence?.AutoVerificationRule);
+        Assert.IsTrue(MsfsAirportMappingEvidenceDigest.IsValid(entry.Evidence?.SourceScanSha256));
+        CollectionAssert.IsSubsetOf(
+            MsfsAirportMappingVerificationRules.RequiredChecks.ToList(),
+            entry.Evidence?.AutoVerificationChecks.ToList());
+        Assert.AreEqual(1, ledger.VerifiedMatchCount);
+        Assert.AreEqual(0, ledger.SuggestedMatchCount);
+        Assert.AreEqual(0, MsfsAirportMappingLedgerValidator.Validate(ledger, catalog).Count);
+    }
+
+    [TestMethod]
+    public void ApplyImport_DoesNotAutoVerifyWhenCountryIsUnknown()
+    {
+        var catalog = Catalog("测试机场");
+        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "测试国家" }]);
+
+        var ledger = Apply(catalog, import);
+        var entry = ledger.AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, entry.MatchStatus);
+        Assert.IsFalse(entry.Evidence?.AutoVerified == true);
+        Assert.IsTrue(entry.Evidence?.DecisionReason.Contains("COUNTRY_NOT_CONFIRMED", StringComparison.Ordinal) == true);
+    }
+
+    [TestMethod]
+    public void ApplyImport_FlagsKnownForeignCountryAsIdentityConflict()
+    {
+        var catalog = Catalog("测试机场");
+        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "United States" }]);
+
+        var entry = Apply(catalog, import).AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, entry.MatchStatus);
+        Assert.IsNull(entry.Facility);
+        Assert.AreEqual(1, entry.CandidateFacilities.Count);
+        Assert.IsFalse(entry.Evidence?.AutoVerified == true);
+        Assert.AreEqual("EXACT_NAME_CANDIDATE_COUNTRY_CONFLICT", entry.Evidence?.DecisionReason);
+    }
+
+    [TestMethod]
+    public void ApplyImport_FlagsRegionConflictAndDoesNotAutoVerify()
+    {
+        var catalog = Catalog("测试机场");
+        var import = Import([Facility("ZTEST", "US", "测试机场") with { Country = "China" }]);
+
+        var entry = Apply(catalog, import).AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, entry.MatchStatus);
+        Assert.IsNull(entry.Facility);
+        Assert.AreEqual("EXACT_NAME_CANDIDATE_REGION_CONFLICT",
+            entry.Evidence?.DecisionReason);
+    }
+
+    [TestMethod]
+    public void ApplyImport_DoesNotAutoVerifyWhenCatalogueSimulatorIdentConflicts()
+    {
+        var catalog = Catalog("测试机场") with
+        {
+            AirportRecords = [new AirportCatalogRecord
+            {
+                Id = "CN-APT-0001",
+                AirportName = "测试机场",
+                SimulatorAirportIdent = "ZOTHER"
+            }]
+        };
+        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+
+        var entry = Apply(catalog, import).AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, entry.MatchStatus);
+        Assert.IsNull(entry.Facility);
+        Assert.AreEqual("CATALOGUE_SIMULATOR_IDENT_CONFLICTS_WITH_EXACT_NAME_CANDIDATE",
+            entry.Evidence?.DecisionReason);
+    }
+
+    [TestMethod]
+    public void ApplyImport_RequiresRegionConfirmationEvenWhenCountryIsChina()
+    {
+        var catalog = Catalog("测试机场");
+        var import = Import([Facility("ZTEST", "", "测试机场") with { Country = "China" }]);
+
+        var entry = Apply(catalog, import).AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, entry.MatchStatus);
+        Assert.IsFalse(entry.Evidence?.AutoVerified == true);
+        Assert.AreEqual("EXACT_NAME_CANDIDATE_REGION_NOT_CONFIRMED; REVIEW_REQUIRED",
+            entry.Evidence?.DecisionReason);
+    }
+
+    [TestMethod]
+    public void ReapplyingIdenticalEvidencePreservesAutomaticVerification()
+    {
+        var catalog = Catalog("测试机场");
+        var service = new MsfsAirportMappingDecisionService();
+        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+        var ledger = service.ApplyImport(catalog, EmptyLedger(catalog), import);
+
+        var reapplied = service.ApplyImport(catalog, ledger, import);
+        var entry = reapplied.AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.VerifiedMatch, entry.MatchStatus);
+        Assert.IsTrue(entry.Evidence?.AutoVerified == true);
+        Assert.IsNull(entry.FacilityReview);
+        Assert.AreEqual(0, entry.FacilityReviewHistory.Count);
+    }
+
+    [TestMethod]
+    public void FacilityReview_CanOverrideAnAutomaticMatchWithAnAuditedRejection()
+    {
+        var catalog = Catalog("测试机场");
+        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]));
+        var entry = ledger.AirportMappings.Single();
+
+        var rejected = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
+            catalog, ledger, entry.AirportRecordId, "rejected", "reviewer-override", ReviewTime,
+            EvidenceHash(entry), note: "确认该设施并非目录中的机场");
+        var result = rejected.AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.CandidateRejected, result.MatchStatus);
+        Assert.IsFalse(result.Evidence?.AutoVerified == true);
+        Assert.IsTrue(result.Evidence?.HumanReviewed == true);
+        Assert.AreEqual("reviewer-override", result.FacilityReview?.ReviewerId);
+        Assert.AreEqual(1, rejected.RejectedCandidateCount);
+        Assert.AreEqual(0, MsfsAirportMappingLedgerValidator.Validate(rejected, catalog).Count);
+    }
+
+
+    [TestMethod]
+    public void ApplyImport_RecordsCatalogueSimulatorIdentAsAnAdditionalAutomaticCheck()
+    {
+        var catalog = Catalog("测试机场") with
+        {
+            AirportRecords = [new AirportCatalogRecord
+            {
+                Id = "CN-APT-0001",
+                AirportName = "测试机场",
+                SimulatorAirportIdent = "ZTEST"
+            }]
+        };
+        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+
+        var entry = Apply(catalog, import).AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.VerifiedMatch, entry.MatchStatus);
+        CollectionAssert.Contains(entry.Evidence!.AutoVerificationChecks,
+            "catalogue-simulator-ident-matches");
+    }
+
+    [TestMethod]
+    public void LedgerValidator_RejectsAutomaticMatchWhenSelectedIdentityEvidenceIsAltered()
+    {
+        var catalog = Catalog("测试机场");
+        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]));
+        var entries = ledger.AirportMappings.ToList();
+        entries[0] = entries[0] with
+        {
+            Facility = entries[0].Facility! with { Country = "United States" }
+        };
+        var tampered = MsfsAirportMappingLedgerFactory.Recalculate(ledger with { AirportMappings = entries });
+
+        var issues = MsfsAirportMappingLedgerValidator.Validate(tampered, catalog);
+
+        Assert.IsTrue(issues.Any(issue => issue.StartsWith(
+            "INVALID_AUTOMATIC_VERIFICATION_AUDIT", StringComparison.Ordinal)));
+    }
 
     [TestMethod]
     public void ApplyImport_PersistsExactNameSuggestionAndRecalculatesCoverage()
@@ -167,7 +350,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
         Assert.AreEqual("reviewer-01", result.FacilityReview?.ReviewerId);
         Assert.AreEqual(ReviewTime, result.FacilityReview?.ReviewedAtUtc);
         Assert.AreEqual("approved", result.FacilityReview?.Decision);
-        Assert.IsTrue(result.Evidence?.HumanReviewed);
+        Assert.IsTrue(result.Evidence?.HumanReviewed == true);
         Assert.AreEqual("not-verified", result.SceneStatus);
         Assert.IsNull(result.SceneReview);
         Assert.AreEqual(1, reviewed.VerifiedMatchCount);
@@ -194,7 +377,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
         Assert.AreEqual(1, result.CandidateFacilities.Count);
         Assert.AreEqual("rejected", result.FacilityReview?.Decision);
         Assert.AreEqual("reviewer-02", result.FacilityReview?.ReviewerId);
-        Assert.IsTrue(result.Evidence?.HumanReviewed);
+        Assert.IsTrue(result.Evidence?.HumanReviewed == true);
         Assert.AreEqual(1, reviewed.RejectedCandidateCount);
         Assert.AreEqual(0, MsfsAirportMappingLedgerValidator.Validate(reviewed, catalog).Count);
     }

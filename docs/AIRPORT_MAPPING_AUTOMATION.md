@@ -1,0 +1,72 @@
+# 全国机场自动匹配与覆盖报告
+
+## 目标
+
+把 MSFS 2024 的世界机场设施清单映射到项目 270 条机场身份目录。自动化只负责设施身份匹配，不自动推断视觉地景安装情况，不导入 MSFS 或真实世界频率。
+
+## 自动确认规则
+
+自动确认规则版本：exact-name-china-region-unique-v1。
+
+必须同时满足：
+
+1. 世界范围机场清单完整。
+2. 每个 ICAO+Region 请求都有且只有一个完整设施根记录和完整结束结果。
+3. 全部设施名称可读，设施 ICAO 与请求 ICAO 一致，坐标有效。
+4. 目录机场名称与 MSFS 设施名称规范化后精确相同。
+5. 该名称在 270 条目录中唯一，在完整 MSFS 设施清单中也唯一。
+6. MSFS 国家字段明确属于中国，且设施 Region 为 CN。
+7. 如果目录的 SimulatorAirportIdent 已填写，必须与设施 ICAO 一致。
+8. 该 ICAO+Region 没有被其他目录机场选中。
+
+自动确认会把设施身份设为已核验，但视觉地景仍为 not-verified。几何能力来自设施记录，只有设施身份已核验的机场才进入覆盖报告中的几何统计。
+
+## 不能自动确认的情况
+
+| 情况 | 处理 |
+|---|---|
+| 扫描不完整、设施缺失、名称乱码或重复组合键 | 待处理，修复/重试扫描 |
+| 国家或 Region 信息缺失/未知 | 保留唯一候选，待确认 |
+| 明确的外国国家、非 CN Region | 冲突/歧义 |
+| 目录 ICAO 与 MSFS ICAO 不一致 | 冲突/歧义 |
+| 一个名称对应多个设施 | 冲突/歧义 |
+| 完整扫描中没有精确名称 | 无精确候选，不代表机场不存在 |
+
+人工审核只处理自动规则无法解决的冲突。现有审核服务保留审批/拒绝、审核人、UTC 时间、证据摘要和历史记录；自动核验结果也允许被审核人显式推翻。
+
+## 证据与防止旧结论复用
+
+每个机场保存原始 JSONL 的 SHA-256。该机场的证据摘要还绑定目录身份字段和自动规则版本。因此：
+- 扫描内容变化会改变证据摘要；
+- 目录机场名称、省份、民航地区或 SimulatorAirportIdent 变化也会改变摘要；
+- 规则版本升级会改变摘要；
+- 旧审核历史会被归档，不会静默套用到新证据。
+
+账本加载时重新检查自动核验规则、选中设施的名称/国家/Region/ICAO、坐标、扫描完整性元数据及必需检查清单。
+
+## 输出文件
+
+运行：
+
+~~~powershell
+.\sdk\scan-airports.ps1
+~~~
+
+会生成：
+
+- sdk/out/msfs-airport-scan.jsonl
+- sdk/out/msfs-airport-mapping.generated.json
+- sdk/out/msfs-airport-coverage-report.md
+- sdk/out/msfs-airport-coverage-report.json
+
+单独生成报告：
+
+~~~powershell
+dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMapping.csproj --configuration Release -- report --catalog data\airport-catalog.json --ledger sdk\out\msfs-airport-mapping.generated.json --output sdk\out\msfs-airport-coverage-report.md --json-output sdk\out\msfs-airport-coverage-report.json
+~~~
+
+报告包含总数、自动/人工核验、待处理/冲突/无精确候选、民航地区和省份分布、已核验设施的跑道/滑行道/停机位/廊桥几何数据，以及独立的视觉地景状态。
+
+## 当前验收边界
+
+仓库 270 条目录记录目前没有已填入的 SimulatorAirportIdent；因此只有在真实 MSFS 2024 扫描数据满足严格规则时，自动匹配才会产生结果。此代码和 CI 不代表已经完成 Windows SDK 编译或实机扫描。原始基线账本保持 0/270；必须导入真实模拟器证据后才能更新覆盖数字。

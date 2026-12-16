@@ -143,3 +143,30 @@ g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventor
 - `facilityResult` 同时输出 `icao` 与 `region`，以便导入器把根记录和请求结束状态可靠配对。
 - 只有 `facilityResult.status=complete` 且根记录/结束事件完整匹配的详情才可作为候选证据。非 ASCII 字节替换为 `?` 的名称不得用于自动匹配。
 - 完整全国扫描要求：全局机场清单完整；每个清单设施都取得完整详情；ICAO+Region 唯一；每个名称均可读。缺少任何一项时，导入器不得把未命中的机场标成“确认不存在”。
+
+## 自动匹配与全国覆盖报告
+
+批量扫描完成后，导入器按以下严格条件自动确认设施身份：
+
+1. 全量机场清单完整；所有设施请求均有完整结束记录，ICAO+Region 组合键唯一，设施名称可读，坐标有效。
+2. 目录机场名称与 MSFS 设施名称规范化后精确一致，且在目录和设施清单中都唯一。
+3. MSFS 国家字段明确属于中国，设施 Region 必须为 CN。
+4. 如果目录记录已有 SimulatorAirportIdent，则必须与 MSFS 设施 ICAO 一致。
+5. 选中的 ICAO+Region 设施不能被其他目录机场重复占用。
+
+只有全部满足才标记为自动核验。国家/Region 缺失时保留唯一候选供审核；明确国家/Region/目录 ICAO 冲突或多个候选会标记歧义；扫描不完整则保持待处理。自动核验记录规则版本、逐项检查和原始扫描 SHA-256；每条机场的证据摘要还包含对应目录身份字段，目录变更后旧自动核验不会被错误复用。
+
+运行 sdk/scan-airports.ps1 时，账本导入后会自动生成：
+
+- sdk/out/msfs-airport-mapping.generated.json：独立映射账本。
+- sdk/out/msfs-airport-coverage-report.md：中文全国覆盖报告。
+- sdk/out/msfs-airport-coverage-report.json：结构化覆盖数据。
+
+也可以单独生成报告：
+
+~~~powershell
+dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMapping.csproj --configuration Release -- report --catalog data\airport-catalog.json --ledger sdk\out\msfs-airport-mapping.generated.json --output sdk\out\msfs-airport-coverage-report.md --json-output sdk\out\msfs-airport-coverage-report.json
+~~~
+
+报告按民航地区和省级行政区统计设施身份匹配、自动/人工核验、待处理、冲突、跑道/滑行道/停机位/廊桥几何数据，以及独立的视觉地景状态。几何统计只计入已核验设施身份；设施记录不等于视觉地景已安装。
+
