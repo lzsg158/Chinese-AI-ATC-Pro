@@ -310,7 +310,7 @@ public static class MsfsAirportMappingLedgerValidator
             issues.Add($"INVALID_EVIDENCE_INVENTORY_STATUS:{entry.AirportRecordId}");
         if (evidence.FacilityStatus is not ("complete" or "partial" or "unavailable"))
             issues.Add($"INVALID_EVIDENCE_FACILITY_STATUS:{entry.AirportRecordId}");
-        if (evidence.MatchMethod is not ("exact-normalized-name" or "manual-review"
+        if (evidence.MatchMethod is not ("exact-normalized-name" or "manual-review" or "manual-review-candidate"
             or MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique))
             issues.Add($"INVALID_EVIDENCE_MATCH_METHOD:{entry.AirportRecordId}");
         if (!string.IsNullOrEmpty(evidence.EvidenceSha256)
