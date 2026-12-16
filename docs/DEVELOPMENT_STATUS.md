@@ -10,7 +10,7 @@ Last updated: 2026-12-17
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 用户在阶段二评审后明确要求开始开发，并优先保障航班连续运行。按此恢复 V2 阶段三，先处理原清单 MOD-09 / R05.03 的实时机场设施读取。见[最新任务与状态](#r0503-live)和[阶段规则](PHASE_GATES.md)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。R05.03 的离线接收和进程适配已有实现，实机仍待 Windows/MSFS；当前最近的离线 Core 子任务为 MOD-01 / R01.09 本地持久化事件历史。见[最新任务与状态](#r0109-event-journal-persistence)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -118,7 +118,7 @@ Last updated: 2026-12-17
 
 ## Current development phase
 **Phase 1 — Chinese ATC Core and controller workflow: ACCEPTED and CLOSED (2026-12-15).**
-V2 Stage 2 design is in progress. Nationwide deployment has not been accepted.
+V2 Stage 3 development is active. The current bounded offline subtask is MOD-01 / R01.09 durable local event history; desktop Host integration and live MSFS checks remain pending. Nationwide deployment has not been accepted.
 
 ## Phase 1 completion gate — all criteria accepted
 - [x] Deterministic Chinese ATC parser and conservative response baseline.
@@ -801,3 +801,14 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 - 飞行员最高控制权不变。
 
 本次为产品原则确认和文档更新，不表示相关代码已实现或实机测试通过。44 个模块、140 个追踪任务、五项验收标准和当前开发顺序均不变；不新增任务编号、不改变任何完成勾选。
+
+## 2026-12-17 · MOD-01 / R01.09 · 本地持久化事件历史离线子任务
+
+已在 Core 中加入可选事件存储接口和版本化 JSONL 文件存储。每个会话独立文件，支持会话列表及整段读取；写入/读取均校验事件身份、序号、时间戳、大小和格式。损坏或截断的历史不返回部分结果。存储失败时会话继续使用内存事件，不中断 ATC 处理。
+
+代码与回归：
+- 初始实现 [139e26e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/139e26e2249fd8d2a107221d6453b8c7275d266d)。
+- 顺序、重复 ID、时间戳和容量边界修正 [b072ace](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b072ace2f1642b9d0f8f0c5a7172aafa7c81de8b)。
+- 精确 CI [49925208700](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49925208700) 通过：Ubuntu Release/Core 全量及 Windows 定向事件日志测试均成功。
+
+边界：生产 Windows Host 尚不存在/未接线，当前应用未默认启用持久化；界面、搜索、导出、保留策略和加密未完成。R01.09 与 MOD-01 保持 🔄，不打勾。44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109（完成/开发中/待处理/未开始）；本轮未新增任务编号。

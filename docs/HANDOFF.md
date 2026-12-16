@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0602-review-entry) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0109-event-journal-persistence) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1292,3 +1292,19 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **架构决议状态**　ARCH-201 至 ARCH-204 与 AIRAC 兼容不再等待用户逐项确认；按上述产品原则由项目内部完成设计、实现和验收。此前阶段二送审文档中的“等待用户确认五项方案”均视为历史状态，以本节为准。
 
 **项目状态**　本次只更新文档，不改代码、不新增任务编号、不改变 44 个模块或 140 个追踪任务的任何勾选，不改变当前阶段三及原清单开发顺序。当前原任务仍按最新开发状态和交接记录执行。
+
+<a id="r0109-event-journal-persistence"></a>
+## 2026-12-17 · MOD-01 / R01.09 · 本地持久化事件历史离线子任务
+
+**实现**　新增可选 IAtcSessionEventJournalSink、AtcSessionEventJournalFileStore 和 AtcSessionEventJournalPersistenceStatus。Host 可注入本地目录；每个 ATC 会话追加到独立版本化 JSONL 文件。支持列出会话摘要及按会话读取完整事件历史。事件包含现有通话、管制回复、复诵、纠正、阶段和席位交接记录。
+
+**保护**　严格校验 GUID 身份、单调序号、非递减 UTC 时间戳、重复事件 ID、字符串枚举、JSON 重复字段、UTF-8、事件/会话容量及完整换行。损坏或截断文件整段拒绝，不返回部分历史。持久化失败不会中断 ATC 会话；会话状态标为 Degraded，停止继续向该会话存储写入，内存日志继续工作。
+
+**代码与验证**
+- 初始实现：[139e26e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/139e26e2249fd8d2a107221d6453b8c7275d266d)。
+- 追加顺序、重复 ID、时间戳和容量边界修正：[b072ace](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b072ace2f1642b9d0f8f0c5a7172aafa7c81de8b)。
+- 精确 GitHub Actions：[49925208700](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49925208700) 已通过 Ubuntu Release/Core 全量和 Windows 定向事件日志测试。
+
+**未完成边界**　当前没有生产 Windows Host，故存储尚未在最终桌面应用中默认启用。搜索、导出、保留策略、加密和 UI 查询仍未完成；无云备份、无 MSFS 写入、无实机测试。本子任务不代表 R01.09 或 MOD-01 完成。
+
+**项目统计**　44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。没有新增任务编号或改变完成勾选。下一轮继续原清单中不依赖用户电脑的工作；实机和 Host 依赖继续单独保留。
