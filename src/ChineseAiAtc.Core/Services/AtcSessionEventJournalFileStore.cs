@@ -309,9 +309,9 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         ArgumentNullException.ThrowIfNull(query);
         ValidateSearchQuery(query);
 
-        var sessionIds = query.SessionId is null
+        string[] sessionIds = query.SessionId is null
             ? ListSessions().Select(item => item.SessionId).ToArray()
-            : [query.SessionId];
+            : new[] { query.SessionId };
 
         var callsign = string.IsNullOrWhiteSpace(query.Callsign) ? null : query.Callsign.Trim();
         var searchText = string.IsNullOrWhiteSpace(query.Text) ? null : query.Text.Trim();

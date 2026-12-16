@@ -134,9 +134,12 @@ public sealed class AtcSessionEventJournalPersistenceTests
     [TestMethod]
     public void SearchCallHistory_RejectsInvalidFiltersAndBounds()
     {
-        var store = new AtcSessionEventJournalFileStore(NewDirectory());
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
 
-        Assert.ThrowsException<ArgumentException>(() =>
+            Assert.ThrowsException<ArgumentException>(() =>
             store.SearchCallHistory(new AtcCallHistorySearchQuery { SessionId = "not-a-guid" }));
         Assert.ThrowsException<ArgumentException>(() =>
             store.SearchCallHistory(new AtcCallHistorySearchQuery { ControllerStation = AtcStation.Unknown }));
@@ -153,8 +156,13 @@ public sealed class AtcSessionEventJournalPersistenceTests
             }));
         Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
             store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 0 }));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
-            store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 10_001 }));
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+                store.SearchCallHistory(new AtcCallHistorySearchQuery { MaxResults = 10_001 }));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
     }
 
     [TestMethod]
