@@ -1,0 +1,278 @@
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// Trusted host adapter for current simulator and project-authored operational evidence.
+/// AI/NLU components must never implement or supply this provider.
+/// </summary>
+public interface IOperationalClearanceEvidenceProvider
+{
+    Task<OperationalClearanceEvidenceSnapshot?> GetEvidenceAsync(
+        OperationalClearanceProposal proposal,
+        OperationalClearanceContext context,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Deterministic fail-closed gate. A positive result only permits presentation for
+/// controller review; it does not issue a clearance or command simulator equipment.
+/// </summary>
+public sealed class OperationalClearanceGate
+{
+    public static readonly TimeSpan DefaultMaximumEvidenceAge = TimeSpan.FromSeconds(5);
+
+    private readonly IOperationalClearanceEvidenceProvider? _evidenceProvider;
+    private readonly TimeSpan _maximumEvidenceAge;
+
+    public OperationalClearanceGate(
+        IOperationalClearanceEvidenceProvider? evidenceProvider,
+        TimeSpan? maximumEvidenceAge = null)
+    {
+        _evidenceProvider = evidenceProvider;
+        _maximumEvidenceAge = maximumEvidenceAge ?? DefaultMaximumEvidenceAge;
+        if (_maximumEvidenceAge <= TimeSpan.Zero || _maximumEvidenceAge > TimeSpan.FromMinutes(1))
+            throw new ArgumentOutOfRangeException(
+                nameof(maximumEvidenceAge),
+                "证据有效期必须大于零且不超过一分钟。");
+    }
+
+    public async Task<ClearanceValidationResult> ValidateAsync(
+        OperationalClearanceProposal proposal,
+        OperationalClearanceContext context,
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var failures = new HashSet<ClearanceValidationFailure>();
+        if (!IsValidProposal(proposal))
+            failures.Add(ClearanceValidationFailure.InvalidProposal);
+
+        if (!IsValidContext(context) || nowUtc == default || nowUtc.Offset != TimeSpan.Zero)
+            failures.Add(ClearanceValidationFailure.InvalidContext);
+
+        if (!Enum.IsDefined(proposal.Intent)
+            || proposal.Intent is not (AtcIntent.RequestPushback
+                or AtcIntent.RequestTaxi
+                or AtcIntent.RequestTakeoff
+                or AtcIntent.RequestLanding))
+            failures.Add(ClearanceValidationFailure.UnsupportedIntent);
+
+        if (proposal.SessionId != context.SessionId
+            || !string.Equals(proposal.Callsign, context.Callsign, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(proposal.AirportId, context.AirportId, StringComparison.OrdinalIgnoreCase)
+            || proposal.RequestedByStation != context.ActiveStation)
+            failures.Add(ClearanceValidationFailure.ContextMismatch);
+
+        if (!IsStationAllowed(proposal.Intent, context.ActiveStation))
+            failures.Add(ClearanceValidationFailure.StationNotAllowed);
+
+        if (!IsFlightPhaseAllowed(proposal.Intent, context.CurrentFlightPhase))
+            failures.Add(ClearanceValidationFailure.FlightPhaseNotAllowed);
+
+        if (failures.Count > 0)
+            return Rejected(failures);
+
+        if (_evidenceProvider is null)
+            return Rejected(ClearanceValidationFailure.EvidenceProviderUnavailable);
+
+        OperationalClearanceEvidenceSnapshot? evidence;
+        try
+        {
+            evidence = await _evidenceProvider.GetEvidenceAsync(
+                proposal, context, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return Rejected(ClearanceValidationFailure.EvidenceProviderFailure);
+        }
+
+        if (evidence is null)
+            return Rejected(ClearanceValidationFailure.EvidenceUnavailable);
+
+        ValidateEvidence(proposal, context, evidence, nowUtc, failures);
+        if (failures.Count > 0)
+            return Rejected(failures, evidence.SnapshotId);
+
+        return new ClearanceValidationResult(
+            ClearanceValidationStatus.ValidatedForControllerReview,
+            Array.Empty<ClearanceValidationFailure>(),
+            evidence.SnapshotId);
+    }
+
+    private void ValidateEvidence(
+        OperationalClearanceProposal proposal,
+        OperationalClearanceContext context,
+        OperationalClearanceEvidenceSnapshot evidence,
+        DateTimeOffset nowUtc,
+        ISet<ClearanceValidationFailure> failures)
+    {
+        if (!IsGuidN(evidence.SnapshotId)
+            || !IsGuidN(evidence.SessionId)
+            || !IsValidCallsign(evidence.Callsign)
+            || !IsValidAirportId(evidence.AirportId)
+            || !Enum.IsDefined(evidence.ActiveStation)
+            || !Enum.IsDefined(evidence.CurrentFlightPhase)
+            || !Enum.IsDefined(evidence.StandAreaStatus)
+            || !Enum.IsDefined(evidence.GroundRouteStatus)
+            || !Enum.IsDefined(evidence.RunwayCrossingStatus)
+            || !Enum.IsDefined(evidence.RunwayOccupancy)
+            || !Enum.IsDefined(evidence.WeatherStatus)
+            || !Enum.IsDefined(evidence.TrafficStatus))
+        {
+            failures.Add(ClearanceValidationFailure.InvalidEvidence);
+            return;
+        }
+
+        if (evidence.SessionId != context.SessionId
+            || !string.Equals(evidence.Callsign, context.Callsign, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(evidence.AirportId, context.AirportId, StringComparison.OrdinalIgnoreCase)
+            || evidence.ActiveStation != context.ActiveStation
+            || evidence.CurrentFlightPhase != context.CurrentFlightPhase)
+            failures.Add(ClearanceValidationFailure.ContextMismatch);
+
+        if (evidence.ObservedAtUtc == default
+            || evidence.ObservedAtUtc.Offset != TimeSpan.Zero
+            || nowUtc < evidence.ObservedAtUtc
+            || nowUtc - evidence.ObservedAtUtc > _maximumEvidenceAge)
+            failures.Add(ClearanceValidationFailure.StaleEvidence);
+
+        if (!evidence.ActiveRadioVerified)
+            failures.Add(ClearanceValidationFailure.RadioNotVerified);
+
+        switch (proposal.Intent)
+        {
+            case AtcIntent.RequestPushback:
+                if (evidence.StandAreaStatus != GroundAreaSafetyStatus.Clear)
+                    failures.Add(ClearanceValidationFailure.StandAreaNotClear);
+                ValidateGroundRoute(proposal, evidence, failures);
+                break;
+
+            case AtcIntent.RequestTaxi:
+                ValidateGroundRoute(proposal, evidence, failures);
+                if (evidence.RunwayCrossingStatus is not (
+                    RunwayCrossingAuthorizationStatus.NotRequired
+                    or RunwayCrossingAuthorizationStatus.Authorized))
+                    failures.Add(ClearanceValidationFailure.RunwayCrossingNotAuthorized);
+                break;
+
+            case AtcIntent.RequestTakeoff:
+            case AtcIntent.RequestLanding:
+                if (!string.Equals(proposal.Runway, evidence.Runway, StringComparison.OrdinalIgnoreCase))
+                    failures.Add(ClearanceValidationFailure.RunwayMismatch);
+                if (evidence.RunwayOccupancy != RunwayOccupancyStatus.Clear)
+                    failures.Add(ClearanceValidationFailure.RunwayNotClear);
+                if (evidence.WeatherStatus != WeatherOperationalStatus.WithinLimits)
+                    failures.Add(ClearanceValidationFailure.WeatherNotWithinLimits);
+                if (evidence.TrafficStatus != TrafficSeparationStatus.Satisfied)
+                    failures.Add(ClearanceValidationFailure.TrafficSeparationNotConfirmed);
+                break;
+        }
+    }
+
+    private static void ValidateGroundRoute(
+        OperationalClearanceProposal proposal,
+        OperationalClearanceEvidenceSnapshot evidence,
+        ISet<ClearanceValidationFailure> failures)
+    {
+        if (!string.Equals(
+            proposal.GroundRouteId,
+            evidence.GroundRouteId,
+            StringComparison.Ordinal))
+            failures.Add(ClearanceValidationFailure.GroundRouteNotValidated);
+
+        if (evidence.GroundRouteStatus != GroundRouteValidationStatus.Validated)
+            failures.Add(ClearanceValidationFailure.GroundRouteNotValidated);
+    }
+
+    private static ClearanceValidationResult Rejected(
+        ClearanceValidationFailure failure) =>
+        Rejected(new[] { failure });
+
+    private static ClearanceValidationResult Rejected(
+        IEnumerable<ClearanceValidationFailure> failures,
+        string? evidenceSnapshotId = null) =>
+        new(
+            ClearanceValidationStatus.Rejected,
+            failures.Distinct().ToList().AsReadOnly(),
+            evidenceSnapshotId);
+
+    private static bool IsValidProposal(OperationalClearanceProposal proposal) =>
+        IsGuidN(proposal.ProposalId)
+        && IsGuidN(proposal.SessionId)
+        && IsValidCallsign(proposal.Callsign)
+        && IsValidAirportId(proposal.AirportId)
+        && Enum.IsDefined(proposal.Intent)
+        && Enum.IsDefined(proposal.RequestedByStation)
+        && (proposal.Intent is not (AtcIntent.RequestTakeoff or AtcIntent.RequestLanding)
+            || IsValidRunway(proposal.Runway))
+        && (proposal.Intent is not (AtcIntent.RequestPushback or AtcIntent.RequestTaxi)
+            || IsValidRouteId(proposal.GroundRouteId));
+
+    private static bool IsValidContext(OperationalClearanceContext context) =>
+        IsGuidN(context.SessionId)
+        && IsValidCallsign(context.Callsign)
+        && IsValidAirportId(context.AirportId)
+        && Enum.IsDefined(context.ActiveStation)
+        && context.ActiveStation != AtcStation.Unknown
+        && Enum.IsDefined(context.CurrentFlightPhase)
+        && context.CurrentFlightPhase != FlightPhase.Unknown;
+
+    private static bool IsStationAllowed(AtcIntent intent, AtcStation station) =>
+        intent switch
+        {
+            AtcIntent.RequestPushback => station is AtcStation.Ground or AtcStation.Apron,
+            AtcIntent.RequestTaxi => station == AtcStation.Ground,
+            AtcIntent.RequestTakeoff or AtcIntent.RequestLanding => station == AtcStation.Tower,
+            _ => false
+        };
+
+    private static bool IsFlightPhaseAllowed(AtcIntent intent, FlightPhase phase) =>
+        intent switch
+        {
+            AtcIntent.RequestPushback => phase == FlightPhase.Parked,
+            AtcIntent.RequestTaxi => phase is FlightPhase.Parked or FlightPhase.Pushback,
+            AtcIntent.RequestTakeoff => phase == FlightPhase.Taxi,
+            AtcIntent.RequestLanding => phase == FlightPhase.Approach,
+            _ => false
+        };
+
+    private static bool IsGuidN(string? value) =>
+        value is { Length: 32 } && Guid.TryParseExact(value, "N", out _);
+
+    private static bool IsValidCallsign(string? value) =>
+        value is { Length: >= 2 and <= 16 }
+        && value == value.Trim()
+        && !string.Equals(value, "未知呼号", StringComparison.Ordinal)
+        && value.All(char.IsLetterOrDigit);
+
+    private static bool IsValidAirportId(string? value) =>
+        value is { Length: >= 2 and <= 32 }
+        && value[0] != '-'
+        && value.All(character => char.IsLetterOrDigit(character) || character is '-' or '_');
+
+    private static bool IsValidRouteId(string? value) =>
+        value is { Length: >= 1 and <= 64 }
+        && value.All(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.');
+
+    private static bool IsValidRunway(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        var normalized = value.Trim().ToUpperInvariant();
+        if (normalized.Length is not (2 or 3))
+            return false;
+
+        if (!int.TryParse(normalized[..2], out var number) || number is < 1 or > 36)
+            return false;
+
+        return normalized.Length == 2 || normalized[2] is 'L' or 'R' or 'C';
+    }
+}
