@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0602-manual) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0602-review-entry) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1237,4 +1237,4 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 原 [R06.02 编辑核心 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49896605505) Ubuntu 539/539、Windows 草稿专项 8/8 通过；[AIRMAP-004 回归修正 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49896983635) 双平台通过。新提交及文件清单见 [main](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。44 模块 0/9/1/34、140 项 0/30/1/109（完成/开发中/待处理/未开始）。机场实测 0/270，B01 正式审核与实飞仍 0/8。
 
-下一步核对当前 main 的命令入口 CI。R06.02 完整桌面交互须等正式桌面 Host 提供现有航班输入位置，真实导航周期及兼容性也未验；不另造界面填补依赖，不提前勾选。原清单顺序、实机验收后置和只用 main 的约束继续有效。
+[提交 51159ae 的 GitHub Actions 49899527939](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49899527939) 已通过：Ubuntu 原命令入口回归、Core 全量测试及 Windows 手动输入确认与取消专项均成功。未修改验收勾选；本次仅补录离线证据。R06.02 完整桌面交互须等正式桌面 Host 提供现有航班输入位置，真实导航周期及兼容性也未验；不另造界面填补依赖，不提前勾选。原清单顺序、实机验收后置和只用 main 的约束继续有效。
