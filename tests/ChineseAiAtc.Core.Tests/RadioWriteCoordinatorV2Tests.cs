@@ -1,0 +1,225 @@
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Status = ChineseAiAtc.Core.Models.RadioOperationLifecycleStatus;
+using Kind = ChineseAiAtc.Core.Models.RadioOperationKind;
+using Result = ChineseAiAtc.Core.Services.RadioWriteResolution;
+
+namespace ChineseAiAtc.Core.Tests;
+
+[TestClass]
+public sealed class RadioWriteCoordinatorV2Tests
+{
+    private static readonly DateTimeOffset Start = new(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
+    private const Kind Swap = Kind.ActivateStandby;
+    private const Kind Tune = Kind.TuneStandby;
+    private const RadioCapabilitySupport Yes = RadioCapabilitySupport.Supported;
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = Start;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class Adapter : IRadioControllerV2
+    {
+        public int Calls;
+        public Status Response = Status.Unknown;
+        public Task<RadioOperationReceipt>? Delayed;
+
+        private Task<RadioOperationReceipt> Send(HandoffOperationContext c, string id, Kind kind)
+        {
+            Interlocked.Increment(ref Calls);
+            return Delayed ?? Task.FromResult(Receipt(c, id, Response, kind));
+        }
+
+        public Task<RadioOperationReceipt> ActivateStandbyAsync(HandoffOperationContext c, string id,
+            CancellationToken token) => Send(c, id, Swap);
+        public Task<RadioOperationReceipt> TuneStandbyAsync(HandoffOperationContext c, string id,
+            CancellationToken token) => Send(c, id, Tune);
+        public Task<RadioOperationReceipt> ReadOperationReceiptAsync(HandoffOperationContext c,
+            string id, CancellationToken token) => throw new NotSupportedException();
+        public Task<RadioCapabilitySnapshot> ReadCapabilitiesAsync(RadioUnit unit,
+            CancellationToken token) => throw new NotSupportedException();
+        public Task<RadioObservation> ReadObservationAsync(HandoffOperationContext c,
+            CancellationToken token) => throw new NotSupportedException();
+    }
+
+    private readonly Clock clock = new();
+    private readonly Adapter adapter = new();
+    private readonly RadioWriteCoordinatorV2 coordinator;
+
+    public RadioWriteCoordinatorV2Tests() => coordinator = new(adapter, 7, 9, clock);
+
+    private static HandoffOperationContext Request(string id = "H1", RadioUnit unit = RadioUnit.COM1,
+        long generation = 7, long epoch = 9, long baseline = 100, string session = "S1") =>
+        new(session, id, "A", "B", AtcStation.Ground, AtcStation.Tower,
+            "P", "C", "F", null, null, "APT", null, FlightPhase.Climb, 4,
+            generation, baseline, null, null, 0, null, null, 0,
+            unit, 121.775m, 119.275m, 118.275m, 25m, Start, epoch);
+
+    private static RadioOperationReceipt Receipt(HandoffOperationContext c, string id,
+        Status status, Kind kind = Swap, long sequence = 103) =>
+        new(id, c.HandoffId, c.RadioUnit, c.RadioConnectionGeneration, kind, status,
+            c.TargetFrequencyMHz, Start, status == Status.ObservedApplied ? Start : null,
+            status == Status.ObservedApplied ? sequence : null);
+
+    private static RadioCommandSettlement Proof(HandoffOperationContext c, string id = "OP1",
+        Kind kind = Swap, long sequence = 104) =>
+        new(c, id, kind, c.RadioConnectionGeneration, c.ControlEpoch, sequence, Start);
+
+    private static RadioObservation Read(HandoffOperationContext c, long sequence = 105,
+        decimal? active = 118.275m, decimal? standby = 121.775m) =>
+        new(c.RadioUnit, RadioAvailabilityStatus.Available, active, standby, 25m,
+            c.RadioConnectionGeneration, sequence, Start);
+
+    private Task<bool> Dispatch(HandoffOperationContext c, string id = "OP1", Kind kind = Swap,
+        long? sequence = null, decimal? standby = null, decimal spacing = 25m)
+    {
+        var caps = new RadioCapabilitySnapshot(c.RadioUnit, RadioAvailabilityStatus.Available,
+            c.RadioConnectionGeneration, c.RadioObservationSequenceBaseline + 1, Start,
+            new(Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes), spacing);
+        return coordinator.TryDispatchAsync(c, id, kind, caps,
+            Read(c, sequence ?? c.RadioObservationSequenceBaseline + 2, c.ExpectedActiveFrequencyMHz,
+                standby ?? (kind == Swap ? c.TargetFrequencyMHz : c.ExpectedStandbyFrequencyMHz)));
+    }
+
+    [DataTestMethod]
+    [DataRow(Status.Unknown)]
+    [DataRow(Status.TimedOut)]
+    [DataRow(Status.Cancelled)]
+    [DataRow(Status.Rejected)]
+    public async Task TerminalDoesNotFreeRadioOrAllowLateSuccess(Status status)
+    {
+        var c = Request();
+        adapter.Response = status;
+        Assert.IsTrue(await Dispatch(c));
+        var next = Request("H2", baseline: 105, session: "S2");
+        Assert.IsFalse(await Dispatch(next, "OP2"));
+        Assert.IsFalse(await Dispatch(next, "OP2", Tune));
+        Assert.IsFalse(coordinator.TryRecordReceipt(Receipt(c, "OP1", Status.ObservedApplied)));
+        Assert.AreEqual(1, adapter.Calls);
+        Assert.AreEqual(Result.ReleasedUnconfirmed, coordinator.Reconcile(Proof(c), Read(c)));
+        Assert.IsFalse(await Dispatch(Request(baseline: 105), "RETRY"));
+        Assert.IsFalse(await Dispatch(next, "OP1"));
+        Assert.IsFalse(await Dispatch(Request("STALE"), "OP2"));
+        Assert.IsTrue(await Dispatch(next, "OP2"));
+        Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(Proof(c), Read(c)));
+        Assert.IsTrue(coordinator.IsBlocked(c.RadioUnit));
+        Assert.AreEqual(2, adapter.Calls);
+    }
+
+    [TestMethod]
+    public async Task ConcurrentRequestsShareOneWriterButOtherRadioCanProceed()
+    {
+        var requests = Enumerable.Range(0, 32)
+            .Select(i => Task.Run(() => Dispatch(Request($"H{i}"), $"OP{i}"))).ToArray();
+        var sent = await Task.WhenAll(requests);
+        Assert.AreEqual(1, sent.Count(x => x));
+        Assert.IsTrue(await Dispatch(Request("OTHER", RadioUnit.COM2), "OTHER"));
+        Assert.AreEqual(2, adapter.Calls);
+    }
+
+    [TestMethod]
+    public async Task SubmittedRequiresCorrelatedTerminalThenSettlementAndLaterRead()
+    {
+        var c = Request();
+        adapter.Response = Status.Submitted;
+        Assert.IsTrue(await Dispatch(c));
+        Assert.IsFalse(coordinator.TryRecordReceipt(Receipt(c, "WRONG", Status.Unknown)));
+        Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(Proof(c), Read(c)));
+        Assert.IsTrue(coordinator.TryRecordReceipt(Receipt(c, "OP1", Status.ObservedApplied)));
+        Assert.IsFalse(coordinator.TryRecordReceipt(Receipt(c, "OP1", Status.Unknown)));
+        Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(Proof(c, sequence: 103), Read(c)));
+        Assert.AreEqual(Result.Verified, coordinator.Reconcile(Proof(c), Read(c)));
+        Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(Proof(c), Read(c)));
+        Assert.IsFalse(coordinator.IsBlocked(c.RadioUnit));
+    }
+
+    [TestMethod]
+    public async Task MismatchedProofAndPartialOrStaleReadCannotRelease()
+    {
+        var c = Request();
+        Assert.IsTrue(await Dispatch(c));
+        var proof = Proof(c);
+        foreach (var invalid in new[] { proof with { Request = Request(session: "OTHER") },
+            proof with { OperationId = "OTHER" }, proof with { Kind = Tune },
+            proof with { ConnectionGeneration = 8 }, proof with { ControlEpoch = 10 },
+            proof with { Sequence = 102 }, proof with { SettledAtUtc = Start.AddSeconds(-1) } })
+            Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(invalid, Read(c)));
+        foreach (var invalid in new[] { Read(c, 104), Read(c, active: null), Read(c, standby: null),
+            Read(Request(generation: 8)), Read(Request(unit: RadioUnit.COM2)) })
+            Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(proof, invalid));
+        clock.Now = Start.AddSeconds(11);
+        Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(proof, Read(c)));
+        Assert.IsTrue(coordinator.IsBlocked(c.RadioUnit));
+    }
+
+    [DataTestMethod]
+    [DataRow(8L, 9L)]
+    [DataRow(7L, 10L)]
+    public async Task ReconnectOrPilotTakeoverQuarantinesOutstandingWrite(long generation, long epoch)
+    {
+        var c = Request();
+        var delayed = new TaskCompletionSource<RadioOperationReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        adapter.Delayed = delayed.Task;
+        var first = Dispatch(c);
+        adapter.Delayed = null;
+        Assert.IsTrue(coordinator.AdvanceControl(generation, epoch));
+        Assert.IsFalse(coordinator.AdvanceControl(7, 9));
+        var next = Request("H2", generation: generation, epoch: epoch, baseline: 105);
+        var proof = Proof(c) with { ConnectionGeneration = generation, ControlEpoch = epoch };
+        Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(proof, Read(next)));
+        Assert.IsFalse(await Dispatch(next, "OP2"));
+        delayed.SetResult(Receipt(c, "OP1", Status.ObservedApplied));
+        Assert.IsTrue(await first);
+        Assert.AreEqual(Result.StillBlocked, coordinator.Reconcile(Proof(c), Read(c)));
+        Assert.IsFalse(await Dispatch(next, "OP2"));
+        Assert.AreEqual(Result.ReleasedUnconfirmed, coordinator.Reconcile(proof, Read(next)));
+        Assert.IsFalse(await Dispatch(Request("OLD", baseline: 105), "OP2"));
+        Assert.IsTrue(await Dispatch(next, "OP2"));
+        Assert.IsFalse(coordinator.TryRecordReceipt(Receipt(c, "OP1", Status.ObservedApplied)));
+        Assert.AreEqual(2, adapter.Calls);
+    }
+
+    [TestMethod]
+    public async Task AdapterFailureLeavesRadioBlockedUntilIndependentEvidence()
+    {
+        var c = Request();
+        adapter.Delayed = Task.FromException<RadioOperationReceipt>(new IOException());
+        await Assert.ThrowsExceptionAsync<IOException>(() => Dispatch(c));
+        Assert.IsFalse(await Dispatch(Request("H2"), "OP2"));
+        Assert.AreEqual(Result.ReleasedUnconfirmed, coordinator.Reconcile(Proof(c), Read(c)));
+    }
+
+    [TestMethod]
+    public async Task VerifiedTuneAllowsOnlyOneFreshSwap()
+    {
+        var c = Request();
+        adapter.Response = Status.ObservedApplied;
+        Assert.IsTrue(await Dispatch(c, kind: Tune));
+        Assert.IsFalse(await Dispatch(c, "OP2"));
+        Assert.AreEqual(Result.Verified, coordinator.Reconcile(Proof(c, kind: Tune),
+            Read(c, active: c.ExpectedActiveFrequencyMHz, standby: c.TargetFrequencyMHz)));
+        Assert.IsFalse(await Dispatch(c, "OP2", Tune, 106));
+        Assert.IsFalse(await Dispatch(c, "OP2", sequence: 105));
+        adapter.Response = Status.Submitted;
+        Assert.IsTrue(await Dispatch(c, "OP2", sequence: 106));
+        Assert.IsTrue(coordinator.TryRecordReceipt(Receipt(c, "OP2", Status.ObservedApplied, sequence: 107)));
+        Assert.AreEqual(Result.Verified, coordinator.Reconcile(Proof(c, "OP2", sequence: 108), Read(c, 109)));
+        Assert.IsFalse(await Dispatch(c, "OP3", sequence: 110));
+        Assert.AreEqual(2, adapter.Calls);
+    }
+
+    [TestMethod]
+    public async Task ManualChangeOrSpacingMismatchCannotAuthorizeOrConfirmSwap()
+    {
+        var c = Request();
+        Assert.IsFalse(await Dispatch(c, standby: 119.275m));
+        Assert.IsFalse(await Dispatch(c, spacing: 8.33m));
+        Assert.AreEqual(0, adapter.Calls);
+        adapter.Response = Status.ObservedApplied;
+        Assert.IsTrue(await Dispatch(c));
+        Assert.AreEqual(Result.ReleasedUnconfirmed, coordinator.Reconcile(Proof(c), Read(c, standby: 119.275m)));
+    }
+}
