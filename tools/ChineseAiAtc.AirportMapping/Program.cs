@@ -33,7 +33,7 @@ try
     var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
     var outputPath = Path.GetFullPath(Required(options, "--output"));
 
-    foreach (var path in new[] { scanPath, catalogPath, ledgerPath })
+    foreach (var path in new[] { scanPath, catalogPath })
         if (!File.Exists(path))
             throw new FileNotFoundException("找不到必需输入文件。", path);
 
@@ -41,7 +41,9 @@ try
         throw new InvalidOperationException("输出账本不能覆盖原始基线账本；请使用独立的 generated 文件。");
 
     var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
-    var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
+    var ledger = File.Exists(ledgerPath)
+        ? MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8))
+        : MsfsAirportMappingLedgerFactory.CreateEmpty(catalog);
     var scanText = File.ReadAllText(scanPath, Encoding.UTF8);
     var import = new MsfsAirportFacilityJsonlImporter().Import(scanText);
     var updated = new MsfsAirportMappingDecisionService().ApplyImport(catalog, ledger, import);

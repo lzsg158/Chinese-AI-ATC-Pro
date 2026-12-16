@@ -25,5 +25,12 @@ jobs:
       - name: Build airport mapping import tool
         run: dotnet build tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release
 
+      - name: Exercise airport mapping import CLI
+        run: |
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-empty-baseline.json --output /tmp/atc-generated-ledger.json
+          test -s /tmp/atc-generated-ledger.json
+          test ! -e /tmp/atc-empty-baseline.json
+          jq -e '.suggestedMatchCount == 1 and .airportMappings[0].matchStatus == "suggested-needs-review"' /tmp/atc-generated-ledger.json
+
       - name: Run Core unit tests
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "airport-mapping-cli-test",
+  "catalogVersion": "1.0.0",
+  "origin": "airport-identity-reference-only",
+  "frequencyDataOrigin": "project-authored-fictional",
+  "airportRecords": [
+    {
+      "id": "CN-APT-0001",
+      "airportName": "测试机场"
+    }
+  ]
+}
