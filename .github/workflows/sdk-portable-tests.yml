@@ -65,7 +65,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Compile and run offline wire tests with MSVC x64
+      - name: Compile and run offline wire and COM readback tests with MSVC x64
         if: runner.os == 'Windows'
         shell: cmd
         run: |
@@ -73,7 +73,9 @@ jobs:
           if not defined VSROOT exit /b 1
           call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
           cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\wire_test.cpp /Fe:wire-test.exe || exit /b 1
-          wire-test.exe
+          wire-test.exe || exit /b 1
+          cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\radio_protocol_test.cpp /Fe:radio-test.exe || exit /b 1
+          radio-test.exe || exit /b 1
       - name: Validate scenery package inventory on Windows
         if: runner.os == 'Windows'
         shell: pwsh
