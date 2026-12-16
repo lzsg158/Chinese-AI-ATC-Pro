@@ -431,3 +431,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ## R06.02 · 手动计划草稿离线验证
 
 `ManualRouteDraftTests` 核对目录编号、声明版本、标签、连续重复拒绝、非连续重复保留、航路位置及容量边界。GitHub Actions 同时从实际 Demo 命令入口核查有效草稿输出与无效输入整单拒绝，Windows 复跑 Core 专项。样本航点只用于合成验证；尚未核对真实航点、导航周期、主界面编辑和整版替换。
+
+<a id="r0602-edit"></a>
+## R06.02 · 审阅与整版替换离线回归
+
+原 `ManualRouteDraftTests` CI 测试集覆盖元数据与位置差异、确认前后读到的草稿、过期或跨编辑会话审阅拒绝、并发确认只能成功一个、跨目录版本拒绝和无变化不升级版本。仍需桌面编辑流程和可信导航数据验收。

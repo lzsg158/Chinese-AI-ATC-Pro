@@ -74,4 +74,82 @@ public sealed class ManualRouteDraftTests
         Assert.ThrowsException<ArgumentException>(() => ManualRouteDraft.Preview(catalog, From, To, "TEST", [.. maximum, "F257"]));
         Assert.ThrowsException<ArgumentException>(() => ManualRouteDraft.Preview(catalog, From, To, "TEST", [.. withAirways, "F257"]));
     }
+
+    [TestMethod]
+    public void EditShowsExactMetadataAndOrderedSlotsAndOnlyCommitsWholeReviewedDraft()
+    {
+        var catalog = Catalog();
+        var old = ManualRouteDraft.Preview(catalog, From, To, "TEST", ["A", "B", "A", "E"]);
+        var proposed = ManualRouteDraft.Preview(catalog, To, From, "TEST2", ["A", "via:V1", "C", "A"]);
+        var editor = new ManualRouteDraftEditor(old);
+        var baseline = editor.Current;
+        var review = editor.PreviewEdit(baseline, proposed)!;
+        Assert.IsTrue(review.OriginChanged && review.DestinationChanged && review.ClaimedNavigationVersionChanged);
+        CollectionAssert.AreEqual(new ManualWaypointChange[]
+        {
+            new(2, new(2, "B", 1, null), new(2, "C", 1, "V1")),
+            new(4, new(4, "E", 1, null), null)
+        }, review.WaypointChanges.ToArray());
+        Assert.AreSame(old, editor.Current.Draft);
+        Assert.IsTrue(editor.TryCommit(review));
+        Assert.AreSame(proposed, editor.Current.Draft);
+        Assert.AreEqual(2L, editor.Current.Revision);
+        Assert.IsFalse(editor.Current.Draft.IsResolved);
+
+        var extended = ManualRouteDraft.Preview(catalog, To, From, "TEST2", ["A", "via:V1", "C", "A", "D"]);
+        var addition = editor.PreviewEdit(editor.Current, extended)!.WaypointChanges.Single();
+        Assert.AreEqual(new ManualWaypointChange(4, null, new(4, "D", 1, null)), addition);
+    }
+
+    [TestMethod]
+    public void CannotRebaseStaleFormsOrReuseAReviewAfterEditingBackToSameContents()
+    {
+        var catalog = Catalog();
+        var original = ManualRouteDraft.Preview(catalog, From, To, "TEST", ["A", "B"]);
+        var revised = ManualRouteDraft.Preview(catalog, From, To, "TEST", ["A", "via:V1", "B"]);
+        var editor = new ManualRouteDraftEditor(original);
+        var baseline = editor.Current;
+        var review = editor.PreviewEdit(baseline, revised)!;
+        Assert.IsFalse(new ManualRouteDraftEditor(original).TryCommit(review));
+        Assert.IsTrue(editor.TryCommit(review));
+        Assert.IsNull(editor.PreviewEdit(baseline, revised));
+        Assert.IsTrue(editor.TryCommit(editor.PreviewEdit(editor.Current, original)!));
+        Assert.IsFalse(editor.TryCommit(review));
+        Assert.AreSame(original, editor.Current.Draft);
+        Assert.AreEqual(3L, editor.Current.Revision);
+    }
+
+    [TestMethod]
+    public void RejectsUnchangedDraftAndOnlyOneConcurrentReviewCanWin()
+    {
+        var catalog = Catalog();
+        var original = ManualRouteDraft.Preview(catalog, From, To, "TEST", ["A", "B"]);
+        var editor = new ManualRouteDraftEditor(original);
+        var baseline = editor.Current;
+        var same = ManualRouteDraft.Preview(catalog, From, To, "TEST", ["A", "B"]);
+        Assert.IsFalse(editor.TryCommit(editor.PreviewEdit(baseline, same)!));
+        Assert.AreSame(baseline, editor.Current);
+        var edits = new[] { "C", "D" }.Select(label => editor.PreviewEdit(baseline,
+            ManualRouteDraft.Preview(catalog, From, To, "TEST", ["A", label]))!).ToArray();
+        var commits = new bool[2];
+        Parallel.For(0, edits.Length, i => commits[i] = editor.TryCommit(edits[i]));
+        Assert.AreEqual(1, commits.Count(committed => committed));
+        Assert.AreEqual(2L, editor.Current.Revision);
+        Assert.AreSame(edits[Array.IndexOf(commits, true)].Proposed, editor.Current.Draft);
+    }
+
+    [TestMethod]
+    public void RejectsAnEditFromAnotherCatalogueVersion()
+    {
+        var original = Catalog();
+        var changed = AirportCatalogJson.Deserialize(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "airport-catalog.json"))
+                .Replace($"\"catalogVersion\": \"{original.CatalogVersion}\"",
+                    $"\"catalogVersion\": \"{original.CatalogVersion}-test\""));
+        Assert.AreNotEqual(original.CatalogVersion, changed.CatalogVersion);
+        var editor = new ManualRouteDraftEditor(ManualRouteDraft.Preview(original, From, To, "TEST", ["A", "B"]));
+        var proposed = ManualRouteDraft.Preview(changed, From, To, "TEST", ["A", "C"]);
+        Assert.IsNull(editor.PreviewEdit(editor.Current, proposed));
+        Assert.AreEqual(1L, editor.Current.Revision);
+    }
 }
