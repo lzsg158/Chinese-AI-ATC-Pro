@@ -169,5 +169,5 @@ public sealed record RadioOperationReceipt
     public long? ObservationSequence { get; }
     public string Message { get; }
     public bool IsTerminal => Status != RadioOperationLifecycleStatus.Submitted;
-    public bool CanCommit => Status == RadioOperationLifecycleStatus.ObservedApplied;
+    public bool IsObservedApplied => Status == RadioOperationLifecycleStatus.ObservedApplied;
 }

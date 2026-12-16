@@ -12,7 +12,7 @@ public sealed record HandoffOperationContext
         string sessionId, string handoffId, string sourcePositionId, string targetPositionId,
         AtcStation sourceStation, AtcStation targetStation,
         string planVersion, string coverageVersion, string frequencyPlanVersion,
-        string? routeKey, int? legIndex, string? airportRecordId,
+        string? routeKey, int? legIndex, string? airportRecordId, string? directedHandoffLinkId,
         FlightPhase flightPhase, long flightPhaseVersion, long radioConnectionGeneration,
         long radioObservationSequenceBaseline,
         string? controllerContactSourceId, long? controllerContactSourceGeneration,
@@ -70,6 +70,9 @@ public sealed record HandoffOperationContext
         RouteKey = routeKey;
         LegIndex = legIndex;
         AirportRecordId = string.IsNullOrWhiteSpace(airportRecordId) ? null : airportRecordId;
+        if (directedHandoffLinkId is not null && string.IsNullOrWhiteSpace(directedHandoffLinkId))
+            throw new ArgumentException("Directed handoff link ID cannot be empty.", nameof(directedHandoffLinkId));
+        DirectedHandoffLinkId = directedHandoffLinkId;
         FlightPhase = flightPhase;
         FlightPhaseVersion = flightPhaseVersion;
         RadioConnectionGeneration = radioConnectionGeneration;
@@ -101,6 +104,7 @@ public sealed record HandoffOperationContext
     public string? RouteKey { get; }
     public int? LegIndex { get; }
     public string? AirportRecordId { get; }
+    public string? DirectedHandoffLinkId { get; }
     public FlightPhase FlightPhase { get; }
     public long FlightPhaseVersion { get; }
     public long RadioConnectionGeneration { get; }
@@ -164,7 +168,8 @@ public sealed record ControllerContactObservation
 public sealed record ControllerAvailabilityObservation
 {
     public ControllerAvailabilityObservation(
-        string sessionId, string planVersion, long authorityGeneration, long observationSequence,
+        string sessionId, string planVersion, string coverageVersion, string frequencyPlanVersion,
+        long authorityGeneration, long observationSequence,
         DateTimeOffset observedAtUtc, ControllerAvailabilitySubjectKind subjectKind, string subjectId,
         string? fromPositionId, string? toPositionId, ControllerAvailabilityStatus status,
         ControllerAvailabilityFailureKind failureKind, string authorityId, string evidenceId,
@@ -172,6 +177,8 @@ public sealed record ControllerAvailabilityObservation
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
         ArgumentException.ThrowIfNullOrWhiteSpace(planVersion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(coverageVersion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(frequencyPlanVersion);
         ArgumentException.ThrowIfNullOrWhiteSpace(subjectId);
         ArgumentException.ThrowIfNullOrWhiteSpace(authorityId);
         ArgumentException.ThrowIfNullOrWhiteSpace(evidenceId);
@@ -206,6 +213,8 @@ public sealed record ControllerAvailabilityObservation
 
         SessionId = sessionId;
         PlanVersion = planVersion;
+        CoverageVersion = coverageVersion;
+        FrequencyPlanVersion = frequencyPlanVersion;
         AuthorityGeneration = authorityGeneration;
         ObservationSequence = observationSequence;
         ObservedAtUtc = observedAtUtc;
@@ -222,6 +231,8 @@ public sealed record ControllerAvailabilityObservation
 
     public string SessionId { get; }
     public string PlanVersion { get; }
+    public string CoverageVersion { get; }
+    public string FrequencyPlanVersion { get; }
     public long AuthorityGeneration { get; }
     public long ObservationSequence { get; }
     public DateTimeOffset ObservedAtUtc { get; }

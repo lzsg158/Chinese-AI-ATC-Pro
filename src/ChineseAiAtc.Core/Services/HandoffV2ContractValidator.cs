@@ -106,6 +106,8 @@ public static class HandoffV2ContractValidator
             || observation.Status != ControllerAvailabilityStatus.Unavailable
             || observation.SessionId != context.SessionId
             || observation.PlanVersion != context.PlanVersion
+            || observation.CoverageVersion != context.CoverageVersion
+            || observation.FrequencyPlanVersion != context.FrequencyPlanVersion
             || observation.AuthorityId != context.ControllerAvailabilityAuthorityId
             || observation.AuthorityGeneration != context.ControllerAvailabilityAuthorityGeneration
             || observation.ObservationSequence <= context.ControllerAvailabilitySequenceBaseline
@@ -119,6 +121,8 @@ public static class HandoffV2ContractValidator
                 && observation.SubjectId == context.TargetPositionId,
             ControllerAvailabilitySubjectKind.DirectedHandoffLink =>
                 context.RouteKey is not null
+                && context.DirectedHandoffLinkId is not null
+                && observation.SubjectId == context.DirectedHandoffLinkId
                 && observation.FailureKind == ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled
                 && observation.FromPositionId == context.SourcePositionId
                 && observation.ToPositionId == context.TargetPositionId,

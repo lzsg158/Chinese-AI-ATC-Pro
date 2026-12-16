@@ -12,7 +12,7 @@ public sealed class HandoffV2ContractTests
         long radioSequence = 100, long contactSequence = 20, long availabilitySequence = 30,
         DateTimeOffset? startedAt = null) =>
         new("SESSION-1", handoffId, "POS-GND", "POS-TWR", AtcStation.Ground, AtcStation.Tower,
-            "PLAN-3", "COVERAGE-2", "FREQ-5", "ROUTE-ABC", 2, "APT-001",
+            "PLAN-3", "COVERAGE-2", "FREQ-5", "ROUTE-ABC", 2, "APT-001", "LINK-1",
             FlightPhase.Climb, 4, generation, radioSequence,
             "trusted-feed", 2, contactSequence, "trusted-host", 3, availabilitySequence,
             RadioUnit.COM1, 121.775m, 118.275m, 118.275m, 25m,
@@ -36,7 +36,7 @@ public sealed class HandoffV2ContractTests
     public void Context_RequiresRouteKeyAndLegIndexTogether() =>
         Assert.ThrowsException<ArgumentException>(() => new HandoffOperationContext(
             "S", "H", "A", "B", AtcStation.Ground, AtcStation.Tower, "P", "C", "F",
-            "ROUTE", null, null, FlightPhase.Climb, 1, 1, 0, null, null, 0, null, null, 0,
+            "ROUTE", null, null, null, null, FlightPhase.Climb, 1, 1, 0, null, null, 0, null, null, 0,
             RadioUnit.COM1, 121.775m, null, 118.275m, 25m, DateTimeOffset.UtcNow, 1));
 
     [TestMethod]
@@ -174,7 +174,7 @@ public sealed class HandoffV2ContractTests
         var receipt = new RadioOperationReceipt("OP-1", c.HandoffId, c.RadioUnit, c.RadioConnectionGeneration,
             RadioOperationKind.TuneStandby, RadioOperationLifecycleStatus.ObservedApplied,
             c.TargetFrequencyMHz, now.AddSeconds(-1), now, c.RadioObservationSequenceBaseline + 1);
-        Assert.IsTrue(receipt.CanCommit);
+        Assert.IsTrue(receipt.IsObservedApplied);
         Assert.IsTrue(HandoffV2ContractValidator.IsAppliedReceiptForCurrentContext(
             c, receipt, "OP-1", RadioOperationKind.TuneStandby, now));
     }
@@ -258,7 +258,7 @@ public sealed class HandoffV2ContractTests
     public void ControllerAvailability_ExactAuthoritativePositionFailureIsAccepted()
     {
         var c = Context();
-        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion,
+        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion, c.CoverageVersion, c.FrequencyPlanVersion,
             c.ControllerAvailabilityAuthorityGeneration!.Value, c.ControllerAvailabilitySequenceBaseline + 1,
             DateTimeOffset.UtcNow, ControllerAvailabilitySubjectKind.Position, c.TargetPositionId, null, null,
             ControllerAvailabilityStatus.Unavailable, ControllerAvailabilityFailureKind.PositionDisabled,
@@ -314,5 +314,30 @@ public sealed class HandoffV2ContractTests
             ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled,
             c.ControllerAvailabilityAuthorityId!, "EV-1", new string('d', 64));
         Assert.IsTrue(HandoffV2ContractValidator.IsAuthoritativeControllerFailure(c, observation, DateTimeOffset.UtcNow));
+    }
+
+    [TestMethod]
+    public void ControllerAvailability_WrongLinkIdWithMatchingEndpointsCannotTriggerFallback()
+    {
+        var c = Context();
+        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion, c.CoverageVersion, c.FrequencyPlanVersion,
+            c.ControllerAvailabilityAuthorityGeneration!.Value, c.ControllerAvailabilitySequenceBaseline + 1,
+            DateTimeOffset.UtcNow, ControllerAvailabilitySubjectKind.DirectedHandoffLink, "LINK-OTHER",
+            c.SourcePositionId, c.TargetPositionId, ControllerAvailabilityStatus.Unavailable,
+            ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled,
+            c.ControllerAvailabilityAuthorityId!, "EV-2", new string('e', 64));
+        Assert.IsFalse(HandoffV2ContractValidator.IsAuthoritativeControllerFailure(c, observation, DateTimeOffset.UtcNow));
+    }
+
+    [TestMethod]
+    public void ControllerAvailability_OldCoverageVersionCannotTriggerFallback()
+    {
+        var c = Context();
+        var observation = new ControllerAvailabilityObservation(c.SessionId, c.PlanVersion, "COVERAGE-OLD", c.FrequencyPlanVersion,
+            c.ControllerAvailabilityAuthorityGeneration!.Value, c.ControllerAvailabilitySequenceBaseline + 1,
+            DateTimeOffset.UtcNow, ControllerAvailabilitySubjectKind.Position, c.TargetPositionId, null, null,
+            ControllerAvailabilityStatus.Unavailable, ControllerAvailabilityFailureKind.PositionDisabled,
+            c.ControllerAvailabilityAuthorityId!, "EV-3", new string('f', 64));
+        Assert.IsFalse(HandoffV2ContractValidator.IsAuthoritativeControllerFailure(c, observation, DateTimeOffset.UtcNow));
     }
 }
