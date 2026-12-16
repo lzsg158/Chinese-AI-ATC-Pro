@@ -226,10 +226,12 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Added a CI end-to-end smoke test for the mapping import CLI, including safe initialization when no baseline ledger exists.
 
 ## Unreleased — 2026-12-16 — automatic airport mapping and coverage report
-- Added strict automatic facility identity verification with complete-scan, exact unique name, China country, CN region and optional catalogue ICAO gates.
+- Added strict automatic facility identity verification with complete-scan, exact unique name, China COUNTRY field, valid two-letter ICAO REGION matching the standard four-letter ICAO ident prefix and consistent across inventory/root/result and optional catalogue ICAO gates.
 - Added per-airport catalogue-bound evidence digests, raw scan digest retention and auditable automatic check lists.
 - Preserved human review as an exception/override path for ambiguous and conflicting candidates.
 - Added Markdown/JSON nationwide airport coverage report builder and CLI.
 - Integrated report generation into the resumable PowerShell nationwide scan pipeline.
 - Added unit and CLI smoke tests for automatic decisions and coverage report generation.
 
+
+- Corrected SimConnect airport REGION semantics: it is an ICAO region identifier, not a country code; automatic verification now uses the separate COUNTRY field and a valid consistent ICAO REGION key (rule v2).

@@ -150,11 +150,11 @@ g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventor
 
 1. 全量机场清单完整；所有设施请求均有完整结束记录，ICAO+Region 组合键唯一，设施名称可读，坐标有效。
 2. 目录机场名称与 MSFS 设施名称规范化后精确一致，且在目录和设施清单中都唯一。
-3. MSFS 国家字段明确属于中国，设施 Region 必须为 CN。
+3. MSFS `COUNTRY` 字段明确属于中国。`REGION` 是 ICAO 区域标识，不是国家代码；自动核验要求它是两位 ASCII 字母、与标准四字母机场 ICAO 标识的前两位一致，并且在全局清单、机场根记录和结束记录之间保持同一 ICAO+Region 组合键。
 4. 如果目录记录已有 SimulatorAirportIdent，则必须与 MSFS 设施 ICAO 一致。
 5. 选中的 ICAO+Region 设施不能被其他目录机场重复占用。
 
-只有全部满足才标记为自动核验。国家/Region 缺失时保留唯一候选供审核；明确国家/Region/目录 ICAO 冲突或多个候选会标记歧义；扫描不完整则保持待处理。自动核验记录规则版本、逐项检查和原始扫描 SHA-256；每条机场的证据摘要还包含对应目录身份字段，目录变更后旧自动核验不会被错误复用。
+只有全部满足才标记为自动核验。国家或 ICAO Region 缺失/格式无效/与 ICAO 标识前缀不一致时保留唯一候选供审核；明确外国国家、目录 ICAO 冲突或多个候选会标记歧义；扫描不完整则保持待处理。自动核验记录规则版本、逐项检查和原始扫描 SHA-256；每条机场的证据摘要还包含对应目录身份字段，目录变更后旧自动核验不会被错误复用。
 
 运行 sdk/scan-airports.ps1 时，账本导入后会自动生成：
 
@@ -170,3 +170,6 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 
 报告按民航地区和省级行政区统计设施身份匹配、自动/人工核验、待处理、冲突、跑道/滑行道/停机位/廊桥几何数据，以及独立的视觉地景状态。几何统计只计入已核验设施身份；设施记录不等于视觉地景已安装。
 
+
+
+> 字段语义依据：Microsoft 官方 SDK 将 `SIMCONNECT_DATA_FACILITY_AIRPORT.region` 定义为 ICAO region；机场设施定义另有独立的 `COUNTRY` 字段。因此禁止将 `Region` 与 `CN` 国家代码比较。参见 [airport facility structure](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/) 和 [AIRPORT REGION / COUNTRY members](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)。

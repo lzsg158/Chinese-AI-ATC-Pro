@@ -84,10 +84,10 @@ Last updated: 2026-12-16
 
 ## 10. 自动匹配规则与最新全国覆盖报告（2026-12-16）
 
-设施身份自动核验规则为 exact-name-china-region-unique-v1。必须同时满足完整世界机场清单、完整且唯一的 ICAO+Region 设施结果、可读设施名称、有效坐标、目录与 MSFS 机场名称规范化后精确且唯一、国家确认为中国、Region=CN；目录已有 SimulatorAirportIdent 时还必须与设施 ICAO 相同。仅名称相同不自动核验。
+设施身份自动核验规则为 exact-name-china-country-icao-region-unique-v2。必须同时满足完整世界机场清单、完整且唯一的 ICAO+Region 设施结果、可读设施名称、有效坐标、目录与 MSFS 机场名称规范化后精确且唯一、MSFS COUNTRY 字段明确属于中国、Region 是有效的两位字母 ICAO 区域标识（与标准四字母 ICAO 标识的前两位一致），并且在清单/机场根记录/结束记录之间一致；目录已有 SimulatorAirportIdent 时还必须与设施 ICAO 相同。注意：SimConnect 的 Region 是 ICAO 区域代码，不是国家代码，不能要求 Region=CN。仅名称相同不自动核验。
 
 - 国家或 Region 缺失/未知：保留候选，待确认。
-- 已知外国国家、非 CN Region、目录 ICAO 冲突或多设施同名：标记歧义/冲突。
+- 已知外国国家、目录 ICAO 冲突或多设施同名：标记歧义/冲突；Region 缺失/格式无效则保留待审核，不把 ICAO 区域代码当作国家代码。
 - 扫描不完整、设施数据缺失或名称不可读：待处理，不生成否定匹配。
 - 自动核验有规则版本、检查清单、原始扫描 SHA-256 和绑定目录身份字段的单机场证据摘要。
 - 设施身份核验与视觉地景安装核验分开统计；几何覆盖只统计已核验设施身份。

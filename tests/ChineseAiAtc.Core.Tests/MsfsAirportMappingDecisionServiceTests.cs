@@ -70,21 +70,21 @@ public sealed class MsfsAirportMappingDecisionServiceTests
 
 
     [TestMethod]
-    public void ApplyImport_AutoVerifiesOnlyUniqueExactChineseIdentityWithCompleteCnFacilityEvidence()
+    public void ApplyImport_AutoVerifiesOnlyUniqueExactChineseIdentityWithCompleteIcaoRegionEvidence()
     {
         var catalog = Catalog("测试机场");
-        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]);
 
         var ledger = Apply(catalog, import);
         var entry = ledger.AirportMappings.Single();
 
         Assert.AreEqual(MsfsAirportMappingStatuses.VerifiedMatch, entry.MatchStatus);
         Assert.AreEqual(MsfsAirportFacilityVerificationStatuses.Verified, entry.FacilityVerificationStatus);
-        Assert.AreEqual("ZTEST", entry.Facility?.Icao);
+        Assert.AreEqual("ZBAA", entry.Facility?.Icao);
         Assert.IsNull(entry.FacilityReview);
         Assert.IsTrue(entry.Evidence?.AutoVerified == true);
         Assert.IsFalse(entry.Evidence?.HumanReviewed == true);
-        Assert.AreEqual(MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique,
+        Assert.AreEqual(MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique,
             entry.Evidence?.AutoVerificationRule);
         Assert.IsTrue(MsfsAirportMappingEvidenceDigest.IsValid(entry.Evidence?.SourceScanSha256));
         CollectionAssert.IsSubsetOf(
@@ -99,7 +99,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void ApplyImport_DoesNotAutoVerifyWhenCountryIsUnknown()
     {
         var catalog = Catalog("测试机场");
-        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "测试国家" }]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "测试国家" }]);
 
         var ledger = Apply(catalog, import);
         var entry = ledger.AirportMappings.Single();
@@ -113,7 +113,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void ApplyImport_FlagsKnownForeignCountryAsIdentityConflict()
     {
         var catalog = Catalog("测试机场");
-        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "United States" }]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "United States" }]);
 
         var entry = Apply(catalog, import).AirportMappings.Single();
 
@@ -125,17 +125,16 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     }
 
     [TestMethod]
-    public void ApplyImport_FlagsRegionConflictAndDoesNotAutoVerify()
+    public void ApplyImport_UsesIcaoRegionCodeInsteadOfCountryCode()
     {
         var catalog = Catalog("测试机场");
-        var import = Import([Facility("ZTEST", "US", "测试机场") with { Country = "China" }]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]);
 
         var entry = Apply(catalog, import).AirportMappings.Single();
 
-        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, entry.MatchStatus);
-        Assert.IsNull(entry.Facility);
-        Assert.AreEqual("EXACT_NAME_CANDIDATE_REGION_CONFLICT",
-            entry.Evidence?.DecisionReason);
+        Assert.AreEqual(MsfsAirportMappingStatuses.VerifiedMatch, entry.MatchStatus);
+        Assert.AreEqual("ZB", entry.Facility?.Region);
+        Assert.IsTrue(entry.Evidence?.AutoVerified == true);
     }
 
     [TestMethod]
@@ -150,7 +149,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
                 SimulatorAirportIdent = "ZOTHER"
             }]
         };
-        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]);
 
         var entry = Apply(catalog, import).AirportMappings.Single();
 
@@ -161,16 +160,46 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     }
 
     [TestMethod]
-    public void ApplyImport_RequiresRegionConfirmationEvenWhenCountryIsChina()
+    public void ApplyImport_RequiresIcaoRegionWhenCountryIsChina()
     {
         var catalog = Catalog("测试机场");
-        var import = Import([Facility("ZTEST", "", "测试机场") with { Country = "China" }]);
+        var import = Import([Facility("ZBAA", "", "测试机场") with { Country = "China" }]);
 
         var entry = Apply(catalog, import).AirportMappings.Single();
 
         Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, entry.MatchStatus);
         Assert.IsFalse(entry.Evidence?.AutoVerified == true);
-        Assert.AreEqual("EXACT_NAME_CANDIDATE_REGION_NOT_CONFIRMED; REVIEW_REQUIRED",
+        Assert.AreEqual("EXACT_NAME_CANDIDATE_ICAO_REGION_NOT_CONFIRMED; REVIEW_REQUIRED",
+            entry.Evidence?.DecisionReason);
+    }
+
+
+    [TestMethod]
+    public void ApplyImport_DoesNotAutoVerifyWhenIcaoRegionCodeIsMalformed()
+    {
+        var catalog = Catalog("测试机场");
+        var import = Import([Facility("ZBAA", "Z?", "测试机场") with { Country = "China" }]);
+
+        var entry = Apply(catalog, import).AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, entry.MatchStatus);
+        Assert.IsFalse(entry.Evidence?.AutoVerified == true);
+        Assert.AreEqual("EXACT_NAME_CANDIDATE_ICAO_REGION_NOT_CONFIRMED; REVIEW_REQUIRED",
+            entry.Evidence?.DecisionReason);
+    }
+
+
+    [TestMethod]
+    public void ApplyImport_DoesNotTreatCountryCodeAsIcaoRegion()
+    {
+        var catalog = Catalog("测试机场");
+        var import = Import([Facility("ZBAA", "CN", "测试机场") with { Country = "China" }]);
+
+        var entry = Apply(catalog, import).AirportMappings.Single();
+
+        Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, entry.MatchStatus);
+        Assert.IsFalse(entry.Evidence?.AutoVerified == true);
+        Assert.AreEqual("EXACT_NAME_CANDIDATE_ICAO_REGION_NOT_CONFIRMED; REVIEW_REQUIRED",
             entry.Evidence?.DecisionReason);
     }
 
@@ -179,7 +208,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     {
         var catalog = Catalog("测试机场");
         var service = new MsfsAirportMappingDecisionService();
-        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]);
         var ledger = service.ApplyImport(catalog, EmptyLedger(catalog), import);
 
         var reapplied = service.ApplyImport(catalog, ledger, import);
@@ -195,7 +224,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void FacilityReview_CanOverrideAnAutomaticMatchWithAnAuditedRejection()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]));
         var entry = ledger.AirportMappings.Single();
 
         var rejected = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
@@ -221,10 +250,10 @@ public sealed class MsfsAirportMappingDecisionServiceTests
             {
                 Id = "CN-APT-0001",
                 AirportName = "测试机场",
-                SimulatorAirportIdent = "ZTEST"
+                SimulatorAirportIdent = "ZBAA"
             }]
         };
-        var import = Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]);
 
         var entry = Apply(catalog, import).AirportMappings.Single();
 
@@ -237,7 +266,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void LedgerValidator_RejectsAutomaticMatchWhenSelectedIdentityEvidenceIsAltered()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场") with { Country = "China" }]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]));
         var entries = ledger.AirportMappings.ToList();
         entries[0] = entries[0] with
         {
@@ -255,11 +284,11 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void ApplyImport_PersistsExactNameSuggestionAndRecalculatesCoverage()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
         var entry = ledger.AirportMappings.Single();
 
         Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, entry.MatchStatus);
-        Assert.AreEqual("ZTEST", entry.Facility?.Icao);
+        Assert.AreEqual("ZBAA", entry.Facility?.Icao);
         Assert.AreEqual(MsfsAirportFacilityVerificationStatuses.NotReviewed, entry.FacilityVerificationStatus);
         Assert.AreEqual("not-verified", entry.SceneStatus);
         Assert.IsNull(entry.SceneReview);
@@ -274,7 +303,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void ApplyImport_IncompleteScanLeavesAirportPendingAndNeverCreatesNegativeMatch()
     {
         var catalog = Catalog("测试机场");
-        var import = Import([Facility("ZTEST", "CN", "另一个机场")]) with { InventoryStatus = "partial" };
+        var import = Import([Facility("ZBAA", "ZB", "另一个机场")]) with { InventoryStatus = "partial" };
         var ledger = Apply(catalog, import);
 
         Assert.AreEqual(MsfsAirportMappingStatuses.PendingIncompleteFacilityScan, ledger.AirportMappings.Single().MatchStatus);
@@ -286,7 +315,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     [TestMethod]
     public void ApplyImport_UnreadableFacilityNameBlocksAllNameBasedDecisions()
     {
-        var ledger = Apply(Catalog("测试机场"), Import([Facility("ZTEST", "CN", "??????")]));
+        var ledger = Apply(Catalog("测试机场"), Import([Facility("ZBAA", "ZB", "??????")]));
         Assert.AreEqual(MsfsAirportMappingStatuses.PendingUnreadableFacilityNames, ledger.AirportMappings.Single().MatchStatus);
         Assert.AreEqual(0, ledger.SuggestedMatchCount);
         Assert.AreEqual(0, ledger.NoExactNameCandidateCount);
@@ -297,7 +326,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     {
         var catalog = Catalog("测试机场");
         var ledger = Apply(catalog, Import([
-            Facility("ZAAA", "CN", "测试机场"), Facility("ZBBB", "CN", "测试机场")
+            Facility("ZAAA", "ZB", "测试机场"), Facility("ZBBB", "ZB", "测试机场")
         ]));
         var entry = ledger.AirportMappings.Single();
 
@@ -312,7 +341,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void ApplyImport_NoExactNameCandidateDoesNotClaimAirportIsAbsentFromMsfs()
     {
         var catalog = Catalog("目标机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "其他机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "其他机场")]));
         var entry = ledger.AirportMappings.Single();
 
         Assert.AreEqual(MsfsAirportMappingStatuses.NoExactNameCandidate, entry.MatchStatus);
@@ -325,7 +354,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void ApplyImport_DuplicateFacilityKeysInvalidateTheScanInsteadOfBeingDeduplicated()
     {
         var catalog = Catalog("测试机场");
-        var duplicate = Facility("ZTEST", "CN", "测试机场");
+        var duplicate = Facility("ZBAA", "ZB", "测试机场");
         var import = Import([duplicate, duplicate]);
         Assert.IsFalse(import.HasCompleteFacilityScan);
 
@@ -338,7 +367,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void FacilityReview_ApprovalRequiresReviewerAndKeepsSceneUnverified()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
         var entry = ledger.AirportMappings.Single();
 
         var reviewed = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
@@ -363,7 +392,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void FacilityReview_RejectionIsAuditedAndDoesNotStoreRejectedFacilityAsSelected()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
         var entry = ledger.AirportMappings.Single();
 
         var reviewed = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
@@ -386,7 +415,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void FacilityReview_RejectsStaleEvidenceDigest()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
         var entry = ledger.AirportMappings.Single();
 
         Assert.ThrowsException<InvalidOperationException>(() =>
@@ -399,7 +428,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     {
         var catalog = Catalog("测试机场");
         var ledger = Apply(catalog, Import([
-            Facility("ZAAA", "CN", "测试机场"), Facility("ZBBB", "CN", "测试机场")
+            Facility("ZAAA", "ZB", "测试机场"), Facility("ZBBB", "ZB", "测试机场")
         ]));
         var entry = ledger.AirportMappings.Single();
 
@@ -418,7 +447,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void FacilityReview_RejectsNonUtcReviewTimestamp()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
         var entry = ledger.AirportMappings.Single();
         var localOffset = new DateTimeOffset(2026, 12, 16, 9, 2, 3, TimeSpan.FromHours(8));
 
@@ -431,7 +460,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void SceneReview_CannotRunBeforeFacilityIdentityIsVerified()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
 
         Assert.ThrowsException<InvalidOperationException>(() =>
             new MsfsAirportMappingDecisionService().ReviewScene(
@@ -443,7 +472,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void SceneReview_RequiresPackageIdentityForVerifiedVisualScenery()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
         var entry = ledger.AirportMappings.Single();
         ledger = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
             catalog, ledger, entry.AirportRecordId, "approved", "facility-reviewer", ReviewTime, EvidenceHash(entry));
@@ -458,7 +487,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     public void SceneReview_IsIndependentFromFacilityReviewAndHasItsOwnEvidence()
     {
         var catalog = Catalog("测试机场");
-        var ledger = Apply(catalog, Import([Facility("ZTEST", "CN", "测试机场")]));
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场")]));
         var entry = ledger.AirportMappings.Single();
         ledger = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
             catalog, ledger, entry.AirportRecordId, "approved", "facility-reviewer", ReviewTime, EvidenceHash(entry));
@@ -484,7 +513,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
         var catalog = Catalog("测试机场");
         var service = new MsfsAirportMappingDecisionService();
         var ledger = service.ApplyImport(catalog, EmptyLedger(catalog),
-            Import([Facility("ZTEST", "CN", "测试机场")], new string('A', 64)));
+            Import([Facility("ZBAA", "ZB", "测试机场")], new string('A', 64)));
         var entry = ledger.AirportMappings.Single();
         ledger = service.ReviewFacilityMatch(catalog, ledger, entry.AirportRecordId,
             "approved", "facility-reviewer", ReviewTime, EvidenceHash(entry));
@@ -493,7 +522,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
             "evidence://scene/old", new string('D', 64), "default-airport-package");
 
         var refreshed = service.ApplyImport(catalog, ledger,
-            Import([Facility("ZTEST", "CN", "测试机场")], new string('B', 64)));
+            Import([Facility("ZBAA", "ZB", "测试机场")], new string('B', 64)));
         var result = refreshed.AirportMappings.Single();
 
         Assert.AreEqual(MsfsAirportMappingStatuses.SuggestedNeedsReview, result.MatchStatus);
@@ -512,7 +541,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     {
         var catalog = Catalog("测试机场");
         var service = new MsfsAirportMappingDecisionService();
-        var import = Import([Facility("ZTEST", "CN", "测试机场")]);
+        var import = Import([Facility("ZBAA", "ZB", "测试机场")]);
         var ledger = service.ApplyImport(catalog, EmptyLedger(catalog), import);
         var entry = ledger.AirportMappings.Single();
         ledger = service.ReviewFacilityMatch(catalog, ledger, entry.AirportRecordId,
@@ -529,7 +558,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     {
         var catalog = Catalog("机场甲", "机场乙");
         var ledger = Apply(catalog, Import([
-            Facility("ZAAA", "CN", "机场甲"), Facility("ZBBB", "CN", "机场乙")
+            Facility("ZAAA", "ZB", "机场甲"), Facility("ZBBB", "ZB", "机场乙")
         ]));
         var entries = ledger.AirportMappings.ToList();
         entries[1] = entries[1] with { Facility = entries[0].Facility };
@@ -585,7 +614,7 @@ public sealed class MsfsAirportMappingDecisionServiceTests
                     MatchStatus = MsfsAirportMappingStatuses.VerifiedMatch,
                     Facility = new MsfsAirportFacilityReference
                     {
-                        Icao = "ZTEST", Region = "CN", AirportName = "测试机场"
+                        Icao = "ZBAA", Region = "ZB", AirportName = "测试机场"
                     },
                     Evidence = new MsfsAirportMappingEvidence { HumanReviewed = true }
                 }

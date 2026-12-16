@@ -22,7 +22,7 @@ public static class MsfsAirportFacilityVerificationStatuses
 
 public static class MsfsAirportMappingVerificationRules
 {
-    public const string ExactNameChinaRegionUnique = "exact-name-china-region-unique-v1";
+    public const string ExactNameChinaCountryIcaoRegionUnique = "exact-name-china-country-icao-region-unique-v2";
 
     public static readonly IReadOnlyList<string> RequiredChecks = Array.AsReadOnly(new[]
     {
@@ -34,7 +34,9 @@ public static class MsfsAirportMappingVerificationRules
         "unique-catalogue-name",
         "unique-facility-name",
         "country-confirmed-china",
-        "region-confirmed-cn",
+        "valid-icao-region-code",
+        "icao-region-matches-standard-ident-prefix",
+        "inventory-root-result-region-key-consistent",
         "valid-facility-coordinates"
     });
 }

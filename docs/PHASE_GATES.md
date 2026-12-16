@@ -1,6 +1,6 @@
 # Development Phase Gates
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Non-negotiable sequencing rule
 
@@ -149,3 +149,12 @@ User V2 planning gates are separate from this engineering roadmap:
 ## Current instruction
 
 The original deterministic Core Phase 1 remains accepted. The user has now confirmed Option A for airport data: use MSFS 2024 airports/scenery as the base and author the ATC system independently. V2 Stage 1 is the revised 270-record MSFS facility/scenery mapping gate. Do not continue real-world city/administrative-location research. Do not begin V2 Stage 2 technical architecture research until the revised mapping gate is accepted. Formal implementation remains subject to the user's three-stage authorization workflow.
+
+
+## V2 Stage 1 execution note — 2026-12-16
+
+- V2 Stage 1 (270-record MSFS 2024 airport facility/scenery mapping) is the active user-facing gate. V2 Stage 2 technical architecture research remains locked until the 270-airport mapping gate is accepted.
+- The automatic identity rule is being corrected to follow the official SimConnect field semantics: `REGION` is an ICAO region identifier; `COUNTRY` is a separate airport field. Do not compare `REGION` with the country code `CN`.
+- Rule v2 requires a China value in `COUNTRY`, a two-letter ICAO `REGION` matching the first two letters of a standard four-letter airport ICAO ident, a consistent ICAO+Region key across inventory/root/result, unique exact normalized name, complete global scan, valid coordinates and optional catalogue ICAO agreement.
+- Microsoft references: [SIMCONNECT_DATA_FACILITY_AIRPORT](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/) and [AIRPORT REGION / COUNTRY members](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/).
+- Current real-simulator coverage remains 0/270. Source implementation and hosted tests cannot substitute for Windows SDK compilation and a live MSFS 2024 scan.

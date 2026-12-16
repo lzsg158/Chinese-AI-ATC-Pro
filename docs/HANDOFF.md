@@ -497,8 +497,8 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 ## 2026-12-16 — automatic mapping and coverage report handoff
 
 ### New behavior
-- Strict auto-verification rule: complete global inventory, complete unique ICAO+Region details, readable exact normalized airport-name match unique in catalogue and simulator facilities, China country identity, Region=CN, valid coordinates, and catalogue SimulatorAirportIdent match when present.
-- Unknown country/region metadata remains a review-required suggestion. Known foreign-country or non-CN region conflicts, multiple facilities, or explicit catalogue ICAO conflicts remain ambiguous. Incomplete scans remain pending.
+- Strict auto-verification rule v2: complete global inventory, complete unique ICAO+Region details, readable exact normalized airport-name match unique in catalogue and simulator facilities, China identity from the separate COUNTRY field, valid two-letter ICAO REGION matching the first two letters of a standard four-letter ICAO ident and consistent across inventory/root/result, valid coordinates, and catalogue SimulatorAirportIdent match when present. REGION is not a country code.
+- Unknown country or missing/invalid ICAO REGION metadata remains a review-required suggestion. Known foreign-country conflicts, multiple facilities, or explicit catalogue ICAO conflicts remain ambiguous. Incomplete scans remain pending.
 - Auto-verification stores the rule ID, required checks, raw scan SHA-256 and a per-airport evidence digest that also covers the catalogue identity fields and rule version.
 - The existing review API can override an automatically verified match with an attributed decision. Re-importing identical evidence preserves decisions; changed evidence archives review history and recomputes.
 - New airport-mapping report CLI emits Markdown and JSON coverage reports. The PowerShell scan pipeline creates both reports after applying the JSONL evidence.
@@ -520,3 +520,7 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 - The checked-in canonical 270-row ledger reports 0 verified facility identities, 0 auto verified, 0 human verified, 270 pending, and 0 visually verified scenes. This is a baseline report only; it is not live MSFS scan evidence.
 - The same run passed both Release builds with 0 warnings/errors and 265 Core tests. SDK portable tests and PowerShell syntax parsing passed in run #49696628468.
 
+
+
+### 2026-12-16 — SimConnect REGION rule correction
+The earlier v1 condition `Region=CN` was based on an incorrect interpretation of the SDK field. Microsoft documents `SIMCONNECT_DATA_FACILITY_AIRPORT.region` as the ICAO region, while airport facility data has a separate `COUNTRY` member. Rule v2 now checks China in COUNTRY and validates REGION as a two-letter ICAO region code matching the first two letters of a standard four-letter airport ICAO ident and consistent across inventory/root/result. Regression fixtures now use `ZB` as the example ICAO region. This corrects matching logic only; no live airport matches have been claimed.

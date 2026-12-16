@@ -408,8 +408,8 @@ Status: source implementation added; native Windows/MSFS execution is pending.
 
 Status: source implementation added; CI and live simulator acceptance pending.
 
-- Added automatic verification rule exact-name-china-region-unique-v1: complete global scan, unique exact normalized airport name, recognized China country, Region=CN, valid facility identity/coordinates, and matching catalogue SimulatorAirportIdent when present.
-- Exact name alone is no longer enough. Unknown country/region stays a single-candidate review item; known foreign country, non-CN region, explicit catalogue-ICAO conflict and multiple facilities are marked ambiguous. Incomplete/unreadable scans remain pending.
+- Added automatic verification rule exact-name-china-country-icao-region-unique-v2: complete global scan, unique exact normalized airport name, China in the separate COUNTRY field, valid two-letter ICAO REGION matching the first two letters of a standard four-letter ICAO ident and consistent across inventory/root/result, valid facility identity/coordinates, and matching catalogue SimulatorAirportIdent when present.
+- Exact name alone is no longer enough. Unknown country or missing/invalid ICAO region stays a single-candidate review item; known foreign country, explicit catalogue-ICAO conflict and multiple facilities are marked ambiguous. Incomplete/unreadable scans remain pending. SimConnect REGION is an ICAO region identifier, not a country code; the earlier v1 Region=CN condition was incorrect and has been superseded.
 - Added automatic-verification audit fields, required check list, raw scan SHA-256 and per-airport evidence digest bound to catalogue identity and rule version. The validator independently rechecks the selected facility name, country, region, catalogue ICAO and scan completeness metadata.
 - Identical evidence preserves automatic/human decisions; a changed scan or catalogue identity produces a new per-airport evidence digest and resets current verification while archiving review history.
 - Added Markdown/JSON coverage report builder and airport-mapping report CLI. Report includes total/auto/human verified counts, unresolved queue, CAAC-region/province breakdowns, verified-facility geometry coverage and separate visual-scene status.
@@ -419,3 +419,10 @@ Status: source implementation added; CI and live simulator acceptance pending.
 
 - Follow-up CI run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466) passed after adding canonical baseline-report generation. It confirmed the checked-in 270-row ledger is 0 verified / 270 pending and uploaded Markdown+JSON as artifact nationwide-airport-coverage-baseline (artifact ID 16953925514). Release builds: 0 warnings, 0 errors; 265/265 Core tests passed.
 
+
+
+## 2026-12-16 — correction to SimConnect airport REGION semantics
+- Official MSFS 2024 documentation defines `SIMCONNECT_DATA_FACILITY_AIRPORT.region` as the ICAO region; airport facility data exposes `REGION` and `COUNTRY` as separate fields.
+- Replaced the incorrect v1 rule that required `Region=CN` with v2: China is verified from `COUNTRY`; `REGION` must be a valid two-letter ICAO region matching the standard four-letter ICAO ident prefix and remain consistent across inventory, root and result records.
+- Updated regression fixture and tests to use `ZB` as an ICAO region example rather than `CN` as a region value.
+- This is a correctness fix to the matching rule, not an increase in real-world airport coverage. The live MSFS baseline remains 0/270 until actual scanning.

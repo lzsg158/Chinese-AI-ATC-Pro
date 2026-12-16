@@ -192,11 +192,11 @@ Automatic acceptance requires:
 - A complete global inventory and complete one-to-one facility results for every ICAO+Region key.
 - Readable, valid facility records and coordinates.
 - One exact normalized airport-name match in both the catalogue and the complete MSFS facility scan.
-- A recognized China country value and Region=CN.
+- A recognized China value in the separate MSFS `COUNTRY` field, plus a valid two-letter ICAO `REGION` code matching the first two letters of a standard four-letter airport ICAO ident and consistent across the global inventory, airport root and facility result. `REGION` is not a country code.
 - An exact ICAO match whenever the catalogue optional SimulatorAirportIdent is populated.
 - No duplicate selected facility key across catalogue airports.
 
-Unknown country/region values remain review-required suggestions. Known foreign-country or non-CN region conflicts, explicit catalogue-ICAO conflicts and multiple candidates are retained as ambiguous evidence. Incomplete scans remain pending; no-exact-name-candidate still does not prove that an airport is absent.
+Unknown country values or missing/invalid ICAO region values remain review-required suggestions. Known foreign-country conflicts, explicit catalogue-ICAO conflicts and multiple candidates are retained as ambiguous evidence. Incomplete scans remain pending; no-exact-name-candidate still does not prove that an airport is absent.
 
 The ledger stores the raw scan SHA-256 and a per-airport evidence digest covering the scan digest, catalogue identity fields and automatic-rule version. Automatic checks are auditable and revalidated against the catalogue when a ledger is loaded. An automatic match can still be overridden through the existing attributed review API; changed evidence archives the prior review and recomputes the decision.
 
@@ -214,3 +214,10 @@ Implementation and CI do not constitute a native Windows SDK build or a live MSF
 
 The report command was run against data/airport-catalog.json and data/msfs-airport-mapping.json in CI run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466). It confirmed 270 catalogue airports, 0 verified facility identities, 270 pending and 0 visually verified scenes. Markdown and JSON were uploaded as the nationwide-airport-coverage-baseline artifact. This is the repository baseline, not a live simulator scan.
 
+
+
+### SimConnect Region semantics correction — 2026-12-16
+
+The airport `REGION` value is an ICAO region identifier, not a country code. Country is a separate `COUNTRY` airport field. Automatic identity rule v2 therefore checks China in `COUNTRY` and validates `REGION` as a two-letter ICAO region code matching the first two letters of a standard four-letter airport ICAO ident and consistent across inventory/root/result keys. It does not require `REGION=CN`.
+
+Microsoft references: [airport facility structure](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/), [AIRPORT REGION and COUNTRY members](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/).

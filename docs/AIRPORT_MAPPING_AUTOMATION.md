@@ -6,7 +6,7 @@
 
 ## 自动确认规则
 
-自动确认规则版本：exact-name-china-region-unique-v1。
+自动确认规则版本：exact-name-china-country-icao-region-unique-v2。
 
 必须同时满足：
 
@@ -15,7 +15,7 @@
 3. 全部设施名称可读，设施 ICAO 与请求 ICAO 一致，坐标有效。
 4. 目录机场名称与 MSFS 设施名称规范化后精确相同。
 5. 该名称在 270 条目录中唯一，在完整 MSFS 设施清单中也唯一。
-6. MSFS 国家字段明确属于中国，且设施 Region 为 CN。
+6. MSFS `COUNTRY` 字段明确属于中国。`REGION` 是 ICAO 区域标识，不是国家代码；必须为有效的两位 ASCII 字母，且与标准四字母 ICAO 标识的前两位一致，并且全局清单、机场根记录和结束记录的 ICAO+Region 组合键一致。
 7. 如果目录的 SimulatorAirportIdent 已填写，必须与设施 ICAO 一致。
 8. 该 ICAO+Region 没有被其他目录机场选中。
 
@@ -27,7 +27,7 @@
 |---|---|
 | 扫描不完整、设施缺失、名称乱码或重复组合键 | 待处理，修复/重试扫描 |
 | 国家或 Region 信息缺失/未知 | 保留唯一候选，待确认 |
-| 明确的外国国家、非 CN Region | 冲突/歧义 |
+| 明确的外国国家 | 冲突/歧义 |\n| Region 缺失、格式无效或组合键不一致 | 待处理/待审核，不得把 Region 当成国家代码 |
 | 目录 ICAO 与 MSFS ICAO 不一致 | 冲突/歧义 |
 | 一个名称对应多个设施 | 冲突/歧义 |
 | 完整扫描中没有精确名称 | 无精确候选，不代表机场不存在 |
@@ -81,3 +81,10 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 
 GitHub Actions run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49696911466) generated and uploaded the current canonical baseline report as artifact nationwide-airport-coverage-baseline (Markdown + JSON). It confirms 270 catalogue rows, 0 verified facility identities and 270 pending. This does not represent a live MSFS scan.
 
+
+
+## SimConnect 字段语义纠正（2026-12-16）
+
+此前 v1 规则错误地把 `Region` 当成国家代码并要求其等于 `CN`。已按 Microsoft 官方 SDK 定义修正：`SIMCONNECT_DATA_FACILITY_AIRPORT.region` 是 ICAO 区域标识；机场设施数据另有独立的 `COUNTRY` 字段。新 v2 规则以 `COUNTRY` 确认中国，并要求 `REGION` 是两位字母 ICAO 区域代码、与标准四字母机场 ICAO 标识的前两位一致，且 inventory/root/result 复合键一致。旧 v1 自动核验规则不再使用。
+
+官方依据：[SIMCONNECT_DATA_FACILITY_AIRPORT](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/)；[AIRPORT REGION / COUNTRY 字段](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)。

@@ -42,7 +42,7 @@ public static class MsfsAirportMappingEvidenceDigest
             airport.ProvinceOrMunicipality,
             airport.CaacRegion,
             airport.SimulatorAirportIdent,
-            VerificationRule = MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+            VerificationRule = MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique
         });
         return Convert.ToHexString(SHA256.HashData(bytes));
     }
@@ -70,8 +70,8 @@ public sealed class AirportFacilityMatchPlanner
     /// <summary>
     /// Requires a complete, readable, unique global facility scan. Exact names alone
     /// create candidates; automatic verification additionally requires an unambiguous
-    /// Chinese country and CN region identity. Unknown or conflicting identity data
-    /// is never silently accepted.
+    /// Chinese country and a valid ICAO region key consistent across inventory, root
+    /// and result records. The ICAO region is not a country code.
     /// </summary>
     public IReadOnlyList<AirportFacilityMatchSuggestion> CreateSuggestions(
         AirportCatalog catalog,
@@ -159,16 +159,7 @@ public sealed class AirportFacilityMatchPlanner
                 continue;
             }
 
-            if (!string.IsNullOrWhiteSpace(match.Region)
-                && !string.Equals(match.Region.Trim(), "CN", StringComparison.OrdinalIgnoreCase))
-            {
-                suggestions.Add(Create(airport, MsfsAirportMappingStatuses.Ambiguous,
-                    "EXACT_NAME_CANDIDATE_REGION_CONFLICT", evidenceSha256, sourceScanSha256, candidates));
-                continue;
-            }
-
-            if (IsKnownChinaCountry(match.Country)
-                && string.Equals(match.Region.Trim(), "CN", StringComparison.OrdinalIgnoreCase))
+            if (IsKnownChinaCountry(match.Country) && IsValidIcaoRegionCode(match.Region, match.Icao))
             {
                 var checks = MsfsAirportMappingVerificationRules.RequiredChecks.ToList();
                 if (!string.IsNullOrWhiteSpace(airport.SimulatorAirportIdent))
@@ -182,12 +173,12 @@ public sealed class AirportFacilityMatchPlanner
                     Icao = match.Icao,
                     Region = match.Region,
                     FacilityName = match.AirportName,
-                    Reason = "AUTO_VERIFIED_EXACT_NAME_CHINA_COUNTRY_CN_REGION_UNIQUE_COMPLETE_SCAN",
+                    Reason = "AUTO_VERIFIED_EXACT_NAME_CHINA_COUNTRY_ICAO_REGION_UNIQUE_COMPLETE_SCAN",
                     EvidenceSha256 = evidenceSha256,
                     AutoVerified = true,
                     SourceScanSha256 = sourceScanSha256,
-                    MatchMethod = MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique,
-                    AutoVerificationRule = MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique,
+                    MatchMethod = MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique,
+                    AutoVerificationRule = MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique,
                     AutoVerificationChecks = checks,
                     CandidateFacilities = candidates
                 });
@@ -196,7 +187,7 @@ public sealed class AirportFacilityMatchPlanner
 
             var reason = !IsKnownChinaCountry(match.Country)
                 ? "EXACT_NAME_CANDIDATE_COUNTRY_NOT_CONFIRMED; REVIEW_REQUIRED"
-                : "EXACT_NAME_CANDIDATE_REGION_NOT_CONFIRMED; REVIEW_REQUIRED";
+                : "EXACT_NAME_CANDIDATE_ICAO_REGION_NOT_CONFIRMED; REVIEW_REQUIRED";
 
             suggestions.Add(new AirportFacilityMatchSuggestion
             {
@@ -248,13 +239,24 @@ public sealed class AirportFacilityMatchPlanner
         return !string.IsNullOrEmpty(catalogName)
             && string.Equals(catalogName, facilityName, StringComparison.Ordinal)
             && IsKnownChinaCountry(facility.Country)
-            && string.Equals(facility.Region.Trim(), "CN", StringComparison.OrdinalIgnoreCase)
+            && IsValidIcaoRegionCode(facility.Region, facility.Icao)
             && (string.IsNullOrWhiteSpace(airport.SimulatorAirportIdent)
                 || string.Equals(airport.SimulatorAirportIdent.Trim(), facility.Icao.Trim(),
                     StringComparison.OrdinalIgnoreCase))
             && !string.IsNullOrWhiteSpace(facility.Icao)
             && double.IsFinite(facility.Latitude) && facility.Latitude is >= -90 and <= 90
             && double.IsFinite(facility.Longitude) && facility.Longitude is >= -180 and <= 180;
+    }
+
+    private static bool IsValidIcaoRegionCode(string? region, string? icao)
+    {
+        var regionValue = (region ?? string.Empty).Trim().ToUpperInvariant();
+        var identValue = (icao ?? string.Empty).Trim().ToUpperInvariant();
+        return regionValue.Length == 2
+            && regionValue.All(character => character is >= 'A' and <= 'Z')
+            && identValue.Length == 4
+            && identValue.All(character => character is >= 'A' and <= 'Z')
+            && identValue.StartsWith(regionValue, StringComparison.Ordinal);
     }
 
     private static bool IsKnownChinaCountry(string? country)

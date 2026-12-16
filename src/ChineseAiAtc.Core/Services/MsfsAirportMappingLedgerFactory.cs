@@ -311,7 +311,7 @@ public static class MsfsAirportMappingLedgerValidator
         if (evidence.FacilityStatus is not ("complete" or "partial" or "unavailable"))
             issues.Add($"INVALID_EVIDENCE_FACILITY_STATUS:{entry.AirportRecordId}");
         if (evidence.MatchMethod is not ("exact-normalized-name" or "manual-review"
-            or MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique))
+            or MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique))
             issues.Add($"INVALID_EVIDENCE_MATCH_METHOD:{entry.AirportRecordId}");
         if (!string.IsNullOrEmpty(evidence.EvidenceSha256)
             && !MsfsAirportMappingEvidenceDigest.IsValid(evidence.EvidenceSha256))
@@ -335,8 +335,8 @@ public static class MsfsAirportMappingLedgerValidator
             if (entry.MatchStatus != MsfsAirportMappingStatuses.VerifiedMatch
                 || evidence.HumanReviewed
                 || entry.FacilityReview is not null
-                || evidence.MatchMethod != MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
-                || evidence.AutoVerificationRule != MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+                || evidence.MatchMethod != MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique
+                || evidence.AutoVerificationRule != MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique
                 || !MsfsAirportMappingEvidenceDigest.IsValid(evidence.SourceScanSha256)
                 || evidence.InventoryStatus != "complete"
                 || evidence.FacilityStatus != "complete"
@@ -360,7 +360,7 @@ public static class MsfsAirportMappingLedgerValidator
         }
         else if (!string.IsNullOrEmpty(evidence.AutoVerificationRule)
             || (evidence.AutoVerificationChecks?.Count ?? 0) != 0
-            || evidence.MatchMethod == MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique)
+            || evidence.MatchMethod == MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique)
         {
             issues.Add($"UNEXPECTED_AUTOMATIC_VERIFICATION_AUDIT:{entry.AirportRecordId}");
         }
@@ -392,7 +392,7 @@ public static class MsfsAirportMappingLedgerValidator
                     && entry.Evidence is
                     {
                         AutoVerified: true,
-                        AutoVerificationRule: MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+                        AutoVerificationRule: MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique
                     };
                 if (entry.Facility is null || (entry.CandidateFacilities?.Count ?? 0) != 0
                     || entry.FacilityVerificationStatus != MsfsAirportFacilityVerificationStatuses.Verified
