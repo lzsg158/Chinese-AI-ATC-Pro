@@ -78,7 +78,7 @@ public sealed class MsfsAirportMappingDecisionService
 
             if (suggestion.AutoVerified
                 && (suggestion.Status != MsfsAirportMappingStatuses.VerifiedMatch
-                    || suggestion.AutoVerificationRule != MsfsAirportMappingVerificationRules.ExactNameChinaRegionUnique
+                    || suggestion.AutoVerificationRule != MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique
                     || !MsfsAirportMappingVerificationRules.RequiredChecks.All(
                         check => (suggestion.AutoVerificationChecks ?? []).Contains(check, StringComparer.Ordinal))))
                 throw new InvalidDataException($"Automatic verification for {airport.Id} is missing required identity checks.");
