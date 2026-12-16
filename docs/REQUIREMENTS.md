@@ -193,3 +193,7 @@ A checkbox is checked only when implementation, automated tests, relevant compat
 ## 2026-12-16 · 验收顺序更新
 
 方案 B 允许继续 V2 阶段二和按依赖安排的后续离线工作。保留全部功能和原五项验收要求。[实机验证](PHASE_GATES.md#deferred-live-checks) 后置，发布前必须完成。未改动下属功能的验收状态。
+
+## 2026-12-16 · 航线全程指定区调
+
+🔄 [ROUTE-COV-01 技术设计](ROUTE_COVERAGE_DESIGN.md) 细化现有 R02.07、R17.04。每条航线版本放行前逐段指定唯一责任席和原创频率；有缺项先补齐再重检，不猜测、不删分母。72,630 个异场有向机场对是草案拓扑规模，不是已分配航线。此提交仅文档，未写代码、未启用频率，阶段一实机仍 0/270。下一步在用户发送完整口令后实现航线版本、全程覆盖校验与回归。
