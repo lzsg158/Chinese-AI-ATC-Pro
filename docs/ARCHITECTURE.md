@@ -835,3 +835,7 @@ The user confirmed that the product uses the airports and scenery available insi
 ## 21. V2 阶段三 · 独立确认目标席回应
 
 ☑️ ARCH-203-W04　[目标席回应核验](API_REFERENCE.md#controller-contact-v2)已通过[13 项新增离线回归](TESTING.md#controller-contact-tests)。主备频率读回、逻辑换席和通信确认分别记录。只有换席后收到与本次交接及可信来源一致的新回应，联系状态才为 Confirmed。超时和来源撤销均不能触发备用或重复写入。 可信 Host 负责来源授权和消息验证，Core 负责[会话关联、时间核对与防重放](ARCH_203_HANDOFF.md#contact-session-w04)。逻辑席位健康、联系确认和电台状态独立处理。
+
+## 22. V2 阶段三 · 待交接目标的健康事件
+
+☑️ ARCH-204-W01　[待交接目标席与有向连接状态核验](API_REFERENCE.md#availability-session-v2)已通过[15 项新增离线测试](TESTING.md#availability-tests)。按授权来源、代次、计划版本、覆盖版本、频率版本、对象与方向隔离事件，分别保留最高序号。恢复、未知、冲突、过期及摘要不符均不会重新采用旧故障。 [会话证据核对](ARCH_204_FALLBACK.md#availability-w01)独立于 W04 联系状态和 W01 电台协调器。超时、语音失败、断线和遥测异常均不能替代 Host 发布的明确失效事件。

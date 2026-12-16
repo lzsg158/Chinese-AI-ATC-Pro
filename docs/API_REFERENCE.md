@@ -334,3 +334,16 @@ StillBlocked 保留当前 COM 隔离。ReleasedUnconfirmed 解除占用，旧交
 5. 改航、阶段变化、撤权或同一 COM 的新写入使原请求不再可用。查询、取通知及消息处理均在会话锁内核对控制权、连接代次和设备最近一次读数。没有可用请求时快照为 NotAttempted，当前逻辑席位由 `PositionId` 独立提供。
 
 Confirmed 只说明本次换席已取得一条有效应答。真实 Host 订阅、来源认证、设备侧手调检测、语音播放、UI 和备用授权仍需单独接入。
+
+<a id="availability-session-v2"></a>
+## ARCH-204-W01 · 目标席与有向连接的状态证据
+
+[RadioHandoffSessionV2](../src/ChineseAiAtc.Core/Services/RadioHandoffSessionV2.cs) 为待处理的主交接维护[两份独立状态](../src/ChineseAiAtc.Core/Services/HandoffAvailabilityV2.cs)。本接口只检查证据，不改变电台操作权限。
+
+1. 可信 Host 在七参数 `Begin` 中传入 `ControllerAvailabilitySourceV2`，指定授权发布者、代次和已处理序号基线。这组字段独立于电台、联系回应和语音。原五、六参数重载继续可用，默认无健康事件订阅。普通航线由 Host 在 `RadioRouteV2.DirectedHandoffLinkId` 提供审核过的线路 ID。连续区调沿用 W03 的精确有向边编号。缺少线路编号时只能核对席位。
+2. `RecordAvailability(request, observation, evidence)` 必须传入回调注册时绑定的原请求。Host 先认证发布者，核实事件字段与原始证据的绑定。对 Unavailable，Core 在锁外计算所提供原文的 SHA-256，再在会话锁内核对请求、来源与事件。摘要只证明字节匹配，不能认证发布者。原文不写入会话或日志。
+3. 先核对会话、计划版本、覆盖版本、频率版本、来源、代次和序号基线，再按目标席 ID 或线路 ID 及确切起止方向分类。各自只保留最高序号。低序号及完全重复的消息不改变状态。同序号不同内容形成冲突，必须收到更高序号才能消除。无关对象或来源不消耗合法事件序号。
+4. 返回 true 表示记录发生变化，包含冲突与无效证据。读取 `Availability` 获取当前快照，分别查看 `Target` 和 `DirectedLink`。只有 Current 才返回该事件的 Available、Unavailable 或 Unknown 状态。Missing、Conflict、InvalidDigest、InvalidTime、Expired 都只显示 Unknown，隐藏事件内容。新事件证据不足时保留序号，禁止退回旧故障。观测时间从请求开始至本地当前时间，沿用 10 秒新鲜度上限，读取时重新核对。
+5. `RevokeAvailabilitySource(request)` 仅撤销该请求的状态来源。无来源、来源撤销、请求失效或已经完成换席时，`Availability` 返回 null。换席后若新席发生故障，须按新的活动席重新判断。快照只描述读取当时的证据，不可缓存为交接许可。
+
+电台连接、设备状态、收发选择、语音错误和联系超时均不能产生权威席位故障。本轮未接入真实发布服务，也没有启用备用规则。

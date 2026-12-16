@@ -317,3 +317,24 @@ dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter "FullyQualifiedNam
 | 连续区调交接 | 拒绝前一席和旧交接，确认正确新席，刷新计划后清除旧证据 |
 
 该组共 13 个用例。消息时间属于本地接收时间。未连接真实 Host、MSFS 或音频服务。
+
+<a id="availability-tests"></a>
+## ARCH-204-W01 · 离线健康事件回归
+
+[15 个用例](../tests/ChineseAiAtc.Core.Tests/RadioWriteCoordinatorV2Tests.Availability.cs) 使用合成来源、固定时钟、测试证据原文和 W02 至 W04 会话。Windows 电台测试筛选器包含该组。单独运行命令如下。
+
+```sh
+dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter "FullyQualifiedName~RadioWriteCoordinatorV2Tests.Availability_"
+```
+
+| 场景 | 预期结果 |
+|---|---|
+| 席位及线路分别失效、恢复、未知 | 最新状态覆盖旧故障，重放不生效，两个对象互不干扰 |
+| 反向、错端点、错编号、错发布者、错代次或错版本 | 不占用正确来源与对象的序号 |
+| 缺少原文、摘要不符、同序号冲突 | 最新证据不可用，状态为 Unknown，不重新采用旧故障 |
+| 过期、未来、早于请求、时钟回退 | 读取时复核，已经判为失效的记录不能复活 |
+| 旧请求、撤销来源、接管、共享重连、阶段改变、新复诵 | 旧证据与迟到回调均失效 |
+| 32 条并发乱序消息 | 序号最高的恢复事件生效，处理证据不产生电台写入 |
+| 区调换席及回应超时 | 使用 W03 的有向边，换席后关闭原证据，W04 等待结束不会重开旧故障 |
+
+未覆盖实际 Host 授权链、MSFS、机模或自动备用。472 个机场方向的备用规则审查仍单列。

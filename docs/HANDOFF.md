@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16
 
-> [最新交接与下一项任务](#handoff-after-w04) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#handoff-after-204-w01) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -981,3 +981,18 @@ V2 阶段三继续。原仓库只使用 main。新窗口先核对本节、[开�
 ☐ ARCH-204-W01 建议将已有的席位及有向连接健康事件校验接入离线会话。按授权来源、代次、三个计划版本、对象和方向选择最新事件，防止旧故障在恢复后重新生效。只判断证据是否有效，不启用备用规则。沉默、音频失败或通信未确认均不得视为主目标失效。
 
 真实 Host 信任来源、手调检测、主备读写、机模和音频仍待 LIVE-01/02/04 核验。机场实测从 AIRMAP-001 大兴、济南开始。
+
+<a id="handoff-after-204-w01"></a>
+## 2026-12-16 · ARCH-204-W01 席位与有向连接健康事件离线验收
+
+V2 阶段三继续。原仓库只使用 main。换窗口先核对本节、[开发状态](DEVELOPMENT_STATUS.md)及[最新提交](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。保留方案 A、方案 B、原五项验收要求和统一安装程序。
+
+☑️ ARCH-204-W01　[待交接目标席与有向连接状态核验](API_REFERENCE.md#availability-session-v2)已通过[15 项新增离线测试](TESTING.md#availability-tests)。按授权来源、代次、计划版本、覆盖版本、频率版本、对象与方向隔离事件，分别保留最高序号。恢复、未知、冲突、过期及摘要不符均不会重新采用旧故障。
+
+[ee24b52](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee24b52c4045e9e35963f306844666bccb2fc952) 的 [CI 49815599433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 428/428。Windows 离线航线检查通过，并重跑其中的 [56 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433/job/153483915971)。两平台均无失败或跳过。
+
+[技术范围](ARCH_204_FALLBACK.md#availability-w01)限于使用合成事件的待交接会话。Host 授权及证据原文绑定仍需真实接入。健康事件、联系确认和设备状态分开处理。未启用备用、未自动写入或换席，未连接 MSFS。[逐项清单](#44-个模块与逐项状态)保留原编号。MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 已审核精确路线与实机各 0/8。无已批准的备用规则，正式频率表未改动。
+
+☐ ARCH-204-W02 建议按[备用交接评审稿](ARCH_204_FALLBACK.md)实现只读的备用候选资格核验。用合成规则检查审批、撤销、版本、有效期、方向、唯一直连和故障域隔离。核对 472 个无已批准备用的机场方向，确保零自动写入、零换席。不得将离线样本发布为运行许可。
+
+实机按 AIRMAP-001 先核对大兴及济南。真实主备读写、手调、机模与音频继续由 LIVE-01/02/04 跟踪。
