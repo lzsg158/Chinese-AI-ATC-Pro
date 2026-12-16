@@ -275,6 +275,9 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         foreach (var (correlationId, pilot) in pilotMessages)
         {
             controllerResponses.TryGetValue(correlationId, out var response);
+            if (response is not null && response.Sequence <= pilot.Sequence)
+                throw new InvalidDataException("管制回复的记录顺序早于或等于对应的飞行员通话。");
+
             entries.Add(new AtcCallHistoryEntry(
                 pilot.SessionId,
                 correlationId,
@@ -293,7 +296,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
 
         return entries
             .OrderBy(item => item.ReceivedSequence)
-            .ToArray();
+            .ToList()
+            .AsReadOnly();
     }
 
     /// <summary>
@@ -315,7 +319,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
 
         return ReadSession(sessionId)
             .Where(item => readbackTypes.Contains(item.Type))
-            .ToArray();
+            .ToList()
+            .AsReadOnly();
     }
 
     public IReadOnlyList<AtcSessionEventJournalSummary> ListSessions()

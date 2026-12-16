@@ -102,6 +102,70 @@ public sealed class AtcSessionEventJournalPersistenceTests
     }
 
     [TestMethod]
+    public void ReadCallHistory_RejectsResponseRecordedBeforeItsPilotMessage()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var sessionId = Guid.NewGuid().ToString("N");
+            var correlationId = Guid.NewGuid().ToString("N");
+            var timestamp = DateTimeOffset.UtcNow;
+            Assert.IsTrue(store.TryAppend(new AtcSessionEvent
+            {
+                SessionId = sessionId,
+                Sequence = 1,
+                Timestamp = timestamp,
+                Type = AtcSessionEventType.ControllerResponseGenerated,
+                CorrelationId = correlationId,
+                Text = "请滑行至跑道外等待。"
+            }, out _));
+            Assert.IsTrue(store.TryAppend(new AtcSessionEvent
+            {
+                SessionId = sessionId,
+                Sequence = 2,
+                Timestamp = timestamp.AddTicks(1),
+                Type = AtcSessionEventType.PilotMessageReceived,
+                CorrelationId = correlationId,
+                Text = "CCA1234，申请滑行。"
+            }, out _));
+
+            Assert.ThrowsException<InvalidDataException>(() => store.ReadCallHistory(sessionId));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void CallAndReadbackHistoryViews_AreReadOnly()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var session = new AtcSession(eventJournalSink: store);
+            session.SetActiveStation(AtcStation.Ground);
+            session.ProcessPilotMessage("CCA1234，地面，申请滑行。");
+
+            var reader = new AtcSessionEventJournalFileStore(directory);
+            var calls = reader.ReadCallHistory(session.SessionId);
+            var readbacks = reader.ReadReadbackHistory(session.SessionId);
+
+            Assert.ThrowsException<NotSupportedException>(() =>
+                ((IList<AtcCallHistoryEntry>)calls).Add(calls[0]));
+            Assert.AreEqual(0, readbacks.Count);
+            Assert.ThrowsException<NotSupportedException>(() =>
+                ((IList<AtcSessionEvent>)readbacks).Add(new AtcSessionEvent()));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
     public void ReadCallHistory_RejectsResponseWithoutMatchingPilotMessage()
     {
         var directory = NewDirectory();
