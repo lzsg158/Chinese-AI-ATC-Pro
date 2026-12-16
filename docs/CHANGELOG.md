@@ -245,3 +245,5 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Simplified nationwide scan startup: scan-airports.ps1 can auto-build the native bridge with the local official SDK and MSVC x64 environment, while retaining explicit resume/reset controls.
 
 - Verified scan auto-build orchestration and manual review CLI changes in CI #49701917094 / #49701917226; Windows native SDK and live MSFS validation remain pending.
+
+- Added complete-scan facility search and manual mapping for airports with no exact name candidate; selection is evidence-digest-bound and prevents duplicate facility assignment.

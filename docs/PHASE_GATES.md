@@ -166,3 +166,5 @@ The original deterministic Core Phase 1 remains accepted. The user has now confi
 - Manual review workflow: review-facility and review-scene CLI commands are implemented and passed exact-commit CI #49701426901. Scene review is blocked until facility identity is verified and requires evidence SHA-256 plus package ID for verified visual-scene statuses.
 
 - Exact CI for automatic native-bridge build orchestration and review CLI: .NET #49701917094 and SDK portable #49701917226 passed. The Windows native build and live simulator mapping gate remain open.
+
+- No-exact-name manual mapping is implemented: search-facilities queries the complete scan; review-facility --scan can attach a selected facility to a no-exact-name airport only when the per-airport evidence digest matches. Exact-commit CI #49703362221 passed 269 Core tests and all CLI smoke tests.

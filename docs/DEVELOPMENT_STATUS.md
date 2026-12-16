@@ -457,3 +457,9 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - .NET run [#49701917094](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701917094): Release builds 0 warnings/errors; import, facility-review, scene-review, strict auto-verification and coverage-report CLI smoke tests passed; 267/267 Core tests passed.
 - SDK portable run [#49701917226](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49701917226): all portable C++ tests and PowerShell parser/package-inventory fixture tests passed.
 - The auto-build path itself still requires native Windows/MSVC/official SDK verification; no live MSFS scan has occurred. Facility identity coverage remains 0/270.
+
+
+### Exact-commit CI — manual mapping without exact name candidate
+- Commit: 357e37cf9f580807e12c05dc214cb994f0066b6e.
+- .NET run [#49703362221](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49703362221): both Release builds succeeded with 0 warnings/errors; import, facility review, scene review, no-exact-name facility search/manual mapping, auto-match and coverage-report CLI smoke tests passed; 269/269 Core tests passed.
+- The test proves a no-exact-name airport can be manually mapped only from the same complete global scan and with an evidence digest match. It is a synthetic fixture test, not real airport mapping.

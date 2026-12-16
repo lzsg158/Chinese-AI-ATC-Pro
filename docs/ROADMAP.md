@@ -125,3 +125,5 @@ AIRMAP-003 的本机包盘点脚本会随全国扫描生成 JSON/Markdown 证据
 - ☑️ 扫描启动流程：scan-airports.ps1 可在缺少 Bridge 时自动调用 build.ps1，并支持显式 SDK 路径；原生编译和实机扫描仍待 Windows 验证。
 
 - ☑️ 扫描脚本自动构建入口和人工审核 CLI 已通过托管 CI；仍需在 Windows/MSFS 2024 实际运行，不能把 CI 结果计作 270 个机场已映射。
+
+- ☑️ 无精确名称候选人工映射：search-facilities + review-facility --scan 已实现，要求完整扫描和证据摘要一致；CI #49703362221 通过。真实机场映射仍需实机数据。

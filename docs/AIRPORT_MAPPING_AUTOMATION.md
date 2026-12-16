@@ -115,3 +115,20 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 ~~~
 
 review-scene 会对 evidence-file 计算 SHA-256，并保存证据路径、摘要、审核人、UTC 时间、Package ID 和备注。地景包目录清单本身不能证明画面生效；确认视觉地景时应提供能支持该结论的截图或其他实机证据。每次审核写入独立输出账本，不覆盖原始基线或输入账本。
+
+
+### 无精确名称候选时的人工映射
+
+先在完整扫描证据中搜索设施（支持 ICAO、Region、设施名称、城市/州和国家字段）：
+
+~~~powershell
+dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMapping.csproj --configuration Release -- search-facilities --scan sdk\out\msfs-airport-scan.jsonl --query "Beijing"
+~~~
+
+然后把搜索得到的 ICAO|REGION 组合键提交审核。必须使用生成该机场当前账本证据的同一份完整扫描文件；如果扫描文件改变，证据摘要校验会拒绝旧选择：
+
+~~~powershell
+dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMapping.csproj --configuration Release -- review-facility --catalog data\airport-catalog.json --ledger sdk\out\msfs-airport-mapping.generated.json --output sdk\out\msfs-airport-mapping.reviewed.json --airport-id CN-APT-0001 --decision approved --reviewer operator --scan sdk\out\msfs-airport-scan.jsonl --selected-facility-key "ZBAA|ZB" --note "人工核对中英文机场名称和地景包"
+~~~
+
+此路径只对 no-exact-name-candidate 开放，并要求全量扫描完整；人工选择会保存设施快照、当前扫描证据摘要、审核人、UTC 时间和审核备注。已被其他机场占用的设施不能重复分配。
