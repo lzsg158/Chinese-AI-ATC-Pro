@@ -403,3 +403,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · V2 阶段二 · ARCH-201 机场标识复核
 
 当前按用户要求先完成 V2 阶段二技术架构，暂停阶段三正式开发。保留已有实现和历史验收记录，阶段二完成并经用户确认后再恢复编码。[ARCH-201 复核](ARCHITECTURE.md#arch201-review)记录了目录换版风险、账本与地景证据、v1 兼容性、绑定失效及回退设计。仅文档变更，未改动产品功能、数据、测试或清单勾选。
+
+## 2026-12-17 · V2 阶段二设计送审
+
+[技术方案与 140 项矩阵](STAGE_2_REVIEW.md)覆盖原有 44 个模块。复核 ARCH-201 至 204，补充机模与接口边界、调度、账号及统一交付设计，校正此前仅有活动频率的过时描述，保留原代码与产品状态。[设计提交 e73c12c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e73c12cf35ebfd7daaab35079df2f957759be8ba) 的 [CI 49878990720](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49878990720) 已通过。Ubuntu Core 476/476，Windows 定向 104/104，均无失败或跳过。本次仅更新送审、检查及交接文档。阶段三继续暂停。

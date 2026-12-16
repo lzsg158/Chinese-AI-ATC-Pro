@@ -385,3 +385,12 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 - 离线复现命令为 `g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all sdk/radio_protocol_test.cpp -o radio_test && ./radio_test`。同时回归 wire_test 和 inventory_test。
 - 用合成 FLOAT64 报文检查 COM1/2 的变量与 JSON 字段映射、单路缺失、两秒边界、未来时间、清空与恢复。验证错误定义、字段计数、截断、超长、非有限数、越界及不能精确映射至整 kHz 的载波，错误路应立即输出 null，另一路保持原读数。活动请求不可写入备用缓存。
 - LIVE-01 待测。Windows x64 用官方 SDK 和 MSVC 构建 Bridge。在 MSFS 2024 下记录机型、版本、提交和遥测。逐路手调 COM1/2 备用频率，核对驾驶舱与相应字段，确认活动读数和发射选择未受影响。再由飞行员操作交换，分别比对两侧稳定后的读数。测试缺一路、暂停恢复、换机和重连，确认无旧值沿用。按 LIVE-02 对各类机模记录差异，不能用独立采样推断交换已完成。
+
+## 2026-12-17 · V2 阶段二只读复核
+
+[设计与覆盖表](STAGE_2_REVIEW.md#matrix)对应 [e750921](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e7509210edfe23a1f5eb74ccd0b240d9342fcfb8) 的原始需求和交接编号。以下是本轮设计证据，不增加产品勾选。
+
+- 按 REQUIREMENTS 的章节和节内复选框序号枚举 R 编号，对照 HANDOFF 的模块编号及 14 个 V 项。对照矩阵逐行检查唯一性、集合相等及归属不变。44 个模块、126 个 R 项和 14 个 V 项匹配。
+- 使用原始 Git blob 核对目录、城市候选、两份 ARCH-202 表及 ARCH-203 场景后，将两篇检查文档的只读 Python 片段按顺序分别运行。Python 3.12.14 保持断言开启。复现 [ARCH-202](ARCH_202_CHECKS.md) 的 8 组错误输入拒绝和 3 种分组结果，复现 [ARCH-203](ARCH_203_CHECKS.md) 的 48 个场景、66,770 个非直连方向、4,364 条连续路径和 26,184 次组合推演。
+- 按 [ARCH-204](ARCH_204_FALLBACK.md#stage2-review) 的逐条断边与逐个移除汇接点方法复算，分别有 458 个方向中断、28 个汇接点移除场景出现其他节点失联。离线副本已与正式配置隔离。
+- 机型、音色、站点、费用、安装和真实链路仍按[实机清单](PHASE_GATES.md#deferred-live-checks)验证，尤其须对照驾驶舱验证频率读数单位。未在本轮执行 MSFS 联调、生产语音调用或账号操作。

@@ -10,7 +10,7 @@ Last updated: 2026-12-17
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 当前按用户要求先完成 V2 阶段二技术架构，暂停阶段三正式开发。保留已有实现和历史验收记录，阶段二完成并经用户确认后再恢复编码。见[最新任务与状态](#arch201-current)及[阶段规则](PHASE_GATES.md)。
+- V2 阶段二技术设计与离线复核已完成，等待用户确认。阶段三暂停，保留既有实现，不自动恢复编码。参见[本次复核记录](#stage2-review)和[阶段规则](PHASE_GATES.md)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -506,10 +506,10 @@ Status: source implementation added; CI and live simulator acceptance pending.
 
 | 任务 | 状态 | 进度 |
 |---|---|---|
-| ARCH-201 | 🔄 | [ARCH-201 复核](ARCHITECTURE.md#arch201-review) 已比对 270 个机场键并复核 v1 顺序约束。目录换版及独立机场键兼容方案待确认 |
-| ARCH-202 | 🔄 | [设计稿](ARCH_202_NETWORK.md) 和[静态复核](ARCH_202_CHECKS.md) 已提交评审，暂未定稿。270 条分组、260 个节点、570 条有向连接，不计实机覆盖 |
-| ARCH-203 | 🔄 | [连续区调与转频](ARCH_203_HANDOFF.md) 首轮设计和[离线推演](ARCH_203_CHECKS.md) 已记录，运行时关联编号和实际 COM 待验证 |
-| ARCH-204 | 🔄 | [备用交接与人工处理](ARCH_204_FALLBACK.md) 已提交评审，未进入实现 |
+| ARCH-201 | 🔄 | [机场键与兼容方案](ARCHITECTURE.md#arch201-review)已复核。建议保留旧编号、分开目录键和计划键。随阶段二送审 |
+| ARCH-202 | 🔄 | [机场与区调](ARCH_202_NETWORK.md#stage2-review)已复核。三种通信分组、同节点双机场和有向覆盖已核查。随阶段二送审 |
+| ARCH-203 | 🔄 | [交接时序](ARCH_203_HANDOFF.md#stage2-review)已复核。六种组合模型通过，实际设备能力未验。随阶段二送审 |
+| ARCH-204 | 🔄 | [备用交接](ARCH_204_FALLBACK.md#stage2-review)已复核。已有只读工程成果，未启用运行时备用。随阶段二送审 |
 | AIRMAP-001 至 003 | ⚠️ | 三项实机部分后置。五项离线工具子任务保留验收。正式目录 270 条，实机 0 条，待采集 270 条，证实不可用 0 条 |
 | AIRMAP-004 | ☐ | 待实扫证据齐备后生成全国验收报告 |
 | LIVE-01 至 05 | ⚠️ | [发布前实机清单](PHASE_GATES.md#deferred-live-checks) 持续跟踪全部实机集成与安装验收 |
@@ -713,3 +713,10 @@ MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0
 🔄 [ARCH-201 复核](ARCHITECTURE.md#arch201-review)。基线 [47b556c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/47b556c4be7dd6c19cffd828e753e293888a5f18)。逐条比较目录、账本和节点分组，三者各有 270 个唯一机场编号且集合一致。10 个节点各含两场。顺序与重编号推演表明，必须区分来源页码、机场身份、节点和设施键。现有 v1 文件和代码未变，未建立运行绑定。
 
 44 个模块保持 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项保持 ☑️ 0、🔄 26、⚠️ 1、☐ 113。⚠️ MOD-19 / R03.04 保持原状态，暂停后续编码。机场实测 0/270。后续仅按 ARCH-202 复核并席、归属和有向交接，不改变频率主表。
+
+<a id="stage2-review"></a>
+## 2026-12-17 · V2 阶段二技术设计送审
+
+V2 阶段二技术设计与离线复核已完成，等待用户确认。阶段三暂停，保留既有实现，不自动恢复编码。ARCH-201 至 ARCH-204 已逐项复核，沿用 🔄 表示等待整体确认。[设计矩阵](STAGE_2_REVIEW.md#matrix)对应原 126 个 R 编号及 14 个 V 编号，未增加或改派任务。44 个产品模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。
+
+[设计提交 e73c12c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e73c12cf35ebfd7daaab35079df2f957759be8ba) 的 [CI 49878990720](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49878990720) 已通过。Ubuntu Core 476/476，Windows 定向 104/104，均无失败或跳过。详见[离线核查记录](TESTING.md)及[待验条件](STAGE_2_REVIEW.md#decision)。未提交运行代码、正式数据或安装程序。R03.04 保留 ⚠️，不得将 V2 阶段二设计交付视为全国机场映射、自动调频或产品发布验收。

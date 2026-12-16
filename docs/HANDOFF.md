@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#arch201-current) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#stage2-review) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1140,3 +1140,14 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 - **进度**　44 个模块保持 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项保持 ☑️ 0、🔄 26、⚠️ 1、☐ 113。⚠️ MOD-19 / R03.04 不变。已有代码保留，未新增任务或勾选。
 - **下一项**　按 ARCH-202 复核[全国节点与席位草案](ARCH_202_NETWORK.md)，先检查同节点双机场、并席时具体席位的归属、连接方向和缺失覆盖的处理。ARCH-201 建议保持待确认，不能直接写入正式配置。
 - **提交**　前次交接 [47b556c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/47b556c4be7dd6c19cffd828e753e293888a5f18)。本次仅更新文档，见[最新 main 提交及文件清单](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="stage2-review"></a>
+## 2026-12-17 · V2 阶段二技术设计送审
+
+**当前状态**　V2 阶段二技术设计与离线复核已完成，等待用户确认。阶段三暂停，保留既有实现，不自动恢复编码。本节取代“下一项 ARCH-202”的历史安排。换窗口先看原仓库 [main 最新记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)、[送审稿](STAGE_2_REVIEW.md)、[进度](DEVELOPMENT_STATUS.md#stage2-review)、[原清单](#44-个模块与逐项状态)和[阶段规则](PHASE_GATES.md)。不建分支、不重复已验收的工程工作、不自动添加任务。
+
+- **设计范围**　保留独立原生 SimConnect Bridge、.NET 8 Core、Windows Host、豆包 STT/TTS 与统一音频调度。已复核 [ARCH-201](ARCHITECTURE.md#arch201-review)、[202](ARCH_202_NETWORK.md#stage2-review)、[203](ARCH_203_HANDOFF.md#stage2-review)、[204](ARCH_204_FALLBACK.md#stage2-review)。送审选择包括冻结已有机场编号、计划独立关联目录键、同机场显式并席、精确航段责任席、设备操作和联系确认分离、未授权备用仅人工。详见[待确认项](STAGE_2_REVIEW.md#decision)。
+- **清单**　44 个产品模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。设计矩阵与 126 个 R 项及 14 个 V 项逐一对照，无重复、漏项或归属变化。未新增产品功能。历史工程验收不变。
+- **实测与外部依赖**　机场 0/270，B01 精确路线审核和实飞各 0/8，正式备用规则 0。按 AIRMAP-001 先看大兴、济南，随后按 [LIVE-01 至 05](PHASE_GATES.md#deferred-live-checks) 验设备、机模、地图、交通、语音、安装和断云。豆包资源与音色授权、云商实际免费额度和短信费用、官方生产信任根与撤销服务尚未核实或部署。没有签发运行授权。
+- **验证记录**　[设计提交 e73c12c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e73c12cf35ebfd7daaab35079df2f957759be8ba) 的 [CI 49878990720](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49878990720) 已通过。Ubuntu Core 476/476，Windows 定向 104/104，均无失败或跳过。另见[只读复核](TESTING.md)。本次交接提交仅同步项目总览、阶段规则、路线图、进度、测试、变更日志和本文件。完整文件名见[本文件提交历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。
+- **下一步**　等待用户确认阶段二。确认恢复阶段三后，优先沿用原任务 ⚠️ MOD-19 / R03.04，核对 COM 可用性、状态、频道间隔与主备读数有效性。官方变量表与现有 Hz 请求的单位换算要用实机证明，不重写已有只读遥测，不接通直接调频。未满足五项验收要求不得勾选。
