@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "scope": "offline-simulation-pilot",
+  "files": {
+    "routes.json": "b3f38cc994c8e497f25e68e94d29b2a1dd366ef654d61d867dea8fae0f2d74be",
+    "channels.json": "7b219b223e44fd47081c210811648cfd062da1a5ccaa309df9ee7625916aeade",
+    "catalog.json": "03cce4ed800b76769772f13564dbce6d850ff98f7f0d216f8f4013ff4502342f"
+  }
+}

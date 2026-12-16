@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "frequencyVersion": "SIM-FREQ-02",
+  "mode": "offline-simulation-pilot",
+  "runtimeEnabled": false,
+  "allocations": [
+    {
+      "frequencyId": "FX-DEP-0046",
+      "positionId": "DEP-0046",
+      "origin": "project-authored-fictional",
+      "displayName": "北京大兴离场",
+      "role": "departure",
+      "channelKHz": 118425,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-ACC-BJ",
+      "positionId": "ACC-BJ",
+      "origin": "project-authored-fictional",
+      "displayName": "北京区调",
+      "role": "acc",
+      "channelKHz": 120250,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-ACC-TJ",
+      "positionId": "ACC-TJ",
+      "origin": "project-authored-fictional",
+      "displayName": "天津区调",
+      "role": "acc",
+      "channelKHz": 122075,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-ACC-SJZ",
+      "positionId": "ACC-SJZ",
+      "origin": "project-authored-fictional",
+      "displayName": "石家庄区调",
+      "role": "acc",
+      "channelKHz": 123900,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-ACC-JN",
+      "positionId": "ACC-JN",
+      "origin": "project-authored-fictional",
+      "displayName": "济南区调",
+      "role": "acc",
+      "channelKHz": 125725,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-APP-0046",
+      "positionId": "APP-0046",
+      "origin": "project-authored-fictional",
+      "displayName": "北京大兴进近",
+      "role": "approach",
+      "channelKHz": 131200,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-ACC-ZZ",
+      "positionId": "ACC-ZZ",
+      "origin": "project-authored-fictional",
+      "displayName": "郑州区调",
+      "role": "acc",
+      "channelKHz": 133025,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-ACC-WH",
+      "positionId": "ACC-WH",
+      "origin": "project-authored-fictional",
+      "displayName": "武汉区调",
+      "role": "acc",
+      "channelKHz": 134850,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-ACC-CS",
+      "positionId": "ACC-CS",
+      "origin": "project-authored-fictional",
+      "displayName": "长沙区调",
+      "role": "acc",
+      "channelKHz": 136675,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-APP-0035",
+      "positionId": "APP-0035",
+      "origin": "project-authored-fictional",
+      "displayName": "长沙黄花进近",
+      "role": "approach",
+      "channelKHz": 119500,
+      "spacingKHz": 25
+    },
+    {
+      "frequencyId": "FX-DEP-0035",
+      "positionId": "DEP-0035",
+      "origin": "project-authored-fictional",
+      "displayName": "长沙黄花离场",
+      "role": "departure",
+      "channelKHz": 121325,
+      "spacingKHz": 25
+    }
+  ]
+}

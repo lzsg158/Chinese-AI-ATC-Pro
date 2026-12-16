@@ -1,0 +1,93 @@
+[
+  {
+    "originAirportId": "CN-APT-0046",
+    "destinationAirportId": "CN-APT-0035",
+    "navigationVersion": "SIM-ROUTE-02",
+    "departurePositionId": "DEP-0046",
+    "approachPositionId": "APP-0035",
+    "legs": [
+      {
+        "fromFixId": "SIM-DX-OUT",
+        "toFixId": "SIM-CS-EAST-01"
+      },
+      {
+        "fromFixId": "SIM-CS-EAST-01",
+        "toFixId": "SIM-CS-EAST-02"
+      },
+      {
+        "fromFixId": "SIM-CS-EAST-02",
+        "toFixId": "SIM-CS-EAST-03"
+      },
+      {
+        "fromFixId": "SIM-CS-EAST-03",
+        "toFixId": "SIM-CS-EAST-04"
+      },
+      {
+        "fromFixId": "SIM-CS-EAST-04",
+        "toFixId": "SIM-CS-EAST-05"
+      },
+      {
+        "fromFixId": "SIM-CS-EAST-05",
+        "toFixId": "SIM-CS-IN"
+      }
+    ]
+  },
+  {
+    "originAirportId": "CN-APT-0046",
+    "destinationAirportId": "CN-APT-0035",
+    "navigationVersion": "SIM-ROUTE-02",
+    "departurePositionId": "DEP-0046",
+    "approachPositionId": "APP-0035",
+    "legs": [
+      {
+        "fromFixId": "SIM-DX-OUT",
+        "toFixId": "SIM-CS-WEST-01"
+      },
+      {
+        "fromFixId": "SIM-CS-WEST-01",
+        "toFixId": "SIM-CS-WEST-02"
+      },
+      {
+        "fromFixId": "SIM-CS-WEST-02",
+        "toFixId": "SIM-CS-WEST-03"
+      },
+      {
+        "fromFixId": "SIM-CS-WEST-03",
+        "toFixId": "SIM-CS-WEST-04"
+      },
+      {
+        "fromFixId": "SIM-CS-WEST-04",
+        "toFixId": "SIM-CS-IN"
+      }
+    ]
+  },
+  {
+    "originAirportId": "CN-APT-0035",
+    "destinationAirportId": "CN-APT-0046",
+    "navigationVersion": "SIM-ROUTE-02",
+    "departurePositionId": "DEP-0035",
+    "approachPositionId": "APP-0046",
+    "legs": [
+      {
+        "fromFixId": "SIM-CS-OUT",
+        "toFixId": "SIM-CS-RETURN-01"
+      },
+      {
+        "fromFixId": "SIM-CS-RETURN-01",
+        "toFixId": "SIM-CS-RETURN-02"
+      },
+      {
+        "fromFixId": "SIM-CS-RETURN-02",
+        "toFixId": "SIM-CS-RETURN-03"
+      },
+      {
+        "fromFixId": "SIM-CS-RETURN-03",
+        "toFixId": "SIM-CS-RETURN-04"
+      },
+      {
+        "fromFixId": "SIM-CS-RETURN-04",
+        "toFixId": "SIM-DX-IN"
+      }
+    ]
+  }
+]

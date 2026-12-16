@@ -301,3 +301,7 @@ Added the Demo route-preview command, with Chinese text and JSON outputs, using 
 ## Unreleased · R02.07 reviewed route batch audit
 
 Audit every entry in a pinned expected route list against the existing offline reviewed route and channel catalogues. Retain duplicate, invalid and unassigned entries in the reported denominator. No new input integration or runtime authority.
+
+## Unreleased · R02.07 second offline simulation batch
+
+Added three pinned Daxing–Changsha sample plans with 16 ACC intervals and 15 directed handoff links, and verified them through the established offline tools. No production frequencies, runtime behavior, or completion flags changed.
