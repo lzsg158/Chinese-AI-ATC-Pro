@@ -4,6 +4,7 @@
 #include <SimConnect.h>
 #include "wire.hpp"
 #include "inventory.hpp"
+#include "live_facility.hpp"
 #include "radio_protocol.hpp"
 #include <atomic>
 #include <chrono>
@@ -31,6 +32,8 @@ constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
 constexpr auto airportTimeout = 15s;
 constexpr auto inventoryTimeout = 45s;
 std::atomic<bool> stopping = false;
+// Set only for a live flight with a requested airport, never for scan tools.
+LiveOutput* liveOutput{};
 
 BOOL WINAPI consoleControl(DWORD event) {
     if (event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT || event == CTRL_CLOSE_EVENT) {
@@ -40,7 +43,11 @@ BOOL WINAPI consoleControl(DWORD event) {
     return FALSE;
 }
 
-void line(const std::string& json) {
+void line(std::string json, bool telemetry = false) {
+    if (liveOutput) {
+        if (!liveOutput->send(std::move(json), telemetry)) stopping = true;
+        return;
+    }
     std::cout << json << '\n' << std::flush;
     if (!std::cout) stopping = true;
 }
@@ -92,6 +99,7 @@ struct Runtime {
     std::string icao;
     std::string region;
     FacilityProgress facility;
+    LiveFacility liveFacility;
     bool facilityPending{};
     bool inventoryMode{};
     bool facilityOnlyMode{};
@@ -145,9 +153,36 @@ struct Runtime {
         activeFacilityRequest = 0x10000u + static_cast<DWORD>(facilityBatchIndex);
     }
 
-    void facilityEnd(const char* reason, bool receivedEnd = false) {
-        const bool done = receivedEnd && facility.complete();
+    void flightTags(std::ostream& json) const {
+        json << ",\"generation\":" << generation << ",\"requestId\":" << activeFacilityRequest
+             << ",\"attempt\":" << liveFacility.attempt();
+    }
+
+    void facilityEnd(const char* reason, bool receivedEnd = false, bool transient = true) {
+        facilityPending = false;
+        const auto now = Clock::now();
+        bool done = receivedEnd && facility.complete();
+        if (liveOutput && liveFacility.expired(now)) reason = "sdk_timeout";
+        else if (liveOutput && done && !liveFacility.indicesValid()) reason = "invalid_taxi_endpoint";
+        else if (liveOutput && done && !liveFacility.hasTaxi()) reason = "missing_taxi_data";
+
+        using Decision = LiveFacility::Decision;
+        const auto outcome = liveOutput ? liveFacility.assess(now, done, transient && !stopping)
+                                        : (done ? Decision::Complete : Decision::Failed);
+        if (outcome == Decision::Retry) {
+            std::ostringstream retry;
+            retry << "{\"type\":\"facilityRetry\",\"icao\":";
+            quoted(retry, icao);
+            flightTags(retry);
+            retry << ",\"reason\":";
+            quoted(retry, reason);
+            retry << '}';
+            line(retry.str());
+            return;
+        }
         std::ostringstream json;
+        const bool missingTaxi = outcome == Decision::MissingTaxi;
+        done = missingTaxi || outcome == Decision::Complete;
         json << "{\"type\":\"facilityResult\",\"icao\":";
         quoted(json, icao);
         json << ",\"region\":";
@@ -156,9 +191,16 @@ struct Runtime {
         quoted(json, done ? "complete" : facility.any() ? "partial" : "unavailable");
         json << ",\"reason\":";
         quoted(json, done ? "sdk_end" : reason);
+        if (liveOutput) {
+            flightTags(json);
+            json << ",\"taxiData\":";
+            quoted(json, !done ? "unknown" : missingTaxi ? "missing" : "records-present");
+            json << '}';
+            liveOutput->replaceBatch(liveFacility.finish(done, json.str()));
+            return;
+        }
         json << '}';
         line(json.str());
-        facilityPending = false;
         if (facilityBatchMode) {
             facilityBatchComplete = facilityBatchComplete && done;
             facilityOnlyTerminal = facilityBatchIndex + 1 >= facilityBatch.size();
@@ -233,6 +275,11 @@ struct Runtime {
         invalidateRadio();
         radioGuard.reset_generation();
         radioState.generation = ++generation;
+        if (liveOutput) {
+            facilityPending = false;
+            liveFacility.reset(Clock::now());
+            liveOutput->invalidate();
+        }
     }
 
     void refreshRadio(Clock::time_point now) {
@@ -395,15 +442,17 @@ struct Runtime {
         json << ",\"aircraft\":";
         quoted(json, title);
         json << '}';
-        line(json.str());
+        line(json.str(), true);
     }
 
     void facilityRecord(const SIMCONNECT_RECV_FACILITY_DATA& m, std::span<const std::byte> payload) {
         if (!facilityPending || m.UserRequestId != activeFacilityRequest) return;
+        if (liveOutput && (!liveFacility.accepts(m.UserRequestId) || liveFacility.expired(Clock::now()))) return;
         Reader r(payload);
         std::ostringstream json;
         json << std::setprecision(13) << "{\"type\":\"facility\",\"icao\":";
         quoted(json, icao);
+        if (liveOutput) flightTags(json);
         json << ",\"index\":" << m.ItemIndex;
         auto kind = [&](const char* value) { json << ",\"kind\":"; quoted(json, value); };
         auto number = [&]<class T>(const char* name) { json << ",\"" << name << "\":" << +r.next<T>(); };
@@ -439,7 +488,7 @@ struct Runtime {
             json << ",\"region\":";
             quoted(json, reportedRegion);
             if (!region.empty() && reportedRegion != region) r.ok = false;
-            if (region.empty()) region = reportedRegion;
+            if (!liveOutput && region.empty()) region = reportedRegion;
             json << ",\"cityState\":";
             r.writeLocalizedJson(json, 256);
             json << ",\"country\":";
@@ -453,6 +502,10 @@ struct Runtime {
                 json << ",\"" << names[i] << "\":" << counts[i];
             }
             if (!r.ok || !facility.root(counts)) { facility.reject(); return; }
+            if (liveOutput) {
+                region = reportedRegion;
+                liveFacility.counts(counts[1], counts[2], counts[3]);
+            }
             break;
         }
         case SIMCONNECT_FACILITY_DATA_RUNWAY:
@@ -470,7 +523,13 @@ struct Runtime {
             break;
         case SIMCONNECT_FACILITY_DATA_TAXI_PATH:
             kind("taxiPath"); row = Group::TaxiPath;
-            integer("pathType"); real("widthM"); integer("start"); integer("end");
+            integer("pathType"); real("widthM");
+            {
+                const auto start = r.next<std::int32_t>();
+                const auto end = r.next<std::int32_t>();
+                json << ",\"start\":" << start << ",\"end\":" << end;
+                if (liveOutput) liveFacility.path(start, end);
+            }
             u32("nameIndex"); integer("runwayNumber"); integer("runwayDesignator");
             break;
         case SIMCONNECT_FACILITY_DATA_TAXI_PARKING:
@@ -505,7 +564,10 @@ struct Runtime {
             return;
         }
         json << '}';
-        line(json.str());
+        if (liveOutput) {
+            if (!liveFacility.stage(json.str()))
+                facilityEnd("facility_buffer_limit", false, false);
+        } else line(json.str());
     }
 
     HRESULT registerTelemetry() {
@@ -567,6 +629,17 @@ struct Runtime {
         radioMapped[1] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom2Event, "COM2_RADIO_SET_HZ"));
     }
 
+    void serviceLiveFacility(Clock::time_point now) {
+        if (!liveOutput || stopping || !connectionOpen || seq == 0 || telemStale) return;
+        if (facilityPending && liveFacility.expired(now)) facilityEnd("sdk_timeout");
+        if (auto id = liveFacility.begin(now)) {
+            activeFacilityRequest = *id;
+            facility = FacilityProgress{};
+            region.clear(); // inferred from this attempt's root only
+            requestFacility();
+        }
+    }
+
     void requestFacility() {
         if (icao.empty()) return;
         constexpr const char* fields[] {
@@ -591,7 +664,7 @@ struct Runtime {
             "CLOSE AIRPORT"
         };
         if (facilityDefinitionFailed) {
-            facilityEnd("sdk_definition_failed");
+            facilityEnd("sdk_definition_failed", false, false);
             return;
         }
         if (!facilityDefinitionReady) {
@@ -599,7 +672,7 @@ struct Runtime {
                 const auto h = SimConnect_AddToFacilityDefinition(sim, facilityDefinition, field);
                 if (FAILED(h)) {
                     facilityDefinitionFailed = true;
-                    facilityEnd("sdk_definition_failed");
+                    facilityEnd("sdk_definition_failed", false, false);
                     return;
                 }
             }
@@ -803,8 +876,11 @@ struct Runtime {
             status("sim_running_state_unavailable", h);
         requestWeather();
         requestRadio();
-        requestFacility();
         while (!stopping) {
+            if (liveOutput && liveOutput->failed()) {
+                stopping = true;
+                break;
+            }
             bool drained = false;
             for (int n = 0; n < 256 && !stopping; ++n) {
                 SIMCONNECT_RECV* recv{};
@@ -816,9 +892,13 @@ struct Runtime {
                 dispatch(recv, size);
             }
             const auto now = Clock::now();
-            if (facilityPending && now >= facilityDeadline) facilityEnd("sdk_timeout");
             if (!telemStale && now - lastValid > 6s) {
                 telemStale = true;
+                if (liveOutput) {
+                    facilityPending = false;
+                    liveFacility.reset(now);
+                    liveOutput->invalidate();
+                }
                 tracks.reset();
                 invalidateRadio();
                 status("telemetry_stale");
@@ -828,10 +908,12 @@ struct Runtime {
                 status("open_ack_timeout");
                 return 3;
             }
-            if (drained && !stopping) pollCommandPipe();
-            Sleep(15);
+            serviceLiveFacility(now);
+            if (drained && !stopping && (!liveOutput || !liveOutput->failed())) pollCommandPipe();
+            // Do not let a large airport backlog age out valid aircraft data.
+            Sleep(liveOutput && !drained ? 1 : 15);
         }
-        if (facilityPending) facilityEnd("connection_closed");
+        if (liveOutput) liveOutput->invalidate();
         status("closed");
         return 0;
     }
@@ -878,5 +960,24 @@ int main(int argc, char** argv) {
         status("invalid_airport_identifier");
         return 64;
     }
-    return runtime.run();
+    if (runtime.icao.empty()) return runtime.run();
+
+    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (!output || output == INVALID_HANDLE_VALUE) return 2;
+    LiveOutput writer([output](const std::string& value) {
+        std::size_t offset = 0;
+        while (offset < value.size()) {
+            DWORD written{};
+            if (!WriteFile(output, value.data() + offset,
+                           static_cast<DWORD>(value.size() - offset), &written, nullptr) || !written)
+                return false;
+            offset += written;
+        }
+        return true;
+    });
+    liveOutput = &writer;
+    const int result = runtime.run();
+    liveOutput = nullptr;
+    const bool flushed = writer.close([](auto thread) { CancelSynchronousIo(thread); });
+    return flushed ? result : 2;
 }
