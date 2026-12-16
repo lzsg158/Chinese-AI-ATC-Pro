@@ -823,3 +823,20 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 - 本轮只完成 ARCH-204 的评审细化，ARCH-204 仍 🔄，不把设计稿当成最终批准或功能完成。
 
 下一项：继续阶段二，明确权威 PrimaryPositionUnavailable / DirectedLinkUnavailable 事件来源、Bridge 的 COM 能力和在途命令收束契约，以及目标席回应与 handoffId 的关联方式。随后再完成 ARCH-204 最终评审；正式实现按项目授权流程执行。R02.07-B01 及 AIRMAP 实机任务继续等待 Windows + MSFS 2024 环境。
+
+
+## 2026-12-16 · COM Bridge 能力审查交接
+
+基于提交 80204c61 继续阶段二 API/架构核查。检查了 C++ Bridge、无线电协议、.NET 无线电模型/接口/协调器，并核对 Microsoft MSFS 2024 SDK。
+
+关键发现：
+- Bridge 目前只读 COM1/COM2 活动频率；COM1/2/3 发射选择可读。没有备用频率读回。
+- 当前 TUNE 命令映射 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ，属于直接设置活动频率。不能接入 IRadioController.TuneStandbyAsync。
+- 尚无备用写入、备用读回、交换事件、COM3 频率调谐、COM AVAILABLE / COM STATUS / COM SPACING MODE 能力检测。
+- 当前守卫只接受 25 kHz 网格，并要求飞机离地；8.33 kHz 和地面阶段均不能据此宣称支持。
+- accepted / submitted_wait_for_readback 只代表事件已提交；必须等同代次的新鲜频率观测。COM TRANSMIT 只代表发射选择，不代表目标席回应。
+- 目标席回应尚无与 handoffId 关联的独立来源；没有可靠证据时联系状态必须未知。
+
+本轮仅完成源码与官方 SDK 文档核对，无代码改动、无实机测试、无功能勾选变化。具体差距和未来测试计划见 ARCH_203_HANDOFF.md、ARCH_204_FALLBACK.md、API_REFERENCE.md、TESTING.md。
+
+下一项：完成 RadioCapabilitySnapshot、操作回执/在途命令收束和 ControllerContactObservation 的接口设计；在架构审查完成前，不接线当前活动频率直写命令，不启用自动备用。B01 / AIRMAP / LIVE 实机仍等待 Windows + MSFS 2024 环境。

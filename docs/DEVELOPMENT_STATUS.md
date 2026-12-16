@@ -578,3 +578,18 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 本轮为阶段二架构设计更新，不是运行时实现或功能验收。未创建备用规则、未分配频率、未修改 Core/Bridge，不增加 44 个正式模块或 140 个追踪项的完成数。正式模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37；全国机场实机核验仍 0/270；R02.07-B01 仍为 0/8 已审核路线、0/8 实机通过。
 
 下一项离线工作：评估权威主目标失效事件来源、Bridge 能力/在途操作契约及目标席回应关联接口；B01 机场设施与飞行计划证据仍等待 Windows/MSFS 2024 实机环境。
+
+
+## 2026-12-16 · MSFS 2024 COM Bridge 能力审查
+
+本轮检查 sdk/bridge.cpp、sdk/radio_protocol.hpp、RadioModels.cs、IRadioController.cs、RadioHandoffCoordinator.cs，并对照 Microsoft MSFS 2024 官方 Key Events 与 SimVars 文档。
+
+发现并记录的差距：
+- Bridge 仅读取 COM1/COM2 活动频率；COM1/2/3 发射选择可观察，但不读取备用频率。
+- 当前 TUNE 使用 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ，直接设置活动频率，不是备用调谐。
+- 未实现备用写入、备用读回、活动/备用交换、COM3 频率读写和 COM 状态/可用性/间隔探测。
+- 当前协议只接受 25 kHz 网格且要求飞机离地；不满足全阶段及 8.33 kHz 需求。
+- accepted 回执仅表示事件已提交；不能作为调谐完成。COM 发射选择也不能证明目标席回应。
+- 因此当前 Bridge 不满足 .NET IRadioController 主备契约，不得接入自动或手动席位转频流程。
+
+🔄 ARCH-203 / ARCH-204 继续阶段二设计审查；本轮没有修改 Bridge/Core 代码、没有增加机模兼容声明、没有执行实机测试或增加模块完成标记。下一步完成 RadioCapabilitySnapshot、命令收束状态和 ControllerContactObservation 的契约评审，再决定实现顺序。LIVE-01/02 仍待 Windows/MSFS 2024 实测。
