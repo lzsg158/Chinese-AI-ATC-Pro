@@ -1,5 +1,7 @@
 # Chinese AI ATC Pro — 技术架构研究与设计
 
+> **2026-12-17 · V2 阶段二送审**　先读[完整设计与 140 项对应表](STAGE_2_REVIEW.md)。第 1 至 12 节保留早期调研及示意。涉及 Bridge、IPC、语音供应商及实施顺序时，按本次送审稿与[阶段规则](PHASE_GATES.md)核对。现有原生 C++ Bridge 不重复开发，语音按用户指定的豆包方案设计。阶段三暂停。
+
 > 版本：Architecture Draft 1.0  
 > 首轮研究日期：2026-12-15 · [ARCH-201 复核](#arch201-review) 更新于 2026-12-17  
 > 目标平台：Microsoft Flight Simulator 2024  
@@ -24,7 +26,7 @@
 微软 MSFS 2024 SDK 明确支持 out-of-process SimConnect 应用，也支持 C# 等 .NET 语言；官方建议优先使用独立进程，而不是 in-process WASM，因为独立进程更容易调试，崩溃通常不会拖垮模拟器。官方还说明 SimConnect 客户端目前不是线程安全的。  
 参考：[MSFS 2024 SimConnect SDK](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/simconnect-sdk/)
 
-## 2. 总体架构
+## 2. 总体架构（早期方案）
 
 ```text
 ┌──────────────────────────── Microsoft Flight Simulator 2024 ────────────────────────────┐
@@ -287,7 +289,7 @@ TTS（普通话语音）
 - 浏览器端不能放长期密钥；如使用 Realtime 浏览器连接，采用服务器签发的短期会话凭证。
 - 日志默认保存转录和结构化事件，不保存原始音频。
 
-## 6. IPC 协议
+## 6. IPC 协议（历史建议，当前兼容边界见[阶段二设计](STAGE_2_REVIEW.md#contracts)）
 
 Bridge 与 ATC Host 使用 Windows Named Pipes，传输 UTF-8 JSON Lines。
 
@@ -388,7 +390,7 @@ Chinese-AI-ATC-Pro/
 
 第一阶段仍是模块化单体：Core、Voice、AI、Data 在 ATC Host 内以模块组织；只有 SimConnect Bridge 单独进程。以后确有独立部署需求时再拆服务。
 
-## 10. 分阶段交付计划
+## 10. 分阶段交付计划（早期工程路线）
 
 ### Phase A — 架构和 Core 整理
 - 为意图、命令、许可和会话建立明确领域模型。

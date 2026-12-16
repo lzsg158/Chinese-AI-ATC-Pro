@@ -2,6 +2,8 @@
 
 This file distinguishes implemented Core contracts from planned integration boundaries.
 
+> 2026-12-17 · [阶段二接口和数据](STAGE_2_REVIEW.md#contracts) · [官方资料与兼容性](STAGE_2_REVIEW.md#sources)。现有 Bridge 的 COM1/2 主备频率独立采样，设备读数须实测。SimBrief、豆包语音、云账号及其余规划接口仍待实际接入。
+
 ## Implemented Core types
 - AircraftSnapshot: current simulator/demo aircraft state.
 - AtcRequest: parsed pilot request, including callsign, station, intent, altitude, speed, heading, runway, route and untrusted-field markers.
