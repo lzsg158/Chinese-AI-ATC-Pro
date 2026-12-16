@@ -363,3 +363,18 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 472 项是当前 ARCH-202 离线拓扑草案的审查单元，不代表 236 座真实机场已完成实机映射，也不代表真实运行网络或备用许可。专项用例使用合成请求、规则、故障域和电台能力，不连接 MSFS/Bridge/Host。
 
 [CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Core 460/460；Windows 定向组合回归 88/88；两端 Release 构建均 0 警告、0 错误。Windows 88 项包含既有 56 项电台回归和本组 32 项 W02 测试。
+
+
+<a id="fallback-rule-dual-approval-tests"></a>
+## ARCH-204-W03 · 官方签名与本地管理员双重审核离线回归
+
+[21 个测试方法（含 4 个数据驱动拒绝场景）](../tests/ChineseAiAtc.Core.Tests/FallbackRuleDualApprovalGateV3Tests.cs)。Windows CI 定向筛选器同时执行本组、W02 候选资格和既有电台回归。
+
+覆盖：
+- 临时 P-256 密钥签发的合法规则签名与撤销快照；通过后只允许进入候选资格，不允许激活、创建交接、写 COM 或换席。
+- 签名篡改、规则任一字段篡改、签发 authority 错配、未知公钥、已撤销密钥、审批序号回退、未来签名时间。
+- 缺失撤销快照、撤销序号回退、过期快照、超过 24 小时的快照、撤销签名篡改、官方精确规则撤销。
+- 本地确认缺失、摘要错配、早于官方签名、验证器缺失，以及错误证明、非管理员、设备不匹配和本地停用。
+- 规则过期和仅带 Revoked 状态的规则不能通过。
+
+所有官方私钥均由测试进程临时生成，测试结束即释放；没有私钥或真实签名凭据写入仓库。测试验证的是 Core 离线密码学门禁和 Host 接口契约，不是 Windows 管理员认证、DPAPI/CNG 持久化或生产密钥发布服务。
