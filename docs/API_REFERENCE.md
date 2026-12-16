@@ -235,3 +235,16 @@ route-coverage-report <routes.json> <routes-sha256> <catalog.json> <catalog-sha2
 `routes.json` 是本次应审核的既有 `RoutePlan` JSON 数组（不是外部飞行计划导入）；三份摘要从适用于同一批次的独立审核记录取得。清单被删改、摘要不符时不承认分母，`expectedCount` 与 `blockedCount` 为 null。不能用重算摘要来掩盖删除。最多 128 条；超限报告原分母且全数阻塞，不生成部分报告。
 
 每行用零基 `index` 关联原清单，提供 `routeKey`、`isReady`、`diagnostics`。相同端点、不同航路独立核对；同一精确航线的重复项全部阻塞，坏条目和缺配不从分母删掉。只有非空且全部齐全才退出 0；未通过退出 2，语法／输入错误退出 64／65。使用原有逐段、席位及原创频道核对，不返回许可或可执行分配。
+
+
+## MSFS 2024 COM Bridge · 当前能力边界（源码核对）
+
+- 当前 C++ Bridge 读取 COM1/COM2 活动频率和 COM1/COM2/COM3 发射选择；不读取备用频率，也不读取 COM AVAILABLE、COM STATUS 或 COM SPACING MODE。
+- 当前 TUNE 命令使用 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ，直接设置活动频率。它不是 IRadioController.TuneStandbyAsync。
+- 当前 Bridge 未实现 COM1/2/3 的备用调谐事件、备用频率读回或活动/备用交换；COM3 仅有发射选择观察。
+- 当前调谐守卫限制 25 kHz 网格，并要求模拟器运行、未暂停、飞机离地、活动频率和发射选择观测新鲜。
+- Bridge 回执 accepted / submitted_wait_for_readback 仅表示 SimConnect 事件已提交；宿主必须等待新鲜的活动频率读回，不能把提交成功当成调谐成功。
+- 现有 .NET IRadioController 需要活动/备用双侧读回、备用写入和激活交换。当前 Bridge 不满足该接口，尚无可接受的完整 COM 适配器。
+- SDK 公开提供 COM ACTIVE FREQUENCY、COM STANDBY FREQUENCY、COM AVAILABLE、COM STATUS、COM SPACING MODE 等 SimVar，以及活动/备用调谐和交换事件；机模实际能力必须逐机探测与实测，不得只凭 SDK 名称或机型名称推断。
+
+**安全约束：** 在实现并实测备用读写链路前，禁止把当前活动频率直写命令接入自动/手动席位交接流程。没有目标席回应的独立证据时，联系状态保持未知。

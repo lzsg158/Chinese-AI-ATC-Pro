@@ -64,3 +64,66 @@
 [48 个场景](ARCH_203_CASES.csv) 和[离线模型](ARCH_203_CHECKS.md)说明拟议规则。尚待核对适配器的采样顺序、手调检测方式、在途命令完成边界、超时策略和各机模支持范围。超时不能直接使用观测新鲜度代替。[LIVE-01、LIVE-02](PHASE_GATES.md#deferred-live-checks) 保留实机验证。
 
 下一项 ARCH-204 评估 ARCH-202 中 229 个单连接节点的故障影响，比较备用交接方案与人工接管路径。备用连接须独立评审，不从连通性自动生成运行许可。
+
+
+## 7. MSFS 2024 COM Bridge 能力核对（2026-12-16）
+
+本节依据当前仓库的 sdk/bridge.cpp、sdk/radio_protocol.hpp、sdk/radio_protocol_test.cpp、RadioModels.cs、IRadioController.cs 与 RadioHandoffCoordinator.cs，并对照 Microsoft MSFS 2024 SDK。结论只描述源码和公开接口，不代表已在真实机模中运行。
+
+### 7.1 官方 SDK 提供的接口类别
+
+MSFS 2024 官方文档分别列出活动频率、备用频率、COM 可用性、状态、频道间隔和发射选择等 SimVar；同时列出活动调谐、备用调谐及活动/备用交换事件。参考：
+- [MSFS 2024 Key Events Index](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/key-events/key-events-index/)
+- [Aircraft Radio Navigation Variables](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)
+- [Aircraft Radio Navigation Events](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Aircraft_Radio_Navigation_Events.htm)
+
+SDK 存在这些通用事件和变量，不保证每一种第三方机模都完整实现；必须按机模逐项探测并实测，不能将 SDK 名称存在等同于设备能力存在。
+
+### 7.2 当前仓库 Bridge 的真实能力
+
+| 能力 | 当前源码情况 |
+|---|---|
+| COM1 活动频率读取 | 有，读取 COM ACTIVE FREQUENCY:1 |
+| COM2 活动频率读取 | 有，读取 COM ACTIVE FREQUENCY:2 |
+| COM3 活动频率读取 | 无 |
+| COM1/2/3 发射选择观察 | 有，读取 COM TRANSMIT:1/2/3；这只表示发射选择，不是收到目标席回应 |
+| COM1/2 备用频率读取 | 无 |
+| COM3 备用频率读取 | 无 |
+| COM1/2/3 备用频率写入 | 无 |
+| COM1/2/3 活动/备用交换 | 无 |
+| COM1/2 直接活动频率写入 | 有，映射 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ |
+| COM3 频率写入 | 无 |
+| COM AVAILABLE / COM STATUS / COM SPACING MODE | 当前 Bridge 未读取 |
+| 8.33 kHz 调谐 | 当前协议不支持，只接受 25 kHz 网格 |
+| 地面调谐 | 当前 Guard 要求 on_ground=false，不能用于地面阶段 |
+
+当前 TUNE 命令是受控的“直接设置活动频率”，不是“写备用频率”。它先核对旧活动频率、发射选择、连接代次、数据新鲜度和飞行状态，然后发出活动调谐事件。radioResult 的 accepted / submitted_wait_for_readback 只表示 SimConnect 已接收提交请求；真正结果仍需新的活动频率观测确认。
+
+### 7.3 与现有 .NET 接口的差异
+
+现有 IRadioController 契约要求读取活动与备用频率、只写备用、激活备用并在之后重新读取核实。现有 C++ Bridge 不满足上述接口。RadioState 虽有 StandbyFrequencyMHz 字段，但当前 Bridge 协议没有传送该值。RadioOperationResult 的 Succeeded 也不能直接代表 SimConnect 事件已完成，因为 Bridge 当前回执的 accepted 语义是“已提交，等待读回”。
+
+**强制限制：不得把当前 TUNE 命令接到 TuneStandbyAsync，也不得把 COM_RADIO_SET_HZ 当成备用调谐或把 accepted 当成调谐成功。**
+
+### 7.4 后续适配器能力快照建议
+
+未来 Bridge 应对每个 COM 独立提供能力快照，至少包括 radioUnit、connectionGeneration、observedAt、observationSequence、isAvailable、radioStatus、spacingMode、canReadActive、canReadStandby、canWriteStandby、canSwap、canObserveTransmitSelection、canDetectManualActiveChange、canDetectManualStandbyChange、commandOrdering、inFlightCommandTracking、canConfirmCommandSettled 和 supportedSpacing。
+
+未知能力按 false/unknown 处理，不从机型名称推断。能力变化、换机、断线重连或代次变化时，旧能力快照和旧请求立即失效。
+
+操作回执建议区分 Submitted、ObservedApplied、Rejected、TimedOut、Unknown。只有在同一请求 ID、连接代次和设备下取得命令后的新鲜备用读回，才可确认备用写入；只有随后取得新鲜活动读回与目标精确匹配，才可确认交换。超时或结果不明不得自动重试交换。
+
+### 7.5 目标席回应不是 COM 发射状态
+
+COM TRANSMIT 只表示驾驶舱选择了哪个发射电台，不表示目标管制席已经回应。当前 Bridge 不提供接收音频内容或目标席身份；当前 Core 的活动席位仍以 AtcStation 角色表示，也没有把具体 positionId 与本次 handoffId 的目标回应关联起来。
+
+后续若实现联系确认，应由独立 ControllerContactObservation 提供 sessionId、handoffId、targetPositionId、radioUnit、receivedAt、sequence 和消息来源。没有新鲜且与本次请求匹配的回应时，联系状态必须保持 Unknown / AwaitingResponse。
+
+### 7.6 ARCH-203 设计结论
+
+- 当前 Bridge 可保留为受限的活动频率实验接口，但不能作为完整的主备转频适配器。
+- 正式适配器必须优先实现读状态、能力探测、备用写入、备用读回、交换、活动读回、用户手调识别和在途操作收束。
+- 对只支持活动直写的机模，自动转频能力为不支持；不允许绕过备用槽实现。
+- 对只支持 25 kHz 的机模，8.33 kHz 频道保持不支持；不允许四舍五入到相邻频道。
+- 地面、空中、COM1/2/3 和默认/第三方机模能力分别验收。
+- 本节为源码与 SDK 文档核对，不是 Bridge 原生构建或 MSFS 实机测试。LIVE-01/02 继续等待真实 Windows/MSFS 2024 环境。

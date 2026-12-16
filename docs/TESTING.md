@@ -212,3 +212,20 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 - 活动频率匹配与目标席回应必须分别验证；无关联回应时联系状态保持 Unknown / AwaitingResponse。
 - 主路径恢复不自动回切，不补发旧语音。
 - 以上离线测试通过后，仍须独立完成 LIVE-01、LIVE-02、LIVE-04 的 Windows/MSFS 2024 实机验收。
+
+
+## SIM-RADIO · 当前 Bridge 与主备 COM 契约核对（设计审查，未执行实机测试）
+
+源码审查已确认当前 Bridge 与 IRadioController 的能力不匹配。未来离线与实机验收必须分别覆盖：
+
+- Bridge 协议不得把 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ 直接写活动频率误映射为 TuneStandbyAsync。
+- 备用写入后，必须通过同一 COM 的新鲜 COM STANDBY FREQUENCY 观测确认；交换后必须通过新鲜 COM ACTIVE FREQUENCY 观测确认。
+- COM1、COM2、COM3 分别探测活动读、备用读、备用写、交换、COM AVAILABLE、COM STATUS、COM SPACING MODE 和发射选择能力。
+- COM1/2/3 能力缺失时逐设备降级，不因 COM3 只支持发射状态而宣称其可调谐。
+- 25 kHz 与 8.33 kHz 分别核对。当前 Bridge 仅支持 25 kHz；不得把 8.33 kHz 标签四舍五入成近似载波。
+- 地面与空中阶段分别测试；当前 Guard 限制离地调谐，不能因此声称地面交接已支持。
+- SimConnect 事件 accepted 后未发生读回、读回超时、错误 COM、用户手调、备用频率被改写、活动频率意外变化、代次变化和在途命令结果未知时，均不得提交逻辑席位变更。
+- 目标席回应必须与 sessionId、handoffId、targetPositionId 关联；COM TRANSMIT、频率匹配和 PTT 不能作为目标席已回应的证据。
+- 只有离线测试通过后，仍须在 Windows/MSFS 2024 下对默认、付费及可兼容修改版机模分别进行 LIVE-01/02 实测。
+
+本节是能力差距与未来测试计划，不是已完成的适配器或实机验收。

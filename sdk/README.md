@@ -273,3 +273,17 @@ Package order hints are classified conservatively: GENERIC_AIRPORT/BESPOKE_AIRPO
 | unavailable | 找不到有效配置、安装路径或受支持的包根目录。 |
 
 不从损坏的 layout 中提取部分候选。服务包目录中的 airport-life 前缀不作为机场代码。包目录状态不影响已有设施身份，不改变地景审核结论。未发现可读取目录不等于游戏内没有机场。
+
+
+## IRadioController 兼容性边界
+
+当前 SDK Bridge 的 TUNE 管道是受限的活动 COM 频率直写接口，不是完整的 IRadioController 实现：
+
+- TUNE 使用 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ，直接设置活动频率；不写备用频率。
+- 当前没有备用频率读回、备用写入或活动/备用交换；COM3 仅观察发射选择，没有频率读写。
+- 当前守卫只接受 25 kHz 网格且要求飞机离地；不支持据此宣称 8.33 kHz 或地面阶段转频可用。
+- accepted / submitted_wait_for_readback 仅表示事件提交；宿主必须等待同代次的新鲜活动频率观测。
+- 不得将该 TUNE 命令映射为 .NET IRadioController.TuneStandbyAsync 或 ActivateStandbyAsync。完整主备链路完成前，不允许用活动频率直写绕过备用电台流程。
+- 未来适配器需逐 COM 探测活动/备用读写、交换、可用性、状态、频道间隔、用户手调及在途命令收束能力；不支持的机模安全降级。
+
+官方接口参考见 MSFS 2024 [Key Events Index](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/key-events/key-events-index/) 和 [Radio Navigation SimVars](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)。
