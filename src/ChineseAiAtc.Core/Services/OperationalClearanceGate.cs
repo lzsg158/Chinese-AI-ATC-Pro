@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
@@ -79,6 +80,7 @@ public sealed class OperationalClearanceGate
             return Rejected(ClearanceValidationFailure.EvidenceProviderUnavailable);
 
         OperationalClearanceEvidenceSnapshot? evidence;
+        var evidenceLookupStartedAt = Stopwatch.GetTimestamp();
         try
         {
             evidence = await _evidenceProvider.GetEvidenceAsync(
@@ -99,7 +101,8 @@ public sealed class OperationalClearanceGate
         var auditEvidence = IsStructurallyValidEvidence(evidence) ? evidence : null;
         var evidenceSnapshotId = IsGuidN(evidence.SnapshotId) ? evidence.SnapshotId : null;
 
-        ValidateEvidence(proposal, context, evidence, nowUtc, failures);
+        var validationTimeUtc = nowUtc + Stopwatch.GetElapsedTime(evidenceLookupStartedAt);
+        ValidateEvidence(proposal, context, evidence, validationTimeUtc, failures);
         if (failures.Count > 0)
             return Rejected(failures, evidenceSnapshotId, auditEvidence);
 

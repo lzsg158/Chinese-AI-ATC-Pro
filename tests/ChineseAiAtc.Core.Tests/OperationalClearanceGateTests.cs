@@ -136,6 +136,21 @@ public sealed class OperationalClearanceGateTests
     }
 
     [TestMethod]
+    public async Task ValidateAsync_EvidenceMustStillBeFreshWhenProviderReturns()
+    {
+        var context = CreateContext(AtcIntent.RequestTakeoff);
+        var proposal = CreateProposal(AtcIntent.RequestTakeoff, context);
+        var evidence = CreateEvidence(proposal, context, Now.AddSeconds(-4));
+        var provider = new DelayedEvidenceProvider(evidence, TimeSpan.FromSeconds(1.2));
+        var gate = new OperationalClearanceGate(provider);
+
+        var result = await gate.ValidateAsync(proposal, context, Now);
+
+        CollectionAssert.Contains(result.Failures.ToArray(), ClearanceValidationFailure.StaleEvidence);
+        Assert.IsFalse(result.CanPresentForControllerReview);
+    }
+
+    [TestMethod]
     public async Task ValidateAsync_CallsignMismatchFailsBeforeEvidenceLookup()
     {
         var context = CreateContext(AtcIntent.RequestTakeoff);
@@ -318,6 +333,21 @@ public sealed class OperationalClearanceGateTests
         Assert.IsTrue(landing.RequiresOperationalValidation);
         StringAssert.Contains(takeoff.Text, "这不是起飞许可");
         StringAssert.Contains(landing.Text, "这不是着陆许可");
+    }
+
+    private sealed class DelayedEvidenceProvider(
+        OperationalClearanceEvidenceSnapshot snapshot,
+        TimeSpan delay)
+        : IOperationalClearanceEvidenceProvider
+    {
+        public async Task<OperationalClearanceEvidenceSnapshot?> GetEvidenceAsync(
+            OperationalClearanceProposal proposal,
+            OperationalClearanceContext context,
+            CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(delay, cancellationToken);
+            return snapshot;
+        }
     }
 
     private sealed class TestEvidenceProvider(OperationalClearanceEvidenceSnapshot? snapshot)
