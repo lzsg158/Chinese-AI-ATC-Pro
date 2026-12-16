@@ -470,3 +470,8 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - Exact-commit SDK portable CI [#49704331196](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331196) passed the PowerShell parser and fixture test for Community2024 airport package, Official2024 generic airport data, CUSTOM_AIRPORT_LIFE and regional scenery classification.
 - Exact-commit .NET CI [#49704331227](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331227) passed both Release builds with 0 warnings/errors and 269/269 Core tests.
 - This remains package inventory code/fixture verification; it is not a scan of the user's installed packages or proof of VFS mount/visible scenery.
+
+
+## 2026-12-16 · AIRMAP-003-O1 离线验证
+
+🔄 MOD-02 / R17.03 / V02 机坪独立记录与审核一致性已提交待 CI。范围仅离线导入、校验、报告及回归测试。原生采集和实际地景验证仍待 Windows/MSFS 2024，270 条均未实测，正式模块验收仍为 0/44。

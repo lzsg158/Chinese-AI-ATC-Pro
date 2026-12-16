@@ -221,6 +221,65 @@ public sealed class MsfsAirportMappingDecisionServiceTests
     }
 
     [TestMethod]
+    public void RejectingVerifiedFacility_ArchivesSceneAndClearsCurrentCapabilities()
+    {
+        var catalog = Catalog("测试机场");
+        var service = new MsfsAirportMappingDecisionService();
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China", Aprons = 2 }]));
+        var entry = ledger.AirportMappings.Single();
+        var withScene = service.ReviewScene(catalog, ledger, entry.AirportRecordId,
+            "default-scenery-verified", "scene-reviewer", ReviewTime,
+            "evidence://scene/test", new string('D', 64), "test-package");
+        var rejected = service.ReviewFacilityMatch(catalog, withScene, entry.AirportRecordId,
+            "rejected", "reviewer", ReviewTime.AddMinutes(1), EvidenceHash(entry));
+        var row = rejected.AirportMappings.Single();
+        Assert.AreEqual(new MsfsAirportGeometryCapability(), row.Geometry);
+        Assert.IsNull(row.Evidence?.FacilityKey);
+        Assert.AreEqual("not-verified", row.SceneStatus);
+        Assert.IsNull(row.SceneReview);
+        Assert.AreEqual("test-package", row.SceneReviewHistory.Single().SceneryPackageId);
+        Assert.AreEqual(2, row.FacilityReview!.CandidateFacilitiesSnapshot.Single().Aprons!.Value);
+        var report = new AirportMappingCoverageReportBuilder().Build(catalog, rejected);
+        Assert.AreEqual(0, report.Geometry.Aprons.RecordsPresent);
+        Assert.AreEqual(0, report.VisualSceneryVerifiedCount);
+        Assert.AreEqual(1, report.RejectedCount);
+    }
+
+    [TestMethod]
+    public void ManualApproval_PreservesIndependentApronCount()
+    {
+        var catalog = Catalog("测试机场");
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场") with { Aprons = 2, ParkingSpots = 0 }]));
+        var entry = ledger.AirportMappings.Single();
+        Assert.AreEqual(0, new AirportMappingCoverageReportBuilder().Build(catalog, ledger).Geometry.Aprons.RecordsPresent);
+        var approved = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
+            catalog, ledger, entry.AirportRecordId, "approved", "reviewer", ReviewTime, EvidenceHash(entry));
+        var row = approved.AirportMappings.Single();
+        Assert.AreEqual("records-present", row.Geometry.Aprons);
+        Assert.AreEqual("no-records", row.Geometry.Parking);
+        Assert.AreEqual(2, row.FacilityReview!.FacilitySnapshot!.Aprons!.Value);
+    }
+
+    [TestMethod]
+    public void LedgerValidator_RejectsUnsupportedGeometryClaims()
+    {
+        var catalog = Catalog("测试机场");
+        var ledger = Apply(catalog, Import([Facility("ZBAA", "ZB", "测试机场") with { Country = "China" }]));
+        var entry = ledger.AirportMappings.Single();
+        foreach (var geometry in new[] {
+            entry.Geometry with { Aprons = "records-present" },
+            entry.Geometry with { Parking = "no-records" },
+            entry.Geometry with { Jetways = "records-present" },
+            entry.Geometry with { TaxiwayNetwork = "partial" },
+            entry.Geometry with { Runways = "unknown" }
+        })
+        {
+            var altered = ledger with { AirportMappings = [entry with { Geometry = geometry }] };
+            Assert.ThrowsException<InvalidDataException>(() => new AirportMappingCoverageReportBuilder().Build(catalog, altered));
+        }
+    }
+
+    [TestMethod]
     public void FacilityReview_CanOverrideAnAutomaticMatchWithAnAuditedRejection()
     {
         var catalog = Catalog("测试机场");

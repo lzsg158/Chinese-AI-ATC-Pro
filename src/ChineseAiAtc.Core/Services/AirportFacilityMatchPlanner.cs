@@ -33,10 +33,15 @@ public static class MsfsAirportMappingEvidenceDigest
     public static string Compute(MsfsAirportFacilityImportResult import, AirportCatalogRecord airport)
     {
         ArgumentNullException.ThrowIfNull(import);
+        return ForAirport(Compute(import), airport);
+    }
+
+    internal static string ForAirport(string sourceScanSha256, AirportCatalogRecord airport)
+    {
         ArgumentNullException.ThrowIfNull(airport);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            SourceScanSha256 = Compute(import),
+            SourceScanSha256 = sourceScanSha256,
             airport.Id,
             airport.AirportName,
             airport.ProvinceOrMunicipality,
@@ -95,7 +100,7 @@ public sealed class AirportFacilityMatchPlanner
 
             return catalog.AirportRecords.Select(airport =>
                 Create(airport, pendingStatus, reason,
-                    MsfsAirportMappingEvidenceDigest.Compute(import, airport), sourceScanSha256)).ToList();
+                    MsfsAirportMappingEvidenceDigest.ForAirport(sourceScanSha256, airport), sourceScanSha256)).ToList();
         }
 
         var catalogByName = catalog.AirportRecords
@@ -111,7 +116,7 @@ public sealed class AirportFacilityMatchPlanner
         var suggestions = new List<AirportFacilityMatchSuggestion>(catalog.AirportRecords.Count);
         foreach (var airport in catalog.AirportRecords)
         {
-            var evidenceSha256 = MsfsAirportMappingEvidenceDigest.Compute(import, airport);
+            var evidenceSha256 = MsfsAirportMappingEvidenceDigest.ForAirport(sourceScanSha256, airport);
             var normalizedName = AirportFacilityNameNormalizer.Normalize(airport.AirportName ?? string.Empty);
             if (string.IsNullOrEmpty(normalizedName)
                 || !catalogByName.TryGetValue(normalizedName, out var sameNameAirports)
@@ -221,6 +226,7 @@ public sealed class AirportFacilityMatchPlanner
         Runways = facility.Runways,
         TaxiPoints = facility.TaxiPoints,
         TaxiPaths = facility.TaxiPaths,
+        Aprons = facility.Aprons,
         ParkingSpots = facility.ParkingSpots,
         TaxiNames = facility.TaxiNames,
         Jetways = facility.Jetways,

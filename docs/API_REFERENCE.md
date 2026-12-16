@@ -184,3 +184,10 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - `AtcSession.SetPendingReadbackInstruction`: requires a stable instruction ID and valid callsign/protected-field values.
 - Adapter-based workflow tests use deterministic fake radios. They validate Core state transitions and contracts, not real MSFS 2024 COM I/O or SimConnect runtime behavior.
 - Phase 1 acceptance: commit `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`; CI run `49559389225`; 220 tests passed, 0 failed, 0 skipped; Release build 0 warnings/0 errors.
+
+
+## AIRMAP-003-O1 · 离线扫描兼容性（2026-12-16）
+
+机场根 JSONL 中可选 `aprons`。缺省或 null 为未知，0 表示来源明确返回零条，1 至 2147483647 表示有记录。负数、非整数、字符串和越界值令该根记录无效。此字段是导入协议的扩展，不断言原生 SDK 可读取机坪。旧 Bridge 未发送时不作推断。
+
+账本 v2 的设施引用和审核快照保留可选计数。每项 `geometry.aprons` 取 `unknown`、`no-records`、`records-present`。旧账本省略该字段时读取为 `unknown`。覆盖报告的同名属性是按状态汇总的计数对象，只统计已核验身份。账本结构约束同步兼容现有自动核验审计字段及人工候选来源。

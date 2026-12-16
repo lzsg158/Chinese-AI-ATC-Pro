@@ -157,6 +157,11 @@
           "type": "integer",
           "minimum": 0
         },
+        "aprons": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 2147483647
+        },
         "parkingSpots": {
           "type": "integer",
           "minimum": 0
@@ -333,9 +338,23 @@
         "matchMethod": {
           "enum": [
             "exact-normalized-name",
-            "manual-review"
+            "manual-review",
+            "manual-review-candidate",
+            "exact-name-china-country-icao-region-unique-v2"
           ]
         },
+        "autoVerified": { "type": "boolean" },
+        "sourceScanSha256": {
+          "type": "string",
+          "pattern": "^([A-Fa-f0-9]{64})?$"
+        },
+        "autoVerificationRule": { "type": "string" },
+        "autoVerificationChecks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "decisionReason": { "type": "string" },
         "humanReviewed": {
           "type": "boolean"
         },
@@ -484,6 +503,10 @@
                 "no-records",
                 "partial"
               ]
+            },
+            "aprons": {
+              "enum": ["unknown", "no-records", "records-present"],
+              "default": "unknown"
             },
             "parking": {
               "enum": [

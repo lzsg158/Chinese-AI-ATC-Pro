@@ -241,11 +241,18 @@ public static class MsfsAirportMappingLedgerValidator
                     selectedFacilityOwners.Add(key, entry.AirportRecordId);
             }
 
-            if (!GeometryStatuses.Contains(entry.Geometry.Runways)
+            if (entry.Geometry is null
+                || !GeometryStatuses.Contains(entry.Geometry.Runways)
+                || !GeometryStatuses.Contains(entry.Geometry.Aprons)
                 || !GeometryStatuses.Contains(entry.Geometry.TaxiwayNetwork)
                 || !GeometryStatuses.Contains(entry.Geometry.Parking)
                 || !GeometryStatuses.Contains(entry.Geometry.Jetways))
                 issues.Add($"INVALID_GEOMETRY_STATUS:{entry.AirportRecordId}");
+            else if (entry.Facility is { } facility && IsValidFacility(facility)
+                && entry.Geometry != MsfsAirportGeometryCapability.FromFacility(facility))
+                issues.Add($"GEOMETRY_FACILITY_MISMATCH:{entry.AirportRecordId}");
+            else if (entry.Facility is null && entry.Geometry.Aprons != "unknown")
+                issues.Add($"APRON_WITHOUT_FACILITY:{entry.AirportRecordId}");
 
             ValidateEvidence(entry, catalog, issues);
             ValidateFacilityDecision(entry, issues);
@@ -275,6 +282,7 @@ public static class MsfsAirportMappingLedgerValidator
         && !string.IsNullOrWhiteSpace(facility.AirportName)
         && double.IsFinite(facility.Latitude) && facility.Latitude is >= -90 and <= 90
         && double.IsFinite(facility.Longitude) && facility.Longitude is >= -180 and <= 180
+        && facility.Aprons is not < 0
         && double.IsFinite(facility.ElevationM)
         && new[] { facility.Runways, facility.TaxiPoints, facility.TaxiPaths, facility.ParkingSpots,
             facility.TaxiNames, facility.Jetways, facility.Starts, facility.Approaches }.All(value => value >= 0);

@@ -41,6 +41,9 @@ public sealed class MsfsAirportMappingDecisionService
         var currentById = ledger.AirportMappings.ToDictionary(item => item.AirportRecordId, StringComparer.Ordinal);
         var nextEntries = new List<MsfsAirportMappingEntry>(catalog.AirportRecords.Count);
 
+        var facilityStatus = import.HasCompleteFacilityScan
+            ? "complete"
+            : import.FacilityRecords.Count > 0 ? "partial" : "unavailable";
         foreach (var airport in catalog.AirportRecords)
         {
             var current = currentById[airport.Id];
@@ -90,9 +93,7 @@ public sealed class MsfsAirportMappingDecisionService
             {
                 Source = "MSFS2024_SIMCONNECT",
                 InventoryStatus = NormalizeInventoryStatus(import.InventoryStatus),
-                FacilityStatus = import.HasCompleteFacilityScan
-                    ? "complete"
-                    : import.FacilityRecords.Count > 0 ? "partial" : "unavailable",
+                FacilityStatus = facilityStatus,
                 MatchMethod = suggestion.MatchMethod,
                 HumanReviewed = false,
                 AutoVerified = suggestion.AutoVerified,
@@ -119,7 +120,7 @@ public sealed class MsfsAirportMappingDecisionService
                 SceneStatus = "not-verified",
                 SceneReview = null,
                 SceneReviewHistory = sceneHistory,
-                Geometry = selected is null ? new MsfsAirportGeometryCapability() : ToGeometry(selected),
+                Geometry = selected is null ? new MsfsAirportGeometryCapability() : MsfsAirportGeometryCapability.FromFacility(selected),
                 Evidence = evidence
             });
         }
@@ -242,11 +243,17 @@ public sealed class MsfsAirportMappingDecisionService
                     MatchMethod = "manual-review",
                     FacilityKey = MsfsAirportMappingLedgerValidator.FacilityKey(selected!)
                 },
-                Geometry = ToGeometry(selected!)
+                Geometry = MsfsAirportGeometryCapability.FromFacility(selected!)
             }
             : entry with
             {
                 MatchStatus = MsfsAirportMappingStatuses.CandidateRejected,
+                Geometry = new MsfsAirportGeometryCapability(),
+                SceneStatus = "not-verified",
+                SceneReviewHistory = entry.SceneReview is null
+                    ? entry.SceneReviewHistory ?? []
+                    : [.. (entry.SceneReviewHistory ?? []), entry.SceneReview],
+                SceneReview = null,
                 Facility = null,
                 CandidateFacilities = candidates,
                 FacilityVerificationStatus = MsfsAirportFacilityVerificationStatuses.Rejected,
@@ -257,6 +264,7 @@ public sealed class MsfsAirportMappingDecisionService
                     AutoVerified = false,
                     AutoVerificationRule = string.Empty,
                     AutoVerificationChecks = [],
+                    FacilityKey = null,
                     DecisionReason = "HUMAN_REVIEW_REJECTED",
                     MatchMethod = "manual-review"
                 }
@@ -414,16 +422,6 @@ public sealed class MsfsAirportMappingDecisionService
 
     private static string NormalizeInventoryStatus(string? status) =>
         status is "complete" or "partial" or "unavailable" ? status : "unavailable";
-
-    private static MsfsAirportGeometryCapability ToGeometry(MsfsAirportFacilityReference facility) => new()
-    {
-        Runways = facility.Runways > 0 ? "records-present" : "no-records",
-        TaxiwayNetwork = facility.TaxiPoints > 0 && facility.TaxiPaths > 0
-            ? "records-present"
-            : facility.TaxiPoints > 0 || facility.TaxiPaths > 0 ? "partial" : "no-records",
-        Parking = facility.ParkingSpots > 0 ? "records-present" : "no-records",
-        Jetways = facility.Jetways > 0 ? "records-present" : "no-records"
-    };
 
     private static void EnsureValidLedger(AirportCatalog catalog, MsfsAirportMappingLedger ledger)
     {

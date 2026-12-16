@@ -89,6 +89,9 @@ public sealed record MsfsAirportFacilityReference
     public int Runways { get; init; }
     public int TaxiPoints { get; init; }
     public int TaxiPaths { get; init; }
+    // Omitted by older scans and by sources without apron geometry counts.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Aprons { get; init; }
     public int ParkingSpots { get; init; }
     public int TaxiNames { get; init; }
     public int Jetways { get; init; }
@@ -100,8 +103,26 @@ public sealed record MsfsAirportGeometryCapability
 {
     public string Runways { get; init; } = "unknown";
     public string TaxiwayNetwork { get; init; } = "unknown";
+    public string Aprons { get; init; } = "unknown";
     public string Parking { get; init; } = "unknown";
     public string Jetways { get; init; } = "unknown";
+
+    public static MsfsAirportGeometryCapability FromFacility(MsfsAirportFacilityReference facility) => new()
+    {
+        Runways = facility.Runways > 0 ? "records-present" : "no-records",
+        TaxiwayNetwork = facility.TaxiPoints > 0 && facility.TaxiPaths > 0
+            ? "records-present"
+            : facility.TaxiPoints > 0 || facility.TaxiPaths > 0 ? "partial" : "no-records",
+        Aprons = facility.Aprons switch
+        {
+            null => "unknown",
+            0 => "no-records",
+            > 0 => "records-present",
+            _ => throw new InvalidDataException("Negative apron count.")
+        },
+        Parking = facility.ParkingSpots > 0 ? "records-present" : "no-records",
+        Jetways = facility.Jetways > 0 ? "records-present" : "no-records"
+    };
 }
 
 public sealed record MsfsAirportMappingEvidence
@@ -172,6 +193,9 @@ public sealed record MsfsAirportFacilityRecord
     public int Runways { get; init; }
     public int TaxiPoints { get; init; }
     public int TaxiPaths { get; init; }
+    // Omitted by older scans and by sources without apron geometry counts.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Aprons { get; init; }
     public int ParkingSpots { get; init; }
     public int TaxiNames { get; init; }
     public int Jetways { get; init; }
@@ -227,6 +251,7 @@ public sealed record MsfsAirportFacilityImportResult
             if (facilityKeys.Count != FacilityRecords.Count || !inventoryKeys.SetEquals(facilityKeys)) return false;
 
             return FacilityRecords.All(row => !string.IsNullOrWhiteSpace(row.Icao)
+                && row.Aprons is not < 0
                 && string.Equals(row.Icao, row.ReportedIcao, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(row.AirportName)
                 && !row.AirportName.Contains('?') && !row.AirportName.Contains('\uFFFD')

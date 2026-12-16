@@ -249,3 +249,8 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 - Added complete-scan facility search and manual mapping for airports with no exact name candidate; selection is evidence-digest-bound and prevents duplicate facility assignment.
 
 - Refined scenery package classification for core airport data, airport life/services, third-party airport packages, core generic scenery and third-party regional/world scenery; portable fixture CI passed.
+
+
+## 2026-12-16 · AIRMAP-003-O1
+
+增加机坪独立计数、状态及汇总，校验设施与几何的一致性。否决设施时清理失效状态并保留地景审核历史。修正覆盖报告中的旧 REGION 文案，补齐分组拒绝和不可用数量。全量扫描导入按键索引，按批复用完整性判断与源摘要。

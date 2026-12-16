@@ -31,6 +31,11 @@ public sealed class MsfsAirportFacilityJsonlImporter
             {
                 using var document = JsonDocument.Parse(rawLine);
                 var root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object)
+                {
+                    issues.Add("INVALID_JSON_LINE");
+                    continue;
+                }
                 var type = ReadString(root, "type");
 
                 switch (type)
@@ -93,39 +98,40 @@ public sealed class MsfsAirportFacilityJsonlImporter
         // The world-wide inventory may omit Region even when the detailed airport
         // root supplies it. Resolve only when the ICAO is unique in all three
         // collections; never guess when repeated ICAOs make the key ambiguous.
-        for (var i = 0; i < inventory.Count; i++)
+        if (inventory.Any(row => string.IsNullOrWhiteSpace(row.Region)))
         {
-            var row = inventory[i];
-            if (!string.IsNullOrWhiteSpace(row.Region)) continue;
-
-            var sameIcaoInventory = inventory.Where(item =>
-                string.Equals(item.Icao, row.Icao, StringComparison.OrdinalIgnoreCase)).ToList();
-            var sameIcaoResults = facilityResults.Where(item =>
-                string.Equals(item.Icao, row.Icao, StringComparison.OrdinalIgnoreCase)).ToList();
-            var sameIcaoRoots = roots.Where(item =>
-                string.Equals(item.Icao, row.Icao, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (sameIcaoInventory.Count != 1 || sameIcaoResults.Count != 1 || sameIcaoRoots.Count != 1)
-                continue;
-
-            var resolvedRegion = !string.IsNullOrWhiteSpace(sameIcaoResults[0].Region)
-                ? sameIcaoResults[0].Region
-                : sameIcaoRoots[0].Region;
-            if (string.IsNullOrWhiteSpace(resolvedRegion)) continue;
-
-            inventory[i] = row with { Region = resolvedRegion };
-            if (string.IsNullOrWhiteSpace(sameIcaoResults[0].Region))
+            var byIcao = inventory.ToLookup(row => row.Icao, StringComparer.OrdinalIgnoreCase);
+            var rootIcaos = roots.ToLookup(row => row.Icao, StringComparer.OrdinalIgnoreCase);
+            var resultIndices = Enumerable.Range(0, facilityResults.Count)
+                .ToLookup(index => facilityResults[index].Icao, StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < inventory.Count; i++)
             {
-                var resultIndex = facilityResults.FindIndex(item => ReferenceEquals(item, sameIcaoResults[0]));
-                if (resultIndex >= 0)
-                    facilityResults[resultIndex] = sameIcaoResults[0] with { Region = resolvedRegion };
+                var row = inventory[i];
+                if (!string.IsNullOrWhiteSpace(row.Region)
+                    || byIcao[row.Icao].Count() != 1 || rootIcaos[row.Icao].Count() != 1
+                    || resultIndices[row.Icao].Count() != 1)
+                    continue;
+
+                var resultIndex = resultIndices[row.Icao].Single();
+                var result = facilityResults[resultIndex];
+                var region = string.IsNullOrWhiteSpace(result.Region)
+                    ? rootIcaos[row.Icao].Single().Region
+                    : result.Region;
+                if (string.IsNullOrWhiteSpace(region)) continue;
+
+                inventory[i] = row with { Region = region };
+                if (string.IsNullOrWhiteSpace(result.Region))
+                    facilityResults[resultIndex] = result with { Region = region };
             }
         }
 
         if (inventory.GroupBy(row => row.Key, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
             issues.Add("DUPLICATE_AIRPORT_INVENTORY_KEY");
-        if (facilityResults.GroupBy(row => row.Key, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
+        var resultKeys = facilityResults.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (resultKeys.Count != facilityResults.Count)
             issues.Add("DUPLICATE_AIRPORT_FACILITY_RESULT");
-        if (roots.GroupBy(row => row.Key, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
+        var rootsByKey = roots.ToLookup(row => row.Key, StringComparer.OrdinalIgnoreCase);
+        if (rootsByKey.Count != roots.Count)
             issues.Add("DUPLICATE_AIRPORT_FACILITY_ROOT");
 
         var inventoryKeys = inventory.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -136,16 +142,16 @@ public sealed class MsfsAirportFacilityJsonlImporter
         var completeFacilities = new List<MsfsAirportFacilityRecord>();
         foreach (var result in facilityResults.Where(row => row.Status == "complete" && inventoryKeys.Contains(row.Key)))
         {
-            var matchingRoots = roots.Where(row => string.Equals(row.Key, result.Key, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (matchingRoots.Count != 1)
+            var matchingRoots = rootsByKey[result.Key];
+            if (matchingRoots.Count() != 1)
             {
-                issues.Add(matchingRoots.Count == 0
+                issues.Add(matchingRoots.Count() == 0
                     ? "COMPLETE_FACILITY_RESULT_WITHOUT_AIRPORT_ROOT"
                     : "FACILITY_RESULT_HAS_MULTIPLE_AIRPORT_ROOTS");
                 continue;
             }
 
-            var facility = matchingRoots[0];
+            var facility = matchingRoots.Single();
             if (!string.Equals(facility.ReportedIcao, facility.Icao, StringComparison.OrdinalIgnoreCase))
             {
                 issues.Add("FACILITY_REPORTED_ICAO_MISMATCH");
@@ -157,7 +163,7 @@ public sealed class MsfsAirportFacilityJsonlImporter
 
         foreach (var root in roots)
         {
-            if (!facilityResults.Any(result => string.Equals(result.Key, root.Key, StringComparison.OrdinalIgnoreCase)))
+            if (!resultKeys.Contains(root.Key))
                 issues.Add("AIRPORT_FACILITY_RESULT_MISSING");
         }
 
@@ -229,6 +235,14 @@ public sealed class MsfsAirportFacilityJsonlImporter
             || new[] { runways, taxiPoints, taxiPaths, parkingSpots, taxiNames, jetways, starts, approaches }.Any(value => value < 0))
             return false;
 
+        int? aprons = null;
+        if (root.TryGetProperty("aprons", out var apronValue) && apronValue.ValueKind != JsonValueKind.Null)
+        {
+            if (!TryReadInt(root, "aprons", out var count) || count < 0)
+                return false;
+            aprons = count;
+        }
+
         record = new MsfsAirportFacilityRecord
         {
             Icao = icao.Trim(),
@@ -243,6 +257,7 @@ public sealed class MsfsAirportFacilityJsonlImporter
             Runways = runways,
             TaxiPoints = taxiPoints,
             TaxiPaths = taxiPaths,
+            Aprons = aprons,
             ParkingSpots = parkingSpots,
             TaxiNames = taxiNames,
             Jetways = jetways,

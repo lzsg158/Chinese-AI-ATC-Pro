@@ -106,6 +106,7 @@ public sealed class AirportMappingCoverageReportBuilder
         builder.AppendLine("|---|---:|---:|---:|---:|");
         AppendGeometryRow(builder, "跑道", report.Geometry.Runways);
         AppendGeometryRow(builder, "滑行道网络", report.Geometry.TaxiwayNetwork);
+        AppendGeometryRow(builder, "机坪", report.Geometry.Aprons);
         AppendGeometryRow(builder, "停机位", report.Geometry.Parking);
         AppendGeometryRow(builder, "廊桥", report.Geometry.Jetways);
         builder.AppendLine();
@@ -139,7 +140,8 @@ public sealed class AirportMappingCoverageReportBuilder
         builder.AppendLine();
         builder.AppendLine("## 统计口径");
         builder.AppendLine();
-        builder.AppendLine("- 自动核验只接受完整、唯一、可读的全国设施扫描，机场名称精确且唯一，国家确认属于中国，Region 为 CN，并且设施 ICAO 与请求记录一致。");
+        builder.AppendLine("- 自动核验只接受完整、唯一、可读的全球设施扫描。机场名称需精确且唯一，COUNTRY 须确认中国，REGION 须与四字母 ICAO 标识的前两位一致，清单、设施和结果的组合键须相符。");
+        builder.AppendLine("- 机坪按独立记录数统计。缺少计数时标为未知，停机位、廊桥或地景包均不能证明机坪几何可用。");
         builder.AppendLine("- 国家或 Region 信息缺失时不自动确认；明确冲突或多个候选进入冲突/歧义队列。");
         builder.AppendLine("- “无精确名称候选”不代表机场不存在于 MSFS，只表示本次完整扫描没有找到精确名称候选。");
         builder.AppendLine("- 设施身份核验不等于视觉地景已安装；地景状态必须独立取得证据。");
@@ -150,6 +152,7 @@ public sealed class AirportMappingCoverageReportBuilder
     {
         Runways = CountGeometry(entries, entry => entry.Geometry.Runways),
         TaxiwayNetwork = CountGeometry(entries, entry => entry.Geometry.TaxiwayNetwork),
+        Aprons = CountGeometry(entries, entry => entry.Geometry.Aprons),
         Parking = CountGeometry(entries, entry => entry.Geometry.Parking),
         Jetways = CountGeometry(entries, entry => entry.Geometry.Jetways)
     };
@@ -248,12 +251,12 @@ public sealed class AirportMappingCoverageReportBuilder
     {
         builder.AppendLine($"## {heading}");
         builder.AppendLine();
-        builder.AppendLine("| 分组 | 机场数 | 已核验 | 自动 | 人工 | 待处理 | 候选 | 冲突 | 无精确候选 |");
-        builder.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+        builder.AppendLine("| 分组 | 机场数 | 已核验 | 自动 | 人工 | 待处理 | 候选 | 冲突 | 无精确候选 | 已拒绝 | 不可用 |");
+        builder.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
         foreach (var group in groups)
             builder.AppendLine($"| {Escape(group.Name)} | {group.AirportCount} | {group.VerifiedCount} | "
                 + $"{group.AutoVerifiedCount} | {group.HumanVerifiedCount} | {group.PendingCount} | "
-                + $"{group.SuggestedCount} | {group.AmbiguousCount} | {group.NoExactNameCandidateCount} |");
+                + $"{group.SuggestedCount} | {group.AmbiguousCount} | {group.NoExactNameCandidateCount} | {group.RejectedCount} | {group.UnavailableCount} |");
         builder.AppendLine();
     }
 

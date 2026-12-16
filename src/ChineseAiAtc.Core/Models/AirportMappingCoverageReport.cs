@@ -31,6 +31,7 @@ public sealed record AirportMappingGeometryCoverage
 {
     public AirportMappingGeometryStatusCounts Runways { get; init; } = new();
     public AirportMappingGeometryStatusCounts TaxiwayNetwork { get; init; } = new();
+    public AirportMappingGeometryStatusCounts Aprons { get; init; } = new();
     public AirportMappingGeometryStatusCounts Parking { get; init; } = new();
     public AirportMappingGeometryStatusCounts Jetways { get; init; } = new();
 }

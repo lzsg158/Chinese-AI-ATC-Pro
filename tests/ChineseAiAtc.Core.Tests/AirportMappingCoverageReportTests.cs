@@ -133,6 +133,10 @@ public sealed class AirportMappingCoverageReportTests
 
         StringAssert.Contains(markdown, "# 全国机场覆盖报告");
         StringAssert.Contains(markdown, "设施身份匹配");
+        StringAssert.Contains(markdown, "REGION 须与四字母 ICAO 标识的前两位一致");
+        Assert.IsFalse(markdown.Contains("Region 为 CN", StringComparison.Ordinal));
+        StringAssert.Contains(markdown, "| 机坪 | 0 | 0 | 0 | 1 |");
+        StringAssert.Contains(markdown, "已拒绝 | 不可用 |");
         StringAssert.Contains(markdown, "视觉地景状态");
         StringAssert.Contains(markdown, "不代表机场不存在");
         Assert.AreEqual(1, document.RootElement.GetProperty("autoVerifiedCount").GetInt32());

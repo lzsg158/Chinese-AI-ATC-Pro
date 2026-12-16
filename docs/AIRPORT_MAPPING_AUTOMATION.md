@@ -27,7 +27,8 @@
 |---|---|
 | 扫描不完整、设施缺失、名称乱码或重复组合键 | 待处理，修复/重试扫描 |
 | 国家或 Region 信息缺失/未知 | 保留唯一候选，待确认 |
-| 明确的外国国家 | 冲突/歧义 |\n| Region 缺失、格式无效或组合键不一致 | 待处理/待审核，不得把 Region 当成国家代码 |
+| 明确的外国国家 | 冲突/歧义 |
+| Region 缺失、格式无效或组合键不一致 | 待处理/待审核，不得把 Region 当成国家代码 |
 | 目录 ICAO 与 MSFS ICAO 不一致 | 冲突/歧义 |
 | 一个名称对应多个设施 | 冲突/歧义 |
 | 完整扫描中没有精确名称 | 无精确候选，不代表机场不存在 |
@@ -65,7 +66,7 @@
 dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMapping.csproj --configuration Release -- report --catalog data\airport-catalog.json --ledger sdk\out\msfs-airport-mapping.generated.json --output sdk\out\msfs-airport-coverage-report.md --json-output sdk\out\msfs-airport-coverage-report.json
 ~~~
 
-报告包含总数、自动/人工核验、待处理/冲突/无精确候选、民航地区和省份分布、已核验设施的跑道/滑行道/停机位/廊桥几何数据，以及独立的视觉地景状态。
+报告包含总数、自动/人工核验、待处理/冲突/无精确候选、民航地区和省份分布、已核验设施的跑道/滑行道/机坪/停机位/廊桥几何数据，以及独立的视觉地景状态。
 
 ## 当前验收边界
 
@@ -139,3 +140,11 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 - Exact-commit SDK portable CI [#49704331196](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331196) passed the PowerShell parser and fixture test for Community2024 airport package, Official2024 generic airport data, CUSTOM_AIRPORT_LIFE and regional scenery classification.
 - Exact-commit .NET CI [#49704331227](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49704331227) passed both Release builds with 0 warnings/errors and 269/269 Core tests.
 - This remains package inventory code/fixture verification; it is not a scan of the user's installed packages or proof of VFS mount/visible scenery.
+
+
+## AIRMAP-003-O1 离线几何与审核一致性（2026-12-16）
+
+- 全国扫描明细按 ICAO 和 ICAO+REGION 建索引。仅当同一 ICAO 在清单、根记录、结果中各唯一时才尝试补全缺失区域。重复、冲突、损坏和部分扫描继续阻止自动核验。
+- 可选的机场根字段 `aprons` 只代表来源明确给出的独立机坪记录数。当前原生 Bridge 没有提供该字段，旧扫描及未提供计数的机场保留未知。不得用停机位、廊桥、包名、机场名称或地图外观推算。
+- 覆盖报告仅汇总已核验身份。审核人否决已自动确认的设施后，清空当前几何、设施键与地景结论，保存原审核证据及历史。重新批准时按选中设施重新计算几何。
+- 本更新不改变实机采集能力，不修改 270 条基线。

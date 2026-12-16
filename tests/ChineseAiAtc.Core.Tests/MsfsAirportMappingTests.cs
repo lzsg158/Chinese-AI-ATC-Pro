@@ -23,6 +23,7 @@ public sealed class MsfsAirportMappingTests
         Assert.AreEqual(0, ledger.VerifiedMatchCount);
         Assert.AreEqual(270, ledger.PendingMatchCount);
         Assert.AreEqual(270, ledger.AirportMappings.Count);
+        Assert.IsTrue(ledger.AirportMappings.All(entry => entry.Geometry.Aprons == "unknown"));
         Assert.IsTrue(ledger.AirportMappings.All(entry =>
             entry.MatchStatus == "pending-msfs-data"
             && entry.Facility is null
@@ -39,9 +40,88 @@ public sealed class MsfsAirportMappingTests
         var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(path));
 
         Assert.AreEqual(270, ledger.AirportMappings.Count);
+        Assert.IsTrue(ledger.AirportMappings.All(entry => entry.Geometry.Aprons == "unknown"));
         Assert.AreEqual(270, ledger.PendingMatchCount);
         Assert.AreEqual(0, ledger.VerifiedMatchCount);
         Assert.AreEqual(0, MsfsAirportMappingLedgerValidator.Validate(ledger, catalog).Count);
+    }
+
+    [TestMethod]
+    [DataRow("", "unknown")]
+    [DataRow(",\"aprons\":null", "unknown")]
+    [DataRow(",\"aprons\":0", "no-records")]
+    [DataRow(",\"aprons\":2", "records-present")]
+    public void ApronCount_TravelsFromScanToReportIndependentlyOfParking(string field, string expected)
+    {
+        var jsonl = Jsonl("测试机场", "complete").Replace("测试国家", "China")
+            .Replace("\"jetways\":0", "\"jetways\":0" + field);
+        var catalog = SingleAirportCatalog("测试机场");
+        var scan = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
+        Assert.IsTrue(scan.HasCompleteFacilityScan);
+        var ledger = new MsfsAirportMappingDecisionService().ApplyImport(
+            catalog, MsfsAirportMappingLedgerFactory.CreateEmpty(catalog), scan);
+        var restored = MsfsAirportMappingLedgerJson.Deserialize(MsfsAirportMappingLedgerJson.Serialize(ledger));
+        var row = restored.AirportMappings.Single();
+        Assert.AreEqual(MsfsAirportMappingStatuses.VerifiedMatch, row.MatchStatus);
+        Assert.AreEqual(expected, row.Geometry.Aprons);
+        Assert.AreEqual("records-present", row.Geometry.Parking);
+        var builder = new AirportMappingCoverageReportBuilder();
+        var report = builder.Build(catalog, restored);
+        Assert.AreEqual(expected == "unknown" ? 1 : 0, report.Geometry.Aprons.Unknown);
+        Assert.AreEqual(expected == "no-records" ? 1 : 0, report.Geometry.Aprons.NoRecords);
+        Assert.AreEqual(expected == "records-present" ? 1 : 0, report.Geometry.Aprons.RecordsPresent);
+        StringAssert.Contains(builder.ToMarkdown(report), "| 机坪 |");
+        StringAssert.Contains(builder.ToJson(report), "\"aprons\"");
+    }
+
+    [TestMethod]
+    [DataRow("-1")]
+    [DataRow("1.5")]
+    [DataRow("\"3\"")]
+    [DataRow("2147483648")]
+    public void InvalidApronCount_PreventsAutomaticMatch(string value)
+    {
+        var scan = new MsfsAirportFacilityJsonlImporter().Import(Jsonl("测试机场", "complete")
+            .Replace("\"jetways\":0", "\"jetways\":0,\"aprons\":" + value));
+        Assert.IsFalse(scan.HasCompleteFacilityScan);
+        CollectionAssert.Contains(scan.Issues, "INVALID_AIRPORT_FACILITY_ROOT");
+    }
+
+    [TestMethod]
+    public void Import_BatchResolvesMissingRegionsWithoutRelyingOnInputOrder()
+    {
+        const int size = 3000;
+        var lines = new List<string>();
+        for (var i = 0; i < size; i++)
+        {
+            var rows = Jsonl("测试机场", "complete").Replace("ZBAA", $"SIM{i:D5}")
+                .Split('\n', StringSplitOptions.TrimEntries);
+            lines.Add(rows[0].Replace("\"region\":\"ZB\"", "\"region\":\"\"")
+                .Replace("\"rowIndex\":0", $"\"rowIndex\":{i}"));
+            lines.Add(rows[2].Replace("\"parkingSpots\":1", $"\"parkingSpots\":{i}"));
+            lines.Add(rows[3].Replace("\"region\":\"ZB\"", "\"region\":\"\""));
+        }
+        lines.Reverse();
+        lines.Add(Jsonl("测试机场", "complete").Split('\n')[1]
+            .Replace("\"reportedRows\":1", $"\"reportedRows\":{size}")
+            .Replace("\"validRows\":1", $"\"validRows\":{size}"));
+        var scan = new MsfsAirportFacilityJsonlImporter().Import(string.Join("\n", lines));
+        Assert.IsTrue(scan.HasCompleteFacilityScan, string.Join(", ", scan.Issues.Take(5)));
+        Assert.AreEqual(size, scan.FacilityRecords.Count);
+        Assert.IsTrue(scan.FacilityRecords.All(f => f.Region == "ZB" && f.Icao == $"SIM{f.ParkingSpots:D5}"));
+        Assert.IsTrue(scan.InventoryRecords.All(item => item.Region == "ZB"));
+        Assert.IsTrue(scan.FacilityResults.All(item => item.Region == "ZB"));
+    }
+
+    [TestMethod]
+    public void Import_DuplicateRootsAndMalformedLinesCannotProduceCompleteScan()
+    {
+        var jsonl = Jsonl("测试机场", "complete");
+        var scan = new MsfsAirportFacilityJsonlImporter().Import(jsonl + "\n" + jsonl.Split('\n')[2] + "\nnull");
+        Assert.IsFalse(scan.HasCompleteFacilityScan);
+        Assert.AreEqual(0, scan.FacilityRecords.Count);
+        CollectionAssert.Contains(scan.Issues, "DUPLICATE_AIRPORT_FACILITY_ROOT");
+        CollectionAssert.Contains(scan.Issues, "INVALID_JSON_LINE");
     }
 
     [TestMethod]
