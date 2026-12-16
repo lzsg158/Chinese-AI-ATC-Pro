@@ -165,11 +165,12 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
         long minimumRevocationSequence = 4,
         long minimumApprovalSequence = 6,
         LocalFallbackRuleActivationApprovalV3? localApproval = null,
-        TestLocalVerifier? verifier = null) =>
+        TestLocalVerifier? verifier = null,
+        bool omitLocalApproval = false) =>
         FallbackRuleDualApprovalGateV3.Evaluate(
             package ?? f.Package, trustStore ?? f.TrustStore,
             revocations ?? f.Revocations, minimumRevocationSequence,
-            minimumApprovalSequence, localApproval ?? f.LocalApproval,
+            minimumApprovalSequence, omitLocalApproval ? null : localApproval ?? f.LocalApproval,
             verifier ?? f.LocalVerifier, Now);
 
     [TestMethod]
@@ -191,7 +192,7 @@ public sealed class FallbackRuleDualApprovalGateV3Tests
     public void MissingLocalApprovalWaitsForExplicitSecondConfirmation()
     {
         using var f = new Fixture();
-        var result = Evaluate(f, localApproval: null);
+        var result = Evaluate(f, omitLocalApproval: true);
         Assert.AreEqual(FallbackRuleDualApprovalStatusV3.AwaitingLocalConfirmation, result.Status);
         Assert.AreEqual(FallbackRuleDualApprovalFailureV3.LocalApprovalMissing, result.Failure);
         Assert.IsFalse(result.MayEnterCandidateQualification);
