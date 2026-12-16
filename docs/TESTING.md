@@ -441,3 +441,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ## AIRMAP-004 · 全国覆盖报告允许真实证据累积
 
 CI 保留空账本工厂的 0/270 基线测试。提交的账本仍须通过证据校验，并覆盖 270 个稳定机场编号；报告的已核验、待处理和机坪数量按当前记录校验，不再要求账本永远为空。CI 也使用现有单机场合成扫描校验非零覆盖报告，合成结果不写入全国账本。
+
+<a id="r0602-review-entry"></a>
+## R06.02 · 现有手动入口确认及取消
+
+GitHub Actions 从 Demo 的原手动入口检查原参数兼容、差异输出、明确确认时整份替换、EOF 或非准确确认时保持旧稿、无变化和整份无效输入。Ubuntu 与 Windows 的命令入口回归使用合成航点，不算桌面应用、导航数据或 MSFS 2024 验收。

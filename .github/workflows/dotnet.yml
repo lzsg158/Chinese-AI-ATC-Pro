@@ -156,6 +156,21 @@ jobs:
           "${demo[@]}" route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A A > "$result" || code=$?
           test "$code" = 65
           test ! -s "$result"
+          edit=(route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 C)
+          printf 'confirm\n' | "${demo[@]}" "${edit[@]}" | jq -se '
+            length == 2 and .[0].stage == "review" and .[0].waypointChanges[0].before.label == "B"
+            and .[0].waypointChanges[0].after.via == "V1" and .[1].stage == "result"
+            and .[1].committed and .[1].revision == 2 and (.[1].draft.isResolved | not)
+            and .[1].draft.waypoints[1].label == "C"'
+          "${demo[@]}" "${edit[@]}" </dev/null | jq -se '
+            length == 2 and (.[1].committed | not) and .[1].reason == "cancelled"
+            and .[1].revision == 1 and .[1].draft.waypoints[1].label == "B"'
+          printf 'confirm\n' | "${demo[@]}" route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B | jq -se '
+            length == 2 and (.[1].committed | not) and .[1].reason == "unchanged" and .[1].revision == 1'
+          code=0
+          "${demo[@]}" "${edit[@]}" C </dev/null > "$result" || code=$?
+          test "$code" = 65
+          test ! -s "$result"
 
       - name: Verify pinned simulation pilot routes
         run: python3 tools/verify_sim_route_pilot.py
@@ -203,3 +218,19 @@ jobs:
 
       - name: Exercise manual flight plan draft on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~ManualRouteDraftTests"
+
+      - name: Exercise manual flight plan confirmation on Windows (offline)
+        shell: pwsh
+        run: |
+          $demo = @('run', '--project', 'src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj', '--configuration', 'Release', '--no-build', '--')
+          $editArgs = @('route-manual', 'CN-APT-0046', 'CN-APT-0089', 'SIM-NAV-1', 'A', 'B', '--review', 'CN-APT-0046', 'CN-APT-0089', 'SIM-NAV-1', 'A', 'C')
+          $out = @('confirm' | dotnet @demo @editArgs)
+          if ($LASTEXITCODE -ne 0 -or $out.Count -ne 2) { throw 'Expected review and result' }
+          $diff = $out[0] | ConvertFrom-Json
+          $confirmed = $out[1] | ConvertFrom-Json
+          if ($diff.stage -ne 'review' -or $diff.waypointChanges[0].before.label -ne 'B' -or $diff.waypointChanges[0].after.label -ne 'C') { throw 'Bad waypoint diff' }
+          if ($confirmed.stage -ne 'result' -or -not $confirmed.committed -or $confirmed.revision -ne 2 -or $confirmed.draft.isResolved -or $confirmed.draft.waypoints[1].label -ne 'C') { throw 'Bad confirmed draft' }
+          $out = @('CONFIRM' | dotnet @demo @editArgs)
+          if ($LASTEXITCODE -ne 0 -or $out.Count -ne 2) { throw 'Expected review and cancellation result' }
+          $declined = $out[1] | ConvertFrom-Json
+          if ($declined.committed -or $declined.reason -ne 'cancelled' -or $declined.revision -ne 1 -or $declined.draft.waypoints[1].label -ne 'B') { throw 'Cancellation replaced draft' }

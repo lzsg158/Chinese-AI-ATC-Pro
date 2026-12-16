@@ -439,3 +439,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · AIRMAP-004 全国覆盖报告回归修正
 
 保留空账本回归；正式账本 CI 按实际记录校验总量和分类，不再拒绝非零覆盖本身。增加现有合成证据的报告验证，不修改生产账本。
+
+## 2026-12-17 · MOD-13 / R06.02 原入口审阅确认
+
+原手动参数入口接入整份草稿的差异审阅、明确确认与取消；不启用新界面、文件读入或运行计划切换。

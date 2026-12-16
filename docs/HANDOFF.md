@@ -1229,3 +1229,12 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 修正两个既有检查将正式账本写死为“已核验 0、待处理 270”的问题。原 270 个稳定目录键、证据校验及空账本工厂测试不变；自带的单机场合成扫描只用于检验覆盖从零变为非零。没有导入或改写正式地景、设施、映射或频率。见[测试说明](TESTING.md#airmap004-mutable-ledger)与 [main 历史及 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
 
 正式实测仍 0/270。AIRMAP-004 仍未验收；先按 AIRMAP-001/002/003 取得大兴、济南的真实证据，再做正式导入。R06.02 仍为 🔄，不改变[上节](#r0602-edit)安排。清单统计不变，阶段三不作提前汇报。
+
+<a id="r0602-review-entry"></a>
+## 2026-12-17 · 阶段三 · R06.02 原手动入口接线
+
+只做原清单 R06.02。复用既有 [`route-manual`](API_REFERENCE.md#r0602-review-entry) 与编辑组件：原参数继续仅预览；编辑时先核对整份差异，再由明确确认替换未解析草稿。取消、输入结束或无变化均保留原稿。不新增桌面界面、外部文件导入或自动管制，不改计划与模拟器。新增 Ubuntu、Windows 原入口回归，[测试说明](TESTING.md#r0602-review-entry)。
+
+原 [R06.02 编辑核心 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49896605505) Ubuntu 539/539、Windows 草稿专项 8/8 通过；[AIRMAP-004 回归修正 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49896983635) 双平台通过。新提交及文件清单见 [main](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。44 模块 0/9/1/34、140 项 0/30/1/109（完成/开发中/待处理/未开始）。机场实测 0/270，B01 正式审核与实飞仍 0/8。
+
+下一步核对当前 main 的命令入口 CI。R06.02 完整桌面交互须等正式桌面 Host 提供现有航班输入位置，真实导航周期及兼容性也未验；不另造界面填补依赖，不提前勾选。原清单顺序、实机验收后置和只用 main 的约束继续有效。

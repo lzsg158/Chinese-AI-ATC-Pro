@@ -4,18 +4,66 @@ using ChineseAiAtc.Core.Services;
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 if (args.Length > 0 && args[0] == "route-manual")
 {
-    if (args.Length is < 6 or > 515)
+    const string reviewSeparator = "--review";
+    var reviewAt = Array.IndexOf(args, reviewSeparator, 1);
+    var originalEnd = reviewAt < 0 ? args.Length : reviewAt;
+    if (originalEnd is < 6 or > 515
+        || (reviewAt >= 0 && (args.Length - reviewAt - 1 is < 5 or > 514
+            || Array.LastIndexOf(args, reviewSeparator) != reviewAt)))
     {
-        Console.Error.WriteLine("用法：route-manual <起飞机场目录编号> <到达机场目录编号> <导航版本> <航点> [via:航路名] <航点> ...");
+        Console.Error.WriteLine("用法：route-manual <起飞编号> <到达编号> <导航版本> <航点> [via:航路名] <航点> ...");
+        Console.Error.WriteLine("编辑现有草稿时，可在原参数后加 --review，再输入一整份新草稿。");
         return 64;
     }
     try
     {
         var catalogPath = Path.Combine(AppContext.BaseDirectory, "data", "airport-catalog.json");
         var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath));
-        var draft = ManualRouteDraft.Preview(catalog, args[1], args[2], args[3], args[4..]);
-        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(draft,
-            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+        var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        ManualRouteDraft Parse(int start, int end) => ManualRouteDraft.Preview(
+            catalog, args[start], args[start + 1], args[start + 2], args[(start + 3)..end]);
+        void Print<T>(T value) => Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(value, json));
+
+        var draft = Parse(1, originalEnd);
+        if (reviewAt < 0)
+        {
+            Print(draft);
+            return 0;
+        }
+
+        var proposed = Parse(reviewAt + 1, args.Length);
+        var editor = new ManualRouteDraftEditor(draft);
+        var review = editor.PreviewEdit(editor.Current, proposed)
+            ?? throw new InvalidOperationException("无法从同一内置目录审阅草稿。");
+        Print(new
+        {
+            stage = "review",
+            baselineRevision = review.Baseline.Revision,
+            before = review.Baseline.Draft,
+            after = review.Proposed,
+            review.OriginChanged,
+            review.DestinationChanged,
+            review.ClaimedNavigationVersionChanged,
+            review.WaypointChanges
+        });
+        Console.Out.Flush();
+        var confirmed = false;
+        if (review.HasChanges)
+        {
+            Console.Error.WriteLine("核对以上差异后，输入 confirm 整份替换本次草稿；其他输入或输入结束均取消。");
+            confirmed = string.Equals(Console.ReadLine(), "confirm", StringComparison.Ordinal);
+        }
+
+        var committed = confirmed && editor.TryCommit(review);
+        var current = editor.Current;
+        Print(new
+        {
+            stage = "result",
+            committed,
+            reason = committed ? "confirmed" : review.HasChanges ? "cancelled" : "unchanged",
+            current.Revision,
+            current.Draft
+        });
         return 0;
     }
     catch (ArgumentException error)
