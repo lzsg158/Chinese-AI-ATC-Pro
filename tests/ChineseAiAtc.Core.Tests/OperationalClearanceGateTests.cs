@@ -233,7 +233,8 @@ public sealed class OperationalClearanceGateTests
     {
         var context = CreateContext(AtcIntent.RequestTakeoff);
         var proposal = CreateProposal(AtcIntent.RequestTakeoff, context) with { Runway = "37" };
-        var gate = new OperationalClearanceGate(new TestEvidenceProvider(null));
+        var provider = new TestEvidenceProvider(null);
+        var gate = new OperationalClearanceGate(provider);
 
         var invalidRunway = await gate.ValidateAsync(proposal, context, Now);
         var unsupported = await gate.ValidateAsync(
@@ -243,9 +244,7 @@ public sealed class OperationalClearanceGateTests
 
         CollectionAssert.Contains(invalidRunway.Failures.ToArray(), ClearanceValidationFailure.InvalidProposal);
         CollectionAssert.Contains(unsupported.Failures.ToArray(), ClearanceValidationFailure.UnsupportedIntent);
-        Assert.AreEqual(0, ((TestEvidenceProvider)((object)gateProvider(gate))).CallCount);
-
-        static object gateProvider(OperationalClearanceGate _) => new object();
+        Assert.AreEqual(0, provider.CallCount);
     }
 
     [TestMethod]

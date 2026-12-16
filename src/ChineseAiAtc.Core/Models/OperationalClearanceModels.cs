@@ -1,5 +1,3 @@
-using ChineseAiAtc.Core.Models;
-
 namespace ChineseAiAtc.Core.Models;
 
 public enum GroundAreaSafetyStatus
