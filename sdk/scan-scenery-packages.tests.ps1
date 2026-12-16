@@ -101,6 +101,40 @@ try {
     $missingResult = & $scriptPath -UserCfgPath (Join-Path $tempRoot 'missing.opt') -OutputPath (Join-Path $tempRoot 'out\missing.json') -MarkdownPath (Join-Path $tempRoot 'out\missing.md')
     if ($missingResult.Status -ne 'unavailable') { throw 'Missing UserCfg must not be reported as a complete package scan.' }
 
+    if (($services[0].AirportIcaoCandidates -join ',') -ne 'ZBAA') { throw 'Airport service type was treated as an ICAO candidate.' }
+
+    $testRoot = Join-Path $tempRoot 'incomplete'
+    New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+    $options = @{ InstalledPackagesPath = $testRoot; OutputPath = $jsonPath; MarkdownPath = $markdownPath }
+    $absent = & $scriptPath @options
+    if ($absent.Status -ne 'unavailable' -or $absent.Issues -notcontains 'NO_RECOGNIZED_PACKAGE_ROOTS') {
+        throw 'Missing package roots treated as a complete scan.'
+    }
+    $testCommunity = Join-Path $testRoot 'Community'
+    New-Item -ItemType Directory -Path $testCommunity -Force | Out-Null
+    $empty = & $scriptPath @options
+    if ($empty.Status -ne 'empty' -or $empty.PackageCount -ne 0) { throw 'Empty package root misclassified.' }
+
+    $broken = Join-Path $testCommunity 'broken-scenery'
+    Write-TestJson -Path (Join-Path $broken 'layout.json') -Value @{
+        content = @(@{ path = 'AirportServices/TSTA/test.xml' }, @{ size = 100 })
+    }
+    $withoutManifest = & $scriptPath @options
+    if ($withoutManifest.Status -ne 'partial' -or $withoutManifest.Issues -notcontains 'MISSING_MANIFEST:broken-scenery' -or
+        $withoutManifest.Issues -notcontains 'INVALID_LAYOUT:broken-scenery' -or $withoutManifest.AirportPackageCandidateCount -ne 0) {
+        throw 'Incomplete metadata or a partially parsed airport code was trusted.'
+    }
+    $manifestFile = Join-Path $broken 'manifest.json'
+    [IO.File]::WriteAllText($manifestFile, '{', $utf8)
+    [IO.File]::Delete((Join-Path $broken 'layout.json'))
+    $damaged = & $scriptPath @options
+    if ($damaged.Status -ne 'partial' -or $damaged.Issues -notcontains 'INVALID_MANIFEST:broken-scenery' -or
+        $damaged.Issues -notcontains 'MISSING_LAYOUT:broken-scenery') { throw 'Damaged manifest not diagnosed.' }
+    if (-not [IO.File]::ReadAllText($markdownPath).Contains('INVALID_MANIFEST:broken-scenery')) { throw 'Missing diagnostics.' }
+    Write-TestJson -Path $manifestFile -Value @{ content_type = 'SCENERY' }
+    Write-TestJson -Path (Join-Path $broken 'layout.json') -Value @{ content = @() }
+    $repaired = & $scriptPath @options
+    if ($repaired.Status -ne 'complete' -or $repaired.Issues.Count -ne 0) { throw 'Stale package errors after repair.' }
     Write-Host 'MSFS scenery package inventory tests passed.'
 }
 finally {

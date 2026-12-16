@@ -301,7 +301,7 @@ if (Test-Path -LiteralPath $sceneryScannerPath -PathType Leaf) {
             Write-Host "  机场 ICAO 候选包：$($sceneryScanResult.AirportPackageCandidateCount)"
         }
         else {
-            Write-Warning '本机地景包清单不可用；设施扫描会继续，视觉地景状态保持未核验。'
+            Write-Warning "地景包清单状态为 $sceneryScanStatus，请查看盘点报告。设施扫描继续，视觉地景保持未核验。"
         }
     }
     catch {

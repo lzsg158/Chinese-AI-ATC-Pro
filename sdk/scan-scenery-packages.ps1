@@ -54,12 +54,24 @@ function Get-PackageDirectories {
     param([string]$RootPath)
     $packagePaths = New-Object System.Collections.Generic.List[string]
     if (-not (Test-Path -LiteralPath $RootPath -PathType Container)) { return ,$packagePaths.ToArray() }
-    foreach ($child in @(Get-ChildItem -LiteralPath $RootPath -Directory -Force -ErrorAction SilentlyContinue)) {
+    try {
+        $children = @(Get-ChildItem -LiteralPath $RootPath -Directory -Force -ErrorAction Stop)
+    } catch {
+        $issues.Add("UNREADABLE_PACKAGE_ROOT:$RootPath")
+        return ,$packagePaths.ToArray()
+    }
+    foreach ($child in $children) {
         if (Test-PackageFolder -Path $child.FullName) {
             $packagePaths.Add([IO.Path]::GetFullPath($child.FullName))
             continue
         }
-        foreach ($grandchild in @(Get-ChildItem -LiteralPath $child.FullName -Directory -Force -ErrorAction SilentlyContinue)) {
+        try {
+            $nested = @(Get-ChildItem -LiteralPath $child.FullName -Directory -Force -ErrorAction Stop)
+        } catch {
+            $issues.Add("UNREADABLE_PACKAGE_DIRECTORY:$($child.FullName)")
+            continue
+        }
+        foreach ($grandchild in $nested) {
             if (Test-PackageFolder -Path $grandchild.FullName) {
                 $packagePaths.Add([IO.Path]::GetFullPath($grandchild.FullName))
             }
@@ -139,10 +151,14 @@ $packages = New-Object System.Collections.Generic.List[object]
 $seenPackagePaths = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([StringComparer]::OrdinalIgnoreCase)
 foreach ($root in $rootDefinitions) {
     $rootExists = -not [string]::IsNullOrWhiteSpace($root.Path) -and (Test-Path -LiteralPath $root.Path -PathType Container)
-    $rootResults.Add([pscustomobject]@{ Source = $root.Source; Path = $root.Path; Status = if ($rootExists) { 'scanned' } else { 'not-present' } })
+    $rootStatus = [pscustomobject]@{ Source = $root.Source; Path = $root.Path; Status = 'not-present' }
+    $rootResults.Add($rootStatus)
     if (-not $rootExists) { continue }
 
-    foreach ($packagePath in (Get-PackageDirectories -RootPath $root.Path)) {
+    $before = $issues.Count
+    $directories = Get-PackageDirectories -RootPath $root.Path
+    $rootStatus.Status = if ($issues.Count -gt $before) { 'partial' } else { 'scanned' }
+    foreach ($packagePath in $directories) {
         if (-not $seenPackagePaths.Add($packagePath)) { continue }
         $packageName = Split-Path -Leaf $packagePath
         $manifestPath = Join-Path $packagePath 'manifest.json'
@@ -155,32 +171,44 @@ foreach ($root in $rootDefinitions) {
         if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
             try {
                 $manifest = [IO.File]::ReadAllText($manifestPath, [Text.Encoding]::UTF8) | ConvertFrom-Json -ErrorAction Stop
+                if ($manifest -isnot [pscustomobject]) { throw 'Invalid manifest object.' }
                 $manifestStatus = 'readable'
             }
             catch {
+                $manifest = $null
                 $manifestStatus = 'invalid'
                 $issues.Add("INVALID_MANIFEST:$packageName")
             }
         }
         if (Test-Path -LiteralPath $layoutPath -PathType Leaf) {
             try {
-                $layout = [IO.File]::ReadAllText($layoutPath, [Text.Encoding]::UTF8) | ConvertFrom-Json -ErrorAction Stop
-                $layoutEntries = Get-ObjectPropertyValue -Object $layout -Names @('content', 'Content')
-                if ($null -eq $layoutEntries -and $layout -is [System.Array]) { $layoutEntries = $layout }
-                foreach ($entry in @($layoutEntries)) {
+                $rawLayout = [IO.File]::ReadAllText($layoutPath, [Text.Encoding]::UTF8).Trim()
+                if ($rawLayout.StartsWith('[')) {
+                    $layoutEntries = @($rawLayout | ConvertFrom-Json -ErrorAction Stop)
+                } else {
+                    $layout = $rawLayout | ConvertFrom-Json -ErrorAction Stop
+                    if ($layout.content -isnot [array]) { throw 'Layout content list missing.' }
+                    $layoutEntries = $layout.content
+                }
+                foreach ($entry in $layoutEntries) {
                     $entryPath = Get-ObjectPropertyValue -Object $entry -Names @('path', 'Path')
-                    if (-not [string]::IsNullOrWhiteSpace([string]$entryPath)) { $layoutPaths.Add(([string]$entryPath).Replace('\', '/')) }
+                    if ($entryPath -isnot [string] -or [string]::IsNullOrWhiteSpace($entryPath)) { throw 'Invalid layout entry.' }
+                    $layoutPaths.Add($entryPath.Replace('\', '/'))
                 }
                 $layoutStatus = 'readable'
             }
             catch {
+                $layoutPaths.Clear()
                 $layoutStatus = 'invalid'
                 $issues.Add("INVALID_LAYOUT:$packageName")
             }
         }
 
+        if ($manifestStatus -eq 'missing') { $issues.Add("MISSING_MANIFEST:$packageName") }
+        if ($layoutStatus -eq 'missing') { $issues.Add("MISSING_LAYOUT:$packageName") }
+
         $airportCodes = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([StringComparer]::OrdinalIgnoreCase)
-        if ($packageName -match '(?i)(?:^|-)airport-([A-Z0-9]{4,8})(?:-|$)') {
+        if ($packageName -match '(?i)(?:^|-)airport-(?:life-)?([A-Z0-9]{4,8})(?:-|$)') {
             [void]$airportCodes.Add($Matches[1].ToUpperInvariant())
         }
         foreach ($layoutEntryPath in $layoutPaths) {
@@ -222,7 +250,17 @@ foreach ($root in $rootDefinitions) {
 }
 
 if (-not [string]::IsNullOrWhiteSpace($resolvedPackagesPath) -and (Test-Path -LiteralPath $resolvedPackagesPath -PathType Container)) {
-    $scanStatus = 'complete'
+    if ($issues.Count -gt 0) {
+        $scanStatus = 'partial'
+    } elseif (@($rootResults | Where-Object { $_.Status -eq 'scanned' }).Count -eq 0) {
+        $scanStatus = 'unavailable'
+        $issues.Add('NO_RECOGNIZED_PACKAGE_ROOTS')
+    } elseif ($packages.Count -eq 0) {
+        $scanStatus = 'empty'
+        $issues.Add('NO_DISCOVERABLE_PACKAGES')
+    } else {
+        $scanStatus = 'complete'
+    }
 }
 else {
     $scanStatus = 'unavailable'
@@ -273,6 +311,12 @@ foreach ($package in $packageArray) {
     $markdown.Add("| $(ConvertTo-MarkdownCell $package.PackageId) | $(ConvertTo-MarkdownCell $package.PackageRootSource) | $(ConvertTo-MarkdownCell $package.PackageOrderHint) | $(ConvertTo-MarkdownCell $codes) | $(ConvertTo-MarkdownCell $package.PackageClassification) |")
 }
 $markdown.Add('')
+if ($issues.Count -gt 0) {
+    $markdown.Add('## 需要检查的项目')
+    $markdown.Add('')
+    foreach ($issue in $issues) { $markdown.Add("- $(ConvertTo-MarkdownCell $issue)") }
+    $markdown.Add('')
+}
 $markdown.Add('## 解释边界')
 $markdown.Add('')
 $markdown.Add('- GENERIC_AIRPORT 表示模拟器核心机场设施数据包，不等于某机场的高精度视觉地景已安装。')
