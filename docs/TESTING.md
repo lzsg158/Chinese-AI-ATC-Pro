@@ -141,3 +141,7 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 ☑️ AIRMAP-004-O1　[9a7a827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9a7a82777625cd9932107db515053e3bc718f4ad) 的 [CI 49718577959](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49718577959) 通过，两次 Release 构建 0 警告、0 错误，286 项通过、0 失败、0 跳过。中文待办与 JSON 逐机场分组已通过真实目录基线和合成场景回归。该次 CI 已生成 nationwide-airport-coverage-baseline 报告（制品 16963550064）。
 
 另行离线检查通过 Draft 2020-12 的机场目录、城市候选、频率主数据和映射账本结构校验。更新后账本 Schema 同时接受旧基线和新增未知机坪字段的基线，拒绝负数、越界和非法类型。设施引用、机场映射、证据、两类审核、几何共六组模型与 Schema 的字段名集合一致。
+
+## AIRMAP-001-O1 · 扫描中断恢复
+
+PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临时目录内启动独立测试进程并运行正式扫描脚本，使用三个测试 ID、两个批次和含空格路径。检查非零退出码、损坏或缺失片段、损坏进度、跨扫描旧记录、清单重排与变更、丢包、重复标识、错误标识、重试上限和最终证据一致性。测试不读取本机地景，不访问 MSFS，也不生成正式映射。

@@ -1,0 +1,86 @@
+$ErrorActionPreference = 'Stop'
+$root = Join-Path ([IO.Path]::GetTempPath()) ('ATC scan ' + [guid]::NewGuid().ToString('N'))
+$priorFixture = $env:ATC_SCAN_FIXTURE_DIR
+$utf8 = [Text.UTF8Encoding]::new($false)
+$pwsh = (Get-Process -Id $PID).Path
+$testScript = Join-Path $root 'scan-airports.ps1'
+$trace = Join-Path $root 'calls.txt'
+$output = Join-Path $root 'test scan.jsonl'
+$work = $output + '.work'
+$first = Join-Path $work 'facility-batch-00000.jsonl'
+$second = Join-Path $work 'facility-batch-00001.jsonl'
+$checkpoint = Join-Path $work 'checkpoint.json'
+
+function Assert-Scan([bool]$Passed, [string]$Context) {
+    if (-not $Passed) { throw "Scanner regression: $Context" }
+}
+
+function Invoke-Case {
+    param([string]$Scenario, [string]$Mode, [int]$Expected, [string]$Calls, [int]$Retries = 0)
+    [IO.File]::WriteAllText((Join-Path $root 'scenario.txt'), $Scenario, $utf8)
+    [IO.File]::WriteAllText($trace, '', $utf8)
+    $params = @('-NoProfile', '-NonInteractive', '-File', $testScript, '-NoAutoBuild',
+        '-BridgePath', $fixture, '-BatchSize', '2', '-RetryCount', "$Retries",
+        '-OutputPath', $output, '-SkipLedgerImport', $Mode)
+    $console = & $pwsh @params 2>&1
+    $code = $LASTEXITCODE
+    $actual = [IO.File]::ReadAllLines($trace) -join ','
+    if ($code -ne $Expected -or $actual -cne $Calls) {
+        $console | Out-Host
+        throw "$Scenario $Mode returned $code [$actual], expected $Expected [$Calls]"
+    }
+    Write-Host "PASS $Scenario $Mode exit=$code calls=[$actual]"
+}
+
+try {
+    New-Item -ItemType Directory -Path $root | Out-Null
+    $env:ATC_SCAN_FIXTURE_DIR = $root
+    # Copy the real scanner without the local scenery scanner. No access to a user's packages.
+    foreach ($name in @('scan-airports.ps1','airport-scan-state.ps1')) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $root
+    }
+    $bin = Join-Path $root 'bin'
+    $project = Join-Path $PSScriptRoot 'tests/ScanFixture/ScanFixture.csproj'
+    & dotnet build $project --nologo -c Release -o $bin
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot build scanner fixture.' }
+    $fixture = Join-Path $bin 'ScanFixture'
+    if ($IsWindows) { $fixture += '.exe' }
+    Invoke-Case exit-error -Mode '-Reset' -Expected 2 -Calls 'inventory,TSTA,TSTC'
+    Assert-Scan (-not [IO.File]::Exists($first + '.ok.json')) 'nonzero exit was cached'
+    Assert-Scan ([IO.File]::Exists($first + '.failed')) 'failed evidence not isolated'
+    Assert-Scan ([IO.File]::ReadAllLines($output).Count -eq 6) 'incomplete evidence merged into result'
+    $progress = [IO.File]::ReadAllText($checkpoint) | ConvertFrom-Json
+    Assert-Scan (($progress.completedBatchIndexes -join ',') -eq '1') 'wrong completed indexes'
+
+    Invoke-Case ok '-Resume' 0 'inventory,TSTA'
+    Assert-Scan ([IO.File]::ReadAllLines($output).Count -eq 10) 'missing or duplicated records'
+    $original = (Get-FileHash -LiteralPath $output).Hash
+    [IO.File]::WriteAllText($checkpoint, '{', $utf8)
+    Invoke-Case reorder '-Resume' 0 'inventory'
+    $progress = [IO.File]::ReadAllText($checkpoint) | ConvertFrom-Json
+    Assert-Scan (($progress.completedBatchIndexes -join ',') -eq '0,1') 'checkpoint was not rebuilt'
+    [IO.File]::WriteAllText($first, [IO.File]::ReadAllText($first).Replace('Test TSTA','Other TSTA'), $utf8)
+    Invoke-Case ok '-Resume' 0 'inventory,TSTA'
+    [IO.File]::Delete($second)
+    Invoke-Case ok '-Resume' 0 'inventory,TSTC'
+    [IO.File]::WriteAllText($second + '.ok.json', '{', $utf8)
+    Invoke-Case ok '-Resume' 0 'inventory,TSTC'
+    $oldReceipt = [IO.File]::ReadAllText($second + '.ok.json')
+    Invoke-Case retry '-Reset' 0 'inventory,TSTA,TSTA,TSTC' 1
+    [IO.File]::WriteAllText($second + '.ok.json', $oldReceipt, $utf8)
+    Invoke-Case ok '-Resume' 0 'inventory,TSTC'
+    Invoke-Case changed '-Resume' 1 'inventory'
+    Invoke-Case lost-packet '-Resume' 1 'inventory'
+    Assert-Scan ((Get-FileHash -LiteralPath $output).Hash -ceq $original) 'refused scan overwrote output'
+    [IO.File]::AppendAllText((Join-Path $work 'inventory.jsonl'), ' ', $utf8)
+    Invoke-Case ok '-Resume' 1 ''
+    Invoke-Case duplicate '-Reset' 1 'inventory'
+    Invoke-Case truncated '-Reset' 2 'inventory,TSTA,TSTA,TSTC' 1
+    Invoke-Case mismatch '-Resume' 2 'inventory,TSTA'
+    Invoke-Case ok '-Resume' 0 'inventory,TSTA'
+    Assert-Scan ((Get-FileHash -LiteralPath $output).Hash -ceq $original) 'final merge is not reproducible'
+    Write-Host 'Scanner interruption, integrity, retry and recovery checks passed.'
+} finally {
+    $env:ATC_SCAN_FIXTURE_DIR = $priorFixture
+    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+}

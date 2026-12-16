@@ -52,3 +52,19 @@ jobs:
             }
           }
           & "sdk/scan-scenery-packages.tests.ps1"
+
+  scanner-recovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Scan interruption, retry and recovery with isolated fixture
+        shell: pwsh
+        run: ./sdk/scan-airports.tests.ps1

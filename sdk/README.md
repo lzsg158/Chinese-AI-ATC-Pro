@@ -120,7 +120,7 @@ ZXYZ|
 .\sdk\scan-airports.ps1 -SkipLedgerImport
 ~~~
 
-恢复模式复用原先保存的 inventory snapshot，并要求 BatchSize 与原任务一致；它不会偷偷混合两次不同的模拟器清单。-Reset 才会创建新快照。扫描原始数据、分批片段、错误日志和检查点保存在 msfs-airport-scan.jsonl.work 目录。即使部分批次失败，脚本也会保留证据；导入器会把全体机场维持为待处理状态，而不会根据不完整扫描生成无匹配结论。
+恢复模式要求相同的 Bridge、BatchSize 和机场清单。它会先重新枚举全局清单，核对设施标识、区域、坐标和标高，忽略数据包顺序，仅在一致时复用此前的详情。-Reset 才会创建新快照。扫描原始数据、分批片段、错误日志和检查点保存在 msfs-airport-scan.jsonl.work 目录。即使部分批次失败，脚本也会保留证据；导入器会把全体机场维持为待处理状态，而不会根据不完整扫描生成无匹配结论。
 
 如果全局清单未提供 region，但唯一的机场详细根记录/结果提供了 region，导入器只在该 ICAO 于 inventory、root、result 三处均唯一时补齐内部组合键；无法唯一判定时不做推断。
 
@@ -255,3 +255,10 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 
 
 Package order hints are classified conservatively: GENERIC_AIRPORT/BESPOKE_AIRPORT are core airport data, CUSTOM_AIRPORT_LIFE is airport services, CUSTOM_AIRPORT and airport patch hints are third-party airport packages, GENERIC_SCENERY is core generic scenery, and CUSTOM_LOCAL_SCENERY/CUSTOM_WORLD_SCENERY plus scenery patch hints are third-party scenery. Missing hints remain unclassified.
+
+## AIRMAP-001-O1 · 中断恢复与证据隔离
+
+- `-Resume` 校验 v2 快照、原始清单 SHA-256、Bridge 文件、批量大小和重新取得的全球清单。清单不完整时先恢复模拟器连接再试。快照损坏、旧格式、Bridge 或设施发生变化时先保留旧工作目录，再选择新输出路径或明确使用 `-Reset`。重置会删除原工作目录。若只变更地景细节而清单标识与坐标不变，须主动重新扫描。
+- 每个成功批次独立保存 `.jsonl.ok.json`，绑定本次扫描 ID、原清单、Bridge、请求列表和结果文件。缺失或不一致时只重扫该批次。进度摘要 `checkpoint.json` 可重建。默认额外重试一次，`-RetryCount` 可设 0–3。
+- 批次退出码非零、结果缺失、机场根记录不一致等都会阻止复用。失败输出保存在 `.failed` 和 `.error.json`，仅供排查，历史失败文件不代表当前状态。合并前复验摘要，只合并原清单及当前成功批次。未完成返回 2。初次清单无效或恢复前置检查失败时终止，不发布新结果，之前的输出不可当作本轮成功证据。
+- 同一路径使用独占文件锁。临时文件写完后才替换目标。摘要用于检查一致性，不证明模拟器正在运行或视觉地景可见。

@@ -23,14 +23,7 @@ $InventoryPath = Join-Path $WorkDirectory 'inventory.jsonl'
 $SnapshotPath = Join-Path $WorkDirectory 'snapshot.json'
 $CheckpointPath = Join-Path $WorkDirectory 'checkpoint.json'
 
-function Write-JsonLines {
-    param([string]$Path, [string[]]$Lines)
-    $directory = Split-Path -Parent $Path
-    if (-not (Test-Path -LiteralPath $directory)) {
-        New-Item -ItemType Directory -Path $directory -Force | Out-Null
-    }
-    [IO.File]::WriteAllLines($Path, $Lines, $Utf8NoBom)
-}
+. (Join-Path $PSScriptRoot 'airport-scan-state.ps1')
 
 function Read-JsonLines {
     param([string[]]$Lines)
@@ -90,6 +83,16 @@ function Get-InventoryState {
         return [pscustomobject]@{ Complete = $false; Rows = $rows; Result = $null; Reason = 'inventory_result_missing_or_duplicated' }
     }
     $result = $results[0]
+    foreach ($field in @('reportedRows','validRows','invalidRows','rejectedPackets')) {
+        if (-not (Test-ScanCount $result.$field)) { throw "Invalid inventory counter: $field" }
+    }
+    if ($null -ne $result.expectedPackets -or $null -ne $result.receivedPackets) {
+        if (-not (Test-ScanCount $result.expectedPackets) -or $result.expectedPackets -lt 1 -or
+            $result.receivedPackets -ne $result.expectedPackets) { throw 'Incomplete inventory packets.' }
+    }
+    if (@($objects | Where-Object { $_.type -cnotin @('connection','airportInventory','airportInventoryResult') }).Count) {
+        throw 'Unexpected inventory record type.'
+    }
     $complete = $ExitCode -eq 0 -and $result.status -eq 'complete' -and $rows.Count -gt 0 -and [int]$result.reportedRows -eq $rows.Count -and [int]$result.validRows -eq $rows.Count -and [int]$result.invalidRows -eq 0 -and [int]$result.rejectedPackets -eq 0
     return [pscustomobject]@{
         Complete = $complete
@@ -104,43 +107,6 @@ function Get-NormalizedKey {
     $icao = ([string]$Record.icao).Trim().ToUpperInvariant()
     $region = ([string]$Record.region).Trim().ToUpperInvariant()
     return "$icao|$region"
-}
-
-function Test-BatchComplete {
-    param(
-        [string[]]$Lines,
-        [int]$ExitCode,
-        [object[]]$ExpectedRequests
-    )
-    if ($ExitCode -ne 0) { return $false }
-    try {
-        $objects = Read-JsonLines -Lines $Lines
-    }
-    catch {
-        return $false
-    }
-    $results = @($objects | Where-Object { $_.type -eq 'facilityResult' })
-    $roots = @($objects | Where-Object { $_.type -eq 'facility' -and $_.kind -eq 'airport' })
-    if ($results.Count -ne $ExpectedRequests.Count) { return $false }
-
-    $resultKeys = @($results | ForEach-Object { Get-NormalizedKey -Record $_ })
-    if (@($resultKeys | Select-Object -Unique).Count -ne $resultKeys.Count) { return $false }
-
-    foreach ($request in $ExpectedRequests) {
-        $icao = ([string]$request.Icao).ToUpperInvariant()
-        $region = ([string]$request.Region).ToUpperInvariant()
-        if ([string]::IsNullOrWhiteSpace($region)) {
-            $matching = @($results | Where-Object { ([string]$_.icao).ToUpperInvariant() -eq $icao })
-        }
-        else {
-            $matching = @($results | Where-Object { ([string]$_.icao).ToUpperInvariant() -eq $icao -and ([string]$_.region).ToUpperInvariant() -eq $region })
-        }
-        if ($matching.Count -ne 1 -or $matching[0].status -ne 'complete') { return $false }
-        $result = $matching[0]
-        $matchingRoots = @($roots | Where-Object { ([string]$_.icao).ToUpperInvariant() -eq ([string]$result.icao).ToUpperInvariant() -and ([string]$_.region).ToUpperInvariant() -eq ([string]$result.region).ToUpperInvariant() })
-        if ($matchingRoots.Count -ne 1) { return $false }
-    }
-    return $true
 }
 
 if ($Resume -and $Reset) { throw 'Resume 与 Reset 不能同时使用。' }
@@ -169,6 +135,10 @@ if (-not (Test-Path -LiteralPath $BridgePath -PathType Leaf)) {
     }
 }
 
+New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+$bridgeDigest = Get-ScanHash $BridgePath
+$scanLock = [IO.File]::Open(($OutputPath + '.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+try {
 if ($Reset -and (Test-Path -LiteralPath $WorkDirectory)) { Remove-Item -LiteralPath $WorkDirectory -Recurse -Force }
 if ((Test-Path -LiteralPath $WorkDirectory) -and -not $Resume) {
     throw "工作目录已存在：$WorkDirectory。若继续上次扫描请使用 -Resume；若重新扫描请使用 -Reset。"
@@ -177,92 +147,101 @@ if ($Resume -and -not (Test-Path -LiteralPath $InventoryPath -PathType Leaf)) {
     throw "找不到可恢复的机场清单：$InventoryPath。请移除 -Resume 并重新扫描。"
 }
 New-Item -ItemType Directory -Path $WorkDirectory -Force | Out-Null
-New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
 if ($Resume) {
-    $inventoryLines = [IO.File]::ReadAllLines($InventoryPath, [Text.Encoding]::UTF8)
-    $snapshot = Get-Content -LiteralPath $SnapshotPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $InventoryPath).Hash
-    if ($actualHash -ne [string]$snapshot.inventorySha256) { throw '已保存的机场清单 SHA-256 与检查点不一致，拒绝恢复。' }
-    if ([int]$snapshot.batchSize -ne $BatchSize) { throw "恢复时必须使用原 BatchSize=$($snapshot.batchSize)。" }
-    $inventoryState = Get-InventoryState -Lines $inventoryLines -ExitCode ([int]$snapshot.bridgeExitCode)
-    if (-not $inventoryState.Complete) { throw '已保存的全量机场清单不完整，不能开始设施批量扫描。' }
+    try {
+        $snapshot = [IO.File]::ReadAllText($SnapshotPath, $Utf8NoBom) | ConvertFrom-Json
+        if ($snapshot -isnot [pscustomobject] -or $snapshot.version -ne 2 -or $snapshot.scanId -cnotmatch '^[0-9a-f]{32}$' -or
+            $snapshot.bridgeSha256 -cne $bridgeDigest -or $snapshot.inventoryStatus -cne 'complete' -or
+            -not (Test-ScanCount $snapshot.bridgeExitCode) -or $snapshot.bridgeExitCode -ne 0 -or $snapshot.inventorySha256 -cne (Get-ScanHash $InventoryPath)) {
+            throw 'Invalid snapshot, changed bridge, or inventory hash mismatch.'
+        }
+        $inventoryLines = [IO.File]::ReadAllLines($InventoryPath, $Utf8NoBom)
+        $inventoryState = Get-InventoryState -Lines $inventoryLines -ExitCode 0
+        if (-not $inventoryState.Complete -or $inventoryState.Rows.Count -ne $snapshot.inventoryRecordCount -or
+            $snapshot.fingerprint -cne (Get-InventoryFingerprint $inventoryState.Rows)) { throw 'Invalid inventory.' }
+    } catch {
+        throw "无法验证旧扫描快照。请保留原始证据并用 -Reset 重新扫描。$($_.Exception.Message)"
+    }
+    if ($snapshot.batchSize -ne $BatchSize) { throw "恢复时必须使用原 BatchSize=$($snapshot.batchSize)。" }
+    Write-Host '正在复核当前模拟器的机场清单……'
+    $probe = Invoke-CapturedProcess -FilePath $BridgePath -Arguments @('--airport-inventory') -Tag 'resume-check'
+    $live = Get-InventoryState -Lines $probe.Lines -ExitCode $probe.ExitCode
+    if (-not $live.Complete) { throw '当前清单不完整，已暂停恢复。连接正常后可重新使用 -Resume。' }
+    if ((Get-InventoryFingerprint $live.Rows) -cne $snapshot.fingerprint) {
+        throw '模拟器机场清单已改变，拒绝混合旧批次。请使用 -Reset 重新扫描。'
+    }
+    $live = $null
+    $probe = $null
     Write-Host "恢复扫描：$($inventoryState.Rows.Count) 条机场清单记录。"
-}
-else {
+} else {
     Write-Host '正在请求 MSFS 2024 世界范围机场清单……'
     $inventoryRun = Invoke-CapturedProcess -FilePath $BridgePath -Arguments @('--airport-inventory') -Tag 'inventory'
     $inventoryLines = $inventoryRun.Lines
     Write-JsonLines -Path $InventoryPath -Lines $inventoryLines
-    $inventoryHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $InventoryPath).Hash
     $inventoryState = Get-InventoryState -Lines $inventoryLines -ExitCode $inventoryRun.ExitCode
+    if (-not $inventoryState.Complete) {
+        throw "全量清单未通过验证：$($inventoryState.Reason)。本次原始输出仅保存在工作目录，未更新正式结果。请使用 -Reset 重试。"
+    }
     $snapshot = [pscustomobject]@{
-        inventorySha256 = $inventoryHash
+        version = 2
+        scanId = [guid]::NewGuid().ToString('N')
+        bridgeSha256 = $bridgeDigest
+        inventorySha256 = Get-ScanHash $InventoryPath
+        fingerprint = Get-InventoryFingerprint $inventoryState.Rows
         inventoryRecordCount = $inventoryState.Rows.Count
         batchSize = $BatchSize
         capturedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
         bridgeExitCode = $inventoryRun.ExitCode
-        inventoryStatus = if ($null -ne $inventoryState.Result) { [string]$inventoryState.Result.status } else { 'invalid' }
+        inventoryStatus = $inventoryState.Result.status
     }
-    [IO.File]::WriteAllText($SnapshotPath, ($snapshot | ConvertTo-Json -Depth 8), $Utf8NoBom)
-    if (-not $inventoryState.Complete) {
-        Write-Warning "全量机场清单未通过完整性检查：$($inventoryState.Reason)。不会请求单机场设施，也不会产生否定匹配。"
-        Write-JsonLines -Path $OutputPath -Lines $inventoryLines
-        if (-not $SkipLedgerImport) { Write-Host '仍将导入不完整证据，以便账本将机场保持为待处理状态。' }
-    }
-    else {
-        Write-Host "全量机场清单完整：$($inventoryState.Rows.Count) 条记录。"
-    }
+    Write-ScanState $SnapshotPath $snapshot
+    Write-Host "全量机场清单完整：$($inventoryState.Rows.Count) 条记录。"
 }
 
 $inventoryRows = @($inventoryState.Rows | Sort-Object packetIndex, rowIndex)
-$seenKeys = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
 $requests = New-Object System.Collections.Generic.List[object]
-$duplicateInventoryKeys = 0
 foreach ($row in $inventoryRows) {
-    $icao = ([string]$row.icao).Trim().ToUpperInvariant()
-    $region = ([string]$row.region).Trim().ToUpperInvariant()
-    if ([string]::IsNullOrWhiteSpace($icao)) { $duplicateInventoryKeys++; continue }
-    $key = "$icao|$region"
-    if ($seenKeys.Add($key)) {
-        $requests.Add([pscustomobject]@{ Icao = $icao; Region = $region; Key = $key })
-    }
-    else {
-        $duplicateInventoryKeys++
-    }
-}
-if ($duplicateInventoryKeys -gt 0) {
-    Write-Warning "机场清单存在 $duplicateInventoryKeys 条重复或无效组合键；原始记录会保留，导入器将拒绝把该快照视为完整。"
+    $requests.Add([pscustomobject]@{
+        Icao = ([string]$row.icao).Trim().ToUpperInvariant()
+        Region = ([string]$row.region).Trim().ToUpperInvariant()
+        Key = Get-NormalizedKey $row
+    })
 }
 
 $completedBatches = New-Object System.Collections.Generic.List[int]
 $batchCount = [int][Math]::Ceiling($requests.Count / [double]$BatchSize)
-
-if ($inventoryState.Complete) {
-    for ($batchIndex = 0; $batchIndex -lt $batchCount; $batchIndex++) {
+$digests = [ordered]@{}
+$digests[$InventoryPath] = $snapshot.inventorySha256
+for ($batchIndex = 0; $batchIndex -lt $batchCount; $batchIndex++) {
         $offset = $batchIndex * $BatchSize
         $count = [Math]::Min($BatchSize, $requests.Count - $offset)
         $batchRequests = $requests.GetRange($offset, $count).ToArray()
         $fragmentPath = Join-Path $WorkDirectory ('facility-batch-{0:D5}.jsonl' -f $batchIndex)
         $manifestPath = Join-Path $WorkDirectory ('facility-batch-{0:D5}.txt' -f $batchIndex)
+        $receiptPath = $fragmentPath + '.ok.json'
 
-        if ($Resume -and (Test-Path -LiteralPath $fragmentPath -PathType Leaf)) {
-            $existingLines = [IO.File]::ReadAllLines($fragmentPath, [Text.Encoding]::UTF8)
-            if (Test-BatchComplete -Lines $existingLines -ExitCode 0 -ExpectedRequests $batchRequests) {
+        if ($Resume) {
+            $saved = Test-SavedBatch $fragmentPath $manifestPath $batchRequests $batchIndex $snapshot
+            if ($saved) {
+                $digests[$fragmentPath] = $saved.fragmentSha256
                 $completedBatches.Add($batchIndex)
-                Write-Host ("[{0}/{1}] 已完成，跳过批次 {2}。" -f ($batchIndex + 1), $batchCount, ($batchIndex + 1))
+                Write-Host ("[{0}/{1}] 证据一致，复用批次。" -f ($batchIndex + 1), $batchCount)
                 continue
             }
         }
-
-        $manifestLines = foreach ($request in $batchRequests) { "$($request.Icao)|$($request.Region)" }
-        [IO.File]::WriteAllLines($manifestPath, [string[]]$manifestLines, $Utf8NoBom)
-
+        [IO.File]::Delete($receiptPath)
+        Write-JsonLines -Path $manifestPath -Lines @($batchRequests | ForEach-Object { $_.Key })
+        $manifestDigest = Get-ScanHash $manifestPath
         $batchComplete = $false
         $lastRun = $null
         for ($attempt = 0; $attempt -le $RetryCount; $attempt++) {
             Write-Progress -Activity 'MSFS 全国机场设施扫描' -Status ("批次 {0}/{1}，{2} 个机场，尝试 {3}/{4}" -f ($batchIndex + 1), $batchCount, $count, ($attempt + 1), ($RetryCount + 1)) -PercentComplete ([int](100 * $batchIndex / [Math]::Max(1, $batchCount)))
-            $lastRun = Invoke-CapturedProcess -FilePath $BridgePath -Arguments @('--airport-facility-batch', $manifestPath) -Tag ('batch-{0:D5}-{1}' -f $batchIndex, $attempt)
+            try {
+                $lastRun = Invoke-CapturedProcess -FilePath $BridgePath -Arguments @('--airport-facility-batch', $manifestPath) -Tag ('batch-{0:D5}-{1}' -f $batchIndex, $attempt)
+            } catch {
+                $lastRun = [pscustomobject]@{ Lines = @(); ExitCode = -1; StdErr = $_.Exception.Message }
+            }
             $batchComplete = Test-BatchComplete -Lines $lastRun.Lines -ExitCode $lastRun.ExitCode -ExpectedRequests $batchRequests
             if ($batchComplete) { break }
             if ($attempt -lt $RetryCount) {
@@ -271,40 +250,40 @@ if ($inventoryState.Complete) {
             }
         }
 
-        if ($null -ne $lastRun) {
-            Write-JsonLines -Path $fragmentPath -Lines $lastRun.Lines
-            if (-not [string]::IsNullOrWhiteSpace($lastRun.StdErr)) { [IO.File]::WriteAllText(($fragmentPath + '.stderr.txt'), $lastRun.StdErr, $Utf8NoBom) }
-        }
         if ($batchComplete) {
+            if ((Get-ScanHash $manifestPath) -cne $manifestDigest) { throw '批次请求在执行时被修改。' }
+            Write-JsonLines -Path $fragmentPath -Lines $lastRun.Lines
+            $receipt = [ordered]@{
+                version = 1
+                scanId = $snapshot.scanId
+                inventorySha256 = $snapshot.inventorySha256
+                bridgeSha256 = $snapshot.bridgeSha256
+                batchIndex = $batchIndex
+                count = $count
+                exitCode = $lastRun.ExitCode
+                manifestSha256 = $manifestDigest
+                fragmentSha256 = Get-ScanHash $fragmentPath
+            }
+            Write-ScanState $receiptPath $receipt
+            $digests[$fragmentPath] = $receipt.fragmentSha256
             $completedBatches.Add($batchIndex)
             Write-Host ("[{0}/{1}] 完成：{2} 个机场。" -f ($batchIndex + 1), $batchCount, $count)
+        } else {
+            Write-JsonLines -Path ($fragmentPath + '.failed') -Lines @($lastRun.Lines)
+            Write-ScanState ($fragmentPath + '.error.json') ([ordered]@{
+                scanId = $snapshot.scanId
+                exitCode = $lastRun.ExitCode
+                attempts = $RetryCount + 1
+                stderr = $lastRun.StdErr
+            })
+            Write-Warning "批次 $($batchIndex + 1) 失败，已隔离该批次。使用 -Resume 重试。"
         }
-        else {
-            Write-Warning "批次 $($batchIndex + 1) 仍有失败或不完整设施；原始输出已保存在工作目录，可使用 -Resume 重试。"
-        }
-
-        $checkpoint = [pscustomobject]@{
-            inventorySha256 = [string]$snapshot.inventorySha256
-            inventoryRecordCount = $inventoryRows.Count
-            uniqueFacilityKeyCount = $requests.Count
-            batchSize = $BatchSize
-            completedBatchIndexes = @($completedBatches.ToArray())
-            updatedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
-        }
-        [IO.File]::WriteAllText($CheckpointPath, ($checkpoint | ConvertTo-Json -Depth 8), $Utf8NoBom)
-    }
-    Write-Progress -Activity 'MSFS 全国机场设施扫描' -Completed
+        Write-ScanCheckpoint $snapshot $completedBatches $requests.Count $batchCount
 }
-
-$allLines = New-Object System.Collections.Generic.List[string]
-foreach ($line in $inventoryLines) { $allLines.Add($line) }
-for ($batchIndex = 0; $batchIndex -lt $batchCount; $batchIndex++) {
-    $fragmentPath = Join-Path $WorkDirectory ('facility-batch-{0:D5}.jsonl' -f $batchIndex)
-    if (Test-Path -LiteralPath $fragmentPath -PathType Leaf) {
-        foreach ($line in [IO.File]::ReadAllLines($fragmentPath, [Text.Encoding]::UTF8)) { $allLines.Add($line) }
-    }
-}
-Write-JsonLines -Path $OutputPath -Lines $allLines.ToArray()
+Write-Progress -Activity 'MSFS 全国机场设施扫描' -Completed
+Write-ScanCheckpoint $snapshot $completedBatches $requests.Count $batchCount
+if ((Get-ScanHash $BridgePath) -cne $bridgeDigest) { throw 'Bridge 在扫描期间已改变，必须使用 -Reset。' }
+Merge-ScanEvidence $OutputPath $digests
 
 $sceneryInventoryPath = Join-Path $OutputDirectory 'msfs-scenery-package-inventory.json'
 $sceneryMarkdownPath = Join-Path $OutputDirectory 'msfs-scenery-package-inventory.md'
@@ -384,5 +363,8 @@ if (-not $SkipLedgerImport) {
     Write-Host "  覆盖报告 JSON：$coverageJsonPath"
 }
 
-if (-not $inventoryState.Complete -or $duplicateInventoryKeys -gt 0 -or $completeBatchCount -ne $batchCount -or $importExitCode -eq 2) { exit 2 }
+if ($completeBatchCount -ne $batchCount -or $importExitCode -eq 2) { exit 2 }
 exit 0
+} finally {
+    $scanLock.Dispose()
+}
