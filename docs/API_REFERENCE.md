@@ -425,3 +425,8 @@ Host 串行传入刚读取的私有标准输出行和当前证据，流结束时
 对当前通过核验的设施批次，以机场目录编号和所选停机位的 SDK 名称、后缀、编号进行精确识别。只有完整的机位列表中名称和后缀唯一、廊桥明确指向该名称和后缀、且引用的滑行点真实存在，才可认作廊桥机位。同机场同名同后缀的两个编号不共用结论。[MSFS 2024 官方设施字段](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)中的 `JETWAY.PARKING_SPOT` 是滑行点索引，不是停车号，也不是机位列表索引。
 
 没有廊桥记录、机位记为机坪类型都不证明是远机位。远机位需要调用方独立核验的该机位说明，并绑定当前设施批次和地景证据；矛盾、缺记录或失效时返回未知。机位类型不表示舷梯已连接；当前 Bridge 未采集实际连桥状态。官方[实时廊桥数据接口](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/facilities/simconnect_requestjetwaydata/)另有机位索引，不能混用。
+
+<a id="r0505-offline"></a>
+## R05.05 · 离线滑行规划与校验
+
+`ReviewedTaxiGraph` 只接受独立核验、有明确类型和方向的模拟滑行路网。地景、进程、设施请求、路网审核及权限由调用方提供当前版本，对应有效期。不能把 SDK 原始 START/END 同号值猜成滑行点或机位。关闭、非航空器通行、跑道、未获许可或占用未知的路段不生成方案。规划使用明确起终点，不穿过等待点、中间机位或跑道，可在等待点结束。仅给出完整的离线规划候选，不发放许可；再次使用前依当前版本、时间、起终点和有向边重新校验，不复用旧结果。没有生产路网或许可提供方，本接口不做偏航重算（R05.09）。

@@ -421,3 +421,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ## R05.04 · 机位核对离线回归
 
 `AirportStandClassifierTests` 核验相邻机位不串认、滑行点与停车索引不混用、缺失和矛盾返回未知，以及旧场景与旧批次证据不能复用。本专项只用合成设施记录，未证明实机机位类型。实机沿用 R05.03 先采集大兴、济南，再各检查已知廊桥、远机位及未知机位，比较当前地景和实际连桥状态。
+
+<a id="r0505-offline"></a>
+## R05.05 · 离线滑行规划测试
+
+`OfflineTaxiRoutePlannerTests` 覆盖同号机位和滑行点、最短路线等长稳定排序、关闭/越权捷径、等待点、跑道和中途机位、未知与缺数据、过期或换场、连续性和方向逐段验证。Windows CI 运行同一专项。不以合成路网取代当前地景、占用和许可。实机需审定路网与许可来源后，先验大兴、济南默认及适用第三方地景，对照实际等待点、跑道及关闭区。

@@ -168,3 +168,6 @@ jobs:
 
       - name: Exercise airport stand evidence on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~AirportStandClassifierTests"
+
+      - name: Exercise reviewed taxi route validation on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~OfflineTaxiRoutePlannerTests"

@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0504-offline) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0505-offline) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -635,7 +635,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-06 | ☐ 全程雷达与引导 | ☐ R04.01 自机目标和飞行条 <br> ☐ R04.04 飞行参数与航迹 <br> ☐ R04.05 航向高度速度引导 <br> ☐ R04.06 进近、复飞与交接 <br> ☐ R04.07 跑道占用及地空冲突 <br> ☐ V06 进近排序 |
 | MOD-07 | ☐ 语音引导联动 | ☐ R04.08 语音雷达引导 <br> ☐ V07 可选自动驾驶联动 |
 | MOD-08 | ☐ 飞行员优先 | ☐ R04.09 随时接管并解除联动 |
-| MOD-09 | 🔄 独立机场地图 | ☐ R05.01 地图显示 <br> ☐ R05.02 默认及第三方地景识别 <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> ☐ R05.05 滑行路线规划校验 <br> ☐ R05.09 按可靠几何重算 |
+| MOD-09 | 🔄 独立机场地图 | ☐ R05.01 地图显示 <br> ☐ R05.02 默认及第三方地景识别 <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> 🔄 R05.05 滑行路线规划校验（离线实现，实机待验） <br> ☐ R05.09 按可靠几何重算 |
 | MOD-10 | ☐ 游戏内滑行引导 | ☐ R05.06 绿色箭头 <br> ☐ R05.07 HUD <br> ☐ R05.08 滑行道名、转弯、等待点和偏航 |
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
 | MOD-12 | ☐ SimBrief | ☐ R06.01 授权读取计划 <br> ☐ R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR |
@@ -1197,3 +1197,12 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 当前继续原清单阶段三。机场设施接线 [R05.03](#r0503-host-process) 的实机验收仍后置。R05.04 仅新增[当前机位证据核对](API_REFERENCE.md#r0504-r0505-offline)及离线回归：不把车道索引当机位索引，不把没有廊桥当作远机位，真实连桥状态不推断。独立审查及局部离线验证通过；Windows/Ubuntu Actions 及提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
 
 44 个模块为 ☑️ 0、🔄 8、⚠️ 1、☐ 35，140 个追踪项为 ☑️ 0、🔄 28、⚠️ 1、☐ 111。未改正式地景、数据和频率，未新增任务。仍需可信的实际地景机位证据及 MSFS 2024 验收。离线开发沿原清单 R05.05 处理规划及验证，不把未经验证的设施索引当可滑行路线。
+
+<a id="r0505-offline"></a>
+## 2026-12-17 · 阶段三 · MOD-09 / R05.05 离线滑行规划
+
+[离线规划器](API_REFERENCE.md#r0505-offline)只使用审核过的分类、有向边、权限与有效期，若无连续可用路径不发布残缺方案。它可停在等待点，但不穿过等待点、跑道或中途机位，也不自行猜测无类型的 MSFS 原始索引。独立源码复核及局部 Linux 6/6 通过，[专项验收说明](TESTING.md#r0505-offline)。不接通真实管制、引导或 R05.09 重算。
+
+本窗口 [R05.04 提交 4d682d0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/4d682d05d55c81ea2e039b292c2982e698356491) 的 [GitHub CI 49894076928](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49894076928) Ubuntu Release 525/525 及 Windows 机位专项 11/11 通过，仍待可信实机机位、地景和真实连桥状态。
+
+44 模块为 ☑️ 0、🔄 8、⚠️ 1、☐ 35；140 项为 ☑️ 0、🔄 29、⚠️ 1、☐ 110。阶段三仍进行，不报告整体完成。实机场证据仍 0/270，B01 审核与实飞均 0/8。本轮未新建清单任务、不改正式机场和频率。R05.03、R05.04、R05.05 保持开发中，实机后置；实际 Windows Host、当前地景及许可来源均仍未接通。下一轮先按原清单做可离线独立验证的子任务，不建设超出清单的界面或产品。用户要求阶段三完成后再汇报。
