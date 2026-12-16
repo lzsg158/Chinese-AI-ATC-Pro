@@ -13,12 +13,14 @@ public sealed record HandoffOperationContext
         AtcStation sourceStation, AtcStation targetStation,
         string planVersion, string coverageVersion, string frequencyPlanVersion,
         string? routeKey, int? legIndex, string? airportRecordId,
-        FlightPhase flightPhase, long flightPhaseVersion, long connectionGeneration,
-        long radioObservationSequenceBaseline, long controllerContactSequenceBaseline,
-        long controllerAvailabilitySequenceBaseline, RadioUnit radioUnit,
-        decimal expectedActiveFrequencyMHz, decimal? expectedStandbyFrequencyMHz,
-        decimal targetFrequencyMHz, decimal targetSpacingKHz,
-        DateTimeOffset startedAtUtc, long controlEpoch)
+        FlightPhase flightPhase, long flightPhaseVersion, long radioConnectionGeneration,
+        long radioObservationSequenceBaseline,
+        string? controllerContactSourceId, long? controllerContactSourceGeneration,
+        long controllerContactSequenceBaseline,
+        string? controllerAvailabilityAuthorityId, long? controllerAvailabilityAuthorityGeneration,
+        long controllerAvailabilitySequenceBaseline,
+        RadioUnit radioUnit, decimal expectedActiveFrequencyMHz, decimal? expectedStandbyFrequencyMHz,
+        decimal targetFrequencyMHz, decimal targetSpacingKHz, DateTimeOffset startedAtUtc, long controlEpoch)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
         ArgumentException.ThrowIfNullOrWhiteSpace(handoffId);
@@ -37,10 +39,19 @@ public sealed record HandoffOperationContext
         if (legIndex is < 0) throw new ArgumentOutOfRangeException(nameof(legIndex));
         if (string.IsNullOrWhiteSpace(airportRecordId) && routeKey is null)
             throw new ArgumentException("An airport record ID or an exact route key and leg index is required.");
-        if (flightPhaseVersion < 0 || connectionGeneration < 0
-            || radioObservationSequenceBaseline < 0 || controllerContactSequenceBaseline < 0
-            || controllerAvailabilitySequenceBaseline < 0 || controlEpoch < 0)
-            throw new ArgumentOutOfRangeException(nameof(connectionGeneration), "Versions, generations, sequences and epochs cannot be negative.");
+        if (string.IsNullOrWhiteSpace(controllerContactSourceId) != (controllerContactSourceGeneration is null))
+            throw new ArgumentException("Controller contact source ID and generation must be supplied together.");
+        if (controllerContactSourceId is not null && string.IsNullOrWhiteSpace(controllerContactSourceId))
+            throw new ArgumentException("Controller contact source ID cannot be empty.", nameof(controllerContactSourceId));
+        if (string.IsNullOrWhiteSpace(controllerAvailabilityAuthorityId) != (controllerAvailabilityAuthorityGeneration is null))
+            throw new ArgumentException("Controller availability authority ID and generation must be supplied together.");
+        if (controllerAvailabilityAuthorityId is not null && string.IsNullOrWhiteSpace(controllerAvailabilityAuthorityId))
+            throw new ArgumentException("Controller availability authority ID cannot be empty.", nameof(controllerAvailabilityAuthorityId));
+        if (flightPhaseVersion < 0 || radioConnectionGeneration < 0 || radioObservationSequenceBaseline < 0
+            || controllerContactSourceGeneration is < 0 || controllerContactSequenceBaseline < 0
+            || controllerAvailabilityAuthorityGeneration is < 0 || controllerAvailabilitySequenceBaseline < 0
+            || controlEpoch < 0)
+            throw new ArgumentOutOfRangeException(nameof(radioConnectionGeneration), "Versions, generations, sequences and epochs cannot be negative.");
         if (expectedActiveFrequencyMHz <= 0 || expectedStandbyFrequencyMHz is <= 0
             || targetFrequencyMHz <= 0 || targetSpacingKHz <= 0)
             throw new ArgumentOutOfRangeException(nameof(targetFrequencyMHz), "Radio frequencies and spacing must be positive.");
@@ -61,9 +72,13 @@ public sealed record HandoffOperationContext
         AirportRecordId = string.IsNullOrWhiteSpace(airportRecordId) ? null : airportRecordId;
         FlightPhase = flightPhase;
         FlightPhaseVersion = flightPhaseVersion;
-        ConnectionGeneration = connectionGeneration;
+        RadioConnectionGeneration = radioConnectionGeneration;
         RadioObservationSequenceBaseline = radioObservationSequenceBaseline;
+        ControllerContactSourceId = controllerContactSourceId;
+        ControllerContactSourceGeneration = controllerContactSourceGeneration;
         ControllerContactSequenceBaseline = controllerContactSequenceBaseline;
+        ControllerAvailabilityAuthorityId = controllerAvailabilityAuthorityId;
+        ControllerAvailabilityAuthorityGeneration = controllerAvailabilityAuthorityGeneration;
         ControllerAvailabilitySequenceBaseline = controllerAvailabilitySequenceBaseline;
         RadioUnit = radioUnit;
         ExpectedActiveFrequencyMHz = expectedActiveFrequencyMHz;
@@ -88,9 +103,13 @@ public sealed record HandoffOperationContext
     public string? AirportRecordId { get; }
     public FlightPhase FlightPhase { get; }
     public long FlightPhaseVersion { get; }
-    public long ConnectionGeneration { get; }
+    public long RadioConnectionGeneration { get; }
     public long RadioObservationSequenceBaseline { get; }
+    public string? ControllerContactSourceId { get; }
+    public long? ControllerContactSourceGeneration { get; }
     public long ControllerContactSequenceBaseline { get; }
+    public string? ControllerAvailabilityAuthorityId { get; }
+    public long? ControllerAvailabilityAuthorityGeneration { get; }
     public long ControllerAvailabilitySequenceBaseline { get; }
     public RadioUnit RadioUnit { get; }
     public decimal ExpectedActiveFrequencyMHz { get; }
@@ -101,12 +120,11 @@ public sealed record HandoffOperationContext
     public long ControlEpoch { get; }
 }
 
-/// <summary>Inbound response evidence; the host must validate source and request correlation.</summary>
 public sealed record ControllerContactObservation
 {
     public ControllerContactObservation(
         string sessionId, string handoffId, string targetPositionId, RadioUnit radioUnit,
-        long connectionGeneration, long observationSequence, DateTimeOffset receivedAtUtc,
+        long sourceGeneration, long observationSequence, DateTimeOffset receivedAtUtc,
         string sourceId, string messageId, ControllerContactVerificationStatus verificationStatus)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
@@ -115,7 +133,7 @@ public sealed record ControllerContactObservation
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
         if (!Enum.IsDefined(radioUnit)) throw new ArgumentOutOfRangeException(nameof(radioUnit));
-        if (connectionGeneration < 0 || observationSequence < 1) throw new ArgumentOutOfRangeException(nameof(observationSequence));
+        if (sourceGeneration < 0 || observationSequence < 1) throw new ArgumentOutOfRangeException(nameof(observationSequence));
         if (receivedAtUtc == default || receivedAtUtc.Offset != TimeSpan.Zero)
             throw new ArgumentException("A non-default UTC receive time is required.", nameof(receivedAtUtc));
         if (!Enum.IsDefined(verificationStatus)) throw new ArgumentOutOfRangeException(nameof(verificationStatus));
@@ -123,7 +141,7 @@ public sealed record ControllerContactObservation
         HandoffId = handoffId;
         TargetPositionId = targetPositionId;
         RadioUnit = radioUnit;
-        ConnectionGeneration = connectionGeneration;
+        SourceGeneration = sourceGeneration;
         ObservationSequence = observationSequence;
         ReceivedAtUtc = receivedAtUtc;
         SourceId = sourceId;
@@ -135,7 +153,7 @@ public sealed record ControllerContactObservation
     public string HandoffId { get; }
     public string TargetPositionId { get; }
     public RadioUnit RadioUnit { get; }
-    public long ConnectionGeneration { get; }
+    public long SourceGeneration { get; }
     public long ObservationSequence { get; }
     public DateTimeOffset ReceivedAtUtc { get; }
     public string SourceId { get; }
@@ -143,11 +161,10 @@ public sealed record ControllerContactObservation
     public ControllerContactVerificationStatus VerificationStatus { get; }
 }
 
-/// <summary>Authoritative ATC Host evidence for one position or one directed handoff link.</summary>
 public sealed record ControllerAvailabilityObservation
 {
     public ControllerAvailabilityObservation(
-        string sessionId, string planVersion, long connectionGeneration, long observationSequence,
+        string sessionId, string planVersion, long authorityGeneration, long observationSequence,
         DateTimeOffset observedAtUtc, ControllerAvailabilitySubjectKind subjectKind, string subjectId,
         string? fromPositionId, string? toPositionId, ControllerAvailabilityStatus status,
         ControllerAvailabilityFailureKind failureKind, string authorityId, string evidenceId,
@@ -160,11 +177,9 @@ public sealed record ControllerAvailabilityObservation
         ArgumentException.ThrowIfNullOrWhiteSpace(evidenceId);
         if (!Enum.IsDefined(subjectKind) || !Enum.IsDefined(status) || !Enum.IsDefined(failureKind))
             throw new ArgumentOutOfRangeException(nameof(subjectKind));
-        if (connectionGeneration < 0 || observationSequence < 1)
-            throw new ArgumentOutOfRangeException(nameof(observationSequence));
+        if (authorityGeneration < 0 || observationSequence < 1) throw new ArgumentOutOfRangeException(nameof(observationSequence));
         if (observedAtUtc == default || observedAtUtc.Offset != TimeSpan.Zero)
             throw new ArgumentException("A non-default UTC observation time is required.", nameof(observedAtUtc));
-
         if (subjectKind == ControllerAvailabilitySubjectKind.Position)
         {
             if (fromPositionId is not null || toPositionId is not null)
@@ -191,7 +206,7 @@ public sealed record ControllerAvailabilityObservation
 
         SessionId = sessionId;
         PlanVersion = planVersion;
-        ConnectionGeneration = connectionGeneration;
+        AuthorityGeneration = authorityGeneration;
         ObservationSequence = observationSequence;
         ObservedAtUtc = observedAtUtc;
         SubjectKind = subjectKind;
@@ -207,7 +222,7 @@ public sealed record ControllerAvailabilityObservation
 
     public string SessionId { get; }
     public string PlanVersion { get; }
-    public long ConnectionGeneration { get; }
+    public long AuthorityGeneration { get; }
     public long ObservationSequence { get; }
     public DateTimeOffset ObservedAtUtc { get; }
     public ControllerAvailabilitySubjectKind SubjectKind { get; }

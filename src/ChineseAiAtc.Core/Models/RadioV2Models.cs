@@ -2,9 +2,9 @@ namespace ChineseAiAtc.Core.Models;
 
 public enum RadioCapabilitySupport { Unknown, Unsupported, Supported }
 public enum RadioAvailabilityStatus { Unknown, Available, Unavailable }
+public enum RadioOperationKind { TuneStandby, ActivateStandby }
 public enum RadioOperationLifecycleStatus { Submitted, ObservedApplied, Rejected, TimedOut, Unknown, Cancelled }
 
-/// <summary>Unknown never grants permission to use a radio capability.</summary>
 public sealed record RadioCapabilitySet(
     RadioCapabilitySupport ReadActiveFrequency,
     RadioCapabilitySupport ReadStandbyFrequency,
@@ -34,7 +34,6 @@ public sealed record RadioCapabilitySet(
         && ConfirmCommandSettled == RadioCapabilitySupport.Supported;
 }
 
-/// <summary>Per-COM capability snapshot scoped to one simulator connection generation.</summary>
 public sealed record RadioCapabilitySnapshot
 {
     public RadioCapabilitySnapshot(
@@ -45,8 +44,7 @@ public sealed record RadioCapabilitySnapshot
     {
         if (!Enum.IsDefined(radioUnit)) throw new ArgumentOutOfRangeException(nameof(radioUnit));
         if (!Enum.IsDefined(availability)) throw new ArgumentOutOfRangeException(nameof(availability));
-        if (connectionGeneration < 0 || observationSequence < 0)
-            throw new ArgumentOutOfRangeException(nameof(connectionGeneration));
+        if (connectionGeneration < 0 || observationSequence < 0) throw new ArgumentOutOfRangeException(nameof(connectionGeneration));
         if (observedAtUtc == default || observedAtUtc.Offset != TimeSpan.Zero)
             throw new ArgumentException("A non-default UTC observation time is required.", nameof(observedAtUtc));
         if (spacingKHz is <= 0) throw new ArgumentOutOfRangeException(nameof(spacingKHz));
@@ -73,13 +71,11 @@ public sealed record RadioCapabilitySnapshot
         Availability == RadioAvailabilityStatus.Available && Capabilities.SupportsSafeStandbyHandoff;
 
     public bool IsFreshAt(DateTimeOffset nowUtc, TimeSpan maxAge) =>
-        nowUtc.Offset == TimeSpan.Zero
-        && maxAge > TimeSpan.Zero
+        nowUtc.Offset == TimeSpan.Zero && maxAge > TimeSpan.Zero
         && ObservedAtUtc <= nowUtc.AddSeconds(1)
         && nowUtc - ObservedAtUtc <= maxAge;
 }
 
-/// <summary>Sequenced radio state observation; sequence is monotonic within a connection generation.</summary>
 public sealed record RadioObservation
 {
     public RadioObservation(
@@ -93,8 +89,7 @@ public sealed record RadioObservation
         if (activeFrequencyMHz is <= 0) throw new ArgumentOutOfRangeException(nameof(activeFrequencyMHz));
         if (standbyFrequencyMHz is <= 0) throw new ArgumentOutOfRangeException(nameof(standbyFrequencyMHz));
         if (spacingKHz is <= 0) throw new ArgumentOutOfRangeException(nameof(spacingKHz));
-        if (connectionGeneration < 0 || observationSequence < 0)
-            throw new ArgumentOutOfRangeException(nameof(connectionGeneration));
+        if (connectionGeneration < 0 || observationSequence < 0) throw new ArgumentOutOfRangeException(nameof(connectionGeneration));
         if (observedAtUtc == default || observedAtUtc.Offset != TimeSpan.Zero)
             throw new ArgumentException("A non-default UTC observation time is required.", nameof(observedAtUtc));
         RadioUnit = radioUnit;
@@ -119,20 +114,20 @@ public sealed record RadioObservation
     public string? StatusCode { get; }
 }
 
-/// <summary>Submitted is non-terminal; only ObservedApplied may commit a handoff.</summary>
 public sealed record RadioOperationReceipt
 {
     public RadioOperationReceipt(
         string operationId, string handoffId, RadioUnit radioUnit,
-        long connectionGeneration, RadioOperationLifecycleStatus status,
-        decimal? requestedFrequencyMHz, DateTimeOffset submittedAtUtc,
-        DateTimeOffset? observedAtUtc = null, long? observationSequence = null,
-        string? message = null)
+        long connectionGeneration, RadioOperationKind operationKind,
+        RadioOperationLifecycleStatus status, decimal? requestedFrequencyMHz,
+        DateTimeOffset submittedAtUtc, DateTimeOffset? observedAtUtc = null,
+        long? observationSequence = null, string? message = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
         ArgumentException.ThrowIfNullOrWhiteSpace(handoffId);
         if (!Enum.IsDefined(radioUnit)) throw new ArgumentOutOfRangeException(nameof(radioUnit));
         if (connectionGeneration < 0) throw new ArgumentOutOfRangeException(nameof(connectionGeneration));
+        if (!Enum.IsDefined(operationKind)) throw new ArgumentOutOfRangeException(nameof(operationKind));
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
         if (requestedFrequencyMHz is <= 0) throw new ArgumentOutOfRangeException(nameof(requestedFrequencyMHz));
         if (submittedAtUtc == default || submittedAtUtc.Offset != TimeSpan.Zero)
@@ -148,10 +143,12 @@ public sealed record RadioOperationReceipt
         if (status != RadioOperationLifecycleStatus.ObservedApplied
             && (observedAtUtc is not null || observationSequence is not null))
             throw new ArgumentException("Only ObservedApplied receipts may carry an applied-state readback.");
+
         OperationId = operationId;
         HandoffId = handoffId;
         RadioUnit = radioUnit;
         ConnectionGeneration = connectionGeneration;
+        OperationKind = operationKind;
         Status = status;
         RequestedFrequencyMHz = requestedFrequencyMHz;
         SubmittedAtUtc = submittedAtUtc;
@@ -164,6 +161,7 @@ public sealed record RadioOperationReceipt
     public string HandoffId { get; }
     public RadioUnit RadioUnit { get; }
     public long ConnectionGeneration { get; }
+    public RadioOperationKind OperationKind { get; }
     public RadioOperationLifecycleStatus Status { get; }
     public decimal? RequestedFrequencyMHz { get; }
     public DateTimeOffset SubmittedAtUtc { get; }

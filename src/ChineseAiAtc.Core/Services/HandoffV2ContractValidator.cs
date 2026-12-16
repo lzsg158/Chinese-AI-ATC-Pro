@@ -2,7 +2,6 @@ using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
 
-/// <summary>Pure V2 contract checks. Not wired into the legacy M1-09 coordinator.</summary>
 public static class HandoffV2ContractValidator
 {
     public static TimeSpan DefaultMaximumObservationAge { get; } = TimeSpan.FromSeconds(10);
@@ -14,8 +13,11 @@ public static class HandoffV2ContractValidator
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(snapshot);
         if (snapshot.RadioUnit != context.RadioUnit) return Fail("RADIO_UNIT_MISMATCH", out failureCode);
-        if (snapshot.ConnectionGeneration != context.ConnectionGeneration) return Fail("CONNECTION_GENERATION_MISMATCH", out failureCode);
-        if (!snapshot.IsFreshAt(nowUtc, DefaultMaximumObservationAge)) return Fail("STALE_CAPABILITY_SNAPSHOT", out failureCode);
+        if (snapshot.ConnectionGeneration != context.RadioConnectionGeneration) return Fail("CONNECTION_GENERATION_MISMATCH", out failureCode);
+        if (snapshot.ObservationSequence <= context.RadioObservationSequenceBaseline
+            || snapshot.ObservedAtUtc < context.StartedAtUtc
+            || !snapshot.IsFreshAt(nowUtc, DefaultMaximumObservationAge))
+            return Fail("STALE_CAPABILITY_SNAPSHOT", out failureCode);
         if (!snapshot.CanSafelyExecuteStandbyHandoff) return Fail("REQUIRED_RADIO_CAPABILITY_UNKNOWN_OR_UNSUPPORTED", out failureCode);
         failureCode = string.Empty;
         return true;
@@ -26,11 +28,17 @@ public static class HandoffV2ContractValidator
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(observation);
         return observation.RadioUnit == context.RadioUnit
-            && observation.ConnectionGeneration == context.ConnectionGeneration
+            && observation.ConnectionGeneration == context.RadioConnectionGeneration
             && observation.ObservationSequence > context.RadioObservationSequenceBaseline
             && observation.Availability == RadioAvailabilityStatus.Available
             && IsFresh(observation.ObservedAtUtc, context.StartedAtUtc, nowUtc);
     }
+
+    public static bool IsOriginalRadioState(HandoffOperationContext context, RadioObservation observation, DateTimeOffset nowUtc) =>
+        IsFreshRadioObservation(context, observation, nowUtc)
+        && observation.ActiveFrequencyMHz == context.ExpectedActiveFrequencyMHz
+        && observation.StandbyFrequencyMHz == context.ExpectedStandbyFrequencyMHz
+        && observation.SpacingKHz == context.TargetSpacingKHz;
 
     public static bool IsStandbyPreparedForTarget(HandoffOperationContext context, RadioObservation observation, DateTimeOffset nowUtc) =>
         IsFreshRadioObservation(context, observation, nowUtc)
@@ -43,7 +51,9 @@ public static class HandoffV2ContractValidator
         && observation.ActiveFrequencyMHz == context.TargetFrequencyMHz
         && observation.SpacingKHz == context.TargetSpacingKHz;
 
-    public static bool IsCorrelatedReceipt(HandoffOperationContext context, RadioOperationReceipt receipt, string expectedOperationId)
+    public static bool IsCorrelatedReceipt(
+        HandoffOperationContext context, RadioOperationReceipt receipt,
+        string expectedOperationId, RadioOperationKind expectedOperationKind)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(receipt);
@@ -51,15 +61,16 @@ public static class HandoffV2ContractValidator
         return receipt.OperationId == expectedOperationId
             && receipt.HandoffId == context.HandoffId
             && receipt.RadioUnit == context.RadioUnit
-            && receipt.ConnectionGeneration == context.ConnectionGeneration
+            && receipt.ConnectionGeneration == context.RadioConnectionGeneration
+            && receipt.OperationKind == expectedOperationKind
             && receipt.RequestedFrequencyMHz == context.TargetFrequencyMHz
             && receipt.SubmittedAtUtc >= context.StartedAtUtc;
     }
 
     public static bool IsAppliedReceiptForCurrentContext(
         HandoffOperationContext context, RadioOperationReceipt receipt,
-        string expectedOperationId, DateTimeOffset nowUtc) =>
-        IsCorrelatedReceipt(context, receipt, expectedOperationId)
+        string expectedOperationId, RadioOperationKind expectedOperationKind, DateTimeOffset nowUtc) =>
+        IsCorrelatedReceipt(context, receipt, expectedOperationId, expectedOperationKind)
         && receipt.Status == RadioOperationLifecycleStatus.ObservedApplied
         && receipt.ObservedAtUtc is not null
         && receipt.ObservationSequence is not null
@@ -68,35 +79,35 @@ public static class HandoffV2ContractValidator
         && IsFresh(receipt.ObservedAtUtc.Value, context.StartedAtUtc, nowUtc);
 
     public static bool IsVerifiedControllerContact(
-        HandoffOperationContext context, ControllerContactObservation observation,
-        string trustedSourceId, DateTimeOffset nowUtc)
+        HandoffOperationContext context, ControllerContactObservation observation, DateTimeOffset nowUtc)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(observation);
-        ArgumentException.ThrowIfNullOrWhiteSpace(trustedSourceId);
-        return observation.VerificationStatus == ControllerContactVerificationStatus.Verified
+        return context.ControllerContactSourceId is not null
+            && context.ControllerContactSourceGeneration is not null
+            && observation.VerificationStatus == ControllerContactVerificationStatus.Verified
             && observation.SessionId == context.SessionId
             && observation.HandoffId == context.HandoffId
             && observation.TargetPositionId == context.TargetPositionId
-            && observation.SourceId == trustedSourceId
+            && observation.SourceId == context.ControllerContactSourceId
             && observation.RadioUnit == context.RadioUnit
-            && observation.ConnectionGeneration == context.ConnectionGeneration
+            && observation.SourceGeneration == context.ControllerContactSourceGeneration
             && observation.ObservationSequence > context.ControllerContactSequenceBaseline
             && IsFresh(observation.ReceivedAtUtc, context.StartedAtUtc, nowUtc);
     }
 
     public static bool IsAuthoritativeControllerFailure(
-        HandoffOperationContext context, ControllerAvailabilityObservation observation,
-        string trustedAuthorityId, DateTimeOffset nowUtc)
+        HandoffOperationContext context, ControllerAvailabilityObservation observation, DateTimeOffset nowUtc)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(observation);
-        ArgumentException.ThrowIfNullOrWhiteSpace(trustedAuthorityId);
-        if (observation.Status != ControllerAvailabilityStatus.Unavailable
+        if (context.ControllerAvailabilityAuthorityId is null
+            || context.ControllerAvailabilityAuthorityGeneration is null
+            || observation.Status != ControllerAvailabilityStatus.Unavailable
             || observation.SessionId != context.SessionId
             || observation.PlanVersion != context.PlanVersion
-            || observation.AuthorityId != trustedAuthorityId
-            || observation.ConnectionGeneration != context.ConnectionGeneration
+            || observation.AuthorityId != context.ControllerAvailabilityAuthorityId
+            || observation.AuthorityGeneration != context.ControllerAvailabilityAuthorityGeneration
             || observation.ObservationSequence <= context.ControllerAvailabilitySequenceBaseline
             || !IsFresh(observation.ObservedAtUtc, context.StartedAtUtc, nowUtc))
             return false;
@@ -107,7 +118,8 @@ public static class HandoffV2ContractValidator
                 observation.FailureKind == ControllerAvailabilityFailureKind.PositionDisabled
                 && observation.SubjectId == context.TargetPositionId,
             ControllerAvailabilitySubjectKind.DirectedHandoffLink =>
-                observation.FailureKind == ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled
+                context.RouteKey is not null
+                && observation.FailureKind == ControllerAvailabilityFailureKind.DirectedHandoffLinkDisabled
                 && observation.FromPositionId == context.SourcePositionId
                 && observation.ToPositionId == context.TargetPositionId,
             _ => false
@@ -115,10 +127,8 @@ public static class HandoffV2ContractValidator
     }
 
     private static bool IsFresh(DateTimeOffset observedAtUtc, DateTimeOffset startedAtUtc, DateTimeOffset nowUtc) =>
-        nowUtc.Offset == TimeSpan.Zero
-        && observedAtUtc.Offset == TimeSpan.Zero
-        && observedAtUtc >= startedAtUtc
-        && observedAtUtc <= nowUtc.AddSeconds(1)
+        nowUtc.Offset == TimeSpan.Zero && observedAtUtc.Offset == TimeSpan.Zero
+        && observedAtUtc >= startedAtUtc && observedAtUtc <= nowUtc.AddSeconds(1)
         && nowUtc - observedAtUtc <= DefaultMaximumObservationAge;
 
     private static bool Fail(string code, out string failureCode)
