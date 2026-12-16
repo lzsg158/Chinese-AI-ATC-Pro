@@ -419,3 +419,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · MOD-09 / R05.03 子进程接线
 
 新增只读宿主进程适配器，连接既有实时设施接收组件与 Bridge 标准输出；启动、退出、撤销及换代隔离。新增真实子进程管道的离线集成用例及 Windows CI。不改真实地景或许可证据，不声称实际桌面 UI、SimConnect 或 MSFS 2024 已验收。
+
+## 2026-12-17 · MOD-11 / R05.04 离线机位识别
+
+使用当前设施清单隔离机位证据，拒绝歧义、过期和冲突；仅明确的同机位审核证据可用于认定远机位。不增加运行数据、不控制廊桥，不视为实机通过。

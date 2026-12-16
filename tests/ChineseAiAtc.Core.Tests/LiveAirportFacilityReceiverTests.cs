@@ -21,7 +21,7 @@ public sealed class LiveAirportFacilityReceiverTests
 
     // Synthetic only. Use the actual mapping and scene-review APIs to obtain
     // the ledger; the live JSONL cannot grant itself verified status.
-    internal sealed class Session(bool taxi = true)
+    internal sealed class Session(bool taxi = true, int stands = 1)
     {
         public readonly Clock Clock = new();
         public readonly AirportCatalog Catalog = new()
@@ -38,7 +38,7 @@ public sealed class LiveAirportFacilityReceiverTests
             {
                 Icao = "ZBXX", ReportedIcao = "ZBXX", Region = "ZB", AirportName = "测试机场",
                 Country = "China", Latitude = 30, Longitude = 110, ElevationM = 80,
-                Runways = 1, TaxiPoints = taxi ? 2 : 0, TaxiPaths = taxi ? 1 : 0, ParkingSpots = 1,
+                Runways = 1, TaxiPoints = taxi ? 2 : 0, TaxiPaths = taxi ? 1 : 0, ParkingSpots = stands,
                 TaxiNames = 1, Jetways = 1, Starts = 1, Approaches = 1
             };
             var scan = new MsfsAirportFacilityImportResult
@@ -96,7 +96,7 @@ public sealed class LiveAirportFacilityReceiverTests
                 kind = "airport", index = 0, reportedIcao = "ZBXX", region = "ZB", closed = 0,
                 lat = 30, lon = 110, elevationM = 80, name64 = "测试机场", country = "China",
                 runways = 1, taxiPoints = taxi ? 2 : 0, taxiPaths = taxi ? 1 : 0,
-                parkingSpots = 1, taxiNames = 1, jetways = 1, starts = 1, approaches = 1
+                parkingSpots = stands, taxiNames = 1, jetways = 1, starts = 1, approaches = 1
             });
             if (taxi)
             {
@@ -109,8 +109,9 @@ public sealed class LiveAirportFacilityReceiverTests
                 headingDeg = 90, lengthM = 2000, widthM = 40, primaryNumber = 9, primaryDesignator = 0,
                 secondaryNumber = 27, secondaryDesignator = 0, primaryClosed = 0, secondaryClosed = 0,
                 primaryTakeoff = 1, primaryLanding = 1, secondaryTakeoff = 1, secondaryLanding = 1 });
-            yield return Tag(new { kind = "parking", index = 0, parkingType = 1, pointType = 0,
-                name = 1, suffix = 0, number = 1, headingDeg = 50, radiusM = 20, biasXM = 2, biasZM = 4 });
+            for (int i = 0; i < stands; ++i)
+                yield return Tag(new { kind = "parking", index = i, parkingType = 1, pointType = 0,
+                    name = 1, suffix = 0, number = i + 1, headingDeg = 50, radiusM = 20, biasXM = 2 + i, biasZM = 4 });
             yield return Tag(new { kind = "jetway", index = 0, parkingGate = 1, parkingSuffix = 0, parkingSpot = 0 });
             yield return Tag(new { kind = "start", index = 0, lat = 30, lon = 110, elevationM = 80,
                 headingDeg = 90, number = 9, designator = 0, startType = 1 });

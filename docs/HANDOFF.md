@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0503-host-process) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0504-offline) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -637,7 +637,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-08 | ☐ 飞行员优先 | ☐ R04.09 随时接管并解除联动 |
 | MOD-09 | 🔄 独立机场地图 | ☐ R05.01 地图显示 <br> ☐ R05.02 默认及第三方地景识别 <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> ☐ R05.05 滑行路线规划校验 <br> ☐ R05.09 按可靠几何重算 |
 | MOD-10 | ☐ 游戏内滑行引导 | ☐ R05.06 绿色箭头 <br> ☐ R05.07 HUD <br> ☐ R05.08 滑行道名、转弯、等待点和偏航 |
-| MOD-11 | ☐ 机位识别 | ☐ R05.04 区分廊桥和远机位 |
+| MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
 | MOD-12 | ☐ SimBrief | ☐ R06.01 授权读取计划 <br> ☐ R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR |
 | MOD-13 | ☐ 手动计划 | ☐ R06.02 输入航路和航点 |
 | MOD-14 | ☐ AIRAC 兼容 | ☐ R06.05 FMS、MSFS、SimBrief 新旧周期 <br> ☐ R06.06 冲突提示和手动替代 <br> ☐ R06.07 缺失不伪造、不静默替换 |
@@ -1190,3 +1190,10 @@ V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://
 [进程接线提交 2d8248e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2d8248e29cc959bc610b1f047974675cab2fd408) 经独立源码审查和离线回归。[首轮 .NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891074678) 的 Windows 临时文件清理失败，修复测试夹具后，[提交 905099a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/905099ad4634f764c906459ac99310ecbddb0955) 的 [精确 CI 49891781941](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891781941) 通过：Ubuntu Release 全量 514/514，Windows 子进程专项 10/10、设施接收 28/28、既有回归 104/104，均无失败或跳过。进程接线提交的 [SDK 便携回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891074750) 也通过。测试使用真实管道与合成子进程，不是官方原生 Bridge 或 MSFS 运行。没有修改正式机场、区调频率、管制许可、电台或自动驾驶。44 模块保持 0/7/1/36、140 追踪项保持 0/27/1/112（完成/开发中/待处理/未开始），机场实测 0/270，B01 正式审核和实飞均为 0/8。
 
 **下一步** 仍沿原清单 R05.03：用可运行的 Windows Host 接线及独立的当前地景证据，配合官方 SDK 在 MSFS 2024 核验大兴、济南。现有仓库未交付完整桌面 Host，不能用运行适配器代替实机或擅自启动其他模块。未达到五项验收，不打勾。提交记录见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="r0504-offline"></a>
+## 2026-12-17 · 阶段三 · MOD-11 / R05.04 机位识别
+
+当前继续原清单阶段三。机场设施接线 [R05.03](#r0503-host-process) 的实机验收仍后置。R05.04 仅新增[当前机位证据核对](API_REFERENCE.md#r0504-r0505-offline)及离线回归：不把车道索引当机位索引，不把没有廊桥当作远机位，真实连桥状态不推断。独立审查及局部离线验证通过；Windows/Ubuntu Actions 及提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+44 个模块为 ☑️ 0、🔄 8、⚠️ 1、☐ 35，140 个追踪项为 ☑️ 0、🔄 28、⚠️ 1、☐ 111。未改正式地景、数据和频率，未新增任务。仍需可信的实际地景机位证据及 MSFS 2024 验收。离线开发沿原清单 R05.05 处理规划及验证，不把未经验证的设施索引当可滑行路线。

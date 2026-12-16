@@ -416,3 +416,8 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ## R05.03 · Bridge 子进程离线联合回归
 
 正式 Bridge 的实际调用路径由 Windows Host 负责。离线回归通过同一宿主管道启动测试专用子进程，验证遥测和设施解析、场景批准撤销及连接生命周期；用例不启动 MSFS，也不证实任何地区的真实机场几何。发布前用官方 SDK 编译过的 Bridge 在 Windows/MSFS 2024 复测，先验大兴、济南；记录使用的地景包、设施证据、重连后的进程身份，以及设施故障时遥测与飞行仍能继续。
+
+<a id="r0504-r0505-offline"></a>
+## R05.04 · 机位核对离线回归
+
+`AirportStandClassifierTests` 核验相邻机位不串认、滑行点与停车索引不混用、缺失和矛盾返回未知，以及旧场景与旧批次证据不能复用。本专项只用合成设施记录，未证明实机机位类型。实机沿用 R05.03 先采集大兴、济南，再各检查已知廊桥、远机位及未知机位，比较当前地景和实际连桥状态。

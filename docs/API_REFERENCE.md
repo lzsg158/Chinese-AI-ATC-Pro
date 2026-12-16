@@ -418,3 +418,10 @@ Host 串行传入刚读取的私有标准输出行和当前证据，流结束时
 `LiveAirportBridgeHost` 是 .NET 宿主进程适配器，不是桌面可执行程序。它持有配置指向的独立 Bridge 进程和只读输出通道，按进程令牌接收独立的遥测和设施记录；设施需要当前有效的设施与地景审核证据。进程本身以及输出都不是地景审核来源。Host 的实际部署仍须提供受信安装路径和当前地景证据，不得根据包目录存在就声称已加载。
 
 断流、退出或换会话须停止使用该进程的旧设施快照。设施降级不应撤销独立的新鲜遥测。组件只供当前会话读取，不接管电台、自动驾驶、席位或许可。保留现有离线扫描和正式频率表。
+
+<a id="r0504-r0505-offline"></a>
+## R05.04 · 机位类型与实际连桥分开
+
+对当前通过核验的设施批次，以机场目录编号和所选停机位的 SDK 名称、后缀、编号进行精确识别。只有完整的机位列表中名称和后缀唯一、廊桥明确指向该名称和后缀、且引用的滑行点真实存在，才可认作廊桥机位。同机场同名同后缀的两个编号不共用结论。[MSFS 2024 官方设施字段](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)中的 `JETWAY.PARKING_SPOT` 是滑行点索引，不是停车号，也不是机位列表索引。
+
+没有廊桥记录、机位记为机坪类型都不证明是远机位。远机位需要调用方独立核验的该机位说明，并绑定当前设施批次和地景证据；矛盾、缺记录或失效时返回未知。机位类型不表示舷梯已连接；当前 Bridge 未采集实际连桥状态。官方[实时廊桥数据接口](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/facilities/simconnect_requestjetwaydata/)另有机位索引，不能混用。
