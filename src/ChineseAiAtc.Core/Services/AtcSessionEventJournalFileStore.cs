@@ -1,0 +1,304 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// Versioned, append-only JSONL storage for one ATC session per file.
+/// The host chooses the local directory; this store never selects a cloud or simulator path.
+/// </summary>
+public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSink
+{
+    public const int CurrentSchemaVersion = 1;
+    public const int MaxEventBytes = 64 * 1024;
+    public const long MaxSessionBytes = 32 * 1024 * 1024;
+    public const int MaxEventsPerSession = 100_000;
+
+    private const byte LineFeed = (byte)'\n';
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+    private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
+
+    private readonly string _directoryPath;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, long> _lastSequences = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _failedSessions = new(StringComparer.Ordinal);
+
+    public AtcSessionEventJournalFileStore(string directoryPath)
+    {
+        if (string.IsNullOrWhiteSpace(directoryPath))
+            throw new ArgumentException("本地事件目录不能为空。", nameof(directoryPath));
+
+        _directoryPath = Path.GetFullPath(directoryPath);
+    }
+
+    public bool TryAppend(AtcSessionEvent item, out string errorCode)
+    {
+        errorCode = string.Empty;
+        if (!IsValidEvent(item))
+        {
+            errorCode = "INVALID_EVENT";
+            return false;
+        }
+
+        byte[] line;
+        try
+        {
+            line = JsonSerializer.SerializeToUtf8Bytes(
+                new JournalLine(CurrentSchemaVersion, item), SerializerOptions);
+        }
+        catch (Exception)
+        {
+            errorCode = "SERIALIZATION_FAILED";
+            return false;
+        }
+
+        if (line.Length > MaxEventBytes)
+        {
+            errorCode = "EVENT_TOO_LARGE";
+            return false;
+        }
+
+        lock (_gate)
+        {
+            if (_failedSessions.Contains(item.SessionId))
+            {
+                errorCode = "SESSION_PERSISTENCE_FAILED";
+                return false;
+            }
+
+            var lastSequence = _lastSequences.GetValueOrDefault(item.SessionId);
+            if (item.Sequence != lastSequence + 1)
+            {
+                errorCode = "SEQUENCE_MISMATCH";
+                return false;
+            }
+
+            var path = GetSessionPath(item.SessionId);
+            if (lastSequence == 0 && File.Exists(path))
+            {
+                errorCode = "SESSION_ALREADY_EXISTS";
+                return false;
+            }
+
+            if (lastSequence > 0 && !File.Exists(path))
+            {
+                _failedSessions.Add(item.SessionId);
+                errorCode = "SESSION_FILE_MISSING";
+                return false;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(_directoryPath);
+                using var stream = new FileStream(
+                    path,
+                    lastSequence == 0 ? FileMode.CreateNew : FileMode.Append,
+                    FileAccess.Write,
+                    FileShare.Read,
+                    4096,
+                    FileOptions.WriteThrough);
+                stream.Write(line);
+                stream.WriteByte(LineFeed);
+                stream.Flush(flushToDisk: true);
+                _lastSequences[item.SessionId] = item.Sequence;
+                return true;
+            }
+            catch (IOException)
+            {
+                _failedSessions.Add(item.SessionId);
+                errorCode = "STORAGE_IO";
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                _failedSessions.Add(item.SessionId);
+                errorCode = "STORAGE_ACCESS";
+                return false;
+            }
+            catch (ArgumentException)
+            {
+                _failedSessions.Add(item.SessionId);
+                errorCode = "STORAGE_PATH";
+                return false;
+            }
+            catch (NotSupportedException)
+            {
+                _failedSessions.Add(item.SessionId);
+                errorCode = "STORAGE_UNSUPPORTED";
+                return false;
+            }
+        }
+    }
+
+    public IReadOnlyList<AtcSessionEvent> ReadSession(string sessionId)
+    {
+        if (!IsSessionId(sessionId))
+            throw new ArgumentException("会话编号格式无效。", nameof(sessionId));
+
+        lock (_gate)
+        {
+            var path = GetSessionPath(sessionId);
+            if (!File.Exists(path))
+                throw new FileNotFoundException("未找到本地 ATC 会话记录。", path);
+
+            var file = new FileInfo(path);
+            if (file.Length is <= 0 or > MaxSessionBytes)
+                throw new InvalidDataException("会话记录为空或超过允许大小。");
+
+            var bytes = File.ReadAllBytes(path);
+            if (bytes.Length == 0 || bytes[^1] != LineFeed)
+                throw new InvalidDataException("会话记录末尾不完整，拒绝返回部分历史。");
+
+            var events = new List<AtcSessionEvent>();
+            var eventIds = new HashSet<string>(StringComparer.Ordinal);
+            var offset = 0;
+            var lastTimestamp = DateTimeOffset.MinValue;
+
+            while (offset < bytes.Length)
+            {
+                var newline = Array.IndexOf(bytes, LineFeed, offset);
+                if (newline < 0)
+                    throw new InvalidDataException("会话记录包含未完成的事件行。");
+
+                var length = newline - offset;
+                if (length is <= 0 or > MaxEventBytes)
+                    throw new InvalidDataException("会话事件行为空或超过允许大小。");
+
+                string json;
+                try
+                {
+                    json = StrictUtf8.GetString(bytes, offset, length);
+                }
+                catch (DecoderFallbackException)
+                {
+                    throw new InvalidDataException("会话记录不是有效 UTF-8。");
+                }
+
+                JournalLine? envelope;
+                try
+                {
+                    using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 16 });
+                    RejectDuplicateProperties(document.RootElement);
+                    envelope = document.RootElement.Deserialize<JournalLine>(SerializerOptions);
+                }
+                catch (JsonException)
+                {
+                    throw new InvalidDataException("会话记录包含无效 JSON 或重复字段。");
+                }
+
+                var item = envelope?.Event;
+                if (envelope?.SchemaVersion != CurrentSchemaVersion
+                    || item is null
+                    || !IsValidEvent(item)
+                    || item.SessionId != sessionId
+                    || item.Sequence != events.Count + 1
+                    || !eventIds.Add(item.EventId)
+                    || item.Timestamp < lastTimestamp)
+                    throw new InvalidDataException("会话记录的版本、身份、顺序或时间戳不一致。");
+
+                events.Add(item);
+                if (events.Count > MaxEventsPerSession)
+                    throw new InvalidDataException("会话事件数量超过允许上限。");
+
+                lastTimestamp = item.Timestamp;
+                offset = newline + 1;
+            }
+
+            return events.AsReadOnly();
+        }
+    }
+
+    public IReadOnlyList<AtcSessionEventJournalSummary> ListSessions()
+    {
+        if (!Directory.Exists(_directoryPath))
+            return Array.Empty<AtcSessionEventJournalSummary>();
+
+        var summaries = new List<AtcSessionEventJournalSummary>();
+        foreach (var path in Directory.EnumerateFiles(_directoryPath, "*.jsonl", SearchOption.TopDirectoryOnly))
+        {
+            var sessionId = Path.GetFileNameWithoutExtension(path) ?? string.Empty;
+            if (!IsSessionId(sessionId))
+                throw new InvalidDataException("本地事件目录包含无法识别的会话文件名。");
+
+            var events = ReadSession(sessionId);
+            if (events.Count == 0)
+                throw new InvalidDataException("本地会话文件没有事件。");
+
+            var file = new FileInfo(path);
+            summaries.Add(new(
+                sessionId,
+                events.Count,
+                events[^1].Timestamp,
+                file.Length));
+        }
+
+        return summaries
+            .OrderByDescending(item => item.LastEventAt)
+            .ThenBy(item => item.SessionId, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private string GetSessionPath(string sessionId) =>
+        Path.Combine(_directoryPath, sessionId + ".jsonl");
+
+    private static bool IsValidEvent(AtcSessionEvent? item) =>
+        item is not null
+        && IsSessionId(item.SessionId)
+        && IsSessionId(item.EventId)
+        && item.Sequence > 0
+        && item.Timestamp != default
+        && item.Timestamp.Offset == TimeSpan.Zero
+        && Enum.IsDefined(item.Type)
+        && IsDefined(item.ReadbackMode)
+        && IsDefined(item.ReadbackTrigger)
+        && IsDefined(item.ReadbackDispatchStatus)
+        && IsDefined(item.ReadbackStatus)
+        && IsDefined(item.ReadbackCorrectionStatus)
+        && IsDefined(item.PhaseTransitionStatus)
+        && IsDefined(item.PreviousFlightPhase)
+        && IsDefined(item.CurrentFlightPhase)
+        && IsDefined(item.HandoffStatus)
+        && IsDefined(item.FromStation)
+        && IsDefined(item.ToStation)
+        && IsDefined(item.RadioUnit);
+
+    private static bool IsDefined<T>(T? value) where T : struct, Enum =>
+        value is null || Enum.IsDefined(value.Value);
+
+    private static bool IsSessionId(string? value) =>
+        value is { Length: 32 } && Guid.TryParseExact(value, "N", out _);
+
+    private static void RejectDuplicateProperties(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in element.EnumerateObject())
+            {
+                if (!names.Add(property.Name))
+                    throw new JsonException("重复 JSON 字段。");
+                RejectDuplicateProperties(property.Value);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var value in element.EnumerateArray())
+                RejectDuplicateProperties(value);
+        }
+    }
+
+    private static JsonSerializerOptions CreateSerializerOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            MaxDepth = 16,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+        };
+        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        return options;
+    }
+
+    private sealed record JournalLine(int SchemaVersion, AtcSessionEvent? Event);
+}

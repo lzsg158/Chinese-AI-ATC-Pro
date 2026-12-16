@@ -15,11 +15,14 @@ public sealed class AtcSession
     private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
     private readonly List<AtcSessionEvent> _eventJournal = [];
+    private readonly IAtcSessionEventJournalSink? _eventJournalSink;
     private long _nextEventSequence = 1;
     private DateTimeOffset _lastEventTimestamp = DateTimeOffset.MinValue;
 
     public string SessionId { get; } = Guid.NewGuid().ToString("N");
     public IReadOnlyList<AtcSessionEvent> EventJournal => _eventJournal.AsReadOnly();
+    public AtcSessionEventJournalPersistenceStatus EventJournalPersistenceStatus { get; private set; }
+    public string? EventJournalPersistenceErrorCode { get; private set; }
 
     public AircraftSnapshot Aircraft { get; private set; }
     public AtcStation ActiveStation { get; private set; } = AtcStation.Unknown;
@@ -39,9 +42,13 @@ public sealed class AtcSession
     public List<FlightPhaseTransitionRecord> FlightPhaseHistory { get; } = [];
     public List<ControllerHandoffRecord> HandoffHistory { get; } = [];
 
-    public AtcSession(AircraftSnapshot? aircraft = null)
+    public AtcSession(AircraftSnapshot? aircraft = null, IAtcSessionEventJournalSink? eventJournalSink = null)
     {
         Aircraft = aircraft ?? new AircraftSnapshot();
+        _eventJournalSink = eventJournalSink;
+        EventJournalPersistenceStatus = eventJournalSink is null
+            ? AtcSessionEventJournalPersistenceStatus.NotConfigured
+            : AtcSessionEventJournalPersistenceStatus.Healthy;
     }
 
     public void UpdateAircraft(AircraftSnapshot snapshot)
@@ -609,7 +616,7 @@ public sealed class AtcSession
             timestamp = _lastEventTimestamp;
         _lastEventTimestamp = timestamp;
 
-        _eventJournal.Add(new AtcSessionEvent
+        var item = new AtcSessionEvent
         {
             SessionId = SessionId,
             Sequence = _nextEventSequence++,
@@ -632,6 +639,32 @@ public sealed class AtcSession
             ToStation = toStation,
             FrequencyMHz = frequencyMHz,
             RadioUnit = radioUnit
-        });
+        };
+        _eventJournal.Add(item);
+        PersistEvent(item);
+    }
+
+    // Local history is best-effort: storage failures must never interrupt ATC control.
+    private void PersistEvent(AtcSessionEvent item)
+    {
+        if (_eventJournalSink is null
+            || EventJournalPersistenceStatus == AtcSessionEventJournalPersistenceStatus.Degraded)
+            return;
+
+        try
+        {
+            if (_eventJournalSink.TryAppend(item, out var errorCode))
+                return;
+
+            EventJournalPersistenceStatus = AtcSessionEventJournalPersistenceStatus.Degraded;
+            EventJournalPersistenceErrorCode = string.IsNullOrWhiteSpace(errorCode)
+                ? "APPEND_REJECTED"
+                : errorCode;
+        }
+        catch (Exception)
+        {
+            EventJournalPersistenceStatus = AtcSessionEventJournalPersistenceStatus.Degraded;
+            EventJournalPersistenceErrorCode = "SINK_EXCEPTION";
+        }
     }
 }

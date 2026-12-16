@@ -219,6 +219,9 @@ jobs:
       - name: Exercise manual flight plan draft on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~ManualRouteDraftTests"
 
+      - name: Exercise durable ATC event journal on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~AtcSessionEventJournalPersistenceTests"
+
       - name: Exercise manual flight plan confirmation on Windows (offline)
         shell: pwsh
         run: |
