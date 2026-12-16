@@ -71,7 +71,9 @@ public enum FallbackRuleRejectionCodeV2
     FallbackDependenciesMissing,
     FallbackDependenciesMismatch,
     SharedFaultDomain,
-    RequiredRadioCapabilitiesIncomplete
+    RequiredRadioCapabilitiesIncomplete,
+    FallbackTargetDisabled,
+    DuplicateRuleIdentity
 }
 
 /// <summary>
@@ -210,7 +212,8 @@ public sealed record FallbackDirectedLinkV2
 {
     public FallbackDirectedLinkV2(
         string linkId, string fromPositionId, string toPositionId,
-        string coverageVersion, bool isEnabled, IEnumerable<string> dependencyFaultDomainIds)
+        string coverageVersion, bool isEnabled, IEnumerable<string> dependencyFaultDomainIds,
+        bool targetPositionEnabled = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(linkId);
         ArgumentException.ThrowIfNullOrWhiteSpace(fromPositionId);
@@ -222,6 +225,7 @@ public sealed record FallbackDirectedLinkV2
         ToPositionId = toPositionId;
         CoverageVersion = coverageVersion;
         IsEnabled = isEnabled;
+        TargetPositionEnabled = targetPositionEnabled;
         DependencyFaultDomainIds = FallbackHandoffRuleV2.CopyIdentifiers(
             dependencyFaultDomainIds, nameof(dependencyFaultDomainIds));
     }
@@ -231,6 +235,7 @@ public sealed record FallbackDirectedLinkV2
     public string ToPositionId { get; }
     public string CoverageVersion { get; }
     public bool IsEnabled { get; }
+    public bool TargetPositionEnabled { get; }
     public IReadOnlyCollection<string> DependencyFaultDomainIds { get; }
 }
 

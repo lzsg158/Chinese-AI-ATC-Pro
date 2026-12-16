@@ -75,7 +75,7 @@ public static class FallbackCandidateQualificationV2
         {
             var duplicateResults = ruleList.Select(rule => new FallbackRuleQualificationV2(
                 rule.RuleId, false, duplicateIds.Contains(rule.RuleId)
-                    ? FallbackRuleRejectionCodeV2.DirectLinkAmbiguous
+                    ? FallbackRuleRejectionCodeV2.DuplicateRuleIdentity
                     : FallbackRuleRejectionCodeV2.None)).ToArray();
             return ManualOnly(FallbackCandidateQualificationReasonV2.DuplicateRuleIdentity, duplicateResults);
         }
@@ -209,6 +209,7 @@ public static class FallbackCandidateQualificationV2
             || directLink.ToPositionId != rule.FallbackTargetPositionId)
             return FallbackRuleRejectionCodeV2.DirectLinkDirectionMismatch;
         if (!directLink.IsEnabled) return FallbackRuleRejectionCodeV2.DirectLinkDisabled;
+        if (!directLink.TargetPositionEnabled) return FallbackRuleRejectionCodeV2.FallbackTargetDisabled;
         if (directLink.CoverageVersion != request.CoverageVersion)
             return FallbackRuleRejectionCodeV2.CoverageMismatch;
         if (directLink.DependencyFaultDomainIds.Count == 0)

@@ -14,7 +14,7 @@ public sealed class FallbackCandidateQualificationV2Tests
     private static HandoffOperationContext Context(
         string airportRecordId = "APT-001", string? routeKey = null, int? legIndex = null,
         FlightPhase phase = FlightPhase.Climb, string? source = null, string? primary = null,
-        long? controlEpoch = null, ControllerAvailabilityFailureKind failureKind = ControllerAvailabilityFailureKind.PositionDisabled)
+        long? controlEpoch = null)
     {
         var now = Now;
         var sourceId = source ?? "POS-SOURCE";
@@ -59,9 +59,10 @@ public sealed class FallbackCandidateQualificationV2Tests
 
     private static FallbackDirectedLinkV2 Link(HandoffOperationContext c, string linkId = "FALLBACK-LINK",
         string? from = null, string? to = null, string coverage = "COVERAGE-1",
-        bool enabled = true, IEnumerable<string>? dependencies = null) =>
+        bool enabled = true, IEnumerable<string>? dependencies = null,
+        bool targetEnabled = true) =>
         new(linkId, from ?? c.SourcePositionId, to ?? "POS-FALLBACK", coverage, enabled,
-            dependencies ?? new[] { "FALLBACK-POWER" });
+            dependencies ?? new[] { "FALLBACK-POWER" }, targetEnabled);
 
     private static FallbackHandoffRuleV2 Rule(HandoffOperationContext c, string ruleId = "RULE-1",
         FallbackRuleReviewStatusV2 status = FallbackRuleReviewStatusV2.Approved,
@@ -105,7 +106,7 @@ public sealed class FallbackCandidateQualificationV2Tests
         RadioCapabilitySnapshot? radio = null,
         bool sourceAuthorized = true, bool pilotTakeover = false,
         bool operationSettled = true, long? currentEpoch = null,
-        DateTimeOffset? now = null)
+        DateTimeOffset? now = null, bool omitRadioCapabilities = false)
     {
         var c = context ?? Context();
         var at = now ?? Now;
@@ -115,7 +116,7 @@ public sealed class FallbackCandidateQualificationV2Tests
             Failure(c, at, ControllerAvailabilityFailureKind.PositionDisabled));
         return new FallbackCandidateQualificationInputV2(
             c, evidence, primaryDomains ?? new[] { "PRIMARY-POWER" },
-            links ?? new[] { Link(c) }, radio ?? Radio(c),
+            links ?? new[] { Link(c) }, omitRadioCapabilities ? null : radio ?? Radio(c),
             sourceAuthorized, pilotTakeover, operationSettled,
             currentEpoch ?? c.ControlEpoch, at);
     }
@@ -328,7 +329,7 @@ public sealed class FallbackCandidateQualificationV2Tests
     {
         var c = Context();
         Assert.AreEqual(FallbackCandidateQualificationReasonV2.RadioCapabilitiesUnavailable,
-            Evaluate(Input(c, radio: null), Rule(c)).Reason);
+            Evaluate(Input(c, omitRadioCapabilities: true), Rule(c)).Reason);
         Assert.AreEqual(FallbackCandidateQualificationReasonV2.RadioCapabilitiesUnavailable,
             Evaluate(Input(c, radio: Radio(c, generation: c.RadioConnectionGeneration + 1)), Rule(c)).Reason);
         Assert.AreEqual(FallbackCandidateQualificationReasonV2.RadioCapabilitiesUnavailable,
@@ -390,6 +391,16 @@ public sealed class FallbackCandidateQualificationV2Tests
         Assert.AreEqual(FallbackRuleRejectionCodeV2.CoverageMismatch,
             Evaluate(Input(c, links: new[] { Link(c, coverage: "OLD-COVERAGE") }), Rule(c))
                 .RuleEvaluations.Single().RejectionCode);
+    }
+
+
+    [TestMethod]
+    public void DisabledFallbackPositionIsRejectedEvenWhenItsLinkIsEnabled()
+    {
+        var c = Context();
+        var result = Evaluate(Input(c, links: new[] { Link(c, targetEnabled: false) }), Rule(c));
+        Assert.AreEqual(FallbackRuleRejectionCodeV2.FallbackTargetDisabled,
+            result.RuleEvaluations.Single().RejectionCode);
     }
 
     [TestMethod]
