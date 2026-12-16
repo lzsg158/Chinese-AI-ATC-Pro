@@ -1,0 +1,28 @@
+[
+  {
+    "originAirportId": "CN-APT-0046",
+    "destinationAirportId": "CN-APT-0017",
+    "navigationVersion": "SIM-ROUTE-03",
+    "departurePositionId": "DEP-0046",
+    "approachPositionId": "APP-0017",
+    "legs": [
+      {
+        "fromFixId": "SIM-DX-OUT",
+        "toFixId": "SIM-PEK-IN"
+      }
+    ]
+  },
+  {
+    "originAirportId": "CN-APT-0017",
+    "destinationAirportId": "CN-APT-0046",
+    "navigationVersion": "SIM-ROUTE-03",
+    "departurePositionId": "DEP-0017",
+    "approachPositionId": "APP-0046",
+    "legs": [
+      {
+        "fromFixId": "SIM-PEK-OUT",
+        "toFixId": "SIM-DX-IN"
+      }
+    ]
+  }
+]

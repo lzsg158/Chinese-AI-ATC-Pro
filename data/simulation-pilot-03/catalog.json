@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "coverageVersion": "SIM-COV-03",
+  "frequencyVersion": "SIM-FREQ-03",
+  "definitions": [
+    {
+      "routeKey": "ABD0DCFDBB77C3BD847F987FF5DD3678565D04910F620B440F0C4D562AB2A57F",
+      "coverageVersion": "SIM-COV-03",
+      "frequencyVersion": "SIM-FREQ-03",
+      "assignments": [
+        {
+          "legIndex": 0,
+          "positionId": "ACC-BJ",
+          "frequencyId": "FX-ACC-BJ"
+        }
+      ]
+    },
+    {
+      "routeKey": "0AA0987E84BE9425EB1F230D6EBAB04ED01B4F77752F0298F30A56773E788009",
+      "coverageVersion": "SIM-COV-03",
+      "frequencyVersion": "SIM-FREQ-03",
+      "assignments": [
+        {
+          "legIndex": 0,
+          "positionId": "ACC-BJ",
+          "frequencyId": "FX-ACC-BJ"
+        }
+      ]
+    }
+  ],
+  "frequencies": [
+    {
+      "frequencyId": "FX-DEP-0046",
+      "positionId": "DEP-0046",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-ACC-BJ",
+      "positionId": "ACC-BJ",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-APP-0046",
+      "positionId": "APP-0046",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-DEP-0017",
+      "positionId": "DEP-0017",
+      "origin": "project-authored-fictional"
+    },
+    {
+      "frequencyId": "FX-APP-0017",
+      "positionId": "APP-0017",
+      "origin": "project-authored-fictional"
+    }
+  ],
+  "edges": [
+    {
+      "fromPositionId": "DEP-0046",
+      "toPositionId": "ACC-BJ"
+    },
+    {
+      "fromPositionId": "ACC-BJ",
+      "toPositionId": "APP-0017"
+    },
+    {
+      "fromPositionId": "DEP-0017",
+      "toPositionId": "ACC-BJ"
+    },
+    {
+      "fromPositionId": "ACC-BJ",
+      "toPositionId": "APP-0046"
+    }
+  ]
+}

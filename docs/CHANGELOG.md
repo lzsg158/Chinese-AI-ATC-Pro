@@ -305,3 +305,7 @@ Audit every entry in a pinned expected route list against the existing offline r
 ## Unreleased · R02.07 second offline simulation batch
 
 Added three pinned Daxing–Changsha sample plans with 16 ACC intervals and 15 directed handoff links, and verified them through the established offline tools. No production frequencies, runtime behavior, or completion flags changed.
+
+## Unreleased · R02.07 shared-ACC, different-airport pilot
+
+Added two pinned synthetic directions for Daxing and Beijing Capital sharing Beijing ACC but using distinct terminal seats. Existing offline checks cover swapped identities and missing dedicated approach handoff. No production or runtime change.

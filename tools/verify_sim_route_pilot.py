@@ -145,6 +145,113 @@ def verify_second_batch(old_channels, names):
     print("Pilot 02: 3 of 3 offline routes ready, 16 ACC intervals, 11 original channels in scope, 15 directed handoffs.")
 
 
+def verify_shared_acc_batch(first_channels, names):
+    path = ROOT / "data" / "simulation-pilot-03"
+    manifest = read(path / "manifest.json")
+    pins = manifest["files"]
+    require(manifest["schemaVersion"] == 1 and manifest["scope"] == "offline-simulation-pilot"
+            and set(pins) == {"routes.json", "catalog.json", "channels.json"}, "batch 03 manifest")
+    for name, pin in pins.items():
+        require(hashlib.sha256((path / name).read_bytes()).hexdigest() == pin, f"batch 03 hash: {name}")
+
+    capital = "CN-APT-0017"
+    require(names[DAXING] == "北京大兴国际机场" and names[capital] == "北京首都国际机场", "batch 03 airports")
+    with (ROOT / "docs" / "ARCH_202_AIRPORTS.csv").open(encoding="utf-8", newline="") as source:
+        groups = {row["airportRecordId"]: row["nodeId"] for row in csv.DictReader(source)}
+    require(groups[DAXING] == groups[capital] == "CN-CITY-0005", "batch 03 shared draft ACC")
+
+    routes = read(path / "routes.json")
+    catalogue_path = path / "catalog.json"
+    channels_path = path / "channels.json"
+    catalogue = read(catalogue_path)
+    channels = read(channels_path)
+    allocations = {row["positionId"]: row for row in channels["allocations"]}
+    specs = [
+        (DAXING, capital, "DEP-0046", "APP-0017"),
+        (capital, DAXING, "DEP-0017", "APP-0046"),
+    ]
+    require(len(routes) == len(catalogue["definitions"]) == 2
+            and catalogue["coverageVersion"] == "SIM-COV-03"
+            and catalogue["frequencyVersion"] == channels["frequencyVersion"] == "SIM-FREQ-03"
+            and channels["mode"] == "offline-simulation-pilot" and channels["runtimeEnabled"] is False,
+            "batch 03 count, scope or versions")
+    expected_edges = {(dep, "ACC-BJ") for _, _, dep, _ in specs} | {
+        ("ACC-BJ", app) for _, _, _, app in specs}
+    require(len(catalogue["edges"]) == 4
+            and {(e["fromPositionId"], e["toPositionId"]) for e in catalogue["edges"]} == expected_edges,
+            "batch 03 terminal edge changed or fake ACC self handoff")
+    require(len(allocations) == len(channels["allocations"]) == 5
+            and set(allocations) == {"DEP-0046", "DEP-0017", "APP-0046", "APP-0017", "ACC-BJ"}
+            and len({a["channelKHz"] for a in allocations.values()}) == 5, "batch 03 duplicate or missing channels")
+    old = {a["positionId"]: a for c in [first_channels, read(ROOT / "data/simulation-pilot-02/channels.json")]
+           for a in c["allocations"]}
+    for a in allocations.values():
+        require(a["origin"] == ORIGINAL and a["frequencyId"] == "FX-" + a["positionId"] and a["spacingKHz"] == 25,
+                f"batch 03 unapproved channel reference {a['positionId']}")
+    for position in ("DEP-0046", "APP-0046", "ACC-BJ"):
+        require(allocations[position] == old[position], f"batch 03 shared channel changed: {position}")
+    for position, khz, role, name in [("DEP-0017", 123150, "departure", "北京首都离场"),
+                                       ("APP-0017", 124975, "approach", "北京首都进近")]:
+        a = allocations[position]
+        require((a["channelKHz"], a["role"], a["displayName"]) == (khz, role, name)
+                and khz not in {prior["channelKHz"] for prior in old.values()}, f"batch 03 new channel: {position}")
+
+    prefix = (catalogue_path, pins["catalog.json"])
+    suffix = (channels_path, pins["channels.json"])
+    batch = (path / "routes.json", pins["routes.json"])
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        keys = []
+        for i, (plan, (origin, dest, dep, app)) in enumerate(zip(routes, specs)):
+            require((plan["originAirportId"], plan["destinationAirportId"], plan["departurePositionId"],
+                     plan["approachPositionId"], plan["navigationVersion"]) ==
+                    (origin, dest, dep, app, "SIM-ROUTE-03")
+                    and len(plan["legs"]) == 1
+                    and all(x.startswith("SIM-") for x in plan["legs"][0].values()), f"batch 03 route {i} identity")
+            plan_path = tmp / f"route-{i}.json"
+            plan_path.write_text(json.dumps(plan), encoding="utf-8")
+            preview = demo("route-preview", plan_path, *prefix, *suffix, "--json")
+            keys.append(preview["routeKey"])
+            require(preview["isReady"] and preview["departure"]["positionId"] == dep
+                    and preview["approach"]["positionId"] == app
+                    and preview["departure"]["channelKHz"] == allocations[dep]["channelKHz"]
+                    and preview["approach"]["channelKHz"] == allocations[app]["channelKHz"]
+                    and [row["positionId"] for row in preview["rows"]] == ["ACC-BJ"], f"batch 03 route {i} incorrect preview")
+            for change in [
+                {"departurePositionId": specs[1 - i][2]},
+                {"approachPositionId": specs[1 - i][3]},
+                {"originAirportId": dest, "destinationAirportId": origin},
+            ]:
+                plan_path.write_text(json.dumps({**plan, **change}), encoding="utf-8")
+                denied = demo("route-preview", plan_path, *prefix, *suffix, "--json", expected_code=2)
+                require(not denied["isReady"] and not denied["rows"] and not denied["departure"]
+                        and not denied["approach"], f"batch 03 route {i} borrowed the other airport")
+                release = demo("route-release-test", plan_path, *prefix, expected_code=2)
+                require(not release["accepted"] and release["active"] is None, "batch 03 mixup activated")
+        independently_reviewed_keys = [
+            "ABD0DCFDBB77C3BD847F987FF5DD3678565D04910F620B440F0C4D562AB2A57F",
+            "0AA0987E84BE9425EB1F230D6EBAB04ED01B4F77752F0298F30A56773E788009",
+        ]
+        require(keys == independently_reviewed_keys
+                and {d["routeKey"] for d in catalogue["definitions"]} == set(keys),
+                "batch 03 both directions must have distinct reviewed versions")
+        result = demo("route-coverage-report", *batch, *prefix, *suffix)
+        require(result["isComplete"] and result["expectedCount"] == result["readyCount"] == 2
+                and [r["routeKey"] for r in result["rows"]] == keys, "batch 03 missing direction")
+        # Remove the Capital approach handoff but keep Daxing arrivals independent.
+        disrupted = {**catalogue, "edges": [edge for edge in catalogue["edges"]
+                     if edge["toPositionId"] != "APP-0017"]}
+        bad_path = tmp / "missing-capital-approach.json"
+        bad_path.write_bytes(json.dumps(disrupted).encode("utf-8"))
+        blocked = demo("route-coverage-report", *batch, bad_path,
+                       hashlib.sha256(bad_path.read_bytes()).hexdigest(), *suffix, expected_code=2)
+        require((blocked["expectedCount"], blocked["readyCount"], blocked["blockedCount"]) == (2, 1, 1)
+                and [row["isReady"] for row in blocked["rows"]] == [False, True]
+                and any(d.startswith("MISSING_EDGE") for d in blocked["rows"][0]["diagnostics"]),
+                "batch 03 missing Capital approach must not affect the Daxing arrival")
+    print("Pilot 03: 2 shared-ACC directions ready; wrong airport or terminal swaps and the missing dedicated handoff blocked.")
+
+
 def main():
     manifest = read(DATA / "manifest.json")
     require(manifest["schemaVersion"] == 1 and manifest["scope"] == "offline-simulation-pilot",
@@ -281,6 +388,7 @@ def main():
     print("Preview: 3 exact JSON views and east human-readable view verified; mixed path, unlisted reverse and wrong channel pin blocked.")
     print("Coverage batch: 3 ready; with an unlisted route 3 of 4 ready; trimming the pinned batch rejected.")
     verify_second_batch(channels, names)
+    verify_shared_acc_batch(channels, names)
 
 
 if __name__ == "__main__":
