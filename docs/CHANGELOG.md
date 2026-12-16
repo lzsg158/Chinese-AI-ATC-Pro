@@ -281,3 +281,7 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 ## 2026-12-16 · ARCH-203 连续区调和转频设计
 
 记录现有同角色限制、取消后重试同一目标的迟到回读风险及 COM 能力边界。新增[设计稿](ARCH_203_HANDOFF.md)、[场景表](ARCH_203_CASES.csv)和[离线推演](ARCH_203_CHECKS.md)。同步架构、接口、测试、频率、进度及交接说明。仅修改 docs。
+
+## Unreleased · ROUTE-COV-01
+
+Added offline exact-route/interval coverage validator, route-key and route-check commands, and synthetic regressions. No canonical routes, frequencies, runtime release or COM integration added.

@@ -203,3 +203,11 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 ## ARCH-203 · 待评审的交接接口变更
 
 现有签名与实现保持不变。[交接设计](ARCH_203_HANDOFF.md) 建议为新版会话补充 activePositionId、expectedPositionId。协调器读取前固定会话与连接代次、计划版本、交接编号、阶段版本、起终点和设备。每次读写返回、取消和最终确认都要核对同一请求。回调不得用当前 PendingHandoffId 替换发起时的编号。适配器另需报告能力、观测顺序和在途命令状态。未知能力不授予自动写入。
+
+## ROUTE-COV-01 离线航线检查
+
+先运行 `dotnet run --project src/ChineseAiAtc.Demo -- route-key route.json`，使用输出的 routeKey 组装审查请求，再运行 `dotnet run --project src/ChineseAiAtc.Demo -- route-check coverage-request.json`。两条命令只读输入；不写模拟器、不读取 COM、不自动新建区调或频率。
+
+- 航线 JSON：originAirportId、destinationAirportId、navigationVersion、按顺序排列的 legs（fromFixId、toFixId，必要时有 altitudeBandId）。如检查终端交接，departurePositionId 与 approachPositionId 必须同时给出。
+- 检查请求 JSON：route、coverageVersion、frequencyVersion、definitions（routeKey、coverageVersion、frequencyVersion、assignments）、frequencies（frequencyId、positionId、origin）、edges（fromPositionId、toPositionId）。assignments 的 legIndex 从 0 开始；每项另含 positionId、frequencyId。调用方必须从同一批审核过的目录提供交接边和频率引用。工具只能核对条目标称来源 `project-authored-fictional` 与引用关系，不能证明其来源真实性或授权状态。
+- 输出：isReady、routeKey、有序 assignments、diagnostics。退出码 0 为就绪，2 为阻止（无可发布分配）、64 为命令用法错误、65 为无效输入。覆盖为逐个已解析区间的检查，不解析 SimBrief、AIRAC、空间边界或运行中航迹。航线键固定到规范化字段；后续格式改变须显式迁移。

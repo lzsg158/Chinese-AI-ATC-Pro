@@ -166,3 +166,7 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 ## 2026-12-16 · ARCH-203 连续区调与转频评审
 
 [场景表](ARCH_203_CASES.csv) 和[复核片段](ARCH_203_CHECKS.md) 覆盖 48 组事件、4,364 条连续路径的六种模式组合、同目标取消重试和时间边界。后续在实际 Core 中独立覆盖异步完成顺序、用户改动、同角色目标、未确认写入和重连。LIVE-01、LIVE-02 分别记录设备、机模、间隔、原始主备观测和复诵完成时刻。设计推演不计入自动化产品测试数。
+
+## ROUTE-COV-01 离线检查
+
+`RouteCoverageValidatorTests` 使用合成航点、席位和频率条目，覆盖同端点不同路径、航段缺配与修复、重复分配、反向与绕行不构成授权、错误版本、高度带、终端交接边和旧配置隔离。使用 `dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Release --filter FullyQualifiedName~RouteCoverageValidatorTests`。CI 的 Demo 烟测检查能配齐、不能部分发布、重复 JSON 字段拒绝。只验证离线结果，不能推断计划已放行或实际 COM 已转频。

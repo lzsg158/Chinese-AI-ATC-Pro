@@ -2,6 +2,9 @@ using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
+if (args.Length > 0 && args[0] is "route-key" or "route-check")
+    return RouteCoverageCli.Run(args);
+
 var aircraft = new AircraftSnapshot
 {
     Callsign = "CCA1234",
@@ -34,3 +37,5 @@ while (true)
         Console.WriteLine($"[安全提示：{response.SafetyNote}]");
     Console.WriteLine();
 }
+
+return 0;
