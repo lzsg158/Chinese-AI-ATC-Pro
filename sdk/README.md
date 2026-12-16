@@ -173,3 +173,31 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 
 
 > 字段语义依据：Microsoft 官方 SDK 将 `SIMCONNECT_DATA_FACILITY_AIRPORT.region` 定义为 ICAO region；机场设施定义另有独立的 `COUNTRY` 字段。因此禁止将 `Region` 与 `CN` 国家代码比较。参见 [airport facility structure](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/) 和 [AIRPORT REGION / COUNTRY members](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)。
+
+
+
+## MSFS 2024 本机地景包盘点
+
+运行全国设施扫描时会自动调用 sdk/scan-scenery-packages.ps1；也可以单独运行：
+
+~~~powershell
+pwsh -NoProfile -File .\sdk\scan-scenery-packages.ps1
+~~~
+
+默认生成：
+
+- sdk/out/msfs-scenery-package-inventory.json
+- sdk/out/msfs-scenery-package-inventory.md
+
+脚本从 MSFS 2024 UserCfg.opt 读取 InstalledPackagesPath，扫描 Community、Community2024、Official、Official2020、Official2024 和 StreamedPackages。它只读取包目录中的 manifest.json 与 layout.json，不修改、不复制模拟器文件。
+
+机场 ICAO 候选仅从官方机场包命名约定（company-airport-ICAO-...）及包内 AirportServices/ICAO/ 路径提取。若存在 Package Order Hint，则按官方类型区分核心机场数据包、第三方机场覆盖包和区域/全球地景包；缺少该字段时保持未知分类，不凭目录来源猜测。
+
+重要限制：本地文件夹存在不等于包已在 VFS 挂载，也不等于机场可视地景已生效。输出中的 MountState 固定为 unknown，SceneVerificationStatus 固定为 not-verified。该清单只是机场场景人工审核的候选证据，不会自动改变 270 条机场账本的视觉地景状态。
+
+Microsoft 官方依据：
+- [MSFS 2024 VFS 包目录与 UserCfg.opt](https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/tools_info/virtual-file-system/virtual-file-system-information/)
+- [manifest.json、layout.json 和包结构](https://docs.flightsimulator.com/msfs2024/flighting/introduction/using-the-sdk/)
+- [机场包与地景 Package Order Hint](https://docs.flightsimulator.com/msfs2024/flighting/sdk-tools/package-tool/package-tool-xml-properties/)
+- [机场包命名约定](https://docs.flightsimulator.com/msfs2024/flighting/devmode/editors/project-editor/the-project-editor/)
+- [AirportServices 按 ICAO 组织的路径](https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/environment/living-world/airport-services/airport-services/)

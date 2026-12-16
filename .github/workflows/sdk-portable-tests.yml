@@ -35,16 +35,20 @@ jobs:
           g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/radio_protocol_test.cpp -o /tmp/atc-radio-test
           /tmp/atc-radio-test
 
-      - name: Parse PowerShell nationwide scanner
+      - name: Parse and test PowerShell airport and scenery scanners
         shell: pwsh
         run: |
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path "sdk/scan-airports.ps1"),
-            [ref]$tokens,
-            [ref]$errors
-          ) | Out-Null
-          if ($errors.Count -gt 0) {
-            $errors | Format-List | Out-String | Write-Error
+          foreach ($file in @("sdk/scan-airports.ps1", "sdk/scan-scenery-packages.ps1", "sdk/scan-scenery-packages.tests.ps1")) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $file),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              Write-Error "PowerShell parse failed for $file"
+              $errors | Format-List | Out-String | Write-Error
+            }
           }
+          & "sdk/scan-scenery-packages.tests.ps1"

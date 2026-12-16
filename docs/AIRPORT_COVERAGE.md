@@ -109,3 +109,8 @@ GitHub Actions [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/acti
 
 CI：Release 构建 0 warnings / 0 errors，265 项 Core 测试通过。SDK portable 测试和 PowerShell 扫描脚本语法检查通过。Windows 官方 SDK 编译与 MSFS 2024 实机扫描仍未执行，不能将本报告视为实机覆盖验收。
 
+
+
+### 本机机场/地景包证据
+
+全国扫描脚本另行生成 msfs-scenery-package-inventory.json 和 .md，列出本机官方/社区包目录、包类型和机场 ICAO 候选。该文件不进入当前设施身份覆盖率计算，也不会自动改变 SceneStatus；VFS 挂载和实际可视地景仍须独立验证。

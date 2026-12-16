@@ -88,3 +88,10 @@ GitHub Actions run [#49696911466](https://github.com/lzsg158/Chinese-AI-ATC-Pro/
 此前 v1 规则错误地把 `Region` 当成国家代码并要求其等于 `CN`。已按 Microsoft 官方 SDK 定义修正：`SIMCONNECT_DATA_FACILITY_AIRPORT.region` 是 ICAO 区域标识；机场设施数据另有独立的 `COUNTRY` 字段。新 v2 规则以 `COUNTRY` 确认中国，并要求 `REGION` 是两位字母 ICAO 区域代码、与标准四字母机场 ICAO 标识的前两位一致，且 inventory/root/result 复合键一致。旧 v1 自动核验规则不再使用。
 
 官方依据：[SIMCONNECT_DATA_FACILITY_AIRPORT](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/)；[AIRPORT REGION / COUNTRY 字段](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)。
+
+
+## 本机地景包盘点
+
+scan-airports.ps1 会调用 scan-scenery-packages.ps1，读取 MSFS 2024 UserCfg.opt 指向的安装包根目录，并盘点 Community/Community2024/Official/Official2020/Official2024/StreamedPackages。机场包候选 ICAO 来自包命名约定和 AirportServices/ICAO/ 路径；Package Order Hint 只在清单提供时使用。
+
+输出 msfs-scenery-package-inventory.json 与 .md。目录存在不证明 VFS 已挂载，也不证明机场可视地景生效，因此不会自动核验 SceneStatus。

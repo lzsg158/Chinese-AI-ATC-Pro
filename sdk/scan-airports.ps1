@@ -285,6 +285,33 @@ for ($batchIndex = 0; $batchIndex -lt $batchCount; $batchIndex++) {
 }
 Write-JsonLines -Path $OutputPath -Lines $allLines.ToArray()
 
+$sceneryInventoryPath = Join-Path $OutputDirectory 'msfs-scenery-package-inventory.json'
+$sceneryMarkdownPath = Join-Path $OutputDirectory 'msfs-scenery-package-inventory.md'
+$sceneryScannerPath = Join-Path $PSScriptRoot 'scan-scenery-packages.ps1'
+$sceneryScanStatus = 'unavailable'
+if (Test-Path -LiteralPath $sceneryScannerPath -PathType Leaf) {
+    try {
+        Write-Host '正在盘点 MSFS 2024 已安装的官方/社区机场与地景包……'
+        $sceneryScanResult = & $sceneryScannerPath -OutputPath $sceneryInventoryPath -MarkdownPath $sceneryMarkdownPath
+        if ($null -ne $sceneryScanResult) {
+            $sceneryScanStatus = [string]$sceneryScanResult.Status
+        }
+        if ($sceneryScanStatus -eq 'complete') {
+            Write-Host "  地景包目录：$($sceneryScanResult.PackageCount)"
+            Write-Host "  机场 ICAO 候选包：$($sceneryScanResult.AirportPackageCandidateCount)"
+        }
+        else {
+            Write-Warning '本机地景包清单不可用；设施扫描会继续，视觉地景状态保持未核验。'
+        }
+    }
+    catch {
+        Write-Warning "本机地景包盘点失败，设施扫描会继续：$($_.Exception.Message)"
+    }
+}
+else {
+    Write-Warning "找不到地景包盘点脚本：$sceneryScannerPath"
+}
+
 $completeBatchCount = $completedBatches.Count
 Write-Host ''
 Write-Host '机场扫描汇总'
@@ -292,6 +319,9 @@ Write-Host "  全量清单记录：$($inventoryRows.Count)"
 Write-Host "  唯一 ICAO+Region 请求：$($requests.Count)"
 Write-Host "  完整批次：$completeBatchCount / $batchCount"
 Write-Host "  JSONL 证据：$OutputPath"
+Write-Host "  地景包清单：$sceneryInventoryPath"
+Write-Host "  地景包报告：$sceneryMarkdownPath"
+Write-Host "  地景包扫描状态：$sceneryScanStatus"
 
 $importExitCode = 0
 if (-not $SkipLedgerImport) {

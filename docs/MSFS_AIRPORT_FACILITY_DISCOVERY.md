@@ -221,3 +221,14 @@ The report command was run against data/airport-catalog.json and data/msfs-airpo
 The airport `REGION` value is an ICAO region identifier, not a country code. Country is a separate `COUNTRY` airport field. Automatic identity rule v2 therefore checks China in `COUNTRY` and validates `REGION` as a two-letter ICAO region code matching the first two letters of a standard four-letter airport ICAO ident and consistent across inventory/root/result keys. It does not require `REGION=CN`.
 
 Microsoft references: [airport facility structure](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_facility_airport/), [AIRPORT REGION and COUNTRY members](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/).
+
+
+## 10. Local scenery-package inventory (AIRMAP-003)
+
+A companion read-only PowerShell scanner now inventories MSFS 2024 package roots from UserCfg.opt and InstalledPackagesPath. It checks Community, Community2024, Official, Official2020, Official2024 and StreamedPackages, reads package manifest/layout metadata, and extracts airport ICAO candidates from the official airport package naming convention and AirportServices/<ICAO> paths.
+
+Outputs: sdk/out/msfs-scenery-package-inventory.json and sdk/out/msfs-scenery-package-inventory.md. The nationwide scan script invokes it automatically after the facility scan.
+
+This is package-folder evidence only. It cannot prove VFS mount state, active package precedence or visible scenery. MountState remains unknown and SceneVerificationStatus remains not-verified; do not mark a scene verified from this inventory alone.
+
+Microsoft references: [VFS package roots and UserCfg.opt](https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/tools_info/virtual-file-system/virtual-file-system-information/), [manifest/layout package structure](https://docs.flightsimulator.com/msfs2024/flighting/introduction/using-the-sdk/), [Package Order Hints](https://docs.flightsimulator.com/msfs2024/flighting/sdk-tools/package-tool/package-tool-xml-properties/), [airport package naming](https://docs.flightsimulator.com/msfs2024/flighting/devmode/editors/project-editor/the-project-editor/), [AirportServices ICAO folders](https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/environment/living-world/airport-services/airport-services/).

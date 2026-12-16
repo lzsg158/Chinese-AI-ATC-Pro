@@ -235,3 +235,5 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 
 
 - Corrected SimConnect airport REGION semantics: it is an ICAO region identifier, not a country code; automatic verification now uses the separate COUNTRY field and a valid consistent ICAO REGION key (rule v2).
+
+- Added MSFS 2024 local scenery-package inventory script and integrated it into the nationwide airport scan; added fixture-based PowerShell tests and CI parser coverage. Package-folder presence is not treated as VFS mount or visual-scene verification.

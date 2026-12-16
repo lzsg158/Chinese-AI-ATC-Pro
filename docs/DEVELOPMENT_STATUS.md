@@ -426,3 +426,10 @@ Status: source implementation added; CI and live simulator acceptance pending.
 - Replaced the incorrect v1 rule that required `Region=CN` with v2: China is verified from `COUNTRY`; `REGION` must be a valid two-letter ICAO region matching the standard four-letter ICAO ident prefix and remain consistent across inventory, root and result records.
 - Updated regression fixture and tests to use `ZB` as an ICAO region example rather than `CN` as a region value.
 - This is a correctness fix to the matching rule, not an increase in real-world airport coverage. The live MSFS baseline remains 0/270 until actual scanning.
+
+
+## 2026-12-16 — AIRMAP-003 local scenery-package inventory implementation
+- Added a read-only PowerShell package inventory scanner for MSFS 2024 package roots discovered from UserCfg.opt / InstalledPackagesPath.
+- Scans Community, Community2024, Official, Official2020, Official2024 and StreamedPackages; reads manifest.json/layout.json; extracts airport ICAO candidates from official package-name convention and AirportServices/ICAO paths.
+- Classifies explicit Package Order Hints only; missing hints remain unknown. Folder presence never sets VFS mount state or visual-scene verification.
+- Integrated the package inventory into sdk/scan-airports.ps1 and added a fixture-based PowerShell test plus CI parser/test step. CI for this change is pending.

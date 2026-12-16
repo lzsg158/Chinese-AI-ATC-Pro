@@ -524,3 +524,10 @@ On a Windows x64 PC with MSFS 2024 running, install/use SimConnect SDK 1.4.1+ an
 
 ### 2026-12-16 — SimConnect REGION rule correction
 The earlier v1 condition `Region=CN` was based on an incorrect interpretation of the SDK field. Microsoft documents `SIMCONNECT_DATA_FACILITY_AIRPORT.region` as the ICAO region, while airport facility data has a separate `COUNTRY` member. Rule v2 now checks China in COUNTRY and validates REGION as a two-letter ICAO region code matching the first two letters of a standard four-letter airport ICAO ident and consistent across inventory/root/result. Regression fixtures now use `ZB` as the example ICAO region. This corrects matching logic only; no live airport matches have been claimed.
+
+
+### 2026-12-16 — AIRMAP-003 scenery-package inventory handoff
+- New sdk/scan-scenery-packages.ps1 reads UserCfg.opt / InstalledPackagesPath and inventories the MSFS 2024 package roots.
+- Outputs msfs-scenery-package-inventory.json and .md. It reads manifest/layout, uses Package Order Hint when present, and extracts airport candidates from package naming and AirportServices/ICAO paths.
+- scan-airports.ps1 invokes the package scanner automatically. The scanner never claims VFS mount state or visible-scene verification; SceneStatus remains independent.
+- Fixture-based PowerShell tests and CI parser checks are added; hosted CI is pending.
