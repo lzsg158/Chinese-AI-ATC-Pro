@@ -831,3 +831,7 @@ The user confirmed that the product uses the airports and scenery available insi
 ## 20. V2 阶段三 · 区调席位与交接进度
 
 ☑️ ARCH-203-W03　[连续区调交接](ARCH_203_HANDOFF.md#center-session-w03)完成离线验收。巡航和下降时，同为 Center 的不同席位可按生效航线逐段交接。错误方向、缺失覆盖、身份不匹配、越席、撤权及旧激活标识均不能推进交接。已核对重复席位下的改航起点与进度。 交接依据、接口及设备限制见[会话说明](API_REFERENCE.md#center-boundary-v2)。ARCH-204 已有[备用交接评审稿](ARCH_204_FALLBACK.md)，运行规则尚未批准。
+
+## 21. V2 阶段三 · 独立确认目标席回应
+
+☑️ ARCH-203-W04　[目标席回应核验](API_REFERENCE.md#controller-contact-v2)已通过[13 项新增离线回归](TESTING.md#controller-contact-tests)。主备频率读回、逻辑换席和通信确认分别记录。只有换席后收到与本次交接及可信来源一致的新回应，联系状态才为 Confirmed。超时和来源撤销均不能触发备用或重复写入。 可信 Host 负责来源授权和消息验证，Core 负责[会话关联、时间核对与防重放](ARCH_203_HANDOFF.md#contact-session-w04)。逻辑席位健康、联系确认和电台状态独立处理。

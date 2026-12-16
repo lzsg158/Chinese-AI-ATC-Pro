@@ -365,3 +365,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 - [60d12ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60d12ecc32c114a9f6e7472f2fd755f6670afadc) 新增边界核验和七项离线测试，[399 项 Core 和 Windows 27 项电台回归通过](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810121748)。
 - [acafb99](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/acafb99215cc8759ec3c24281d47782bb4b78493) 防止改航回退或跳过重复席位，补充第八项测试、接口和测试说明。[CI 49810572058](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 400/400。Windows 离线航线检查通过，另重跑其中的 [28 项电台测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058/job/153466211271)。两平台均无失败或跳过。
 - 同步总纲、需求、架构、开发状态、变更记录与交接。
+
+## 2026-12-16 · ARCH-203-W04 目标席回应离线验收
+
+新增离线会话回应状态、来源绑定、去重、撤销、超时和共享 COM 失效检查。原五参数 Begin 入口继续可用。[cb9a089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cb9a089579b99ba182b07b9a094e70da8b504bc7) 的 [CI 49813696487](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 413/413。Windows 离线航线检查通过，并重跑其中的 [41 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487/job/153477251678)。两平台均无失败、无跳过。 同步更新接口、架构、功能清单、测试、状态和交接记录。

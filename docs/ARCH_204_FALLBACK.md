@@ -210,6 +210,6 @@
 - 当前 TUNE 命令直接设置 COM1/COM2 活动频率，不能用于备用交接，也不能被映射成 TuneStandbyAsync。
 - 当前 Bridge 不支持 COM3 频率读写、备用写入、交换、COM 状态/可用性/间隔探测或 8.33 kHz；并且当前 Guard 仅允许离地状态下的 25 kHz 调谐。
 - 当前回执 accepted 表示已提交事件，不表示调谐完成。只有同请求、同代次的新鲜活动侧观测才可验证当前活动频率；备用流程还需要先有独立备用读回。
-- 当前 Core 没有具体活动 positionId 和 handoffId 关联的目标席回应状态。COM TRANSMIT 不能代替联系确认。
+- [W04 离线会话](API_REFERENCE.md#controller-contact-v2)已按 positionId 和 handoffId 分别跟踪目标席回应。真实 Host 尚待接入。COM TRANSMIT 不能代替联系确认，等待超时不能证明席位失效。
 
 因此，在这些接口补齐并经过逐机模测试前，ARCH-204 的自动备用流程只能保持设计状态；Bridge 断线、COM 不可读、发射选择未知或音频故障都属于 Unknown / ManualOnly，不能被解释成主席失效。不得创建或激活任何备用规则。

@@ -207,3 +207,7 @@ A checkbox is checked only when implementation, automated tests, relevant compat
 ## 2026-12-16 · ARCH-203-W03 连续区调离线验收
 
 ☑️ ARCH-203-W03　[连续区调交接](ARCH_203_HANDOFF.md#center-session-w03)完成离线验收。巡航和下降时，同为 Center 的不同席位可按生效航线逐段交接。错误方向、缺失覆盖、身份不匹配、越席、撤权及旧激活标识均不能推进交接。已核对重复席位下的改航起点与进度。 本项细化 R02.07、R03.05 至 R03.07。仅保留[离线回归](TESTING.md#center-crossing-tests)验收，正式区调网络、实机转频和目标席回应仍待核验。未增加产品复选框。
+
+## 2026-12-16 · ARCH-203-W04 目标席回应离线验收
+
+☑️ ARCH-203-W04　[目标席回应核验](API_REFERENCE.md#controller-contact-v2)已通过[13 项新增离线回归](TESTING.md#controller-contact-tests)。主备频率读回、逻辑换席和通信确认分别记录。只有换席后收到与本次交接及可信来源一致的新回应，联系状态才为 Confirmed。超时和来源撤销均不能触发备用或重复写入。 属于 MOD-05 和 MOD-19 的离线工程子任务。实际管制席回应来源、MSFS 电台操作及机模兼容性仍待实测，保留原产品复选框状态。

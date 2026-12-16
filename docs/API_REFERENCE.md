@@ -321,3 +321,16 @@ StillBlocked 保留当前 COM 隔离。ReleasedUnconfirmed 解除占用，旧交
 5. 同一会话的计划发布、撤权、写入和确认共用协调器的锁。改航或刷新激活标识时撤销旧请求，已发命令仍须复核设备。重新发布相同内容也不会恢复旧请求。改航从 Host 核实的当前段继续，单纯刷新标识保留已交接进度。
 
 改航在发布锁内再次核对已交接进度。重复席位不能作为跳过未交接区调或退回旧航段的依据。拒绝时返回 `STALE_CENTER_LEG` 并保留原计划。此限制适用于会话持有的 CenterRoutes，独立 RouteReleaseGate 保留既有接口。
+
+<a id="controller-contact-v2"></a>
+## ARCH-203-W04 · 换席后的目标席回应
+
+[RadioHandoffSessionV2](../src/ChineseAiAtc.Core/Services/RadioHandoffSessionV2.cs) 在 W02 的换席流程中持有[单次交接联系状态](../src/ChineseAiAtc.Core/Services/HandoffContactV2.cs)。由可信 Host 在交接开始前确定回应来源。接收消息时不得从消息本身反推信任关系。
+
+1. 调用 `Begin` 时可传入 `ControllerContactSourceV2`，固定来源 ID、来源代次和该来源已处理的序号。来源序号独立于电台观测序号。保留原五参数重载，无来源仍允许按原规则换席。
+2. `Contact` 一次读取不可变快照，包含交接编号、目标席 ID、换席时的主备读数、联系状态和已确认回应。待换席时为 NotAttempted。只有通过设备读回与会话确认后才进入 AwaitingResponse，缺少可信来源时为 Unknown。读取 `TakeNotice` 和播放音频均不改变联系状态。
+3. 由 Host 调用 `TryRecordContact`。只接受 VerificationStatus 为 Verified、会话与交接编号、目标席、COM、来源及代次全部匹配的消息。来源序号严格递增，消息 ID 在同一交接内去重。接收时间须晚于本地换席完成时刻，不能在未来，沿用现有 10 秒新鲜度限制。换席前收到的匹配事件、未核实事件也参与防重放。无关来源和其他会话的消息不推进序号。并发下只有首次有效回应返回 true。
+4. `EndContactWait(handoffId)` 由 Host 在等待超时或用户决定停止时调用，仅结束当前等待。消息新鲜度不充当等待时限。来源失去信任时调用 `RevokeContactSource(handoffId)`，可在换席前后关闭该请求的确认资格。关闭后为 Unknown，保留已验证的换席事实，拒绝后续回应，不自动重试或选择备用席。
+5. 改航、阶段变化、撤权或同一 COM 的新写入使原请求不再可用。查询、取通知及消息处理均在会话锁内核对控制权、连接代次和设备最近一次读数。没有可用请求时快照为 NotAttempted，当前逻辑席位由 `PositionId` 独立提供。
+
+Confirmed 只说明本次换席已取得一条有效应答。真实 Host 订阅、来源认证、设备侧手调检测、语音播放、UI 和备用授权仍需单独接入。

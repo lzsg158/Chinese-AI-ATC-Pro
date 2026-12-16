@@ -297,3 +297,23 @@ dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter "FullyQualifiedNam
 | 撤回授权及新增复诵 | 撤权后迟到交换仅按条件解除隔离，待复诵期间不能开始下一次交接 |
 
 此处不验证实机航点触发、Host 证据来源、官方 SDK、机模、语音或备用规则。
+
+<a id="controller-contact-tests"></a>
+## ARCH-203-W04 · 目标席回应离线回归
+
+[专项测试](../tests/ChineseAiAtc.Core.Tests/RadioWriteCoordinatorV2Tests.Contact.cs) 使用合成回应、可控时钟和 W02 适配器。Windows 电台测试筛选器包含这些用例。可用以下命令单独运行。
+
+```sh
+dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter "FullyQualifiedName~RadioWriteCoordinatorV2Tests.Contact_"
+```
+
+| 覆盖场景 | 断言 |
+|---|---|
+| 缺少来源、并发重复回应 | 读回成功仍可没有通信确认。16 个并发回调中只有一个成功，不重复换席、写入或通知 |
+| 会话、交接、席位、COM、来源、代次、基线、时间不匹配 | 无关消息不能确认，也不能占用合法来源的序号 |
+| 换席前到达、重放、乱序、未验证或过期 | 拒绝重复 ID 或旧序号，等待新的有效回应 |
+| 等待结束、来源撤销、迟到计时器 | 保留核实过的席位，拒绝追认，不启动备用。过期计时器不能清除确认 |
+| 阶段、撤回航线、接管、共享重连、同一设备的其他写入 | 旧响应和未领取通知失效 |
+| 连续区调交接 | 拒绝前一席和旧交接，确认正确新席，刷新计划后清除旧证据 |
+
+该组共 13 个用例。消息时间属于本地接收时间。未连接真实 Host、MSFS 或音频服务。

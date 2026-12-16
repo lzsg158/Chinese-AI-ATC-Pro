@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16
 
-> [最新交接与下一项任务](#handoff-after-w03) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#handoff-after-w04) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -966,3 +966,18 @@ V2 阶段三。保留原仓库 main、方案 A 和 B、五项验收要求与唯�
 [功能清单](#44-个模块与逐项状态)保留原编号。MOD-04 的正式配置仍为 ☐，MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线和实机均为 0/8。未改正式频率表。
 
 ☐ ARCH-203-W04 建议下一步核对目标席回应。在已确认换席后按会话、交接编号、目标席、COM、来源、代次和时序关联可信回应，拒绝迟到、重复或错席消息。当前换席通知只交给本地待取接口。Host 事件来源、实际手调与主备读写、音频、备用规则审批及 LIVE-01/02 仍待验。实机仍从 AIRMAP-001 核对大兴和济南开始。
+
+<a id="handoff-after-w04"></a>
+## 2026-12-16 · ARCH-203-W04 目标席回应离线验收
+
+V2 阶段三继续。原仓库只使用 main。新窗口先核对本节、[开发状态](DEVELOPMENT_STATUS.md)和[最新提交](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。保留方案 A 和 B、五项验收规则及唯一安装程序。
+
+☑️ ARCH-203-W04　[目标席回应核验](API_REFERENCE.md#controller-contact-v2)已通过[13 项新增离线回归](TESTING.md#controller-contact-tests)。主备频率读回、逻辑换席和通信确认分别记录。只有换席后收到与本次交接及可信来源一致的新回应，联系状态才为 Confirmed。超时和来源撤销均不能触发备用或重复写入。
+
+[cb9a089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cb9a089579b99ba182b07b9a094e70da8b504bc7) 的 [CI 49813696487](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 413/413。Windows 离线航线检查通过，并重跑其中的 [41 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487/job/153477251678)。两平台均无失败、无跳过。
+
+[会话说明](ARCH_203_HANDOFF.md#contact-session-w04)沿用 W01 设备隔离、W02 会话与 W03 连续区调路径，W04 使用合成消息和测试适配器。未连接真实 Host、模拟器和音频系统。换席通知本身不确认目标席已回应。[逐项清单](#44-个模块与逐项状态)保持原编号。MOD-05、MOD-18 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线和实机各 0/8。正式频率和备用规则均未改动。
+
+☐ ARCH-204-W01 建议将已有的席位及有向连接健康事件校验接入离线会话。按授权来源、代次、三个计划版本、对象和方向选择最新事件，防止旧故障在恢复后重新生效。只判断证据是否有效，不启用备用规则。沉默、音频失败或通信未确认均不得视为主目标失效。
+
+真实 Host 信任来源、手调检测、主备读写、机模和音频仍待 LIVE-01/02/04 核验。机场实测从 AIRMAP-001 大兴、济南开始。
