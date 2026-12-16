@@ -350,6 +350,46 @@ public sealed class MsfsAirportMappingDecisionServiceTests
         Assert.AreEqual("mapping-review-required", ledger.Status);
     }
 
+
+    [TestMethod]
+    public void FacilityReview_CanManuallyMapNoExactNameAirportFromCompleteScan()
+    {
+        var catalog = Catalog("目标机场");
+        var import = Import([Facility("ZBAA", "ZB", "Beijing Capital International") with { Country = "China" }]);
+        var ledger = Apply(catalog, import);
+        Assert.AreEqual(MsfsAirportMappingStatuses.NoExactNameCandidate, ledger.AirportMappings.Single().MatchStatus);
+
+        var reviewed = new MsfsAirportMappingDecisionService().ReviewFacilityMatchFromCompleteScan(
+            catalog, ledger, import, "CN-APT-0001", "approved", "reviewer-1",
+            ReviewTime, "ZBAA|ZB", "通过外部机场包/模拟器画面人工确认");
+
+        var entry = reviewed.AirportMappings.Single();
+        Assert.AreEqual(MsfsAirportMappingStatuses.VerifiedMatch, entry.MatchStatus);
+        Assert.AreEqual(MsfsAirportFacilityVerificationStatuses.Verified, entry.FacilityVerificationStatus);
+        Assert.AreEqual("ZBAA", entry.Facility?.Icao);
+        Assert.AreEqual("manual-review", entry.Evidence?.MatchMethod);
+        Assert.IsTrue(entry.Evidence?.HumanReviewed == true);
+        Assert.IsFalse(entry.Evidence?.AutoVerified == true);
+        Assert.AreEqual("not-verified", entry.SceneStatus);
+        Assert.AreEqual(0, MsfsAirportMappingLedgerValidator.Validate(reviewed, catalog).Count);
+    }
+
+    [TestMethod]
+    public void FacilityReview_ManualMappingFromCompleteScanRejectsChangedEvidence()
+    {
+        var catalog = Catalog("目标机场");
+        var import = Import([Facility("ZBAA", "ZB", "Beijing Capital International") with { Country = "China" }]);
+        var ledger = Apply(catalog, import);
+        var changedImport = Import(
+            [Facility("ZBAA", "ZB", "Beijing Capital International") with { Country = "China", Longitude = 111.3 }],
+            "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB");
+
+        Assert.ThrowsException<InvalidOperationException>(() =>
+            new MsfsAirportMappingDecisionService().ReviewFacilityMatchFromCompleteScan(
+                catalog, ledger, changedImport, "CN-APT-0001", "approved", "reviewer-1",
+                ReviewTime, "ZBAA|ZB", "stale scan must fail"));
+    }
+
     [TestMethod]
     public void ApplyImport_DuplicateFacilityKeysInvalidateTheScanInsteadOfBeingDeduplicated()
     {

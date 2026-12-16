@@ -269,6 +269,78 @@ public sealed class MsfsAirportMappingDecisionService
         return updated;
     }
 
+    public MsfsAirportMappingLedger ReviewFacilityMatchFromCompleteScan(
+        AirportCatalog catalog,
+        MsfsAirportMappingLedger ledger,
+        MsfsAirportFacilityImportResult import,
+        string airportRecordId,
+        string decision,
+        string reviewerId,
+        DateTimeOffset reviewedAtUtc,
+        string selectedFacilityKey,
+        string? note = null)
+    {
+        ArgumentNullException.ThrowIfNull(import);
+        EnsureValidLedger(catalog, ledger);
+        if (!import.HasCompleteFacilityScan)
+            throw new InvalidOperationException("从全量扫描中人工选择设施要求完整的全球机场设施扫描。");
+
+        var airport = catalog.AirportRecords.SingleOrDefault(record => record.Id == airportRecordId)
+            ?? throw new ArgumentException($"Unknown airport record: {airportRecordId}", nameof(airportRecordId));
+        var entry = ledger.AirportMappings.SingleOrDefault(item => item.AirportRecordId == airportRecordId)
+            ?? throw new InvalidOperationException($"Mapping entry not found: {airportRecordId}");
+        if (entry.MatchStatus != MsfsAirportMappingStatuses.NoExactNameCandidate)
+            throw new InvalidOperationException("仅当机场没有精确名称候选时，才可从完整扫描中添加人工候选；已有候选请使用常规 review-facility。");
+
+        var currentEvidenceSha256 = MsfsAirportMappingEvidenceDigest.Compute(import, airport);
+        if (!string.Equals(entry.Evidence?.EvidenceSha256, currentEvidenceSha256, StringComparison.Ordinal))
+            throw new InvalidOperationException("完整扫描证据与当前账本不一致；请先重新导入扫描结果，再进行人工选择。");
+
+        var selectedMatches = import.FacilityRecords
+            .Select(AirportFacilityMatchPlanner.ToReference)
+            .Where(facility => string.Equals(
+                MsfsAirportMappingLedgerValidator.FacilityKey(facility),
+                selectedFacilityKey,
+                StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (selectedMatches.Count != 1)
+            throw new InvalidOperationException("所选 ICAO|REGION 在完整扫描中不存在或不唯一。");
+
+        var selectedFacility = selectedMatches[0];
+        var candidateEntry = entry with
+        {
+            MatchStatus = MsfsAirportMappingStatuses.Ambiguous,
+            CandidateFacilities = [selectedFacility],
+            Evidence = entry.Evidence! with
+            {
+                DecisionReason = "MANUAL_FACILITY_CANDIDATE_ADDED_FROM_COMPLETE_SCAN; REVIEW_REQUIRED",
+                MatchMethod = "manual-review-candidate",
+                AutoVerified = false,
+                AutoVerificationRule = string.Empty,
+                AutoVerificationChecks = []
+            }
+        };
+        var candidateEntries = ledger.AirportMappings
+            .Select(item => item.AirportRecordId == airportRecordId ? candidateEntry : item)
+            .ToList();
+        var candidateLedger = MsfsAirportMappingLedgerFactory.Recalculate(
+            ledger with { AirportMappings = candidateEntries });
+
+        var auditNote = string.IsNullOrWhiteSpace(note)
+            ? "MANUAL_CANDIDATE_SELECTED_FROM_COMPLETE_SCAN"
+            : $"MANUAL_CANDIDATE_SELECTED_FROM_COMPLETE_SCAN; {note}";
+        return ReviewFacilityMatch(
+            catalog,
+            candidateLedger,
+            airportRecordId,
+            decision,
+            reviewerId,
+            reviewedAtUtc,
+            currentEvidenceSha256,
+            selectedFacilityKey,
+            auditNote);
+    }
+
     public MsfsAirportMappingLedger ReviewScene(
         AirportCatalog catalog,
         MsfsAirportMappingLedger ledger,

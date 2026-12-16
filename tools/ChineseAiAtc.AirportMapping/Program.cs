@@ -8,7 +8,8 @@ static int Usage()
     Console.Error.WriteLine("用法：");
     Console.Error.WriteLine("  airport-mapping apply --scan <scan.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
     Console.Error.WriteLine("  airport-mapping report --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <coverage-report.md> [--json-output <coverage-report.json>]");
-    Console.Error.WriteLine("  airport-mapping review-facility --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --decision <approved|rejected> --reviewer <id> [--selected-facility-key <ICAO|REGION>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
+    Console.Error.WriteLine("  airport-mapping search-facilities --scan <msfs-airport-scan.jsonl> [--query <text>] [--country <name>] [--region <ICAO-region>] [--limit <1-1000>]");
+    Console.Error.WriteLine("  airport-mapping review-facility --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --decision <approved|rejected> --reviewer <id> [--selected-facility-key <ICAO|REGION>] [--scan <complete-scan.jsonl>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
     Console.Error.WriteLine("  airport-mapping review-scene --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --status <scene-status> --reviewer <id> --evidence-file <path> [--scenery-package-id <id>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
     return 64;
 }
@@ -164,6 +165,53 @@ try
     }
 
 
+
+    if (command == "search-facilities")
+    {
+        var scanPath = Path.GetFullPath(Required(options, "--scan"));
+        if (!File.Exists(scanPath))
+            throw new FileNotFoundException("找不到机场设施扫描文件。", scanPath);
+        var query = options.TryGetValue("--query", out var queryValue) ? queryValue : null;
+        var countryFilter = options.TryGetValue("--country", out var countryValue) ? countryValue : null;
+        var regionFilter = options.TryGetValue("--region", out var regionValue) ? regionValue : null;
+        if (string.IsNullOrWhiteSpace(query) && string.IsNullOrWhiteSpace(countryFilter)
+            && string.IsNullOrWhiteSpace(regionFilter))
+            throw new ArgumentException("search-facilities 至少需要 --query、--country 或 --region。");
+        var limit = options.TryGetValue("--limit", out var limitValue)
+            ? int.Parse(limitValue, CultureInfo.InvariantCulture)
+            : 100;
+        if (limit is < 1 or > 1000)
+            throw new ArgumentOutOfRangeException("--limit", "搜索结果上限必须为 1 到 1000。");
+
+        var import = new MsfsAirportFacilityJsonlImporter().Import(File.ReadAllText(scanPath, Encoding.UTF8));
+        if (!import.HasCompleteFacilityScan)
+            throw new InvalidOperationException("设施搜索要求完整的全球机场设施扫描；当前扫描不完整，不能作为人工映射依据。");
+        var matches = import.FacilityRecords
+            .Select(AirportFacilityMatchPlanner.ToReference)
+            .Where(facility =>
+                (string.IsNullOrWhiteSpace(query)
+                    || facility.Icao.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || facility.Region.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || facility.AirportName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || facility.CityState.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || facility.Country.Contains(query, StringComparison.OrdinalIgnoreCase))
+                && (string.IsNullOrWhiteSpace(countryFilter)
+                    || facility.Country.Contains(countryFilter, StringComparison.OrdinalIgnoreCase))
+                && (string.IsNullOrWhiteSpace(regionFilter)
+                    || string.Equals(facility.Region, regionFilter, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(facility => facility.AirportName, StringComparer.OrdinalIgnoreCase)
+            .Take(limit)
+            .ToList();
+
+        Console.WriteLine($"匹配设施数（最多显示 {limit} 条）：{matches.Count}");
+        foreach (var facility in matches)
+        {
+            Console.WriteLine(
+                $"{MsfsAirportMappingLedgerValidator.FacilityKey(facility)} | {facility.AirportName} | {facility.Country} | {facility.CityState} | {facility.Latitude:F5},{facility.Longitude:F5} | 跑道 {facility.Runways} 滑行道 {facility.TaxiPaths} 停机位 {facility.ParkingSpots}");
+        }
+        return 0;
+    }
+
     if (command == "review-facility")
     {
         var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
@@ -175,12 +223,18 @@ try
         var selectedFacilityKey = options.TryGetValue("--selected-facility-key", out var selectedKey)
             ? selectedKey
             : null;
+        var scanPath = options.TryGetValue("--scan", out var scanValue) ? Path.GetFullPath(scanValue) : null;
         var note = options.TryGetValue("--note", out var reviewNote) ? reviewNote : null;
 
         foreach (var path in new[] { catalogPath, ledgerPath })
             if (!File.Exists(path))
                 throw new FileNotFoundException("找不到必需输入文件。", path);
-        ValidateLedgerForWrite(outputPath, catalogPath, ledgerPath);
+        if (scanPath is not null && !File.Exists(scanPath))
+            throw new FileNotFoundException("找不到完整扫描证据文件。", scanPath);
+        var reviewInputPaths = new List<string> { catalogPath, ledgerPath };
+        if (scanPath is not null)
+            reviewInputPaths.Add(scanPath);
+        ValidateLedgerForWrite(outputPath, reviewInputPaths.ToArray());
 
         var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
         var ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
@@ -195,16 +249,31 @@ try
         if (entry.Facility is not null)
             Console.WriteLine($"当前设施：{MsfsAirportMappingLedgerValidator.FacilityKey(entry.Facility)} | {entry.Facility.AirportName}");
 
-        var updated = new MsfsAirportMappingDecisionService().ReviewFacilityMatch(
-            catalog,
-            ledger,
-            airportRecordId,
-            decision,
-            reviewerId,
-            ReadReviewTimestamp(options),
-            evidenceSha256,
-            selectedFacilityKey,
-            note);
+        var decisionService = new MsfsAirportMappingDecisionService();
+        MsfsAirportMappingLedger updated;
+        if (entry.MatchStatus == MsfsAirportMappingStatuses.NoExactNameCandidate)
+        {
+            if (scanPath is null || string.IsNullOrWhiteSpace(selectedFacilityKey))
+                throw new InvalidOperationException("该机场没有精确名称候选。请先使用 search-facilities 搜索，再通过 --scan 和 --selected-facility-key 提交人工选择。");
+            var import = new MsfsAirportFacilityJsonlImporter().Import(File.ReadAllText(scanPath, Encoding.UTF8));
+            var selected = import.FacilityRecords
+                .Select(AirportFacilityMatchPlanner.ToReference)
+                .SingleOrDefault(facility => string.Equals(
+                    MsfsAirportMappingLedgerValidator.FacilityKey(facility),
+                    selectedFacilityKey,
+                    StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException("所选 ICAO|REGION 不存在于扫描证据中。");
+            Console.WriteLine($"人工选择设施：{MsfsAirportMappingLedgerValidator.FacilityKey(selected)} | {selected.AirportName} | {selected.Country}");
+            updated = decisionService.ReviewFacilityMatchFromCompleteScan(
+                catalog, ledger, import, airportRecordId, decision, reviewerId,
+                ReadReviewTimestamp(options), selectedFacilityKey, note);
+        }
+        else
+        {
+            updated = decisionService.ReviewFacilityMatch(
+                catalog, ledger, airportRecordId, decision, reviewerId,
+                ReadReviewTimestamp(options), evidenceSha256, selectedFacilityKey, note);
+        }
         var validationIssues = MsfsAirportMappingLedgerValidator.Validate(updated, catalog);
         if (validationIssues.Count != 0)
             throw new InvalidDataException("人工设施审核后的账本未通过校验：" + string.Join(", ", validationIssues));

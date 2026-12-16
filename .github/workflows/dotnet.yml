@@ -46,6 +46,14 @@ jobs:
           test -s /tmp/atc-reviewed-scene.json
           jq -e '.airportMappings[0].sceneStatus == "third-party-scenery-verified" and .airportMappings[0].sceneReview.sceneryPackageId == "ci-test-airport-package" and (.airportMappings[0].sceneReview.evidenceSha256 | length) == 64' /tmp/atc-reviewed-scene.json
 
+      - name: Exercise manual mapping when no exact name candidate exists
+        run: |
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-no-exact-name-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-no-exact-empty-baseline.json --output /tmp/atc-no-exact-generated-ledger.json
+          jq -e '.airportMappings[0].matchStatus == "no-exact-name-candidate"' /tmp/atc-no-exact-generated-ledger.json
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- search-facilities --scan tests/fixtures/msfs-airport-no-exact-name-scan.jsonl --query Beijing
+          dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- review-facility --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-no-exact-generated-ledger.json --output /tmp/atc-no-exact-reviewed-ledger.json --airport-id CN-APT-0001 --decision approved --reviewer ci-test --scan tests/fixtures/msfs-airport-no-exact-name-scan.jsonl --selected-facility-key 'ZBAA|ZB' --note manual-name-translation-review
+          jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].facility.icao == "ZBAA" and .airportMappings[0].evidence.humanReviewed == true' /tmp/atc-no-exact-reviewed-ledger.json
+
       - name: Exercise strict automatic identity verification
         run: |
           dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-auto-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-auto-empty-baseline.json --output /tmp/atc-auto-generated-ledger.json
