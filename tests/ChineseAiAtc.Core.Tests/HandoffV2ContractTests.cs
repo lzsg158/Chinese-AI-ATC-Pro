@@ -5,7 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace ChineseAiAtc.Core.Tests;
 
 [TestClass]
-public sealed class HandoffV2ContractTests
+public sealed partial class HandoffV2ContractTests
 {
     private static HandoffOperationContext Context(
         string handoffId = "HANDOFF-1", long generation = 7,
