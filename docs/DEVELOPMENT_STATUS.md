@@ -625,3 +625,10 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 [精确提交 CI 49798591908](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49798591908) 通过。Release 构建 0 警告、0 错误，Core 367/367 通过，Windows simulation-pilot 离线冒烟测试通过。当前 main 已含 V2 模型、适配器接口和校验器。本轮仅修复与增加测试并同步文档，未改运行逻辑。[接口核对及备用规则审批建议](API_REFERENCE.md#v2-review-current) 仍待评审。
 
 下一项沿 ARCH-203/204 验证飞行员接管后旧 ControlEpoch 的迟到回执不能改变会话、Unknown 操作不能重复交换，核对 Host 最新恢复事件对失效证据的撤销。当前单次校验无法替代会话状态核对。未启用备用规则或真实 COM 写入。实机映射 0/270，R02.07-B01 精确路线 0/8、实机 0/8。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。最新文档提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="handoff-sequence-current"></a>
+## 2026-12-16 · ARCH-203/204 事件顺序复核
+
+🔄 [e80c689](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e80c689bcd7f5e4d22d829b67e659710de72ff79) 的 [CI 49800105016](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800105016) 通过。Release 零警告、零错误，Core 372/372，Windows simulation-pilot 离线检查通过。新增 5 项[时序检查](TESTING.md#handoff-sequence-tests)，覆盖接管、重复回执、未决交换及席位与连接恢复。测试专用模型使用现有 V2 校验器。未改正式运行代码，未执行实际转频，未启用备用规则。
+
+下一项仍属 ARCH-203/204。验证旧请求的交换结果未知时，新交接不能绕过同一 COM 的在途操作限制。区分命令已结束与设备实际已收束，再核对重连与接管的迟到结果。真实 Host 证据、会话接入和实机回归待验。实机映射 0/270，R02.07-B01 精确路线和实机验证均为 0/8。44 模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。最新提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。

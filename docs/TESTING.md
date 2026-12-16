@@ -233,3 +233,20 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 ## ARCH-203/204 · V2 回执和失效证据回归
 
 [HandoffV2ContractTests](../tests/ChineseAiAtc.Core.Tests/HandoffV2ContractTests.cs) 先用正确请求建立正例，逐个更换 handoffId、operationId、planVersion、frequencyPlanVersion，确保其余条件有效时拒绝旧值。Unknown 必须已终止且仍可关联，但不能通过 IsAppliedReceiptForCurrentContext。运行 dotnet test tests/ChineseAiAtc.Core.Tests -c Release。此组测试不连接模拟器。
+
+<a id="handoff-sequence-tests"></a>
+## ARCH-203/204 · 2026-12-16 离线时序复核
+
+[HandoffV2SequenceTests.cs](../tests/ChineseAiAtc.Core.Tests/HandoffV2SequenceTests.cs) 与原有 HandoffV2ContractTests 共用固定请求构造器。测试中的 SwapTrial 和 LatestFailure 是阶段二参考模型，调用 Core 的实际 V2 校验器。时间和事件均为合成输入。未接入 AtcSession、设备或 Host。
+
+| 场景 | 可复核的断言 |
+|---|---|
+| 发出前与发出后接管 | 前者不发命令。后者允许原回执通过静态校验，但当前控制权已变，模型拒绝计入生效 |
+| 已提交、无关回执、重复成功 | 同一次尝试只记一次生效，无关操作的终态不关闭本次请求 |
+| Unknown、TimedOut、Cancelled、Rejected | 原编号和新编号都不能再次触发同笔交换，迟到成功不追认 |
+| 席位与有向连接 | 新恢复或未知事件压制旧故障重放。后续更高序号的有效故障可重新参与证据核验 |
+| 过期、同序号冲突、其他主体或来源 | 冲突和过期不能作为失效证据。无关恢复不能清除本对象故障 |
+
+运行 `dotnet test tests/ChineseAiAtc.Core.Tests -c Release --filter FullyQualifiedName~Sequence_`。此过滤条件用于定位时序检查。完整回归另跑未过滤的测试集。
+
+验收边界为单次交接的有序事件。模型的 Writes 是意图计数，Applied 是命令回执计数，不代表实际写入或切换管制席。健康事件按被评估的首条主体限定范围，先隔离授权来源与版本，再取最新序号，最后核验失效。禁止先过滤掉恢复事件。后续需验证跨请求的在途操作隔离、会话并发和从真实 Host 取得的证据。

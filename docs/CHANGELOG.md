@@ -342,3 +342,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-16 · V2 测试编译修复
 
 修复 ARCH-203/204 回执测试 CS1061，补测重试和证据版本隔离。[a2d6e00 的验证](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49798591908) 367 项通过。同步 API 审查、测试、进度与交接记录。
+
+## 2026-12-16 · V2 离线事件顺序测试
+
+新增五项接管、交换去重、席位与有向连接恢复测试。[372 项通过](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800105016)。仅涉及测试及文档。
