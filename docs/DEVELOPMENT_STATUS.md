@@ -485,4 +485,6 @@ Status: source implementation added; CI and live simulator acceptance pending.
 
 ## 2026-12-16 · AIRMAP-001-O1
 
-🔄 已加入批次成功凭据、快照与清单复核、损坏隔离、按需续扫及失败重试测试，待对应提交的 CI。仅限离线工具，实机仍为 0/270，V2 阶段一未验收。
+☑️ AIRMAP-001-O1　[65a2a71](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/65a2a716533e911e1aafee81ff5b885371f810b7) 的 [Windows 和 Ubuntu 扫描回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49719852146) 各通过 15 个场景，含损坏、丢包、非零退出、重试、旧记录隔离及断点恢复。原清单与有效片段合并后可复现。[.NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49719852243) 两次 Release 构建均为 0 警告、0 错误，286 项全部通过。仅验收测试进程驱动的离线流程。
+
+- 🔄 AIRMAP-001-O2　中文机场文本的 UTF-8 读取、无效字节拒绝和恢复后导入回归，待本次 CI。上层 AIRMAP-001 仍待官方 SDK 和 MSFS 2024。MOD-02 进行中，未增加已验收模块，实机 0/270，不解锁 V2 阶段二。

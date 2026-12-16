@@ -35,7 +35,8 @@ foreach (var line in File.ReadLines(manifest))
     if (initial && scenario == "truncated") { Console.WriteLine("{"); return 0; }
     var reportedIcao = initial && scenario == "mismatch" ? "TSTZ" : icao;
     Emit(new { type = "facility", kind = "airport", icao, reportedIcao, region = "TS",
-        name64 = "Test " + icao, lat = 1, lon = 2, elevationM = 3, runways = 1,
+        name64 = initial && scenario == "unreadable" ? "\uFFFD" : icao == "TSTA" ? "测试机场" : "Test " + icao,
+        country = "中国", lat = 1, lon = 2, elevationM = 3, runways = 1,
         taxiPoints = 0, taxiPaths = 0, parkingSpots = 0, taxiNames = 0, jetways = 0,
         starts = 0, approaches = 0 });
     Emit(new { type = "facilityResult", icao, region = "TS", status = "complete", reason = "fixture" });

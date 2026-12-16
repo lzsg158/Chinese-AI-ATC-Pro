@@ -77,8 +77,19 @@ try {
     Invoke-Case duplicate '-Reset' 1 'inventory'
     Invoke-Case truncated '-Reset' 2 'inventory,TSTA,TSTA,TSTC' 1
     Invoke-Case mismatch '-Resume' 2 'inventory,TSTA'
+    Invoke-Case unreadable '-Resume' 2 'inventory,TSTA'
     Invoke-Case ok '-Resume' 0 'inventory,TSTA'
     Assert-Scan ((Get-FileHash -LiteralPath $output).Hash -ceq $original) 'final merge is not reproducible'
+    $repo = Split-Path -Parent $PSScriptRoot
+    $tool = Join-Path $repo 'tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj'
+    $catalog = Join-Path $repo 'tests/fixtures/airport-catalog.json'
+    $ledger = Join-Path $root 'fixture-ledger.json'
+    & dotnet run --project $tool --configuration Release -- apply --scan $output --catalog $catalog --ledger (Join-Path $root 'empty.json') --output $ledger
+    Assert-Scan ($LASTEXITCODE -eq 0) 'full offline evidence could not be imported'
+    $result = [IO.File]::ReadAllText($ledger) | ConvertFrom-Json
+    $row = $result.airportMappings[0]
+    Assert-Scan ($result.verifiedMatchCount -eq 1 -and $row.evidence.autoVerified -and $row.facility.icao -eq 'TSTA') 'localized fixture identity failed'
+    Assert-Scan ($row.sceneStatus -eq 'not-verified' -and $row.geometry.aprons -eq 'unknown') 'fixture inferred missing scenery data'
     Write-Host 'Scanner interruption, integrity, retry and recovery checks passed.'
 } finally {
     $env:ATC_SCAN_FIXTURE_DIR = $priorFixture

@@ -68,7 +68,7 @@ TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
 .\\out\\YunjiSimConnect.exe --airport-facility <ICAO>
 ```
 
-该模式调用 `SimConnect_RequestFacilityData`，输出机场名称（`name64`）、区域（`region`）、城市/州（`cityState`）、国家（`country`）以及跑道、滑行道节点/路径、停机位、廊桥等设施记录，收到结束事件后退出。可选 `REGION` 用于消除同 ICAO 标识的歧义；应优先使用全局清单对应行返回的 region。字符串输出保留 ASCII 诊断文本；如果模拟器返回非 ASCII 本地化字节，当前 Reader 会以 `?` 替代，不能把乱码作为匹配证据。机场匹配仍须结合 ICAO、region、名称/城市信息并人工确认。请求定义明确不包含 `FREQUENCY`，不得从 MSFS 导入任何机场频率。
+该模式调用 `SimConnect_RequestFacilityData`，输出机场名称（`name64`）、区域（`region`）、城市/州（`cityState`）、国家（`country`）以及跑道、滑行道节点/路径、停机位、廊桥等设施记录，收到结束事件后退出。可选 `REGION` 用于消除同 ICAO 标识的歧义；应优先使用全局清单对应行返回的 region。机场名称、城市和国家字段支持有效 UTF-8，按 JSON Unicode 转义输出。非法、截断或无法确认的编码使用替换字符，名称含替换字符或问号时禁止自动核验。设施标识仍按 ASCII 规则检查。仅在完整扫描满足严格身份规则后自动核验，其他情况保留待处理状态。请求定义明确不包含 `FREQUENCY`，不得从 MSFS 导入任何机场频率。
 
 `
 ## 全国机场详细设施批量采集
@@ -141,7 +141,7 @@ g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventor
 - 全国设施清单中的每一行 `airportInventory` 使用 `icao + region` 作为设施组合键；不要只按 ICAO 去重。
 - 单机场详情的根记录（`type=facility, kind=airport`）包含 `name64`、`region`、`cityState`、`country` 和几何组计数。
 - `facilityResult` 同时输出 `icao` 与 `region`，以便导入器把根记录和请求结束状态可靠配对。
-- 只有 `facilityResult.status=complete` 且根记录/结束事件完整匹配的详情才可作为候选证据。非 ASCII 字节替换为 `?` 的名称不得用于自动匹配。
+- 只有 `facilityResult.status=complete` 且根记录/结束事件完整匹配的详情才可作为候选证据。包含问号或 Unicode 替换字符的名称不得用于自动匹配。
 - 完整全国扫描要求：全局机场清单完整；每个清单设施都取得完整详情；ICAO+Region 唯一；每个名称均可读。缺少任何一项时，导入器不得把未命中的机场标成“确认不存在”。
 
 ## 自动匹配与全国覆盖报告

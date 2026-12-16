@@ -125,6 +125,23 @@ public sealed class MsfsAirportMappingTests
     }
 
     [TestMethod]
+    public void JsonlImporter_RecognizesEscapedChineseNameAndCountryWithStrictIdentityChecks()
+    {
+        var text = Jsonl(@"\u6D4B\u8BD5\u673A\u573A", "complete")
+            .Replace("测试国家", @"\u4E2D\u56FD");
+        var catalog = SingleAirportCatalog("测试机场");
+        var scan = new MsfsAirportFacilityJsonlImporter().Import(text);
+        Assert.AreEqual("测试机场", scan.FacilityRecords.Single().AirportName);
+        var match = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, scan).Single();
+        Assert.IsTrue(match.AutoVerified);
+        var bad = new MsfsAirportFacilityJsonlImporter().Import(text.Replace(@"\u6D4B", @"\uFFFD"));
+        Assert.IsFalse(bad.HasCompleteFacilityScan);
+        var pending = new AirportFacilityMatchPlanner().CreateSuggestions(catalog, bad).Single();
+        Assert.IsFalse(pending.AutoVerified);
+        Assert.AreEqual(MsfsAirportMappingStatuses.PendingUnreadableFacilityNames, pending.Status);
+    }
+
+    [TestMethod]
     public void JsonlImporter_RequiresCompleteFacilityResultAndRetainsRegion()
     {
         var result = new MsfsAirportFacilityJsonlImporter().Import(Jsonl("测试机场", "complete"));

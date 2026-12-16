@@ -145,3 +145,7 @@ A feature is accepted only when implementation, tests, relevant compatibility ch
 ## AIRMAP-001-O1 · 扫描中断恢复
 
 PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临时目录内启动独立测试进程并运行正式扫描脚本，使用三个测试 ID、两个批次和含空格路径。检查非零退出码、损坏或缺失片段、损坏进度、跨扫描旧记录、清单重排与变更、丢包、重复标识、错误标识、重试上限和最终证据一致性。测试不读取本机地景，不访问 MSFS，也不生成正式映射。
+
+### AIRMAP-001-O2 · 中文名称链路
+
+在 C++ 读取器检查 ASCII、中文、重音字母、补充平面、超长编码、代理区、截断、控制字符、固定宽度和相邻字段边界。Windows 与 Ubuntu 分别用独立进程模拟 16 次扫描，最后将恢复的文件导入 .NET 测试目录，检查中文匹配、缺失机坪和独立地景状态。Windows 编译目标为 wire_test.cpp，未链接官方 SDK。

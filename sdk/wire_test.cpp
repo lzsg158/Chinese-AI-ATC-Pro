@@ -21,6 +21,28 @@ int main() {
     quoted(quote, "a\"\\\r\n");
     assert(quote.str() == "\"a\\\"\\\\??\"");
 
+    auto localized = [](std::string_view input) {
+        Reader r(std::as_bytes(std::span(input.data(), input.size())));
+        std::ostringstream encoded;
+        r.writeLocalizedJson(encoded, input.size());
+        assert(r.ok);
+        return encoded.str();
+    };
+    assert(localized("A\"\\B") == "\"A\\\"\\\\B\"");
+    assert(localized("\xe6\x9c\xba\xe5\x9c\xba") == "\"\\u673A\\u573A\"");
+    assert(localized("\xc3\xa9") == "\"\\u00E9\"");
+    assert(localized("\xf0\xa0\x80\x80") == "\"\\uD840\\uDC00\"");
+    for (const auto* invalidText : {"\xe6\x9c", "\x80", "\xc0\xaf", "\xed\xa0\x80",
+                                    "\xf4\x90\x80\x80", "\xe0\x80\xaf", "\xe6x", "\n"})
+        assert(localized(invalidText) == "\"\\uFFFD\"");
+    const std::string fixed("A\0__ZB", 6);
+    Reader consecutive(std::as_bytes(std::span(fixed.data(), fixed.size())));
+    std::ostringstream localizedName;
+    consecutive.writeLocalizedJson(localizedName, 4);
+    assert(localizedName.str() == "\"A\"" && consecutive.ascii(2) == "ZB" && consecutive.ok);
+    consecutive.writeLocalizedJson(localizedName, 1);
+    assert(!consecutive.ok);
+
     Track east;
     assert(!east.observe({0, 179.999}, 1, 450, 1, false));
     const auto antimeridian = east.observe({0, -179.999}, 2, 450, 1, false);

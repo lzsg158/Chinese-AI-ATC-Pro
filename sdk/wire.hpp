@@ -48,6 +48,58 @@ public:
         bytes_ = bytes_.subspan(n);
         return value;
     }
+    // MSFS text fields are fixed-width buffers. Never interpret identifier bytes
+    // this way. Keep the JSON transport ASCII even for non-ASCII display names.
+    void writeLocalizedJson(std::ostream& out, std::size_t width) {
+        if (bytes_.size() < width) {
+            ok = false;
+            out << "null";
+            return;
+        }
+        auto field = bytes_.first(width);
+        bytes_ = bytes_.subspan(width);
+        auto escape = [&](std::uint32_t unit) {
+            constexpr char hex[] = "0123456789ABCDEF";
+            out << "\\u";
+            for (int shift = 12; shift >= 0; shift -= 4) out << hex[(unit >> shift) & 15];
+        };
+        out << '"';
+        while (!field.empty()) {
+            const auto lead = std::to_integer<unsigned char>(field.front());
+            if (lead == 0) break;
+            field = field.subspan(1);
+            if (lead < 0x80) {
+                if (lead < 0x20 || lead == 0x7f) { escape(0xfffd); break; }
+                if (lead == '\\' || lead == '"') out << '\\';
+                out << static_cast<char>(lead);
+                continue;
+            }
+            if (lead < 0xc2 || lead > 0xf4) { escape(0xfffd); break; }
+            const unsigned extra = lead < 0xe0 ? 1 : lead < 0xf0 ? 2 : 3;
+            if (field.size() < extra) { escape(0xfffd); break; }
+            std::uint32_t scalar = lead & (0x3fu >> extra);
+            bool valid = true;
+            for (auto b : field.first(extra)) {
+                const auto next = std::to_integer<unsigned char>(b);
+                if ((next & 0xc0) != 0x80) { valid = false; break; }
+                scalar = (scalar << 6) | (next & 0x3fu);
+            }
+            if (!valid || (extra == 2 && scalar < 0x800) || (extra == 3 && scalar < 0x10000)
+                || (scalar >= 0xd800 && scalar <= 0xdfff) || scalar > 0x10ffff
+                || (scalar >= 0x80 && scalar <= 0x9f)) {
+                escape(0xfffd);
+                break;
+            }
+            if (scalar <= 0xffff) escape(scalar);
+            else {
+                scalar -= 0x10000;
+                escape(0xd800 + (scalar >> 10));
+                escape(0xdc00 + (scalar & 0x3ff));
+            }
+            field = field.subspan(extra);
+        }
+        out << '"';
+    }
     bool ok = true;
 private:
     std::span<const std::byte> bytes_;

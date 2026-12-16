@@ -69,7 +69,7 @@ The repository already contains an application-side Windows x64 native bridge in
 - The detail definition excludes `FREQUENCY`.
 - The official SDK files are not bundled. `sdk/build.ps1` requires the locally installed official MSFS 2024 SDK 1.4.1+ and an MSVC x64 environment.
 
-The SDK's string fields are currently emitted as ASCII diagnostic text; non-ASCII bytes are replaced with `?`. Such text must not be used as a definitive match when localization bytes are present. ICAO and region identifiers remain the primary simulator-side keys.
+The bridge preserves valid UTF-8 in fixed-width name64, cityState and country buffers as ASCII JSON Unicode escapes. Invalid sequences emit U+FFFD. Names containing '?' or U+FFFD must not be used as definitive matches. ICAO and region identifiers remain ASCII. The encoding of actual installed scenery still requires live validation.
 
 ## 4. 88 legacy airport-city associations
 

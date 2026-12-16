@@ -429,15 +429,18 @@ struct Runtime {
             json << ",\"reportedIcao\":";
             quoted(json, reported);
             if (reported != icao) r.ok = false;
-            str("name64", 64);
+            json << ",\"name64\":";
+            r.writeLocalizedJson(json, 64);
             auto reportedRegion = r.ascii(8);
             while (!reportedRegion.empty() && reportedRegion.back() == ' ') reportedRegion.pop_back();
             json << ",\"region\":";
             quoted(json, reportedRegion);
             if (!region.empty() && reportedRegion != region) r.ok = false;
             if (region.empty()) region = reportedRegion;
-            str("cityState", 256);
-            str("country", 256);
+            json << ",\"cityState\":";
+            r.writeLocalizedJson(json, 256);
+            json << ",\"country\":";
+            r.writeLocalizedJson(json, 256);
             tiny("closed");
             std::array<std::int32_t, FacilityProgress::groups> counts{};
             constexpr const char* names[] {"runways", "taxiPoints", "taxiPaths", "parkingSpots",

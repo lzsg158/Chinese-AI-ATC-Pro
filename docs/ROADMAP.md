@@ -129,3 +129,10 @@ AIRMAP-003 的本机包盘点脚本会随全国扫描生成 JSON/Markdown 证据
 - ☑️ 无精确名称候选人工映射：search-facilities + review-facility --scan 已实现，要求完整扫描和证据摘要一致；CI #49703362221 通过。真实机场映射仍需实机数据。
 
 - ☑️ 地景包类型细分：区分核心机场/通用地景、机场服务、第三方机场包及区域地景；CI #49704331196 通过 fixture 测试。实机安装状态仍待验证。
+
+
+## 2026-12-16 · 阶段一机场扫描
+
+☑️ AIRMAP-001-O1　[65a2a71](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/65a2a716533e911e1aafee81ff5b885371f810b7) 的 [Windows 和 Ubuntu 扫描回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49719852146) 各通过 15 个场景，含损坏、丢包、非零退出、重试、旧记录隔离及断点恢复。原清单与有效片段合并后可复现。[.NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49719852243) 两次 Release 构建均为 0 警告、0 错误，286 项全部通过。仅验收测试进程驱动的离线流程。
+
+- 🔄 AIRMAP-001-O2　中文机场文本的 UTF-8 读取、无效字节拒绝和恢复后导入回归，待本次 CI。上层 AIRMAP-001 仍待官方 SDK 和 MSFS 2024。MOD-02 进行中，未增加已验收模块，实机 0/270，不解锁 V2 阶段二。
