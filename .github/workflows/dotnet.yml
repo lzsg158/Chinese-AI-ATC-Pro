@@ -76,14 +76,14 @@ jobs:
           demo=(dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release --no-build --)
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
-          printf '%s\n' '{"originAirportId":"AP-A","destinationAirportId":"AP-B","navigationVersion":"SIM-NAV-1","legs":[{"fromFixId":"A","toFixId":"N1"},{"fromFixId":"N1","toFixId":"N2"},{"fromFixId":"N2","toFixId":"B"}]}' > "$tmp/route.json"
+          printf '%s\n' '{"originAirportId":"AP-A","destinationAirportId":"AP-B","navigationVersion":"SIM-NAV-1","departurePositionId":"DEP-A","approachPositionId":"APP-B","legs":[{"fromFixId":"A","toFixId":"N1"},{"fromFixId":"N1","toFixId":"N2"},{"fromFixId":"N2","toFixId":"B"}]}' > "$tmp/route.json"
           key=$("${demo[@]}" route-key "$tmp/route.json" | jq -er '.routeKey | select(length > 0)')
           jq -n --slurpfile route "$tmp/route.json" --arg key "$key" '{
             route:$route[0],coverageVersion:"C1",frequencyVersion:"F1",
             definitions:[{routeKey:$key,coverageVersion:"C1",frequencyVersion:"F1",
             assignments:[{legIndex:0,positionId:"ACC-A",frequencyId:"FX-A"},{legIndex:1,positionId:"ACC-N",frequencyId:"FX-N"},{legIndex:2,positionId:"ACC-B",frequencyId:"FX-B"}]}],
             frequencies:[{frequencyId:"FX-A",positionId:"ACC-A",origin:"project-authored-fictional"},{frequencyId:"FX-N",positionId:"ACC-N",origin:"project-authored-fictional"},{frequencyId:"FX-B",positionId:"ACC-B",origin:"project-authored-fictional"}],
-            edges:[{fromPositionId:"ACC-A",toPositionId:"ACC-N"},{fromPositionId:"ACC-N",toPositionId:"ACC-B"}]
+            edges:[{fromPositionId:"DEP-A",toPositionId:"ACC-A"},{fromPositionId:"ACC-A",toPositionId:"ACC-N"},{fromPositionId:"ACC-N",toPositionId:"ACC-B"},{fromPositionId:"ACC-B",toPositionId:"APP-B"}]
           }' > "$tmp/complete.json"
           "${demo[@]}" route-check "$tmp/complete.json" > "$tmp/ready.json"
           jq -e '.isReady and ([.assignments[].positionId] == ["ACC-A","ACC-N","ACC-B"])' "$tmp/ready.json"
@@ -99,6 +99,34 @@ jobs:
           "${demo[@]}" route-check "$tmp/duplicate.json" > "$tmp/bad.json" || code=$?
           test "$code" = 65
           test ! -s "$tmp/bad.json"
+
+
+          jq '{schemaVersion:1,coverageVersion,frequencyVersion,definitions,frequencies,edges}' "$tmp/complete.json" > "$tmp/reviewed.json"
+          pin=$(sha256sum "$tmp/reviewed.json" | cut -d' ' -f1)
+          "${demo[@]}" route-release-test "$tmp/route.json" "$tmp/reviewed.json" "$pin" > "$tmp/release.json"
+          jq -e '.mode == "offline-release-test" and .accepted and (.active.assignments | length == 3)' "$tmp/release.json"
+
+          jq '.navigationVersion = "SIM-NAV-UNLISTED"' "$tmp/route.json" > "$tmp/unlisted.json"
+          code=0
+          "${demo[@]}" route-release-test "$tmp/unlisted.json" "$tmp/reviewed.json" "$pin" > "$tmp/unlisted-result.json" || code=$?
+          test "$code" = 2
+          jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/unlisted-result.json"
+
+          # Preserve valid JSON but alter the exact bytes. Only the original external pin is trusted.
+          cp "$tmp/reviewed.json" "$tmp/tampered.json"
+          printf '\n' >> "$tmp/tampered.json"
+          code=0
+          "${demo[@]}" route-release-test "$tmp/route.json" "$tmp/tampered.json" "$pin" > "$tmp/tampered-result.json" || code=$?
+          test "$code" = 2
+          jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/tampered-result.json"
+
+          # A hash match is necessary, but it must not make a structurally incomplete file publishable.
+          jq 'del(.definitions[0].assignments[1])' "$tmp/reviewed.json" > "$tmp/incomplete.json"
+          incomplete_pin=$(sha256sum "$tmp/incomplete.json" | cut -d' ' -f1)
+          code=0
+          "${demo[@]}" route-release-test "$tmp/route.json" "$tmp/incomplete.json" "$incomplete_pin" > "$tmp/incomplete-result.json" || code=$?
+          test "$code" = 2
+          jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/incomplete-result.json"
 
       - name: Run Core unit tests
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release

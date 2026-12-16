@@ -285,3 +285,7 @@ Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
 ## Unreleased · ROUTE-COV-01
 
 Added offline exact-route/interval coverage validator, route-key and route-check commands, and synthetic regressions. No canonical routes, frequencies, runtime release or COM integration added.
+
+## Unreleased · Reviewed route release preflight
+
+Added pinned reviewed-route catalogue loading, offline initial-release and reroute gating, and an offline Demo route-release-test command. No live clearance, simulator writes, or canonical route data were added.

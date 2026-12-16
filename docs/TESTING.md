@@ -170,3 +170,7 @@ PowerShell 7 和 .NET 8 环境运行 `./sdk/scan-airports.tests.ps1`。隔离临
 ## ROUTE-COV-01 离线检查
 
 `RouteCoverageValidatorTests` 使用合成航点、席位和频率条目，覆盖同端点不同路径、航段缺配与修复、重复分配、反向与绕行不构成授权、错误版本、高度带、终端交接边和旧配置隔离。使用 `dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Release --filter FullyQualifiedName~RouteCoverageValidatorTests`。CI 的 Demo 烟测检查能配齐、不能部分发布、重复 JSON 字段拒绝。只验证离线结果，不能推断计划已放行或实际 COM 已转频。
+
+## 审核数据与离线放行回归
+
+使用合成的数据包和频率条目。测试首先比对独立 SHA-256，再验证结构及区调覆盖；篡改文件但保持合法 JSON、重新计算摘要却仍缺配、无审核包或无有效终端交接均不会产生已激活航线。改航专项覆盖已飞部分、当前位置和席位、错误或过期标记及失败保留原快照。Demo `route-release-test` 冒烟覆盖通过、摘要不符和结构缺配。测试仅证明离线状态转换，不代表 Windows/MSFS 2024 实机兼容。

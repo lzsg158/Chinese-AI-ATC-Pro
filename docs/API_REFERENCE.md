@@ -211,3 +211,11 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - 航线 JSON：originAirportId、destinationAirportId、navigationVersion、按顺序排列的 legs（fromFixId、toFixId，必要时有 altitudeBandId）。如检查终端交接，departurePositionId 与 approachPositionId 必须同时给出。
 - 检查请求 JSON：route、coverageVersion、frequencyVersion、definitions（routeKey、coverageVersion、frequencyVersion、assignments）、frequencies（frequencyId、positionId、origin）、edges（fromPositionId、toPositionId）。assignments 的 legIndex 从 0 开始；每项另含 positionId、frequencyId。调用方必须从同一批审核过的目录提供交接边和频率引用。工具只能核对条目标称来源 `project-authored-fictional` 与引用关系，不能证明其来源真实性或授权状态。
 - 输出：isReady、routeKey、有序 assignments、diagnostics。退出码 0 为就绪，2 为阻止（无可发布分配）、64 为命令用法错误、65 为无效输入。覆盖为逐个已解析区间的检查，不解析 SimBrief、AIRAC、空间边界或运行中航迹。航线键固定到规范化字段；后续格式改变须显式迁移。
+
+## ROUTE-COV-01 审核航线包与离线放行
+
+`dotnet run --project src/ChineseAiAtc.Demo -- route-release-test route.json reviewed-catalog.json <trusted-sha256>`
+
+- 审核包为 UTF-8 JSON：schemaVersion 为 1，含 coverageVersion、frequencyVersion、definitions、frequencies、edges。独立可信的校验值来源应是审核后的配置或审核记录，不能采用待导入文件自报的值。比较的是未经重排、替换或规范化的整文件字节；一致只证明文件等于所钉版本，不证明频率来源或审核者身份。
+- 首次 `RouteReleaseGate.Activate` 必须有审核包和精确匹配的全程计划，含离场、进近及有向交接；仅有巡航区调覆盖不能标成放行就绪。输出只代表离线测试，返回码 0 通过、2 阻止、64 用法错误、65 输入错误。
+- 改航使用 `RouteReleaseGate.Reroute`，要求当前激活标记、由调用方已独立确认的航点／区调席位与航段发生位置。完整修订计划保留已飞部分。通过才在 Core 中替换快照，失败保留旧快照；这不是授权继续沿旧航线飞行，也不是新的 ATC 许可。宿主仍负责核实遥测、已飞进度、许可、复诵及 COM。
