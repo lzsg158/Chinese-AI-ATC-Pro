@@ -632,3 +632,9 @@ The parser is deliberately source-independent and uses synthetic test strings. T
 The tests are offline synthetic tests; they do not connect a Coherent METAR source, compile the official MSFS SDK Bridge or run a live simulator.
 
 The parser does not verify report freshness, resolve month/year from DDHHMMZ, retrieve live simulator METAR, connect a Coherent listener, or calculate operational weather limits.
+
+## 2026-12-17 · METAR UTC date and freshness regression
+
+Added MetarReportTimestampResolver and MetarReportFreshnessEvaluator with regression coverage for UTC month rollover, leap-day resolution, future observations in the current and next month, impossible day groups, exact maximum-age acceptance, stale report rejection, invalid policy rejection and non-zero caller timezone offsets. Freshness limits are injected explicitly; no production default is defined.
+
+The .NET workflow triggered by code commit cbfd5cd12153975bf2c71d82909a5405b1b47819 is running. CI results are pending; do not mark this task accepted until the exact commit's Core and Windows simulation-pilot jobs complete successfully.
