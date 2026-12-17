@@ -1,3 +1,4 @@
+using ChineseAiAtc.Core.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ChineseAiAtc.Core.Tests;
