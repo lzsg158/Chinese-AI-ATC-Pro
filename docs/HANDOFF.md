@@ -1461,3 +1461,17 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增任务编号或完成勾选。R01.10 / MOD-01 继续 🔄。
 
 **下一步**：在同一 Bridge/Host 数据链路中实现 SimConnect 附近飞机对象枚举，先可靠输出有边界的原始飞机位置样本和完整性标记，再考虑交通间隔算法。未收到完整且新鲜的飞机数据时，不认定交通已分离。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 周边飞机采集首轮
+
+**本轮代码范围**：sdk/traffic.hpp、sdk/traffic_test.cpp、sdk/bridge.cpp、LiveAirportBridgeHost.cs 和 Host 管道回归。按 SDK dwentrynumber/dwoutof 组装 100 km 内飞机对象快照，单批最多 256 个目标。
+
+**输出契约**
+- trafficTarget：目标位置/运动/身份字段、临时 object ID、entry number、reported count、request ID、generation、base telemetry sequence 和 Bridge 接收时间。
+- trafficSnapshot：expected/received/target/user/invalid/duplicate 计数、enumerationComplete、complete、truncated、protocolError 和 reason。
+- Host LatestTraffic：绑定本进程实例、generation 和 request ID；仅保留五秒内摘要。Host 发现漏行或字段不合法时会把本来完整的 Bridge 摘要降为不完整。
+- ExpectedCount=null 表示无响应/未知，不能解释为零架飞机。部分目标只可诊断或显示，不能作为交通间隔证据。
+
+**验证边界**：精确 commit SHA 对应的 .NET CI 与 SDK portable CI 待本轮运行完成后补录。Portable CI 不编译官方 SimConnect.h Bridge；没有运行 MSFS 2024 实机。不得把本轮标成 R01.10 或 MOD-01 完成。
+
+**下一步**：先核对本轮 .NET 与 SDK portable CI；修复全部失败项。随后继续 R01.10：核对原生 SDK 定义/编译与实机返回行为；再基于新鲜且完整的目标样本实现确定性的交通间隔与跑道占用证据，最后接入生产 IOperationalClearanceEvidenceProvider。静态滑行图和本机位置仍不得代替实时周边交通。
