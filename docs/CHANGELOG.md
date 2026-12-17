@@ -592,3 +592,8 @@ The METAR parser now accepts the ICAO/WMO appended U/D/N RVR tendency suffix for
 ## 2026-12-17 · R01.10 ICAO RVR trend suffix — CI passed
 
 Exact-commit [.NET CI 50016864402](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50016864402) passed for [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6535bce9f69659ae7de61eae7ac239d7abd152a5): Core 691/691, Windows METAR parser 37/37, and full Windows offline simulation-pilot job succeeded; no failures or skipped tests. Official SDK Bridge build and live MSFS validation remain separate gates.
+
+
+## 2026-12-17 · R01.10 METAR RVR runway-designator bounds
+
+Accept RVR runway designators only in the range 01–36 with optional L/C/R suffix. Invalid groups remain unparsed instead of creating runway-visual-range observations. Added invalid and boundary regression tests. This does not establish airport runway existence or operational minima.

@@ -388,6 +388,12 @@ public static class MetarReportParser
         var match = RvrPattern.Match(token);
         if (!match.Success) return false;
 
+        var runway = match.Groups["runway"].Value;
+        if (!int.TryParse(runway.AsSpan(0, 2), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var runwayNumber)
+            || runwayNumber is < 1 or > 36)
+            return false;
+
         var minimum = int.Parse(match.Groups["minimum"].Value, CultureInfo.InvariantCulture);
         var hasMaximum = match.Groups["maximum"].Success;
         var maximum = hasMaximum

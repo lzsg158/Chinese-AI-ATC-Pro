@@ -704,3 +704,8 @@ The RVR parser now accepts the ICAO/WMO tendency indicator appended directly to 
 
 
 Exact-commit CI for [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6535bce9f69659ae7de61eae7ac239d7abd152a5): [.NET CI 50016864402](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50016864402) succeeded. Linux Release/Core tests passed 691/691; Windows METAR parser tests passed 37/37; the full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
+
+
+## 2026-12-17 · R01.10 METAR RVR runway-designator bounds
+
+RVR groups are accepted only for runway numbers 01–36, optionally followed by L/C/R. Invalid values such as `R00`, `R37`, `R99` and unsupported side designators such as `R27X` remain in `UnparsedTokens` and do not create RVR observations. Boundary regressions verify that runway 01 and runway 36 remain accepted. This is syntax validation only; it does not verify that the runway exists at the reported airport.

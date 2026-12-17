@@ -124,6 +124,32 @@ public sealed class MetarReportParserTests
     }
 
     [TestMethod]
+    public void RejectsInvalidRunwayDesignatorsAsRvrAndPreservesTheirRawTokens()
+    {
+        const string report =
+            "METAR EGLL 171650Z 18008KT 0800 R00/0600 R37/0600 R99/0600 R27X/0600 -DZ BKN003 08/07 Q1011";
+        var result = MetarReportParser.Parse(report);
+
+        Assert.IsTrue(result.Success, result.Error);
+        Assert.AreEqual(0, result.Observation!.RunwayVisualRanges.Count);
+        CollectionAssert.AreEqual(
+            new[] { "R00/0600", "R37/0600", "R99/0600", "R27X/0600" },
+            result.Observation.UnparsedTokens.ToArray());
+    }
+
+    [TestMethod]
+    public void ParsesRunwayDesignatorBoundaryValuesOneAndThirtySix()
+    {
+        var result = MetarReportParser.Parse(
+            "METAR EGLL 171650Z 18008KT 0800 R01/0600 R36/0700 -DZ BKN003 08/07 Q1011");
+
+        Assert.IsTrue(result.Success, result.Error);
+        CollectionAssert.AreEqual(
+            new[] { "01", "36" },
+            result.Observation!.RunwayVisualRanges.Select(item => item.Runway).ToArray());
+    }
+
+    [TestMethod]
     public void ParsesLessThanRunwayVisualRangeInMetres()
     {
         var result = MetarReportParser.Parse(

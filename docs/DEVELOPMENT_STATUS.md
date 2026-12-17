@@ -1054,3 +1054,8 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 ## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · ICAO RVR 趋势后缀兼容（CI 通过）
 
 RVR parser 增加 ICAO/WMO 形式的直接趋势后缀 U/D/N（如 `R18/0600V1000D`），保留原有美制英尺 FT 加斜杠趋势形式（如 `R27L/0600V1000FT/U`）及既有无趋势/斜杠趋势格式。新增公制可变 RVR 趋势回归。本轮只补齐原 METAR parser 格式兼容，不改变运行标准或许可行为。精确提交 [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6535bce9f69659ae7de61eae7ac239d7abd152a5) 的 [.NET CI 50016864402](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50016864402) 成功：Linux Core 691/691、Windows METAR parser 37/37、完整 Windows offline simulation-pilot job 成功，0 失败、0 跳过。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR RVR 跑道编号边界校验（CI 待验）
+
+RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识。R00、R37、R99 和 R27X 等无效组保留在 UnparsedTokens，不生成 RVR 观测；新增 01/36 边界有效样例。此项只验证语法，不代表跑道一定存在于报告机场，也不定义运行最低标准。CI 待验；R01.10 / MOD-01 继续 🔄，44 模块/140 追踪项统计不变。
