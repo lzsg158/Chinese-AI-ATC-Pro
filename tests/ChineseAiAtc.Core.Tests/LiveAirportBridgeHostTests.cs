@@ -105,6 +105,7 @@ public sealed class LiveAirportBridgeHostTests
         Assert.AreEqual(30.001, weather.SampleLatitude, 0.000001);
         Assert.AreEqual(110.002, weather.SampleLongitude, 0.000001);
         Assert.AreEqual(0.1, weather.SampleAgeSecondsAtReceipt, 0.000001);
+        Assert.AreEqual(0.9, weather.SampleElapsedSeconds, 0.000001);
         Assert.AreEqual(18.5, weather.AmbientWindVelocityKnots!.Value);
         Assert.AreEqual(275.0, weather.AmbientWindDirectionDegreesTrue!.Value);
         Assert.AreEqual(5000.0, weather.AmbientVisibilityMeters!.Value);
@@ -377,6 +378,23 @@ public sealed class LiveAirportBridgeHostTests
         Assert.IsFalse(host.LatestTraffic.EnumerationComplete);
         Assert.IsFalse(host.LatestTraffic.IsComplete);
         Assert.AreEqual(0, host.LatestTraffic.Targets.Count);
+    }
+
+
+
+    [TestMethod]
+    public async Task WeatherSampleAgeMustAgreeWithItsMonotonicElapsedTimestamp()
+    {
+        using var child = new Child();
+        var inconsistent = WeatherTelemetry.Replace(
+            "\"weatherAgeSeconds\":0.1",
+            "\"weatherAgeSeconds\":1.5");
+        await using var host = child.Launch(Connected + "\n" + inconsistent + "\n", null);
+
+        await Until(() => host.LatestTelemetry != null);
+
+        Assert.IsNull(host.LatestWeather);
+        Assert.IsNotNull(host.LatestTelemetry);
     }
 
 
