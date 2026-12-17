@@ -504,3 +504,11 @@ Added portable C++ batch tests and .NET real-pipe Host tests. The feature remain
 ## 2026-12-17 · MOD-01 / R01.10 · 周边飞机采集 CI 验收
 
 代码基线 [c05d448](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c05d44866f3a1e3fc09bb59167d48c809f93ac93)：[.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) 与 [SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) 均成功。新增 C++ traffic batch 回归、Windows/MSVC 便携测试及 Windows Host 离线管道测试通过。官方 SDK 原生 Bridge 编译与 MSFS 实机采样仍未完成。
+
+## 2026-12-17 · MOD-01 / R01.10 · Traffic ground track and deterministic projection
+
+Extended each nearby-aircraft sample with true ground track, sample elapsed time and receipt-age provenance. The Bridge requests GPS GROUND TRUE TRACK in radians, converts it to degrees, uses a zero course only for stationary objects at or below 1 kt when the SimVar is unavailable, and rejects moving objects without a valid track. Corrected the traffic definition's vertical-speed unit to feet per minute; the portable wire contract now pins the ten numeric fields and 58 eight-byte definition elements.
+
+Added TrafficSeparationEvaluator with an explicit policy and no implicit minima. It validates process/generation/sequence binding, complete enumeration, freshness, sample-time alignment and prediction-horizon coverage; projects all aircraft to the current assessment instant; and checks overlapping horizontal/vertical conflict windows. The output is TrafficProjectionStatus, not the operational clearance status. It is not connected to the production evidence provider and cannot issue a clearance.
+
+Validation: [.NET CI 49976980373](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976980373) passed 607/607 with no skips; [SDK portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660) passed on Linux and Windows/MSVC. Official SDK native compilation and live MSFS testing remain open.

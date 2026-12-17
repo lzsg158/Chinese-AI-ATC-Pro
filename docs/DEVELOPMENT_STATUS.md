@@ -879,3 +879,28 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **未完成边界**：本轮不计算交通间隔、不判断跑道占用、不产生 WeatherOperationalStatus 或正向安全许可。当前枚举仅声明覆盖 SimConnect 可枚举的飞机对象，不声称覆盖所有多人联机提供器、直升机、地面车辆或外部真实航班。官方 SDK Windows 原生构建和 MSFS 实机采样仍待验证。
 
 **项目统计**：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 / MOD-01 继续 🔄，不打勾。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 交通冲突投影首轮
+
+**本轮范围**：在周边飞机原始采集之上增加真地速航迹、样本时刻绑定和纯计算交通冲突投影。没有新增产品任务编号，没有修改 44 模块或 140 追踪项的完成状态。
+
+**数据链路修正**
+- SimConnect 交通定义增加 GPS GROUND TRUE TRACK，按官方单位 radians 读取并转换为真地速航迹角。
+- VERTICAL SPEED 明确使用 feet per minute。
+- 十个数值字段加 384 字节固定字符串载荷，共 58 个 8 字节定义元素；便携测试固定字段顺序、单位和元素数。
+- 移动飞机缺少有效地速航迹时，样本无效，整批不能标记完整；地速不超过 1 kt 的静止对象不需要航迹向量，缺失时仅为投影填入 0。
+- Host 保留每架目标的 sampleElapsedSeconds、接收时样本年龄，以及请求/观测 elapsed 时间；自机遥测另有 Host 单调接收时间。
+
+**交通投影**
+- 新增 TrafficSeparationEvaluator 和显式 TrafficSeparationPolicy。没有默认阈值，也没有擅自采用现实空管标准。
+- 核验同一 Bridge 进程、飞行代次、基础遥测序号、完整枚举、唯一自机、目标数量、对象 ID/entry、样本新鲜度、时间对齐及预测时域所需覆盖半径。
+- 使用大圆距离/初始方位转换到局部切平面；按恒定真地速航迹、地速和垂直速度投影到当前评估时刻；检查全部飞机对的水平冲突区间与垂直冲突区间是否相交。地面—地面使用独立的地面水平阈值。
+- 输出 TrafficProjectionStatus，与放行审核使用的 TrafficSeparationStatus 分离。NoConflictWithinProjection 只表示当前模型范围内没有预测冲突，不是现实法规间隔证明，也不能直接接入正向许可。
+
+**精确验证**
+- [.NET CI 49976980373](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976980373) 成功：Core 607/607，0 失败、0 跳过；Windows 离线 simulation-pilot job 成功。
+- [SDK Portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660) 成功：Linux、Windows/MSVC 便携组件及扫描恢复测试成功。
+
+**未完成边界**：官方 SimConnect SDK 原生 Windows Bridge 编译和 MSFS 实机采样未完成；外部多人联机提供器及地面车辆覆盖未证明；未开发跑道占用；未建立机场本地气象证据；未实现生产 IOperationalClearanceEvidenceProvider，未接入放行门。测试中的阈值仅为合成回归输入，不是已批准的项目运行标准。
+
+**项目统计**：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 / MOD-01 继续 🔄，不打勾。

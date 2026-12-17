@@ -74,3 +74,7 @@ The user explicitly selected **Option A**: use the airports and airport scenery 
 - The simulator remains the source for simulator state (aircraft position, in-sim weather and supported scenery/facility data). Missing simulator data must be shown as unavailable, not replaced with fabricated telemetry.
 - The user V2 Stage 1 airport-mapping gate is now defined as mapping the 270 candidate airport records to MSFS 2024 airport facilities/scenery, with an explicit match/unavailable status and verified geometry capability where accessible. It no longer requires 270 primary-city or 270 physical-administrative-location citations.
 - 2026-12-16 · Option B for scheduling supersedes the previous sequencing restriction. V2 Stage 2 technical design is active. Offline work may continue while live checks are pending. All deferred compatibility and simulator checks remain mandatory before release. See [phase gates](docs/PHASE_GATES.md).
+
+## 2026-12-17 · R01.10 traffic observation and projection
+
+The repository now has a bounded SimConnect nearby-aircraft observation path and a deterministic, explicit-policy traffic conflict projection layer. The projection returns its own TrafficProjectionStatus, not operational clearance status. It does not provide runway occupancy, airport-local weather, external-provider coverage or a positive clearance. R01.10 remains in progress; see docs/DEVELOPMENT_STATUS.md and docs/HANDOFF.md.

@@ -1479,3 +1479,28 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **验证边界**：Portable CI 不编译官方 SimConnect.h Bridge；没有运行 MSFS 2024 实机。不得把本轮标成 R01.10 或 MOD-01 完成。
 
 **下一步**：先核对本轮 .NET 与 SDK portable CI；修复全部失败项。随后继续 R01.10：核对原生 SDK 定义/编译与实机返回行为；再基于新鲜且完整的目标样本实现确定性的交通间隔与跑道占用证据，最后接入生产 IOperationalClearanceEvidenceProvider。静态滑行图和本机位置仍不得代替实时周边交通。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 真地速航迹与交通冲突投影
+
+**当前代码基线**：main 0969d77f7c51b066afe87c3f2647049bfd92a049。关键实现：Bridge/Host 真地速航迹与样本时刻链路（f74c1fb、6f9ddd1）；交通投影引擎（946be2d）；当前评估时刻投影回归（851f4c7）；覆盖半径保守边界（0969d77）。
+
+**本轮完成**
+- Bridge 使用 GPS GROUND TRUE TRACK radians，转为 degrees；移动目标缺航迹时不接受为有效样本；静止目标（≤1 kt）无航迹时使用零向量。
+- 修正 VERTICAL SPEED 单位为 feet per minute；固定十个数值字段和 58 个 8 字节定义元素。
+- Host 保存每个目标的 Bridge elapsed 采样时刻、样本年龄，以及 traffic request/observation elapsed；自机遥测对象增加 Host 单调接收时间。
+- TrafficSeparationEvaluator 使用显式 TrafficSeparationPolicy，无默认最小间隔；核验完整/新鲜/同进程同代次样本、唯一自机、计数和时间；对全部飞机对计算水平和垂直冲突时间区间交集。
+- 结果类型是 TrafficProjectionStatus，与放行审核的 TrafficSeparationStatus 分离。不能把 NoConflictWithinProjection 当成许可证据；当前没有生产提供器接线。
+- 覆盖半径不足以支持最大验证相对速度、预测时域和请求至评估年龄时，结果保持 Unknown。
+
+**精确 CI**
+- [.NET CI 49976980373](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976980373)：success，607 passed / 0 failed / 0 skipped；Windows 离线 simulation-pilot job 成功。
+- [SDK Portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660)：success，Linux 与 Windows/MSVC 便携组件、扫描恢复测试成功。
+
+**必须保留的边界**
+- CI 没有使用官方 MSFS SDK 编译 sdk/bridge.cpp，也没有连接 MSFS 2024 实机；不能宣称 SimConnect 原生链路已实机验收。
+- 枚举只覆盖当前 SimConnect SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT 返回的对象；没有证明所有外部多人联机提供器或地面车辆都在集合内。
+- 当前投影是恒定地速航迹/垂直速度模型，不是法规间隔计算，不包含转弯、风场预测、复杂机动和所有外部流量。
+- 测试阈值不是已批准的项目阈值，不得默认应用于生产。
+- 尚无跑道占用、机场本地天气证据或生产 IOperationalClearanceEvidenceProvider；放行门保持 fail-closed。
+
+**下一项开发**：实现跑道占用投影。先核验已审核机场设施批次中的 runway 行字段、跑道端标识、中心坐标、方向、长度和宽度；建立唯一跑道匹配和几何边界。只有设施身份可信、跑道匹配唯一、交通快照完整新鲜且目标位置/接地状态有效时才可判定“当前样本中发现占用”；任何缺项、歧义或过期都为 Unknown。静态滑行图不能替代动态跑道占用。随后再完善机场本地气象证据，最后才接生产证据提供器。

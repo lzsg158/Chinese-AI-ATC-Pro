@@ -898,3 +898,13 @@ The user confirmed that the product uses the airports and scenery available insi
 - AIRAC：支持版本自动识别、映射和标准化，保持用户当前有效飞行计划意图；不要求用户手动选择技术版本，不静默篡改航路或伪造航点。
 
 正常游戏不主动注入故障或数据冲突。自动化测试可以在隔离环境模拟异常。外部模拟器或第三方机模故障无法保证绝对为零，Host/Core 必须自动恢复或安全降级，不要求用户诊断内部原因。此决议不代表实现或实机验收已完成。
+
+## 24. V2 阶段三 · 周边交通投影与放行隔离
+
+交通链路分为三层：
+
+1. **SimConnect Bridge**：采集周边飞机对象的身份、位置、地速、垂直速度、真地速航迹、接地状态和样本时刻。批次计数/entry/对象 ID 必须一致。
+2. **LiveAirportBridgeHost**：绑定 Bridge 进程实例、flight generation、request ID 和基础自机遥测序号；独立验证每行字段、摘要计数、传输完整性和样本年龄。
+3. **TrafficSeparationEvaluator**：只消费完整、新鲜、同进程同代次的样本；显式接收策略阈值；计算当前时刻位置并输出 TrafficProjectionStatus。
+
+第三层不是 IOperationalClearanceEvidenceProvider，其结果类型与放行门的 TrafficSeparationStatus 不同，避免无意把“模型范围内未预测冲突”当作已满足运行间隔。跑道占用和机场本地天气证据仍是独立数据源；只有这些证据全部经过可信 Host 验证后，才可由后续适配器组装审核证据。

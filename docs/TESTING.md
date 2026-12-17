@@ -555,3 +555,14 @@ These are offline protocol and Host tests. They do not compile sdk/bridge.cpp ag
 - [.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) succeeded on commit c05d44866f3a1e3fc09bb59167d48c809f93ac93. The Core test job passed; the Windows offline Bridge Host process and existing airport/radio/clearance regression steps passed.
 - [SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) succeeded on the same commit. The new bounded nearby traffic C++ batch test passed in the portable Linux suite; Windows/MSVC scanner-recovery and portable checks passed.
 - Neither workflow compiles sdk/bridge.cpp against the official MSFS 2024 SDK or runs a live simulator. Those two acceptance gates remain open.
+
+## 2026-12-17 · R01.10 ground-track and traffic projection regression
+
+Portable C++ coverage now pins the ten-field SimConnect traffic definition, the 58 eight-byte element count, the feet per minute vertical-speed unit, GPS GROUND TRUE TRACK radians conversion, stationary no-track fallback and rejection of moving samples without a valid track. The existing bounded-batch tests continue to cover missing/duplicate entries, inconsistent totals and over-limit enumerations.
+
+The .NET evaluator suite covers head-on projected conflict, vertical crossing during the horizontal conflict window, vertical separation outside the configured limit, ground-ground threshold use, conflicts between two non-user aircraft, a complete user-only snapshot, incomplete/stale snapshots, stale user telemetry, process/generation mismatch, missing track, misaligned target time, insufficient radius for the horizon, invalid policy and projection to the current assessment instant.
+
+- [.NET CI 49976980373](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976980373): succeeded on 0969d77f7c51b066afe87c3f2647049bfd92a049; Core suite 607 passed, 0 failed, 0 skipped; Windows offline simulation-pilot job succeeded.
+- [SDK portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660): succeeded on f74c1fbba961176a13bb2d8c88530658891aae9b; Linux and Windows/MSVC portable component tests and scanner-recovery jobs succeeded.
+
+These workflows do not compile sdk/bridge.cpp against the installed official MSFS 2024 SDK and do not run a live simulator. Those acceptance gates remain open.

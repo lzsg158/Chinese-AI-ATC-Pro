@@ -540,3 +540,21 @@ Each trafficTarget contains process-local object ID, request/generation/base-tel
 LiveAirportBridgeHost.LatestTraffic exposes the typed snapshot. The Host independently validates row bounds, duplicate IDs/indices, request/generation binding, counters and receipt-time freshness. IsComplete is true only if both Bridge and Host completeness checks pass. Incomplete rows remain diagnostic/display observations only and cannot be used as traffic-separation evidence. A no-response batch has ExpectedCount = null and means unknown, not zero traffic.
 
 This is raw aircraft-object telemetry only. It does not yet derive separation, runway occupancy, conflict state or a positive operational-clearance evidence snapshot. The first implementation does not claim all multiplayer providers, helicopters, ground traffic or external flight data are covered. Native official-SDK Windows compilation and live MSFS validation remain outstanding.
+
+## R01.10 · Deterministic traffic conflict projection
+
+TrafficSeparationEvaluator.Evaluate(userTelemetry, trafficSnapshot, policy) returns a TrafficSeparationAssessment. The evaluator requires an explicit TrafficSeparationPolicy containing the required coverage radius, airborne horizontal/vertical thresholds, ground horizontal threshold, prediction horizon, maximum snapshot/sample ages, maximum time alignment and minimum speed for requiring a track vector. No default minima are supplied.
+
+Before evaluating pairs, it verifies:
+- the user telemetry and traffic snapshot share the same Bridge process instance and flight generation;
+- the user telemetry sequence is at or after the snapshot's base telemetry sequence and remains within the allowed sequence window;
+- the traffic enumeration is complete, untruncated, non-protocol-error, has exactly one user-aircraft row, consistent counters and the expected number of target rows;
+- each target has a unique object ID and enumeration entry, valid position/altitude/speed/vertical rate, a valid sample time and a fresh sample;
+- user and target samples can be aligned to the current assessment instant;
+- the observed radius covers the maximum validated relative closing distance over the configured horizon plus the assessment age and horizontal threshold.
+
+The evaluator projects every sample to the current assessment instant using a great-circle range/bearing calculation, then a local tangent-plane position with constant true ground track, ground speed and vertical rate. It evaluates every aircraft pair. A projected airborne conflict exists only when the time interval inside the horizontal threshold overlaps the time interval inside the vertical threshold. A ground-ground pair uses its separately configured horizontal threshold.
+
+The projection result uses TrafficProjectionStatus.Unknown, NoConflictWithinProjection or ConflictPredicted. This type is intentionally distinct from the operational TrafficSeparationStatus; the evaluator is not wired to IOperationalClearanceEvidenceProvider and cannot itself produce a positive clearance. The projection assumes constant ground track and vertical rate over the configured horizon and covers only the supplied complete SimConnect aircraft-object enumeration. It does not claim external multiplayer-provider coverage or certify regulatory separation.
+
+The test policy's numeric values are synthetic regression inputs only. No project-wide or regulatory separation minima have been approved. Production policy, runway occupancy, airport-local weather evidence, official SDK native build and live MSFS validation remain open.
