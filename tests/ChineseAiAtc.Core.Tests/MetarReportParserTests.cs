@@ -319,12 +319,12 @@ public sealed class MetarReportParserTests
     [TestMethod]
     public void ResolvesReportAcrossUtcMonthBoundary()
     {
-        var report = ParsedAt("312350Z");
+        var report = ParsedAt("282350Z");
         var result = MetarReportTimestampResolver.Resolve(
-            report, new DateTimeOffset(2026, 5, 1, 0, 10, 0, TimeSpan.Zero));
+            report, new DateTimeOffset(2026, 3, 1, 0, 10, 0, TimeSpan.Zero));
 
         Assert.AreEqual(MetarTimestampResolutionStatus.Resolved, result.Status);
-        Assert.AreEqual(new DateTimeOffset(2026, 4, 30, 23, 50, 0, TimeSpan.Zero),
+        Assert.AreEqual(new DateTimeOffset(2026, 2, 28, 23, 50, 0, TimeSpan.Zero),
             result.ObservationTimeUtc);
         Assert.AreEqual(TimeSpan.FromMinutes(20), result.Age);
     }
@@ -365,7 +365,7 @@ public sealed class MetarReportParserTests
     [TestMethod]
     public void RejectsImpossibleDayForAdjacentMonths()
     {
-        var report = ParsedAt("320000Z");
+        var report = ParsedAt("171500Z") with { DayOfMonth = 32 };
         var result = MetarReportTimestampResolver.Resolve(
             report, new DateTimeOffset(2026, 12, 17, 15, 0, 0, TimeSpan.Zero));
 
