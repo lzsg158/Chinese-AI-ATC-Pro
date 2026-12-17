@@ -892,3 +892,9 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - CircleCI workflow: https://app.circleci.com/workflow/7bef2bf1-86db-484f-90d1-398268cf18bf
 - The Windows MSVC acceptance script correction is therefore verified by a successful Windows job. The Linux Docker executor image corrections are also verified by successful Linux jobs.
 - Scope of this result: CI acceptance jobs passed for this commit. This does not mean all ATC product features or all project development phases are complete. Continue with the next item in the approved development checklist; do not skip ahead or mark unrelated features complete.
+
+## R01.10 · Coherent METAR lifecycle regression
+
+- After a valid Coherent METAR has been received, advancing the Bridge telemetry generation must clear `LatestMetar`.
+- After a valid Coherent METAR has been received, a `telemetry_stale` connection event must clear `LatestMetar`.
+- These are Host cache-lifecycle tests using the real child-process pipe fixture with synthetic protocol messages. They do not verify the live Coherent provider or MSFS 2024 runtime behavior.

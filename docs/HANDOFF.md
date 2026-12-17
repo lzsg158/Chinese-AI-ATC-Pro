@@ -1916,3 +1916,11 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 
 ### 下一项开发顺序
 继续 MOD-01 / R01.10 既有任务：先用官方 SDK Windows x64/MSVC 环境执行 `sdk/build.ps1` 完整 Bridge 原生构建，再在 MSFS 2024 实机验证 CommBus 订阅和 Coherent METAR provider 的真实参数/返回；未验证来源前不得将 METAR/RVR 转为生产放行证据。若实机环境暂不可用，保持相应门槛为待验，不用合成数据冒充实机结果。
+
+## 2026-12-17 · R01.10 Coherent METAR lifecycle follow-up
+
+**Implemented:** `LiveAirportBridgeHost` now clears `LatestMetar` on simulator telemetry staleness and on every higher Bridge telemetry generation. Added real child-process pipe regressions for both invalidation paths. This prevents a report from a prior flight/reposition generation from remaining cached as the current Host observation.
+
+**Acceptance boundary:** offline Host lifecycle hardening only. The Coherent provider remains injected because `GET_METAR_BY_IDENT` parameter/return schema has not been verified in a live MSFS 2024 session. No sender authenticity, operational weather minima or production clearance evidence is claimed. Formal module counts remain unchanged.
+
+**Next:** continue the existing R01.10 sequence with official MSFS 2024 SDK Windows x64/MSVC Bridge build and live CommBus/Coherent provider verification when that environment is available. Do not replace this gate with portable tests.

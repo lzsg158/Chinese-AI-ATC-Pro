@@ -1236,3 +1236,10 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - MSFS 2024 实机机场映射仍为 0/270；生产频率网络仍未填充；真实 COM 主备读写、生产可信放行证据、官方 SDK Bridge 完整实机链路仍待验。
 - 下一项按原任务顺序：运行官方 SDK Windows x64/MSVC `sdk/build.ps1` 完整 Bridge 构建，再验证 MSFS 2024 CommBus/Coherent METAR provider 实际行为。不得以 portable CI 或合成 fixture 代替实机验收。
 - 固定八条测试路线已按用户决定取消，实机验证改用用户在 MSFS 内自行选择的航线。
+
+## 2026-12-17 · R01.10 Coherent METAR cache lifecycle hardening
+
+- Fixed `LiveAirportBridgeHost` so `LatestMetar` is cleared on `telemetry_stale` and when the Bridge telemetry generation advances.
+- Added two child-process pipe regression tests: cached METAR is invalidated after a new simulator generation and after telemetry becomes stale.
+- This protects Host observation lifecycle only. It does not validate `GET_METAR_BY_IDENT` invocation/response schema, authenticate the sender, create production weather evidence, or pass MSFS 2024 live validation.
+- No product completion checkbox or 44-module/140-item count changed.

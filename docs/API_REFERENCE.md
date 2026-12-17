@@ -651,3 +651,7 @@ The panel result adapter publishes a versioned JSON envelope using the documente
 The `GET_METAR_BY_IDENT` listener call remains a separately injected provider: the official Coherent listener page is Work In Progress and does not publish a stable parameter or response schema. Do not hardcode a guessed invocation or result field. A provider must be verified in a live MSFS 2024 session before it is connected.
 
 `LatestMetar` is a parsed observation with a Host receipt timestamp, not proof of report freshness, sender authenticity, official weather provenance or operational suitability. The timestamp resolver/freshness evaluator still requires an explicit policy, and this transport does not produce `WeatherOperationalStatus.WithinLimits` or connect to a clearance gate.
+
+## R01.10 · Coherent METAR observation lifecycle
+
+The Host clears its cached `LatestMetar` observation when the Bridge reports stale telemetry and whenever the simulator telemetry generation advances. A cached report therefore cannot silently carry across a flight reload, reposition or simulator-generation reset. This is a conservative cache invalidation rule; it does not authenticate the Coherent sender, prove the provider response schema, or establish weather minima. A new report must arrive through the current Bridge process and pass the existing payload, station-identity and report-freshness checks.

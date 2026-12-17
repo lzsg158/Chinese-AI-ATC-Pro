@@ -668,7 +668,8 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                     {
                         case "connected": connected = true; opened.TrySetResult(); break;
                         case "telemetry_stale":
-                            latest = null; latestWeather = null; latestTraffic = null; pendingTraffic = null;
+                            latest = null; latestWeather = null; latestTraffic = null;
+                            latestMetar = null; pendingTraffic = null;
                             break;
                         case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed":
                             Stop(); break;
@@ -683,8 +684,11 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                     || item.GetProperty("lon").GetDouble() is not (>= -180 and <= 180)) return;
                 if (next > generation)
                 {
+                    // A METAR cached for the previous simulator position/flight
+                    // generation must not survive a reload, reposition or reset.
                     latestWeather = null;
                     latestTraffic = null;
+                    latestMetar = null;
                     pendingTraffic = null;
                 }
                 generation = next;

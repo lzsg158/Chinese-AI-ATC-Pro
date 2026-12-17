@@ -518,4 +518,49 @@ public sealed class LiveAirportBridgeHostTests
         Assert.AreEqual("ZBAA", host.LatestMetar.AirportIdent);
     }
 
+
+    [TestMethod]
+    public async Task CoherentMetarIsInvalidatedWhenTelemetryGenerationChanges()
+    {
+        using var child = new Child();
+        const string payload = """{"schemaVersion":1,"messageType":"metarReport","requestId":"7e1e5e48-9e72-4b4e-a2e4-4d50e8e4f011","airportIdent":"ZBAA","rawReport":"METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013"}""";
+        var line = JsonSerializer.Serialize(new
+        {
+            type = "coherentMetar",
+            source = "MSFS2024_COHERENT_COMMBUS",
+            payload
+        });
+        await using var host = child.Launch(StreamStart + line + "\n", null);
+
+        await Until(() => host.LatestMetar != null);
+        Assert.AreEqual(1UL, host.LatestTelemetry!.Generation);
+
+        child.Next("""{"type":"telemetry","source":"MSFS2024_SIMCONNECT","seq":2,"generation":2,"lat":31,"lon":111}""" + "\n");
+        await Until(() => host.LatestTelemetry?.Generation == 2);
+
+        Assert.IsNull(host.LatestMetar);
+    }
+
+    [TestMethod]
+    public async Task CoherentMetarIsInvalidatedWhenTelemetryBecomesStale()
+    {
+        using var child = new Child();
+        const string payload = """{"schemaVersion":1,"messageType":"metarReport","requestId":"7e1e5e48-9e72-4b4e-a2e4-4d50e8e4f011","airportIdent":"ZBAA","rawReport":"METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013"}""";
+        var line = JsonSerializer.Serialize(new
+        {
+            type = "coherentMetar",
+            source = "MSFS2024_COHERENT_COMMBUS",
+            payload
+        });
+        await using var host = child.Launch(StreamStart + line + "\n", null);
+
+        await Until(() => host.LatestMetar != null);
+        Assert.IsNotNull(host.LatestTelemetry);
+
+        child.Next("""{"type":"connection","status":"telemetry_stale"}""" + "\n");
+        await Until(() => host.LatestTelemetry is null);
+
+        Assert.IsNull(host.LatestMetar);
+    }
+
 }

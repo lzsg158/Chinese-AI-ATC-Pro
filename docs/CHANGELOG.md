@@ -727,3 +727,7 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - CircleCI workflow: https://app.circleci.com/workflow/7bef2bf1-86db-484f-90d1-398268cf18bf
 - The Windows MSVC acceptance script correction is therefore verified by a successful Windows job. The Linux Docker executor image corrections are also verified by successful Linux jobs.
 - Scope of this result: CI acceptance jobs passed for this commit. This does not mean all ATC product features or all project development phases are complete. Continue with the next item in the approved development checklist; do not skip ahead or mark unrelated features complete.
+
+## 2026-12-17 · Coherent METAR cache lifecycle hardening
+
+The Windows Host now invalidates its cached METAR observation when simulator telemetry becomes stale or the Bridge telemetry generation advances. This prevents a report cached for a previous flight/reposition generation from remaining exposed as the current observation. Added child-process pipe regressions for both transitions. No provider schema, sender-authenticity, weather-minima or live-simulator claim is added.
