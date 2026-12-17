@@ -2188,3 +2188,27 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 2. 下载 CI artifact，核对 ZIP 内容及 manifest 中的 Bridge SHA-256。
 3. 在真实 MSFS 2024 会话中运行诊断包并检查自动生成的 JSONL 证据。
 4. 继续 CommBus / Coherent METAR provider 的实机验证；没有真实证据不关闭 R01.10。
+
+
+## 2026-12-18 · R01.10 · Windows Bridge 打包诊断加固（本提交待 CI）
+
+### 已知验收状态
+- 上一提交 a1f600f9354fecc7d687d0621e44755d7913d6a7 的 Linux SDK 与 Linux .NET 通过，Windows Acceptance 失败。
+- CircleCI 的 Windows job 页面未能提供可读取的失败日志，因此不能把失败归因于具体代码行；本提交增加可保存的 package-report、failure-details 和 transcript，以便失败时仍能下载诊断证据。
+
+### 本轮调整
+- 将自包含 .NET 8 发布改为多文件布局，避免单文件打包与 native self-extract 的额外变量；仍然不需要用户安装 .NET Runtime。
+- 发布后逐项验证 apphost、managed assembly、deps/runtimeconfig、CoreCLR/hostfxr/hostpolicy 与两份机场数据。
+- 改用 .NET ZipFile 创建 ZIP，并验证压缩包中每一项关键运行文件和数据路径。
+- 增加分阶段 PACKAGE_STAGE、package-report.json、package-failure-details.txt、package-transcript.log；CircleCI 无论打包步骤成功或失败都会保存诊断 artifact。
+- 保持 Bridge 哈希与官方 SDK build-report 一致性检查；不放宽真实 SDK 依赖，不生成模拟 Bridge。
+
+### 验收边界
+- R01.10 / MOD-01 仍在开发中。CI 只能证明 Windows 包装及程序入口可运行，不能替代真实 MSFS 2024 SimConnect/CommBus/Coherent METAR 实机验证。
+- 不写 COM、不控制飞机、不自动批准机场或地景证据；不修改 44 模块 / 140 追踪项统计。
+
+### 下一步
+1. 检查本提交 Linux SDK、Linux .NET、Windows Acceptance。
+2. 如 Windows 再失败，下载 bridge-monitor-package-diagnostics artifact，按 PACKAGE_FAILURE_STAGE 与 ROOT_CAUSE 精确修复。
+3. 成功后下载 ZIP，核对 manifest 的 Bridge SHA-256。
+4. 运行 MSFS 2024 实机诊断并收集 JSONL 证据，再继续 CommBus 与 Coherent METAR provider 验证。

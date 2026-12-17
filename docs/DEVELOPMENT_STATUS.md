@@ -1409,3 +1409,14 @@ This validates the committed adapter contract and the repository's configured CI
 - CircleCI Windows Acceptance 增加包构建及 bridge-monitor-win-x64 artifact 上传。该验证结果需以本提交精确 commit 的 CI 为准。
 - CI 不运行真实 MSFS；不将打包成功误记为 SimConnect/CommBus/Coherent provider 实机通过。
 - R01.10 保持开发中；44 模块 / 140 追踪项统计和产品完成勾选不变。
+
+
+## 2026-12-18 · V2 阶段三 · MOD-01 / R01.10 · Windows 打包诊断加固（本提交待 CI）
+
+- 上一提交 Windows Acceptance 失败；CircleCI 页面日志当前不可读取，失败原因尚未确认，不推测为 SDK 或源码问题。
+- 自包含 .NET 8 发布改为多文件布局，保留无需安装 .NET Runtime 的要求。
+- 增加发布文件清单验证，覆盖 apphost、托管程序集、runtime config/deps、CoreCLR、hostfxr、hostpolicy 及机场目录和映射账本。
+- ZIP 创建改用 System.IO.Compression.ZipFile，压缩后检查所有必要文件。
+- 增加分阶段日志、package-report.json、package-failure-details.txt、package-transcript.log；Windows job teardown 保存完整 sdk/out/ci-native 诊断 artifact。
+- Linux SDK / Linux .NET / Windows Acceptance 的新提交状态以精确 commit CI 为准；R01.10 继续保持开发中，不得标记实机完成。
+- 不更改 44 模块 / 140 追踪项统计与产品完成勾选。
