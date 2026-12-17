@@ -1315,3 +1315,12 @@ This validates the committed adapter contract and the repository's configured CI
 - The diagnostic report schema is version 2 and records wrapper stage, MSVC exit code, SDK build exit code, and SDK build stage. Fixture tests verify preflight markers only.
 - A malformed intermediate diagnostic parser was caught during repository read-back and is replaced here using line-based parsing. The exact Windows CI run for this commit is required before trusting the diagnostic result.
 - R01.10 remains 🔄; no task or module checkbox changes.
+
+
+## 2026-12-17 · R01.10 exact-commit CI poll — b1af803
+
+- Current diagnostic code commit: b1af803158a877d74c6e413d427e59721e9662ad.
+- CircleCI Linux SDK passed, including the PowerShell preflight stage-marker tests.
+- CircleCI Linux .NET and Windows acceptance were still pending at the latest status poll.
+- GitHub Actions fallback run 50071302586 failed before any job steps were reported; it is not counted as a code or compiler failure.
+- No R01.10 acceptance gate or formal module/task count changed.

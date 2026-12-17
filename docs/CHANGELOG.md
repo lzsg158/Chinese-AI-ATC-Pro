@@ -765,3 +765,6 @@ The source-adapter timeout implementation and its Node regression suite passed t
 ## 2026-12-17 · Official SDK build preflight hardening
 
 Reordered the SDK build script's x64 architecture check before compiler discovery and expanded PowerShell preflight regressions for missing SDK root/header/library, missing API tokens, wrong target architecture and compiler absence. This tests only the build preflight with synthetic fixtures; native Bridge compilation against the official SDK and live MSFS 2024 validation remain outstanding.
+
+## 2026-12-17 — R01.10 exact-commit CI status
+- Diagnostic code commit b1af803158a877d74c6e413d427e59721e9662ad: CircleCI Linux SDK passed; Linux .NET and Windows acceptance were pending at the latest poll. GitHub Actions fallback run 50071302586 exposed no steps/logs and is not a compiler result.

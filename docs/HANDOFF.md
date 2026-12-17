@@ -2000,3 +2000,13 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - Wrapper exit 11 means Visual Studio x64 environment initialization failed; exit 21 means sdk/build.ps1 failed. SDK_BUILD_STAGE then identifies SDK validation, compiler discovery, or compile/link.
 - Exact main commit containing this clean parser must pass CircleCI before its report is treated as valid. No official SDK compile/link acceptance is claimed yet.
 - Continue from the exact latest main commit; inspect the new Windows job and make only the fix indicated by its stage report.
+
+
+## 2026-12-17 · R01.10 exact-commit CI poll — b1af803
+
+- Latest code commit: b1af803158a877d74c6e413d427e59721e9662ad. The native build script was rebuilt from the last known-good diagnostic version; no repeated parser block remains (verified by repository read-back, 287 lines).
+- CircleCI Linux SDK passed, including SDK build preflight stage-marker assertions.
+- Linux .NET and Windows acceptance were pending at the latest poll. Windows job: https://app.circleci.com/workflow/f5abb7bf-7083-4abd-a63f-1546d1af2159/job/5b0ee8ce-9a23-488c-b6af-60694ceb158f
+- GitHub Actions fallback run 50071302586 returned failed jobs with null step lists and no logs; treat it as runner/workflow-start failure, not a compiler result.
+- Do not mark official SDK compile/link complete until CircleCI Windows acceptance passes. Live MSFS 2024 runtime validation remains a separate pending gate.
+- Latest status snapshot: ci/circleci: linux-dotnet: pending; ci/circleci: windows-acceptance: pending; ci/circleci: linux-sdk: success.

@@ -936,3 +936,12 @@ The follow-up to the Windows acceptance failure adds distinct exit codes for Vis
 ## R01.10 · Windows native-build stage diagnostics
 
 The native command wrapper now returns distinct exit codes: 11 for Visual Studio x64 environment initialization and 21 for the SDK build script. The SDK build script emits named stage markers for SDK root/files, SimConnect API, CommBus API, MSVC architecture, compiler discovery, and compile/link. The wrapper records the last stage and both child exit codes in the version-2 build report and failure-details.txt. Fixture tests verify the SDK preflight stage markers; these tests do not claim official SDK compile acceptance.
+
+
+## R01.10 · Exact-commit CI status — b1af803
+
+- Linux SDK: success (includes the SDK preflight stage-marker regression).
+- Linux .NET: pending.
+- Windows acceptance: pending.
+- GitHub Actions fallback run 50071302586 failed before its jobs exposed any steps or logs; it is not evidence of a source-code or compiler failure.
+- Native compile/link remains unaccepted until the exact Windows acceptance job passes.
