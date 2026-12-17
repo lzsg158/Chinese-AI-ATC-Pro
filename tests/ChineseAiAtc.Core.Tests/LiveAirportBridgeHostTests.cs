@@ -284,4 +284,96 @@ public sealed class LiveAirportBridgeHostTests
         Assert.ThrowsException<ArgumentException>(() =>
             new LiveAirportBridgeHost("YunjiSimConnect.exe", child.Data.Catalog, child.Data.Ledger, child.Scene));
     }
+
+    private const string TrafficTarget1 = """{"type":"trafficTarget","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"entryNumber":1,"reportedCount":3,"objectId":42,"receivedElapsedSeconds":1.1,"lat":30.1,"lon":110.1,"altitudeFt":12000,"groundSpeedKt":240,"verticalSpeedFpm":-500,"onGround":false,"headingDegTrue":180,"aglFt":11900,"callsign":"CCA1234","airline":"Air China","flightNumber":"1234","title":"Airbus A320"}""";
+    private const string TrafficTarget3 = """{"type":"trafficTarget","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"entryNumber":3,"reportedCount":3,"objectId":43,"receivedElapsedSeconds":1.2,"lat":30.2,"lon":110.2,"altitudeFt":15000,"groundSpeedKt":260,"verticalSpeedFpm":300,"onGround":false,"headingDegTrue":190,"aglFt":14900,"callsign":"CSN5678","airline":"China Southern","flightNumber":"5678","title":"Boeing 737"}""";
+    private const string TrafficComplete = """{"type":"trafficSnapshot","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"radiusMeters":100000,"requestElapsedSeconds":1.0,"observedElapsedSeconds":1.3,"expectedCount":3,"receivedCount":3,"targetCount":2,"userAircraftCount":1,"invalidCount":0,"duplicateCount":0,"enumerationComplete":true,"complete":true,"truncated":false,"protocolError":false,"reason":"complete"}""";
+
+    [TestMethod]
+    public async Task CompleteTrafficEnumerationIsPublishedWithIdentityAndFreshness()
+    {
+        using var child = new Child();
+        await using var host = child.Launch(
+            Connected + "\n" + Telemetry + "\n" + TrafficTarget1 + "\n" + TrafficTarget3
+            + "\n" + TrafficComplete + "\n", null);
+        await Until(() => host.LatestTraffic != null);
+
+        var traffic = host.LatestTraffic!;
+        Assert.AreEqual(host.ProcessInstance, traffic.ProcessInstance);
+        Assert.AreEqual(1ul, traffic.Generation);
+        Assert.AreEqual(125u, traffic.RequestId);
+        Assert.AreEqual(100000, traffic.RadiusMeters);
+        Assert.AreEqual(3, traffic.ExpectedCount);
+        Assert.AreEqual(3, traffic.ReceivedCount);
+        Assert.IsTrue(traffic.EnumerationComplete);
+        Assert.IsTrue(traffic.IsComplete);
+        Assert.AreEqual(2, traffic.Targets.Count);
+        Assert.AreEqual("CCA1234", traffic.Targets[0].Callsign);
+        Assert.AreEqual("Air China", traffic.Targets[0].Airline);
+        Assert.AreEqual(30.1, traffic.Targets[0].Latitude, 0.000001);
+        Assert.AreEqual(0.2, traffic.Targets[0].SampleAgeSecondsAtReceipt, 0.000001);
+    }
+
+    [TestMethod]
+    public async Task IncompleteEnumerationRetainsDiagnosticsButCannotBeMarkedComplete()
+    {
+        using var child = new Child();
+        const string incomplete = """{"type":"trafficSnapshot","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"radiusMeters":100000,"requestElapsedSeconds":1.0,"observedElapsedSeconds":1.3,"expectedCount":3,"receivedCount":1,"targetCount":1,"userAircraftCount":0,"invalidCount":0,"duplicateCount":0,"enumerationComplete":false,"complete":false,"truncated":false,"protocolError":false,"reason":"response_timeout"}""";
+        await using var host = child.Launch(
+            Connected + "\n" + Telemetry + "\n" + TrafficTarget1 + "\n" + incomplete + "\n", null);
+        await Until(() => host.LatestTraffic != null);
+
+        Assert.IsFalse(host.LatestTraffic!.EnumerationComplete);
+        Assert.IsFalse(host.LatestTraffic.IsComplete);
+        Assert.AreEqual("response_timeout", host.LatestTraffic.Reason);
+        Assert.AreEqual(1, host.LatestTraffic.Targets.Count);
+    }
+
+    [TestMethod]
+    public async Task MissingTargetLineMakesOtherwiseCompleteBridgeSummaryIncompleteAtHost()
+    {
+        using var child = new Child();
+        var malformed = TrafficTarget1.Replace("\"lat\":30.1", "\"lat\":91");
+        await using var host = child.Launch(
+            Connected + "\n" + Telemetry + "\n" + malformed + "\n" + TrafficTarget3
+            + "\n" + TrafficComplete + "\n", null);
+        await Until(() => host.LatestTraffic != null);
+
+        Assert.IsFalse(host.LatestTraffic!.IsComplete);
+        Assert.AreEqual("host_transport_incomplete", host.LatestTraffic.Reason);
+        Assert.AreEqual(1, host.LatestTraffic.Targets.Count);
+    }
+
+    [TestMethod]
+    public async Task TrafficFromAnOlderGenerationCannotSurviveAFlightGenerationChange()
+    {
+        using var child = new Child();
+        var nextTelemetry = Telemetry.Replace("\"seq\":1", "\"seq\":2")
+            .Replace("\"generation\":1", "\"generation\":2");
+        var oldSummary = TrafficComplete.Replace("\"requestId\":125", "\"requestId\":126");
+        await using var host = child.Launch(
+            Connected + "\n" + Telemetry + "\n" + TrafficTarget1 + "\n"
+            + nextTelemetry + "\n" + oldSummary + "\n", null);
+        await Until(() => host.LatestTelemetry?.Generation == 2);
+        await Task.Delay(100);
+
+        Assert.IsNull(host.LatestTraffic);
+    }
+
+    [TestMethod]
+    public async Task NoResponseIsUnknownAndNotAnEmptyCompleteTrafficSet()
+    {
+        using var child = new Child();
+        const string noResponse = """{"type":"trafficSnapshot","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"radiusMeters":100000,"requestElapsedSeconds":1.0,"observedElapsedSeconds":2.5,"expectedCount":null,"receivedCount":0,"targetCount":0,"userAircraftCount":0,"invalidCount":0,"duplicateCount":0,"enumerationComplete":false,"complete":false,"truncated":false,"protocolError":false,"reason":"no_response"}""";
+        await using var host = child.Launch(
+            Connected + "\n" + Telemetry + "\n" + noResponse + "\n", null);
+        await Until(() => host.LatestTraffic != null);
+
+        Assert.IsNull(host.LatestTraffic!.ExpectedCount);
+        Assert.IsFalse(host.LatestTraffic.EnumerationComplete);
+        Assert.IsFalse(host.LatestTraffic.IsComplete);
+        Assert.AreEqual(0, host.LatestTraffic.Targets.Count);
+    }
+
+
 }
