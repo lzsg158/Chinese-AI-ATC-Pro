@@ -1569,3 +1569,18 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **验证**：本轮 [.NET CI 49996203126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203126) 成功：Core 669/669，Windows METAR parser 24/24、Host 20/20，完整 Windows simulation-pilot job 成功。前置机场附近 ambient weather CI 也通过（Core 645/645、ambient evaluator 18/18）。SDK Portable CI 49996203017 在提交 5b9bd6ef1db1b971a20453467fb1583a751cb6bc 上成功：Linux、Windows/MSVC portable component 与 scanner-recovery 全部通过。
 
 **下一步**：先实现 DDHHMMZ 的 UTC 日期解析与报告新鲜度检查（必须拒绝未来时间、非法日历日期和过期报告）；随后设计隔离的 Coherent METAR source adapter 与 panel-to-Host transport。Coherent listener 的参数/返回 schema 仍需 MSFS 2024 实机核验。未实机确认前，机场 METAR/RVR/云底仍保持 Unknown，不把解析器输出直接接入放行审核。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR UTC 日期与新鲜度首轮
+
+**代码提交**：timestamp resolver 与 freshness evaluator 已提交，当前验证目标为 [cbfd5cd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cbfd5cd12153975bf2c71d82909a5405b1b47819)。
+
+**实现**
+- 新增 MetarReportTimestampResolver：根据 DDHHMMZ 在 UTC 前一月、本月、后一月寻找最近的有效日历时刻；支持月末和闰日；拒绝未来、非法或歧义时间。
+- 新增 MetarReportFreshnessEvaluator：调用方显式提供最大报告年龄；没有默认生产阈值；超过限制为 Stale，未来为 FutureObservation。
+- 新增 9 项回归，覆盖月界、闰日、未来、无效日期、最大年龄边界、过期、无效策略及非零时区偏移。
+
+**CI**：提交 cbfd5cd 的 .NET Core 和 Windows simulation-pilot workflows 尚在运行；未通过前不得宣称验收。此轮没有改动 Coherent listener 或天气来源接线。
+
+**安全边界**：DDHHMMZ 不包含年份/月，resolver 只在相邻月份确定最近有效时刻；不证明来源真实性，不产生 WeatherOperationalStatus.WithinLimits，不连接放行门。
+
+**下一项**：CI 通过后，研究并设计隔离的 Coherent METAR source adapter 和 panel-to-Host transport contract。Coherent listener 文档仍为 Work In Progress；在实机验证前不得假定 GET_METAR_BY_IDENT / GET_METAR_BY_LATLON 的参数、返回对象或更新行为。
