@@ -2263,3 +2263,8 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 - 从 [main 7b6b5a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7b6b5a0b32b73608ade8a19268e4c98d523da90d) 恢复。本轮已读九份指定文档，并复核当前 126 条原需求逐项对应 R 编号，另有 14 个 V 项，140 个编号无遗漏或重复。44 模块为 0/9/1/34，140 项为 0/30/1/109（完成/开发中/待处理/未开始）。未改变任何勾选。
 - R01.10 仍为开发中。官方 SDK 原生编译及工程诊断包以 [e2819b9 的 CircleCI](https://app.circleci.com/workflow/662aee2c-6db3-44dc-9f50-0a4c57e83d7a) 三项成功为证；7b6b5a0 的报告核对脚本是独立离线子任务，精确 CI 以其提交检查为准。诊断 ZIP 仅为 CI 工程制品，不是第二种产品安装方式；正式交付仍只有 `Chinese-AI-ATC-Pro-Setup.exe`。
 - 下一项仍属 R01.10：按方案 B 后置实机；有真实 MSFS 2024 自选飞行报告时，核对连接、遥测、数据更新和重连，再验 CommBus 与机场天气接口。全国机场实测仍 0/270。保留全部原需求、架构与方案 A/B；本窗口不编码、不开分支、不恢复自动检查，等待用户安排。
+
+
+## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
+OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
+当前 🔄 MOD-01 / R01.10，回归结果待查。44 模块、140 项按完成/开发中/待处理/未开始仍为 0/9/1/34、0/30/1/109。方案 B 继续后置真实连接、暂停、恢复、CommBus 和机场气象验证。下一步仍需验证生产证据接口及实机飞行报告，禁止用离线结果替代。

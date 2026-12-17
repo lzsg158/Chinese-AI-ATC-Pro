@@ -1032,3 +1032,8 @@ The CircleCI ZIP artifact is named `bridge-monitor-win-x64`; the failure/success
 - 回归命令 `python3 tests/test_review_bridge_report.py -v`，仅使用合成样本。覆盖进程切换、失去新鲜遥测及恢复、错误顺序、附属观测归属、无效载荷、残缺报告、摘要矛盾及 CLI 返回值。
 - 退出码 0 表示本工具检查一致且有遥测，2 表示未观察到遥测，1 表示文件不可读取或需人工复核。采样竞态、系统时钟调整也可能导致复核提示。请保留原始文件，不要手改。
 - frames 为核对的遥测帧数。freshToUnavailable 只计同一进程由新鲜变为不可用的次数。telemetryAcrossRestart 要求不同进程均有帧且观察到重启计数增长。附属天气、交通和 METAR 仅检查进程归属。输出 liveAcceptance 始终为 not_assessed。原始报告可能包含位置和本地路径，请勿提交。
+
+
+## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
+OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
+执行 dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release。AtcSessionClearanceReviewTests 新增超时后重试与迟到回包、忽略取消的异步接口、取消与成功同时发生三项回归，并验证预取消不调接口。

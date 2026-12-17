@@ -829,3 +829,8 @@ This is build/package acceptance only. The artifact manifest/hash values have no
 ## 2026-12-18 · MOD-01 / R01.10 · Bridge 运行报告离线核对
 新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
 新增 tests/test_review_bridge_report.py 和 CircleCI 检查，同步测试说明、状态与交接。产品勾选不变。
+
+
+## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
+OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
+新增三项会话回归测试，保留原验收状态。

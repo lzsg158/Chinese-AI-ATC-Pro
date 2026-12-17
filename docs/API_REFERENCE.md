@@ -670,3 +670,8 @@ The injected Coherent source adapter has a configurable local timeout (default 1
 - Disposing the supervisor cancels the retry loop and disposes only the owned Bridge session. It never terminates MSFS.
 - `State=Running` means a child session exists; it is not proof that SimConnect has acknowledged `OPEN`. Consumers must continue to require fresh Bridge connection and telemetry evidence.
 - This is process-level restart orchestration and offline-tested lifecycle behavior. It does not prove live MSFS reconnection, CommBus delivery or Coherent provider compatibility. The desktop Host must supply the factory and current approved scene when integrating this service.
+
+
+## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
+OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
+提供器应迅速返回 Task，响应传入的关联令牌并自行清理资源。WaitAsync 终止对未完成 Task 的等待，无法强制终止同步阻塞或不合作的后台工作。用户取消通过原始令牌抛出 OperationCanceledException。未改日志格式。

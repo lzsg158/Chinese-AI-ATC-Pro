@@ -23,14 +23,22 @@ public sealed class OperationalClearanceGate
 {
     public static readonly TimeSpan DefaultMaximumEvidenceAge = TimeSpan.FromSeconds(5);
 
+    public static readonly TimeSpan DefaultEvidenceLookupTimeout = TimeSpan.FromSeconds(5);
+
+    private readonly TimeSpan _evidenceLookupTimeout;
     private readonly IOperationalClearanceEvidenceProvider? _evidenceProvider;
     private readonly TimeSpan _maximumEvidenceAge;
 
     public OperationalClearanceGate(
         IOperationalClearanceEvidenceProvider? evidenceProvider,
-        TimeSpan? maximumEvidenceAge = null)
+        TimeSpan? maximumEvidenceAge = null,
+        TimeSpan? evidenceLookupTimeout = null)
     {
         _evidenceProvider = evidenceProvider;
+        _evidenceLookupTimeout = evidenceLookupTimeout ?? DefaultEvidenceLookupTimeout;
+        if (_evidenceLookupTimeout < TimeSpan.FromMilliseconds(1)
+            || _evidenceLookupTimeout > TimeSpan.FromMinutes(1))
+            throw new ArgumentOutOfRangeException(nameof(evidenceLookupTimeout));
         _maximumEvidenceAge = maximumEvidenceAge ?? DefaultMaximumEvidenceAge;
         if (_maximumEvidenceAge <= TimeSpan.Zero || _maximumEvidenceAge > TimeSpan.FromMinutes(1))
             throw new ArgumentOutOfRangeException(
@@ -47,6 +55,7 @@ public sealed class OperationalClearanceGate
         ArgumentNullException.ThrowIfNull(proposal);
         ArgumentNullException.ThrowIfNull(context);
 
+        cancellationToken.ThrowIfCancellationRequested();
         var failures = new HashSet<ClearanceValidationFailure>();
         if (!IsValidProposal(proposal))
             failures.Add(ClearanceValidationFailure.InvalidProposal);
@@ -80,20 +89,26 @@ public sealed class OperationalClearanceGate
             return Rejected(ClearanceValidationFailure.EvidenceProviderUnavailable);
 
         OperationalClearanceEvidenceSnapshot? evidence;
+        using var lookup = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var evidenceLookupStartedAt = Stopwatch.GetTimestamp();
+        lookup.CancelAfter(_evidenceLookupTimeout);
         try
         {
-            evidence = await _evidenceProvider.GetEvidenceAsync(
-                proposal, context, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
+            // A provider may ignore cancellation. Stop waiting independently and
+            // never attach a late result to this review or a subsequent one.
+            var pending = _evidenceProvider.GetEvidenceAsync(proposal, context, lookup.Token);
+            evidence = await pending.WaitAsync(lookup.Token).ConfigureAwait(false);
         }
         catch (Exception)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return Rejected(ClearanceValidationFailure.EvidenceProviderFailure);
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (lookup.IsCancellationRequested
+            || Stopwatch.GetElapsedTime(evidenceLookupStartedAt) >= _evidenceLookupTimeout)
+            return Rejected(ClearanceValidationFailure.EvidenceProviderFailure);
 
         if (evidence is null)
             return Rejected(ClearanceValidationFailure.EvidenceUnavailable);

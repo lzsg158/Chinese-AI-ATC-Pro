@@ -196,6 +196,7 @@ public sealed class AtcSessionClearanceReviewTests
                 DateTimeOffset.UtcNow,
                 cancellation.Token));
 
+        Assert.AreEqual(0, provider.CallCount);
         var history = session.EventJournal
             .Where(item => item.Type is
                 AtcSessionEventType.OperationalClearanceReviewRequested
@@ -205,6 +206,87 @@ public sealed class AtcSessionClearanceReviewTests
         Assert.AreEqual(history[0].CorrelationId, history[1].CorrelationId);
         Assert.AreEqual(AtcSessionEventType.OperationalClearanceReviewCancelled, history[1].Type);
         Assert.IsTrue(history[1].Text!.Contains("未发出许可"));
+    }
+
+    [TestMethod]
+    public async Task ReviewOperationalClearanceAsync_TimeoutRejectsLateEvidenceAndAllowsRetry()
+    {
+        var late = new TaskCompletionSource<OperationalClearanceEvidenceSnapshot?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = true;
+        var now = DateTimeOffset.UtcNow;
+        CancellationToken firstToken = default;
+        OperationalClearanceEvidenceSnapshot? delayed = null;
+        var provider = new DelegateEvidenceProvider((proposal, context, token) =>
+        {
+            var evidence = CreateEvidence(proposal, context, now);
+            if (!first)
+                return Task.FromResult<OperationalClearanceEvidenceSnapshot?>(evidence);
+            first = false;
+            firstToken = token;
+            delayed = evidence;
+            return late.Task;
+        });
+        var session = CreateTakeoffSession(new OperationalClearanceGate(provider,
+            evidenceLookupTimeout: TimeSpan.FromMilliseconds(250)));
+        var rejected = await session.ReviewOperationalClearanceAsync(
+            CreateTakeoffProposal(session), "ZSSS", now).WaitAsync(TimeSpan.FromSeconds(4));
+        Assert.IsTrue(firstToken.IsCancellationRequested);
+        Assert.IsFalse(rejected.CanPresentForControllerReview);
+        Assert.IsNull(rejected.EvidenceSnapshot);
+        CollectionAssert.Contains(rejected.Failures.ToArray(), ClearanceValidationFailure.EvidenceProviderFailure);
+
+        var retry = await session.ReviewOperationalClearanceAsync(CreateTakeoffProposal(session), "ZSSS", now);
+        Assert.IsTrue(retry.CanPresentForControllerReview);
+        late.SetResult(delayed);
+        var completed = session.EventJournal.Where(item =>
+            item.Type == AtcSessionEventType.OperationalClearanceReviewCompleted).ToArray();
+        Assert.AreEqual(2, completed.Length);
+        Assert.AreNotEqual(completed[0].CorrelationId, completed[1].CorrelationId);
+        Assert.IsFalse(completed[0].ClearanceValidation!.CanPresentForControllerReview);
+        Assert.AreEqual(retry.EvidenceSnapshotId, completed[1].ClearanceValidation!.EvidenceSnapshotId);
+        Assert.AreNotEqual(delayed!.SnapshotId, retry.EvidenceSnapshotId);
+    }
+
+    [TestMethod]
+    public async Task ReviewOperationalClearanceAsync_CallerCanCancelUnresponsiveProvider()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var pending = new TaskCompletionSource<OperationalClearanceEvidenceSnapshot?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var provider = new DelegateEvidenceProvider((_, _, _) => pending.Task);
+        var session = CreateTakeoffSession(new OperationalClearanceGate(provider));
+        var review = session.ReviewOperationalClearanceAsync(
+            CreateTakeoffProposal(session), "ZSSS", DateTimeOffset.UtcNow, cancellation.Token);
+        Assert.AreEqual(1, provider.CallCount);
+        cancellation.Cancel();
+        var error = await Assert.ThrowsExceptionAsync<OperationCanceledException>(
+            () => review.WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.AreEqual(cancellation.Token, error.CancellationToken);
+        pending.SetResult(null);
+        Assert.AreEqual(1, session.EventJournal.Count(item =>
+            item.Type == AtcSessionEventType.OperationalClearanceReviewCancelled));
+        Assert.IsFalse(session.EventJournal.Any(item =>
+            item.Type == AtcSessionEventType.OperationalClearanceReviewCompleted));
+    }
+
+    [TestMethod]
+    public async Task ReviewOperationalClearanceAsync_CancellationWinsOverSuccessfulReturn()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var now = DateTimeOffset.UtcNow;
+        var provider = new DelegateEvidenceProvider((proposal, context, _) =>
+        {
+            cancellation.Cancel();
+            return Task.FromResult<OperationalClearanceEvidenceSnapshot?>(
+                CreateEvidence(proposal, context, now));
+        });
+        var session = CreateTakeoffSession(new OperationalClearanceGate(provider));
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
+            session.ReviewOperationalClearanceAsync(
+                CreateTakeoffProposal(session), "ZSSS", now, cancellation.Token));
+        Assert.IsFalse(session.EventJournal.Any(item =>
+            item.Type == AtcSessionEventType.OperationalClearanceReviewCompleted));
     }
 
     private sealed class DelegateEvidenceProvider(
