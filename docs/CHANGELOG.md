@@ -562,3 +562,8 @@ Exact-commit validation on `96c14fee42e48689f1d2fa1119d8d83ef4b51720`: [.NET CI 
 The Host now rejects extra properties on the Bridge-to-Host `coherentMetar` JSONL wrapper and accepts only the exact `type`/`source`/`payload` contract. Added real child-process pipe tests for unknown wrapper properties and duplicate request-ID replay with a conflicting report body. This is protocol hardening only; it does not authenticate the sender, verify the live Coherent provider, or connect METAR to operational clearance.
 
 Validation for [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d19104a9ef12597b3ecfcb586e6a969fa7db28bf): [.NET CI 50012527112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50012527112) passed; Release 0 warnings/0 errors, Core 687/687, Windows Host 24/24 and full simulation-pilot job successful.
+
+
+## 2026-12-17 · Coherent METAR native packet-boundary hardening
+
+The Bridge now checks the received CommBus buffer length against the SDK-defined `rgData` offset before reading event fields. Payload extraction uses a bounded packet view and requires a NUL terminator within the received byte range. Added portable C++ regressions for truncated headers/offsets, unterminated and empty payloads, oversized payloads and invalid packet metadata. Full official SDK compilation and live simulator verification remain separate gates.

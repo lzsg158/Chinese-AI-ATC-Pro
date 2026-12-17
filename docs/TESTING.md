@@ -675,3 +675,10 @@ These are offline protocol-hardening tests. They do not establish sender authent
 
 
 Exact-commit validation for the outer-envelope hardening commit [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d19104a9ef12597b3ecfcb586e6a969fa7db28bf) passed in [.NET CI 50012527112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50012527112): Release build completed with 0 warnings and 0 errors; Ubuntu Core suite passed 687/687; Windows LiveAirportBridgeHostTests passed 24/24; the full Windows simulation-pilot job succeeded.
+
+
+## 2026-12-17 · Coherent METAR native packet-boundary regression
+
+The native Bridge now checks the received CommBus byte count against `offsetof(SIMCONNECT_RECV_COMM_BUS, rgData)` before reading event fields. The payload view is derived from the bounded packet length; the terminator must occur within that range. This removes pointer-difference-based offset calculation from the receive path.
+
+Portable C++ regressions cover a valid bounded packet, truncated header/offset, missing terminator, empty payload, oversized payload and invalid packet index/count. GCC and Windows/MSVC portable CI exercise the helper. This does not compile the complete Bridge against the installed official MSFS 2024 SDK or establish live simulator behavior.
