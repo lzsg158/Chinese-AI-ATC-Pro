@@ -1472,6 +1472,10 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - Host LatestTraffic：绑定本进程实例、generation 和 request ID；仅保留五秒内摘要。Host 发现漏行或字段不合法时会把本来完整的 Bridge 摘要降为不完整。
 - ExpectedCount=null 表示无响应/未知，不能解释为零架飞机。部分目标只可诊断或显示，不能作为交通间隔证据。
 
-**验证边界**：精确 commit SHA 对应的 .NET CI 与 SDK portable CI 待本轮运行完成后补录。Portable CI 不编译官方 SimConnect.h Bridge；没有运行 MSFS 2024 实机。不得把本轮标成 R01.10 或 MOD-01 完成。
+**代码提交链**：[ac53f83](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ac53f83a524756d4ce718a4e222fac9019848575) Bridge 枚举与 C++ 批次校验；[c027fe9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c027fe9dc70c6ce184d49926f29074ec6e4826a5) Host 接收；[2f670f5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2f670f567f995b9052fe15e3a650c79b79168b4d) Host 回归；[6058023](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6058023c82eff938e72333e20e8d3d0e91f6bfa9) 严格 JSON/代次校验；[fdb9f2e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fdb9f2eb30cb31ab9e47406ccd7ffc87a1e323bb) 请求 ID 隔离及失败退避；[c05d448](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c05d44866f3a1e3fc09bb59167d48c809f93ac93) 修正垂直速度单位。当前代码验收基线 main：c05d44866f3a1e3fc09bb59167d48c809f93ac93。
+
+**精确 CI**：[.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) success（Ubuntu Core 全量、Windows 离线 Host/许可审核/审计及机场航线回归）；[SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) success（Ubuntu + Windows/MSVC 便携测试，新增 traffic batch 测试通过）。
+
+**验证边界**：Portable CI 不编译官方 SimConnect.h Bridge；没有运行 MSFS 2024 实机。不得把本轮标成 R01.10 或 MOD-01 完成。
 
 **下一步**：先核对本轮 .NET 与 SDK portable CI；修复全部失败项。随后继续 R01.10：核对原生 SDK 定义/编译与实机返回行为；再基于新鲜且完整的目标样本实现确定性的交通间隔与跑道占用证据，最后接入生产 IOperationalClearanceEvidenceProvider。静态滑行图和本机位置仍不得代替实时周边交通。
