@@ -549,3 +549,9 @@ sdk/traffic_test.cpp is a portable C++20 regression suite for bounded batch acco
 The .NET LiveAirportBridgeHostTests suite feeds synthetic pipe records through the real child-process Host path. It verifies a complete snapshot with user-aircraft filtering and provenance, partial enumeration, a missing/invalid target line despite a complete Bridge summary, generation invalidation and no-response-as-unknown semantics.
 
 These are offline protocol and Host tests. They do not compile sdk/bridge.cpp against the installed official MSFS SDK, nor prove the simulator actually returns all expected AI or multiplayer objects. Native Windows SDK build and live MSFS testing remain deferred.
+
+## 2026-12-17 · R01.10 nearby traffic CI results
+
+- [.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) succeeded on commit c05d44866f3a1e3fc09bb59167d48c809f93ac93. The Core test job passed; the Windows offline Bridge Host process and existing airport/radio/clearance regression steps passed.
+- [SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) succeeded on the same commit. The new bounded nearby traffic C++ batch test passed in the portable Linux suite; Windows/MSVC scanner-recovery and portable checks passed.
+- Neither workflow compiles sdk/bridge.cpp against the official MSFS 2024 SDK or runs a live simulator. Those two acceptance gates remain open.
