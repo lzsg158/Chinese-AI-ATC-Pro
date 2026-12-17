@@ -605,4 +605,9 @@ Added 18 AirportAmbientWeatherEvaluatorTests covering:
 
 The Host weather parser now retains the Bridge weather sample elapsed time and checks that the reported weather age agrees with telemetry elapsed time minus weather sample elapsed time. A new Host regression rejects an inconsistent weather timestamp while continuing to publish normal telemetry. The .NET Windows workflow adds a dedicated AirportAmbientWeatherEvaluatorTests step.
 
-CI has not yet been observed for this weather commit. The tests are offline synthetic tests; they do not request arbitrary-coordinate weather, read live METAR/RVR, compile the official MSFS SDK Bridge or run a live simulator.
+Exact-commit validation:
+- [.NET CI 49993348125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348125) succeeded on 9f4b94e9af90735326179272f056ddc5c2d8782b; Core suite 645 passed, 0 failed, 0 skipped.
+- Windows offline job: LiveAirportBridgeHostTests 20 passed and AirportAmbientWeatherEvaluatorTests 18 passed; full simulation-pilot job succeeded.
+- [SDK portable CI 49993348173](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348173) succeeded; Linux and Windows/MSVC portable component and scanner-recovery jobs passed.
+
+These tests are offline synthetic tests; they do not request arbitrary-coordinate weather, read live METAR/RVR, compile the official MSFS SDK Bridge or run a live simulator.
