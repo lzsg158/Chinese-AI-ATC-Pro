@@ -1254,3 +1254,13 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - At the latest status poll, CircleCI Linux SDK and Linux .NET were successful; Windows acceptance was still pending. The GitHub Actions fallback jobs failed before any steps started and are not used as product test evidence.
 - This is adapter contract hardening only. No guessed GET_METAR_BY_IDENT signature/response schema was introduced; no live simulator integration or production weather evidence is claimed.
 - Formal 44-module and 140-task completion counts remain unchanged.
+
+## 2026-12-17 · R01.10 Coherent METAR provider timeout · exact CI acceptance
+
+For code commit `32594e5536f2f0bbc29b4b1987bb124e990941d2`, CircleCI returned **success** for all three checks:
+- `ci/circleci: linux-sdk`: success (includes Node panel adapter tests).
+- `ci/circleci: linux-dotnet`: success.
+- `ci/circleci: windows-acceptance`: success.
+Workflow: https://app.circleci.com/workflow/a3e1c0a6-3748-4646-8707-1f0fba2da48c
+
+This validates the committed adapter contract and the repository's configured CI jobs. It does not validate the WIP Coherent listener, official SDK native Bridge build, or live MSFS 2024 behavior. The subsequent documentation-only commits use `[skip ci]`.
