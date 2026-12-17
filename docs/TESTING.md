@@ -857,3 +857,16 @@ Earlier attempts exposed and corrected test-only namespace and fixture-filter is
 - The successful contexts are `ci/circleci: linux-dotnet` and `ci/circleci: linux-sdk`.
 - The current main push requests the existing Windows acceptance job using the repository's documented `[windows-test]` commit trigger. This does not modify ATC product source.
 - Windows compatibility remains pending until CircleCI reports the Windows job result. Do not mark overall CI acceptance complete before that result.
+
+
+## 2026-12-17 · Windows acceptance failed after Linux recovery
+
+- Latest tested main commit: `17471c4674a98da5ae480fcd366347a25a0ad9e2`.
+- CircleCI status contexts:
+  - `ci/circleci: linux-sdk`: **success**.
+  - `ci/circleci: linux-dotnet`: **success**.
+  - `ci/circleci: windows-acceptance`: **failure**.
+- Windows job URL: https://app.circleci.com/workflow/36f01c14-4412-4e7d-801e-70435f3fe019/job/8bc5b1d0-9eca-483b-9845-2f6a04e24078
+- GitHub commit status exposes only the generic failure report instruction and does not expose the failing Windows step or its output. The connected tools have GitHub repository/status access but no CircleCI job-log/API access. Do not invent the failure cause.
+- User explicitly does not want to capture screenshots, copy logs, or perform troubleshooting. Do not ask them to do so.
+- No product source or test expectations were changed in response to this failure. Windows acceptance remains failed/unresolved; Linux jobs remain passed. Next action is to establish a secure machine-readable CircleCI diagnostic channel or otherwise obtain the actual failing step output before making a targeted fix.
