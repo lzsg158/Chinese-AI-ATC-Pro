@@ -207,6 +207,9 @@ jobs:
       - name: Exercise live airport facility receiver on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~LiveAirportFacilityReceiverTests"
 
+      - name: Exercise runway occupancy observation on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~RunwayOccupancyEvaluatorTests"
+
       - name: Exercise live airport Bridge host process on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~LiveAirportBridgeHostTests"
 
