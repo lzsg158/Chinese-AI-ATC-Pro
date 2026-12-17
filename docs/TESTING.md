@@ -780,3 +780,11 @@ Earlier attempts exposed and corrected test-only namespace and fixture-filter is
 - Windows PowerShell Core 安装改为 .NET 全局工具回退，不依赖 Chocolatey 管理员权限：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
 - 当前 main：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
 - 以上提交只修改 CI 配置和项目交接/测试文档，不修改 ATC 产品代码；CircleCI 首次真实运行仍待 GitHub 授权，当前不得声称配置验收通过。
+
+
+## 2026-12-17 · 用户报告已完成 CircleCI 授权，触发首次 pipeline
+
+- 用户已明确报告完成 CircleCI 授权。
+- 为让授权后的 GitHub main 变更触发 CircleCI，已提交本记录作为首次触发提交。
+- **验收仍待证据**：需要读取 CircleCI 的 pipeline/job 结果；GitHub commit status/check-runs 目前尚未出现 CircleCI 检查，因此不能把 CI 标记为已运行或通过。
+- 若此提交后仍无 CircleCI 检查，说明 GitHub 授权本身尚未完成 CircleCI 项目启用/仓库关联，或 CircleCI 未收到 main push；再按实际错误定位，不让用户重新注册账号。
