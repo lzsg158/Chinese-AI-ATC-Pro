@@ -242,7 +242,7 @@ public sealed class TrafficSeparationEvaluator
         }
 
         var projected = aircraft
-            .Select(sample => Project(sample, user.Latitude, user.Longitude, traffic.ObservedElapsedSeconds))
+            .Select(sample => Project(sample, user.Latitude, user.Longitude, currentElapsedSeconds))
             .ToArray();
 
         var conflicts = new List<TrafficConflictPair>();
@@ -263,7 +263,7 @@ public sealed class TrafficSeparationEvaluator
             conflicts.Count == 0
                 ? TrafficSeparationEvaluationReason.NoConflictWithinConfiguredModel
                 : TrafficSeparationEvaluationReason.ConflictDetected,
-            traffic.ObservedElapsedSeconds,
+            currentElapsedSeconds,
             traffic.RadiusMeters,
             comparedPairs,
             Array.AsReadOnly(conflicts.ToArray()));
