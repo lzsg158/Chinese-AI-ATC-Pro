@@ -267,8 +267,26 @@ public sealed class LiveAirportFacilityReceiver
         return kind switch
         {
             "runway" => Coordinates(row) && Finite("elevationM", "headingDeg", "lengthM", "widthM")
+                && Real("elevationM") is >= -1000 and <= 10000
+                && Real("headingDeg") is >= 0 and <= 360
+                && Real("lengthM") is > 0 and <= 15000
+                && Real("widthM") is > 0 and <= 300
                 && Integers("primaryNumber", "primaryDesignator", "secondaryNumber", "secondaryDesignator",
-                    "primaryClosed", "secondaryClosed", "primaryTakeoff", "primaryLanding", "secondaryTakeoff", "secondaryLanding"),
+                    "primaryClosed", "secondaryClosed", "primaryTakeoff", "primaryLanding", "secondaryTakeoff", "secondaryLanding")
+                && Number("primaryNumber") is >= 1 and <= 44
+                && Number("secondaryNumber") is >= 1 and <= 44
+                && Number("primaryDesignator") is >= 0 and <= 6
+                && Number("secondaryDesignator") is >= 0 and <= 6
+                && (Number("primaryNumber") <= 36 || Number("primaryDesignator") == 0)
+                && (Number("secondaryNumber") <= 36 || Number("secondaryDesignator") == 0)
+                && (Number("primaryNumber") != Number("secondaryNumber")
+                    || Number("primaryDesignator") != Number("secondaryDesignator"))
+                && Number("primaryClosed") is 0 or 1
+                && Number("secondaryClosed") is 0 or 1
+                && Number("primaryTakeoff") is 0 or 1
+                && Number("primaryLanding") is 0 or 1
+                && Number("secondaryTakeoff") is 0 or 1
+                && Number("secondaryLanding") is 0 or 1,
             "taxiPoint" => Integers("pointType", "orientation") && Finite("biasXM", "biasZM"),
             "taxiPath" => Number("start") >= 0 && Number("start") < limit
                 && Number("end") >= 0 && Number("end") < limit && Finite("widthM")
