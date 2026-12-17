@@ -49,8 +49,8 @@ public sealed record BridgeWeatherObservation(
 public sealed record BridgeTrafficTarget(
     uint ObjectId, uint EntryNumber, string? Callsign, string? Airline, string? FlightNumber,
     string? Title, double Latitude, double Longitude, double AltitudeFt, double GroundSpeedKnots,
-    double VerticalSpeedFpm, bool OnGround, double HeadingDegreesTrue, double AglFt,
-    double SampleAgeSecondsAtReceipt);
+    double VerticalSpeedFpm, bool OnGround, double HeadingDegreesTrue, double TrackDegreesTrue,
+    double AglFt, double SampleElapsedSeconds, double SampleAgeSecondsAtReceipt);
 
 /// <summary>
 /// A bounded nearby-aircraft enumeration. Partial targets are diagnostic/display
@@ -58,7 +58,8 @@ public sealed record BridgeTrafficTarget(
 /// </summary>
 public sealed record BridgeTrafficObservation(
     Guid ProcessInstance, ulong Generation, uint RequestId, ulong BaseTelemetrySequence,
-    double RadiusMeters, int? ExpectedCount, int ReceivedCount, int TargetCount,
+    double RadiusMeters, double RequestElapsedSeconds, double ObservedElapsedSeconds,
+    int? ExpectedCount, int ReceivedCount, int TargetCount,
     int UserAircraftCount, int InvalidCount, int DuplicateCount, bool EnumerationComplete,
     bool IsComplete, bool IsTruncated, bool ProtocolError, string Reason,
     IReadOnlyList<BridgeTrafficTarget> Targets, long ReceivedAtTimestamp)
@@ -399,10 +400,11 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         var verticalSpeed = ReadBoundedNumber(item, "verticalSpeedFpm", -30000, 30000);
         var onGround = ReadRequiredBoolean(item, "onGround");
         var heading = ReadBoundedNumber(item, "headingDegTrue", 0, 360);
+        var track = ReadBoundedNumber(item, "trackDegTrue", 0, 360);
         var agl = ReadBoundedNumber(item, "aglFt", -2000, 100000);
         if (receivedElapsed is null || latitude is null || longitude is null || altitude is null
             || groundSpeed is null || verticalSpeed is null || onGround is null
-            || heading is null || agl is null)
+            || heading is null || track is null || agl is null)
         {
             if (pendingTraffic is { } current && current.RequestId == requestId)
                 current.TransportErrors++;
@@ -427,7 +429,8 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
             ReadOptionalString(item, "flightNumber", 6),
             ReadOptionalString(item, "title", 128),
             latitude.Value, longitude.Value, altitude.Value, groundSpeed.Value,
-            verticalSpeed.Value, onGround.Value, heading.Value, agl.Value, 0);
+            verticalSpeed.Value, onGround.Value, heading.Value, track.Value, agl.Value,
+            receivedElapsed.Value, 0);
         if (pending.Targets.ContainsKey(entry) || pending.ObjectIds.Contains(objectId))
         {
             pending.TransportErrors++;
@@ -527,7 +530,8 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
 
         latestTraffic = new BridgeTrafficObservation(
             ProcessInstance, nextGeneration, requestId, baseSequence, radius.Value,
-            expectedCount, receivedCount.Value, targetCount.Value, userCount.Value,
+            requestElapsed.Value, observedElapsed.Value, expectedCount, receivedCount.Value,
+            targetCount.Value, userCount.Value,
             invalidCount.Value, duplicateCount.Value, effectiveEnumerationComplete,
             effectiveComplete, truncated.Value, protocolError.Value, reason,
             Array.AsReadOnly(targets.ToArray()), Stopwatch.GetTimestamp());
