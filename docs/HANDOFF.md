@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-> [最新交接与下一项任务](#v2-resume-194c856) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0110-gap) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v2-resume-194c856)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0110-gap)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2295,3 +2295,10 @@ OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，
 - [已确认的决策](DECISIONS.md)继续有效。机场编号、并席、区调、AIRAC 和备用管制由项目处理。桌面与存储选型、语音中断恢复细则及着陆评分阈值仍需细化。豆包音色与额度、国内云免费额度与短信成本、机模与多人交通能力仍需验证。
 
 **R01.10 的下一项实机验证待安排。** 按方案 B 继续后置实测。取得 Windows 上 MSFS 2024 自选飞行的 Bridge JSONL 后，依[测试说明](TESTING.md)核验 SimConnect 连接、遥测、暂停与加载时旧数据失效、重启恢复，再核验 CommBus 收发和 Coherent METAR 的真实参数及返回。结合交通覆盖、跑道占用和机场气象，验证生产证据接口。证据不足时不得放行。固定八条试飞航线已取消，含位置和本地路径的原始报告不提交到仓库。
+
+<a id="r0110-gap"></a>
+## 2026-12-18 · MOD-01 / R01.10 · 遥测中断后的旧观测隔离
+
+- V2 阶段三按原清单继续。🔄 R01.10 的 Host 现在会在遥测中断时清除关联观测，拒绝过期期间的交通与 METAR，恢复后拒绝跨中断的旧交通序号。原有 METAR 去重窗口继续有效。对恢复后首次收到的陌生请求 ID，仍无法仅凭到达时刻证明消息属于本次飞行。未接通生产放行。
+- [本地测试](TESTING.md#r0110-gap-tests)通过，Linux Core 723/723，报告核对 8/8。提交前基线 [89fd4fb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/89fd4fbbdfb84f98579dfbab1ae76136f769595f)。本次 CI 待核对。[产品清单](#44-个模块与逐项状态)未改动。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 保留上一节架构与方案 A、B。下一步仍属 R01.10，使用含本次修复的版本，在 Windows / MSFS 2024 自选飞行中核验 SimConnect 连接、遥测中断、恢复和重启，再核验 CommBus 与 Coherent METAR 及生产证据接口。实机数据缺失时保留待验。MOD-19 / R03.04 仍为 ⚠️，机场实测 0/270。

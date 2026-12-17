@@ -675,3 +675,10 @@ The injected Coherent source adapter has a configurable local timeout (default 1
 ## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
 OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
 提供器应迅速返回 Task，响应传入的关联令牌并自行清理资源。WaitAsync 终止对未完成 Task 的等待，无法强制终止同步阻塞或不合作的后台工作。用户取消通过原始令牌抛出 OperationCanceledException。未改日志格式。
+
+## R01.10 · 遥测中断后的观测有效期
+
+`LiveAirportBridgeHost` 在读取观测、接收交通和 METAR、处理下一条有效遥测时检查自机遥测。收到 `telemetry_stale`、距上次有效遥测已达 6 秒或飞行代次更新时，清除旧遥测、环境天气、交通、未完成交通批次及 METAR。暂停期间连接可保持打开。恢复仍须满足原进程序号递增和代次不回退的条件。
+
+- 交通目标行和摘要的 `baseTelemetrySequence` 均须落在当前连续遥测区间，且距最新序号不超过 10。恢复前的序号即使代次相同也不再有效。
+- 缺少新鲜遥测时不发布 METAR。此时收到并校验通过的消息 ID 仍进入原有的 128 项进程内去重窗口。恢复后首次到达的未知 ID 无法证明请求发起时间，仍须独立核验来源、报告时效与运行条件。

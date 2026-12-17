@@ -101,7 +101,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
     private bool ended, connected;
     private readonly TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private ulong generation, sequence;
-    private long receivedAt;
+    private ulong firstContinuousSequence;
     private BridgeTelemetryObservation? latest;
     private BridgeWeatherObservation? latestWeather;
     private BridgeTrafficObservation? latestTraffic;
@@ -188,13 +188,31 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         }
     }
 
+    // Called under gate. A pause can expire telemetry without closing SimConnect
+    // or advancing generation. Preserve sequence and replay guards across gaps.
+    private void InvalidateTelemetry()
+    {
+        latest = null;
+        latestWeather = null;
+        latestTraffic = null;
+        latestMetar = null;
+        pendingTraffic = null;
+    }
+
+    private bool HasFreshTelemetry()
+    {
+        if (latest is null) return false;
+        if (latest.CurrentAgeSeconds < 6.0) return true;
+        InvalidateTelemetry();
+        return false;
+    }
+
     public BridgeTelemetryObservation? LatestTelemetry
     {
         get
         {
             lock (gate)
-                return latest != null && Stopwatch.GetElapsedTime(receivedAt) < TimeSpan.FromSeconds(6)
-                    ? latest : null;
+                return HasFreshTelemetry() ? latest : null;
         }
     }
 
@@ -203,7 +221,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         get
         {
             lock (gate)
-                return latestWeather is { } value && value.CurrentAgeSeconds < 6.0
+                return HasFreshTelemetry() && latestWeather is { } value && value.CurrentAgeSeconds < 6.0
                     ? value : null;
         }
     }
@@ -213,7 +231,8 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         get
         {
             lock (gate)
-                return latestMetar is { } value && value.CurrentAgeSeconds < 60.0 ? value : null;
+                return HasFreshTelemetry() && latestMetar is { } value && value.CurrentAgeSeconds < 60.0
+                    ? value : null;
         }
     }
 
@@ -222,7 +241,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         get
         {
             lock (gate)
-                return latestTraffic is { } value && value.CurrentAgeSeconds < 5.0
+                return HasFreshTelemetry() && latestTraffic is { } value && value.CurrentAgeSeconds < 5.0
                     ? value : null;
         }
     }
@@ -244,13 +263,9 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         {
             ended = true;
             connected = false;
-            latest = null;
-            latestWeather = null;
-            latestTraffic = null;
-            latestMetar = null;
+            InvalidateTelemetry();
             seenMetarRequestIds.Clear();
             metarRequestOrder.Clear();
-            pendingTraffic = null;
             receiver?.Close();
         }
         stop.TrySetResult();
@@ -419,6 +434,11 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         };
     }
 
+    private bool AcceptsTraffic(uint requestId, ulong batchGeneration, ulong baseSequence) =>
+        HasFreshTelemetry() && requestId > lastTrafficRequestId && batchGeneration == generation
+        && baseSequence >= firstContinuousSequence && baseSequence <= sequence
+        && sequence - baseSequence <= 10;
+
     private void ReceiveTrafficTarget(JsonElement item)
     {
         if (!connected || item.GetProperty("source").GetString() != "MSFS2024_SIMCONNECT") return;
@@ -428,8 +448,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         var entry = item.GetProperty("entryNumber").GetUInt32();
         var expected = item.GetProperty("reportedCount").GetUInt32();
         var objectId = item.GetProperty("objectId").GetUInt32();
-        if (requestId == 0 || requestId <= lastTrafficRequestId || nextGeneration != generation
-            || baseSequence == 0 || baseSequence > sequence || sequence - baseSequence > 10
+        if (!AcceptsTraffic(requestId, nextGeneration, baseSequence)
             || expected is 0 or > 256 || entry == 0 || entry > expected || objectId == 0)
             return;
 
@@ -487,8 +506,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         var requestId = item.GetProperty("requestId").GetUInt32();
         var nextGeneration = item.GetProperty("generation").GetUInt64();
         var baseSequence = item.GetProperty("baseTelemetrySequence").GetUInt64();
-        if (requestId == 0 || requestId <= lastTrafficRequestId || nextGeneration != generation
-            || baseSequence == 0 || baseSequence > sequence || sequence - baseSequence > 10)
+        if (!AcceptsTraffic(requestId, nextGeneration, baseSequence))
             return;
 
         int? expectedCount = null;
@@ -645,6 +663,9 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         while (metarRequestOrder.Count > 128)
             seenMetarRequestIds.Remove(metarRequestOrder.Dequeue());
 
+        // Keep valid IDs seen during a gap in the replay window, never the report.
+        if (!HasFreshTelemetry()) return;
+
         latestMetar = new BridgeMetarObservation(
             ProcessInstance, parsed.RequestId, parsed.AirportIdent,
             parsed.RawReport, parsed.Observation, Stopwatch.GetTimestamp());
@@ -674,8 +695,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                     {
                         case "connected": connected = true; opened.TrySetResult(); break;
                         case "telemetry_stale":
-                            latest = null; latestWeather = null; latestTraffic = null;
-                            latestMetar = null; pendingTraffic = null;
+                            InvalidateTelemetry();
                             break;
                         case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed":
                             Stop(); break;
@@ -688,20 +708,13 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                 if (next == 0 || next < generation || seq <= sequence) return;
                 if (item.GetProperty("lat").GetDouble() is not (>= -90 and <= 90)
                     || item.GetProperty("lon").GetDouble() is not (>= -180 and <= 180)) return;
-                if (next > generation)
-                {
-                    // A METAR cached for the previous simulator position/flight
-                    // generation must not survive a reload, reposition or reset.
-                    latestWeather = null;
-                    latestTraffic = null;
-                    latestMetar = null;
-                    pendingTraffic = null;
-                }
+                // Check expiry even when no consumer polled during the gap.
+                if (next > generation) InvalidateTelemetry();
+                if (!HasFreshTelemetry()) firstContinuousSequence = seq;
                 generation = next;
                 sequence = seq;
                 latestWeather = ReadWeather(item, next, seq);
                 latest = new(ProcessInstance, next, seq, line);
-                receivedAt = Stopwatch.GetTimestamp();
             }
             catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException
                 or ArgumentException or KeyNotFoundException)

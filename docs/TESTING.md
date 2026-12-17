@@ -1037,3 +1037,14 @@ The CircleCI ZIP artifact is named `bridge-monitor-win-x64`; the failure/success
 ## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
 OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
 执行 dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release。AtcSessionClearanceReviewTests 新增超时后重试与迟到回包、忽略取消的异步接口、取消与成功同时发生三项回归，并验证预取消不调接口。
+
+<a id="r0110-gap-tests"></a>
+## 2026-12-18 · MOD-01 / R01.10 · 遥测中断后的旧观测隔离
+
+在 .NET SDK 8.0.428 的 Linux 环境，用现有 ScanFixture 子进程和系统管道发送合成消息。先复现中断期回填、恢复后旧交通批次重入、无失效通知时旧 METAR 仍可读三项失败。修复后的五个用例还覆盖飞行换代后沿用旧基础序号、静默超时期间有无读取、重复 METAR 以及恢复后的新消息。测试使用真实的 6 秒过期门槛。
+
+```sh
+dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Release --filter FullyQualifiedName~LiveAirportBridgeHostTests
+```
+
+本地 Release 全量 723/723 通过，Demo 构建、bridge-monitor 帮助入口及 Python 报告核对 8/8 通过。测试工程已有一处 CS1998 警告（OperationalClearanceGateTests.cs）。Windows 兼容性见对应提交的 CI。实机另需采集自选飞行 JSONL，复核暂停、加载、恢复和进程重启时的数据边界，不能从合成消息判断实机行为。

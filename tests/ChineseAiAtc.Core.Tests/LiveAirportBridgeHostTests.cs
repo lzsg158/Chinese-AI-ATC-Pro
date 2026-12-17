@@ -564,6 +564,95 @@ public sealed class LiveAirportBridgeHostTests
     }
 
 
+    private const string Stale = """{"type":"connection","status":"telemetry_stale"}""";
+
+    private static string MetarLine(Guid requestId) => JsonSerializer.Serialize(new
+    {
+        type = "coherentMetar",
+        source = "MSFS2024_COHERENT_COMMBUS",
+        payload = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1, messageType = "metarReport", requestId, airportIdent = "ZBAA",
+            rawReport = "METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013"
+        })
+    });
+
+    private static string TrafficBatch(int baseSequence) =>
+        string.Join("\n", TrafficTarget1, TrafficTarget3, TrafficComplete)
+            .Replace("\"baseTelemetrySequence\":1", $"\"baseTelemetrySequence\":{baseSequence}");
+
+    [TestMethod]
+    public async Task StaleWindowCannotRepopulateObservationsBeforeSameGenerationRecovery()
+    {
+        using var child = new Child();
+        var next = Telemetry.Replace("\"seq\":1", "\"seq\":2");
+        // Sequenced telemetry after the late messages is a pipe drain barrier.
+        await using var host = child.Launch(StreamStart + string.Join("\n",
+            Stale, TrafficBatch(1), MetarLine(Guid.NewGuid()), next) + "\n", null);
+        await Until(() => host.LatestTelemetry?.Sequence == 2);
+        Assert.IsTrue(host.IsConnected);
+        Assert.IsNull(host.LatestTraffic);
+        Assert.IsNull(host.LatestMetar);
+    }
+
+    [TestMethod]
+    public async Task ResumedTelemetryRejectsPreGapTrafficAndReplayedMetarButAcceptsNewObservations()
+    {
+        using var child = new Child();
+        var replay = MetarLine(Guid.NewGuid());
+        var resumed = Telemetry.Replace("\"seq\":1", "\"seq\":2");
+        var barrier = Telemetry.Replace("\"seq\":1", "\"seq\":3");
+        await using var host = child.Launch(StreamStart + string.Join("\n",
+            Stale, replay, resumed, TrafficBatch(1), replay, barrier) + "\n", null);
+        await Until(() => host.LatestTelemetry?.Sequence == 3);
+        Assert.IsNull(host.LatestTraffic);
+        Assert.IsNull(host.LatestMetar);
+
+        var request = Guid.NewGuid();
+        var newBatch = TrafficBatch(2).Replace("\"requestId\":125", "\"requestId\":126");
+        child.Next(newBatch + "\n" + MetarLine(request) + "\n");
+        await Until(() => host.LatestMetar?.RequestId == request);
+        Assert.IsTrue(host.LatestTraffic?.IsComplete == true);
+        Assert.AreEqual(2UL, host.LatestTraffic!.BaseTelemetrySequence);
+    }
+
+    [TestMethod]
+    public async Task ReloadRejectsOldTrafficSequenceEvenIfBatchClaimsNewGeneration()
+    {
+        using var child = new Child();
+        var resumed = Telemetry.Replace("\"seq\":1", "\"seq\":2");
+        var barrier = Telemetry.Replace("\"seq\":1", "\"seq\":3");
+        var reload = string.Join("\n", resumed, TrafficBatch(1), barrier)
+            .Replace("\"generation\":1", "\"generation\":2");
+        await using var host = child.Launch(StreamStart + reload + "\n", null);
+        await Until(() => host.LatestTelemetry?.Sequence == 3);
+        Assert.AreEqual(2UL, host.LatestTelemetry!.Generation);
+        Assert.IsNull(host.LatestTraffic);
+    }
+
+    [DataTestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task SilentTelemetryExpiryInvalidatesMetarWithoutBridgeStaleEvent(bool readDuringGap)
+    {
+        using var child = new Child();
+        await using var host = child.Launch(StreamStart + MetarLine(Guid.NewGuid()) + "\n", null);
+        await Until(() => host.LatestMetar != null);
+        var original = host.LatestTelemetry!;
+        await Until(() => original.CurrentAgeSeconds >= 6);
+        Assert.IsTrue(host.IsConnected);
+        if (readDuringGap)
+        {
+            Assert.IsNull(host.LatestMetar);
+            Assert.IsNull(host.LatestTelemetry);
+        }
+        child.Next(Telemetry.Replace("\"seq\":1", "\"seq\":2") + "\n");
+        // Wait for delivery without reading a potentially expired property first.
+        await Until(() => !File.Exists(child.Marker + ".next"));
+        await Until(() => host.LatestTelemetry?.Sequence == 2);
+        Assert.IsNull(host.LatestMetar);
+    }
+
     [TestMethod]
     public async Task TelemetryStaleIsDistinctFromSimConnectDisconnectAndProcessExit()
     {

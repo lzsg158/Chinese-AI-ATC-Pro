@@ -834,3 +834,7 @@ This is build/package acceptance only. The artifact manifest/hash values have no
 ## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
 OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
 新增三项会话回归测试，保留原验收状态。
+
+## 2026-12-18 · MOD-01 / R01.10 · 遥测中断后的旧观测隔离
+
+修正 Host 在遥测失效而连接仍打开时接受迟到交通和 METAR 的问题。即使未收到 Bridge 失效通知，也会在读写时核对 6 秒期限。恢复后拒绝引用中断前遥测的交通批次。保留现有接口及放行限制。
