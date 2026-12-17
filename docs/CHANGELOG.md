@@ -739,3 +739,7 @@ Added a bounded, configurable timeout to the injected Coherent METAR provider ad
 ## 2026-12-17 · Coherent METAR source timeout CI pass
 
 The source-adapter timeout implementation and its Node regression suite passed the exact-commit CircleCI matrix: Linux SDK, Linux .NET and Windows acceptance all succeeded on `32594e5536f2f0bbc29b4b1987bb124e990941d2`. Live provider and MSFS 2024 native integration remain outstanding.
+
+## 2026-12-17 · Official SDK build preflight hardening
+
+Reordered the SDK build script's x64 architecture check before compiler discovery and expanded PowerShell preflight regressions for missing SDK root/header/library, missing API tokens, wrong target architecture and compiler absence. This tests only the build preflight with synthetic fixtures; native Bridge compilation against the official SDK and live MSFS 2024 validation remain outstanding.
