@@ -2050,3 +2050,14 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - Required next evidence is native-build.stdout.log (3.2 KB), which should contain cl.exe's compiler/linker output. Do not guess what exit code 2 means or patch source based only on the wrapper exception.
 - The current session's web reader cannot access the CircleCI artifact host. If direct artifact opening is possible in the user's browser, use: https://output.circle-artifacts.com/output/job/5b0ee8ce-9a23-488c-b6af-60694ceb158f/artifacts/0/msfs2024-official-sdk-native-bridge/native-build.stdout.log . The user can paste the text; no screenshot or token needed.
 - R01.10 remains 🔄; native compile/link and live MSFS 2024 validation are not accepted.
+
+
+## 2026-12-18 · R01.10 handoff — exact C2039 root cause fixed
+
+- User supplied native-build.stdout.log. It identifies exactly two compiler errors:
+  - sdk/bridge.cpp:568: Batch has no member enumerationComplete.
+  - sdk/bridge.cpp:863: Batch has no member enumerationComplete.
+- sdk/traffic.hpp defines Batch::enumeration_complete() at line 170. sdk/bridge.cpp already uses this correct spelling at line 819; this is a simple inconsistent method-name typo, not an SDK/API or linker incompatibility.
+- Source fix on main: both incorrect calls changed to trafficBatch.enumeration_complete(). No new Batch member, no SimConnect changes, no behavior change.
+- Existing sdk/traffic_test.cpp tests the declared method and the relevant batch completion states.
+- Next: inspect exact commit CI. Require portable tests and Windows official SDK compile/link to pass, and verify YunjiSimConnect.exe plus SHA-256. Only then may the native compile/link subtask be accepted. Live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains a separate pending gate.

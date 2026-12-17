@@ -978,3 +978,12 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - The failure report confirms SDK_BUILD_STAGE=compile_and_link, SDK_BUILD_EXIT_CODE=1 (the PowerShell build script's exit code), and MSVC_ENV_EXIT_CODE=0. The native stderr wrapper reports the underlying cl.exe status as 2.
 - The exact compiler/linker diagnostics are still missing. Read native-build.stdout.log before changing bridge.cpp or link configuration.
 - No compile/link pass, executable hash, or live MSFS runtime validation has been demonstrated.
+
+
+## R01.10 · MSVC C2039 Batch::enumerationComplete fix
+
+- Compiler evidence: official MSFS 2024 SDK build failed at bridge.cpp lines 568 and 863 because yunji::sim::traffic::Batch has no member enumerationComplete.
+- Root cause: method naming mismatch. The actual declaration in sdk/traffic.hpp is enumeration_complete(); sdk/bridge.cpp already used that exact API at line 819.
+- Fix: changed both incorrect call sites to enumeration_complete(). No data layout, SimConnect SDK call, traffic batch completion criteria, or timeout behavior changed.
+- Existing sdk/traffic_test.cpp covers enumeration_complete() for complete, partial, duplicate, invalid, overflow, and protocol-error batches.
+- Acceptance still requires the portable tests plus a successful official Windows SDK compile/link producing YunjiSimConnect.exe and SHA-256. Live simulator validation is not covered by this source fix.

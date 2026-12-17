@@ -791,3 +791,10 @@ Reordered the SDK build script's x64 architecture check before compiler discover
 - User supplied native-build.stderr.log text: "MSVC native bridge compile/link failed: 2", thrown at sdk/build.ps1 line 66 after checking $LASTEXITCODE.
 - This confirms the cl.exe invocation returned a nonzero status reported as 2. The supplied stderr excerpt is the PowerShell wrapper exception, not the underlying compiler/linker diagnostic.
 - Need native-build.stdout.log to inspect cl.exe's actual C/C++ diagnostics and identify the source-level root cause. No code change or acceptance is claimed.
+
+
+## 2026-12-18 — R01.10 native Bridge compile error fixed in source
+- The official MSFS 2024 SDK compiler output identified exactly two C2039 errors in sdk/bridge.cpp (lines 568 and 863): Batch has no member enumerationComplete.
+- sdk/traffic.hpp already defines Batch::enumeration_complete() using the project's snake_case API convention. sdk/bridge.cpp also already used enumeration_complete() at line 819.
+- Applied the minimal source fix: changed the two incorrect trafficBatch.enumerationComplete() calls to trafficBatch.enumeration_complete(). No Batch fields, SimConnect API, enumeration logic, timeout, or completeness semantics were changed.
+- Existing sdk/traffic_test.cpp already tests enumeration_complete() for complete, partial, duplicate, invalid, overflow, and protocol-error batches. Official Windows SDK build and exact-commit CI must pass before accepting the fix.

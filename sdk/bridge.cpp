@@ -565,7 +565,7 @@ struct Runtime {
             line(json.str());
         }
         if (trafficBatch.truncated()) finishTraffic("object_limit_exceeded");
-        else if (trafficBatch.enumerationComplete()) finishTraffic();
+        else if (trafficBatch.enumeration_complete()) finishTraffic();
     }
 
     void facilityRecord(const SIMCONNECT_RECV_FACILITY_DATA& m, std::span<const std::byte> payload) {
@@ -860,7 +860,7 @@ struct Runtime {
         }
         if (trafficPending) {
             if (trafficBatch.truncated()) finishTraffic("object_limit_exceeded");
-            else if (trafficBatch.enumerationComplete()) finishTraffic();
+            else if (trafficBatch.enumeration_complete()) finishTraffic();
             else if (now >= trafficDeadline)
                 finishTraffic(trafficBatch.expected_count() ? "response_timeout" : "no_response");
             return;

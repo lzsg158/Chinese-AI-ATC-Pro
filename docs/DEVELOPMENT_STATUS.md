@@ -1360,3 +1360,12 @@ This validates the committed adapter contract and the repository's configured CI
 - The stderr excerpt is only the wrapper's PowerShell exception. It does not contain the compiler's first C/C++ diagnostic, so it does not identify the actual source-level or linker cause.
 - Next required evidence: native-build.stdout.log. The direct CircleCI artifact URL was attempted via the available web reader but is not accessible to this session. Do not infer a cause from exit code 2 alone.
 - R01.10 remains 🔄; no source patch or pass status.
+
+
+## 2026-12-18 · R01.10 C2039 compile error — targeted source correction
+
+- Root cause confirmed by the user's actual MSVC output: sdk/bridge.cpp lines 568 and 863 called Batch::enumerationComplete(), which does not exist.
+- The declared API is Batch::enumeration_complete() in sdk/traffic.hpp:170. sdk/bridge.cpp line 819 already uses the correct spelling.
+- Fixed only the two incorrect call sites. No compatibility alias or redundant struct member was added; no traffic enumeration behavior was changed.
+- Existing portable traffic batch tests exercise enumeration_complete() across successful, partial, duplicate, invalid, overflow, and protocol-error scenarios.
+- Pending verification: portable traffic tests and exact-commit CircleCI Windows official SDK compile/link. R01.10 remains 🔄 until the native executable and SHA-256 evidence are produced; live MSFS runtime acceptance remains separate.
