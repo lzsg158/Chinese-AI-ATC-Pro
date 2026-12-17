@@ -1,0 +1,250 @@
+using System.Diagnostics;
+using System.Text.Json;
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace ChineseAiAtc.Core.Tests;
+
+[TestClass]
+public sealed class TrafficSeparationEvaluatorTests
+{
+    private static readonly TrafficSeparationPolicy Policy = new(
+        RequiredCoverageRadiusMeters: 100_000,
+        AirborneMinimumHorizontalMeters: 5_000,
+        AirborneMinimumVerticalFeet: 1_000,
+        GroundMinimumHorizontalMeters: 30,
+        PredictionHorizonSeconds: 60,
+        MaximumSnapshotAgeSeconds: 5,
+        MaximumSampleAgeSeconds: 5,
+        MaximumAlignmentSeconds: 3,
+        MovingTrackMinimumGroundSpeedKnots: 1);
+
+    private static readonly TrafficSeparationEvaluator Evaluator = new();
+
+    private static BridgeTelemetryObservation User(
+        Guid process,
+        double latitude = 0,
+        double longitude = 0,
+        double altitude = 10_000,
+        double speed = 200,
+        double? track = 90,
+        double verticalSpeed = 0,
+        bool onGround = false,
+        double elapsed = 10.0,
+        ulong generation = 1,
+        ulong sequence = 2)
+    {
+        var trackJson = track.HasValue
+            ? JsonSerializer.Serialize(track.Value)
+            : "null";
+        var json = $$"""{"type":"telemetry","source":"MSFS2024_SIMCONNECT","seq":{{sequence}},"generation":{{generation}},"elapsedSeconds":{{elapsed}},"lat":{{latitude}},"lon":{{longitude}},"altitudeFt":{{altitude}},"groundSpeedKt":{{speed}},"verticalFpm":{{verticalSpeed}},"onGround":{{onGround.ToString().ToLowerInvariant()}},"trackDeg":{{trackJson}}}""";
+        return new BridgeTelemetryObservation(process, generation, sequence, json);
+    }
+
+    private static BridgeTrafficTarget Target(
+        uint objectId = 42,
+        double latitude = 0,
+        double longitude = 0.05,
+        double altitude = 10_000,
+        double speed = 200,
+        double track = 270,
+        double verticalSpeed = 0,
+        bool onGround = false,
+        double elapsed = 10.0,
+        uint entry = 2,
+        string? callsign = "CCA1234") =>
+        new(objectId, entry, callsign, "Air China", "1234", "Airbus A320",
+            latitude, longitude, altitude, speed, verticalSpeed, onGround,
+            track, 0, elapsed, 0.1);
+
+    private static BridgeTrafficObservation Snapshot(
+        Guid process,
+        IReadOnlyList<BridgeTrafficTarget>? targets = null,
+        bool complete = true,
+        long? receivedAt = null,
+        double radius = 100_000,
+        ulong generation = 1,
+        ulong baseSequence = 1,
+        double requestElapsed = 9.9,
+        double observedElapsed = 10.1,
+        int userAircraftCount = 1,
+        int? expectedCount = null,
+        int? receivedCount = null,
+        int? targetCount = null,
+        int invalidCount = 0,
+        int duplicateCount = 0)
+    {
+        targets ??= Array.Empty<BridgeTrafficTarget>();
+        var actualTargets = targetCount ?? targets.Count;
+        var actualReceived = receivedCount ?? actualTargets + userAircraftCount + invalidCount;
+        var actualExpected = expectedCount ?? actualReceived;
+        return new BridgeTrafficObservation(
+            process, generation, 125, baseSequence, radius, requestElapsed, observedElapsed,
+            actualExpected, actualReceived, actualTargets, userAircraftCount,
+            invalidCount, duplicateCount, complete, complete, false, false,
+            complete ? "complete" : "incomplete",
+            targets, receivedAt ?? Stopwatch.GetTimestamp());
+    }
+
+    [TestMethod]
+    public void PredictsHeadOnConflictWithinConfiguredHorizontalAndVerticalLimits()
+    {
+        var process = Guid.NewGuid();
+        var user = User(process);
+        var traffic = Snapshot(process, [Target()]);
+
+        var result = Evaluator.Evaluate(user, traffic, Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.ConflictDetected, result.Reason);
+        Assert.AreEqual(1, result.ComparedPairCount);
+        Assert.AreEqual(1, result.Conflicts.Count);
+        Assert.IsTrue(result.Conflicts[0].TimeToConflictSeconds >= 0);
+        Assert.IsTrue(result.Conflicts[0].TimeToConflictSeconds <= 60);
+    }
+
+    [TestMethod]
+    public void VerticalConflictIntervalIsCheckedAcrossTheWholeHorizontalConflictWindow()
+    {
+        var process = Guid.NewGuid();
+        var user = User(process);
+        var descending = Target(altitude: 13_000, verticalSpeed: -3_000);
+        var result = Evaluator.Evaluate(user, Snapshot(process, [descending]), Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.IsTrue(result.Conflicts[0].TimeToConflictSeconds
+            > result.Conflicts[0].TimeToHorizontalClosestApproachSeconds);
+    }
+
+    [TestMethod]
+    public void VerticalSeparationOutsideTheConfiguredLimitPreventsAirborneConflict()
+    {
+        var process = Guid.NewGuid();
+        var result = Evaluator.Evaluate(
+            User(process),
+            Snapshot(process, [Target(altitude: 13_000)]),
+            Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Satisfied, result.Status);
+        Assert.AreEqual(0, result.Conflicts.Count);
+    }
+
+    [TestMethod]
+    public void GroundAircraftUseTheExplicitGroundSeparationThreshold()
+    {
+        var process = Guid.NewGuid();
+        var user = User(process, speed: 0, track: null, onGround: true);
+        var nearby = Target(
+            longitude: 10.0 / 111_195.0,
+            speed: 0,
+            track: 0,
+            onGround: true);
+
+        var result = Evaluator.Evaluate(user, Snapshot(process, [nearby]), Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.IsTrue(result.Conflicts[0].BothOnGround);
+    }
+
+    [TestMethod]
+    public void CompleteEnumerationContainingOnlyTheUserAircraftHasNoComparedPairs()
+    {
+        var process = Guid.NewGuid();
+        var result = Evaluator.Evaluate(User(process), Snapshot(process), Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Satisfied, result.Status);
+        Assert.AreEqual(0, result.ComparedPairCount);
+    }
+
+    [TestMethod]
+    public void IncompleteEnumerationCannotProduceSatisfiedStatus()
+    {
+        var process = Guid.NewGuid();
+        var result = Evaluator.Evaluate(
+            User(process),
+            Snapshot(process, [Target()], complete: false),
+            Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotIncomplete, result.Reason);
+    }
+
+    [TestMethod]
+    public void StaleSnapshotCannotProduceSatisfiedStatus()
+    {
+        var process = Guid.NewGuid();
+        var staleTimestamp = Stopwatch.GetTimestamp() - 6 * Stopwatch.Frequency;
+        var result = Evaluator.Evaluate(
+            User(process),
+            Snapshot(process, receivedAt: staleTimestamp),
+            Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotStale, result.Reason);
+    }
+
+    [TestMethod]
+    public void ProcessOrGenerationMismatchCannotBeCombinedIntoOneAssessment()
+    {
+        var process = Guid.NewGuid();
+        var result = Evaluator.Evaluate(
+            User(Guid.NewGuid()),
+            Snapshot(process),
+            Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.TelemetryBindingMismatch, result.Reason);
+    }
+
+    [TestMethod]
+    public void MissingUserGroundTrackWhileMovingProducesUnknown()
+    {
+        var process = Guid.NewGuid();
+        var result = Evaluator.Evaluate(
+            User(process, track: null),
+            Snapshot(process),
+            Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.TelemetryInvalid, result.Reason);
+    }
+
+    [TestMethod]
+    public void TargetSampleOutsideTheRequestWindowCannotProduceSatisfiedStatus()
+    {
+        var process = Guid.NewGuid();
+        var oldTarget = Target(elapsed: 8.0);
+        var result = Evaluator.Evaluate(
+            User(process),
+            Snapshot(process, [oldTarget]),
+            Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.SampleTimeMisaligned, result.Reason);
+    }
+
+    [TestMethod]
+    public void CoverageRadiusMustMeetTheExplicitPolicyRequirement()
+    {
+        var process = Guid.NewGuid();
+        var result = Evaluator.Evaluate(
+            User(process),
+            Snapshot(process, radius: 50_000),
+            Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotIncomplete, result.Reason);
+    }
+
+    [TestMethod]
+    public void InvalidPolicyIsRejectedInsteadOfUsingAnImplicitDefault()
+    {
+        var process = Guid.NewGuid();
+        var invalidPolicy = Policy with { AirborneMinimumHorizontalMeters = double.NaN };
+        var result = Evaluator.Evaluate(User(process), Snapshot(process), invalidPolicy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.PolicyInvalid, result.Reason);
+    }
+}
