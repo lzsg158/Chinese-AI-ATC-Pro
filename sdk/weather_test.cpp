@@ -27,8 +27,8 @@ int main() {
     assert(sample.precipitationStateMask == 4);
 
     const auto invalid = parse(std::array<double, 10>{
-        std::numeric_limits<double>::quiet_NaN(), 1200.0, 0.0, 2.0,
-        -1.0, 361.0, 100001.0, -101.0, -0.1, 3.5
+        std::numeric_limits<double>::quiet_NaN(), 1200.0, 0.0,
+        std::numeric_limits<double>::quiet_NaN(), -1.0, 361.0, 100001.0, -101.0, -0.1, 3.5
     });
     assert(!invalid.pressureAltitudeFt);
     assert(!invalid.barometerHpa);
