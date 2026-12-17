@@ -693,3 +693,6 @@ Exact-commit validation for the native packet-boundary change [6b7c31e](https://
 ## 2026-12-17 · R01.10 METAR parser contradiction and fraction hardening
 
 Regression coverage verifies that CAVOK is rejected when a separate prevailing-visibility group appears before or after it, or when a runway-visual-range group is present. Statute-mile fractions must be proper positive fractions: zero numerator, zero denominator, numerator greater than/equal to denominator and integer overflow remain unparsed instead of becoming a numeric visibility. Existing valid mixed fractions remain accepted. These are parser-only checks; they do not define weather operating minima or produce clearance evidence.
+
+
+Exact-commit CI for [7c91a5a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7c91a5a7d581983b3103ccb38b5c68dc348fc9b1): [.NET CI 50015976842](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50015976842) succeeded. Linux Release/Core tests passed 690/690; Windows METAR parser tests passed 36/36; the full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.

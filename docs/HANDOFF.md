@@ -1675,4 +1675,6 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **回归**：新增 CAVOK 顺序冲突、CAVOK+RVR、假分数/零分数/溢出等离线测试。合法混合分数和原有解析能力保留。
 
-**边界**：此项只属于 R01.10 parser 离线加固，不定义运行气象标准，不建立 Coherent 来源真实性，不接生产天气证据，不签发许可。CI 待验；官方 SDK Bridge 编译和 MSFS 2024 实机验证仍单独待办。
+**精确验收**：代码提交 [7c91a5a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7c91a5a7d581983b3103ccb38b5c68dc348fc9b1) 的 [.NET CI 50015976842](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50015976842) 成功：Linux Core 690/690、Windows METAR parser 36/36、完整 Windows offline simulation-pilot job 成功，0 失败、0 跳过。
+
+**边界**：此项只属于 R01.10 parser 离线加固，不定义运行气象标准，不建立 Coherent 来源真实性，不接生产天气证据，不签发许可。官方 SDK Bridge 编译和 MSFS 2024 实机验证仍单独待办。
