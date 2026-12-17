@@ -18,6 +18,26 @@ if (-not (Test-Path -LiteralPath $header -PathType Leaf) -or
 if (-not (Select-String -LiteralPath $header -Pattern '\bSimConnect_RequestAllFacilities\s*\(' -Quiet)) {
     throw 'MSFS 2024 SimConnect SDK 1.4.1 or newer is required (Sim Update 3+): SimConnect_RequestAllFacilities is missing.'
 }
+$requiredCommBusTokens = @(
+    'SIMCONNECT_RECV_ID_COMM_BUS',
+    'SIMCONNECT_RECV_COMM_BUS',
+    'SIMCONNECT_RECV_LIST_TEMPLATE',
+    'SimConnect_SubscribeToCommBusEvent',
+    'SIMCONNECT_STRINGV',
+    'dwEntryNumber',
+    'dwOutOf',
+    'uEventID',
+    'rgData'
+)
+$missingCommBusTokens = @()
+foreach ($token in $requiredCommBusTokens) {
+    if (-not (Select-String -LiteralPath $header -SimpleMatch -Pattern $token -Quiet)) {
+        $missingCommBusTokens += $token
+    }
+}
+if ($missingCommBusTokens.Count -gt 0) {
+    throw "MSFS 2024 SimConnect SDK header is missing required CommBus definitions: $($missingCommBusTokens -join ', '). No fallback header or mock is used."
+}
 if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
     throw 'Run from Visual Studio 2022 x64 Native Tools PowerShell or initialise the official MSVC x64 environment.'
 }

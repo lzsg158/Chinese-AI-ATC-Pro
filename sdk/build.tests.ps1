@@ -1,0 +1,97 @@
+$ErrorActionPreference = 'Stop'
+
+$buildScript = Join-Path $PSScriptRoot 'build.ps1'
+$requiredTokens = @(
+    'SimConnect_RequestAllFacilities(',
+    'SIMCONNECT_RECV_ID_COMM_BUS',
+    'SIMCONNECT_RECV_COMM_BUS',
+    'SIMCONNECT_RECV_LIST_TEMPLATE',
+    'SimConnect_SubscribeToCommBusEvent',
+    'SIMCONNECT_STRINGV',
+    'dwEntryNumber',
+    'dwOutOf',
+    'uEventID',
+    'rgData'
+)
+$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("ChineseAiAtcSdkBuildTests-" + [guid]::NewGuid().ToString('N'))
+$sdkRoot = Join-Path $tempRoot 'sdk'
+$simConnectRoot = Join-Path $sdkRoot 'SimConnect SDK'
+$includeRoot = Join-Path $simConnectRoot 'include'
+$libraryRoot = Join-Path $simConnectRoot 'lib'
+$headerPath = Join-Path $includeRoot 'SimConnect.h'
+$libraryPath = Join-Path $libraryRoot 'SimConnect.lib'
+$outDir = Join-Path $tempRoot 'out'
+$originalArch = $env:VSCMD_ARG_TGT_ARCH
+
+try {
+    New-Item -ItemType Directory -Path $includeRoot -Force | Out-Null
+    New-Item -ItemType Directory -Path $libraryRoot -Force | Out-Null
+    [System.IO.File]::WriteAllBytes($libraryPath, [byte[]]@())
+    $env:VSCMD_ARG_TGT_ARCH = 'x64'
+
+    foreach ($missingToken in $requiredTokens) {
+        $fixtureLines = @($requiredTokens | Where-Object { $_ -ne $missingToken })
+        [System.IO.File]::WriteAllText(
+            $headerPath,
+            ($fixtureLines -join [Environment]::NewLine),
+            [System.Text.UTF8Encoding]::new($false)
+        )
+
+        $caught = $false
+        $message = ''
+        try {
+            & $buildScript -SdkRoot $sdkRoot -OutDir $outDir 2>&1 | Out-Null
+        }
+        catch {
+            $caught = $true
+            $message = $_.Exception.Message
+        }
+
+        if (-not $caught) {
+            throw "Build preflight unexpectedly accepted a header missing '$missingToken'."
+        }
+
+        if ($missingToken -eq 'SimConnect_RequestAllFacilities(') {
+            if ($message -notmatch 'SimConnect_RequestAllFacilities is missing') {
+                throw "Missing baseline SDK API produced an unexpected error: $message"
+            }
+        }
+        elseif ($message -notlike "*$missingToken*") {
+            throw "Missing CommBus token '$missingToken' was not identified: $message"
+        }
+    }
+
+    [System.IO.File]::WriteAllText(
+        $headerPath,
+        ($requiredTokens -join [Environment]::NewLine),
+        [System.Text.UTF8Encoding]::new($false)
+    )
+
+    $caught = $false
+    $message = ''
+    try {
+        & $buildScript -SdkRoot $sdkRoot -OutDir $outDir 2>&1 | Out-Null
+    }
+    catch {
+        $caught = $true
+        $message = $_.Exception.Message
+    }
+
+    if (-not $caught -or $message -notmatch 'cl\.exe') {
+        throw "A complete fixture did not pass SDK-header preflight and reach the compiler availability check. Error: $message"
+    }
+
+    Write-Host 'PASS: SDK build preflight rejects every missing required API token and accepts the complete header contract.'
+    Write-Host 'NOTE: Fixture checks validate preflight behavior only; they do not compile the native Bridge or replace the official SDK.'
+}
+finally {
+    if ($null -eq $originalArch) {
+        Remove-Item Env:VSCMD_ARG_TGT_ARCH -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:VSCMD_ARG_TGT_ARCH = $originalArch
+    }
+    if (Test-Path -LiteralPath $tempRoot) {
+        Remove-Item -LiteralPath $tempRoot -Recurse -Force
+    }
+}

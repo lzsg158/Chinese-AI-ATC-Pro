@@ -651,3 +651,10 @@ These tests use synthetic payloads. They do not invoke the WIP GET_METAR_BY_IDEN
 - [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811): success. The full Core unit-test job and the Windows simulation-pilot job succeeded; Windows LiveAirportBridgeHostTests and CoherentMetarMessageParserTests completed successfully.
 - [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829): success. GCC portable tests, Node panel transport tests, Windows/MSVC portable C++ tests and Linux/Windows scanner-recovery jobs succeeded.
 - The CI does not compile `sdk/bridge.cpp` against the user's installed official MSFS 2024 SDK and does not replace live simulator verification of the Coherent provider.
+
+
+## 2026-12-17 · Official SimConnect CommBus SDK build preflight regression (CI pending)
+
+Added a PowerShell regression for sdk/build.ps1. The build preflight now requires the official header to expose SimConnect_RequestAllFacilities, SimConnect_SubscribeToCommBusEvent, SIMCONNECT_RECV_ID_COMM_BUS, SIMCONNECT_RECV_COMM_BUS, its SIMCONNECT_RECV_LIST_TEMPLATE base, the SIMCONNECT_STRINGV payload declaration, and the packet/event members used by the Bridge. Missing definitions fail before MSVC is invoked; no fallback header or mock is substituted.
+
+The fixture regression removes each required token in turn and verifies that the build script names the missing definition. A complete fixture must pass the header preflight and reach the compiler-availability gate. The fixture is synthetic and validates only the guard logic; it does not compile sdk/bridge.cpp against the official SDK or establish live MSFS behavior.
