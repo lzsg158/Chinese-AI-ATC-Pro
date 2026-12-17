@@ -56,7 +56,7 @@ public sealed class TrafficSeparationEvaluatorTests
         string? callsign = "CCA1234") =>
         new(objectId, entry, callsign, "Air China", "1234", "Airbus A320",
             latitude, longitude, altitude, speed, verticalSpeed, onGround,
-            track, 0, elapsed, 0.1);
+            track, track, 0, elapsed, 0.1);
 
     private static BridgeTrafficObservation Snapshot(
         Guid process,
