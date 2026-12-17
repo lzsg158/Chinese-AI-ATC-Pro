@@ -279,7 +279,7 @@ public static class MetarReportParser
             : (int?)null;
         var unit = match.Groups["unit"].Value;
         var speed = ToKnots(speedRaw, unit);
-        var gust = gustRaw is null ? null : ToKnots(gustRaw.Value, unit);
+        double? gust = gustRaw is null ? null : ToKnots(gustRaw.Value, unit);
         if (!double.IsFinite(speed) || speed is < 0 or > 300
             || gust is not null && (!double.IsFinite(gust.Value)
                 || gust.Value < speed || gust.Value > 300))
