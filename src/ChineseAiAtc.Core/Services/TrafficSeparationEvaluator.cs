@@ -131,9 +131,12 @@ public sealed class TrafficSeparationEvaluator
             || userTelemetry.Sequence - traffic.BaseTelemetrySequence > 10)
             return Unknown(TrafficSeparationEvaluationReason.TelemetryBindingMismatch);
 
+        var requestToAssessmentSeconds = traffic.ObservedElapsedSeconds
+            - traffic.RequestElapsedSeconds + traffic.CurrentAgeSeconds;
         var maximumClosureMetersPerSecond = 2 * 1500 * KnotsToMetersPerSecond;
         var coverageRequiredForHorizon = maximumClosureMetersPerSecond
-            * policy.PredictionHorizonSeconds + policy.AirborneMinimumHorizontalMeters;
+            * (policy.PredictionHorizonSeconds + requestToAssessmentSeconds)
+            + policy.AirborneMinimumHorizontalMeters;
 
         if (!traffic.IsComplete
             || !traffic.EnumerationComplete
@@ -146,6 +149,10 @@ public sealed class TrafficSeparationEvaluator
             || traffic.InvalidCount != 0
             || traffic.DuplicateCount != 0
             || traffic.TargetCount != traffic.Targets.Count
+            || !double.IsFinite(requestToAssessmentSeconds)
+            || requestToAssessmentSeconds < 0
+            || requestToAssessmentSeconds > policy.MaximumAlignmentSeconds + policy.MaximumSnapshotAgeSeconds
+            || traffic.ObservedElapsedSeconds - traffic.RequestElapsedSeconds > policy.MaximumAlignmentSeconds
             || traffic.RadiusMeters < Math.Max(
                 policy.RequiredCoverageRadiusMeters, coverageRequiredForHorizon)
             || traffic.RequestElapsedSeconds < 0
