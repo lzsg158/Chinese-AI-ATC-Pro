@@ -1181,3 +1181,11 @@ RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识�
 - GitHub Actions fallback run `50048896231` failed before any job steps were recorded; `build-and-test` has an empty steps array. This is not a product test failure and is not used as the primary CI acceptance result.
 - Windows CircleCI acceptance remains skipped because this push did not request the `[windows-test]` trigger.
 - Overall acceptance remains **in progress**: the image-pull blocker is cleared for SDK; .NET and Windows acceptance are not yet verified.
+
+
+## 2026-12-17 · Linux CI recovered; Windows acceptance requested
+
+- On commit `074297d1da1ff50bf527409a977f3969e40fdf52`, CircleCI returned success for both `linux-dotnet` and `linux-sdk`. This confirms the Docker image pull configuration fix allowed both Linux jobs to complete.
+- The successful contexts are `ci/circleci: linux-dotnet` and `ci/circleci: linux-sdk`.
+- The current main push requests the existing Windows acceptance job using the repository's documented `[windows-test]` commit trigger. This does not modify ATC product source.
+- Windows compatibility remains pending until CircleCI reports the Windows job result. Do not mark overall CI acceptance complete before that result.
