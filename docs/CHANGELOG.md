@@ -714,3 +714,16 @@ The failed jobs were blocked while pulling their Docker executor images, before 
 ## 2026-12-17 · Windows CMD loop replaced with PowerShell Visual Studio discovery
 
 The Windows MSVC acceptance step failed at its Visual Studio discovery loop with `%i was unexpected at this time.` Replaced the loop with PowerShell vswhere discovery and a generated CMD script that initializes VsDevCmd and executes the same six MSVC SDK test builds and binaries. No product source or test expectations changed; Windows acceptance remains pending.
+
+
+## 2026-12-17 · Full CI acceptance passed on main
+
+Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d513e` (current `main` HEAD at verification time):
+
+- `ci/circleci: linux-sdk`: **success**.
+- `ci/circleci: linux-dotnet`: **success**.
+- `ci/circleci: windows-acceptance`: **success**.
+- Combined commit status: **success**.
+- CircleCI workflow: https://app.circleci.com/workflow/7bef2bf1-86db-484f-90d1-398268cf18bf
+- The Windows MSVC acceptance script correction is therefore verified by a successful Windows job. The Linux Docker executor image corrections are also verified by successful Linux jobs.
+- Scope of this result: CI acceptance jobs passed for this commit. This does not mean all ATC product features or all project development phases are complete. Continue with the next item in the approved development checklist; do not skip ahead or mark unrelated features complete.
