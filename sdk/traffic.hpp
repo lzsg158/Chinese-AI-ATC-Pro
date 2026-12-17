@@ -33,8 +33,6 @@ inline constexpr std::size_t definition_element_count =
 static_assert(definition_element_count == 58);
 
 
-
-namespace yunji::sim::traffic {
 inline constexpr std::size_t max_objects_per_snapshot = 256;
 
 struct Sample {
