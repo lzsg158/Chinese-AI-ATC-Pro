@@ -1693,4 +1693,6 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **实现**：RVR parser 仅接受 01–36 跑道编号及可选 L/C/R 标识。无效编号/标识不被转成 RVR 数值，原始 token 留在 UnparsedTokens。新增 R00/R37/R99/R27X 拒绝回归，以及 01、36 边界有效回归。
 
-**边界**：语法有效不代表该跑道在机场设施中存在；尚未建立 RVR 与经审核机场跑道设施的唯一匹配，也不计算运行最低标准。CI 待验；生产天气证据、官方 SDK 完整编译及 MSFS 2024 实机验证仍待完成。
+**精确验收**：[.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests.
+
+**边界**：语法有效不代表该跑道在机场设施中存在；尚未建立 RVR 与经审核机场跑道设施的唯一匹配，也不计算运行最低标准。生产天气证据、官方 SDK 完整编译及 MSFS 2024 实机验证仍待完成。

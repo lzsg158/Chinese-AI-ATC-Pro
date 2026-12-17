@@ -709,3 +709,8 @@ Exact-commit CI for [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/comm
 ## 2026-12-17 · R01.10 METAR RVR runway-designator bounds
 
 RVR groups are accepted only for runway numbers 01–36, optionally followed by L/C/R. Invalid values such as `R00`, `R37`, `R99` and unsupported side designators such as `R27X` remain in `UnparsedTokens` and do not create RVR observations. Boundary regressions verify that runway 01 and runway 36 remain accepted. This is syntax validation only; it does not verify that the runway exists at the reported airport.
+
+
+## 2026-12-17 · R01.10 METAR RVR runway-designator bounds — CI passed
+
+[.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests.
