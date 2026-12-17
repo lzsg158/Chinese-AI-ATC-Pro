@@ -33,6 +33,18 @@ public sealed record TrafficSeparationPolicy(
         double.IsFinite(value) && value > 0 && value <= maximum;
 }
 
+/// <summary>
+/// Projection-only status. Deliberately distinct from the operational clearance
+/// TrafficSeparationStatus so this evaluator cannot be wired to a positive clearance
+/// without a separate reviewed evidence adapter.
+/// </summary>
+public enum TrafficProjectionStatus
+{
+    Unknown,
+    NoConflictWithinProjection,
+    ConflictPredicted
+}
+
 public enum TrafficSeparationEvaluationReason
 {
     NoConflictWithinConfiguredModel,
@@ -58,7 +70,7 @@ public sealed record TrafficConflictPair(
     double TimeToConflictSeconds);
 
 public sealed record TrafficSeparationAssessment(
-    TrafficSeparationStatus Status,
+    TrafficProjectionStatus Status,
     TrafficSeparationEvaluationReason Reason,
     double EvaluatedAtElapsedSeconds,
     double CoverageRadiusMeters,
@@ -247,7 +259,7 @@ public sealed class TrafficSeparationEvaluator
         }
 
         return new TrafficSeparationAssessment(
-            conflicts.Count == 0 ? TrafficSeparationStatus.Satisfied : TrafficSeparationStatus.Conflict,
+            conflicts.Count == 0 ? TrafficProjectionStatus.NoConflictWithinProjection : TrafficProjectionStatus.ConflictPredicted,
             conflicts.Count == 0
                 ? TrafficSeparationEvaluationReason.NoConflictWithinConfiguredModel
                 : TrafficSeparationEvaluationReason.ConflictDetected,
@@ -522,6 +534,6 @@ public sealed class TrafficSeparationEvaluator
     private static double Square(double value) => value * value;
 
     private static TrafficSeparationAssessment Unknown(TrafficSeparationEvaluationReason reason) =>
-        new(TrafficSeparationStatus.Unknown, reason, 0, 0, 0,
+        new(TrafficProjectionStatus.Unknown, reason, 0, 0, 0,
             Array.Empty<TrafficConflictPair>());
 }
