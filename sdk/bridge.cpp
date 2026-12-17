@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <iomanip>
 #include <initializer_list>
+#include <numbers>
 #include <io.h>
 #include <iostream>
 #include <locale>
@@ -34,7 +35,7 @@ constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
 constexpr DWORD trafficDefinition = 124;
 constexpr std::uint32_t firstTrafficRequest = 0x40000000u;
 constexpr DWORD trafficRadiusMeters = 100000;
-constexpr std::size_t trafficDefinitionElements = 57;
+constexpr std::size_t trafficDefinitionElements = traffic::definition_element_count;
 constexpr std::size_t trafficDefinitionBytes = trafficDefinitionElements * sizeof(double);
 constexpr auto trafficInterval = 2s;
 constexpr auto trafficTimeout = 1500ms;
@@ -514,6 +515,8 @@ struct Runtime {
             sample.heading_deg_true = reader.next<double>();
             sample.user_aircraft = reader.next<double>() != 0.0;
             sample.agl_ft = reader.next<double>();
+            const double groundTrackRadians = reader.next<double>();
+            sample.track_deg_true = groundTrackRadians * 180.0 / std::numbers::pi;
             sample.object_id = message.dwObjectID;
             sample.callsign = reader.ascii(32);
             sample.airline = reader.ascii(64);
@@ -542,6 +545,7 @@ struct Runtime {
                  << ",\"verticalSpeedFpm\":" << sample.vertical_speed_fpm
                  << ",\"onGround\":" << (sample.on_ground ? "true" : "false")
                  << ",\"headingDegTrue\":" << sample.heading_deg_true
+                 << ",\"trackDegTrue\":" << sample.track_deg_true
                  << ",\"aglFt\":" << sample.agl_ft << ",\"callsign\":";
             quoted(json, sample.callsign);
             json << ",\"airline\":";
@@ -698,15 +702,8 @@ struct Runtime {
             return SimConnect_AddToDataDefinition(sim, trafficDefinition, variable, unit,
                                                   SIMCONNECT_DATATYPE_FLOAT64);
         };
-        constexpr Fields numericFields[] {
-            {"PLANE LATITUDE", "degrees"}, {"PLANE LONGITUDE", "degrees"},
-            {"PLANE ALTITUDE", "feet"}, {"GROUND VELOCITY", "knots"},
-            {"VERTICAL SPEED", "ft/min"}, {"SIM ON GROUND", "bool"},
-            {"PLANE HEADING DEGREES TRUE", "degrees"}, {"IS USER SIM", "bool"},
-            {"AIRCRAFT AGL", "feet"},
-        };
-        for (const auto field : numericFields) {
-            if (const auto h = addNumber(field.var, field.unit); FAILED(h)) {
+        for (const auto field : traffic::numeric_fields) {
+            if (const auto h = addNumber(field.variable.data(), field.unit.data()); FAILED(h)) {
                 status("traffic_unavailable", h);
                 return;
             }
