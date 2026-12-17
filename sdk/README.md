@@ -375,6 +375,8 @@ Official references: [MSFS 2024 SimConnect API — deprecated weather functions]
 
 Added a source-independent METAR/SPECI parser for a raw simulator-provided metarString. It preserves the report type, station identifier, DDHHMMZ time group, wind and gust, variable wind direction, prevailing visibility qualifiers, runway visual range (including feet/metres and optional Canadian trend suffix), present-weather groups, cloud layers, lowest reported ceiling, temperature/dew point, altimeter setting, remarks and unparsed tokens.
 
+The parser accepts both a full METAR/SPECI header and a provider raw string that starts with station ID plus DDHHMMZ; a missing report-type prefix is treated as METAR because the input contract is a METAR payload. DDHHMMZ remains day/hour/minute only until a separate trusted UTC-date resolver is implemented.
+
 Unknown or malformed groups are preserved as unparsed or left null. The parser does not resolve DDHHMMZ to a full calendar timestamp, determine report freshness, infer missing visibility/ceiling/RVR, or create WeatherOperationalStatus.WithinLimits. A successful parse means only that the report header was recognized; callers must inspect missing fields and unparsed groups before using any value.
 
 The official Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but the associated listener documentation is marked Work In Progress and does not publish a stable parameter/return schema. These calls are a candidate in-simulator source only. Do not wire them into production until the listener, return object, metarString field, update behavior and local transport are verified in a live MSFS 2024 session. No external real-world weather feed is substituted.
