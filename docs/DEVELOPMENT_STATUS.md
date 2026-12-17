@@ -1037,3 +1037,13 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **精确 CI**：代码提交 [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) 的 [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) 与 [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) 均成功。Core 构建/测试、完整 Windows 离线 simulation-pilot、Linux GCC/Node、Windows/MSVC x64 便携 C++、Linux/Windows scanner-recovery 全部通过。
 
 **范围与验收边界**：属于现有 MOD-01 / R01.10 CommBus transport 的原生接收安全加固，不新增模块或追踪编号，不改变 44 模块/140 追踪项统计。CI 验证了便携 helper 和离线 Host；完整 `sdk/bridge.cpp` 仍须在安装官方 MSFS 2024 SDK 的 Windows x64/MSVC 环境编译，且需要实机验证 CommBus 和 Coherent provider。MOD-01 / R01.10 继续 🔄。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR 解析矛盾与分数边界加固（CI 待验）
+
+**本轮修正**
+- CAVOK 与独立能见度组、RVR 组冲突时直接拒绝；不论冲突字段出现在 CAVOK 前或后。
+- 英里分数能见度只接受正的真分数，拒绝零分子、零分母、假分数/带分数中的假分数及整数溢出；异常组保留为未解析，不生成错误数值。
+- 保留合法混合分数和既有未知字段语义。
+
+**验收边界**：仅加固原 R01.10 METAR/SPECI parser，不新增任务编号、不改变 44 模块/140 追踪项状态。CI 待验；不定义天气运行标准，不验证来源真实性，不接入生产天气证据或许可门。

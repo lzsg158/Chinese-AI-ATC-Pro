@@ -104,6 +104,7 @@ public static class MetarReportParser
         var isAutomated = false;
         var isCorrected = false;
         var cavok = false;
+        var hasExplicitVisibility = false;
         MetarWindObservation? wind = null;
         MetarVisibilityObservation? visibility = null;
         int? variableFrom = null;
@@ -134,8 +135,11 @@ public static class MetarReportParser
 
             if (token == "CAVOK")
             {
+                if (hasExplicitVisibility || runwayVisualRanges.Count > 0)
+                    return Failure("CAVOK conflicts with separate prevailing visibility or runway visual range groups.");
+
                 cavok = true;
-                visibility ??= new MetarVisibilityObservation(
+                visibility = new MetarVisibilityObservation(
                     10_000, MetarVisibilityComparison.AtLeast, token);
                 skyMarkers.Add(token);
                 continue;
@@ -163,6 +167,8 @@ public static class MetarReportParser
 
             if (TryParseRunwayVisualRange(token, out var rvr))
             {
+                if (cavok)
+                    return Failure("CAVOK conflicts with a separate runway visual range group.");
                 runwayVisualRanges.Add(rvr);
                 continue;
             }
@@ -170,8 +176,12 @@ public static class MetarReportParser
             if (TryParseVisibility(token, index + 1 < tokens.Length ? tokens[index + 1] : null,
                     out var parsedVisibility, out var consumed))
             {
+                if (cavok)
+                    return Failure("CAVOK conflicts with a separate prevailing visibility group.");
+
                 if (visibility is null) visibility = parsedVisibility;
                 else unparsed.Add(parsedVisibility.Raw);
+                hasExplicitVisibility = true;
                 index += consumed - 1;
                 continue;
             }
@@ -362,11 +372,13 @@ public static class MetarReportParser
         result = 0;
         var parts = value.Split('/');
         if (parts.Length != 2
-            || !double.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var numerator)
-            || !double.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var denominator)
-            || denominator <= 0)
+            || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var numerator)
+            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var denominator)
+            || numerator <= 0
+            || denominator <= 0
+            || numerator >= denominator)
             return false;
-        result = numerator / denominator;
+        result = (double)numerator / denominator;
         return true;
     }
 

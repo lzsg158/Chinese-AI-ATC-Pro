@@ -688,3 +688,8 @@ Exact-commit validation for the native packet-boundary change [6b7c31e](https://
 - [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) succeeded; the Core build/test job and full Windows offline simulation-pilot job both passed.
 - [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) succeeded; Linux GCC/Node portable tests, Windows/MSVC x64 portable tests and Linux/Windows scanner-recovery jobs all passed.
 - These workflows test the portable helper and offline Host; they do not compile the complete `sdk/bridge.cpp` against the installed official MSFS 2024 SDK or run MSFS 2024.
+
+
+## 2026-12-17 · R01.10 METAR parser contradiction and fraction hardening
+
+Regression coverage verifies that CAVOK is rejected when a separate prevailing-visibility group appears before or after it, or when a runway-visual-range group is present. Statute-mile fractions must be proper positive fractions: zero numerator, zero denominator, numerator greater than/equal to denominator and integer overflow remain unparsed instead of becoming a numeric visibility. Existing valid mixed fractions remain accepted. These are parser-only checks; they do not define weather operating minima or produce clearance evidence.

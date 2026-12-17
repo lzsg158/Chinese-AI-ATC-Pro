@@ -1667,3 +1667,12 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884)：Linux GCC/Node、Windows/MSVC x64 便携 C++、Linux/Windows scanner-recovery 全部成功。
 
 本轮便携接收边界 helper 和离线回归通过。完整官方 SDK Bridge 原生编译、MSFS 2024 实机 CommBus/provider 验证仍未完成；MOD-01 / R01.10 继续 🔄。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR 解析矛盾与分数边界加固
+
+**实现**：CAVOK 与单独能见度/RVR 组冲突时拒绝，覆盖先后两种 token 顺序。英里分数只接受正真分数，避免把分母为零、零分子、假分数或超大数字错误换算成可用能见度。非法能见度组留在 `UnparsedTokens`，不猜测修复。
+
+**回归**：新增 CAVOK 顺序冲突、CAVOK+RVR、假分数/零分数/溢出等离线测试。合法混合分数和原有解析能力保留。
+
+**边界**：此项只属于 R01.10 parser 离线加固，不定义运行气象标准，不建立 Coherent 来源真实性，不接生产天气证据，不签发许可。CI 待验；官方 SDK Bridge 编译和 MSFS 2024 实机验证仍单独待办。

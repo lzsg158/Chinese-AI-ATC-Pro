@@ -35,6 +35,33 @@ public sealed class MetarReportParserTests
     }
 
     [TestMethod]
+    public void RejectsCavokWhenExplicitVisibilityAppearsBeforeOrAfterIt()
+    {
+        var reports = new[]
+        {
+            "METAR KJFK 171651Z 00000KT 5000 CAVOK 10/08 A2992",
+            "METAR KJFK 171651Z 00000KT CAVOK 5000 10/08 A2992"
+        };
+
+        foreach (var rawReport in reports)
+        {
+            var result = MetarReportParser.Parse(rawReport);
+            Assert.IsFalse(result.Success, rawReport);
+            Assert.IsNull(result.Observation);
+        }
+    }
+
+    [TestMethod]
+    public void RejectsCavokWithRunwayVisualRange()
+    {
+        var result = MetarReportParser.Parse(
+            "METAR KJFK 171651Z 00000KT CAVOK R27/0600 10/08 A2992");
+
+        Assert.IsFalse(result.Success);
+        Assert.IsNull(result.Observation);
+    }
+
+    [TestMethod]
     public void ParsesMetricWindAndQnh()
     {
         var result = MetarReportParser.Parse(
@@ -157,6 +184,27 @@ public sealed class MetarReportParserTests
 
         Assert.IsTrue(result.Success, result.Error);
         Assert.AreEqual(1.5 * 1609.344, result.Observation!.Visibility!.Meters, 0.01);
+    }
+
+    [TestMethod]
+    public void RejectsImproperOrZeroStatuteMileFractionsAsVisibility()
+    {
+        var invalidReports = new[]
+        {
+            "METAR KORD 171651Z 18008KT 1 5/2SM BR SCT020 15/12 A2992",
+            "METAR KORD 171651Z 18008KT 1/0SM BR SCT020 15/12 A2992",
+            "METAR KORD 171651Z 18008KT 0/4SM BR SCT020 15/12 A2992",
+            "METAR KORD 171651Z 18008KT 1 0/2SM BR SCT020 15/12 A2992",
+            "METAR KORD 171651Z 18008KT 999999999999/1SM BR SCT020 15/12 A2992"
+        };
+
+        foreach (var rawReport in invalidReports)
+        {
+            var result = MetarReportParser.Parse(rawReport);
+            Assert.IsTrue(result.Success, result.Error);
+            Assert.IsNull(result.Observation!.Visibility, rawReport);
+            Assert.IsTrue(result.Observation.HasUnparsedTokens, rawReport);
+        }
     }
 
     [TestMethod]

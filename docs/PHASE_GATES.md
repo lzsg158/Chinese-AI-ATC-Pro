@@ -163,7 +163,7 @@ User V2 planning gates are separate from this engineering roadmap:
 
 ## Current instruction
 
-The simulator-independent Core remains accepted. Option A governs airport data sources. Option B governs scheduling. Continue V2 Stage 2 architecture and API review. Preserve formal development authorization requirements. Do not resume external city or administrative-location research.
+The simulator-independent Core remains accepted. Option A governs airport data sources. Option B governs scheduling. The user has authorized continued V2 Stage 3 development against the existing product checklist. Continue in dependency order, prefer offline work while Windows/MSFS validation is unavailable, preserve all deferred live gates, and do not create out-of-scope features or alter product completion counts. Do not resume external city or administrative-location research.
 
 
 ## V2 Stage 1 execution note — 2026-12-16

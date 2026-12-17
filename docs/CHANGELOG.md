@@ -572,3 +572,8 @@ The Bridge now checks the received CommBus buffer length against the SDK-defined
 ## 2026-12-17 · Coherent METAR native packet-boundary validation
 
 Exact-commit CI for [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) passed: [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) completed the Core and Windows offline simulation-pilot jobs successfully; [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) passed Linux GCC/Node, Windows/MSVC x64 and both scanner-recovery jobs. This does not replace full official SDK Bridge compilation or live MSFS 2024 verification.
+
+
+## 2026-12-17 · R01.10 METAR parser contradiction and fraction hardening
+
+Reject contradictory CAVOK plus separate prevailing visibility/RVR groups in either token order. Accept only positive proper statute-mile fractions; malformed, zero, improper and overflowing fractions remain unparsed rather than becoming numeric visibility. Added offline regression coverage. No weather minima, source-authenticity claim, production evidence provider or clearance behavior is introduced.

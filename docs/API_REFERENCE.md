@@ -610,7 +610,7 @@ The parser extracts:
 - present-weather codes, cloud layers, vertical visibility, lowest BKN/OVC/VV ceiling, temperature/dew point and QNH/altimeter setting;
 - AUTO/COR modifiers and RMK remarks.
 
-Unrecognized groups remain in UnparsedTokens. Missing fields remain null. A report with an invalid header, invalid station/time group or NIL marker fails parsing. DDHHMMZ is preserved as day/hour/minute only; the parser does not guess month/year or freshness.
+Unrecognized groups remain in UnparsedTokens. Missing fields remain null. Invalid statute-mile fractions (zero, improper, zero-denominator or overflowing values) are not accepted as visibility and remain unparsed. CAVOK combined with a separate prevailing-visibility or RVR group is rejected regardless of token order; its existing conflicts with separate present-weather or cloud groups are also rejected. A report with an invalid header, invalid station/time group, NIL marker or contradictory CAVOK groups fails parsing. DDHHMMZ is preserved as day/hour/minute only; the parser does not guess month/year or freshness.
 
 This parser is source-independent. It does not call Coherent APIs, retrieve METAR data, fetch external weather or produce WeatherOperationalStatus.WithinLimits. The simulator Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but its listener documentation is Work In Progress; provider integration remains a separate, runtime-verified task.
 
