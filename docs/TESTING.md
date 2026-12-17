@@ -1056,3 +1056,5 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ## 2026-12-18 · MOD-01 / R01.10 · 诊断观测同次读取
 
 沿用真实子进程管道夹具。`DiagnosticSnapshotDoesNotMixObservationsAcrossPauseOrReload` 覆盖初始快照、遥测暂停时保持连接但无附属数据、换代恢复只见新天气、退出后全部清空。现有 CircleCI Linux Core 和 Windows Bridge Host 专项覆盖。不运行 MSFS，不能代替实测。
+
+[代码提交 f73c9ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f73c9ee265d8a0a38c03b4b2cad8c473a5543299) 的 [CircleCI](https://app.circleci.com/workflow/152d17dd-3e82-426d-9bd3-5073aa80e033) 已结束，`linux-sdk`、`linux-dotnet`、`windows-acceptance` 均为 success。Windows 验证包括离线回归、官方 SDK 构建和工程诊断打包。未运行 MSFS 2024，不增加产品验收勾选。
