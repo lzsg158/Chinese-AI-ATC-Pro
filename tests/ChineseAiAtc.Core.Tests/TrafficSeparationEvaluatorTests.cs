@@ -14,7 +14,7 @@ public sealed class TrafficSeparationEvaluatorTests
         AirborneMinimumHorizontalMeters: 5_000,
         AirborneMinimumVerticalFeet: 1_000,
         GroundMinimumHorizontalMeters: 30,
-        PredictionHorizonSeconds: 60,
+        PredictionHorizonSeconds: 55,
         MaximumSnapshotAgeSeconds: 5,
         MaximumSampleAgeSeconds: 5,
         MaximumAlignmentSeconds: 3,
