@@ -731,3 +731,7 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 ## 2026-12-17 · Coherent METAR cache lifecycle hardening
 
 The Windows Host now invalidates its cached METAR observation when simulator telemetry becomes stale or the Bridge telemetry generation advances. This prevents a report cached for a previous flight/reposition generation from remaining exposed as the current observation. Added child-process pipe regressions for both transitions. No provider schema, sender-authenticity, weather-minima or live-simulator claim is added.
+
+## 2026-12-17 · Coherent METAR source adapter timeout
+
+Added a bounded, configurable timeout to the injected Coherent METAR provider adapter (10-second default, configurable 1–60 seconds). Timeout and provider failures cannot publish an envelope, and late provider results are discarded. Added Node regression coverage. No WIP SDK call signature or response schema was guessed; live MSFS verification remains outstanding.
