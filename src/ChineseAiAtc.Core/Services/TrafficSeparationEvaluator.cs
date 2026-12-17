@@ -146,9 +146,11 @@ public sealed class TrafficSeparationEvaluator
         var requestToAssessmentSeconds = traffic.ObservedElapsedSeconds
             - traffic.RequestElapsedSeconds + traffic.CurrentAgeSeconds;
         var maximumClosureMetersPerSecond = 2 * 1500 * KnotsToMetersPerSecond;
+        var largestHorizontalMinimum = Math.Max(
+            policy.AirborneMinimumHorizontalMeters, policy.GroundMinimumHorizontalMeters);
         var coverageRequiredForHorizon = maximumClosureMetersPerSecond
             * (policy.PredictionHorizonSeconds + requestToAssessmentSeconds)
-            + policy.AirborneMinimumHorizontalMeters;
+            + largestHorizontalMinimum;
 
         if (!traffic.IsComplete
             || !traffic.EnumerationComplete
