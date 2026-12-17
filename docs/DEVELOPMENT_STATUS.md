@@ -964,3 +964,18 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **未完成边界**：尚未接通 Coherent METAR 来源；DDHHMMZ 尚未解析为完整年月日和新鲜度；尚未建立 RVR/云底/风等运行限制策略；解析成功不等于天气证据完整，不产生 WeatherOperationalStatus.WithinLimits。
 
 **项目统计**：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 / MOD-01 继续 🔄，不打勾。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR UTC 日期与新鲜度
+
+**本轮实现**
+- 新增 MetarReportTimestampResolver，将 METAR 的 DDHHMMZ 解析到 UTC 上一月/本月/下一月中最近的有效日历时刻。
+- 支持跨月和闰年日期；拒绝未来观测时间、无效日期组和无法唯一判定的时间。
+- 新增 MetarReportFreshnessEvaluator，最大报告年龄必须由显式 MetarFreshnessPolicy 注入；不设生产默认值。
+- 精确达到最大年龄仍有效，超过最大年龄判定 Stale；未来报告、无效时间和无效策略分别返回独立状态。
+- 调用方时间先转换为 UTC，不能因本地时区偏移改变报告时刻解释。
+
+**测试**：新增 UTC 月份边界、闰日、未来时间、无效日期组、最大年龄边界、过期报告、无效策略和非零时区偏移回归。精确代码提交 cbfd5cd12153975bf2c71d82909a5405b1b47819 的 .NET CI 仍在运行，尚未验收，不打勾。
+
+**边界**：DDHHMMZ 本身不含年份和月份；解析器只能在相邻月份范围内确定最近有效日期。时间解析和新鲜度判断不证明 METAR 来源真实，不产生 WeatherOperationalStatus.WithinLimits，也不接入放行审核。
+
+**下一步**：CI 通过后，设计隔离的 MSFS Coherent METAR source adapter 与 panel-to-Host 消息协议；listener 参数和返回结构必须等 MSFS 2024 实机验证，不猜测 API schema。
