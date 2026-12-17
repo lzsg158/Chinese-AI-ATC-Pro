@@ -1051,6 +1051,6 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **验收边界**：仅加固原 R01.10 METAR/SPECI parser，不新增任务编号、不改变 44 模块/140 追踪项状态。不定义天气运行标准，不验证来源真实性，不接入生产天气证据或许可门。
 
 
-## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · ICAO RVR 趋势后缀兼容（CI 待验）
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · ICAO RVR 趋势后缀兼容（CI 通过）
 
-RVR parser 增加 ICAO/WMO 形式的直接趋势后缀 U/D/N（如 `R18/0600V1000D`），保留原有美制英尺 FT 加斜杠趋势形式（如 `R27L/0600V1000FT/U`）及既有无趋势/斜杠趋势格式。新增公制可变 RVR 趋势回归。本轮只补齐原 METAR parser 格式兼容，不改变运行标准或许可行为；CI 待验。
+RVR parser 增加 ICAO/WMO 形式的直接趋势后缀 U/D/N（如 `R18/0600V1000D`），保留原有美制英尺 FT 加斜杠趋势形式（如 `R27L/0600V1000FT/U`）及既有无趋势/斜杠趋势格式。新增公制可变 RVR 趋势回归。本轮只补齐原 METAR parser 格式兼容，不改变运行标准或许可行为。精确提交 [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6535bce9f69659ae7de61eae7ac239d7abd152a5) 的 [.NET CI 50016864402](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50016864402) 成功：Linux Core 691/691、Windows METAR parser 37/37、完整 Windows offline simulation-pilot job 成功，0 失败、0 跳过。

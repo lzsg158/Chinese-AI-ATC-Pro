@@ -1684,4 +1684,6 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **实现**：RVR parser 同时接受 ICAO/WMO 公制组末尾直接附加 U/D/N 的形式，以及已有美制 FT 后斜杠趋势形式。新增公制可变 RVR 的直接 D 后缀回归；原有 slash-trend/no-trend 测试保留。
 
-**边界**：仅解析 METAR 报告中的 RVR 观测格式，不定义跑道运行标准，不接入生产天气许可。CI 待验；完整官方 SDK Bridge 编译和 MSFS 2024 实机验证仍单独待办。
+**精确验收**：代码提交 [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6535bce9f69659ae7de61eae7ac239d7abd152a5) 的 [.NET CI 50016864402](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50016864402) 成功：Linux Core 691/691、Windows METAR parser 37/37、完整 Windows offline simulation-pilot job 成功，0 失败、0 跳过。
+
+**边界**：仅解析 METAR 报告中的 RVR 观测格式，不定义跑道运行标准，不接入生产天气许可。完整官方 SDK Bridge 编译和 MSFS 2024 实机验证仍单独待办。
