@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -32,6 +33,14 @@ inline constexpr std::size_t definition_element_count =
     numeric_fields.size() + string_payload_bytes / sizeof(double);
 static_assert(definition_element_count == 58);
 
+inline std::optional<double> ground_track_degrees(double radians, double ground_speed_knots) {
+    if (!std::isfinite(ground_speed_knots) || ground_speed_knots < 0.0
+        || ground_speed_knots > 1500.0) return std::nullopt;
+    if (std::isfinite(radians) && radians >= 0.0 && radians <= 2.0 * std::numbers::pi)
+        return radians * 180.0 / std::numbers::pi;
+    if (ground_speed_knots <= 1.0) return 0.0;
+    return std::nullopt;
+}
 
 inline constexpr std::size_t max_objects_per_snapshot = 256;
 
