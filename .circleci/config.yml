@@ -203,6 +203,7 @@ jobs:
               'FullyQualifiedName~LiveAirportFacilityReceiverTests',
               'FullyQualifiedName~RunwayOccupancyEvaluatorTests',
               'FullyQualifiedName~LiveAirportBridgeHostTests',
+              'FullyQualifiedName~LiveAirportBridgeSupervisorTests',
               'FullyQualifiedName~AirportAmbientWeatherEvaluatorTests',
               'FullyQualifiedName~MetarReportParserTests',
               'FullyQualifiedName~MetarRunwayVisualRangeEvaluatorTests',

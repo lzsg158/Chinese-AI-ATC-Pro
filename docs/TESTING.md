@@ -1005,3 +1005,15 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - Result: the official SDK Bridge compile/link subtask passed. The CircleCI artifact URL could not be read by the current GitHub reader, so this document does not reproduce the hash value; the successful Windows job is the acceptance evidence for the script's success path.
 - Not covered: a running MSFS 2024 session, live SimConnect connection/reconnect, actual CommBus delivery, Coherent METAR provider invocation/response schema, or real aircraft/scenery compatibility. Those gates remain pending and must not be inferred from CI.
 - R01.10 and MOD-01 remain 🔄. No full product feature is marked complete by this result.
+
+
+## R01.10 · Bridge process supervision regression
+
+Added `LiveAirportBridgeSupervisorTests` for:
+- unexpected child-session completion causing a fresh session to be created;
+- clearing the previous session before reconnect so prior telemetry is not exposed;
+- retry after a transient session-factory/startup exception;
+- cancellation during the reconnect delay preventing another child launch;
+- rejecting empty or non-positive retry schedules.
+
+These tests use an injected fake session factory and prove only the supervisor state machine and process-lifecycle contract. They do not launch MSFS 2024, invoke SimConnect, prove a live reconnection, deliver CommBus messages, or verify the Coherent METAR provider. The Windows acceptance workflow runs this suite alongside `LiveAirportBridgeHostTests`.

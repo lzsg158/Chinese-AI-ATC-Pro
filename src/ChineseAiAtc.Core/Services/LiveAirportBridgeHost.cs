@@ -89,7 +89,7 @@ public sealed record BridgeMetarObservation(
 /// path, not a user-selected filename or command. Await disposal before
 /// opening another airport. Each launch has a new nonce, even on PID reuse.
 /// </summary>
-public sealed class LiveAirportBridgeHost : IAsyncDisposable
+public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
 {
     private static readonly TimeSpan ShutdownLimit = TimeSpan.FromSeconds(2);
     private static readonly UTF8Encoding Utf8 = new(false, true);

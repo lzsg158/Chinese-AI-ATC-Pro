@@ -2107,3 +2107,27 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 在真实 Windows + MSFS 2024 环境中完成 R01.10 的运行时验收：先验证 Bridge 连接/重连和真实遥测，再验证 CommBus 订阅/收发及 Coherent METAR provider 的真实参数、返回和生命周期。缺少实机环境时保留阻塞状态；不得以云端 CI、mock、fixture 或静态文档替代。无需用户截图或手动复制构建日志。
 
 本轮没有新增任务编号，没有改动产品代码、频率数据或模块完成状态。后续窗口必须先读本节及 main 最新状态，再按用户安排继续。
+
+
+## 2026-12-18 · R01.10 最新交接 — Bridge 进程监督实现
+
+**当前阶段：V2 阶段三正式开发。当前仍在 MOD-01 / R01.10；不切换模块，不把离线测试当作实机验收。**
+
+### 本轮实现
+- 新增 `ILiveAirportBridgeSession`，`LiveAirportBridgeHost` 实现该会话接口。
+- 新增 `LiveAirportBridgeSupervisor`：一个时刻最多监督一个 Bridge 子进程；异常退出或启动异常后按 1/2/5/10/30/60 秒退避创建新会话。
+- 每次重试必须创建新的 Host/Bridge 实例；旧会话先从当前引用移除并释放，重连期间不暴露旧 telemetry、weather、traffic 或 METAR。
+- supervisor 取消时停止重试并清理自己启动的 Bridge，不关闭 MSFS。单纯 `telemetry_stale` 不立即重启，允许同一 SimConnect 会话恢复采样。
+- 新增离线回归测试并加入 Windows CI。测试只证明生命周期状态机，不等于 MSFS 实机重连。
+
+### 仍待完成的验收
+- 真实 MSFS 2024 中 Bridge 首次连接、有效遥测和断线后自动重启/恢复。
+- CommBus 订阅和真实事件收发。
+- Coherent `GET_METAR_BY_IDENT` 的真实 listener 参数、返回对象、原始 METAR 字段、更新行为及生命周期。官方 listener 文档仍为 WIP，不允许猜测调用签名。
+- 桌面 Host 尚需接入 supervisor 并向工厂提供当前场景审核状态；这不改变当前 R01.10 实机验收边界。
+
+### 状态与下一步
+- R01.10 保持 🔄；不修改 44 模块 / 140 追踪项统计和任何产品完成勾选。
+- 下一步：核对本提交的 Linux SDK、Linux .NET、Windows Acceptance 精确 CI；通过后继续真实 MSFS 2024 运行时验证。实机不可用时如实保持待验。
+- 当前 canonical branch 仍为 `main`，不创建分支或新仓库。
+

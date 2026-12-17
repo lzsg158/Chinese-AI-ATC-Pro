@@ -1388,3 +1388,14 @@ This validates the committed adapter contract and the repository's configured CI
 - R01.10 整体保持 🔄，本次只关闭其官方 SDK 原生编译/链接子门槛，不完成整个模块，不更改产品复选框。
 - 正式统计保持：44 个模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 个追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。机场设施/地景实机映射仍为 0/270，正式全国原创频率主表仍未填充。
 - 下一项原清单工作：在真实 MSFS 2024 会话中验证 Bridge 连接、SimConnect 遥测、CommBus 消息链路和 Coherent METAR provider；实机环境不可用时保持待验，不虚报完成。
+
+
+## 2026-12-18 · V2 阶段三 · MOD-01 / R01.10 · Bridge 进程监督与自动恢复
+
+- 新增 `ILiveAirportBridgeSession`，由 `LiveAirportBridgeHost` 实现；新增 `LiveAirportBridgeSupervisor` 负责单个 Bridge 子进程会话的生命周期监督。
+- 子进程意外退出或 Host 创建/启动失败时，自动按 1、2、5、10、30、60 秒退避重试；每次调用工厂都必须创建新的 Host/Bridge 会话和进程实例 ID。
+- 重连前先从 `CurrentSession` 移除并释放旧会话；重连间隙 telemetry、weather、traffic、METAR 均不可见，禁止旧进程缓存跨代复用。取消 supervisor 后停止重试，只结束其拥有的 Bridge 子进程，不关闭 MSFS。
+- `telemetry_stale` 不直接触发重启，避免把可恢复的采样停顿变成无谓进程循环；Host 继续按单调时钟拒绝过期样本。
+- 新增 `LiveAirportBridgeSupervisorTests`，覆盖意外退出重启、旧遥测隔离、工厂启动异常重试、退避期间取消及非法重试计划；加入 CircleCI Windows Acceptance 回归入口。
+- 这是 R01.10 的进程级恢复实现和离线状态机验收，不代表真实 MSFS 断线重连已通过。桌面 Host 尚需集成该 supervisor；真实 SimConnect 重连、CommBus 实际收发和 Coherent provider 参数/返回仍待 MSFS 2024 实机验证。
+- 不修改 44 模块 / 140 追踪项统计，不改变产品完成标记；MOD-01 / R01.10 仍为 🔄。

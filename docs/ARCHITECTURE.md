@@ -938,3 +938,12 @@ METAR 链路分为三层：
 3. **新鲜度与运行限制（仍未完成）**：必须将 DDHHMMZ 解析结果结合显式新鲜度策略，再核验报告站点/机场匹配、RVR/云底/风字段完整性及适用运行限制。只有独立审核后才能提供 WeatherOperationalStatus。
 
 解析器的 Success 仅代表报告头和语法被识别，不代表机场天气证据完整或适合运行。CommBus 传输层虽使用已公开的 SDK 接口，但 METAR provider 的真实调用参数/返回对象尚未实机确认；来源未验证、消息未通过 Host 校验或新鲜度未审核时，生产机场天气仍为 Unknown。
+
+
+## 28. V2 阶段三 · Bridge 进程监督与自动恢复（R01.10）
+
+`LiveAirportBridgeSupervisor` 在 .NET Host 层监督单个 `LiveAirportBridgeHost` 会话。子进程意外退出或启动异常时，先清除当前会话引用并释放旧进程，再按 1、2、5、10、30、60 秒的有界退避序列创建全新会话。每次创建必须使用新的 Host/Bridge 进程实例 ID；旧会话的 telemetry、weather、traffic 和 METAR 快照在重连间隙不可见，不能跨进程复用。
+
+`telemetry_stale` 本身不立即触发进程重启：Bridge 仍可能在同一 SimConnect 会话恢复有效采样，Host 继续按单调时钟使旧样本失效。进程退出或启动失败才由 supervisor 触发进程级重启。取消 supervisor 时停止重试并只清理自己拥有的 Bridge 子进程，不关闭 MSFS。
+
+该服务的单元测试只证明进程监督状态机、退避重试、取消及旧数据隔离；它不替代真实 Windows/MSFS 2024 的 SimConnect 断线恢复测试，也不证明 Coherent METAR provider 或 CommBus 实际收发。桌面 Host 尚需在正式集成时提供会话工厂及最新场景审核状态。

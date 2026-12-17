@@ -659,3 +659,14 @@ The Host clears its cached `LatestMetar` observation when the Bridge reports sta
 ## R01.10 · Coherent METAR provider timeout boundary
 
 The injected Coherent source adapter has a configurable local timeout (default 10 seconds; allowed 1–60 seconds). Provider timeout/rejection is returned to the caller without publishing a METAR envelope. A late provider resolution after timeout is ignored because extraction/publication occur only after the provider promise wins the timeout race. This bounds the caller's wait but does not forcibly cancel an injected provider that ignores cancellation; the adapter does not claim to know the WIP SDK listener's cancellation semantics or response schema.
+
+
+## Live Bridge process supervision (R01.10)
+
+- `ILiveAirportBridgeSession` exposes one Bridge child lifetime, its unique `ProcessInstance`, completion task and latest telemetry/weather/traffic/METAR observations.
+- `LiveAirportBridgeHost` implements this session contract.
+- `LiveAirportBridgeSupervisor` accepts a factory that must create a fresh Host/session for every attempt. It supervises only one child at a time and restarts after an unexpected child exit or startup exception using delays of 1, 2, 5, 10, 30 and then 60 seconds repeatedly.
+- Before every retry, the old session is removed from `CurrentSession` and disposed. The supervisor exposes no prior-session snapshots during the reconnect gap; a new Host receives a new process-instance ID and its own sequence/generation scope.
+- Disposing the supervisor cancels the retry loop and disposes only the owned Bridge session. It never terminates MSFS.
+- `State=Running` means a child session exists; it is not proof that SimConnect has acknowledged `OPEN`. Consumers must continue to require fresh Bridge connection and telemetry evidence.
+- This is process-level restart orchestration and offline-tested lifecycle behavior. It does not prove live MSFS reconnection, CommBus delivery or Coherent provider compatibility. The desktop Host must supply the factory and current approved scene when integrating this service.

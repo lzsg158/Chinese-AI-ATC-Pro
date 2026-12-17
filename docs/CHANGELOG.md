@@ -812,3 +812,8 @@ Reordered the SDK build script's x64 architecture check before compiler discover
 - 验收提交 `06727c7a8245ce327d49ff181f2e4723ee107086` 的 CircleCI Linux SDK、Linux .NET 和 Windows Acceptance 均为 success。
 - Windows job 执行官方 MSFS 2024 SDK 下载/签名验证、MSVC x64 初始化、Bridge 编译/链接，并验证 `YunjiSimConnect.exe` 存在及计算 SHA-256。
 - 本次只验收官方 SDK 原生编译/链接子任务；真实 MSFS 2024 SimConnect、CommBus 和 Coherent METAR provider 运行时验证仍待完成。R01.10 与所属产品模块保持 🔄。
+
+
+## 2026-12-18 · R01.10 Bridge process supervision and stale-session isolation
+
+Added `ILiveAirportBridgeSession` and `LiveAirportBridgeSupervisor`. Unexpected Bridge child exit or startup exception is retried with bounded backoff; each retry creates a fresh process instance, and the previous session is removed before retry so telemetry/weather/traffic/METAR snapshots cannot cross process lifetimes. Cancellation stops retries and disposes only the owned Bridge child. Added offline lifecycle regression tests and Windows CI coverage. This does not claim live MSFS reconnection or Coherent/CommBus runtime acceptance.
