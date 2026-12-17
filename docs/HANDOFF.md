@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-> [最新交接与下一项任务](#v2-resume-20261218) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#v2-resume-checkpoint-1218) · [44 个模块与追踪清单](#44-个模块与逐项状态)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -2256,3 +2256,10 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
 本地 Python 3.12 合成样本测试 8/8 通过，已接入 CircleCI linux-dotnet，本提交 CI 结果待查。无新增实机证据。MOD-01 / R01.10 保持 🔄。44 模块和 140 项按 ☑️ / 🔄 / ⚠️ / ☐ 分别为 0/9/1/34 和 0/30/1/109。
 下一步按方案 B 保留实测。取得真实自选飞行报告后先核对文件，再复核暂停、加载与重启场景，以及 CommBus 和 Coherent METAR 实际收发。离线核对不能证明数据真实性、暂停原因或恢复质量。详见 [测试说明](TESTING.md)。
+
+<a id="v2-resume-checkpoint-1218"></a>
+## 2026-12-18 · V2 恢复检查点
+
+- 从 [main 7b6b5a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7b6b5a0b32b73608ade8a19268e4c98d523da90d) 恢复。本轮已读九份指定文档，并复核当前 126 条原需求逐项对应 R 编号，另有 14 个 V 项，140 个编号无遗漏或重复。44 模块为 0/9/1/34，140 项为 0/30/1/109（完成/开发中/待处理/未开始）。未改变任何勾选。
+- R01.10 仍为开发中。官方 SDK 原生编译及工程诊断包以 [e2819b9 的 CircleCI](https://app.circleci.com/workflow/662aee2c-6db3-44dc-9f50-0a4c57e83d7a) 三项成功为证；7b6b5a0 的报告核对脚本是独立离线子任务，精确 CI 以其提交检查为准。诊断 ZIP 仅为 CI 工程制品，不是第二种产品安装方式；正式交付仍只有 `Chinese-AI-ATC-Pro-Setup.exe`。
+- 下一项仍属 R01.10：按方案 B 后置实机；有真实 MSFS 2024 自选飞行报告时，核对连接、遥测、数据更新和重连，再验 CommBus 与机场天气接口。全国机场实测仍 0/270。保留全部原需求、架构与方案 A/B；本窗口不编码、不开分支、不恢复自动检查，等待用户安排。
