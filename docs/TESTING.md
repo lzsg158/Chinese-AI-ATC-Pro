@@ -908,3 +908,7 @@ These are adapter contract tests with injected functions; they do not verify the
 ## R01.10 · Coherent METAR provider timeout exact-commit CI result
 
 CircleCI checks for code commit `32594e5536f2f0bbc29b4b1987bb124e990941d2` all succeeded: Linux SDK (including Node adapter tests), Linux .NET, and Windows acceptance. This validates the offline source-adapter timeout contract in the configured CI matrix only. The WIP Coherent provider and live MSFS 2024 behavior remain unverified.
+
+## R01.10 · Official SDK build preflight regression
+
+The PowerShell preflight suite now verifies missing SDK root, missing official SimConnect.h, missing SimConnect.lib, every required API/CommBus token, non-x64 target architecture and compiler availability. These use synthetic filesystem/header fixtures and do not compile the native Bridge or replace official SDK/live simulator validation. Code commit: `1d62a4244cc26cacb5fc04c4715a7f1397f5fe3c`. CircleCI Linux SDK passed; Linux .NET and Windows acceptance were pending at the latest poll.
