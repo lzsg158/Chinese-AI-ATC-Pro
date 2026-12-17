@@ -395,3 +395,7 @@ The source adapter intentionally requires an injected `invokeByIdent` and `extra
 The Host checks the exact envelope schema, GUID, ICAO-style airport code, printable raw report, METAR syntax and equality between report station and requested airport. This is not sender authentication or report-age validation. `LatestMetar` is an observation only; no operational weather status or clearance decision is produced.
 
 Official references: [MSFS 2024 JavaScript Communication API](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/javascript/communication-api/); [MSFS 2024 SimConnect Communication API](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/communication/communication-api/); [SIMCONNECT_RECV_COMM_BUS](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_recv_comm_bus/).
+
+### Coherent METAR source-adapter timeout
+
+The injected provider adapter applies a configurable local timeout (default 10 seconds; accepted range 1–60 seconds). A provider timeout or rejection is propagated to the caller and does not publish a METAR result. If a provider resolves after the timeout, its late result is discarded. The timeout is a project-side guardrail, not a documented MSFS Coherent API timing guarantee; the provider signature and response schema still require live MSFS 2024 verification.
