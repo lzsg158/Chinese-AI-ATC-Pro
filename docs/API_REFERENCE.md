@@ -655,3 +655,7 @@ The `GET_METAR_BY_IDENT` listener call remains a separately injected provider: t
 ## R01.10 · Coherent METAR observation lifecycle
 
 The Host clears its cached `LatestMetar` observation when the Bridge reports stale telemetry and whenever the simulator telemetry generation advances. A cached report therefore cannot silently carry across a flight reload, reposition or simulator-generation reset. This is a conservative cache invalidation rule; it does not authenticate the Coherent sender, prove the provider response schema, or establish weather minima. A new report must arrive through the current Bridge process and pass the existing payload, station-identity and report-freshness checks.
+
+## R01.10 · Coherent METAR provider timeout boundary
+
+The injected Coherent source adapter has a configurable local timeout (default 10 seconds; allowed 1–60 seconds). Provider timeout/rejection is returned to the caller without publishing a METAR envelope. A late provider resolution after timeout is ignored because extraction/publication occur only after the provider promise wins the timeout race. This bounds the caller's wait but does not forcibly cancel an injected provider that ignores cancellation; the adapter does not claim to know the WIP SDK listener's cancellation semantics or response schema.
