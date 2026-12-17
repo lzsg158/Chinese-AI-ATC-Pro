@@ -541,3 +541,11 @@ Implementation: [87a3843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8
 - [SDK portable CI 49941076071](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076071): Linux and Windows portable component suites and scanner-recovery suites succeeded.
 
 The native `sdk/bridge.cpp` is still not compiled against the official MSFS SDK in CI, and no live MSFS sampling has been performed.
+
+## R01.10 · SimConnect nearby-aircraft enumeration regression
+
+sdk/traffic_test.cpp is a portable C++20 regression suite for bounded batch accounting. It covers out-of-order entries, request-ID isolation, missing entries, duplicate entry indices, duplicate object IDs, invalid rows, inconsistent reported totals and over-limit batches. The SDK workflow compiles and runs this suite on Ubuntu and Windows/MSVC.
+
+The .NET LiveAirportBridgeHostTests suite feeds synthetic pipe records through the real child-process Host path. It verifies a complete snapshot with user-aircraft filtering and provenance, partial enumeration, a missing/invalid target line despite a complete Bridge summary, generation invalidation and no-response-as-unknown semantics.
+
+These are offline protocol and Host tests. They do not compile sdk/bridge.cpp against the installed official MSFS SDK, nor prove the simulator actually returns all expected AI or multiplayer objects. Native Windows SDK build and live MSFS testing remain deferred.
