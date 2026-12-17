@@ -57,7 +57,7 @@ jobs:
             demo() { dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release --no-build -- "$@"; }
             tmp=$(mktemp -d)
             trap 'rm -rf "$tmp"' EXIT
-            printf '%s\\n' '{"originAirportId":"AP-A","destinationAirportId":"AP-B","navigationVersion":"SIM-NAV-1","departurePositionId":"DEP-A","approachPositionId":"APP-B","legs":[{"fromFixId":"A","toFixId":"N1"},{"fromFixId":"N1","toFixId":"N2"},{"fromFixId":"N2","toFixId":"B"}]}' > "$tmp/route.json"
+            printf '%s\n' '{"originAirportId":"AP-A","destinationAirportId":"AP-B","navigationVersion":"SIM-NAV-1","departurePositionId":"DEP-A","approachPositionId":"APP-B","legs":[{"fromFixId":"A","toFixId":"N1"},{"fromFixId":"N1","toFixId":"N2"},{"fromFixId":"N2","toFixId":"B"}]}' > "$tmp/route.json"
             key=$(demo route-key "$tmp/route.json" | jq -er '.routeKey | select(length > 0)')
             jq -n --slurpfile route "$tmp/route.json" --arg key "$key" '{
               route:$route[0],coverageVersion:"C1",frequencyVersion:"F1",
@@ -73,7 +73,7 @@ jobs:
             demo route-check "$tmp/gap.json" > "$tmp/blocked.json" || code=$?
             test "$code" = 2
             jq -e '(.isReady | not) and (.assignments | length == 0) and (.diagnostics | length > 0)' "$tmp/blocked.json"
-            printf '%s\\n' '{"route":null,"route":null}' > "$tmp/duplicate.json"
+            printf '%s\n' '{"route":null,"route":null}' > "$tmp/duplicate.json"
             code=0
             demo route-check "$tmp/duplicate.json" > "$tmp/bad.json" || code=$?
             test "$code" = 65
@@ -88,7 +88,7 @@ jobs:
             test "$code" = 2
             jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/unlisted-result.json"
             cp "$tmp/reviewed.json" "$tmp/tampered.json"
-            printf '\\n' >> "$tmp/tampered.json"
+            printf '\n' >> "$tmp/tampered.json"
             code=0
             demo route-release-test "$tmp/route.json" "$tmp/tampered.json" "$pin" > "$tmp/tampered-result.json" || code=$?
             test "$code" = 2
@@ -111,9 +111,9 @@ jobs:
             demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A A > "$result" || code=$?
             test "$code" = 65
             test ! -s "$result"
-            printf 'confirm\\n' | demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 C | jq -se 'length == 2 and .[0].stage == "review" and .[0].waypointChanges[0].before.label == "B" and .[0].waypointChanges[0].after.via == "V1" and .[1].stage == "result" and .[1].committed and .[1].revision == 2 and (.[1].draft.isResolved | not) and .[1].draft.waypoints[1].label == "C"'
+            printf 'confirm\n' | demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 C | jq -se 'length == 2 and .[0].stage == "review" and .[0].waypointChanges[0].before.label == "B" and .[0].waypointChanges[0].after.via == "V1" and .[1].stage == "result" and .[1].committed and .[1].revision == 2 and (.[1].draft.isResolved | not) and .[1].draft.waypoints[1].label == "C"'
             demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 C </dev/null | jq -se 'length == 2 and (.[1].committed | not) and .[1].reason == "cancelled" and .[1].revision == 1 and .[1].draft.waypoints[1].label == "B"'
-            printf 'confirm\\n' | demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B | jq -se 'length == 2 and (.[1].committed | not) and .[1].reason == "unchanged" and .[1].revision == 1'
+            printf 'confirm\n' | demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B | jq -se 'length == 2 and (.[1].committed | not) and .[1].reason == "unchanged" and .[1].revision == 1'
       - run:
           name: Verify canonical 270-airport catalogue and route pilot
           command: |
