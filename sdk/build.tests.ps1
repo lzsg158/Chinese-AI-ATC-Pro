@@ -28,6 +28,7 @@ try {
     New-Item -ItemType Directory -Path $libraryRoot -Force | Out-Null
     [System.IO.File]::WriteAllBytes($libraryPath, [byte[]]@())
     $env:VSCMD_ARG_TGT_ARCH = 'x64'
+    $originalPath = $env:PATH
 
     foreach ($missingToken in $requiredTokens) {
         $fixtureLines = @($requiredTokens | Where-Object { $_ -ne $missingToken })
@@ -67,6 +68,8 @@ try {
         [System.Text.UTF8Encoding]::new($false)
     )
 
+    # Hide any installed compiler so the valid fixture deterministically reaches the toolchain gate.
+    $env:PATH = $tempRoot
     $caught = $false
     $message = ''
     try {
@@ -85,6 +88,9 @@ try {
     Write-Host 'NOTE: Fixture checks validate preflight behavior only; they do not compile the native Bridge or replace the official SDK.'
 }
 finally {
+    if ($null -ne $originalPath) {
+        $env:PATH = $originalPath
+    }
     if ($null -eq $originalArch) {
         Remove-Item Env:VSCMD_ARG_TGT_ARCH -ErrorAction SilentlyContinue
     }
