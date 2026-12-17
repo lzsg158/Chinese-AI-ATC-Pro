@@ -1704,4 +1704,6 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **回归**：新增 8 项离线测试，覆盖成功提取、机场错配、过期、未来、缺少对应跑道、重复跑道组、非法机场/跑道/策略和非法报告时间。
 
-**边界**：不验证 Coherent sender/source 真实性，不验证跑道存在于审核设施批次，不计算运行最低标准，不产生 WithinLimits，不连接放行门。CI 待验；官方 SDK 完整编译和 MSFS 实机验证仍待完成。
+**精确验收**：[.NET CI 50022132055](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50022132055) passed for [8d4e86a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8d4e86a4c4060354cc660f37a4323c27bd566e96): Linux Release/Core 701/701; Windows METAR parser 39/39; Windows runway-specific RVR evaluator 8/8; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
+
+**边界**：不验证 Coherent sender/source 真实性，不验证跑道存在于审核设施批次，不计算运行最低标准，不产生 WithinLimits，不连接放行门。官方 SDK 完整编译和 MSFS 实机验证仍待完成。
