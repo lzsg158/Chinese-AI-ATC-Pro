@@ -14,6 +14,7 @@ static Sample target(std::uint32_t id) {
     value.ground_speed_kt = 240;
     value.vertical_speed_fpm = -500;
     value.heading_deg_true = 180;
+    value.track_deg_true = 179.5;
     value.agl_ft = 11900;
     value.callsign = "CCA1234";
     value.airline = "Air China";
@@ -23,6 +24,10 @@ static Sample target(std::uint32_t id) {
 }
 
 int main() {
+    static_assert(yunji::sim::traffic::definition_element_count == 58);
+    assert(yunji::sim::traffic::numeric_fields[4].unit == "feet per minute");
+    assert(yunji::sim::traffic::numeric_fields[9].variable == "GPS GROUND TRUE TRACK");
+    assert(yunji::sim::traffic::numeric_fields[9].unit == "radians");
     assert(yunji::sim::traffic::valid_sample(target(42)));
 
     Batch batch;
@@ -83,6 +88,9 @@ int main() {
     assert(!yunji::sim::traffic::valid_sample(invalid));
     invalid = target(42);
     invalid.heading_deg_true = 361;
+    assert(!yunji::sim::traffic::valid_sample(invalid));
+    invalid = target(42);
+    invalid.track_deg_true = 361;
     assert(!yunji::sim::traffic::valid_sample(invalid));
 
     batch.reset();
