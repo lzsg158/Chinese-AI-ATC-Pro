@@ -1273,3 +1273,12 @@ This validates the committed adapter contract and the repository's configured CI
 - CircleCI Linux SDK is successful. Linux .NET and Windows acceptance were pending at the latest status poll.
 - These are SDK build preflight fixture tests only. They do not compile `bridge.cpp` against the official MSFS 2024 SDK and do not replace live simulator verification.
 - No formal feature completion checkbox or 44-module/140-task count changed.
+
+## 2026-12-17 · R01.10 official SDK native Bridge cloud-build automation
+
+- Added a dedicated GitHub Actions Windows x64 workflow that obtains the current MSFS 2024 SDK Core package from the official SDK manifest and download host.
+- The runner validates the downloaded MSI Authenticode signature, installs the SDK in its temporary Windows environment, initializes Visual Studio x64 Native Tools, and executes the existing sdk/build.ps1 full native compile/link.
+- The workflow records SDK manifest/package versions, archive SHA-256, MSI signer, SDK root, Bridge SHA-256, and build logs in sdk/out/ci-native/; it uploads this evidence as a 14-day artifact.
+- CI result is pending for the commit that introduces this workflow. Do not report native build success until the Windows workflow passes.
+- A successful compile will close only the native compile/link portion. Live MSFS 2024 CommBus and Coherent provider behavior still requires a running simulator and remains unverified.
+- Formal status remains unchanged: 44 modules = 0 complete, 9 in development, 1 pending, 34 not started; 140 tracked items = 0 complete, 30 in development, 1 pending, 109 not started.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — R01.10 official MSFS 2024 SDK native Bridge cloud-build automation
+- Added a dedicated GitHub Actions workflow on main that runs on a Windows x64 runner when SDK sources change.
+- The runner reads the official MSFS 2024 SDK manifest, downloads the Core installer from the official SDK host, validates the MSI signature, installs the SDK, initializes Visual Studio x64 Native Tools, and executes the existing sdk/build.ps1 full native Bridge compile/link.
+- Added a machine-readable build report with SDK/package versions and SHA-256 evidence, plus short-lived CI artifact upload for the executable and logs.
+- This automates native build verification without requiring the user to operate a Windows PC. It does not run MSFS 2024 and does not validate live CommBus/Coherent runtime behavior. R01.10 remains open pending the CI result and live simulator acceptance.
+
 ## 2026-12-15 — Phase 1 accepted: final Core workflow and safety hardening
 Accepted Core commit: dc2d62f34500bb74f6c67ddf6ff883f1f462330d
 Exact CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49559389225

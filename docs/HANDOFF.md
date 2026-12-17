@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0110-weather-telemetry) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0110-official-sdk-native-build) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1952,3 +1952,17 @@ The follow-up documentation-only commits on main record this result. This is an 
 **CI at handoff:** CircleCI Linux SDK passed; Linux .NET and Windows acceptance were pending at the latest poll.
 
 **Acceptance boundary:** the SDK fixture tests validate preflight behavior only. They do not compile the native Bridge against the official SDK, verify its ABI, or connect to MSFS 2024. Keep the native build/live simulator gate open. Formal module/task counts remain unchanged.
+
+
+<a id="r0110-official-sdk-native-build"></a>
+## 2026-12-17 · R01.10 official SDK native Bridge cloud-build automation
+
+Current main before this change: 8c5f3dd7ceed392fb70f70f473e6221b5affcd1b.
+
+- Added sdk/ci-native-build.ps1 and .github/workflows/sdk-native-build.yml.
+- On SDK source changes pushed to main, the workflow runs on an ephemeral GitHub-hosted Windows x64 runner. It reads the official MSFS 2024 SDK manifest, downloads the Core installer from sdk.flightsimulator.com, validates the MSI Authenticode signature, installs the SDK, initializes Visual Studio x64 Native Tools and runs the existing sdk/build.ps1.
+- The output report records the SDK game/package version, archive SHA-256, MSI signer, SDK root, Bridge SHA-256 and the explicit fact that live simulator validation was not run. The workflow uploads the report, build output and logs as a 14-day artifact.
+- Acceptance is pending until the Windows workflow for the new main commit completes successfully. Do not treat preflight fixtures or portable tests as proof of native compile/link.
+- A successful Windows build will verify only the official SDK native compile/link. It will not prove live MSFS 2024 connection, CommBus event delivery, or the WIP Coherent METAR call schema.
+- Next after a successful native build: preserve the live simulator gate as pending until a real MSFS 2024 session can verify CommBus and Coherent provider behavior. No synthetic data may substitute.
+- Formal counts and module checkboxes remain unchanged: 44 modules = 0 complete / 9 in development / 1 pending / 34 not started; 140 tracked items = 0 complete / 30 in development / 1 pending / 109 not started.
