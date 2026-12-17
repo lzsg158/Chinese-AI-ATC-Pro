@@ -175,6 +175,10 @@ public sealed class TrafficSeparationEvaluator
                 || !ValidTarget(target))
                 return Unknown(TrafficSeparationEvaluationReason.TargetSampleInvalid);
 
+            if (target.GroundSpeedKnots > policy.MovingTrackMinimumGroundSpeedKnots
+                && !ValidTrack(target.TrackDegreesTrue))
+                return Unknown(TrafficSeparationEvaluationReason.AircraftTrackUnavailable);
+
             var sampleAgeAtSnapshot = traffic.ObservedElapsedSeconds - target.SampleElapsedSeconds;
             var sampleAgeNow = traffic.CurrentAgeSeconds + sampleAgeAtSnapshot;
             if (target.SampleElapsedSeconds < traffic.RequestElapsedSeconds
@@ -199,7 +203,7 @@ public sealed class TrafficSeparationEvaluator
                 target.AltitudeFt,
                 target.GroundSpeedKnots,
                 target.VerticalSpeedFpm,
-                target.TrackDegreesTrue,
+                ValidTrack(target.TrackDegreesTrue) ? target.TrackDegreesTrue : 0,
                 target.OnGround,
                 target.SampleElapsedSeconds));
         }
@@ -282,7 +286,6 @@ public sealed class TrafficSeparationEvaluator
         && double.IsFinite(target.AltitudeFt) && target.AltitudeFt is >= -2000 and <= 100000
         && double.IsFinite(target.GroundSpeedKnots) && target.GroundSpeedKnots is >= 0 and <= 1500
         && double.IsFinite(target.VerticalSpeedFpm) && target.VerticalSpeedFpm is >= -30000 and <= 30000
-        && double.IsFinite(target.TrackDegreesTrue) && ValidTrack(target.TrackDegreesTrue)
         && double.IsFinite(target.SampleElapsedSeconds)
         && double.IsFinite(target.SampleAgeSecondsAtReceipt) && target.SampleAgeSecondsAtReceipt >= 0;
 
@@ -304,8 +307,22 @@ public sealed class TrafficSeparationEvaluator
         if (deltaLon > Math.PI) deltaLon -= 2 * Math.PI;
         if (deltaLon < -Math.PI) deltaLon += 2 * Math.PI;
 
-        var east = EarthRadiusMeters * deltaLon * Math.Cos(originLat);
-        var north = EarthRadiusMeters * (sampleLat - originLat);
+        // Great-circle range and initial bearing avoid equirectangular distortion
+        // near high latitudes across the 100 km observation radius.
+        var halfLat = Math.Sin((sampleLat - originLat) / 2);
+        var halfLon = Math.Sin(deltaLon / 2);
+        var haversine = halfLat * halfLat
+            + Math.Cos(originLat) * Math.Cos(sampleLat) * halfLon * halfLon;
+        var centralAngle = 2 * Math.Atan2(
+            Math.Sqrt(Math.Clamp(haversine, 0, 1)),
+            Math.Sqrt(Math.Clamp(1 - haversine, 0, 1)));
+        var bearing = Math.Atan2(
+            Math.Sin(deltaLon) * Math.Cos(sampleLat),
+            Math.Cos(originLat) * Math.Sin(sampleLat)
+                - Math.Sin(originLat) * Math.Cos(sampleLat) * Math.Cos(deltaLon));
+        var distance = EarthRadiusMeters * centralAngle;
+        var east = distance * Math.Sin(bearing);
+        var north = distance * Math.Cos(bearing);
         var radians = sample.TrackDegreesTrue * DegreesToRadians;
         var speed = sample.GroundSpeedKnots * KnotsToMetersPerSecond;
         var eastVelocity = speed * Math.Sin(radians);
