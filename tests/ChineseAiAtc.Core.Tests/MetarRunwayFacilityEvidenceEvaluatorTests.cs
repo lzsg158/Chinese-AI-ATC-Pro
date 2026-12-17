@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ChineseAiAtc.Core.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -141,8 +142,7 @@ public sealed class MetarRunwayFacilityEvidenceEvaluatorTests
             FreshnessPolicy);
 
         var incomplete = new LiveAirportFacilityReceiverTests.Session().Open();
-        var lines = incomplete.Batch().Where(line =>
-            JsonDocument.Parse(line).RootElement.GetProperty("kind").GetString() != "runway");
+        var lines = incomplete.Batch().Where(IsNotRunway);
         incomplete.All(lines);
         var missingFacility = MetarRunwayFacilityEvidenceEvaluator.Evaluate(
             incomplete.Receiver,
@@ -154,6 +154,12 @@ public sealed class MetarRunwayFacilityEvidenceEvaluatorTests
 
         AssertUnknown(invalidRunway, MetarRunwayFacilityEvidenceReason.RunwayDesignatorInvalid);
         AssertUnknown(missingFacility, MetarRunwayFacilityEvidenceReason.FacilityUnavailableOrStale);
+    }
+
+    private static bool IsNotRunway(string line)
+    {
+        using var document = JsonDocument.Parse(line);
+        return document.RootElement.GetProperty("kind").GetString() != "runway";
     }
 
     private static void AssertUnknown(
