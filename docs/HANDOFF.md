@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-> [最新交接与下一项任务](#r0110-evidence-timeout) · [44 个模块与追踪清单](#44-个模块与逐项状态)
+> [最新交接与下一项任务](#v2-resume-194c856) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -14,7 +14,7 @@ Last updated: 2026-12-18
 - No branch creation; no repository recreation.
 
 ## User authorization
-The user has authorized staged development. Continue one bounded task at a time.
+仓库保留此前进入 V2 阶段三的授权记录。新窗口先读 `main` 最新交接，按用户本轮指令确定工作范围。启动说明中引用「需求确认完成，开始开发」不构成新的开发指令。每次仅处理原清单内一项有明确验收范围的任务。
 
 ## Latest governing decision — MSFS airport base (2026-12-16)
 The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the airport base; build the ATC world independently. This decision supersedes older handoff notes that made real-world primary-city and physical-administrative-location evidence mandatory.
@@ -26,7 +26,7 @@ The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the ai
 - All frequencies, airport positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic are project-authored. Never import real frequencies/procedures/handoff tables or use MSFS frequency fields as the project's frequency source.
 - Read in-simulator aircraft/weather/scenery data only through supported MSFS interfaces. Missing values are unavailable, not guessed.
 - Current catalogue check: 270 candidate records; 0/270 have a verified MSFS facility match; 270 remain unverified. Legacy city data contains 88 airport-city association rows / 85 unique candidate labels and is not an active matching metric.
-- The user approved Option B for sequencing. V2 Stage 2 architecture is active. Defer live checks to the mandatory pre-release review. See the final section for the current status.
+- 方案 B 允许后置实机验证，发布前仍须完成[全部实机检查](PHASE_GATES.md#deferred-live-checks)。阶段二设计见[评审记录](STAGE_2_REVIEW.md)，当前工作以本文件末节为准。
 
 ## Accepted implementation commits
 - Phase 1 final Core acceptance: dc2d62f34500bb74f6c67ddf6ff883f1f462330d; exact CI run 49559389225; Release build 0 warnings/0 errors; 220 tests passed, 0 failed, 0 skipped.
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 本次只推进 R05.03 实时设施读取，批量采集工具仍计入 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0503-live)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v2-resume-194c856)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2269,3 +2269,29 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 ## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
 OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
 当前 🔄 MOD-01 / R01.10。[d91e86e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d91e86e9ca895644be32f6e06d5cfccc32f4369b) 的 [CircleCI](https://app.circleci.com/workflow/513a286d-7122-45cc-967e-8db1fc7c50ca) linux-dotnet（含 Core 回归）与 linux-sdk 均通过。本次未触发 CircleCI Windows 验收。[GitHub Actions](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50144837157) 辅助构建失败，无步骤且日志 404，原因未确认。44 模块、140 项按完成/开发中/待处理/未开始仍为 0/9/1/34、0/30/1/109。方案 B 继续后置真实连接、暂停、恢复、CommBus 和机场气象验证。下一步仍需验证生产证据接口及实机飞行报告，禁止用离线结果替代。
+
+<a id="v2-resume-194c856"></a>
+## 2026-12-18 · MOD-44 / V44c · V2 接手核查
+
+**当前停在 🔄 MOD-01 / R01.10 许可审核。** 项目此前已进入 V2 阶段三。本轮按用户要求核查原仓库 `main` 的 [194c856](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/194c856073bbba9261fa52ec4df35164b091f24b)，只更新 `docs/HANDOFF.md`，未编码、未重跑测试、未改变验收状态。等待用户安排下一项任务。提交见[本文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。
+
+### 清单核对
+
+九份指定文档齐全。[原需求](REQUIREMENTS.md)第 1 至 17 节的 126 项与 `3a3fe56` 快照逐项一致。对应 126 个 R 编号，另有 14 个 V 编号。[清单](#44-个模块与逐项状态)和[设计对应表](STAGE_2_REVIEW.md#matrix)归属一致，无重号、缺项或新增勾选。
+
+| 范围 | ☑️ 完成 | 🔄 正在开发 | ⚠️ 待处理 | ☐ 尚未开始 |
+|---|---:|---:|---:|---:|
+| 44 个模块 | 0 | 9 | 1 | 34 |
+| 140 个追踪项 | 0 | 30 | 1 | 109 |
+
+- 🔄 MOD-01、02、03、05、09、11、13、18、44。⚠️ MOD-19 / R03.04 仍缺 COM1/2 主备频率实机读写、交换、回读和机模兼容验证。其余 34 个模块沿用 ☐。
+- 已验收的[离线 Core](PHASE_1_ACCEPTANCE_REPORT.md)涵盖七席九意图、三种文本复诵、纠错、飞行阶段及逻辑交接，验收时 220/220 通过。R01.09 已有本地日志、查询、搜索和导出。R01.10 已有审核、取消和超时保护。交通、跑道和气象观测不能直接用于签发许可。
+- 已复核 [d91e86e 的 CircleCI](https://app.circleci.com/workflow/513a286d-7122-45cc-967e-8db1fc7c50ca) 两项 Linux 检查通过，未触发 Windows 验收。[GitHub Actions #438](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50144837157) 构建失败，原因未明。[e2819b9](https://app.circleci.com/workflow/662aee2c-6db3-44dc-9f50-0a4c57e83d7a) 的 Windows 验收覆盖官方 SDK 构建和工程诊断包，实机运行仍待验。
+
+### 已定方案与待验证事项
+
+- 保留 C++ x64 SimConnect Bridge、Windows Host、.NET 8 确定性 Core、豆包语音适配与 Global Audio Manager。AI 只提交候选，飞行员可随时接管。家庭与网吧只发行 `Chinese-AI-ATC-Pro-Setup.exe`。
+- 方案 A 以 MSFS 2024 已安装地景为准，管制网络及频率均由项目原创。[机场目录](../data/airport-catalog.json)与[映射账本](../data/msfs-airport-mapping.json)的 270 个编号一致，实机匹配 0/270，全部待采集。[正式频率表](../data/frequency-plan.json)的大区、城市、机场和交接路线均为空。
+- [已确认的决策](DECISIONS.md)继续有效。机场编号、并席、区调、AIRAC 和备用管制由项目处理。桌面与存储选型、语音中断恢复细则及着陆评分阈值仍需细化。豆包音色与额度、国内云免费额度与短信成本、机模与多人交通能力仍需验证。
+
+**R01.10 的下一项实机验证待安排。** 按方案 B 继续后置实测。取得 Windows 上 MSFS 2024 自选飞行的 Bridge JSONL 后，依[测试说明](TESTING.md)核验 SimConnect 连接、遥测、暂停与加载时旧数据失效、重启恢复，再核验 CommBus 收发和 Coherent METAR 的真实参数及返回。结合交通覆盖、跑道占用和机场气象，验证生产证据接口。证据不足时不得放行。固定八条试飞航线已取消，含位置和本地路径的原始报告不提交到仓库。
