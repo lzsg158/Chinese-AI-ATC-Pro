@@ -298,18 +298,22 @@ jobs:
             & $pwshPath -NoProfile -File sdk/scan-airports.tests.ps1
             if ($LASTEXITCODE -ne 0) { throw 'Airport scanner recovery tests failed.' }
       - run:
+          name: Prepare official SDK native build evidence directory
+          command: |
+            New-Item -ItemType Directory -Path sdk/out/ci-native -Force | Out-Null
+      - run:
           name: Build native Bridge against official MSFS 2024 SDK
           no_output_timeout: 30m
           command: |
-            powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .circleci\scripts\ci-native-build.ps1
-            if ($LASTEXITCODE -ne 0) { throw 'Official MSFS 2024 SDK native Bridge build failed.' }
-      - when:
-          condition: always
-          steps:
-            - run:
-                name: Ensure native build evidence directory
-                command: |
-                  New-Item -ItemType Directory -Path sdk/out/ci-native -Force | Out-Null
+            try {
+              & .circleci\scripts\ci-native-build.ps1
+            }
+            catch {
+              Write-Host "NATIVE_BUILD_ROOT_CAUSE=$($_.Exception.GetType().FullName): $($_.Exception.Message)"
+              Write-Host "NATIVE_BUILD_POSITION=$($_.InvocationInfo.PositionMessage)"
+              throw
+            }
+          teardown:
             - store_artifacts:
                 path: sdk/out/ci-native
                 destination: msfs2024-official-sdk-native-bridge

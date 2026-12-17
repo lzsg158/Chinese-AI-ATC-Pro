@@ -1282,3 +1282,14 @@ This validates the committed adapter contract and the repository's configured CI
 - Build report, installer/build logs and the resulting Bridge executable are saved as CircleCI artifacts, including on failure. The new commit is explicitly marked to trigger the existing Windows acceptance job.
 - Native compile/link acceptance remains pending until CircleCI reports success. Live MSFS 2024 CommBus and Coherent provider behavior still requires a running simulator and remains unverified.
 - Formal status remains unchanged: 44 modules = 0 complete, 9 in development, 1 pending, 34 not started; 140 tracked items = 0 complete, 30 in development, 1 pending, 109 not started.
+
+
+## 2026-12-17 · R01.10 Windows native-build failure diagnostics
+
+- Exact main commit 834e4a9fd1b3b670ccf7b455b86e942cb5a99d45: CircleCI Linux SDK and Linux .NET passed; Windows acceptance failed in the newly added official SDK native-build step.
+- The supplied screenshot shows the final wrapper-level PowerShell error only. It does not show the original exception or identify whether failure occurred during SDK download, signature validation, installation, SDK discovery, preflight or native compilation. No native compile result is claimed.
+- Updated .circleci/scripts/ci-native-build.ps1 to record a named stage, exception type/category/message/position/stack, transcript, machine-readable report and failure-details.txt.
+- Updated the CircleCI step to invoke the script in the same PowerShell session so the original error is not hidden behind a child-process exit-code wrapper.
+- Moved artifact capture to the native build step teardown, so evidence is retained on failure, cancellation or timeout.
+- The diagnostic commit Windows CircleCI result is pending. R01.10 remains 🔄; no feature checkbox is changed.
+- Formal status remains unchanged: 44 modules = 0 complete, 9 in development, 1 pending, 34 not started; 140 tracked items = 0 complete, 30 in development, 1 pending, 109 not started.

@@ -1962,7 +1962,18 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - GitHub Actions native-build run 50059723565 failed before any job step started; its job step list was empty and no logs were available. This is not a native compiler failure because the compile step never ran. The GitHub Actions fallback jobs on the same commit also failed before steps.
 - CircleCI Linux SDK and Linux .NET checks passed on d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - Moved the official SDK download/install/native build into the existing CircleCI windows-acceptance job, which has previously passed its MSVC x64 acceptance checks. The job now downloads the Core installer from the official MSFS 2024 SDK manifest, validates the MSI signature, installs the SDK on the temporary Windows runner and runs sdk/build.ps1.
-- The report, installer/build logs and Bridge executable are stored as CircleCI artifacts even if the native build step fails.
-- This Windows acceptance run is pending for the new main commit. Do not mark native compile/link complete until the exact Windows job passes.
+- Artifact storage was configured for the native build output, but artifact availability from the failing 834e4a9 run has not been independently verified.
+- The exact 834e4a9 Windows acceptance run failed in the native-build step. The screenshot shows only the wrapper exception; the root cause is unknown. Do not mark native compile/link complete.
 - Even after a successful native build, live MSFS 2024 SimConnect connection, CommBus delivery and Coherent METAR provider schema remain unverified until a real simulator session is available.
 - Formal counts remain unchanged: 44 modules = 0 complete / 9 in development / 1 pending / 34 not started; 140 tracked items = 0 complete / 30 in development / 1 pending / 109 not started.
+
+
+## 2026-12-17 · R01.10 Windows native-build diagnostic follow-up
+
+- Base main: 834e4a9fd1b3b670ccf7b455b86e942cb5a99d45.
+- The CircleCI screenshot confirms only the final wrapper-level error. It does not reveal the underlying SDK/install/compiler exception.
+- The current change adds stage-by-stage diagnostics and persists native-build.transcript.log, build-report.json, failure-details.txt, installer log, and native stdout/stderr logs under sdk/out/ci-native.
+- The CircleCI build now invokes the script directly in its existing PowerShell shell, preserving the original exception instead of hiding it behind a child powershell.exe exit code.
+- The run step uses CircleCI teardown to upload evidence on failure, cancellation or timeout.
+- Next: inspect the new exact-commit Windows job. If it fails, use failure-details.txt and build-report.json to identify the failing stage and make only a targeted correction. Do not guess at SDK or compiler changes.
+- Acceptance boundary: official SDK compile/link must pass first; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains separate and pending.

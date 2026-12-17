@@ -915,8 +915,12 @@ The PowerShell preflight suite now verifies missing SDK root, missing official S
 
 ## R01.10 · Official MSFS 2024 SDK native Bridge build in CircleCI Windows acceptance
 
-The existing CircleCI windows-acceptance job now runs the dedicated CI installer/build script after the existing MSVC and PowerShell regressions. The script reads the official MSFS 2024 SDK manifest, downloads the Core installer from the Microsoft SDK host, validates the MSI Authenticode signature, installs the SDK on the ephemeral Windows runner, and invokes sdk/build.ps1 inside the Visual Studio x64 Native Tools environment.
+The existing CircleCI windows-acceptance job runs the official SDK installer/build script after the existing MSVC and PowerShell regressions. The script reads the official MSFS 2024 SDK manifest, downloads the Core installer from the Microsoft SDK host, validates the MSI Authenticode signature, installs the SDK on the ephemeral Windows runner, and invokes sdk/build.ps1 inside the Visual Studio x64 Native Tools environment.
 
-A pass requires the complete sdk/bridge.cpp native compile and link against the official SimConnect.h and SimConnect.lib, and a produced YunjiSimConnect.exe with a recorded SHA-256 hash. The build report, executable and logs are stored as CircleCI artifacts, including when the native build step fails.
+A pass requires the complete sdk/bridge.cpp native compile and link against the official SimConnect.h and SimConnect.lib, and a produced YunjiSimConnect.exe with a recorded SHA-256 hash.
+
+The first exact CircleCI run for commit 834e4a9fd1b3b670ccf7b455b86e942cb5a99d45 failed in the native-build step. The supplied screenshot shows only the outer PowerShell wrapper error ("Official MSFS 2024 SDK native Bridge build failed"), not the underlying exception. Therefore the failure stage and native compiler outcome are unknown; this run is not native-build acceptance evidence.
+
+The diagnostic follow-up invokes the script in the existing PowerShell session instead of launching a child powershell.exe and replacing its error with a generic exit-code message. It records a named build stage, exception type/message/position/stack, a transcript, build report and failure-details.txt. CircleCI teardown stores sdk/out/ci-native as an artifact even if the build step fails or is canceled.
 
 This job does not launch MSFS 2024. A successful native build does not verify live SimConnect connection, CommBus event delivery, Coherent GET_METAR_BY_IDENT parameters/return schema, or simulator runtime compatibility. Those remain separate live-simulator acceptance gates. Synthetic SDK fixtures and portable tests are not substitutes for this native build.

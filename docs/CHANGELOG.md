@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — R01.10 Windows native-build diagnostics
+- Recorded the CircleCI Windows native-build failure on commit 834e4a9. The supplied screenshot shows only the outer wrapper error; it does not establish the actual failure stage or prove a compiler error.
+- Updated the CI script to emit named stages, original exception details, a PowerShell transcript, a machine-readable build report and failure-details.txt.
+- The CircleCI job now invokes the build script in the current PowerShell session and uses teardown artifact capture so diagnostic evidence survives failure, cancellation or timeout.
+- Native compile/link remains unaccepted until the next exact-commit Windows job passes. Live simulator verification remains separate and pending.
+
 ## 2026-12-17 — R01.10 official SDK native Bridge CircleCI build
 - The first GitHub Actions attempt failed before any job step started, so no native build was attempted there; the workflow was removed rather than counted as acceptance.
 - Moved the official MSFS 2024 SDK Core download, MSI signature validation, installation and full sdk/build.ps1 native compile/link into the existing CircleCI windows-acceptance job.
