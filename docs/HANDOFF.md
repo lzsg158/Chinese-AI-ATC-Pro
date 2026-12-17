@@ -1655,7 +1655,7 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **实现**：Bridge 接收 CommBus 事件时，先检查 `size > offsetof(SIMCONNECT_RECV_COMM_BUS, rgData)`，再读取事件 ID 和分包元数据。payload 从整个接收包的有界 `string_view` 中解析，NUL 结束符必须位于实际收到的字节范围内。移除了通过 payload 指针与 packet base 相减推导偏移的旧方式。
 
-**回归**：新增 portable C++ 测试覆盖完整包、头部截断、偏移越界、无 NUL、空内容、超长内容和无效分包序号。GCC/MSVC CI 待验。
+**回归**：新增 portable C++ 测试覆盖完整包、头部截断、偏移越界、无 NUL、空内容、超长内容和无效分包序号。代码提交 [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) 的 [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) 与 [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) 均成功，包含 Linux GCC、Windows/MSVC x64、完整 Windows 离线 simulation-pilot 和双平台扫描恢复回归。
 
 **边界**：本轮只验证便携接收边界 helper 和源代码改动；不等于完整官方 SDK Bridge 编译，不等于 MSFS 2024 实机接收。MOD-01 / R01.10 继续 🔄，44 模块和 140 追踪项统计不变。
 
