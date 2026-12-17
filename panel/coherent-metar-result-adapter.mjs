@@ -59,16 +59,56 @@ export function createCoherentMetarResultAdapter({ commBusListener }) {
 // GET_METAR_BY_IDENT is listed in the SDK Coherent listener index, but its
 // parameter and return schemas remain undocumented/WIP. Inject the verified
 // call and extractor only after a live MSFS 2024 compatibility check.
-export function createCoherentMetarSourceAdapter({ invokeByIdent, extractRawReport, resultAdapter }) {
+export const DEFAULT_METAR_SOURCE_TIMEOUT_MS = 10_000;
+export const MAX_METAR_SOURCE_TIMEOUT_MS = 60_000;
+
+export class CoherentMetarSourceTimeoutError extends Error {
+    constructor(requestId, timeoutMs) {
+        super(`Coherent METAR provider timed out after ${timeoutMs} ms.`);
+        this.name = "CoherentMetarSourceTimeoutError";
+        this.code = "METAR_SOURCE_TIMEOUT";
+        this.requestId = requestId;
+        this.timeoutMs = timeoutMs;
+    }
+}
+
+export function createCoherentMetarSourceAdapter({
+    invokeByIdent,
+    extractRawReport,
+    resultAdapter,
+    timeoutMs = DEFAULT_METAR_SOURCE_TIMEOUT_MS
+}) {
     if (typeof invokeByIdent !== "function" || typeof extractRawReport !== "function" ||
         !resultAdapter || typeof resultAdapter.publish !== "function") {
         throw new TypeError("A verified Coherent invoker, response extractor and result adapter are required.");
+    }
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_METAR_SOURCE_TIMEOUT_MS) {
+        throw new RangeError(`timeoutMs must be an integer between 1 and ${MAX_METAR_SOURCE_TIMEOUT_MS}.`);
     }
 
     return Object.freeze({
         async request({ requestId, airportIdent }) {
             validateRequest(requestId, airportIdent);
-            const providerResult = await invokeByIdent(airportIdent);
+
+            let timeoutHandle;
+            const providerCall = Promise.resolve().then(() =>
+                invokeByIdent(airportIdent, { requestId }));
+            const timeout = new Promise((_, reject) => {
+                timeoutHandle = setTimeout(
+                    () => reject(new CoherentMetarSourceTimeoutError(requestId, timeoutMs)),
+                    timeoutMs
+                );
+            });
+
+            let providerResult;
+            try {
+                providerResult = await Promise.race([providerCall, timeout]);
+            } finally {
+                clearTimeout(timeoutHandle);
+            }
+
+            // Extraction and publication happen only after the provider wins
+            // the race. A late result after timeout is deliberately discarded.
             const rawReport = extractRawReport(providerResult);
             return resultAdapter.publish({ requestId, airportIdent, rawReport });
         }
