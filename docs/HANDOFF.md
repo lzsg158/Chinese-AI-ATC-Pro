@@ -1942,3 +1942,13 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 The source-adapter timeout change is committed at `32594e5536f2f0bbc29b4b1987bb124e990941d2`. Exact-commit CircleCI status is now **success** for all three jobs: Linux SDK, Linux .NET and Windows acceptance. The Linux SDK job includes the Node adapter tests.
 
 The follow-up documentation-only commits on main record this result. This is an offline adapter/CI pass only; it does not complete the official SDK native Bridge build or live MSFS 2024 CommBus/Coherent provider verification.
+
+## 2026-12-17 · R01.10 official SDK build preflight hardening
+
+**Implemented:** build preflight now checks the MSVC x64 target architecture before looking for `cl.exe`. The PowerShell test suite covers missing SDK root, missing official header/library, each required API/CommBus symbol, wrong target architecture, and the missing-compiler gate.
+
+**Code commit:** `1d62a4244cc26cacb5fc04c4715a7f1397f5fe3c`.
+
+**CI at handoff:** CircleCI Linux SDK passed; Linux .NET and Windows acceptance were pending at the latest poll.
+
+**Acceptance boundary:** the SDK fixture tests validate preflight behavior only. They do not compile the native Bridge against the official SDK, verify its ABI, or connect to MSFS 2024. Keep the native build/live simulator gate open. Formal module/task counts remain unchanged.
