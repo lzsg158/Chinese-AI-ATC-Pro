@@ -1975,5 +1975,7 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - The current change adds stage-by-stage diagnostics and persists native-build.transcript.log, build-report.json, failure-details.txt, installer log, and native stdout/stderr logs under sdk/out/ci-native.
 - The CircleCI build now invokes the script directly in its existing PowerShell shell, preserving the original exception instead of hiding it behind a child powershell.exe exit code.
 - The run step uses CircleCI teardown to upload evidence on failure, cancellation or timeout.
-- Next: inspect the new exact-commit Windows job. If it fails, use failure-details.txt and build-report.json to identify the failing stage and make only a targeted correction. Do not guess at SDK or compiler changes.
+- Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status only reports `Job failed` and does not disclose the failed step or original exception.
+- CircleCI's supplied failure-report command is `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`. Inspect that report and the job artifacts (`failure-details.txt`, `build-report.json`, transcript, installer log, native stdout/stderr) before changing SDK/build code.
+- Do not infer that the new diagnostic script ran successfully or that the compiler was reached. The exact failure stage is still unknown.
 - Acceptance boundary: official SDK compile/link must pass first; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains separate and pending.

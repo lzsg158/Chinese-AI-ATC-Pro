@@ -4,7 +4,8 @@
 - Recorded the CircleCI Windows native-build failure on commit 834e4a9. The supplied screenshot shows only the outer wrapper error; it does not establish the actual failure stage or prove a compiler error.
 - Updated the CI script to emit named stages, original exception details, a PowerShell transcript, a machine-readable build report and failure-details.txt.
 - The CircleCI job now invokes the build script in the current PowerShell session and uses teardown artifact capture so diagnostic evidence survives failure, cancellation or timeout.
-- Native compile/link remains unaccepted until the next exact-commit Windows job passes. Live simulator verification remains separate and pending.
+- Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status does not identify the failing step. CircleCI failure report command: `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`.
+- Inspect the failure report and artifacts before attributing the failure to a build stage or making a targeted correction. Native compile/link remains unaccepted; live simulator verification remains separate and pending.
 
 ## 2026-12-17 — R01.10 official SDK native Bridge CircleCI build
 - The first GitHub Actions attempt failed before any job step started, so no native build was attempted there; the workflow was removed rather than counted as acceptance.

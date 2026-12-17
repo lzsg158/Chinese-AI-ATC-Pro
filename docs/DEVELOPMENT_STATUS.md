@@ -1291,5 +1291,7 @@ This validates the committed adapter contract and the repository's configured CI
 - Updated .circleci/scripts/ci-native-build.ps1 to record a named stage, exception type/category/message/position/stack, transcript, machine-readable report and failure-details.txt.
 - Updated the CircleCI step to invoke the script in the same PowerShell session so the original error is not hidden behind a child-process exit-code wrapper.
 - Moved artifact capture to the native build step teardown, so evidence is retained on failure, cancellation or timeout.
-- The diagnostic commit Windows CircleCI result is pending. R01.10 remains 🔄; no feature checkbox is changed.
+- Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: CircleCI Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status description does not identify the failing step or expose the failure report, so the diagnostic script's execution and the underlying cause are not yet confirmed.
+- CircleCI's status description supplies this failure-report command for job `0d36b510-3c21-424f-8a0c-13cc2befd9e3`: `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`. The job log/artifact must be inspected before making a root-cause fix.
+- R01.10 remains 🔄; no feature checkbox is changed.
 - Formal status remains unchanged: 44 modules = 0 complete, 9 in development, 1 pending, 34 not started; 140 tracked items = 0 complete, 30 in development, 1 pending, 109 not started.
