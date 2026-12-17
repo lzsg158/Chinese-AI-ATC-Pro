@@ -2,8 +2,9 @@
 param([string]$SdkRoot = $env:MSFS2024_SDK)
 
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$repoRoot = Split-Path -Parent $PSScriptRoot
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $outDir = Join-Path $repoRoot 'sdk/out/ci-native'
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
@@ -65,7 +66,7 @@ try {
         $extractRoot = Join-Path $workRoot 'extracted'
 
         Write-Host "Downloading official MSFS 2024 SDK Core package $($report.sdkPackageVersion)."
-        Invoke-WebRequest -Uri $downloadUri.AbsoluteUri -OutFile $archivePath -TimeoutSec 1800
+        Invoke-WebRequest -Uri $downloadUri.AbsoluteUri -OutFile $archivePath -TimeoutSec 1800 -UseBasicParsing
         if (-not (Test-Path -LiteralPath $archivePath -PathType Leaf)) { throw 'The official SDK archive was not created.' }
         if ((Get-Item -LiteralPath $archivePath).Length -lt 1MB) { throw 'The official SDK archive is unexpectedly small.' }
         $report.sdkArchiveSha256 = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
@@ -77,7 +78,7 @@ try {
         if ($msiMatches.Count -ne 1) { throw "Expected exactly one official SDK MSI named '$msiName'; found $($msiMatches.Count)." }
 
         $msi = $msiMatches[0]
-        $signature = Get-AuthenticodeSignature -LiteralPath $msi.FullName
+        $signature = Get-AuthenticodeSignature -FilePath $msi.FullName
         if ($signature.Status -ne 'Valid') { throw "Official SDK MSI Authenticode validation failed: $($signature.Status) $($signature.StatusMessage)" }
         if ($null -ne $signature.SignerCertificate) { $report.sdkMsiSigner = $signature.SignerCertificate.Subject }
 
@@ -118,7 +119,7 @@ try {
     if (-not (Test-Path -LiteralPath $vsDevCmd -PathType Leaf)) { throw 'Visual Studio VsDevCmd.bat was not found.' }
     $report.msvcInstallationPath = $vsRoot
 
-    $buildScript = Join-Path $PSScriptRoot 'build.ps1'
+    $buildScript = Join-Path $repoRoot 'sdk/build.ps1'
     $cmdPath = Join-Path $workRoot 'build-official-sdk.cmd'
     $cmdLines = @(
         '@echo off',

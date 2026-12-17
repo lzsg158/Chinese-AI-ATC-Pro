@@ -297,6 +297,22 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Scenery package scanner tests failed.' }
             & $pwshPath -NoProfile -File sdk/scan-airports.tests.ps1
             if ($LASTEXITCODE -ne 0) { throw 'Airport scanner recovery tests failed.' }
+      - run:
+          name: Build native Bridge against official MSFS 2024 SDK
+          no_output_timeout: 30m
+          command: |
+            powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .circleci\scripts\ci-native-build.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'Official MSFS 2024 SDK native Bridge build failed.' }
+      - when:
+          condition: always
+          steps:
+            - run:
+                name: Ensure native build evidence directory
+                command: |
+                  New-Item -ItemType Directory -Path sdk/out/ci-native -Force | Out-Null
+            - store_artifacts:
+                path: sdk/out/ci-native
+                destination: msfs2024-official-sdk-native-bridge
 
 workflows:
   atc-main:

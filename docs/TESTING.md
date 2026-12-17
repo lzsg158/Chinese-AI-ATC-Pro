@@ -913,10 +913,10 @@ CircleCI checks for code commit `32594e5536f2f0bbc29b4b1987bb124e990941d2` all s
 
 The PowerShell preflight suite now verifies missing SDK root, missing official SimConnect.h, missing SimConnect.lib, every required API/CommBus token, non-x64 target architecture and compiler availability. These use synthetic filesystem/header fixtures and do not compile the native Bridge or replace official SDK/live simulator validation. Code commit: `1d62a4244cc26cacb5fc04c4715a7f1397f5fe3c`. CircleCI Linux SDK passed; Linux .NET and Windows acceptance were pending at the latest poll.
 
-## R01.10 · Official MSFS 2024 SDK native Bridge build on Windows CI
+## R01.10 · Official MSFS 2024 SDK native Bridge build in CircleCI Windows acceptance
 
-The dedicated MSFS 2024 official SDK native Bridge build workflow runs on a GitHub-hosted Windows x64 runner when SDK sources change on main, or by manual dispatch. It reads the official MSFS 2024 SDK manifest, downloads the Core installer from the Microsoft SDK host, validates the MSI Authenticode signature, installs the SDK on the ephemeral runner, and invokes sdk/build.ps1 inside the Visual Studio x64 Native Tools environment.
+The existing CircleCI windows-acceptance job now runs the dedicated CI installer/build script after the existing MSVC and PowerShell regressions. The script reads the official MSFS 2024 SDK manifest, downloads the Core installer from the Microsoft SDK host, validates the MSI Authenticode signature, installs the SDK on the ephemeral Windows runner, and invokes sdk/build.ps1 inside the Visual Studio x64 Native Tools environment.
 
-A pass requires the complete sdk/bridge.cpp native compile and link against the official SimConnect.h and SimConnect.lib, and a produced YunjiSimConnect.exe with a recorded SHA-256 hash. The workflow uploads the build report, executable, and logs as a short-lived CI artifact.
+A pass requires the complete sdk/bridge.cpp native compile and link against the official SimConnect.h and SimConnect.lib, and a produced YunjiSimConnect.exe with a recorded SHA-256 hash. The build report, executable and logs are stored as CircleCI artifacts, including when the native build step fails.
 
-This workflow does not launch MSFS 2024. A successful native build does not verify live SimConnect connection, CommBus event delivery, Coherent GET_METAR_BY_IDENT parameters/return schema, or simulator runtime compatibility. Those remain separate live-simulator acceptance gates. Synthetic SDK fixtures and portable tests are not substitutes for this workflow.
+This job does not launch MSFS 2024. A successful native build does not verify live SimConnect connection, CommBus event delivery, Coherent GET_METAR_BY_IDENT parameters/return schema, or simulator runtime compatibility. Those remain separate live-simulator acceptance gates. Synthetic SDK fixtures and portable tests are not substitutes for this native build.

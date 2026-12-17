@@ -1955,14 +1955,14 @@ The follow-up documentation-only commits on main record this result. This is an 
 
 
 <a id="r0110-official-sdk-native-build"></a>
-## 2026-12-17 · R01.10 official SDK native Bridge cloud-build automation
+## 2026-12-17 · R01.10 official SDK native Bridge CircleCI build
 
-Current main before this change: 8c5f3dd7ceed392fb70f70f473e6221b5affcd1b.
+Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 
-- Added sdk/ci-native-build.ps1 and .github/workflows/sdk-native-build.yml.
-- On SDK source changes pushed to main, the workflow runs on an ephemeral GitHub-hosted Windows x64 runner. It reads the official MSFS 2024 SDK manifest, downloads the Core installer from sdk.flightsimulator.com, validates the MSI Authenticode signature, installs the SDK, initializes Visual Studio x64 Native Tools and runs the existing sdk/build.ps1.
-- The output report records the SDK game/package version, archive SHA-256, MSI signer, SDK root, Bridge SHA-256 and the explicit fact that live simulator validation was not run. The workflow uploads the report, build output and logs as a 14-day artifact.
-- Acceptance is pending until the Windows workflow for the new main commit completes successfully. Do not treat preflight fixtures or portable tests as proof of native compile/link.
-- A successful Windows build will verify only the official SDK native compile/link. It will not prove live MSFS 2024 connection, CommBus event delivery, or the WIP Coherent METAR call schema.
-- Next after a successful native build: preserve the live simulator gate as pending until a real MSFS 2024 session can verify CommBus and Coherent provider behavior. No synthetic data may substitute.
-- Formal counts and module checkboxes remain unchanged: 44 modules = 0 complete / 9 in development / 1 pending / 34 not started; 140 tracked items = 0 complete / 30 in development / 1 pending / 109 not started.
+- GitHub Actions native-build run 50059723565 failed before any job step started; its job step list was empty and no logs were available. This is not a native compiler failure because the compile step never ran. The GitHub Actions fallback jobs on the same commit also failed before steps.
+- CircleCI Linux SDK and Linux .NET checks passed on d76a751d3c99ddeb995fc920ec756fd8e9723c93.
+- Moved the official SDK download/install/native build into the existing CircleCI windows-acceptance job, which has previously passed its MSVC x64 acceptance checks. The job now downloads the Core installer from the official MSFS 2024 SDK manifest, validates the MSI signature, installs the SDK on the temporary Windows runner and runs sdk/build.ps1.
+- The report, installer/build logs and Bridge executable are stored as CircleCI artifacts even if the native build step fails.
+- This Windows acceptance run is pending for the new main commit. Do not mark native compile/link complete until the exact Windows job passes.
+- Even after a successful native build, live MSFS 2024 SimConnect connection, CommBus delivery and Coherent METAR provider schema remain unverified until a real simulator session is available.
+- Formal counts remain unchanged: 44 modules = 0 complete / 9 in development / 1 pending / 34 not started; 140 tracked items = 0 complete / 30 in development / 1 pending / 109 not started.
