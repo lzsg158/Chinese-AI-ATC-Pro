@@ -1822,3 +1822,15 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - This is a CI environment configuration correction only; no ATC product source, requirements, or test expectations were changed.
 - **Acceptance remains pending** until CircleCI successfully pulls both images, runs the actual build/test steps, and reports success. Do not mark product features complete based on this config commit alone.
 - User must not be asked to capture or copy logs; retrieve results through connected platform APIs where available.
+
+
+## 2026-12-17 · Post-fix CI status for 074297d1da1ff50bf527409a977f3969e40fdf52
+
+- CircleCI `linux-sdk`: **success** (status context `ci/circleci: linux-sdk`).
+- CircleCI `linux-dotnet`: **pending** at last GitHub status poll; do not treat as passed.
+- CircleCI workflow links:
+  - SDK: https://app.circleci.com/workflow/2fafdcb3-be00-4508-8a03-1d265dda0b06/job/03501d8d-5aef-49f7-b9ca-cfbe8ce22a83
+  - .NET: https://app.circleci.com/workflow/2fafdcb3-be00-4508-8a03-1d265dda0b06/job/76c3cf5b-3a83-4ec1-b2df-9574270cd0d6
+- GitHub Actions fallback run `50048896231` failed before any job steps were recorded; `build-and-test` has an empty steps array. This is not a product test failure and is not used as the primary CI acceptance result.
+- Windows CircleCI acceptance remains skipped because this push did not request the `[windows-test]` trigger.
+- Overall acceptance remains **in progress**: the image-pull blocker is cleared for SDK; .NET and Windows acceptance are not yet verified.
