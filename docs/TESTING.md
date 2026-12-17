@@ -788,3 +788,10 @@ Earlier attempts exposed and corrected test-only namespace and fixture-filter is
 - 为让授权后的 GitHub main 变更触发 CircleCI，已提交本记录作为首次触发提交。
 - **验收仍待证据**：需要读取 CircleCI 的 pipeline/job 结果；GitHub commit status/check-runs 目前尚未出现 CircleCI 检查，因此不能把 CI 标记为已运行或通过。
 - 若此提交后仍无 CircleCI 检查，说明 GitHub 授权本身尚未完成 CircleCI 项目启用/仓库关联，或 CircleCI 未收到 main push；再按实际错误定位，不让用户重新注册账号。
+
+
+## 2026-12-17 · CircleCI 项目启用确认（首次运行触发）
+
+- 用户已确认完成 CircleCI 项目 Set Up Project，选择 main 分支并启用 Push 触发。
+- 本提交用于在项目启用后向 main 再发送一次新 push，以触发 CircleCI 首次 pipeline；旧提交在项目启用前推送，不作为首次运行依据。
+- **验收状态仍待 CircleCI 实际回报**：必须看到 CircleCI job 运行记录和成功结论，才可判定替代 CI 接通。GitHub 检查状态无记录时不得推断构建成功或失败。
