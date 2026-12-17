@@ -780,3 +780,9 @@ Reordered the SDK build script's x64 architecture check before compiler discover
 - User-uploaded CircleCI log excerpt confirms teardown uploaded all six artifacts successfully to destination `msfs2024-official-sdk-native-bridge`: `failure-details.txt` (1.6 KB), `build-report.json` (1.8 KB), `native-build.stdout.log` (3.2 KB), `native-build.stderr.log` (445 B), `native-build.transcript.log` (13 KB), and `sdk-install.log` (6.1 MB).
 - The uploaded excerpt contains only artifact upload confirmations, not artifact contents. Root cause remains unknown until `failure-details.txt` and `build-report.json` are inspected.
 - No source-code fix or R01.10 acceptance is claimed.
+
+## 2026-12-17 — R01.10 compiler/linker failure stage confirmed
+- User supplied the contents of failure-details.txt for CircleCI Windows job 5b0ee8ce-9a23-488c-b6af-60694ceb158f.
+- Confirmed: FAILURE_STAGE=sdk_compile_and_link; NATIVE_COMMAND_STAGE=run_sdk_build; MSVC_ENV_EXIT_CODE=0; SDK_BUILD_EXIT_CODE=1; SDK_BUILD_STAGE=compile_and_link.
+- The build script reached sdk/build.ps1's compile_and_link stage and invoked cl.exe; the command returned nonzero. The SDK download/install and MSVC environment initialization are not the current failure.
+- Exact compiler diagnostic is not included in failure-details.txt. Next inspect native-build.stderr.log (445 B), then native-build.stdout.log (3.2 KB) if needed. No speculative source patch and no R01.10 acceptance yet.

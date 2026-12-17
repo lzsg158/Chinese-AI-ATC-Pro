@@ -1344,3 +1344,11 @@ This validates the committed adapter contract and the repository's configured CI
 - The uploaded excerpt lists artifact names and sizes only. It does not contain their contents, so the internal failure stage and root error are not yet known.
 - Next action: retrieve `failure-details.txt` and `build-report.json` from the CircleCI job Artifacts tab. Read stdout/stderr and installer/transcript logs only as needed to confirm the first failing operation.
 - R01.10 remains 🔄. Do not change code, checkboxes, or progress counts until the actual error is read and a corrected exact commit passes Windows acceptance.
+
+## 2026-12-17 · R01.10 root-cause narrowing — compiler/linker invocation reached
+
+- User-provided failure-details.txt confirms FAILURE_STAGE=sdk_compile_and_link, NATIVE_COMMAND_STAGE=run_sdk_build, MSVC_ENV_EXIT_CODE=0, SDK_BUILD_EXIT_CODE=1, SDK_BUILD_STAGE=compile_and_link.
+- This proves the official SDK build script reached its compile_and_link stage and the MSVC x64 environment initialization succeeded. sdk/build.ps1 invokes cl.exe at this stage and returns a nonzero result.
+- SDK download/installation, SDK root discovery, preflight API token checks, and MSVC environment initialization are not the failure indicated by this report.
+- Remaining unknown: the first actual C++ compiler or linker diagnostic. Retrieve native-build.stderr.log (445 B) first; if it does not include the diagnostic, inspect native-build.stdout.log (3.2 KB).
+- R01.10 remains 🔄. Do not change source code until the compiler/linker diagnostic identifies the failing translation unit, symbol, include, or library.

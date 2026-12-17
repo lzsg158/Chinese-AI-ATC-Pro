@@ -962,3 +962,11 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - The uploaded CircleCI log excerpt confirms six artifacts were successfully stored under `msfs2024-official-sdk-native-bridge`: `failure-details.txt` (1.6 KB), `build-report.json` (1.8 KB), `native-build.stdout.log` (3.2 KB), `native-build.stderr.log` (445 B), `native-build.transcript.log` (13 KB), and `sdk-install.log` (6.1 MB).
 - The excerpt is only the artifact upload summary. It is not the diagnostic files themselves.
 - Root-cause diagnosis requires reading `failure-details.txt` and `build-report.json`; inspect logs to corroborate. Do not mark native compile/link passed unless the report confirms compiler/linker success and the expected Bridge executable exists with a recorded hash.
+
+## R01.10 · Exact compile/link stage failure details
+
+- failure-details.txt from CircleCI Windows job 5b0ee8ce-9a23-488c-b6af-60694ceb158f reports FAILURE_STAGE=sdk_compile_and_link, NATIVE_COMMAND_STAGE=run_sdk_build, MSVC_ENV_EXIT_CODE=0, SDK_BUILD_EXIT_CODE=1, SDK_BUILD_STAGE=compile_and_link.
+- The MSVC environment initialized successfully and sdk/build.ps1 reached the cl.exe invocation stage; the compile/link command returned exit code 1.
+- This rules out the earlier SDK install and MSVC initialization hypotheses for this particular run. It does not identify the source-level/compiler/linker cause.
+- Next diagnostic: read native-build.stderr.log (445 B), then native-build.stdout.log (3.2 KB) if necessary. Only patch after identifying the first concrete C++ diagnostic.
+- No compile/link pass, executable hash, or live MSFS validation has been demonstrated. R01.10 remains open.

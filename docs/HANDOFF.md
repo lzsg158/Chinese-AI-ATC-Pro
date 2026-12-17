@@ -2032,3 +2032,12 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - The uploaded text is only the artifact upload summary; it does not include file contents. Root cause remains unconfirmed.
 - Next action: retrieve and attach only `failure-details.txt` first (small, 1.6 KB). If that is insufficient, retrieve `build-report.json` (1.8 KB), then targeted stdout/stderr or installer log sections. Do not ask for another screenshot or any credentials/token.
 - No speculative source edit or retry. Fix only the demonstrated failure, then rerun and verify the exact commit. R01.10 remains 🔄; live MSFS 2024 runtime validation is a separate later gate.
+
+## 2026-12-17 · R01.10 handoff — MSVC reached compile/link and failed
+
+- User supplied failure-details.txt from CircleCI Windows job 5b0ee8ce-9a23-488c-b6af-60694ceb158f.
+- Confirmed fields: FAILURE_STAGE=sdk_compile_and_link; NATIVE_COMMAND_STAGE=run_sdk_build; MSVC_ENV_EXIT_CODE=0; SDK_BUILD_EXIT_CODE=1; SDK_BUILD_STAGE=compile_and_link.
+- Interpretation: the official SDK preflight and MSVC x64 environment setup passed. sdk/build.ps1 reached the compile_and_link stage and invoked cl.exe; the build command returned exit code 1. Do not continue investigating SDK installation or VsDevCmd initialization for this run.
+- Remaining evidence needed: native-build.stderr.log (445 B) first; native-build.stdout.log (3.2 KB) if stderr is not enough. The current report does not name the C++ source line, missing symbol, header, or library.
+- Do not patch speculatively. Identify the first compiler/linker diagnostic, make the smallest targeted correction, run local/static tests available, then rerun Windows acceptance on the exact commit.
+- R01.10 remains 🔄; successful native executable/hash and live MSFS 2024 runtime verification are still required separately.
