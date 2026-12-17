@@ -1,6 +1,8 @@
 #include "traffic.hpp"
 #include <cassert>
 #include <cstdint>
+#include <limits>
+#include <numbers>
 
 using yunji::sim::traffic::Batch;
 using yunji::sim::traffic::Sample;
@@ -28,6 +30,14 @@ int main() {
     assert(yunji::sim::traffic::numeric_fields[4].unit == "feet per minute");
     assert(yunji::sim::traffic::numeric_fields[9].variable == "GPS GROUND TRUE TRACK");
     assert(yunji::sim::traffic::numeric_fields[9].unit == "radians");
+    const auto eastTrack = yunji::sim::traffic::ground_track_degrees(std::numbers::pi / 2, 200);
+    assert(eastTrack && std::abs(*eastTrack - 90.0) < 1e-9);
+    const auto stationaryTrack = yunji::sim::traffic::ground_track_degrees(
+        std::numeric_limits<double>::quiet_NaN(), 0);
+    assert(stationaryTrack && *stationaryTrack == 0.0);
+    const auto movingWithoutTrack = yunji::sim::traffic::ground_track_degrees(
+        std::numeric_limits<double>::quiet_NaN(), 120);
+    assert(!movingWithoutTrack);
     assert(yunji::sim::traffic::valid_sample(target(42)));
 
     Batch batch;
