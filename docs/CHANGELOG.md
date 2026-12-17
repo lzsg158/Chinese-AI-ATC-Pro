@@ -500,3 +500,7 @@ Bridge 新增风速、风向、环境粒子可见度、温度和降水采样，�
 Added a bounded 100 km SimConnect aircraft-object query using SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT. The Bridge parses fixed-width identity and motion fields, tracks the SDK's 1-based entry index and reported total, and emits per-target records plus a completeness summary. The portable batch validator rejects missing/duplicate/inconsistent entries, invalid required values and object counts above 256. The Windows Host independently validates provenance, bounds, counters, duplicate rows and transport completeness. No-response remains unknown; partial data is never separation proof.
 
 Added portable C++ batch tests and .NET real-pipe Host tests. The feature remains an observation layer only: no separation algorithm, runway occupancy, clearance evidence provider, official SDK native build or live MSFS test is claimed.
+
+## 2026-12-17 · MOD-01 / R01.10 · 周边飞机采集 CI 验收
+
+代码基线 [c05d448](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c05d44866f3a1e3fc09bb59167d48c809f93ac93)：[.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) 与 [SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) 均成功。新增 C++ traffic batch 回归、Windows/MSVC 便携测试及 Windows Host 离线管道测试通过。官方 SDK 原生 Bridge 编译与 MSFS 实机采样仍未完成。
