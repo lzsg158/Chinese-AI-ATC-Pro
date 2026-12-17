@@ -2069,3 +2069,41 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - CircleCI config only schedules windows-acceptance when the commit subject contains [windows-test] or the pipeline parameter is explicitly enabled. The source-fix commit omitted this token; its initial status showed only linux-dotnet and linux-sdk pending.
 - This follow-up documentation-only commit adds [windows-test] to its commit subject, triggering the Windows official SDK compile/link against the corrected main tree.
 - Do not interpret the trigger commit as a pass. Check exact-commit Windows result and build-report.json for nativeBuildStatus=passed, YunjiSimConnect.exe, and SHA-256 before accepting the native build. Live MSFS runtime validation remains separate.
+
+
+## 2026-12-18 · R01.10 最新交接 — 官方 SDK 原生 Bridge 编译已通过
+
+**当前阶段：V2 阶段三正式开发中。当前主线任务仍属于 MOD-01 / R01.10；本次只更新验收记录，不开启清单外任务。**
+
+### 最新 main 与精确 CI
+
+- 本轮开始时 main HEAD：`06727c7a8245ce327d49ff181f2e4723ee107086`。
+- 源码修复提交：`34420b4b1eb6a4162b409b6a63aa1c13e460a150`，修复 `sdk/bridge.cpp` 两处 `enumerationComplete()` 拼写错误，统一调用 `Batch::enumeration_complete()`。
+- 验收提交：`06727c7a8245ce327d49ff181f2e4723ee107086`，提交标题带 `[windows-test]`，触发官方 Windows 验收。
+- CircleCI workflow：<https://app.circleci.com/workflow/7d3fc362-368f-4418-bfbd-bb6d38c2a404>
+  - Linux SDK：success
+  - Linux .NET：success
+  - Windows Acceptance：success
+- Windows Acceptance 包含官方 SDK 下载、MSI 签名验证、安装、MSVC x64 初始化、`sdk/build.ps1` 官方 SimConnect/CommBus 头文件检查、`bridge.cpp` 编译/链接，以及生成文件存在性和 SHA-256 计算检查。成功路径写入 `build-report.json` 并输出 `YunjiSimConnect.exe`。
+- 结论：**官方 MSFS 2024 SDK Bridge 原生编译/链接子任务通过**。CI job 与脚本成功路径共同证明构建门通过；artifact 文件本身未能通过当前读取器打开，因此不要编造具体 SHA-256 值。
+
+### 尚未通过的验收门
+
+- R01.10 整体仍为 🔄，不得打勾。
+- 未运行真实 MSFS 2024：SimConnect 连接/重连与遥测、CommBus 事件订阅和真实收发、Coherent `GET_METAR_BY_IDENT` provider 参数/返回 schema 均待实机核验。
+- METAR parser、RVR 解析/设施绑定和 Coherent transport 目前只证明离线解析、消息契约和 Host 接收边界；不能据此生成生产天气放行证据。
+- 机场设施/地景实机匹配仍为 0/270；正式全国原创机场频率和城市终端/ACC 数据仍未建立。
+- 用户已取消固定八条试飞路线；实机测试使用用户在 MSFS 内自行选择的任意航线，不恢复旧 B01 0/8 统计。
+
+### 正式清单统计（本次不变）
+
+- 44 个模块：☑️ 0 完成、🔄 9 开发中、⚠️ 1 待处理、☐ 34 未开始。
+- 140 个追踪项：☑️ 0 完成、🔄 30 开发中、⚠️ 1 待处理、☐ 109 未开始。
+- 开发中模块：MOD-01、MOD-02、MOD-03、MOD-05、MOD-09、MOD-11、MOD-13、MOD-18、MOD-44。
+- 待处理模块：MOD-19（R03.04 实际 COM 主备频率读写、交换和机模兼容验证）。
+
+### 下一项原清单工作
+
+在真实 Windows + MSFS 2024 环境中完成 R01.10 的运行时验收：先验证 Bridge 连接/重连和真实遥测，再验证 CommBus 订阅/收发及 Coherent METAR provider 的真实参数、返回和生命周期。缺少实机环境时保留阻塞状态；不得以云端 CI、mock、fixture 或静态文档替代。无需用户截图或手动复制构建日志。
+
+本轮没有新增任务编号，没有改动产品代码、频率数据或模块完成状态。后续窗口必须先读本节及 main 最新状态，再按用户安排继续。

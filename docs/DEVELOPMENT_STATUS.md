@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 ## Current governing decision and status — 2026-12-17
 - User confirmed Option A: use MSFS 2024 default/installed supported third-party airports and scenery as the airport base; author the ATC system and ATC-specific data independently.
@@ -1376,3 +1376,15 @@ This validates the committed adapter contract and the repository's configured CI
 - Source fix commit: 34420b4b1eb6a4162b409b6a63aa1c13e460a150.
 - CircleCI config requires [windows-test] in the commit subject to schedule windows-acceptance. The source fix commit omitted it; the initial commit status therefore showed only linux-dotnet and linux-sdk pending.
 - A documentation-only follow-up with [windows-test] in its subject is being committed to main to trigger the official Windows SDK compile/link on the corrected source tree. This does not change the code fix or mark it accepted.
+
+
+## 2026-12-18 · R01.10 官方 MSFS 2024 SDK Bridge 原生编译验收通过
+
+- 源码修复提交：`34420b4b1eb6a4162b409b6a63aa1c13e460a150`。将 `sdk/bridge.cpp` 两处不存在的 `Batch::enumerationComplete()` 调用改为已声明的 `Batch::enumeration_complete()`；未改变数据布局、SimConnect API、枚举语义或超时逻辑。
+- 精确验收提交：`06727c7a8245ce327d49ff181f2e4723ee107086`（main）。CircleCI 三项状态均为 success：`linux-sdk`、`linux-dotnet`、`windows-acceptance`。
+- Windows Acceptance 工作流确实执行 `Build native Bridge against official MSFS 2024 SDK`：从微软官方 SDK manifest 下载 Core 安装包、验证 MSI Authenticode 签名、安装官方 SDK、初始化 MSVC x64，再运行 `sdk/build.ps1` 编译/链接 `sdk/bridge.cpp`。
+- 构建脚本成功路径还会验证 `sdk/out/ci-native/YunjiSimConnect.exe` 存在、计算 SHA-256，并写入 `build-report.json`；脚本只有完成这些检查后才返回成功。Windows job 成功，因此官方 SDK 原生编译/链接子任务通过。CircleCI artifact 内容未能由当前 GitHub 读取器直接打开，故本记录不抄录或猜测具体 SHA-256 字符串。
+- 真实 MSFS 2024 运行时验证仍为未运行：SimConnect 连接/重连、CommBus 真实事件收发、Coherent `GET_METAR_BY_IDENT` provider 的实际调用参数与返回 schema 均需在运行中的 MSFS 2024 中验证。不得用 CI、fixture 或合成数据代替。
+- R01.10 整体保持 🔄，本次只关闭其官方 SDK 原生编译/链接子门槛，不完成整个模块，不更改产品复选框。
+- 正式统计保持：44 个模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 个追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。机场设施/地景实机映射仍为 0/270，正式全国原创频率主表仍未填充。
+- 下一项原清单工作：在真实 MSFS 2024 会话中验证 Bridge 连接、SimConnect 遥测、CommBus 消息链路和 Coherent METAR provider；实机环境不可用时保持待验，不虚报完成。

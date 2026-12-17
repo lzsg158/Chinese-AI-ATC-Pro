@@ -8,9 +8,9 @@
 - Canonical repository: https://github.com/lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or replacement repositories.
 
-## 当前进度 · 2026-12-17
+## 当前进度 · 2026-12-18
 
-用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 Core 已增加本地 JSONL 持久化、通话/复诵查询、搜索和导出；MOD-01 / R01.10 已加入 fail-closed 确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。代码与精确 CI 见[最新交接](docs/HANDOFF.md#r0110-weather-telemetry)：Ubuntu Core 586/586，Windows Bridge Host 14/14，SDK Linux/Windows 可移植测试全部通过。周边飞机交通、机场级气象解释、跑道占用、生产可信证据提供器、完整 Windows Host/UI、官方 SDK 原生编译及 MSFS 实机验收仍待完成。[阶段二技术设计](docs/STAGE_2_REVIEW.md)继续作为内部设计参考。未实测的能力和外部服务不视为已验收。方案 A、方案 B 及原五项验收规则不变。
+用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 Core 已增加本地 JSONL 持久化、通话/复诵查询、搜索和导出；MOD-01 / R01.10 已加入 fail-closed 确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。2026-12-18，官方 MSFS 2024 SDK Windows x64/MSVC Bridge 原生编译与链接已在 CircleCI Windows Acceptance 通过（验证提交 `06727c7a8245ce327d49ff181f2e4723ee107086`；源代码修复提交 `34420b4b1eb6a4162b409b6a63aa1c13e460a150`）；构建脚本确认 `YunjiSimConnect.exe` 存在并计算 SHA-256。Linux SDK、Linux .NET、Windows Acceptance 三项均通过。真实 MSFS 2024 SimConnect 连接、CommBus 实际收发、Coherent METAR provider 参数/返回及实机遥测仍待验证。周边交通、跑道和天气目前的离线观测/投影不等于生产放行证据；生产可信证据提供器、完整 Windows Host/UI 仍待完成。[最新交接](docs/HANDOFF.md)记录精确验收边界。[阶段二技术设计](docs/STAGE_2_REVIEW.md)继续作为内部设计参考。未实测的能力和外部服务不视为已验收。方案 A、方案 B 及原五项验收规则不变。
 
 既有工程成果保留。ARCH-203-W01 至 W04 已通过离线验收，涵盖电台写入隔离、离线会话、连续区调交接及目标席回应核验。ARCH-204-W01 已通过席位与有向连接健康事件的离线验收；ARCH-204 保留官方签名与撤销快照的离线验证基础，不包含本地管理员二次确认，也不另立独立任务。备用转频尚未启用。本次范围校正提交 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 的 [CI 49843320208](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843320208) 已通过（Ubuntu 476/476、Windows 定向 104/104，构建 0 警告/错误）。阶段一实机验收后置，未决架构事项继续评审。项目正式发布前必须完成全部实机验证。最新任务见 [HANDOFF.md](docs/HANDOFF.md)。
 

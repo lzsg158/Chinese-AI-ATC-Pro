@@ -994,3 +994,14 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - The source correction commit 34420b4b1eb6a4162b409b6a63aa1c13e460a150 omitted the CircleCI [windows-test] commit-subject token, so the Windows acceptance job was not scheduled by the repository's configured workflow filter.
 - A documentation-only follow-up commit uses the required token to trigger windows-acceptance against the corrected main tree.
 - This trigger is not test evidence. Accept the native build only after the Windows job passes and its artifact report records the executable path and SHA-256.
+
+
+## R01.10 · Official MSFS 2024 SDK native Bridge build acceptance (2026-12-18)
+
+- Source-fix commit: `34420b4b1eb6a4162b409b6a63aa1c13e460a150`.
+- Exact verification commit on `main`: `06727c7a8245ce327d49ff181f2e4723ee107086`.
+- CircleCI statuses on the exact verification commit: Linux SDK **success**, Linux .NET **success**, Windows Acceptance **success**.
+- The Windows job runs the official SDK native build step. Its script downloads the official MSFS 2024 SDK Core package, verifies the MSI Authenticode signature, installs the SDK, initializes Visual Studio/MSVC x64, runs `sdk/build.ps1` against the official SimConnect header/library and CommBus definitions, verifies `YunjiSimConnect.exe` exists, computes SHA-256, and writes `build-report.json`.
+- Result: the official SDK Bridge compile/link subtask passed. The CircleCI artifact URL could not be read by the current GitHub reader, so this document does not reproduce the hash value; the successful Windows job is the acceptance evidence for the script's success path.
+- Not covered: a running MSFS 2024 session, live SimConnect connection/reconnect, actual CommBus delivery, Coherent METAR provider invocation/response schema, or real aircraft/scenery compatibility. Those gates remain pending and must not be inferred from CI.
+- R01.10 and MOD-01 remain 🔄. No full product feature is marked complete by this result.

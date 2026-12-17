@@ -804,3 +804,11 @@ Reordered the SDK build script's x64 architecture check before compiler discover
 - The source correction is in commit 34420b4b1eb6a4162b409b6a63aa1c13e460a150.
 - CircleCI workflow configuration gates windows-acceptance on commit subject containing [windows-test] (or an explicit pipeline parameter). The source-fix commit omitted that trigger token, so only linux-dotnet and linux-sdk were started.
 - This documentation-only follow-up includes [windows-test] in its commit subject to run the official Windows SDK Bridge compile/link against the corrected main tree. No source code or acceptance result is changed by this trigger commit.
+
+
+## 2026-12-18 · R01.10 官方 SDK Bridge 原生编译/链接验收通过
+
+- 修复提交 `34420b4b1eb6a4162b409b6a63aa1c13e460a150` 将 `sdk/bridge.cpp` 两处错误的 `Batch::enumerationComplete()` 调用改为 `Batch::enumeration_complete()`。
+- 验收提交 `06727c7a8245ce327d49ff181f2e4723ee107086` 的 CircleCI Linux SDK、Linux .NET 和 Windows Acceptance 均为 success。
+- Windows job 执行官方 MSFS 2024 SDK 下载/签名验证、MSVC x64 初始化、Bridge 编译/链接，并验证 `YunjiSimConnect.exe` 存在及计算 SHA-256。
+- 本次只验收官方 SDK 原生编译/链接子任务；真实 MSFS 2024 SimConnect、CommBus 和 Coherent METAR provider 运行时验证仍待完成。R01.10 与所属产品模块保持 🔄。
