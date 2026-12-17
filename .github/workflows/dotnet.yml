@@ -219,6 +219,9 @@ jobs:
       - name: Exercise METAR report parsing on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~MetarReportParserTests"
 
+      - name: Exercise METAR observation freshness on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~MetarObservationTimeResolverTests"
+
       - name: Exercise airport stand evidence on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~AirportStandClassifierTests"
 
