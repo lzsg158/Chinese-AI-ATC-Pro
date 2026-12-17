@@ -613,3 +613,11 @@ The parser extracts:
 Unrecognized groups remain in UnparsedTokens. Missing fields remain null. A report with an invalid header, invalid station/time group or NIL marker fails parsing. DDHHMMZ is preserved as day/hour/minute only; the parser does not guess month/year or freshness.
 
 This parser is source-independent. It does not call Coherent APIs, retrieve METAR data, fetch external weather or produce WeatherOperationalStatus.WithinLimits. The simulator Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but its listener documentation is Work In Progress; provider integration remains a separate, runtime-verified task.
+
+## R01.10 · METAR UTC timestamp resolution and freshness
+
+MetarReportTimestampResolver.Resolve(observation, now) resolves the METAR DDHHMMZ day/hour/minute group to the nearest valid UTC calendar occurrence in the previous, current or next month. It validates the day/time fields, handles month rollover and leap days, converts the supplied clock to UTC, rejects future observations and reports ambiguous or unresolvable calendar groups without guessing.
+
+MetarReportFreshnessEvaluator.Evaluate(observation, now, policy) applies an explicit MetarFreshnessPolicy.MaximumAge. The policy has no production default; non-positive or excessively large limits are invalid. The exact maximum age is accepted; reports older than the configured limit are Stale. Future reports, invalid date groups and invalid policies remain distinct statuses.
+
+The resolver only has DDHHMMZ, not a year/month. Its bounded adjacent-month rule is deterministic but cannot establish source authenticity or infer a missing publication timestamp. The evaluator does not fetch METAR data and does not produce WeatherOperationalStatus.WithinLimits.
