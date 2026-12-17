@@ -32,7 +32,7 @@ constexpr DWORD telemetryDefinition = 101, telemetryRequest = 102, facilityDefin
 constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
 constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
 constexpr DWORD trafficDefinition = 124;
-constexpr std::uint32_t firstTrafficRequest = 125;
+constexpr std::uint32_t firstTrafficRequest = 0x40000000u;
 constexpr DWORD trafficRadiusMeters = 100000;
 constexpr std::size_t trafficDefinitionElements = 57;
 constexpr std::size_t trafficDefinitionBytes = trafficDefinitionElements * sizeof(double);
@@ -839,7 +839,10 @@ struct Runtime {
         trafficNextRequest = now + trafficInterval;
         const auto h = SimConnect_RequestDataOnSimObjectType(
             sim, requestId, trafficDefinition, trafficRadiusMeters, SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT);
-        if (FAILED(h)) finishTraffic("request_failed", h);
+        if (FAILED(h)) {
+            finishTraffic("request_failed", h);
+            trafficNextRequest = Clock::now() + 10s;
+        }
     }
 
     void serviceTraffic(Clock::time_point now) {
