@@ -1579,7 +1579,7 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - 新增 MetarReportFreshnessEvaluator：调用方显式提供最大报告年龄；没有默认生产阈值；超过限制为 Stale，未来为 FutureObservation。
 - 新增 9 项回归，覆盖月界、闰日、未来、无效日期、最大年龄边界、过期、无效策略及非零时区偏移。
 
-**CI**：提交 cbfd5cd 的 .NET Core 和 Windows simulation-pilot workflows 尚在运行；未通过前不得宣称验收。此轮没有改动 Coherent listener 或天气来源接线。
+**CI**：[.NET CI 49997238241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49997238241) 在提交 cbfd5cd12153975bf2c71d82909a5405b1b47819 上成功：Core 678/678，0 失败、0 跳过；Windows METAR parser 33/33、freshness 11/11，完整 Windows simulation-pilot job 成功。此轮没有改动 Coherent listener 或天气来源接线。
 
 **安全边界**：DDHHMMZ 不包含年份/月，resolver 只在相邻月份确定最近有效时刻；不证明来源真实性，不产生 WeatherOperationalStatus.WithinLimits，不连接放行门。
 
