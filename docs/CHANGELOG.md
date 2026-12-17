@@ -1,3 +1,8 @@
+## 2026-12-17 — R01.10 Windows acceptance failure confirmed
+- Exact diagnostic code commit: `b1af803158a877d74c6e413d427e59721e9662ad`. CircleCI Linux SDK and Linux .NET passed; Windows Acceptance failed (workflow `f5abb7bf-7083-4abd-a63f-1546d1af2159`, job `5b0ee8ce-9a23-488c-b6af-60694ceb158f`).
+- The available GitHub status exposes only the Windows job-level failure. It does not identify which Windows step failed. The exit code alone is not evidence that the official SDK compiler was reached.
+- No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
+
 # Changelog
 
 ## 2026-12-17 — R01.10 clean Windows stage diagnostics

@@ -1324,3 +1324,14 @@ This validates the committed adapter contract and the repository's configured CI
 - CircleCI Linux .NET and Windows acceptance were still pending at the latest status poll.
 - GitHub Actions fallback run 50071302586 failed before any job steps were reported; it is not counted as a code or compiler failure.
 - No R01.10 acceptance gate or formal module/task count changed.
+
+
+## 2026-12-17 · R01.10 Windows acceptance failure confirmed — b1af803
+
+- Exact diagnostic code commit: `b1af803158a877d74c6e413d427e59721e9662ad`.
+- CircleCI: Linux SDK = success; Linux .NET = success; Windows Acceptance = failure.
+- Windows workflow: `f5abb7bf-7083-4abd-a63f-1546d1af2159`; failed job: `5b0ee8ce-9a23-488c-b6af-60694ceb158f`.
+- The Windows job contains several independent build/test steps before the final native Bridge step. The available job-level status does not identify which step failed. Do not claim that the native Bridge compiler ran or failed based on exit code 1 alone.
+- The GitHub connection exposes commit status metadata but not the protected CircleCI step logs/artifacts. Root-cause diagnosis requires the authenticated CircleCI failure report and the uploaded `sdk/out/ci-native` artifacts.
+- No blind source patch or retry is authorized by this evidence. Keep R01.10 🔄; do not change task/module completion counts.
+- Next action: obtain and inspect the exact failed step and its first error from the CircleCI run, then make only the corresponding correction and verify the exact resulting commit.

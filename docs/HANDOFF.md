@@ -2010,3 +2010,15 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - GitHub Actions fallback run 50071302586 returned failed jobs with null step lists and no logs; treat it as runner/workflow-start failure, not a compiler result.
 - Do not mark official SDK compile/link complete until CircleCI Windows acceptance passes. Live MSFS 2024 runtime validation remains a separate pending gate.
 - Latest status snapshot: ci/circleci: linux-dotnet: pending; ci/circleci: windows-acceptance: pending; ci/circleci: linux-sdk: success.
+
+
+## 2026-12-17 · R01.10 current handoff — Windows failure requires authenticated logs
+
+- Current main before this handoff: `4606e4c1e37c1de84839739daa14eeef7a770139`.
+- Latest diagnostic code commit: `b1af803158a877d74c6e413d427e59721e9662ad`.
+- Exact CircleCI result: Linux SDK PASS; Linux .NET PASS; Windows Acceptance FAIL. Workflow `f5abb7bf-7083-4abd-a63f-1546d1af2159`; failed Windows job `5b0ee8ce-9a23-488c-b6af-60694ceb158f`.
+- The screenshot/job-level exit code 1 does not identify the failed step. The Windows job includes several steps before native Bridge compile/link; do not assume the compiler was reached.
+- Current ChatGPT GitHub connection can read repository files and GitHub commit statuses, but cannot read authenticated CircleCI job logs/artifacts. No CircleCI connector/MCP is currently available in this session. Do not ask the user to paste secrets or an API token into chat.
+- Do not make another speculative source change or trigger another Windows run until the exact failed step and first underlying error are available. Retrieve CircleCI's authenticated failure report and the uploaded `sdk/out/ci-native` artifacts through an authorized CircleCI connection; then fix only the demonstrated cause.
+- R01.10 remains 🔄. Official SDK native compile/link is not accepted; live MSFS 2024 SimConnect/CommBus/Coherent validation remains pending and separate.
+- No task/module checkbox or formal progress count changes in this handoff.

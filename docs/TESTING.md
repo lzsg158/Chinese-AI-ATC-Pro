@@ -945,3 +945,12 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - Windows acceptance: pending.
 - GitHub Actions fallback run 50071302586 failed before its jobs exposed any steps or logs; it is not evidence of a source-code or compiler failure.
 - Native compile/link remains unaccepted until the exact Windows acceptance job passes.
+
+
+## R01.10 · Windows Acceptance failure — exact commit b1af803
+
+- CircleCI Linux SDK and Linux .NET passed; Windows Acceptance failed for code commit `b1af803158a877d74c6e413d427e59721e9662ad`.
+- Workflow: `f5abb7bf-7083-4abd-a63f-1546d1af2159`; Windows job: `5b0ee8ce-9a23-488c-b6af-60694ceb158f`.
+- The job-level exit code does not identify the failing step. The Windows job runs environment checks, Demo build, Core tests, manual-route tests, MSVC SDK tests, PowerShell regressions, and the official SDK Bridge build. No claim may be made that the final Bridge compile step was reached.
+- The authenticated CircleCI failure report and uploaded `sdk/out/ci-native` artifacts are required to identify the root cause. GitHub commit status metadata alone is insufficient.
+- This run is a failure, not acceptance evidence. Do not mark R01.10 native compile/link complete; live MSFS runtime validation remains a separate later gate.
