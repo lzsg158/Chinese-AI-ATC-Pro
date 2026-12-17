@@ -127,6 +127,11 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
 
     public Guid ProcessInstance { get; } = Guid.NewGuid();
     public Task Completion { get; }
+    /// <summary>True only after the Bridge receives SimConnect's open acknowledgement and before this process session ends.</summary>
+    public bool IsConnected
+    {
+        get { lock (gate) return connected && !ended; }
+    }
 
     public LiveAirportBridgeHost(string trustedBridgePath, AirportCatalog catalog,
         MsfsAirportMappingLedger ledger, LiveAirportScene? currentScene, CancellationToken cancellation = default)
@@ -238,6 +243,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         lock (gate)
         {
             ended = true;
+            connected = false;
             latest = null;
             latestWeather = null;
             latestTraffic = null;

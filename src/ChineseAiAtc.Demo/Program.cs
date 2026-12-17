@@ -2,6 +2,9 @@ using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
+if (args.Length > 0 && args[0] == "bridge-monitor")
+    return await ChineseAiAtc.Demo.BridgeMonitorCli.RunAsync(args[1..]);
+
 if (args.Length > 0 && args[0] == "route-manual")
 {
     const string reviewSeparator = "--review";

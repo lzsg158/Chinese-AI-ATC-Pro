@@ -21,6 +21,11 @@ jobs:
             dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
             dotnet build tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release
       - run:
+          name: Smoke-test read-only Bridge monitor CLI
+          command: |
+            set -euo pipefail
+            dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release --no-build -- bridge-monitor --help | grep -q 'bridge-monitor'
+      - run:
           name: Exercise airport mapping import, review and reporting
           command: |
             set -euo pipefail
@@ -192,6 +197,8 @@ jobs:
           command: |
             dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
             if ($LASTEXITCODE -ne 0) { throw 'Demo build failed.' }
+            $monitorHelp = & dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release --no-build -- bridge-monitor --help
+            if ($LASTEXITCODE -ne 0 -or (($monitorHelp -join "`n") -notmatch 'bridge-monitor')) { throw 'Bridge monitor CLI help smoke test failed.' }
             python tools/verify_sim_route_pilot.py
             if ($LASTEXITCODE -ne 0) { throw 'Pinned route verification failed.' }
       - run:

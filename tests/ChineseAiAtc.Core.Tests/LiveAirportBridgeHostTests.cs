@@ -563,4 +563,24 @@ public sealed class LiveAirportBridgeHostTests
         Assert.IsNull(host.LatestMetar);
     }
 
+
+    [TestMethod]
+    public async Task TelemetryStaleIsDistinctFromSimConnectDisconnectAndProcessExit()
+    {
+        using var child = new Child();
+        await using var host = child.Launch(StreamStart, null);
+
+        await Until(() => host.LatestTelemetry != null);
+        Assert.IsTrue(host.IsConnected);
+
+        child.Next("""{"type":"connection","status":"telemetry_stale"}""" + "\n");
+        await Until(() => host.LatestTelemetry is null);
+
+        // A pause/loading gap can stale samples while SimConnect remains open.
+        Assert.IsTrue(host.IsConnected);
+
+        await host.DisposeAsync();
+        Assert.IsFalse(host.IsConnected);
+    }
+
 }

@@ -2131,3 +2131,34 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - 下一步：核对本提交的 Linux SDK、Linux .NET、Windows Acceptance 精确 CI；通过后继续真实 MSFS 2024 运行时验证。实机不可用时如实保持待验。
 - 当前 canonical branch 仍为 `main`，不创建分支或新仓库。
 
+
+
+## 2026-12-18 · R01.10 最新交接 — Bridge 运行诊断入口
+
+**当前任务仍为 V2 阶段三 / MOD-01 / R01.10。没有切换模块，没有将 CI 或离线 fixture 当作实机验收。**
+
+### 本轮进展
+- 提交 `5805d2602ab85928bb9dd011fad6fa945468a6c4` 的 CircleCI 三项检查现已全部 success：Linux SDK、Linux .NET、Windows Acceptance。
+- 新增 Host `IsConnected`，单独表示 SimConnect OPEN acknowledgement；遥测 stale 不等于 SimConnect 断开，进程结束则连接状态清零。
+- 修复 supervisor 测试的替代会话等待竞态。
+- 新增 Demo 命令 `bridge-monitor`：以无场景授权模式启动监督器，观察 SimConnect 连接和实时遥测，记录进程重启以及收到的 weather/traffic/METAR 消息。报告自动写入 Windows LocalApplicationData 的 `ChineseAiAtcPro/diagnostics`，不需要截图或手工复制控制台日志。
+- Linux .NET 和 Windows Acceptance 均新增 help 冒烟测试。
+
+### 实机使用方式
+```powershell
+dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release -- bridge-monitor "C:\\你的Bridge目录\\YunjiSimConnect.exe" --duration-seconds 120
+```
+不指定时长则持续运行，按 Ctrl+C 停止。命令只读，不写 COM、不控制飞机、不关闭 MSFS；无有效遥测时以退出码 2 结束。报告路径会在启动时显示，并写入本机 LocalApplicationData。
+
+### 仍未完成的验收
+- 在真实 MSFS 2024 中观察 OPEN acknowledgement、实时遥测、暂停/加载期间 stale 行为及进程退出后的恢复。
+- 真实 CommBus 订阅和事件收发。
+- Coherent `GET_METAR_BY_IDENT` provider 的 listener 参数、实际返回对象、字段、更新及生命周期。官方 listener 文档仍为 WIP，禁止猜测调用签名。
+- 完整 WPF 桌面 Host 尚未建立；本轮 CLI 是临时诊断入口，不代表生产桌面集成。
+- 实机不可用时，保持上述门槛待验，不虚报通过。
+
+### 正式状态
+- 44 个模块：☑️ 0、🔄 9、⚠️ 1、☐ 34。
+- 140 个追踪项：☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- R01.10 保持 🔄；本轮不修改任何产品完成勾选。
+- 下一步：本提交先通过 Linux .NET、Windows Acceptance 和全量 Core 测试；随后用诊断命令在 MSFS 2024 中采集真实运行证据。再继续 CommBus/Coherent provider 的实机验收。

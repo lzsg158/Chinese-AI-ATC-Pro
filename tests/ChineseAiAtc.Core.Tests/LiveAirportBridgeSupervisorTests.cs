@@ -60,7 +60,8 @@ public sealed class LiveAirportBridgeSupervisorTests
 
         first.End();
         await Until(() => sessions.Count >= 2 &&
-            supervisor.CurrentSession?.ProcessInstance != first.ProcessInstance);
+            supervisor.CurrentSession is { } active &&
+            active.ProcessInstance != first.ProcessInstance);
 
         Assert.IsNull(supervisor.LatestTelemetry);
         Assert.AreEqual(1, first.DisposeCount);
