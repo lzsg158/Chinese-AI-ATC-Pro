@@ -96,7 +96,7 @@ public sealed class TrafficSeparationEvaluatorTests
 
         var result = Evaluator.Evaluate(user, traffic, Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.ConflictPredicted, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.ConflictDetected, result.Reason);
         Assert.AreEqual(1, result.ComparedPairCount);
         Assert.AreEqual(1, result.Conflicts.Count);
@@ -112,7 +112,7 @@ public sealed class TrafficSeparationEvaluatorTests
         var descending = Target(altitude: 13_000, verticalSpeed: -3_000);
         var result = Evaluator.Evaluate(user, Snapshot(process, [descending]), Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.ConflictPredicted, result.Status);
         Assert.IsTrue(result.Conflicts[0].TimeToConflictSeconds
             > result.Conflicts[0].TimeToHorizontalClosestApproachSeconds);
     }
@@ -126,7 +126,7 @@ public sealed class TrafficSeparationEvaluatorTests
             Snapshot(process, [Target(altitude: 13_000)]),
             Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Satisfied, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.NoConflictWithinProjection, result.Status);
         Assert.AreEqual(0, result.Conflicts.Count);
     }
 
@@ -143,7 +143,7 @@ public sealed class TrafficSeparationEvaluatorTests
 
         var result = Evaluator.Evaluate(user, Snapshot(process, [nearby]), Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.ConflictPredicted, result.Status);
         Assert.IsTrue(result.Conflicts[0].BothOnGround);
     }
 
@@ -153,7 +153,7 @@ public sealed class TrafficSeparationEvaluatorTests
         var process = Guid.NewGuid();
         var result = Evaluator.Evaluate(User(process), Snapshot(process), Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Satisfied, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.NoConflictWithinProjection, result.Status);
         Assert.AreEqual(0, result.ComparedPairCount);
     }
 
@@ -166,7 +166,7 @@ public sealed class TrafficSeparationEvaluatorTests
             Snapshot(process, [Target()], complete: false),
             Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotIncomplete, result.Reason);
     }
 
@@ -180,7 +180,7 @@ public sealed class TrafficSeparationEvaluatorTests
             Snapshot(process, receivedAt: staleTimestamp),
             Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotStale, result.Reason);
     }
 
@@ -193,7 +193,7 @@ public sealed class TrafficSeparationEvaluatorTests
             Snapshot(process),
             Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.TelemetryBindingMismatch, result.Reason);
     }
 
@@ -206,7 +206,7 @@ public sealed class TrafficSeparationEvaluatorTests
             Snapshot(process),
             Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.TelemetryInvalid, result.Reason);
     }
 
@@ -220,7 +220,7 @@ public sealed class TrafficSeparationEvaluatorTests
             Snapshot(process, [oldTarget]),
             Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.SampleTimeMisaligned, result.Reason);
     }
 
@@ -233,7 +233,7 @@ public sealed class TrafficSeparationEvaluatorTests
             Snapshot(process, radius: 50_000),
             Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotIncomplete, result.Reason);
     }
 
@@ -244,7 +244,7 @@ public sealed class TrafficSeparationEvaluatorTests
         var invalidPolicy = Policy with { AirborneMinimumHorizontalMeters = double.NaN };
         var result = Evaluator.Evaluate(User(process), Snapshot(process), invalidPolicy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.PolicyInvalid, result.Reason);
     }
 
@@ -262,7 +262,7 @@ public sealed class TrafficSeparationEvaluatorTests
 
         var result = Evaluator.Evaluate(user, Snapshot(process, [first, second]), Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.ConflictPredicted, result.Status);
         Assert.AreEqual(3, result.ComparedPairCount);
         Assert.AreEqual(1, result.Conflicts.Count);
         Assert.AreEqual("CCA1234", result.Conflicts[0].FirstAircraft);
@@ -278,7 +278,7 @@ public sealed class TrafficSeparationEvaluatorTests
         var longHorizon = Policy with { PredictionHorizonSeconds = 120 };
         var result = Evaluator.Evaluate(User(process), Snapshot(process), longHorizon);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotIncomplete, result.Reason);
     }
 
@@ -292,7 +292,7 @@ public sealed class TrafficSeparationEvaluatorTests
         };
         var result = Evaluator.Evaluate(oldTelemetry, Snapshot(process), Policy);
 
-        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.TelemetryInvalid, result.Reason);
     }
 
