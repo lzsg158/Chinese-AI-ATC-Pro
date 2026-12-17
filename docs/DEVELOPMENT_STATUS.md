@@ -1264,3 +1264,12 @@ For code commit `32594e5536f2f0bbc29b4b1987bb124e990941d2`, CircleCI returned **
 Workflow: https://app.circleci.com/workflow/a3e1c0a6-3748-4646-8707-1f0fba2da48c
 
 This validates the committed adapter contract and the repository's configured CI jobs. It does not validate the WIP Coherent listener, official SDK native Bridge build, or live MSFS 2024 behavior. The subsequent documentation-only commits use `[skip ci]`.
+
+## 2026-12-17 · R01.10 official SDK build preflight hardening (acceptance pending)
+
+- Reordered the SDK build preflight so an incorrect MSVC target architecture is reported before compiler discovery.
+- Expanded `sdk/build.tests.ps1` to reject a missing SDK root, missing official SimConnect header, missing official library, each missing required SDK/CommBus symbol, and a non-x64 toolchain; it also verifies the valid fixture reaches the missing-compiler gate.
+- Exact code commit: `1d62a4244cc26cacb5fc04c4715a7f1397f5fe3c`.
+- CircleCI Linux SDK is successful. Linux .NET and Windows acceptance were pending at the latest status poll.
+- These are SDK build preflight fixture tests only. They do not compile `bridge.cpp` against the official MSFS 2024 SDK and do not replace live simulator verification.
+- No formal feature completion checkbox or 44-module/140-task count changed.
