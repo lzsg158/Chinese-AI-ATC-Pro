@@ -1505,9 +1505,9 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **下一项开发**：实现跑道占用投影。先核验已审核机场设施批次中的 runway 行字段、跑道端标识、中心坐标、方向、长度和宽度；建立唯一跑道匹配和几何边界。只有设施身份可信、跑道匹配唯一、交通快照完整新鲜且目标位置/接地状态有效时才可判定“当前样本中发现占用”；任何缺项、歧义或过期都为 Unknown。静态滑行图不能替代动态跑道占用。随后再完善机场本地气象证据，最后才接生产证据提供器。
 
-## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 跑道占用观测首轮（CI 待验证）
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 跑道占用观测首轮（CI 通过）
 
-**代码范围**：新增 RunwayOccupancyEvaluator 与 RunwayOccupancyEvaluatorTests；加强 LiveAirportFacilityReceiver 的 runway 行几何和端标识校验；扩展设施接收测试夹具以覆盖多跑道机场；.NET Windows CI 新增跑道观测回归步骤。
+**代码范围**：实现提交 [fd07bc7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd07bc7b3f57d0f65bff356a424e0a16a65f1812)。新增 RunwayOccupancyEvaluator 与 RunwayOccupancyEvaluatorTests；加强 LiveAirportFacilityReceiver 的 runway 行几何和端标识校验；扩展设施接收测试夹具以覆盖多跑道机场；.NET Windows CI 新增跑道观测回归步骤。
 
 **实现**
 - 仅消费经 LiveAirportFacilityReceiver.TryBind 审核绑定的机场设施批次，并在每次评估时重新调用 Current(currentEvidence) 检查撤销和新鲜度。
@@ -1522,6 +1522,8 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - NoSurfaceOrLowAircraftDetectedWithinObservedSet 仅表示本次完整 SimConnect 飞机对象集合中未检测到接地或低 AGL 飞机，不是 RunwayOccupancyStatus.Clear，不能填入许可审核证据。
 - 高于低 AGL 阈值的飞机不计作地面/低空占用；地面车辆、所有外部多人联机提供器及静态地景车辆不在当前覆盖声明内。
 - 目前未接入 IOperationalClearanceEvidenceProvider，不产生起飞/着陆放行；无真实生产间隔或低空策略阈值。
-- CI 待本轮精确提交运行；官方 SDK 原生 Windows 编译及 MSFS 实机采样仍未完成。
+- [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433) 成功：Core 626/626；Windows RunwayOccupancyEvaluatorTests 19/19，完整 Windows simulation-pilot job 成功。
+- [SDK Portable CI 49991883365](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883365) 成功：Linux、Windows/MSVC 便携测试及扫描恢复 job 均通过。
+- 官方 SDK 原生 Windows 编译及 MSFS 实机采样仍未完成。
 
 **下一步**：等待并核对本轮 .NET/Windows CI，修复全部失败项。通过后继续机场本地气象证据设计与验证；最后才把已独立验证的跑道、天气和交通证据组合进生产 IOperationalClearanceEvidenceProvider。

@@ -581,6 +581,11 @@ Added RunwayOccupancyEvaluatorTests and extended the reviewed facility receiver 
 
 LiveAirportFacilityReceiver now rejects runway geometry and endpoint metadata outside the supported bounds before publishing a facility batch. The evaluator independently rechecks runway row count, unique indices, geometry, runway-end identifiers and flags.
 
-The .NET workflow also runs RunwayOccupancyEvaluatorTests in its Windows offline job. CI has not yet been observed for this commit; do not report the new tests as passed until the exact-commit workflow completes.
+The .NET workflow also runs RunwayOccupancyEvaluatorTests in its Windows offline job. Exact-commit validation:
+- [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433) succeeded on fd07bc7b3f57d0f65bff356a424e0a16a65f1812; Core suite 626 passed, 0 failed, 0 skipped.
+- The Windows offline job ran RunwayOccupancyEvaluatorTests: 19 passed, 0 failed, 0 skipped; the complete Windows simulation-pilot job succeeded.
+- [SDK portable CI 49991883365](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883365) succeeded; Linux and Windows/MSVC portable component and scanner-recovery jobs passed.
+
+These tests are offline synthetic tests. They do not compile sdk/bridge.cpp against the official MSFS 2024 SDK, exercise an installed scenery package or run a live simulator.
 
 These tests are offline synthetic tests. They do not compile sdk/bridge.cpp against the official MSFS 2024 SDK, exercise an installed scenery package or run a live simulator.
