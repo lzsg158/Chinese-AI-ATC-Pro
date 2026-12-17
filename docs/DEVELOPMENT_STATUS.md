@@ -1157,3 +1157,15 @@ RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识�
 - Comparing `1fcf4d2` to `835a399` shows the four intervening commits changed only `.circleci/config.yml` and project documentation; no ATC product source or test files changed.
 - GitHub Actions runs created by those later CI-only commits failed immediately before any step ran. The job API reports `runner_id: 0`, blank runner name, and an empty steps array. A direct retry (run `50039749186`, attempt 2) did the same. This is a runner-allocation/startup failure, not evidence of a source-code test failure.
 - Do not mark CircleCI as passed or infer its root cause from the generic status. Do not change ATC product code blindly. Do not ask the user for screenshots, copied logs, or manual troubleshooting. Continue only when a machine-readable CircleCI failure report or a functioning runner/log channel is available.
+
+
+## 2026-12-17 · CircleCI Docker image pull failure — configuration fix
+
+- User-provided CircleCI job logs now establish the immediate root cause before any project command or test ran:
+  - `linux-dotnet`: Docker daemon denied access while pulling `cimg/dotnet:8.0` (`requested access to the resource is denied`).
+  - `linux-sdk`: Docker daemon returned `manifest unknown` while pulling `cimg/node:20`.
+- Updated the .NET executor to Microsoft's official `mcr.microsoft.com/dotnet/sdk:8.0` image and the Node executor to the official `node:20-bookworm` image.
+- Removed `sudo` from apt package installation commands because these official SDK images run as root by default in the CircleCI Docker executor.
+- This is a CI environment configuration correction only; no ATC product source, requirements, or test expectations were changed.
+- **Acceptance remains pending** until CircleCI successfully pulls both images, runs the actual build/test steps, and reports success. Do not mark product features complete based on this config commit alone.
+- User must not be asked to capture or copy logs; retrieve results through connected platform APIs where available.

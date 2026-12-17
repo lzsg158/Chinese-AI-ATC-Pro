@@ -671,3 +671,8 @@ Recorded that CircleCI is connected and both Linux jobs failed, but this ChatGPT
 - Comparing `1fcf4d2` to `835a399` shows the four intervening commits changed only `.circleci/config.yml` and project documentation; no ATC product source or test files changed.
 - GitHub Actions runs created by those later CI-only commits failed immediately before any step ran. The job API reports `runner_id: 0`, blank runner name, and an empty steps array. A direct retry (run `50039749186`, attempt 2) did the same. This is a runner-allocation/startup failure, not evidence of a source-code test failure.
 - Do not mark CircleCI as passed or infer its root cause from the generic status. Do not change ATC product code blindly. Do not ask the user for screenshots, copied logs, or manual troubleshooting. Continue only when a machine-readable CircleCI failure report or a functioning runner/log channel is available.
+
+
+## 2026-12-17 · CircleCI executor image correction
+
+The failed jobs were blocked while pulling their Docker executor images, before project tests began. Replaced unavailable/invalid executor image references with Microsoft's .NET 8 SDK image and the official Node 20 Bookworm image. Removed sudo from apt-get commands for root-running containers. No product code changed. Build/test acceptance is pending the next CircleCI run.

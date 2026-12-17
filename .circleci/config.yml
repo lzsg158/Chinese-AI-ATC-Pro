@@ -8,13 +8,13 @@ parameters:
 jobs:
   linux-dotnet:
     docker:
-      - image: cimg/dotnet:8.0
+      - image: mcr.microsoft.com/dotnet/sdk:8.0
     resource_class: medium
     steps:
       - checkout
       - run:
           name: Install test utilities
-          command: sudo apt-get update && sudo apt-get install -y jq python3
+          command: apt-get update && apt-get install -y jq python3
       - run:
           name: Build .NET applications
           command: |
@@ -141,13 +141,13 @@ jobs:
 
   linux-sdk:
     docker:
-      - image: cimg/node:20
+      - image: node:20-bookworm
     resource_class: medium
     steps:
       - checkout
       - run:
           name: Install native compiler
-          command: sudo apt-get update && sudo apt-get install -y g++
+          command: apt-get update && apt-get install -y g++
       - run:
           name: Test Coherent METAR panel transport
           command: node --test panel/coherent-metar-result-adapter.test.mjs
