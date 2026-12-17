@@ -1924,3 +1924,15 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 **Acceptance boundary:** offline Host lifecycle hardening only. The Coherent provider remains injected because `GET_METAR_BY_IDENT` parameter/return schema has not been verified in a live MSFS 2024 session. No sender authenticity, operational weather minima or production clearance evidence is claimed. Formal module counts remain unchanged.
 
 **Next:** continue the existing R01.10 sequence with official MSFS 2024 SDK Windows x64/MSVC Bridge build and live CommBus/Coherent provider verification when that environment is available. Do not replace this gate with portable tests.
+
+## 2026-12-17 · R01.10 Coherent METAR provider timeout hardening
+
+**Implemented:** the injected Coherent METAR source adapter now bounds provider wait time (10-second default; configurable 1–60 seconds). Timeout and provider rejection propagate without publishing a result; a late provider result after timeout is discarded. Added Node tests for defaults/range, never-resolving provider, late result and provider rejection.
+
+**Code commit:** `32594e5536f2f0bbc29b4b1987bb124e990941d2`.
+
+**CI at handoff:** CircleCI Linux SDK and Linux .NET passed; Windows acceptance was pending at the last poll. GitHub Actions fallback jobs had no executed steps and are not acceptance evidence.
+
+**Limitations:** this is an adapter contract, not a concrete GET_METAR_BY_IDENT implementation. The official listener schema remains WIP. Timeout is a project guardrail, not an MSFS API timing guarantee; it does not forcibly cancel a provider that ignores cancellation. No real MSFS data or production weather evidence is claimed. Formal module/task counts do not change.
+
+**Next:** continue R01.10 in order with the official MSFS 2024 SDK x64 native Bridge build and live CommBus/Coherent provider verification when that SDK/runtime is available. Portable CI remains separate from that acceptance gate.
