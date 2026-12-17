@@ -7,6 +7,7 @@
 #include "live_facility.hpp"
 #include "radio_protocol.hpp"
 #include "weather.hpp"
+#include "traffic.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -30,6 +31,13 @@ constexpr DWORD telemetryDefinition = 101, telemetryRequest = 102, facilityDefin
                 runningEvent = 115, tuneCom1Event = 116, tuneCom2Event = 117;
 constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
 constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
+constexpr DWORD trafficDefinition = 124;
+constexpr std::uint32_t firstTrafficRequest = 125;
+constexpr DWORD trafficRadiusMeters = 100000;
+constexpr std::size_t trafficDefinitionElements = 57;
+constexpr std::size_t trafficDefinitionBytes = trafficDefinitionElements * sizeof(double);
+constexpr auto trafficInterval = 2s;
+constexpr auto trafficTimeout = 1500ms;
 constexpr auto airportTimeout = 15s;
 constexpr auto inventoryTimeout = 45s;
 std::atomic<bool> stopping = false;
@@ -141,6 +149,13 @@ struct Runtime {
         weather::Sample values;
     };
     std::optional<Weather> weather;
+    traffic::Batch trafficBatch;
+    bool trafficDefinitionReady{};
+    bool trafficPending{};
+    std::uint32_t nextTrafficRequest{firstTrafficRequest};
+    std::uint64_t trafficBaseSequence{};
+    double trafficRequestElapsed{};
+    Clock::time_point trafficDeadline{}, trafficNextRequest{};
     std::optional<Pos> latestPosition;
     std::string title;
     bool haveTitle{};
@@ -278,6 +293,9 @@ struct Runtime {
     void resetTracks() {
         tracks.reset();
         weather.reset();
+        trafficBatch.reset();
+        trafficPending = false;
+        trafficNextRequest = Clock::now() + 1s;
         invalidateRadio();
         radioGuard.reset_generation();
         radioState.generation = ++generation;
@@ -477,6 +495,68 @@ struct Runtime {
         line(json.str(), true);
     }
 
+    void trafficReport(const SIMCONNECT_RECV_SIMOBJECT_DATA& message,
+                       std::span<const std::byte> payload) {
+        if (!trafficPending || message.dwRequestID != trafficBatch.request_id()
+            || message.dwDefineID != trafficDefinition) return;
+
+        traffic::Sample sample;
+        bool parsed = message.dwDefineCount == trafficDefinitionElements
+            && payload.size() >= trafficDefinitionBytes;
+        if (parsed) {
+            Reader reader(payload);
+            sample.latitude = reader.next<double>();
+            sample.longitude = reader.next<double>();
+            sample.altitude_ft = reader.next<double>();
+            sample.ground_speed_kt = reader.next<double>();
+            sample.vertical_speed_fpm = reader.next<double>();
+            sample.on_ground = reader.next<double>() != 0.0;
+            sample.heading_deg_true = reader.next<double>();
+            sample.user_aircraft = reader.next<double>() != 0.0;
+            sample.agl_ft = reader.next<double>();
+            sample.object_id = message.dwObjectID;
+            sample.callsign = reader.ascii(32);
+            sample.airline = reader.ascii(64);
+            sample.flight_number = reader.ascii(32);
+            sample.title = reader.ascii(256);
+            parsed = reader.ok && traffic::valid_sample(sample);
+        }
+
+        const auto result = trafficBatch.observe(message.dwRequestID, message.dwentrynumber,
+            message.dwoutof, message.dwObjectID, parsed, sample.user_aircraft);
+        if (result == traffic::Batch::Result::Target) {
+            const auto now = Clock::now();
+            std::ostringstream json;
+            json << std::setprecision(13)
+                 << "{\"type\":\"trafficTarget\",\"source\":\"MSFS2024_SIMCONNECT\""
+                 << ",\"requestId\":" << trafficBatch.request_id()
+                 << ",\"generation\":" << trafficBatch.generation()
+                 << ",\"baseTelemetrySequence\":" << trafficBaseSequence
+                 << ",\"entryNumber\":" << message.dwentrynumber
+                 << ",\"reportedCount\":" << message.dwoutof
+                 << ",\"objectId\":" << message.dwObjectID
+                 << ",\"receivedElapsedSeconds\":" << std::chrono::duration<double>(now - started).count()
+                 << ",\"lat\":" << sample.latitude << ",\"lon\":" << sample.longitude
+                 << ",\"altitudeFt\":" << sample.altitude_ft
+                 << ",\"groundSpeedKt\":" << sample.ground_speed_kt
+                 << ",\"verticalSpeedFpm\":" << sample.vertical_speed_fpm
+                 << ",\"onGround\":" << (sample.on_ground ? "true" : "false")
+                 << ",\"headingDegTrue\":" << sample.heading_deg_true
+                 << ",\"aglFt\":" << sample.agl_ft << ",\"callsign\":";
+            quoted(json, sample.callsign);
+            json << ",\"airline\":";
+            quoted(json, sample.airline);
+            json << ",\"flightNumber\":";
+            quoted(json, sample.flight_number);
+            json << ",\"title\":";
+            quoted(json, sample.title);
+            json << '}';
+            line(json.str());
+        }
+        if (trafficBatch.truncated()) finishTraffic("object_limit_exceeded");
+        else if (trafficBatch.enumerationComplete()) finishTraffic();
+    }
+
     void facilityRecord(const SIMCONNECT_RECV_FACILITY_DATA& m, std::span<const std::byte> payload) {
         if (!facilityPending || m.UserRequestId != activeFacilityRequest) return;
         if (liveOutput && (!liveFacility.accepts(m.UserRequestId) || liveFacility.expired(Clock::now()))) return;
@@ -613,6 +693,46 @@ struct Runtime {
                                                 SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
     }
 
+    void registerTrafficDefinition() {
+        auto addNumber = [&](const char* variable, const char* unit) {
+            return SimConnect_AddToDataDefinition(sim, trafficDefinition, variable, unit,
+                                                  SIMCONNECT_DATATYPE_FLOAT64);
+        };
+        constexpr Fields numericFields[] {
+            {"PLANE LATITUDE", "degrees"}, {"PLANE LONGITUDE", "degrees"},
+            {"PLANE ALTITUDE", "feet"}, {"GROUND VELOCITY", "knots"},
+            {"VERTICAL SPEED", "ft/min"}, {"SIM ON GROUND", "bool"},
+            {"PLANE HEADING DEGREES TRUE", "degrees"}, {"IS USER SIM", "bool"},
+            {"AIRCRAFT AGL", "feet"},
+        };
+        for (const auto field : numericFields) {
+            if (const auto h = addNumber(field.var, field.unit); FAILED(h)) {
+                status("traffic_unavailable", h);
+                return;
+            }
+        }
+        const auto addString = [&](const char* variable, SIMCONNECT_DATATYPE type) {
+            return SimConnect_AddToDataDefinition(sim, trafficDefinition, variable, nullptr, type);
+        };
+        if (const auto h = addString("ATC ID", SIMCONNECT_DATATYPE_STRING32); FAILED(h)) {
+            status("traffic_unavailable", h);
+            return;
+        }
+        if (const auto h = addString("ATC AIRLINE", SIMCONNECT_DATATYPE_STRING64); FAILED(h)) {
+            status("traffic_unavailable", h);
+            return;
+        }
+        if (const auto h = addString("ATC FLIGHT NUMBER", SIMCONNECT_DATATYPE_STRING32); FAILED(h)) {
+            status("traffic_unavailable", h);
+            return;
+        }
+        if (const auto h = addString("TITLE", SIMCONNECT_DATATYPE_STRING256); FAILED(h)) {
+            status("traffic_unavailable", h);
+            return;
+        }
+        trafficDefinitionReady = true;
+    }
+
     void requestWeather() {
         for (auto f : weatherVars) {
             const auto h = SimConnect_AddToDataDefinition(sim, weatherDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64);
@@ -659,6 +779,86 @@ struct Runtime {
         if (!std::all_of(radioRegistered.begin(), radioRegistered.end(), [](bool b) { return b; })) return;
         radioMapped[0] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom1Event, "COM_RADIO_SET_HZ"));
         radioMapped[1] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom2Event, "COM2_RADIO_SET_HZ"));
+    }
+
+    void finishTraffic(const char* forcedReason = nullptr, std::optional<long> error = {}) {
+        if (!trafficPending) return;
+        const auto now = Clock::now();
+        const auto expected = trafficBatch.expected_count();
+        const char* reason = forcedReason;
+        if (!reason) {
+            if (trafficBatch.truncated()) reason = "object_limit_exceeded";
+            else if (!expected) reason = "no_response";
+            else if (trafficBatch.protocol_error()) reason = "protocol_error";
+            else if (trafficBatch.duplicate_count() != 0) reason = "duplicate_entries";
+            else if (trafficBatch.invalid_count() != 0) reason = "invalid_rows";
+            else if (trafficBatch.complete()) reason = "complete";
+            else reason = "incomplete_enumeration";
+        }
+        std::ostringstream json;
+        json << std::setprecision(13)
+             << "{\"type\":\"trafficSnapshot\",\"source\":\"MSFS2024_SIMCONNECT\""
+             << ",\"requestId\":" << trafficBatch.request_id()
+             << ",\"generation\":" << trafficBatch.generation()
+             << ",\"baseTelemetrySequence\":" << trafficBaseSequence
+             << ",\"radiusMeters\":" << trafficRadiusMeters
+             << ",\"requestElapsedSeconds\":" << trafficRequestElapsed
+             << ",\"observedElapsedSeconds\":" << std::chrono::duration<double>(now - started).count()
+             << ",\"expectedCount\":";
+        if (expected) json << *expected;
+        else json << "null";
+        json << ",\"receivedCount\":" << trafficBatch.received_count()
+             << ",\"targetCount\":" << trafficBatch.target_count()
+             << ",\"userAircraftCount\":" << trafficBatch.user_aircraft_count()
+             << ",\"invalidCount\":" << trafficBatch.invalid_count()
+             << ",\"duplicateCount\":" << trafficBatch.duplicate_count()
+             << ",\"enumerationComplete\":" << (trafficBatch.enumeration_complete() ? "true" : "false")
+             << ",\"complete\":" << (trafficBatch.complete() ? "true" : "false")
+             << ",\"truncated\":" << (trafficBatch.truncated() ? "true" : "false")
+             << ",\"protocolError\":" << (trafficBatch.protocol_error() ? "true" : "false")
+             << ",\"reason\":";
+        quoted(json, reason);
+        if (error) json << ",\"errorCode\":" << *error;
+        json << '}';
+        line(json.str());
+        trafficPending = false;
+        trafficBatch.reset();
+        trafficNextRequest = now + trafficInterval;
+    }
+
+    void requestTraffic(Clock::time_point now) {
+        if (!trafficDefinitionReady || !latestPosition || seq == 0) return;
+        if (nextTrafficRequest < firstTrafficRequest) nextTrafficRequest = firstTrafficRequest;
+        const auto requestId = nextTrafficRequest++;
+        if (nextTrafficRequest == 0) nextTrafficRequest = firstTrafficRequest;
+        trafficBatch.begin(requestId, generation);
+        trafficPending = true;
+        trafficBaseSequence = seq;
+        trafficRequestElapsed = std::chrono::duration<double>(now - started).count();
+        trafficDeadline = now + trafficTimeout;
+        trafficNextRequest = now + trafficInterval;
+        const auto h = SimConnect_RequestDataOnSimObjectType(
+            sim, requestId, trafficDefinition, trafficRadiusMeters, SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT);
+        if (FAILED(h)) finishTraffic("request_failed", h);
+    }
+
+    void serviceTraffic(Clock::time_point now) {
+        if (!trafficDefinitionReady || !connectionOpen || seq == 0 || telemStale) {
+            if (trafficPending) finishTraffic("telemetry_unavailable");
+            return;
+        }
+        if (paused.value_or(false)) {
+            if (trafficPending) finishTraffic("simulation_paused");
+            return;
+        }
+        if (trafficPending) {
+            if (trafficBatch.truncated()) finishTraffic("object_limit_exceeded");
+            else if (trafficBatch.enumerationComplete()) finishTraffic();
+            else if (now >= trafficDeadline)
+                finishTraffic(trafficBatch.expected_count() ? "response_timeout" : "no_response");
+            return;
+        }
+        if (now >= trafficNextRequest) requestTraffic(now);
     }
 
     void serviceLiveFacility(Clock::time_point now) {
@@ -750,6 +950,7 @@ struct Runtime {
                     }
                     paused = next;
                     radioState.paused = next;
+                    if (next && trafficPending) finishTraffic("simulation_paused");
                 } else if (e->uEventID == positionEvent) {
                     resetTracks();
                     latestPosition.reset();
@@ -795,6 +996,12 @@ struct Runtime {
                         }
                     }
                 }
+            }
+            break;
+        case SIMCONNECT_RECV_ID_SIMOBJECT_DATA_BYTYPE:
+            if (size >= sizeof(SIMCONNECT_RECV_SIMOBJECT_DATA)) {
+                const auto* m = static_cast<SIMCONNECT_RECV_SIMOBJECT_DATA*>(p);
+                if (auto bytes = tail(&m->dwData)) trafficReport(*m, *bytes);
             }
             break;
         case SIMCONNECT_RECV_ID_AIRPORT_LIST:
@@ -914,6 +1121,7 @@ struct Runtime {
             status("sim_running_state_unavailable", h);
         requestWeather();
         requestRadio();
+        registerTrafficDefinition();
         while (!stopping) {
             if (liveOutput && liveOutput->failed()) {
                 stopping = true;
@@ -940,6 +1148,9 @@ struct Runtime {
                     liveOutput->invalidate();
                 }
                 tracks.reset();
+                trafficBatch.reset();
+                trafficPending = false;
+                trafficNextRequest = now + trafficInterval;
                 invalidateRadio();
                 status("telemetry_stale");
             }
@@ -949,6 +1160,7 @@ struct Runtime {
                 return 3;
             }
             serviceLiveFacility(now);
+            serviceTraffic(now);
             if (drained && !stopping && (!liveOutput || !liveOutput->failed())) pollCommandPipe();
             // Do not let a large airport backlog age out valid aircraft data.
             Sleep(liveOutput && !drained ? 1 : 15);
