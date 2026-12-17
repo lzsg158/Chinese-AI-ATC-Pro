@@ -904,3 +904,7 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 Node tests now cover default and invalid timeout policies, a provider that never resolves, a late provider result after timeout, and a provider rejection. Timeout/failure paths must never publish a METAR envelope. The exact code commit is `32594e5536f2f0bbc29b4b1987bb124e990941d2`; CircleCI Linux SDK (Node adapter suite) and Linux .NET were successful at the latest poll, with Windows acceptance pending.
 
 These are adapter contract tests with injected functions; they do not verify the WIP MSFS provider or its live response schema. The GitHub Actions fallback jobs failed before executing steps and are not counted as test failures or passes.
+
+## R01.10 · Coherent METAR provider timeout exact-commit CI result
+
+CircleCI checks for code commit `32594e5536f2f0bbc29b4b1987bb124e990941d2` all succeeded: Linux SDK (including Node adapter tests), Linux .NET, and Windows acceptance. This validates the offline source-adapter timeout contract in the configured CI matrix only. The WIP Coherent provider and live MSFS 2024 behavior remain unverified.
