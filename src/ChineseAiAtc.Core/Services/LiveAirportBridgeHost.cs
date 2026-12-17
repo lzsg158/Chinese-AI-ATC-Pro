@@ -404,14 +404,15 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
             || groundSpeed is null || verticalSpeed is null || onGround is null
             || heading is null || agl is null)
         {
-            if (pendingTraffic?.RequestId == requestId) pendingTraffic.TransportErrors++;
+            if (pendingTraffic is { } current && current.RequestId == requestId)
+                current.TransportErrors++;
             return;
         }
 
-        if (pendingTraffic == null || pendingTraffic.RequestId < requestId)
+        if (pendingTraffic is null || pendingTraffic.RequestId < requestId)
             pendingTraffic = new PendingTrafficBatch(requestId, nextGeneration, baseSequence, (int)expected);
         var pending = pendingTraffic;
-        if (pending.RequestId != requestId) return;
+        if (pending is null || pending.RequestId != requestId) return;
         if (pending.Generation != nextGeneration || pending.BaseTelemetrySequence != baseSequence
             || pending.ExpectedCount != expected)
         {
@@ -492,11 +493,11 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         }
 
         var countersConsistent = receivedCount == targetCount + userCount + invalidCount;
-        var noResponse = expectedCount is null && receivedCount == 0 && targetCount == 0
+        var unknownEmpty = expectedCount is null && receivedCount == 0 && targetCount == 0
             && userCount == 0 && invalidCount == 0 && duplicateCount == 0
             && !enumerationComplete.Value && !complete.Value && !truncated.Value;
         var expectedShapeValid = expectedCount is null
-            ? noResponse
+            ? unknownEmpty
             : expectedCount.Value > 256
                 ? truncated.Value && receivedCount == 0 && targetCount == 0
                     && userCount == 0 && invalidCount == 0
@@ -579,13 +580,13 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
             {
                 using var doc = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = 4 });
                 var item = doc.RootElement;
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var field in item.EnumerateObject())
+                    if (!names.Add(field.Name)) return;
                 var type = item.GetProperty("type").GetString();
                 if (type == "trafficTarget") { ReceiveTrafficTarget(item); return; }
                 if (type == "trafficSnapshot") { ReceiveTrafficSnapshot(item); return; }
                 if (type is not ("telemetry" or "connection")) return;
-                var names = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var field in item.EnumerateObject())
-                    if (!names.Add(field.Name)) return;
                 if (type == "connection")
                 {
                     switch (item.GetProperty("status").GetString())
