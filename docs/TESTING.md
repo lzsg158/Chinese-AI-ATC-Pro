@@ -623,10 +623,11 @@ Added 24 MetarReportParserTests covering:
 - temperature/dew point, QNH/inHg altimeter conversion, AUTO/COR, RMK remarks;
 - invalid station/time, NIL reports, contradictory CAVOK groups and unrecognized tokens.
 
-The parser is deliberately source-independent and uses synthetic test strings. The .NET workflow adds a dedicated MetarReportParserTests step on Windows. Exact-commit validation:
+The parser is deliberately source-independent and uses synthetic test strings. The .NET workflow adds a dedicated MetarReportParserTests step on Windows. Exact-commit validation: .NET runtime code commit f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7; documentation/SDK test commit 5b9bd6ef1db1b971a20453467fb1583a751cb6bc.
 - [.NET CI 49995303831](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49995303831) succeeded on f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7; Core suite 669 passed, 0 failed, 0 skipped.
 - Windows offline job: MetarReportParserTests 24 passed, 0 failed, 0 skipped; LiveAirportBridgeHostTests 20/20; the full simulation-pilot job succeeded.
-- The SDK portable workflow from the preceding pre-fix commit must be rerun on the corrected branch before recording final SDK CI acceptance.
+- [SDK portable CI 49996203017](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203017) succeeded on 5b9bd6ef1db1b971a20453467fb1583a751cb6bc; portable component tests and scanner-recovery tests passed on Linux and Windows.
+- [.NET CI 49996203126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203126) succeeded on the same branch commit; Core suite 669/669, Windows Host 20/20, METAR parser 24/24, full Windows simulation-pilot job passed.
 
 The tests are offline synthetic tests; they do not connect a Coherent METAR source, compile the official MSFS SDK Bridge or run a live simulator.
 

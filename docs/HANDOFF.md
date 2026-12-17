@@ -1566,6 +1566,6 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - 暂时不调用该 API，也不接入外部天气源。它是候选的模拟器内数据入口，必须在 MSFS 2024 实机验证 listener 注册、返回对象结构、metarString、更新频率和与 .NET Host 的传输方式后才可实现。
 - Parser 只接受原始文本，不解析 DDHHMMZ 的年月，也不判断报告新鲜度；不产生 WeatherOperationalStatus.WithinLimits。
 
-**验证**：本轮 [.NET CI 49995303831](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49995303831) 成功：Core 669/669，Windows METAR parser 24/24、Host 20/20，完整 Windows simulation-pilot job 成功。前置机场附近 ambient weather CI 也通过（Core 645/645、ambient evaluator 18/18）。SDK Portable workflow 在前一预修复提交上因 parser 编译错误失败；该编译错误已修复，需在修正后的分支重新跑 SDK portable 才能记录最终通过。
+**验证**：本轮 [.NET CI 49996203126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203126) 成功：Core 669/669，Windows METAR parser 24/24、Host 20/20，完整 Windows simulation-pilot job 成功。前置机场附近 ambient weather CI 也通过（Core 645/645、ambient evaluator 18/18）。SDK Portable CI 49996203017 在提交 5b9bd6ef1db1b971a20453467fb1583a751cb6bc 上成功：Linux、Windows/MSVC portable component 与 scanner-recovery 全部通过。
 
 **下一步**：核对本轮 .NET/Windows CI；通过后，准备 Coherent METAR source adapter 的隔离接口与模拟器内 transport spike。未实机确认前，机场 METAR/RVR/云底仍保持 Unknown，不把解析器输出直接接入放行审核。

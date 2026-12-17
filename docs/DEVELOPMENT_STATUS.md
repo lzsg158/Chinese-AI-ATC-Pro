@@ -959,7 +959,7 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 
 **接口调查**：MSFS Coherent 调用索引列出 GET_METAR_BY_IDENT 和 GET_METAR_BY_LATLON，但相关 listener 文档标注 Work In Progress，没有稳定参数和返回结构。暂时只列为模拟器内候选来源；必须等 MSFS 2024 实机核验 listener、返回对象、metarString 和数据传输方式后才能接入。未使用外部真实天气数据。
 
-**验证范围**：新增 24 项合成 METAR/SPECI 离线测试；Windows CI 增加解析器专项测试。精确 .NET CI 已通过：49995303831 在提交 f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7 上成功，Core 669/669；Windows METAR 解析器 24/24、Host 20/20，完整 Windows simulation-pilot job 成功。SDK Portable CI 尚需在修正后的分支重新验证。
+**验证范围**：新增 24 项合成 METAR/SPECI 离线测试；Windows CI 增加解析器专项测试。精确 .NET CI 已通过：49995303831 在提交 f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7 上成功，Core 669/669；Windows METAR 解析器 24/24、Host 20/20，完整 Windows simulation-pilot job 成功。SDK Portable CI 49996203017 也已在修正后的分支通过，Linux、Windows/MSVC 便携测试及 scanner-recovery 均成功。
 
 **未完成边界**：尚未接通 Coherent METAR 来源；DDHHMMZ 尚未解析为完整年月日和新鲜度；尚未建立 RVR/云底/风等运行限制策略；解析成功不等于天气证据完整，不产生 WeatherOperationalStatus.WithinLimits。
 
