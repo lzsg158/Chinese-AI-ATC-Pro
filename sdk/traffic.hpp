@@ -5,7 +5,34 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_set>
+
+namespace yunji::sim::traffic {
+
+struct NumericField {
+    std::string_view variable;
+    std::string_view unit;
+};
+
+inline constexpr std::array<NumericField, 10> numeric_fields{{
+    {"PLANE LATITUDE", "degrees"},
+    {"PLANE LONGITUDE", "degrees"},
+    {"PLANE ALTITUDE", "feet"},
+    {"GROUND VELOCITY", "knots"},
+    {"VERTICAL SPEED", "feet per minute"},
+    {"SIM ON GROUND", "bool"},
+    {"PLANE HEADING DEGREES TRUE", "degrees"},
+    {"IS USER SIM", "bool"},
+    {"AIRCRAFT AGL", "feet"},
+    {"GPS GROUND TRUE TRACK", "radians"}
+}};
+inline constexpr std::size_t string_payload_bytes = 32 + 64 + 32 + 256;
+inline constexpr std::size_t definition_element_count =
+    numeric_fields.size() + string_payload_bytes / sizeof(double);
+static_assert(definition_element_count == 58);
+
+
 
 namespace yunji::sim::traffic {
 inline constexpr std::size_t max_objects_per_snapshot = 256;
@@ -18,6 +45,7 @@ struct Sample {
     double ground_speed_kt{};
     double vertical_speed_fpm{};
     double heading_deg_true{};
+    double track_deg_true{};
     double agl_ft{};
     bool on_ground{};
     bool user_aircraft{};
@@ -37,6 +65,8 @@ inline bool valid_sample(const Sample& value) {
         && value.vertical_speed_fpm <= 30000.0
         && std::isfinite(value.heading_deg_true) && value.heading_deg_true >= 0.0
         && value.heading_deg_true <= 360.0
+        && std::isfinite(value.track_deg_true) && value.track_deg_true >= 0.0
+        && value.track_deg_true <= 360.0
         && std::isfinite(value.agl_ft) && value.agl_ft >= -2000.0 && value.agl_ft <= 100000.0;
 }
 
