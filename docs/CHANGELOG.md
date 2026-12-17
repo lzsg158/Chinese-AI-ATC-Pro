@@ -535,4 +535,4 @@ Added a source-independent MetarReportParser for simulator-provided raw METAR/SP
 
 Added 24 offline parser tests and a Windows CI step. The parser does not fetch METAR, resolve report freshness or produce operational weather status.
 
-The Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but listener documentation remains Work In Progress without a stable signature/return schema. This is only a candidate simulator source; no runtime adapter is connected. CI is pending.
+The Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but listener documentation remains Work In Progress without a stable signature/return schema. This is only a candidate simulator source; no runtime adapter is connected. Validation: [.NET CI 49995303831](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49995303831) passed on f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7 (Core 669/669; Windows METAR parser 24/24 and Host 20/20; full Windows simulation-pilot job passed). The SDK portable workflow on the pre-fix commit was blocked by the parser nullable-type compile error, now corrected; rerun on the corrected branch is still required.

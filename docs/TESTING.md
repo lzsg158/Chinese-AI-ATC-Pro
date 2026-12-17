@@ -623,6 +623,11 @@ Added 24 MetarReportParserTests covering:
 - temperature/dew point, QNH/inHg altimeter conversion, AUTO/COR, RMK remarks;
 - invalid station/time, NIL reports, contradictory CAVOK groups and unrecognized tokens.
 
-The parser is deliberately source-independent and uses synthetic test strings. The .NET workflow adds a dedicated MetarReportParserTests step on Windows. Exact-commit CI has not yet completed.
+The parser is deliberately source-independent and uses synthetic test strings. The .NET workflow adds a dedicated MetarReportParserTests step on Windows. Exact-commit validation:
+- [.NET CI 49995303831](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49995303831) succeeded on f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7; Core suite 669 passed, 0 failed, 0 skipped.
+- Windows offline job: MetarReportParserTests 24 passed, 0 failed, 0 skipped; LiveAirportBridgeHostTests 20/20; the full simulation-pilot job succeeded.
+- The SDK portable workflow from the preceding pre-fix commit must be rerun on the corrected branch before recording final SDK CI acceptance.
+
+The tests are offline synthetic tests; they do not connect a Coherent METAR source, compile the official MSFS SDK Bridge or run a live simulator.
 
 The parser does not verify report freshness, resolve month/year from DDHHMMZ, retrieve live simulator METAR, connect a Coherent listener, or calculate operational weather limits.
