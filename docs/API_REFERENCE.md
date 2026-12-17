@@ -621,3 +621,18 @@ MetarReportTimestampResolver.Resolve(observation, now) resolves the METAR DDHHMM
 MetarReportFreshnessEvaluator.Evaluate(observation, now, policy) applies an explicit MetarFreshnessPolicy.MaximumAge. The policy has no production default; non-positive or excessively large limits are invalid. The exact maximum age is accepted; reports older than the configured limit are Stale. Future reports, invalid date groups and invalid policies remain distinct statuses.
 
 The resolver only has DDHHMMZ, not a year/month. Its bounded adjacent-month rule is deterministic but cannot establish source authenticity or infer a missing publication timestamp. The evaluator does not fetch METAR data and does not produce WeatherOperationalStatus.WithinLimits.
+
+
+## R01.10 · Coherent METAR panel-to-Host transport (first implementation)
+
+The panel result adapter publishes a versioned JSON envelope using the documented MSFS 2024 JavaScript CommBus API:
+
+- Event name: `ChineseAiAtc.Metar.Result.v1`
+- Fields: `schemaVersion=1`, `messageType=metarReport`, `requestId` (GUID), `airportIdent` (four uppercase alphanumeric characters), and `rawReport` (printable ASCII).
+- Raw report limit: 512 characters; complete JSON payload limit: 1024 bytes.
+- Panel sends are serialized. The native Bridge subscribes with `SimConnect_SubscribeToCommBusEvent` and accepts only a single CommBus packet. Multi-packet events are rejected because the SDK packet metadata does not provide a cross-sender message correlation token; joining interleaved fragments could corrupt reports.
+- The Bridge forwards the JSON envelope to the Windows Host as a `coherentMetar` line. The Host validates the exact schema, rejects duplicate/unknown properties, validates the GUID and airport identifier, parses the raw METAR and requires its station identifier to equal `airportIdent`. Duplicate request IDs are ignored.
+
+The `GET_METAR_BY_IDENT` listener call remains a separately injected provider: the official Coherent listener page is Work In Progress and does not publish a stable parameter or response schema. Do not hardcode a guessed invocation or result field. A provider must be verified in a live MSFS 2024 session before it is connected.
+
+`LatestMetar` is a parsed observation with a Host receipt timestamp, not proof of report freshness, sender authenticity, official weather provenance or operational suitability. The timestamp resolver/freshness evaluator still requires an explicit policy, and this transport does not produce `WeatherOperationalStatus.WithinLimits` or connect to a clearance gate.

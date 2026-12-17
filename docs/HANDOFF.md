@@ -1584,3 +1584,27 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **安全边界**：DDHHMMZ 不包含年份/月，resolver 只在相邻月份确定最近有效时刻；不证明来源真实性，不产生 WeatherOperationalStatus.WithinLimits，不连接放行门。
 
 **下一项**：CI 通过后，研究并设计隔离的 Coherent METAR source adapter 和 panel-to-Host transport contract。Coherent listener 文档仍为 Work In Progress；在实机验证前不得假定 GET_METAR_BY_IDENT / GET_METAR_BY_LATLON 的参数、返回对象或更新行为。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Coherent METAR panel-to-Host transport
+
+**本轮实现目标**：在不猜测 WIP METAR listener schema 的前提下，先建立官方 CommBus API 支持的传输层和 Host 校验边界。
+
+**新增代码**
+- `sdk/coherent_metar.hpp` / `sdk/coherent_metar_test.cpp`：单包长度、包序号、空内容与 NUL 校验；多包事件直接拒绝，避免不同发送者的分片被错误拼接。
+- `sdk/bridge.cpp`：订阅 `ChineseAiAtc.Metar.Result.v1`，接收 CommBus 事件并转为独立 JSONL 消息；订阅失败不影响原有遥测。
+- `panel/coherent-metar-result-adapter.mjs`：版本化 envelope、GUID/机场代码/ASCII 校验、串行发送和大小限制；provider 调用与 rawReport 提取作为依赖注入。
+- `CoherentMetarMessageParser.cs`：Host 校验 exact schema、请求 ID、机场标识、原始 METAR 语法和站点匹配。
+- `LiveAirportBridgeHost`：暴露带接收时间的 `LatestMetar`，并抑制重复 requestId。
+- 新增 C++、Node、C# parser 和 Host 集成测试及 CI 步骤。
+
+**官方接口依据**：MSFS 2024 CommBus 文档说明 JS `RegisterCommBusListener().callSimConnect`、C++ `SimConnect_SubscribeToCommBusEvent`、`SIMCONNECT_RECV_ID_COMM_BUS` 和 `SIMCONNECT_RECV_COMM_BUS`。但 `GET_METAR_BY_IDENT` / `GET_METAR_BY_LATLON` 所属 Coherent listener 文档仍为 Work In Progress，没有公开参数与返回结构；不允许猜测 provider schema。
+
+**未完成/不打勾**
+1. 精确提交 CI 尚待运行并修复。
+2. 使用已安装 MSFS 2024 官方 SDK 编译完整 Bridge 尚未完成。
+3. MSFS 2024 实机上验证 Coherent provider 调用、返回对象和 raw report 字段尚未完成。
+4. METAR 新鲜度策略、来源真实性、机场天气适用性、RVR/云底/风运行限制尚未完成。
+5. 不产生 `WeatherOperationalStatus.WithinLimits`，不接入放行审核。
+
+**下一项**：先完成本轮精确提交的 .NET / SDK portable CI；通过后再安排官方 SDK Windows 编译检查。只有取得实机调用与返回样本后，才可实现具体的 `GET_METAR_BY_IDENT` provider。

@@ -933,8 +933,8 @@ MSFS 2024 的 AMBIENT 天气 SimVar 按用户飞机位置计算；旧 SimConnect
 
 METAR 链路分为三层：
 
-1. **模拟器来源适配（尚未实现）**：候选 Coherent 调用 GET_METAR_BY_IDENT / GET_METAR_BY_LATLON。官方 listener 文档仍为 Work In Progress，参数和返回 schema 未确认；需要实机验证和安全的 panel-to-Host transport。
-2. **MetarReportParser（已实现首轮）**：只接收原始 metarString，解析站点、报告时间组、风、能见度、RVR、天气代码、云层/云底、温度/露点、QNH 和 remarks；未知 token 保留，缺失值不推断。
-3. **新鲜度与运行限制（尚未实现）**：必须先解析 DDHHMMZ 的完整日期和报告年龄，再核验报告站点/机场匹配、RVR/云底/风字段完整性及适用运行限制。只有独立审核后才能提供 WeatherOperationalStatus。
+1. **模拟器来源适配（传输层首轮实现，来源调用仍待实机核验）**：官方 SimConnect CommBus API 已明确支持 JavaScript 的 `RegisterCommBusListener().callSimConnect(name, json)` 与 C++ 的 `SimConnect_SubscribeToCommBusEvent`。项目建立了固定事件名、版本化 JSON envelope、单包限制和 Bridge 接收入口。候选 `GET_METAR_BY_IDENT` / `GET_METAR_BY_LATLON` 的 listener 文档仍为 Work In Progress，参数与返回 schema 未公开；因此来源调用与字段提取必须注入经实机验证的 provider，不猜测签名。
+2. **MetarReportParser + Host message parser（解析层首轮实现）**：Host 只接受版本、GUID、机场四字码、ASCII 原始报告均通过校验且 METAR 站点与请求机场一致的消息；再交给既有解析器。未知 token 保留，缺失值不推断。重复 requestId 被抑制。
+3. **新鲜度与运行限制（仍未完成）**：必须将 DDHHMMZ 解析结果结合显式新鲜度策略，再核验报告站点/机场匹配、RVR/云底/风字段完整性及适用运行限制。只有独立审核后才能提供 WeatherOperationalStatus。
 
-解析器的 Success 仅代表报告头和语法被识别，不代表机场天气证据完整或适合运行。Coherent source 未实机验证前，生产机场天气仍为 Unknown。
+解析器的 Success 仅代表报告头和语法被识别，不代表机场天气证据完整或适合运行。CommBus 传输层虽使用已公开的 SDK 接口，但 METAR provider 的真实调用参数/返回对象尚未实机确认；来源未验证、消息未通过 Host 校验或新鲜度未审核时，生产机场天气仍为 Unknown。

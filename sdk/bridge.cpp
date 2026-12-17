@@ -7,10 +7,12 @@
 #include "live_facility.hpp"
 #include "radio_protocol.hpp"
 #include "weather.hpp"
+#include "coherent_metar.hpp"
 #include "traffic.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <fcntl.h>
@@ -33,6 +35,8 @@ constexpr DWORD telemetryDefinition = 101, telemetryRequest = 102, facilityDefin
 constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
 constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
 constexpr DWORD trafficDefinition = 124;
+constexpr DWORD metarCommBusEvent = 125;
+constexpr char metarCommBusEventName[] = "ChineseAiAtc.Metar.Result.v1";
 constexpr std::uint32_t firstTrafficRequest = 0x40000000u;
 constexpr DWORD trafficRadiusMeters = 100000;
 constexpr std::size_t trafficDefinitionElements = traffic::definition_element_count;
@@ -128,6 +132,7 @@ struct Runtime {
     bool inventoryTerminal{};
     InventoryProgress inventory;
     bool connectionOpen{};
+    bool metarCommBusSubscribed{};
     bool telemStale{};
     std::optional<bool> paused;
     radio::Snapshot radioState;
@@ -919,6 +924,33 @@ struct Runtime {
         facilityPending = true;
     }
 
+    void receiveCoherentMetar(SIMCONNECT_RECV* p, DWORD size) {
+        const auto* event = reinterpret_cast<const SIMCONNECT_RECV_COMM_BUS*>(p);
+        const auto* base = reinterpret_cast<const char*>(p);
+        const auto* eventIdBytes = reinterpret_cast<const char*>(&event->uEventID);
+        const auto eventOffset = static_cast<std::size_t>(eventIdBytes - base);
+        if (eventOffset > size || sizeof(event->uEventID) > size - eventOffset) return;
+        if (event->uEventID != metarCommBusEvent) return;
+
+        const char* data = event->rgData;
+        const auto dataOffset = static_cast<std::size_t>(data - base);
+        if (dataOffset >= size) return;
+        const auto available = static_cast<std::size_t>(size) - dataOffset;
+        const auto* terminator = static_cast<const char*>(std::memchr(data, '\0', available));
+        if (!terminator) return;
+
+        const auto fragment = std::string_view(data, static_cast<std::size_t>(terminator - data));
+        const auto payload = coherent_metar::single_packet_payload(
+            event->dwEntryNumber, event->dwOutOf, fragment);
+        if (!payload) return;
+
+        std::ostringstream json;
+        json << "{\"type\":\"coherentMetar\",\"source\":\"MSFS2024_COHERENT_COMMBUS\",\"payload\":";
+        quoted(json, *payload);
+        json << '}';
+        line(json.str());
+    }
+
     void dispatch(SIMCONNECT_RECV* p, DWORD size) {
         if (!p || size < sizeof *p || p->dwSize < sizeof *p || p->dwSize > size) return;
         size = p->dwSize;
@@ -939,6 +971,9 @@ struct Runtime {
             radioState.connected = false;
             invalidateRadio();
             stopping = true;
+            break;
+        case SIMCONNECT_RECV_ID_COMM_BUS:
+            if (metarCommBusSubscribed) receiveCoherentMetar(p, size);
             break;
         case SIMCONNECT_RECV_ID_EVENT:
             if (size >= sizeof(SIMCONNECT_RECV_EVENT)) {
@@ -1105,6 +1140,12 @@ struct Runtime {
             }
             if (!facilityOnlyTerminal) facilityEnd(stopping ? "connection_closed_or_cancelled" : "sdk_timeout");
             return facilityOnlyComplete ? 0 : 4;
+        }
+        if (const auto h = SimConnect_SubscribeToCommBusEvent(
+                sim, metarCommBusEvent, metarCommBusEventName); FAILED(h)) {
+            status("coherent_metar_subscription_failed", h);
+        } else {
+            metarCommBusSubscribed = true;
         }
         if (const auto h = registerTelemetry(); FAILED(h)) {
             status("telemetry_registration_failed", h);

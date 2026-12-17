@@ -20,6 +20,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node for panel transport tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test Coherent METAR panel transport
+        run: node --test panel/coherent-metar-result-adapter.test.mjs
+
       - name: Test live airport recovery and blocked output
         timeout-minutes: 2
         run: |
@@ -49,6 +57,11 @@ jobs:
         run: |
           g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/traffic_test.cpp -o /tmp/atc-traffic-test
           /tmp/atc-traffic-test
+
+      - name: Compile and test Coherent METAR single-packet validation
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/coherent_metar_test.cpp -o /tmp/atc-coherent-metar-test
+          /tmp/atc-coherent-metar-test
 
       - name: Parse and test PowerShell airport and scenery scanners
         shell: pwsh
@@ -96,6 +109,8 @@ jobs:
           weather-test.exe || exit /b 1
           cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\traffic_test.cpp /Fe:traffic-test.exe || exit /b 1
           traffic-test.exe || exit /b 1
+          cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\coherent_metar_test.cpp /Fe:coherent-metar-test.exe || exit /b 1
+          coherent-metar-test.exe || exit /b 1
           cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\live_facility_test.cpp /Fe:live-facility-test.exe || exit /b 1
           live-facility-test.exe || exit /b 1
       - name: Validate scenery package inventory on Windows

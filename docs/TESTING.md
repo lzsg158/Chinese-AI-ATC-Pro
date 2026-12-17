@@ -638,3 +638,10 @@ The parser does not verify report freshness, resolve month/year from DDHHMMZ, re
 Added MetarReportTimestampResolver and MetarReportFreshnessEvaluator with regression coverage for UTC month rollover, leap-day resolution, future observations in the current and next month, impossible day groups, exact maximum-age acceptance, stale report rejection, invalid policy rejection and non-zero caller timezone offsets. Freshness limits are injected explicitly; no production default is defined.
 
 The exact-commit [.NET CI 49997238241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49997238241) succeeded on cbfd5cd12153975bf2c71d82909a5405b1b47819: Core 678/678, 0 failed, 0 skipped; Windows METAR parser 33/33, including timestamp and freshness regressions; the complete Windows simulation-pilot job also succeeded.
+
+
+## 2026-12-17 · Coherent METAR CommBus transport — regression coverage
+
+Added offline tests for the bounded native single-packet validator, panel envelope serialization and send ordering, invalid/oversized input rejection, C# schema validation, duplicate/unknown property rejection, station/airport mismatch, and Host publication of a valid parsed observation. The SDK portable workflow compiles the C++ test with GCC and MSVC and runs the panel tests with Node; the .NET Windows job runs the Host process tests and the dedicated CoherentMetarMessageParserTests.
+
+These tests use synthetic payloads. They do not invoke the WIP GET_METAR_BY_IDENT provider, compile the complete native Bridge against the installed official MSFS 2024 SDK, or establish live simulator behavior. Multi-packet CommBus payloads are deliberately rejected rather than assembled without a message correlation token.

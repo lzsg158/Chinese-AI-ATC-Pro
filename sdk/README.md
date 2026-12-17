@@ -382,3 +382,16 @@ Unknown or malformed groups are preserved as unparsed or left null. The parser d
 The official Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but the associated listener documentation is marked Work In Progress and does not publish a stable parameter/return schema. These calls are a candidate in-simulator source only. Do not wire them into production until the listener, return object, metarString field, update behavior and local transport are verified in a live MSFS 2024 session. No external real-world weather feed is substituted.
 
 METAR format references: [FAA Aeronautical Information Manual — METAR elements and RVR](https://www.faa.gov/Air_Traffic/publications/media/AIM_Basic_w_Chg_1_dtd_8-7-25.pdf); [FAA Aviation Weather Services — METAR/RVR format](https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_00-45H.pdf).
+
+
+## Coherent METAR panel-to-Host transport (R01.10)
+
+The panel-side result adapter uses the documented MSFS 2024 CommBus API. Register a listener with `RegisterCommBusListener()`, then provide it to `createCoherentMetarResultAdapter`; the adapter calls `callSimConnect("ChineseAiAtc.Metar.Result.v1", json)`. The Bridge subscribes to that exact event with `SimConnect_SubscribeToCommBusEvent` and forwards a validated single-packet envelope to the Host.
+
+The wire schema is version 1: `schemaVersion`, `messageType`, `requestId`, `airportIdent`, `rawReport`. Raw METAR is printable ASCII, at most 512 characters; the JSON envelope is at most 1024 bytes. Multi-packet CommBus messages are rejected. The SDK supplies packet index/count but no cross-sender message correlation ID, so fragment concatenation could silently mix concurrent messages.
+
+The source adapter intentionally requires an injected `invokeByIdent` and `extractRawReport`. The official Coherent listener index lists `GET_METAR_BY_IDENT`, but the listener page remains Work In Progress without stable parameter/return documentation. Do not invent its signature or assume a `metarString` field. Verify the provider against MSFS 2024 in a live session before implementing the concrete invocation.
+
+The Host checks the exact envelope schema, GUID, ICAO-style airport code, printable raw report, METAR syntax and equality between report station and requested airport. This is not sender authentication or report-age validation. `LatestMetar` is an observation only; no operational weather status or clearance decision is produced.
+
+Official references: [MSFS 2024 JavaScript Communication API](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/javascript/communication-api/); [MSFS 2024 SimConnect Communication API](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/communication/communication-api/); [SIMCONNECT_RECV_COMM_BUS](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_recv_comm_bus/).

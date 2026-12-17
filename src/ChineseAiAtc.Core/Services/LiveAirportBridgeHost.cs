@@ -72,6 +72,17 @@ public sealed record BridgeTrafficObservation(
     public double CurrentAgeSeconds => Stopwatch.GetElapsedTime(ReceivedAtTimestamp).TotalSeconds;
 }
 
+/// <summary>
+/// A syntax- and station-validated METAR received from the in-simulator panel.
+/// Receipt age is not the same as report age; freshness policy is evaluated separately.
+/// </summary>
+public sealed record BridgeMetarObservation(
+    Guid ProcessInstance, Guid RequestId, string AirportIdent, string RawReport,
+    MetarObservation Observation, long ReceivedAtTimestamp)
+{
+    public double CurrentAgeSeconds => Stopwatch.GetElapsedTime(ReceivedAtTimestamp).TotalSeconds;
+}
+
 
 /// <summary>
 /// Owns one read-only Bridge process. Supply an absolute deployment-trusted
@@ -94,6 +105,9 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
     private BridgeTelemetryObservation? latest;
     private BridgeWeatherObservation? latestWeather;
     private BridgeTrafficObservation? latestTraffic;
+    private BridgeMetarObservation? latestMetar;
+    private readonly HashSet<Guid> seenMetarRequestIds = [];
+    private readonly Queue<Guid> metarRequestOrder = [];
     private PendingTrafficBatch? pendingTraffic;
     private uint lastTrafficRequestId;
 
@@ -189,6 +203,15 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         }
     }
 
+    public BridgeMetarObservation? LatestMetar
+    {
+        get
+        {
+            lock (gate)
+                return latestMetar is { } value && value.CurrentAgeSeconds < 60.0 ? value : null;
+        }
+    }
+
     public BridgeTrafficObservation? LatestTraffic
     {
         get
@@ -218,6 +241,9 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
             latest = null;
             latestWeather = null;
             latestTraffic = null;
+            latestMetar = null;
+            seenMetarRequestIds.Clear();
+            metarRequestOrder.Clear();
             pendingTraffic = null;
             receiver?.Close();
         }
@@ -583,6 +609,29 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         return number;
     }
 
+    private void ReceiveCoherentMetar(JsonElement item)
+    {
+        if (!connected
+            || !item.TryGetProperty("source", out var source)
+            || source.ValueKind != JsonValueKind.String
+            || source.GetString() != "MSFS2024_COHERENT_COMMBUS"
+            || !item.TryGetProperty("payload", out var payload)
+            || payload.ValueKind != JsonValueKind.String)
+            return;
+
+        if (!CoherentMetarMessageParser.TryParse(payload.GetString(), out var parsed, out _)
+            || parsed is null || !seenMetarRequestIds.Add(parsed.RequestId))
+            return;
+
+        metarRequestOrder.Enqueue(parsed.RequestId);
+        while (metarRequestOrder.Count > 128)
+            seenMetarRequestIds.Remove(metarRequestOrder.Dequeue());
+
+        latestMetar = new BridgeMetarObservation(
+            ProcessInstance, parsed.RequestId, parsed.AirportIdent,
+            parsed.RawReport, parsed.Observation, Stopwatch.GetTimestamp());
+    }
+
     private void OnLine(string line)
     {
         lock (gate)
@@ -599,6 +648,7 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                 var type = item.GetProperty("type").GetString();
                 if (type == "trafficTarget") { ReceiveTrafficTarget(item); return; }
                 if (type == "trafficSnapshot") { ReceiveTrafficSnapshot(item); return; }
+                if (type == "coherentMetar") { ReceiveCoherentMetar(item); return; }
                 if (type is not ("telemetry" or "connection")) return;
                 if (type == "connection")
                 {

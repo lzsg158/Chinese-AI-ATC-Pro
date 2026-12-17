@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using ChineseAiAtc.Core.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -397,5 +398,61 @@ public sealed class LiveAirportBridgeHostTests
         Assert.IsNotNull(host.LatestTelemetry);
     }
 
+
+
+    [TestMethod]
+    public async Task CoherentMetarCommBusPayloadIsParsedAndExposedAsObservationOnly()
+    {
+        using var child = new Child();
+        var payload = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            messageType = "metarReport",
+            requestId = "7e1e5e48-9e72-4b4e-a2e4-4d50e8e4f011",
+            airportIdent = "ZBAA",
+            rawReport = "METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013"
+        });
+        var line = JsonSerializer.Serialize(new
+        {
+            type = "coherentMetar",
+            source = "MSFS2024_COHERENT_COMMBUS",
+            payload
+        });
+        await using var host = child.Launch(StreamStart + line + "\n", null);
+
+        await Until(() => host.LatestMetar != null);
+
+        var metar = host.LatestMetar!;
+        Assert.AreEqual(host.ProcessInstance, metar.ProcessInstance);
+        Assert.AreEqual(Guid.Parse("7e1e5e48-9e72-4b4e-a2e4-4d50e8e4f011"), metar.RequestId);
+        Assert.AreEqual("ZBAA", metar.AirportIdent);
+        Assert.AreEqual("ZBAA", metar.Observation.StationId);
+        Assert.AreEqual("METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013", metar.RawReport);
+        Assert.IsTrue(metar.CurrentAgeSeconds < 6);
+    }
+
+    [TestMethod]
+    public async Task CoherentMetarFromMismatchedStationIsNotPublished()
+    {
+        using var child = new Child();
+        var payload = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            messageType = "metarReport",
+            requestId = "7e1e5e48-9e72-4b4e-a2e4-4d50e8e4f011",
+            airportIdent = "ZSPD",
+            rawReport = "METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013"
+        });
+        var line = JsonSerializer.Serialize(new
+        {
+            type = "coherentMetar",
+            source = "MSFS2024_COHERENT_COMMBUS",
+            payload
+        });
+        await using var host = child.Launch(StreamStart + line + "\n", null);
+
+        await Until(() => host.LatestTelemetry != null);
+        Assert.IsNull(host.LatestMetar);
+    }
 
 }

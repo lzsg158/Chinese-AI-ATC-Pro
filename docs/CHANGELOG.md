@@ -540,3 +540,10 @@ The Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but li
 ## 2026-12-17 · R01.10 · METAR UTC timestamp and freshness
 
 Added deterministic DDHHMMZ calendar resolution using the nearest valid UTC date in the previous/current/next month, with leap-year and month-boundary handling. Future reports, impossible/ambiguous date groups and stale reports are rejected. Added explicit freshness policy with no production default and regression coverage for boundary conditions. This layer does not retrieve weather or create operational weather clearance evidence. Exact-commit [.NET CI 49997238241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49997238241) passed on cbfd5cd12153975bf2c71d82909a5405b1b47819: Core 678/678; Windows METAR parser 33/33, including timestamp and freshness regressions; full Windows simulation-pilot job succeeded.
+
+
+## 2026-12-17 · R01.10 · Coherent METAR panel-to-Host transport first implementation
+
+Added a bounded panel CommBus result adapter and a native Bridge subscription for `ChineseAiAtc.Metar.Result.v1`. The versioned envelope carries a request GUID, airport identifier and raw METAR string. The native Bridge accepts only one complete packet; it rejects multi-packet events because the SDK does not expose a message correlation token that would make cross-sender fragment assembly safe. The Host validates the exact JSON schema, station/airport match and METAR syntax, and exposes the result as an observation with a local receipt timestamp. Duplicate request IDs are suppressed.
+
+The official CommBus API documents the JavaScript `callSimConnect` and C++ `SimConnect_SubscribeToCommBusEvent` flow. The candidate `GET_METAR_BY_IDENT` listener remains Work In Progress without a published parameter/return schema, so the provider call and response extractor are injected and are not claimed as live-integrated. CI, official SDK Bridge compilation and in-simulator provider verification remain separate gates.
