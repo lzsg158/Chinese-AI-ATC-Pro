@@ -159,7 +159,8 @@ public sealed class MetarRunwayFacilityEvidenceEvaluatorTests
     private static bool IsNotRunway(string line)
     {
         using var document = JsonDocument.Parse(line);
-        return document.RootElement.GetProperty("kind").GetString() != "runway";
+        return !document.RootElement.TryGetProperty("kind", out var kind)
+            || kind.GetString() != "runway";
     }
 
     private static void AssertUnknown(
