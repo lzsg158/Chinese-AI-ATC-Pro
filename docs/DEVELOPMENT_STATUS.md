@@ -874,7 +874,7 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **验证**
 - 新增 sdk/traffic.hpp 与 sdk/traffic_test.cpp，覆盖乱序、漏项、重复、无效数据、数量不一致及超限。
 - 新增 .NET Host 管道回归，覆盖完整/不完整快照、传输漏行、飞行代次变化及无响应未知状态。
-- 精确 GitHub Actions 结果待本轮提交运行后补录。离线测试不等于官方 SDK 原生编译或 MSFS 实机验收。
+- 精确 CI 验收（代码提交 c05d44866f3a1e3fc09bb59167d48c809f93ac93）：[.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) 成功，Ubuntu Core 全量测试通过，Windows 离线 Bridge Host、许可审核、会话审计、事件日志及机场/航线回归全部通过；[SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) 成功，Ubuntu 与 Windows/MSVC 便携组件测试通过，新增 bounded nearby traffic batch 测试通过。离线测试不等于官方 SDK 原生 Bridge 编译或 MSFS 实机验收。
 
 **未完成边界**：本轮不计算交通间隔、不判断跑道占用、不产生 WeatherOperationalStatus 或正向安全许可。当前枚举仅声明覆盖 SimConnect 可枚举的飞机对象，不声称覆盖所有多人联机提供器、直升机、地面车辆或外部真实航班。官方 SDK Windows 原生构建和 MSFS 实机采样仍待验证。
 
