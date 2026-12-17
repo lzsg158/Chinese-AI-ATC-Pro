@@ -38,11 +38,11 @@ foreach ($token in $requiredCommBusTokens) {
 if ($missingCommBusTokens.Count -gt 0) {
     throw "MSFS 2024 SimConnect SDK header is missing required CommBus definitions: $($missingCommBusTokens -join ', '). No fallback header or mock is used."
 }
-if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
-    throw 'Run from Visual Studio 2022 x64 Native Tools PowerShell or initialise the official MSVC x64 environment.'
-}
 if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') {
     throw 'An MSVC x64 Native Tools environment is required.'
+}
+if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
+    throw 'Run from Visual Studio 2022 x64 Native Tools PowerShell or initialise the official MSVC x64 environment.'
 }
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null

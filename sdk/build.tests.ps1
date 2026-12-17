@@ -22,8 +22,57 @@ $headerPath = Join-Path $includeRoot 'SimConnect.h'
 $libraryPath = Join-Path $libraryRoot 'SimConnect.lib'
 $outDir = Join-Path $tempRoot 'out'
 $originalArch = $env:VSCMD_ARG_TGT_ARCH
+$originalSdkRoot = $env:MSFS2024_SDK
 
 try {
+    Remove-Item Env:MSFS2024_SDK -ErrorAction SilentlyContinue
+    $caught = $false
+    $message = ''
+    try {
+        & $buildScript -SdkRoot '' -OutDir $outDir 2>&1 | Out-Null
+    }
+    catch {
+        $caught = $true
+        $message = $_.Exception.Message
+    }
+    if (-not $caught -or $message -notmatch 'Set MSFS2024_SDK') {
+        throw "A missing SDK root did not produce the required configuration error. Error: $message"
+    }
+
+    $headerOnlyRoot = Join-Path $tempRoot 'header-only-sdk'
+    $headerOnlyInclude = Join-Path $headerOnlyRoot 'SimConnect SDK\include'
+    New-Item -ItemType Directory -Path $headerOnlyInclude -Force | Out-Null
+    [System.IO.File]::WriteAllText($headerOnlyRoot + '\SimConnect SDK\include\SimConnect.h', ($requiredTokens -join [Environment]::NewLine))
+    $caught = $false
+    $message = ''
+    try {
+        & $buildScript -SdkRoot $headerOnlyRoot -OutDir $outDir 2>&1 | Out-Null
+    }
+    catch {
+        $caught = $true
+        $message = $_.Exception.Message
+    }
+    if (-not $caught -or $message -notmatch 'SimConnect.h or SimConnect.lib is absent') {
+        throw "A missing official SimConnect.lib was not rejected. Error: $message"
+    }
+
+    $libraryOnlyRoot = Join-Path $tempRoot 'library-only-sdk'
+    $libraryOnlyLib = Join-Path $libraryOnlyRoot 'SimConnect SDK\lib'
+    New-Item -ItemType Directory -Path $libraryOnlyLib -Force | Out-Null
+    [System.IO.File]::WriteAllBytes($libraryOnlyLib + '\SimConnect.lib', [byte[]]@())
+    $caught = $false
+    $message = ''
+    try {
+        & $buildScript -SdkRoot $libraryOnlyRoot -OutDir $outDir 2>&1 | Out-Null
+    }
+    catch {
+        $caught = $true
+        $message = $_.Exception.Message
+    }
+    if (-not $caught -or $message -notmatch 'SimConnect.h or SimConnect.lib is absent') {
+        throw "A missing official SimConnect.h was not rejected. Error: $message"
+    }
+
     New-Item -ItemType Directory -Path $includeRoot -Force | Out-Null
     New-Item -ItemType Directory -Path $libraryRoot -Force | Out-Null
     [System.IO.File]::WriteAllBytes($libraryPath, [byte[]]@())
@@ -68,8 +117,23 @@ try {
         [System.Text.UTF8Encoding]::new($false)
     )
 
-    # Hide any installed compiler so the valid fixture deterministically reaches the toolchain gate.
+    # Hide any installed compiler so the valid fixture deterministically reaches each toolchain gate.
     $env:PATH = $tempRoot
+    $env:VSCMD_ARG_TGT_ARCH = 'x86'
+    $caught = $false
+    $message = ''
+    try {
+        & $buildScript -SdkRoot $sdkRoot -OutDir $outDir 2>&1 | Out-Null
+    }
+    catch {
+        $caught = $true
+        $message = $_.Exception.Message
+    }
+    if (-not $caught -or $message -notmatch 'MSVC x64 Native Tools environment') {
+        throw "A non-x64 compiler environment was not rejected before compiler discovery. Error: $message"
+    }
+
+    $env:VSCMD_ARG_TGT_ARCH = 'x64'
     $caught = $false
     $message = ''
     try {
@@ -80,8 +144,8 @@ try {
         $message = $_.Exception.Message
     }
 
-    if (-not $caught -or $message -notmatch '(cl\.exe|Visual Studio 2022 x64 Native Tools PowerShell|MSVC x64 Native Tools environment)') {
-        throw "A complete fixture did not pass SDK-header preflight and reach the compiler/toolchain availability check. Error: $message"
+    if (-not $caught -or $message -notmatch '(cl\.exe|Visual Studio 2022 x64 Native Tools PowerShell)') {
+        throw "A complete fixture did not pass SDK-header and x64 preflight before compiler discovery. Error: $message"
     }
 
     Write-Host 'PASS: SDK build preflight rejects every missing required API token and accepts the complete header contract.'
@@ -96,6 +160,12 @@ finally {
     }
     else {
         $env:VSCMD_ARG_TGT_ARCH = $originalArch
+    }
+    if ($null -eq $originalSdkRoot) {
+        Remove-Item Env:MSFS2024_SDK -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:MSFS2024_SDK = $originalSdkRoot
     }
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force
