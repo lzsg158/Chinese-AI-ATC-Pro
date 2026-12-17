@@ -918,3 +918,13 @@ The user confirmed that the product uses the airports and scenery available insi
 3. **动态飞机观测**：只接受完整、新鲜、同进程同代次且时间对齐的 traffic snapshot；将用户飞机和其他飞机都投影到跑道矩形。接地飞机在区域内表示 AircraftOnRunway，低于显式 AGL 保护阈值的未接地飞机表示 LowAircraftWithinRunwayFootprint。
 
 该层输出独立的 RunwayObservationStatus，不直接生成 operational RunwayOccupancyStatus。NoSurfaceOrLowAircraftDetectedWithinObservedSet 只描述本次完整 SimConnect 飞机对象集合；不证明地面车辆、外部多人联机提供器或所有地景对象均已覆盖。生产证据提供器和放行门继续 fail-closed。
+
+## 26. V2 阶段三 · 机场邻近地面环境天气观测
+
+天气观测链路分为三步：
+
+1. **Bridge/Host 样本**：Bridge 读取 AMBIENT 压力、风、粒子能见度、温度和降水，并保留 sample latitude/longitude、sample elapsed 和 age。Host 核对 weather age 与两个 elapsed 时钟的关系，过期或时钟不一致时清除天气样本但不停止普通遥测。
+2. **机场邻近性资格**：AirportAmbientWeatherEvaluator 使用当前已审核的机场设施根坐标，核验 process/generation/sequence、样本新鲜度、自机接地状态、AGL、天气点与自机距离以及天气点与机场参考点距离。
+3. **输出隔离**：只输出 LocalAmbientSampleAvailable 或 Unknown。该层不提供 METAR/RVR/云底，不输出 WeatherOperationalStatus.WithinLimits，也不连接生产放行门。
+
+MSFS 2024 的 AMBIENT 天气 SimVar 按用户飞机位置计算；旧 SimConnect 天气站/插值天气请求函数已标记 deprecated。AMBIENT VISIBILITY 是粒子能见度，不是 RVR。远离机场或处于空中的用户飞机不能为机场生成地面天气证据。

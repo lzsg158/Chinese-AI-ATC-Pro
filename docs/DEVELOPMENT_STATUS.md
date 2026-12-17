@@ -923,3 +923,24 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **未完成边界**：只覆盖完整 SimConnect 飞机对象集合；没有证明地面车辆或全部外部多人联机流量覆盖；没有生产运行阈值；没有连接 IOperationalClearanceEvidenceProvider 或放行门；没有官方 MSFS SDK 原生 Windows 编译和 MSFS 2024 实机验证。测试策略数值仅为合成回归输入，不是已批准运行标准。
 
 **项目统计**：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 / MOD-01 继续 🔄，不打勾。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 机场本地环境天气观测首轮（CI 待验证）
+
+**本轮范围**：在现有 Bridge 环境天气采样上增加采样时刻一致性和机场邻近性资格判断。没有新增产品模块或追踪任务编号，没有修改 44 模块或 140 追踪项完成状态。
+
+**技术核实**
+- MSFS 2024 官方 SimConnect API 将天气站/插值天气观测请求函数标为 deprecated。
+- 当前 Bridge 读取的 AMBIENT 天气 SimVar 是按用户飞机位置计算，不是任意机场坐标查询。
+- AMBIENT VISIBILITY 仅表示环境粒子能见度，不是 METAR 能见度或 RVR。
+
+**实现**
+- Bridge Host 保存 SampleElapsedSeconds，并核对 weatherAgeSeconds 与 elapsedSeconds - weatherObservedElapsedSeconds；时钟不一致时只丢弃天气样本，不停止遥测。
+- 新增 AirportAmbientWeatherEvaluator，要求当前已审核机场设施证据、自机遥测与天气样本同进程/同代次/同序号，样本新鲜、用户飞机接地且 AGL 在显式阈值内，天气采样位置同时接近用户飞机和机场参考坐标。
+- 所有距离、年龄和 AGL 条件由 AirportAmbientWeatherPolicy 显式提供，无生产默认值。
+- 输出 LocalAmbientSampleAvailable 或 Unknown；不产生 WeatherOperationalStatus.WithinLimits，不冒充 METAR、RVR、云底或机场正式地面天气。
+
+**验证范围**：新增 18 项天气本地性离线测试，Host 增加 1 项天气样本时钟一致性测试，Windows CI 增加天气评估定向测试步骤。当前精确提交 CI 尚待完成，暂不打勾。
+
+**未完成边界**：没有受支持的任意机场坐标 SimConnect 天气查询；未接入 METAR/RVR/云底来源；没有机场天气运行限制和生产 WeatherOperationalStatus；没有官方 SDK 原生 Windows 编译和 MSFS 实机验证。天气样本只可作为机场附近、地面位置的环境观测，不是放行证据。
+
+**项目统计**：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 / MOD-01 继续 🔄，不打勾。

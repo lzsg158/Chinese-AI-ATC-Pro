@@ -589,3 +589,20 @@ The .NET workflow also runs RunwayOccupancyEvaluatorTests in its Windows offline
 These tests are offline synthetic tests. They do not compile sdk/bridge.cpp against the official MSFS 2024 SDK, exercise an installed scenery package or run a live simulator.
 
 These tests are offline synthetic tests. They do not compile sdk/bridge.cpp against the official MSFS 2024 SDK, exercise an installed scenery package or run a live simulator.
+
+## 2026-12-17 · R01.10 airport-local ambient weather observation regression (CI pending)
+
+Added 18 AirportAmbientWeatherEvaluatorTests covering:
+- fresh ground-level sample at the airport reference point;
+- airborne user aircraft and excessive AGL rejection;
+- sample-to-user and sample-to-airport locality limits;
+- weather and user telemetry freshness;
+- exact sequence, process and generation binding;
+- weather elapsed-time/age consistency;
+- invalid ambient values and samples containing only barometer/pressure-altitude data;
+- stale or revoked facility evidence;
+- missing weather/telemetry and invalid policy.
+
+The Host weather parser now retains the Bridge weather sample elapsed time and checks that the reported weather age agrees with telemetry elapsed time minus weather sample elapsed time. A new Host regression rejects an inconsistent weather timestamp while continuing to publish normal telemetry. The .NET Windows workflow adds a dedicated AirportAmbientWeatherEvaluatorTests step.
+
+CI has not yet been observed for this weather commit. The tests are offline synthetic tests; they do not request arbitrary-coordinate weather, read live METAR/RVR, compile the official MSFS SDK Bridge or run a live simulator.

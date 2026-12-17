@@ -579,3 +579,22 @@ The runway rectangle uses the facility center coordinate, true heading, length a
 The result uses RunwayObservationStatus, intentionally distinct from operational RunwayOccupancyStatus. In particular, NoSurfaceOrLowAircraftDetectedWithinObservedSet is not proof of runway clearance and cannot populate OperationalClearanceEvidenceSnapshot.RunwayOccupancy = Clear. The evaluator only covers the complete supplied SimConnect aircraft-object set; it does not establish ground-vehicle or external multiplayer-provider coverage. It is not wired to IOperationalClearanceEvidenceProvider.
 
 The numeric values used in tests are synthetic regression fixtures, not approved operational policy. Native official-SDK Windows compilation, live MSFS sampling, broader traffic-provider coverage and production evidence-provider integration remain open.
+
+## R01.10 · Airport-local ambient weather observation
+
+AirportAmbientWeatherEvaluator.Evaluate(facilityReceiver, currentEvidence, userTelemetry, weatherSample, policy) returns an AirportAmbientWeatherAssessment. It consumes a LiveAirportFacilityReceiver bound through the reviewed airport/scenery evidence path and rechecks Current(currentEvidence) before using the airport reference coordinate.
+
+AirportAmbientWeatherPolicy explicitly supplies maximum weather age, maximum user-telemetry age, maximum sample-to-user distance, maximum distance from the airport reference coordinate and maximum user AGL. It has no production defaults. Invalid policy values return Unknown.
+
+The evaluator requires:
+- current airport evidence and a complete airport root row with matching ICAO/region and valid coordinates;
+- same Bridge process instance and flight generation for facility evidence, telemetry and weather;
+- exact weather/telemetry sequence equality;
+- fresh weather and telemetry with aligned Bridge elapsed time, including a cross-check between weatherAgeSeconds and weatherObservedElapsedSeconds;
+- user aircraft on the ground and below the explicit AGL limit;
+- weather sample position close to the user aircraft and within the configured airport-reference radius;
+- at least one valid ambient weather field, with each supplied value in range.
+
+The result uses AirportAmbientWeatherStatus.LocalAmbientSampleAvailable or Unknown. It returns the raw BridgeWeatherObservation and sample distances for diagnostics. It does not calculate weather minima and does not create WeatherOperationalStatus.WithinLimits.
+
+MSFS 2024's ambient weather SimVars are calculated at the user aircraft position. The legacy SimConnect weather station/interpolated-observation functions are marked deprecated in the 2024 API. AMBIENT VISIBILITY is particle visibility only, not meteorological visibility or RVR. The observation therefore cannot be treated as airport METAR, RVR, cloud base or certified surface weather. A remote or airborne sample remains Unknown.

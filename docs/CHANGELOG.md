@@ -520,3 +520,11 @@ Added RunwayOccupancyEvaluator as a projection-only observation layer using revi
 Hardened LiveAirportFacilityReceiver runway-row validation for physical geometry bounds, endpoint identifiers/designators and operational flags. Added 19 offline evaluator tests, multi-runway receiver fixtures and a Windows CI test step.
 
 The output uses RunwayObservationStatus, not operational RunwayOccupancyStatus. A negative observation means only that no on-ground or configured low-AGL aircraft was detected in the supplied SimConnect aircraft set. It is not runway-clear evidence, does not include ground vehicles or all external multiplayer providers, and is not connected to the operational clearance gate. Validation: [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433) passed on fd07bc7b3f57d0f65bff356a424e0a16a65f1812 (Core 626/626; Windows runway evaluator 19/19 and full Windows simulation-pilot job passed). [SDK portable CI 49991883365](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883365) also passed on Linux and Windows/MSVC. Official SDK native compilation and live MSFS testing remain open.
+
+## 2026-12-17 · MOD-01 / R01.10 · Airport-local ambient weather observation first implementation
+
+The Host now preserves Bridge weather sample elapsed time and cross-checks the reported weather age against the telemetry elapsed clock. Inconsistent weather timestamps are rejected without stopping telemetry.
+
+Added AirportAmbientWeatherEvaluator as a locality/freshness qualification layer. It requires reviewed current airport facility evidence, same process/generation/sequence, fresh weather and telemetry, a ground-level user aircraft, sample/user co-location and proximity to the airport reference coordinate. Added 18 offline evaluator tests, one Host timestamp-alignment regression and a Windows CI test step.
+
+This is only an airport-proximate ambient SimVar observation. MSFS 2024 marks legacy SimConnect weather station/interpolated observation functions deprecated; ambient weather SimVars are calculated at the user aircraft position. AMBIENT VISIBILITY is particle visibility, not METAR visibility or RVR. The evaluator does not produce METAR, RVR, cloud base or WeatherOperationalStatus.WithinLimits. CI is pending.

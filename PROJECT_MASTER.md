@@ -82,3 +82,7 @@ The repository now has a bounded SimConnect nearby-aircraft observation path and
 ## 2026-12-17 · R01.10 runway occupancy observation
 
 A first projection-only runway observation layer has been added on top of reviewed airport facility evidence and complete nearby-aircraft snapshots. It matches a runway end uniquely, validates runway geometry, checks on-ground/low-AGL aircraft and requires full runway-footprint coverage. Its negative state is not operational runway-clear evidence; ground vehicles and external traffic-provider coverage are not asserted. CI passed: .NET Core 626/626, Windows runway evaluator 19/19, and SDK portable Linux/Windows suites succeeded. Official SDK native compilation and live MSFS validation remain open. R01.10 remains in progress. See docs/DEVELOPMENT_STATUS.md and docs/HANDOFF.md.
+
+## 2026-12-17 · R01.10 airport-local ambient weather observation
+
+A first locality/freshness qualification layer now binds ambient weather samples to current reviewed airport evidence and same-sequence ground telemetry. It is explicitly an airport-proximate ambient observation only, not METAR/RVR/cloud base or operational weather clearance. MSFS 2024 ambient weather SimVars are calculated at the user aircraft position and legacy SimConnect weather observation functions are deprecated. CI is pending; R01.10 remains in progress.

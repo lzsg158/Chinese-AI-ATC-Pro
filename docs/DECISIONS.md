@@ -166,3 +166,11 @@ ARCH-201 至 ARCH-204 及 AIRAC 兼容方案不再作为等待用户逐项确认
 - 跑道观测必须消费完整、新鲜、同进程/同代次、时间对齐的交通样本，并同时检查用户飞机与其他飞机。
 - RunwayObservationStatus 与 operational RunwayOccupancyStatus 分离。NoSurfaceOrLowAircraftDetectedWithinObservedSet 不是 RunwayOccupancyStatus.Clear，不得直接填入放行证据。
 - 当前枚举只声明覆盖完整的 SimConnect aircraft-object set；不推断地面车辆或所有外部多人联机流量可见。生产证据提供器须在覆盖边界、机场本地天气和实机兼容性独立验证后另行实现。
+
+## 2026-12-17 · 机场本地环境天气与放行证据边界
+
+- MSFS 2024 SimConnect 文档将旧天气站/插值天气请求函数标为 deprecated；不得把这些函数当作可靠的生产接口。
+- 当前 AMBIENT 天气 SimVar 按用户飞机位置计算。只有样本新鲜、与自机遥测同序号、用户飞机接地且采样点接近机场时，才可标记为机场邻近地面环境观测。
+- AMBIENT VISIBILITY 只表示粒子能见度，不能替代 METAR 能见度、RVR 或云底。
+- AirportAmbientWeatherEvaluator 的 LocalAmbientSampleAvailable 不是 WeatherOperationalStatus.WithinLimits，不得填入放行证据。
+- 如果无法取得可信的机场级 METAR/RVR/云底来源，天气运行状态保持 Unknown；不得使用附近飞机高度层的天气或外部不一致数据补造机场天气。

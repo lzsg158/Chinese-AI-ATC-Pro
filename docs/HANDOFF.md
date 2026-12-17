@@ -1527,3 +1527,22 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - 官方 SDK 原生 Windows 编译及 MSFS 实机采样仍未完成。
 
 **下一步**：等待并核对本轮 .NET/Windows CI，修复全部失败项。通过后继续机场本地气象证据设计与验证；最后才把已独立验证的跑道、天气和交通证据组合进生产 IOperationalClearanceEvidenceProvider。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 机场本地环境天气观测首轮（CI 待验证）
+
+**本轮实现**
+- Host 在 BridgeWeatherObservation 中保存 SampleElapsedSeconds；ReadWeather 校验 weatherAgeSeconds 与 elapsedSeconds - weatherObservedElapsedSeconds 的差值，超过容差时拒绝天气样本但保留普通遥测。
+- 新增 AirportAmbientWeatherEvaluator 和 18 项离线测试；要求经审核的当前机场设施 evidence、天气与自机遥测同进程/同代次/同序号、样本新鲜、用户飞机接地且低于显式 AGL 阈值、天气采样点接近自机并位于机场参考坐标半径内。
+- Windows CI 新增 AirportAmbientWeatherEvaluatorTests 定向步骤。
+- 输出仅为 LocalAmbientSampleAvailable 或 Unknown，不映射到 WeatherOperationalStatus.WithinLimits。
+
+**官方接口边界**
+- MSFS 2024 SimConnect API 将 WeatherRequestObservationAtStation、WeatherRequestInterpolatedObservation 等天气请求函数标为 deprecated；不使用它们作为受支持依赖。
+- AMBIENT 天气 SimVar 按用户飞机位置计算，无法据此宣称可查询任意机场坐标。
+- AMBIENT VISIBILITY 是粒子能见度，不是 METAR 能见度或 RVR。当前没有 METAR、RVR、云底或正式机场地面天气证据。
+
+**安全边界**：用户飞机不在机场附近、未接地、样本过期、序号不一致、机场证据撤销或样本时间不一致时必须 Unknown。LocalAmbientSampleAvailable 只是机场附近的地面环境观测，不是天气放行标准，也不接入生产许可门。
+
+**验证**：本轮精确提交 CI 待完成。前一轮跑道观测已通过 [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433)（Core 626/626、Windows runway 19/19）和 [SDK Portable CI 49991883365](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883365)。跑道观测仍不等于 MSFS 实机验收。
+
+**下一步**：核对本轮 .NET/Windows CI。通过后，研究 MSFS 2024 中受支持的机场级 METAR/RVR/云底来源；若无可信来源，生产天气证据继续 Unknown，不调用已弃用的天气请求 API，不把环境粒子能见度当作 RVR。
