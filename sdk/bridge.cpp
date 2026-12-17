@@ -10,6 +10,7 @@
 #include "coherent_metar.hpp"
 #include "traffic.hpp"
 #include <atomic>
+#include <cstddef>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -925,23 +926,17 @@ struct Runtime {
     }
 
     void receiveCoherentMetar(SIMCONNECT_RECV* p, DWORD size) {
+        // rgData follows the complete CommBus event header. Check the received
+        // byte count before forming the typed view or reading any event fields.
+        constexpr auto payloadOffset = offsetof(SIMCONNECT_RECV_COMM_BUS, rgData);
+        if (size <= payloadOffset) return;
+
         const auto* event = reinterpret_cast<const SIMCONNECT_RECV_COMM_BUS*>(p);
-        const auto* base = reinterpret_cast<const char*>(p);
-        const auto* eventIdBytes = reinterpret_cast<const char*>(&event->uEventID);
-        const auto eventOffset = static_cast<std::size_t>(eventIdBytes - base);
-        if (eventOffset > size || sizeof(event->uEventID) > size - eventOffset) return;
         if (event->uEventID != metarCommBusEvent) return;
 
-        const char* data = event->rgData;
-        const auto dataOffset = static_cast<std::size_t>(data - base);
-        if (dataOffset >= size) return;
-        const auto available = static_cast<std::size_t>(size) - dataOffset;
-        const auto* terminator = static_cast<const char*>(std::memchr(data, '\0', available));
-        if (!terminator) return;
-
-        const auto fragment = std::string_view(data, static_cast<std::size_t>(terminator - data));
-        const auto payload = coherent_metar::single_packet_payload(
-            event->dwEntryNumber, event->dwOutOf, fragment);
+        const auto packet = std::string_view(reinterpret_cast<const char*>(p), size);
+        const auto payload = coherent_metar::bounded_single_packet_payload(
+            event->dwEntryNumber, event->dwOutOf, packet, payloadOffset);
         if (!payload) return;
 
         std::ostringstream json;

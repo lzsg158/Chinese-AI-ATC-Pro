@@ -26,4 +26,22 @@ inline std::optional<std::string_view> single_packet_payload(
     return payload;
 }
 
+// Resolve the CommBus payload from the received packet's bounded byte view.
+// The offset is derived from the official SDK structure by the caller. Never
+// read beyond the received packet and never accept an unterminated fragment.
+inline std::optional<std::string_view> bounded_single_packet_payload(
+    std::uint32_t entry_number,
+    std::uint32_t packet_count,
+    std::string_view packet,
+    std::size_t payload_offset) noexcept {
+    if (payload_offset >= packet.size()) return std::nullopt;
+
+    const auto terminator = packet.find('\0', payload_offset);
+    if (terminator == std::string_view::npos) return std::nullopt;
+
+    return single_packet_payload(
+        entry_number, packet_count,
+        packet.substr(payload_offset, terminator - payload_offset));
+}
+
 } // namespace yunji::sim::coherent_metar
