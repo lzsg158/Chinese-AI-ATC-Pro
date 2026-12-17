@@ -1048,3 +1048,7 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 ```
 
 本地 Release 全量 723/723 通过，Demo 构建、bridge-monitor 帮助入口及 Python 报告核对 8/8 通过。测试工程已有一处 CS1998 警告（OperationalClearanceGateTests.cs）。Windows 兼容性见对应提交的 CI。实机另需采集自选飞行 JSONL，复核暂停、加载、恢复和进程重启时的数据边界，不能从合成消息判断实机行为。
+
+补充核验采用隔离的 ScanFixture、实际监控 CLI 和 JSONL 核对工具。合成报告有三帧、一次中断。初始交通批次 125 和恢复后新批次 128 可见，中断时的 126、恢复后引用旧序号的 127 和重复 METAR 均未出现。工具返回 `liveAcceptance=not_assessed`。本地另以 win-x64 多文件方式交叉发布，十个必需文件齐全，两份机场 JSON 与仓库原件一致。
+
+[b8fec97](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b8fec97741b89f5390c2f778122270347057523d) 的 [CircleCI 复验](https://app.circleci.com/workflow/e086ae21-7ccb-4884-856e-6f8fb1ecb67f) 中，linux-dotnet、linux-sdk、windows-acceptance 均通过。该提交保留 412122b 的全部源码和测试。Windows 覆盖离线回归、官方 SDK 原生构建及工程诊断包打包。未运行真实 MSFS 2024。[GitHub Actions #440](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50149358646) 两个辅助作业失败，未返回步骤，日志 404，原因未明。

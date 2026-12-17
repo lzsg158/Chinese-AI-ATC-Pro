@@ -627,7 +627,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验 <br> ☐ V01 AI 候选意图接入 |
+| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
 | MOD-02 | 🔄 全国运输机场数据库 | 🔄 R02.01 大陆运输机场目录 <br> 🔄 R02.02 身份、省区、模拟器标识及状态 <br> 🔄 R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | 🔄 全国原创机场频率 | ☐ R02.05 原创频率赋值 <br> 🔄 R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | ☐ 原创城市区调频率 | ☐ R02.04 终端及 ACC 扇区 <br> ☐ R02.07 机场至终端至区调的交接路线 <br> ☐ R17.04 全国原创席位、频率网络与管制逻辑 |
@@ -2300,7 +2300,9 @@ OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，
 ## 2026-12-18 · MOD-01 / R01.10 · 遥测中断后的旧观测隔离
 
 - V2 阶段三按原清单继续。🔄 R01.10 的 Host 现在会在遥测中断时清除关联观测，拒绝过期期间的交通与 METAR，恢复后拒绝跨中断的旧交通序号。原有 METAR 去重窗口继续有效。对恢复后首次收到的陌生请求 ID，仍无法仅凭到达时刻证明消息属于本次飞行。未接通生产放行。
-- [本地测试](TESTING.md#r0110-gap-tests)通过，Linux Core 723/723，报告核对 8/8。提交前基线 [89fd4fb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/89fd4fbbdfb84f98579dfbab1ae76136f769595f)。[产品清单](#44-个模块与逐项状态)未改动。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- [本地测试](TESTING.md#r0110-gap-tests)通过，Linux Core 723/723，报告核对 8/8。提交前基线 [89fd4fb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/89fd4fbbdfb84f98579dfbab1ae76136f769595f)。[产品清单](#44-个模块与逐项状态)勾选不变。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
 - 保留上一节架构与方案 A、B。下一步仍属 R01.10，使用含本次修复的版本，在 Windows / MSFS 2024 自选飞行中核验 SimConnect 连接、遥测中断、恢复和重启，再核验 CommBus 与 Coherent METAR 及生产证据接口。实机数据缺失时保留待验。MOD-19 / R03.04 仍为 ⚠️，机场实测 0/270。
 
-[412122b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/412122b73fee3a158a2fc7b74f4a4b8fc33bbae5) 的 [CircleCI](https://app.circleci.com/workflow/04aa6064-92d7-4ca8-b819-0d2db3e1b22e) 两项 Linux 检查通过，Windows 验收失败。[Actions #439](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50147841516) 两项失败，步骤为空，日志返回 404。未取得失败步骤，不推定根因。对比确认 1725045 把工程诊断打包脚本和 Windows 打包步骤恢复到了 a1f600f 的旧版。本轮恢复 e2819b9 已通过的多文件打包与失败诊断，保留后续 Linux 测试。等待复验。
+[412122b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/412122b73fee3a158a2fc7b74f4a4b8fc33bbae5) 的 [CircleCI](https://app.circleci.com/workflow/04aa6064-92d7-4ca8-b819-0d2db3e1b22e) 两项 Linux 检查通过，Windows 验收失败。[Actions #439](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50147841516) 两项失败，步骤为空，日志返回 404。未取得失败步骤，不推定根因。对比确认 1725045 把工程诊断打包脚本和 Windows 打包步骤恢复到了 a1f600f 的旧版。本轮恢复 e2819b9 已通过的多文件打包与失败诊断，保留后续 Linux 测试。
+
+[b8fec97](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b8fec97741b89f5390c2f778122270347057523d) 的 [CircleCI 复验](https://app.circleci.com/workflow/e086ae21-7ccb-4884-856e-6f8fb1ecb67f) 中，linux-dotnet、linux-sdk、windows-acceptance 均通过。该提交保留 412122b 的全部源码和测试。Windows 覆盖离线回归、官方 SDK 原生构建及工程诊断包打包。未运行真实 MSFS 2024。[GitHub Actions #440](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50149358646) 两个辅助作业失败，未返回步骤，日志 404，原因未明。
