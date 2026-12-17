@@ -45,6 +45,28 @@ public sealed record BridgeWeatherObservation(
         SampleAgeSecondsAtReceipt + Stopwatch.GetElapsedTime(ReceivedAtTimestamp).TotalSeconds;
 }
 
+/// <summary>A nearby aircraft sample from the SimConnect enumeration response.</summary>
+public sealed record BridgeTrafficTarget(
+    uint ObjectId, uint EntryNumber, string? Callsign, string? Airline, string? FlightNumber,
+    string? Title, double Latitude, double Longitude, double AltitudeFt, double GroundSpeedKnots,
+    double VerticalSpeedFpm, bool OnGround, double HeadingDegreesTrue, double AglFt,
+    double SampleAgeSecondsAtReceipt);
+
+/// <summary>
+/// A bounded nearby-aircraft enumeration. Partial targets are diagnostic/display
+/// data only; IsComplete must be true before any consumer can consider the set complete.
+/// </summary>
+public sealed record BridgeTrafficObservation(
+    Guid ProcessInstance, ulong Generation, uint RequestId, ulong BaseTelemetrySequence,
+    double RadiusMeters, int? ExpectedCount, int ReceivedCount, int TargetCount,
+    int UserAircraftCount, int InvalidCount, int DuplicateCount, bool EnumerationComplete,
+    bool IsComplete, bool IsTruncated, bool ProtocolError, string Reason,
+    IReadOnlyList<BridgeTrafficTarget> Targets, long ReceivedAtTimestamp)
+{
+    public double CurrentAgeSeconds => Stopwatch.GetElapsedTime(ReceivedAtTimestamp).TotalSeconds;
+}
+
+
 /// <summary>
 /// Owns one read-only Bridge process. Supply an absolute deployment-trusted
 /// path, not a user-selected filename or command. Await disposal before
@@ -65,6 +87,23 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
     private long receivedAt;
     private BridgeTelemetryObservation? latest;
     private BridgeWeatherObservation? latestWeather;
+    private BridgeTrafficObservation? latestTraffic;
+    private PendingTrafficBatch? pendingTraffic;
+    private uint lastTrafficRequestId;
+
+    private sealed record PendingTrafficTarget(BridgeTrafficTarget Value, double ReceivedElapsedSeconds);
+
+    private sealed class PendingTrafficBatch(uint requestId, ulong generation,
+        ulong baseTelemetrySequence, int expectedCount)
+    {
+        public uint RequestId { get; } = requestId;
+        public ulong Generation { get; } = generation;
+        public ulong BaseTelemetrySequence { get; } = baseTelemetrySequence;
+        public int ExpectedCount { get; } = expectedCount;
+        public Dictionary<uint, PendingTrafficTarget> Targets { get; } = [];
+        public HashSet<uint> ObjectIds { get; } = [];
+        public int TransportErrors { get; set; }
+    }
 
     public Guid ProcessInstance { get; } = Guid.NewGuid();
     public Task Completion { get; }
@@ -144,6 +183,16 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         }
     }
 
+    public BridgeTrafficObservation? LatestTraffic
+    {
+        get
+        {
+            lock (gate)
+                return latestTraffic is { } value && value.CurrentAgeSeconds < 5.0
+                    ? value : null;
+        }
+    }
+
     // Revocation is permanent for this launch. A fresh grant requires
     // another launch; no delayed output can reauthorize an older binding.
     public void WithdrawScene()
@@ -162,6 +211,8 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
             ended = true;
             latest = null;
             latestWeather = null;
+            latestTraffic = null;
+            pendingTraffic = null;
             receiver?.Close();
         }
         stop.TrySetResult();
@@ -296,6 +347,193 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
             Stopwatch.GetTimestamp());
     }
 
+    private static string? ReadOptionalString(JsonElement item, string name, int maxLength)
+    {
+        if (!item.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (value.ValueKind != JsonValueKind.String) return null;
+        var result = value.GetString();
+        return result is not null && result.Length <= maxLength ? result : null;
+    }
+
+    private static int? ReadBoundedInteger(JsonElement item, string name, int minimum, int maximum)
+    {
+        if (!item.TryGetProperty(name, out var value)
+            || value.ValueKind != JsonValueKind.Number
+            || !value.TryGetInt32(out var number)
+            || number < minimum || number > maximum)
+            return null;
+        return number;
+    }
+
+    private static bool? ReadRequiredBoolean(JsonElement item, string name)
+    {
+        if (!item.TryGetProperty(name, out var value)) return null;
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => null
+        };
+    }
+
+    private void ReceiveTrafficTarget(JsonElement item)
+    {
+        if (!connected || item.GetProperty("source").GetString() != "MSFS2024_SIMCONNECT") return;
+        var requestId = item.GetProperty("requestId").GetUInt32();
+        var nextGeneration = item.GetProperty("generation").GetUInt64();
+        var baseSequence = item.GetProperty("baseTelemetrySequence").GetUInt64();
+        var entry = item.GetProperty("entryNumber").GetUInt32();
+        var expected = item.GetProperty("reportedCount").GetUInt32();
+        var objectId = item.GetProperty("objectId").GetUInt32();
+        if (requestId == 0 || requestId <= lastTrafficRequestId || nextGeneration != generation
+            || baseSequence == 0 || baseSequence > sequence || sequence - baseSequence > 10
+            || expected is 0 or > 256 || entry == 0 || entry > expected || objectId == 0)
+            return;
+
+        var receivedElapsed = ReadBoundedNumber(item, "receivedElapsedSeconds", 0, double.MaxValue);
+        var latitude = ReadBoundedNumber(item, "lat", -90, 90);
+        var longitude = ReadBoundedNumber(item, "lon", -180, 180);
+        var altitude = ReadBoundedNumber(item, "altitudeFt", -2000, 100000);
+        var groundSpeed = ReadBoundedNumber(item, "groundSpeedKt", 0, 1500);
+        var verticalSpeed = ReadBoundedNumber(item, "verticalSpeedFpm", -30000, 30000);
+        var onGround = ReadRequiredBoolean(item, "onGround");
+        var heading = ReadBoundedNumber(item, "headingDegTrue", 0, 360);
+        var agl = ReadBoundedNumber(item, "aglFt", -2000, 100000);
+        if (receivedElapsed is null || latitude is null || longitude is null || altitude is null
+            || groundSpeed is null || verticalSpeed is null || onGround is null
+            || heading is null || agl is null)
+        {
+            if (pendingTraffic?.RequestId == requestId) pendingTraffic.TransportErrors++;
+            return;
+        }
+
+        if (pendingTraffic == null || pendingTraffic.RequestId < requestId)
+            pendingTraffic = new PendingTrafficBatch(requestId, nextGeneration, baseSequence, (int)expected);
+        var pending = pendingTraffic;
+        if (pending.RequestId != requestId) return;
+        if (pending.Generation != nextGeneration || pending.BaseTelemetrySequence != baseSequence
+            || pending.ExpectedCount != expected)
+        {
+            pending.TransportErrors++;
+            return;
+        }
+
+        var target = new BridgeTrafficTarget(
+            objectId, entry,
+            ReadOptionalString(item, "callsign", 10),
+            ReadOptionalString(item, "airline", 50),
+            ReadOptionalString(item, "flightNumber", 6),
+            ReadOptionalString(item, "title", 128),
+            latitude.Value, longitude.Value, altitude.Value, groundSpeed.Value,
+            verticalSpeed.Value, onGround.Value, heading.Value, agl.Value, 0);
+        if (pending.Targets.ContainsKey(entry) || pending.ObjectIds.Contains(objectId))
+        {
+            pending.TransportErrors++;
+            return;
+        }
+        pending.Targets.Add(entry, new PendingTrafficTarget(target, receivedElapsed.Value));
+        pending.ObjectIds.Add(objectId);
+    }
+
+    private void ReceiveTrafficSnapshot(JsonElement item)
+    {
+        if (!connected || item.GetProperty("source").GetString() != "MSFS2024_SIMCONNECT") return;
+        var requestId = item.GetProperty("requestId").GetUInt32();
+        var nextGeneration = item.GetProperty("generation").GetUInt64();
+        var baseSequence = item.GetProperty("baseTelemetrySequence").GetUInt64();
+        if (requestId == 0 || requestId <= lastTrafficRequestId || nextGeneration != generation
+            || baseSequence == 0 || baseSequence > sequence || sequence - baseSequence > 10)
+            return;
+
+        int? expectedCount = null;
+        if (!item.TryGetProperty("expectedCount", out var expectedElement)) return;
+        if (expectedElement.ValueKind != JsonValueKind.Null)
+        {
+            if (expectedElement.ValueKind != JsonValueKind.Number
+                || !expectedElement.TryGetInt32(out var expected)
+                || expected < 1 || expected > 100000) return;
+            expectedCount = expected;
+        }
+
+        var receivedCount = ReadBoundedInteger(item, "receivedCount", 0, 100000);
+        var targetCount = ReadBoundedInteger(item, "targetCount", 0, 100000);
+        var userCount = ReadBoundedInteger(item, "userAircraftCount", 0, 100000);
+        var invalidCount = ReadBoundedInteger(item, "invalidCount", 0, 100000);
+        var duplicateCount = ReadBoundedInteger(item, "duplicateCount", 0, 100000);
+        var radius = ReadBoundedNumber(item, "radiusMeters", 1, 200000);
+        var requestElapsed = ReadBoundedNumber(item, "requestElapsedSeconds", 0, double.MaxValue);
+        var observedElapsed = ReadBoundedNumber(item, "observedElapsedSeconds", 0, double.MaxValue);
+        var enumerationComplete = ReadRequiredBoolean(item, "enumerationComplete");
+        var complete = ReadRequiredBoolean(item, "complete");
+        var truncated = ReadRequiredBoolean(item, "truncated");
+        var protocolError = ReadRequiredBoolean(item, "protocolError");
+        if (receivedCount is null || targetCount is null || userCount is null || invalidCount is null
+            || duplicateCount is null || radius is null || requestElapsed is null || observedElapsed is null
+            || enumerationComplete is null || complete is null || truncated is null || protocolError is null)
+            return;
+
+        if (pendingTraffic != null && pendingTraffic.RequestId > requestId) return;
+        var pending = pendingTraffic?.RequestId == requestId ? pendingTraffic : null;
+        var pendingTargets = pending?.Targets.Values.OrderBy(x => x.Value.EntryNumber).ToArray()
+            ?? Array.Empty<PendingTrafficTarget>();
+        var targetAgesValid = observedElapsed.Value >= requestElapsed.Value;
+        var targets = new List<BridgeTrafficTarget>(pendingTargets.Length);
+        foreach (var pendingTarget in pendingTargets)
+        {
+            var age = observedElapsed.Value - pendingTarget.ReceivedElapsedSeconds;
+            if (!double.IsFinite(age) || age < 0 || age > 5
+                || pendingTarget.ReceivedElapsedSeconds < requestElapsed.Value
+                || pendingTarget.ReceivedElapsedSeconds > observedElapsed.Value)
+                targetAgesValid = false;
+            targets.Add(pendingTarget.Value with {
+                SampleAgeSecondsAtReceipt = double.IsFinite(age) ? Math.Max(0, age) : 0
+            });
+        }
+
+        var countersConsistent = receivedCount == targetCount + userCount + invalidCount;
+        var noResponse = expectedCount is null && receivedCount == 0 && targetCount == 0
+            && userCount == 0 && invalidCount == 0 && duplicateCount == 0
+            && !enumerationComplete.Value && !complete.Value && !truncated.Value;
+        var expectedShapeValid = expectedCount is null
+            ? noResponse
+            : expectedCount.Value > 256
+                ? truncated.Value && receivedCount == 0 && targetCount == 0
+                    && userCount == 0 && invalidCount == 0
+                : !truncated.Value && receivedCount <= expectedCount.Value;
+        var bridgeEnumerationExpected = expectedCount.HasValue
+            && receivedCount == expectedCount.Value && !protocolError.Value;
+        var bridgeCompleteExpected = bridgeEnumerationExpected && invalidCount == 0
+            && duplicateCount == 0 && !truncated.Value;
+        var summaryConsistent = expectedShapeValid
+            && enumerationComplete.Value == bridgeEnumerationExpected
+            && complete.Value == bridgeCompleteExpected;
+        var transportConsistent = pending == null
+            ? targetCount == 0
+            : pending.Generation == nextGeneration
+                && pending.BaseTelemetrySequence == baseSequence
+                && pending.ExpectedCount == (expectedCount ?? -1)
+                && pending.Targets.Count == targetCount
+                && pending.TransportErrors == 0;
+        var effectiveEnumerationComplete = enumerationComplete.Value && summaryConsistent
+            && transportConsistent && countersConsistent;
+        var effectiveComplete = complete.Value && effectiveEnumerationComplete
+            && targetAgesValid && transportConsistent && countersConsistent;
+        var reason = ReadOptionalString(item, "reason", 64) ?? "unknown";
+        if (!summaryConsistent) reason = "summary_inconsistent";
+        else if (!transportConsistent) reason = "host_transport_incomplete";
+        else if (!targetAgesValid) reason = "sample_age_invalid";
+
+        latestTraffic = new BridgeTrafficObservation(
+            ProcessInstance, nextGeneration, requestId, baseSequence, radius.Value,
+            expectedCount, receivedCount.Value, targetCount.Value, userCount.Value,
+            invalidCount.Value, duplicateCount.Value, effectiveEnumerationComplete,
+            effectiveComplete, truncated.Value, protocolError.Value, reason,
+            Array.AsReadOnly(targets.ToArray()), Stopwatch.GetTimestamp());
+        lastTrafficRequestId = requestId;
+        pendingTraffic = null;
+    }
+
     private static double? ReadBoundedNumber(JsonElement item, string name, double minimum, double maximum)
     {
         if (!item.TryGetProperty(name, out var value)
@@ -342,6 +580,8 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                 using var doc = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = 4 });
                 var item = doc.RootElement;
                 var type = item.GetProperty("type").GetString();
+                if (type == "trafficTarget") { ReceiveTrafficTarget(item); return; }
+                if (type == "trafficSnapshot") { ReceiveTrafficSnapshot(item); return; }
                 if (type is not ("telemetry" or "connection")) return;
                 var names = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var field in item.EnumerateObject())
@@ -351,7 +591,9 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                     switch (item.GetProperty("status").GetString())
                     {
                         case "connected": connected = true; opened.TrySetResult(); break;
-                        case "telemetry_stale": latest = null; latestWeather = null; break;
+                        case "telemetry_stale":
+                            latest = null; latestWeather = null; latestTraffic = null; pendingTraffic = null;
+                            break;
                         case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed":
                             Stop(); break;
                     }
@@ -363,7 +605,12 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                 if (next == 0 || next < generation || seq <= sequence) return;
                 if (item.GetProperty("lat").GetDouble() is not (>= -90 and <= 90)
                     || item.GetProperty("lon").GetDouble() is not (>= -180 and <= 180)) return;
-                if (next > generation) latestWeather = null;
+                if (next > generation)
+                {
+                    latestWeather = null;
+                    latestTraffic = null;
+                    pendingTraffic = null;
+                }
                 generation = next;
                 sequence = seq;
                 latestWeather = ReadWeather(item, next, seq);
