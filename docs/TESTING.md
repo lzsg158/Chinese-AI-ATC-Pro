@@ -7,4 +7,3 @@
 - Therefore no build/test command is evidenced as having run in those GitHub Actions jobs. Their failures must not be attributed to source code or compiler output.
 - The available job response does not expose the underlying runner-start error. Billing/usage, repository Actions policy, and runner provisioning remain possible but unconfirmed explanations.
 - This is independent of CircleCI Windows acceptance, whose authenticated step logs and artifact bundle remain necessary for root-cause analysis.
-undefined

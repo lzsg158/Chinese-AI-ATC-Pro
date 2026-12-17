@@ -8,4 +8,3 @@
 - CircleCI Windows acceptance remains the only Windows run with an actual job-level result available, but its detailed step logs and stored artifacts require CircleCI authentication. The CircleCI web job page is not accessible through the current web reader, and plugin discovery did not find a CircleCI connector. Do not ask the user to paste a token into chat.
 - No further GitHub Actions retry or speculative source patch should be made until the runner-start error or CircleCI failure report is available.
 - R01.10 remains 🔄; official SDK native compile/link is not accepted, and live MSFS runtime validation remains a separate pending gate.
-undefined

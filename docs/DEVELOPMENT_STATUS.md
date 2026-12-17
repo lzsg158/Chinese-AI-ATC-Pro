@@ -7,4 +7,3 @@
 - Conclusion limited to available evidence: GitHub Actions did not reach the first workflow step. The specific cause (for example runner provisioning, Actions policy, or billing/usage restriction) is not confirmed; do not claim one without the detailed check-run failure message.
 - This does not diagnose the separate CircleCI Windows job. CircleCI job-level status is failure, but the authenticated failure report and artifacts remain inaccessible through the current GitHub-only connection.
 - R01.10 remains 🔄. No source-code change, task checkbox, or formal progress count is made on the basis of these runner-start failures.
-undefined
