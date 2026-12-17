@@ -161,3 +161,15 @@ GitHub Actions 会在 main 分支推送和针对 main 的 Pull Request 上构建
 ## 开发状态
 
 项目当前处于分阶段开发。所有功能的真实完成状态以 [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md) 和 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) 为准。
+
+
+## Windows MSFS 2024 Bridge 只读诊断包
+
+Windows Acceptance 通过后，CI 会额外生成一个免安装运行包：ChineseAiAtcPro-BridgeMonitor-win-x64.zip，作为 CircleCI artifact bridge-monitor-win-x64 保存。包内包含官方 SDK 编译的 YunjiSimConnect.exe、自包含 .NET 8 诊断程序、270 机场身份目录、机场映射账本和双击启动脚本。
+
+1. 在 Windows 上解压 ZIP。
+2. 启动并进入 Microsoft Flight Simulator 2024。
+3. 双击 Start-Bridge-Monitor.cmd。
+4. 如需限定观察时长，可从终端运行 Start-Bridge-Monitor.cmd --duration-seconds 120。
+
+程序会在本机 %LOCALAPPDATA%\ChineseAiAtcPro\diagnostics 自动生成 JSONL 诊断报告。它只观察 SimConnect 连接和已收到的数据，不写 COM、不控制飞机、不关闭模拟器。包不包含 MSFS SDK 安装程序或微软 SDK 头文件/库；需要已安装 MSFS 2024 及其可用的 SimConnect 运行环境。CI 打包成功只证明文件组合、启动入口和哈希核验通过，不代表真实模拟器连接已经验收。

@@ -2162,3 +2162,29 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 - 140 个追踪项：☑️ 0、🔄 30、⚠️ 1、☐ 109。
 - R01.10 保持 🔄；本轮不修改任何产品完成勾选。
 - 下一步：本提交先通过 Linux .NET、Windows Acceptance 和全量 Core 测试；随后用诊断命令在 MSFS 2024 中采集真实运行证据。再继续 CommBus/Coherent provider 的实机验收。
+
+
+## 2026-12-18 · R01.10 · Windows Bridge 免安装诊断包（本提交待 CI）
+
+### 上一提交验收结果
+- 提交 1992f7e13b03b3678f779858529a827a0f8734af 的 CircleCI 三项检查现已全部成功：Linux SDK、Linux .NET、Windows Acceptance。
+- 官方 MSFS 2024 SDK x64 原生 Bridge 编译/链接门槛已通过；这仍不等于 MSFS 实机运行验收。
+
+### 本轮新增
+- 新增 tools/package_bridge_monitor.ps1：校验官方 SDK build-report 的成功状态及 Bridge SHA-256，再发布 self-contained .NET 8 win-x64 诊断程序。
+- 将 YunjiSimConnect.exe、诊断程序、270 机场身份目录、机场映射账本、双击启动脚本和包清单组合为免安装 ZIP。
+- 打包脚本在生成 ZIP 前检查关键文件、哈希，并实际运行打包后的 bridge-monitor --help；同时检查 ZIP 中关键入口文件存在。
+- CircleCI Windows Acceptance 新增打包步骤，并上传 bridge-monitor-win-x64 artifact。该步骤必须在本提交 Windows job 成功后才算通过。
+
+### 验收边界
+- 包只包含本项目 Bridge 可执行文件和诊断程序，不包含微软 SDK 安装程序、头文件或 import library。
+- 该工具只读观察，不授予机场场景、不写 COM、不控制飞机、不关闭 MSFS。
+- CI 只能证明官方 SDK 编译、打包、文件校验和命令入口可运行；不能证明真实 MSFS 2024 的 SimConnect、CommBus 或 Coherent METAR provider 已工作。
+- 真实 MSFS 连接/遥测、进程退出恢复、CommBus 收发及 GET_METAR_BY_IDENT provider 仍须在运行中的模拟器里验证。
+- R01.10、MOD-01 保持开发中；不修改 44 模块 / 140 追踪项统计或任何产品完成勾选。
+
+### 下一步
+1. 检查本提交 Linux SDK、Linux .NET、Windows Acceptance。
+2. 下载 CI artifact，核对 ZIP 内容及 manifest 中的 Bridge SHA-256。
+3. 在真实 MSFS 2024 会话中运行诊断包并检查自动生成的 JSONL 证据。
+4. 继续 CommBus / Coherent METAR provider 的实机验证；没有真实证据不关闭 R01.10。

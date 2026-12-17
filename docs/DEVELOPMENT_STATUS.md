@@ -1399,3 +1399,13 @@ This validates the committed adapter contract and the repository's configured CI
 - 新增 `LiveAirportBridgeSupervisorTests`，覆盖意外退出重启、旧遥测隔离、工厂启动异常重试、退避期间取消及非法重试计划；加入 CircleCI Windows Acceptance 回归入口。
 - 这是 R01.10 的进程级恢复实现和离线状态机验收，不代表真实 MSFS 断线重连已通过。桌面 Host 尚需集成该 supervisor；真实 SimConnect 重连、CommBus 实际收发和 Coherent provider 参数/返回仍待 MSFS 2024 实机验证。
 - 不修改 44 模块 / 140 追踪项统计，不改变产品完成标记；MOD-01 / R01.10 仍为 🔄。
+
+
+## 2026-12-18 · V2 阶段三 · MOD-01 / R01.10 · Windows 免安装 Bridge 诊断包（本提交待 CI）
+
+- 上一代码提交 1992f7e13b03b3678f779858529a827a0f8734af 的 CircleCI Linux SDK、Linux .NET、Windows Acceptance 现已全部 success。
+- 新增 Windows x64 自包含诊断包构建脚本：先校验官方 SDK native build report 与 Bridge SHA-256，再发布 .NET 8 self-contained win-x64 程序，将 Bridge、机场目录、映射账本、启动脚本和 manifest 组合为 ZIP。
+- 包内启动入口运行 packaged executable 的 bridge-monitor --help 做冒烟验证；ZIP 生成后再次检查关键条目。
+- CircleCI Windows Acceptance 增加包构建及 bridge-monitor-win-x64 artifact 上传。该验证结果需以本提交精确 commit 的 CI 为准。
+- CI 不运行真实 MSFS；不将打包成功误记为 SimConnect/CommBus/Coherent provider 实机通过。
+- R01.10 保持开发中；44 模块 / 140 追踪项统计和产品完成勾选不变。
