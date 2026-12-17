@@ -1243,3 +1243,14 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - Added two child-process pipe regression tests: cached METAR is invalidated after a new simulator generation and after telemetry becomes stale.
 - This protects Host observation lifecycle only. It does not validate `GET_METAR_BY_IDENT` invocation/response schema, authenticate the sender, create production weather evidence, or pass MSFS 2024 live validation.
 - No product completion checkbox or 44-module/140-item count changed.
+
+## 2026-12-17 · R01.10 Coherent METAR provider timeout hardening
+
+- Added a configurable bounded timeout to the injected panel source adapter (10-second default, 1–60-second range).
+- Provider timeout/rejection is propagated; no METAR envelope is published on either path.
+- Late provider resolutions after timeout are discarded before extraction/publication.
+- Added Node regressions for timeout defaults/range, never-resolving provider, late result, and provider rejection.
+- Exact code commit: `32594e5536f2f0bbc29b4b1987bb124e990941d2`.
+- At the latest status poll, CircleCI Linux SDK and Linux .NET were successful; Windows acceptance was still pending. The GitHub Actions fallback jobs failed before any steps started and are not used as product test evidence.
+- This is adapter contract hardening only. No guessed GET_METAR_BY_IDENT signature/response schema was introduced; no live simulator integration or production weather evidence is claimed.
+- Formal 44-module and 140-task completion counts remain unchanged.
