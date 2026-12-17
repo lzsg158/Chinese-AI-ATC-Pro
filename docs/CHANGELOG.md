@@ -645,3 +645,15 @@ Prepared .circleci/config.yml for the existing private GitHub repository. It def
 - Windows PowerShell Core 安装改为 .NET 全局工具回退，不依赖 Chocolatey 管理员权限：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
 - 当前 main：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
 - 以上提交只修改 CI 配置和项目交接/测试文档，不修改 ATC 产品代码；CircleCI 首次真实运行仍待 GitHub 授权，当前不得声称配置验收通过。
+
+
+## 2026-12-17 · CircleCI 首次真实构建结果（失败，待日志诊断）
+
+- CircleCI 已成功接通原私有仓库并自动响应 main push。
+- 触发提交：323b932566ed842c76d78b4fe51e8bfe9893f386。
+- Pipeline：c750ba6d-c8cd-42ab-9ed9-aba4855cf3af。
+- linux-dotnet：失败；任务链接：https://app.circleci.com/workflow/c750ba6d-c8cd-42ab-9ed9-aba4855cf3af/job/47dbe7f2-53bf-48c9-8954-b5afbed7a583
+- linux-sdk：失败；任务链接：https://app.circleci.com/workflow/c750ba6d-c8cd-42ab-9ed9-aba4855cf3af/job/03573eca-bdef-4cba-bfa5-4a41de413e22
+- GitHub commit status 给出的诊断提示为 CircleCI CLI failure report，但 ChatGPT 当前没有 CircleCI 日志/API 凭证，无法读取两个任务的具体失败步骤。
+- **验收状态：CircleCI 接通已确认；Linux 构建/测试未通过；Windows 任务尚未执行；不允许将任何产品功能标记为完成。**
+- 下一步需获取两个 job 页面中首个红色步骤的错误输出，再修复 config 或代码，并在 main 重新运行。
