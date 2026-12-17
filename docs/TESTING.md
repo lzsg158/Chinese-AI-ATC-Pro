@@ -566,3 +566,21 @@ The .NET evaluator suite covers head-on projected conflict, vertical crossing du
 - [SDK portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660): succeeded on f74c1fbba961176a13bb2d8c88530658891aae9b; Linux and Windows/MSVC portable component tests and scanner-recovery jobs succeeded.
 
 These workflows do not compile sdk/bridge.cpp against the installed official MSFS 2024 SDK and do not run a live simulator. Those acceptance gates remain open.
+
+## 2026-12-17 · R01.10 runway occupancy observation regression (CI pending)
+
+Added RunwayOccupancyEvaluatorTests and extended the reviewed facility receiver fixture to represent airports with multiple runway rows. The regression suite covers:
+- exact primary/secondary end matching and 09L/27R designators;
+- ground aircraft and the user aircraft detected within the runway rectangle;
+- low-AGL aircraft protection and an explicit AGL threshold;
+- aircraft outside the runway rectangle and aircraft above the low-AGL threshold;
+- duplicate runway designations, missing runway data and invalid geometry;
+- complete runway-footprint coverage by the traffic observation radius;
+- incomplete/stale traffic, stale facility telemetry, process/generation mismatch, stale target samples and revoked evidence;
+- invalid policy values.
+
+LiveAirportFacilityReceiver now rejects runway geometry and endpoint metadata outside the supported bounds before publishing a facility batch. The evaluator independently rechecks runway row count, unique indices, geometry, runway-end identifiers and flags.
+
+The .NET workflow also runs RunwayOccupancyEvaluatorTests in its Windows offline job. CI has not yet been observed for this commit; do not report the new tests as passed until the exact-commit workflow completes.
+
+These tests are offline synthetic tests. They do not compile sdk/bridge.cpp against the official MSFS 2024 SDK, exercise an installed scenery package or run a live simulator.

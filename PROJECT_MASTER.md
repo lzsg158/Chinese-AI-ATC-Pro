@@ -78,3 +78,7 @@ The user explicitly selected **Option A**: use the airports and airport scenery 
 ## 2026-12-17 · R01.10 traffic observation and projection
 
 The repository now has a bounded SimConnect nearby-aircraft observation path and a deterministic, explicit-policy traffic conflict projection layer. The projection returns its own TrafficProjectionStatus, not operational clearance status. It does not provide runway occupancy, airport-local weather, external-provider coverage or a positive clearance. R01.10 remains in progress; see docs/DEVELOPMENT_STATUS.md and docs/HANDOFF.md.
+
+## 2026-12-17 · R01.10 runway occupancy observation
+
+A first projection-only runway observation layer has been added on top of reviewed airport facility evidence and complete nearby-aircraft snapshots. It matches a runway end uniquely, validates runway geometry, checks on-ground/low-AGL aircraft and requires full runway-footprint coverage. Its negative state is not operational runway-clear evidence; ground vehicles and external traffic-provider coverage are not asserted. CI is pending. R01.10 remains in progress. See docs/DEVELOPMENT_STATUS.md and docs/HANDOFF.md.

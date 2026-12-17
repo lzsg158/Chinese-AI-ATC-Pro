@@ -908,3 +908,13 @@ The user confirmed that the product uses the airports and scenery available insi
 3. **TrafficSeparationEvaluator**：只消费完整、新鲜、同进程同代次的样本；显式接收策略阈值；计算当前时刻位置并输出 TrafficProjectionStatus。
 
 第三层不是 IOperationalClearanceEvidenceProvider，其结果类型与放行门的 TrafficSeparationStatus 不同，避免无意把“模型范围内未预测冲突”当作已满足运行间隔。跑道占用和机场本地天气证据仍是独立数据源；只有这些证据全部经过可信 Host 验证后，才可由后续适配器组装审核证据。
+
+## 25. V2 阶段三 · 跑道占用观测与放行隔离
+
+跑道观测链路分为三步：
+
+1. **审核设施接收**：LiveAirportFacilityReceiver.TryBind 将当前 Bridge 进程与已审核的机场映射、场景证据绑定；Current(currentEvidence) 每次使用前重新检查证据撤销和遥测新鲜度。runway 行数、索引、中心坐标、方向、长度、宽度、主/次端标识和标志位均需验证。
+2. **跑道唯一匹配与几何**：RunwayOccupancyEvaluator 将请求的 runway end 精确匹配到 primary/secondary 端；建立以中心坐标和真航向为基准的矩形，计算飞机参考点的 along/cross runway 距离。若多个设施行匹配同一端，结果 Unknown。
+3. **动态飞机观测**：只接受完整、新鲜、同进程同代次且时间对齐的 traffic snapshot；将用户飞机和其他飞机都投影到跑道矩形。接地飞机在区域内表示 AircraftOnRunway，低于显式 AGL 保护阈值的未接地飞机表示 LowAircraftWithinRunwayFootprint。
+
+该层输出独立的 RunwayObservationStatus，不直接生成 operational RunwayOccupancyStatus。NoSurfaceOrLowAircraftDetectedWithinObservedSet 只描述本次完整 SimConnect 飞机对象集合；不证明地面车辆、外部多人联机提供器或所有地景对象均已覆盖。生产证据提供器和放行门继续 fail-closed。

@@ -341,3 +341,20 @@ The result uses TrafficProjectionStatus (Unknown, NoConflictWithinProjection, Co
 The regression policy values are test fixtures only, not approved project minima or real-world ATC standards. External multiplayer-provider coverage, ground vehicles, runway occupancy, airport-specific weather evidence, production provider integration, official SDK native compilation and live MSFS validation remain outstanding.
 
 Official SimVar references: [GPS ground true track is reported in radians](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/); [VERTICAL SPEED uses feet per minute](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/instruments/panel-xml-logic-elements/).
+
+<a id="runway-occupancy-observation"></a>
+## Runway geometry and observation contract (R01.10)
+
+The live airport facility receiver already receives one runway row per SimConnect runway facility. The row carries center lat/lon, elevationM, headingDeg, lengthM, widthM, primaryNumber/primaryDesignator, secondaryNumber/secondaryDesignator, and the primary/secondary closed, takeoff and landing flags. These are facility geometry and metadata, not dynamic runway occupancy.
+
+LiveAirportFacilityReceiver now rejects runway rows with invalid coordinates, elevation, heading, non-positive or out-of-range dimensions, invalid runway end identifiers/designators, identical primary/secondary ends, or non-boolean operational flags. The evaluator also verifies that the number of runway rows and their unique zero-based indices exactly match the airport root's reported runway count.
+
+RunwayOccupancyEvaluator accepts only a receiver bound through the reviewed airport mapping and scenery evidence, with the current evidence binding still valid. It matches the requested runway end exactly against primary or secondary designation. Zero matches, multiple matches, missing rows, invalid geometry or stale/revoked facility evidence return Unknown.
+
+The selected runway is treated as a rectangle centered on the facility center, oriented by the runway heading, with half-length and half-width expanded only by the explicit AircraftReferencePointMarginMeters policy value. The evaluator uses a great-circle range/bearing calculation to project each aircraft reference point into along-runway and cross-runway coordinates. Before a negative observation is returned, the entire runway rectangle plus margin must fit inside the traffic snapshot's observation radius around the user aircraft.
+
+The traffic input must be complete, fresh, same-process/same-generation and time-aligned with fresh user telemetry. It includes the user aircraft plus every validated nearby-aircraft target. An on-ground aircraft inside the runway footprint is reported as AircraftOnRunway; a non-ground aircraft at or below the explicit low-aircraft AGL threshold is reported as LowAircraftWithinRunwayFootprint. Otherwise the result is NoSurfaceOrLowAircraftDetectedWithinObservedSet.
+
+**Critical safety boundary:** NoSurfaceOrLowAircraftDetectedWithinObservedSet is not RunwayOccupancyStatus.Clear, does not prove the runway is operationally clear and cannot be passed to the operational clearance gate. The observation covers only the complete supplied SimConnect aircraft-object set; ground vehicles and all external multiplayer-provider traffic are not asserted. Aircraft above the configured low-AGL threshold are not counted as surface/low-aircraft occupancy. The evaluator is not connected to IOperationalClearanceEvidenceProvider. Policy values in regression tests are synthetic only.
+
+Official references: [SimConnect_AddToFacilityDefinition — AIRPORT/RUNWAY fields](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/); [MSFS runway definition properties](https://docs.flightsimulator.com/html/Content_Configuration/Environment/Airports_And_Facilities/Runway_Definition_Properties.htm).

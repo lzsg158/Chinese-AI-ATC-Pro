@@ -558,3 +558,24 @@ The evaluator projects every sample to the current assessment instant using a gr
 The projection result uses TrafficProjectionStatus.Unknown, NoConflictWithinProjection or ConflictPredicted. This type is intentionally distinct from the operational TrafficSeparationStatus; the evaluator is not wired to IOperationalClearanceEvidenceProvider and cannot itself produce a positive clearance. The projection assumes constant ground track and vertical rate over the configured horizon and covers only the supplied complete SimConnect aircraft-object enumeration. It does not claim external multiplayer-provider coverage or certify regulatory separation.
 
 The test policy's numeric values are synthetic regression inputs only. No project-wide or regulatory separation minima have been approved. Production policy, runway occupancy, airport-local weather evidence, official SDK native build and live MSFS validation remain open.
+
+## R01.10 · Runway occupancy observation
+
+RunwayOccupancyEvaluator.Evaluate(facilityReceiver, currentEvidence, userTelemetry, trafficSnapshot, requestedRunway, policy) returns a RunwayOccupancyAssessment. It requires a LiveAirportFacilityReceiver previously created through TryBind using the reviewed airport mapping/scenery ledger, and calls Current(currentEvidence) again before consuming its published batch. A missing, stale, revoked or mismatched evidence binding returns Unknown.
+
+RunwayOccupancyPolicy is explicit and has no production defaults. It supplies maximum traffic/user/sample ages, maximum sample-time alignment, an aircraft reference-point geometry margin and a low-aircraft AGL threshold. Invalid policy values return Unknown.
+
+The evaluator validates:
+- exact airport/process/generation binding between facility receiver, user telemetry and traffic snapshot;
+- fresh user telemetry and a complete, non-truncated, non-protocol-error traffic enumeration with exactly one user-aircraft row and consistent counts;
+- target object IDs and entry numbers are unique, sample positions/AGL and sample times are valid, and every sample is fresh;
+- the airport root's runway count equals the complete set of unique runway rows;
+- runway center, heading, length, width, both runway-end identifiers/designators and operational flags are in range;
+- the requested runway designation matches exactly one primary or secondary runway end;
+- the entire runway rectangle plus explicit margin fits within the traffic observation radius around the user aircraft.
+
+The runway rectangle uses the facility center coordinate, true heading, length and width. Aircraft points are projected with great-circle range/bearing into along-runway and cross-runway coordinates. The user aircraft and nearby targets are both checked. An on-ground aircraft within the rectangle returns AircraftOnRunway; an airborne aircraft at or below the configured low-AGL threshold returns LowAircraftWithinRunwayFootprint; otherwise the result is NoSurfaceOrLowAircraftDetectedWithinObservedSet.
+
+The result uses RunwayObservationStatus, intentionally distinct from operational RunwayOccupancyStatus. In particular, NoSurfaceOrLowAircraftDetectedWithinObservedSet is not proof of runway clearance and cannot populate OperationalClearanceEvidenceSnapshot.RunwayOccupancy = Clear. The evaluator only covers the complete supplied SimConnect aircraft-object set; it does not establish ground-vehicle or external multiplayer-provider coverage. It is not wired to IOperationalClearanceEvidenceProvider.
+
+The numeric values used in tests are synthetic regression fixtures, not approved operational policy. Native official-SDK Windows compilation, live MSFS sampling, broader traffic-provider coverage and production evidence-provider integration remain open.

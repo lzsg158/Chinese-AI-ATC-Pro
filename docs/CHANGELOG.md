@@ -512,3 +512,11 @@ Extended each nearby-aircraft sample with true ground track, sample elapsed time
 Added TrafficSeparationEvaluator with an explicit policy and no implicit minima. It validates process/generation/sequence binding, complete enumeration, freshness, sample-time alignment and prediction-horizon coverage; projects all aircraft to the current assessment instant; and checks overlapping horizontal/vertical conflict windows. The output is TrafficProjectionStatus, not the operational clearance status. It is not connected to the production evidence provider and cannot issue a clearance.
 
 Validation: [.NET CI 49976980373](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976980373) passed 607/607 with no skips; [SDK portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660) passed on Linux and Windows/MSVC. Official SDK native compilation and live MSFS testing remain open.
+
+## 2026-12-17 · MOD-01 / R01.10 · Runway occupancy observation first implementation
+
+Added RunwayOccupancyEvaluator as a projection-only observation layer using reviewed live airport facility evidence and the existing complete nearby-aircraft snapshot. It resolves a requested runway end against the facility's primary/secondary designations, validates the complete runway row set and geometry, projects aircraft positions into a runway-centered rectangle, checks on-ground and low-AGL aircraft, and requires the entire runway footprint to fit inside the traffic observation radius.
+
+Hardened LiveAirportFacilityReceiver runway-row validation for physical geometry bounds, endpoint identifiers/designators and operational flags. Added 19 offline evaluator tests, multi-runway receiver fixtures and a Windows CI test step.
+
+The output uses RunwayObservationStatus, not operational RunwayOccupancyStatus. A negative observation means only that no on-ground or configured low-AGL aircraft was detected in the supplied SimConnect aircraft set. It is not runway-clear evidence, does not include ground vehicles or all external multiplayer providers, and is not connected to the operational clearance gate. CI is pending; official SDK native compilation and live MSFS testing remain open.

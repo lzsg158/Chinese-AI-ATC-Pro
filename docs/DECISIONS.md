@@ -157,3 +157,12 @@ ARCH-201 至 ARCH-204 及 AIRAC 兼容方案不再作为等待用户逐项确认
 - NoConflictWithinProjection 只表示在已验证的 SimConnect 飞机对象集合、覆盖半径、样本新鲜度、恒定航迹/垂直率假设和预测时域内没有计算出冲突；不代表全部外部流量可见，也不构成放行授权。
 - 不完整、过期、进程/代次不匹配、样本时间无法对齐或覆盖半径不足时必须返回 Unknown。
 - 生产 IOperationalClearanceEvidenceProvider 只能在跑道占用、机场本地气象、外部交通覆盖边界和实际 SDK/实机兼容性得到独立验证后接入；不得直接把投影结果转为正向许可。
+
+## 2026-12-17 · 跑道占用观测与放行证据边界
+
+- 跑道几何来自经审核的 MSFS 机场设施批次；不得使用机场名称、静态滑行图或猜测坐标代替 runway facility 行。
+- 申请跑道端必须与唯一一条设施 runway 记录的 primary/secondary number 和 designator 精确匹配；缺失、重复、歧义或几何无效必须 Unknown。
+- 负向观测前，完整跑道矩形及显式几何边距必须落在本次交通观察半径内；否则不能据此报告没有占用。
+- 跑道观测必须消费完整、新鲜、同进程/同代次、时间对齐的交通样本，并同时检查用户飞机与其他飞机。
+- RunwayObservationStatus 与 operational RunwayOccupancyStatus 分离。NoSurfaceOrLowAircraftDetectedWithinObservedSet 不是 RunwayOccupancyStatus.Clear，不得直接填入放行证据。
+- 当前枚举只声明覆盖完整的 SimConnect aircraft-object set；不推断地面车辆或所有外部多人联机流量可见。生产证据提供器须在覆盖边界、机场本地天气和实机兼容性独立验证后另行实现。
