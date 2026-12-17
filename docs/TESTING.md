@@ -637,4 +637,4 @@ The parser does not verify report freshness, resolve month/year from DDHHMMZ, re
 
 Added MetarReportTimestampResolver and MetarReportFreshnessEvaluator with regression coverage for UTC month rollover, leap-day resolution, future observations in the current and next month, impossible day groups, exact maximum-age acceptance, stale report rejection, invalid policy rejection and non-zero caller timezone offsets. Freshness limits are injected explicitly; no production default is defined.
 
-The .NET workflow triggered by code commit cbfd5cd12153975bf2c71d82909a5405b1b47819 is running. CI results are pending; do not mark this task accepted until the exact commit's Core and Windows simulation-pilot jobs complete successfully.
+The exact-commit [.NET CI 49997238241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49997238241) succeeded on cbfd5cd12153975bf2c71d82909a5405b1b47819: Core 678/678, 0 failed, 0 skipped; Windows METAR parser 33/33; Windows METAR freshness 11/11; the complete Windows simulation-pilot job also succeeded.
