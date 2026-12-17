@@ -219,6 +219,9 @@ jobs:
       - name: Exercise METAR report parsing on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~MetarReportParserTests"
 
+      - name: Exercise runway-specific METAR RVR qualification on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~MetarRunwayVisualRangeEvaluatorTests"
+
       - name: Exercise Coherent METAR CommBus envelope on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~CoherentMetarMessageParserTests"
 
