@@ -1068,8 +1068,8 @@ RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识�
 **安全边界**：只确认报告中存在对应跑道的单一 RVR 观测，不证明来源真实性，不证明跑道存在于经审核机场设施，不计算天气运行最低标准，不产生 WeatherOperationalStatus.WithinLimits，不接放行门。[.NET CI 50022132055](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50022132055) passed for [8d4e86a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8d4e86a4c4060354cc660f37a4323c27bd566e96): Linux Release/Core 701/701; Windows METAR parser 39/39; Windows runway-specific RVR evaluator 8/8; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests. 44 模块/140 追踪项统计不变。
 
 
-## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · RVR 与审核机场跑道设施绑定（CI 待验）
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · RVR 与审核机场跑道设施绑定（CI 通过）
 
 新增 MetarRunwayFacilityEvidenceEvaluator：使用当前 LiveAirportFacilityReceiver 和同一份站外 LiveAirportEvidence，要求设施批次仍新鲜有效、跑道列表完整，并且请求的 METAR 跑道编号只对应一条物理跑道记录；之后才调用 RVR 核验器。设施撤销/过期、设施行不完整、跑道不存在或重复、机场站点不匹配、RVR 缺失或报告过期均返回 Unknown，不提供 RVR 数值。
 
-**安全边界**：只将一条新鲜 RVR 观测绑定到当前审核设施批次中的唯一跑道端，不证明 METAR sender/source 真实性，不判断跑道开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。44 模块/140 追踪项统计不变；CI 待验。
+**安全边界**：只将一条新鲜 RVR 观测绑定到当前审核设施批次中的唯一跑道端，不证明 METAR sender/source 真实性，不判断跑道开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。[.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests. 44 模块/140 追踪项统计不变。

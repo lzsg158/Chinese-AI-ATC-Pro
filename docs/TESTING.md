@@ -731,3 +731,10 @@ The first CI attempt caught a missing test namespace import; the next caught an 
 ## 2026-12-17 · R01.10 reviewed-facility binding for runway-specific METAR RVR
 
 Offline tests use the existing synthetic reviewed-facility receiver session. The evaluator returns one RVR observation only when the current receiver batch remains bound to the supplied out-of-band evidence and the requested runway end appears in exactly one physical runway row. Missing runways, duplicate physical identities, receiver withdrawal, incomplete rows, airport-station mismatch, and missing RVR return Unknown without an observation. The test fixture is synthetic and does not claim any real airport facility verification.
+
+
+## 2026-12-17 · R01.10 reviewed-facility binding for runway-specific METAR RVR — CI passed
+
+[.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
+
+Earlier attempts exposed and corrected test-only namespace and fixture-filter issues. No test was skipped or suppressed in the accepted run.

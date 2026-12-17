@@ -1715,4 +1715,6 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **回归**：新增 7 项离线测试，覆盖成功绑定、跑道不存在、重复物理跑道身份、receiver 证据撤销、机场站点错配、RVR 缺失、非法跑道和不完整设施批次。
 
-**边界**：设施身份/场景/进程/批次校验由现有 receiver 提供；本层不认证 METAR 来源，不判断跑道运行开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。CI 待验。
+**精确验收**：[.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
+
+**边界**：设施身份/场景/进程/批次校验由现有 receiver 提供；本层不认证 METAR 来源，不判断跑道运行开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。
