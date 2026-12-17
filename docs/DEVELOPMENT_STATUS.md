@@ -1436,5 +1436,5 @@ This validates the committed adapter contract and the repository's configured CI
 
 ## 2026-12-18 · MOD-01 / R01.10 · Bridge 运行报告离线核对
 新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
-本地 Python 3.12 合成样本测试 8/8 通过，已接入 CircleCI linux-dotnet，本提交 CI 结果待查。无新增实机证据。MOD-01 / R01.10 保持 🔄。44 模块和 140 项按 ☑️ / 🔄 / ⚠️ / ☐ 分别为 0/9/1/34 和 0/30/1/109。
+本地 Python 3.12 合成样本测试 8/8 通过，开发提交 [7b6b5a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7b6b5a0b32b73608ade8a19268e4c98d523da90d) 的 [CircleCI](https://app.circleci.com/workflow/ae865b7b-5c34-49ef-93d4-7346d0377d8a) linux-dotnet、linux-sdk 均通过，未触发 Windows 验收。另以 20,000 帧合成输入核对计数通过。[GitHub Actions #437](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50143794089) 显示失败，步骤为空，日志 404，原因未确认。无新增实机证据。MOD-01 / R01.10 保持 🔄。44 模块和 140 项按 ☑️ / 🔄 / ⚠️ / ☐ 分别为 0/9/1/34 和 0/30/1/109。
 下一步按方案 B 保留实测。取得真实自选飞行报告后先核对文件，再复核暂停、加载与重启场景，以及 CommBus 和 Coherent METAR 实际收发。离线核对不能证明数据真实性、暂停原因或恢复质量。详见 [测试说明](TESTING.md)。
