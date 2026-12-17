@@ -1026,7 +1026,7 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 本项属于 MOD-01 / R01.10 既有 Coherent METAR transport 的离线协议加固，不新增产品编号，不改变 44 模块/140 追踪项状态。进程内 128 项去重缓存只用于有限重放抑制，不构成发送者身份认证。精确代码提交 [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d19104a9ef12597b3ecfcb586e6a969fa7db28bf) 的 [.NET CI 50012527112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50012527112) 已成功：Release 构建 0 警告、0 错误；Ubuntu Core 687/687；Windows LiveAirportBridgeHostTests 24/24；完整 Windows simulation-pilot job 成功。完整官方 SDK Bridge 编译、真实 Coherent provider 和 MSFS 2024 实机仍未完成。
 
 
-## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · CommBus 原生接收边界保护（CI 待验）
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · CommBus 原生接收边界保护（CI 通过）
 
 **本轮实现**
 - 原生 Bridge 在读取 `SIMCONNECT_RECV_COMM_BUS` 字段前，先用官方结构的 `offsetof(..., rgData)` 检查收到的字节数是否覆盖完整事件头。
@@ -1034,4 +1034,6 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 - 新增 bounded packet helper：只在收到的数据包长度范围内查找 NUL 结束符，再校验单包序号、非空和 1024-byte 上限。
 - C++ 回归覆盖正常包、截断头部/偏移、缺少结束符、空 payload、超长 payload 和无效分包序号。
 
-**范围与验收边界**：属于现有 MOD-01 / R01.10 CommBus transport 的原生接收安全加固，不新增模块或追踪编号，不改变 44 模块/140 追踪项统计。GCC/MSVC portable CI 待验；完整 `sdk/bridge.cpp` 仍须在安装官方 MSFS 2024 SDK 的 Windows x64/MSVC 环境编译，且需要实机验证 CommBus 和 Coherent provider。MOD-01 / R01.10 继续 🔄。
+**精确 CI**：代码提交 [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) 的 [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) 与 [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) 均成功。Core 构建/测试、完整 Windows 离线 simulation-pilot、Linux GCC/Node、Windows/MSVC x64 便携 C++、Linux/Windows scanner-recovery 全部通过。
+
+**范围与验收边界**：属于现有 MOD-01 / R01.10 CommBus transport 的原生接收安全加固，不新增模块或追踪编号，不改变 44 模块/140 追踪项统计。CI 验证了便携 helper 和离线 Host；完整 `sdk/bridge.cpp` 仍须在安装官方 MSFS 2024 SDK 的 Windows x64/MSVC 环境编译，且需要实机验证 CommBus 和 Coherent provider。MOD-01 / R01.10 继续 🔄。

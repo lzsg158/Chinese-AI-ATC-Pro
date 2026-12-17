@@ -1658,3 +1658,12 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **回归**：新增 portable C++ 测试覆盖完整包、头部截断、偏移越界、无 NUL、空内容、超长内容和无效分包序号。GCC/MSVC CI 待验。
 
 **边界**：本轮只验证便携接收边界 helper 和源代码改动；不等于完整官方 SDK Bridge 编译，不等于 MSFS 2024 实机接收。MOD-01 / R01.10 继续 🔄，44 模块和 140 追踪项统计不变。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · CommBus 原生接收边界保护 — CI 验收
+
+代码提交 [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) 已通过：
+- [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041)：Core 构建/测试和完整 Windows 离线 simulation-pilot job 成功。
+- [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884)：Linux GCC/Node、Windows/MSVC x64 便携 C++、Linux/Windows scanner-recovery 全部成功。
+
+本轮便携接收边界 helper 和离线回归通过。完整官方 SDK Bridge 原生编译、MSFS 2024 实机 CommBus/provider 验证仍未完成；MOD-01 / R01.10 继续 🔄。

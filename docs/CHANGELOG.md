@@ -567,3 +567,8 @@ Validation for [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d1
 ## 2026-12-17 · Coherent METAR native packet-boundary hardening
 
 The Bridge now checks the received CommBus buffer length against the SDK-defined `rgData` offset before reading event fields. Payload extraction uses a bounded packet view and requires a NUL terminator within the received byte range. Added portable C++ regressions for truncated headers/offsets, unterminated and empty payloads, oversized payloads and invalid packet metadata. Full official SDK compilation and live simulator verification remain separate gates.
+
+
+## 2026-12-17 · Coherent METAR native packet-boundary validation
+
+Exact-commit CI for [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) passed: [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) completed the Core and Windows offline simulation-pilot jobs successfully; [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) passed Linux GCC/Node, Windows/MSVC x64 and both scanner-recovery jobs. This does not replace full official SDK Bridge compilation or live MSFS 2024 verification.

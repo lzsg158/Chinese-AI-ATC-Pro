@@ -682,3 +682,9 @@ Exact-commit validation for the outer-envelope hardening commit [d19104a](https:
 The native Bridge now checks the received CommBus byte count against `offsetof(SIMCONNECT_RECV_COMM_BUS, rgData)` before reading event fields. The payload view is derived from the bounded packet length; the terminator must occur within that range. This removes pointer-difference-based offset calculation from the receive path.
 
 Portable C++ regressions cover a valid bounded packet, truncated header/offset, missing terminator, empty payload, oversized payload and invalid packet index/count. GCC and Windows/MSVC portable CI exercise the helper. This does not compile the complete Bridge against the installed official MSFS 2024 SDK or establish live simulator behavior.
+
+
+Exact-commit validation for the native packet-boundary change [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56):
+- [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) succeeded; the Core build/test job and full Windows offline simulation-pilot job both passed.
+- [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) succeeded; Linux GCC/Node portable tests, Windows/MSVC x64 portable tests and Linux/Windows scanner-recovery jobs all passed.
+- These workflows test the portable helper and offline Host; they do not compile the complete `sdk/bridge.cpp` against the installed official MSFS 2024 SDK or run MSFS 2024.
