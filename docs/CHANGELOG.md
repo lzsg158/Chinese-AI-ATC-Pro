@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-17 — R01.10 clean Windows stage diagnostics
+- Rebuilt the native-build wrapper from the last known-good diagnostic version, separating VsDevCmd initialization (exit 11) from sdk/build.ps1 (exit 21). Added SDK stage markers and line-based log parsing in report schema version 2. Exact Windows CI validation is pending.
+
 ## 2026-12-17 — R01.10 Windows native-build exit-code separation
 - The latest CircleCI screenshot shows the native child process returned exit code 1, but the previous batch wrapper merged Visual Studio environment initialization and SDK build-script failures into one result.
 - Added distinct wrapper exit codes (11 for VsDevCmd environment initialization, 21 for sdk/build.ps1), explicit SDK build-stage markers, and structured exit-code/stage fields in the diagnostic report.

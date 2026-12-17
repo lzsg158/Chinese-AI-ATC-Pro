@@ -1991,3 +1991,12 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - PowerShell fixture tests verify the stage markers for SDK root/files, SimConnect API, CommBus API, architecture, and compiler discovery.
 - Next: inspect the exact new CircleCI Windows job. If it fails, its report now identifies whether failure occurred in VsDevCmd, SDK preflight/compiler discovery, or compile/link. Apply only the matching targeted fix.
 - Acceptance boundary remains unchanged: a successful official SDK compile/link is required before accepting R01.10 native build; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains a separate pending gate.
+
+
+## 2026-12-17 · R01.10 Windows stage diagnostics — clean parser follow-up
+
+- The user's screenshot of the previous Windows run shows the native command wrapper returned exit code 1. That result alone does not distinguish VsDevCmd initialization from sdk/build.ps1 failure.
+- The diagnostic script is rebuilt from the last known-good version rather than layering another patch over the malformed intermediate parser. It now uses line-based marker extraction and report schema version 2.
+- Wrapper exit 11 means Visual Studio x64 environment initialization failed; exit 21 means sdk/build.ps1 failed. SDK_BUILD_STAGE then identifies SDK validation, compiler discovery, or compile/link.
+- Exact main commit containing this clean parser must pass CircleCI before its report is treated as valid. No official SDK compile/link acceptance is claimed yet.
+- Continue from the exact latest main commit; inspect the new Windows job and make only the fix indicated by its stage report.

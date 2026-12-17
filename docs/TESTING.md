@@ -931,3 +931,8 @@ This job does not launch MSFS 2024. A successful native build does not verify li
 ## R01.10 · Windows native-build stage separation
 
 The follow-up to the Windows acceptance failure adds distinct exit codes for Visual Studio x64 environment initialization and the SDK build script. The SDK build script emits named stage markers for SDK root/file checks, SimConnect API checks, CommBus checks, architecture validation, compiler discovery, and native compile/link. The CI wrapper records the last stage and both child exit codes in build-report.json and failure-details.txt. PowerShell fixture tests assert that the preflight stage markers are emitted in order. These tests do not claim an official SDK compile pass; the exact Windows CircleCI job must pass before native compile/link is accepted.
+
+
+## R01.10 · Windows native-build stage diagnostics
+
+The native command wrapper now returns distinct exit codes: 11 for Visual Studio x64 environment initialization and 21 for the SDK build script. The SDK build script emits named stage markers for SDK root/files, SimConnect API, CommBus API, MSVC architecture, compiler discovery, and compile/link. The wrapper records the last stage and both child exit codes in the version-2 build report and failure-details.txt. Fixture tests verify the SDK preflight stage markers; these tests do not claim official SDK compile acceptance.

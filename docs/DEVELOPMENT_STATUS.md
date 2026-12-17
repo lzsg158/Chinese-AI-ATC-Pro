@@ -1306,3 +1306,12 @@ This validates the committed adapter contract and the repository's configured CI
 - Added structured fields to build-report.json and failure-details.txt for wrapper stage, MSVC environment exit code, SDK build exit code, and SDK build stage.
 - Expanded PowerShell fixture tests to assert the expected preflight stage markers. These remain fixture tests and are not official SDK build acceptance.
 - This diagnostic follow-up is committed to main; exact-commit CircleCI Windows acceptance is pending. R01.10 remains 🔄. No module/task checkbox or formal progress count changes.
+
+
+## 2026-12-17 · R01.10 Windows native-build stage diagnostics
+
+- The latest screenshot shows the previous native child process returned exit code 1; the old batch wrapper collapsed MSVC environment initialization and SDK build-script failures into one code.
+- The clean follow-up uses distinct exit codes 11 (VsDevCmd environment) and 21 (sdk/build.ps1), and emits stage markers through SDK preflight, compiler discovery, and compile/link.
+- The diagnostic report schema is version 2 and records wrapper stage, MSVC exit code, SDK build exit code, and SDK build stage. Fixture tests verify preflight markers only.
+- A malformed intermediate diagnostic parser was caught during repository read-back and is replaced here using line-based parsing. The exact Windows CI run for this commit is required before trusting the diagnostic result.
+- R01.10 remains 🔄; no task or module checkbox changes.
