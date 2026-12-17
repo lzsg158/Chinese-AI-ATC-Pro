@@ -2300,5 +2300,7 @@ OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，
 ## 2026-12-18 · MOD-01 / R01.10 · 遥测中断后的旧观测隔离
 
 - V2 阶段三按原清单继续。🔄 R01.10 的 Host 现在会在遥测中断时清除关联观测，拒绝过期期间的交通与 METAR，恢复后拒绝跨中断的旧交通序号。原有 METAR 去重窗口继续有效。对恢复后首次收到的陌生请求 ID，仍无法仅凭到达时刻证明消息属于本次飞行。未接通生产放行。
-- [本地测试](TESTING.md#r0110-gap-tests)通过，Linux Core 723/723，报告核对 8/8。提交前基线 [89fd4fb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/89fd4fbbdfb84f98579dfbab1ae76136f769595f)。本次 CI 待核对。[产品清单](#44-个模块与逐项状态)未改动。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- [本地测试](TESTING.md#r0110-gap-tests)通过，Linux Core 723/723，报告核对 8/8。提交前基线 [89fd4fb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/89fd4fbbdfb84f98579dfbab1ae76136f769595f)。[产品清单](#44-个模块与逐项状态)未改动。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
 - 保留上一节架构与方案 A、B。下一步仍属 R01.10，使用含本次修复的版本，在 Windows / MSFS 2024 自选飞行中核验 SimConnect 连接、遥测中断、恢复和重启，再核验 CommBus 与 Coherent METAR 及生产证据接口。实机数据缺失时保留待验。MOD-19 / R03.04 仍为 ⚠️，机场实测 0/270。
+
+[412122b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/412122b73fee3a158a2fc7b74f4a4b8fc33bbae5) 的 [CircleCI](https://app.circleci.com/workflow/04aa6064-92d7-4ca8-b819-0d2db3e1b22e) 两项 Linux 检查通过，Windows 验收失败。[Actions #439](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50147841516) 两项失败，步骤为空，日志返回 404。未取得失败步骤，不推定根因。对比确认 1725045 把工程诊断打包脚本和 Windows 打包步骤恢复到了 a1f600f 的旧版。本轮恢复 e2819b9 已通过的多文件打包与失败诊断，保留后续 Linux 测试。等待复验。

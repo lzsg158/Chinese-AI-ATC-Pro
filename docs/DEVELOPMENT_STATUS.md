@@ -1448,4 +1448,6 @@ OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，
 <a id="r0110-gap"></a>
 ## 2026-12-18 · MOD-01 / R01.10 · 遥测中断后的旧观测隔离
 
-🔄 已修改 Host 的交通与机场天气接收逻辑。遥测超时或 Bridge 明示失效时清除旧观测，恢复后核对交通引用的遥测序号。新增 5 个[管道回归场景](TESTING.md#r0110-gap-tests)，本地 Linux 全量 723/723 通过。CI 待核对，实机验收后置。生产证据接口仍待验证。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+🔄 已修改 Host 的交通与机场天气接收逻辑。遥测超时或 Bridge 明示失效时清除旧观测，恢复后核对交通引用的遥测序号。新增 5 个[管道回归场景](TESTING.md#r0110-gap-tests)，本地 Linux 全量 723/723 通过。实机验收后置。生产证据接口仍待验证。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+
+[412122b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/412122b73fee3a158a2fc7b74f4a4b8fc33bbae5) 的 [CircleCI](https://app.circleci.com/workflow/04aa6064-92d7-4ca8-b819-0d2db3e1b22e) 两项 Linux 检查通过，Windows 验收失败。[Actions #439](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50147841516) 两项失败，步骤为空，日志返回 404。未取得失败步骤，不推定根因。对比确认 1725045 把工程诊断打包脚本和 Windows 打包步骤恢复到了 a1f600f 的旧版。本轮恢复 e2819b9 已通过的多文件打包与失败诊断，保留后续 Linux 测试。等待复验。
