@@ -653,10 +653,15 @@ These tests use synthetic payloads. They do not invoke the WIP GET_METAR_BY_IDEN
 - The CI does not compile `sdk/bridge.cpp` against the user's installed official MSFS 2024 SDK and does not replace live simulator verification of the Coherent provider.
 
 
-## 2026-12-17 · Official SimConnect CommBus SDK build preflight regression (CI pending)
 
-Added a PowerShell regression for sdk/build.ps1. The build preflight now requires the official header to expose SimConnect_RequestAllFacilities, SimConnect_SubscribeToCommBusEvent, SIMCONNECT_RECV_ID_COMM_BUS, SIMCONNECT_RECV_COMM_BUS, its SIMCONNECT_RECV_LIST_TEMPLATE base, the SIMCONNECT_STRINGV payload declaration, and the packet/event members used by the Bridge. Missing definitions fail before MSVC is invoked; no fallback header or mock is substituted.
+## 2026-12-17 · Official SimConnect CommBus SDK build preflight regression
 
-The fixture regression removes each required token in turn and verifies that the build script names the missing definition. A complete fixture must pass the header preflight and reach the compiler-availability gate. The fixture is synthetic and validates only the guard logic; it does not compile sdk/bridge.cpp against the official SDK or establish live MSFS behavior.
+The build script now checks the installed official SimConnect.h for the required airport inventory API and the CommBus receive contract before invoking MSVC. Required tokens include the subscription function, receive event ID, receive structure, list-template base, payload macro and the packet/event members used by the Bridge. Missing definitions fail closed; no fallback header or mock definition is used.
 
-The same preflight regression is also run on the Windows scanner-recovery matrix so the PowerShell build guard is checked on both Ubuntu and Windows. The test hides any installed compiler during the final fixture check, making the expected toolchain-gate result deterministic without invoking a mock compiler.
+The PowerShell fixture regression removes each required token in turn and verifies the missing definition is reported. A complete fixture passes the header preflight and reaches the compiler/toolchain gate. The test temporarily hides PATH-resolved compilers during that final check so its expected result is deterministic.
+
+Exact-commit validation on [95c002b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/95c002b5b2a8af207c71f3d7334608b2cab84aa6):
+- [SDK Portable CI 50008176401](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176401) succeeded. Portable GCC/Node and Windows/MSVC tests passed; the preflight fixture passed on Ubuntu and Windows; scanner-recovery passed on both operating systems.
+- [.NET CI 50008176454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176454) succeeded. Release builds completed with 0 warnings and 0 errors; Core suite 685 passed, 0 failed, 0 skipped; the Windows offline simulation-pilot targeted suites passed 297 tests.
+
+These results validate the preflight logic and offline regression only. The fixture is synthetic. Neither workflow compiles sdk/bridge.cpp against the installed official MSFS 2024 SDK or runs a live simulator. Official SDK native compilation and live Coherent provider verification remain open.

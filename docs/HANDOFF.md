@@ -1608,3 +1608,31 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 5. 不产生 `WeatherOperationalStatus.WithinLimits`，不接入放行审核。
 
 **下一项**：先安排官方 SDK Windows 编译检查，确认 `SIMCONNECT_RECV_COMM_BUS` / `SimConnect_SubscribeToCommBusEvent` 在目标 SDK 版本中可编译。只有取得 MSFS 2024 实机调用与返回样本后，才可实现具体的 `GET_METAR_BY_IDENT` provider。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 官方 SimConnect CommBus SDK 构建前置检查
+
+**本轮完成**：为既有原生 Bridge 构建脚本增加官方 SDK 头文件契约检查。构建前核对 SimConnect_RequestAllFacilities、CommBus 订阅函数、接收事件 ID、接收结构、列表基类、payload 宏及其分包字段；缺失任何定义即停止，不使用替代头文件或模拟定义。
+
+**新增文件与修改**
+- sdk/build.ps1：官方头文件 CommBus 定义预检。
+- sdk/build.tests.ps1：缺失 token 逐项拒绝测试；完整 fixture 到达工具链检查。
+- .github/workflows/sdk-portable-tests.yml：Ubuntu 与 Windows PowerShell 前置检查回归；保留 Linux/Windows/MSVC 便携测试及扫描恢复。
+- sdk/README.md：说明构建预检与验证边界。
+- docs/TESTING.md：记录测试方法和精确 CI。
+
+**提交**：[95c002b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/95c002b5b2a8af207c71f3d7334608b2cab84aa6)，只提交到原仓库 main。
+
+**CI 证据**
+- [SDK Portable CI 50008176401](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176401) success：portable-tests、Windows scanner-recovery、Ubuntu scanner-recovery 全部通过；SDK build preflight 在 Ubuntu 与 Windows 均通过。
+- [.NET CI 50008176454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176454) success：Release 构建 0 warnings / 0 errors，Core 685/685，Windows 离线 simulation-pilot 定向测试 297 项通过。
+
+**未完成/不得打勾**
+1. 尚未在安装的官方 MSFS 2024 SDK 上编译完整 sdk/bridge.cpp。
+2. 尚未在 MSFS 2024 实机验证 CommBus 订阅、Coherent provider 调用、返回对象及 raw METAR 字段。
+3. METAR 来源真实性、报告新鲜度生产策略、机场天气适用性、RVR/云底/风运行限制仍未完成。
+4. 不产生 WeatherOperationalStatus.WithinLimits，不接入放行审核。
+
+本轮只完成构建前置检查和跨平台离线回归，不改变 44 模块或 140 追踪项状态。MOD-01 / R01.10 继续 🔄。
+
+**下一项**：使用安装 MSFS 2024 官方 SDK 的 Windows x64 / MSVC 环境运行 sdk/build.ps1。完整 Bridge 编译通过后，再做 MSFS 2024 实机 CommBus/provider 验证。不能用合成 fixture、portable CI 或公开文档代替官方 SDK 编译与实机样本。

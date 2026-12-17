@@ -550,3 +550,8 @@ The official CommBus API documents the JavaScript `callSimConnect` and C++ `SimC
 
 
 Exact-commit validation on `96c14fee42e48689f1d2fa1119d8d83ef4b51720`: [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811) and [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829) both succeeded. Full Core and Windows simulation-pilot jobs passed; Linux GCC, Node, Windows/MSVC portable C++ and scanner-recovery jobs passed. Official SDK compilation of the complete Bridge and live simulator provider verification remain open.
+
+
+## 2026-12-17 · 官方 SimConnect CommBus SDK 构建前置检查
+
+为原生 Bridge 构建脚本增加官方头文件 API 契约预检，并新增缺失接口逐项拒绝回归。预检覆盖机场全量设施请求 API、CommBus 订阅/接收接口、接收结构继承关系所需 token、payload 宏及分包字段。测试在 Ubuntu 与 Windows PowerShell 通过。精确提交 [95c002b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/95c002b5b2a8af207c71f3d7334608b2cab84aa6)；[SDK CI 50008176401](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176401) 与 [.NET CI 50008176454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176454) 均成功。完整官方 SDK Bridge 编译和 MSFS 2024 实机验证仍未完成，不改变 MOD-01 / R01.10 状态。

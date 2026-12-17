@@ -995,3 +995,25 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **CI 结果**：精确提交 `96c14fee42e48689f1d2fa1119d8d83ef4b51720` 的 [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811) 与 [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829) 均成功。Linux C++/Node portable tests、Windows/MSVC C++ tests、Windows Host process tests、Coherent envelope parser tests、完整 Core suite 与 Windows simulation-pilot job 全部通过。
 
 **当前状态**：传输层首轮实现和离线自动化测试通过，但 MOD-01 / R01.10 仍保持进行中，不打勾。官方 MSFS SDK 原生 Bridge 完整编译和 MSFS 2024 实机接收验证仍未完成。此消息只证明传输 envelope 和 METAR 语法/站点一致性，不证明来源真实、新鲜度合格或运行条件满足；不连接放行审核。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 官方 SimConnect CommBus SDK 构建前置检查
+
+**本轮范围**：补强既有官方 SDK 原生构建入口，不新增产品模块或追踪任务编号，不改变 44 模块或 140 追踪项状态。
+
+**实现**
+- sdk/build.ps1 在调用 MSVC 前检查官方 SimConnect.h 是否包含 SimConnect_RequestAllFacilities、SimConnect_SubscribeToCommBusEvent、SIMCONNECT_RECV_ID_COMM_BUS、SIMCONNECT_RECV_COMM_BUS、SIMCONNECT_RECV_LIST_TEMPLATE、SIMCONNECT_STRINGV，以及 Bridge 读取的分包/事件成员。
+- 任一必需定义缺失时，构建明确停止并列出缺失项；不下载、不复制、不回退到其他 SDK 头文件，也不注入模拟定义。
+- 新增 sdk/build.tests.ps1，逐项删除合成头文件中的必需 token，验证构建前置检查拒绝缺项；完整 fixture 必须通过头文件检查并到达编译器环境门槛。
+- 构建前置检查回归分别在 Ubuntu PowerShell 和 Windows PowerShell 执行；Windows x64 MSVC 便携组件回归继续通过。
+
+**精确 CI**
+- [SDK Portable CI 50008176401](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176401)：success。Linux GCC/Node、Windows/MSVC 便携 C++、Ubuntu/Windows SDK 前置检查、Linux/Windows 扫描恢复均通过。
+- [.NET CI 50008176454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176454)：success。Release 构建 0 warnings、0 errors；Core 685/685；Windows 离线 simulation-pilot 定向测试 297 项全部通过。
+- 代码与测试提交：[95c002b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/95c002b5b2a8af207c71f3d7334608b2cab84aa6)。
+
+**验收边界**：本轮验收的是 SDK 构建前置检查逻辑和离线回归，不是完整原生 Bridge 编译。CI 使用合成头文件只验证缺项拒绝行为；没有使用安装的官方 MSFS 2024 SDK 编译 sdk/bridge.cpp，也没有连接 MSFS 2024 实机。不得将本轮记录为官方 SDK 原生编译或 R01.10 完成。
+
+**任务状态**：构建前置检查子任务通过；MOD-01 / R01.10 继续 🔄，不打勾。44 模块保持 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项保持 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+
+**下一项**：在安装 MSFS 2024 官方 SDK 的 Windows x64 / MSVC 环境运行 sdk/build.ps1，核验完整 Bridge 原生编译；成功后再在 MSFS 2024 实机验证 CommBus 订阅、panel 事件接收和真实 Coherent METAR provider 返回。未取得实机样本前不猜测 GET_METAR_BY_IDENT schema、不接入生产天气放行证据。
