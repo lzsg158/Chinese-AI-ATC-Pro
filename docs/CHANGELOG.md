@@ -490,3 +490,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 ## 2026-12-17 · MOD-01 / R01.10 Bridge 环境天气观测扩展
 
 Bridge 新增风速、风向、环境粒子可见度、温度和降水采样，附采样位置、时刻与年龄；Host 新增有进程/代次/序号绑定的强类型天气观测和过期清除。每项独立范围校验，异常字段保持未知。增加 Linux/Windows 可移植 C++ 测试和 Host 管道测试。该数据不是 METAR/RVR 或机场天气，不生成安全许可结论；官方 SDK 原生编译和 MSFS 实机验收仍待完成。
+
+## 2026-12-17 · MOD-01 / R01.10 环境天气观测 CI 验收
+
+代码提交 [87a3843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/87a3843c7f986515910c1c42e2238abc4e083f14)，测试修正 [3f50902](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3f5090240ba5c21d93ef766fa15fd73b5832cb6d)。[.NET CI 49941076053](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076053) 成功：Ubuntu 586/586，Windows Bridge Host 14/14、许可门 17/17、会话审计 5/5、日志 21/21。[SDK CI 49941076071](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076071) 的 Linux/Windows 可移植测试和扫描恢复测试全部通过。原生 Bridge 官方 SDK 编译及 MSFS 实机测试仍未完成。

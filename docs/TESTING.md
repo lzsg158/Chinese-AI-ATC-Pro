@@ -532,3 +532,12 @@ Added portable C++ validation tests for the ten-field SimConnect weather sample 
 - Clearing weather from an older generation when a new generation has no fresh weather block.
 
 These tests validate the protocol and Host handling with synthetic child-process payloads. They do not compile the native Bridge against the official MSFS SDK or establish live simulator behavior. Ambient visibility is not METAR/RVR, and user-aircraft-position weather is not airport weather when the aircraft is elsewhere.
+
+## 2026-12-17 · R01.10 Bridge ambient weather observations — CI result
+
+Implementation: [87a3843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/87a3843c7f986515910c1c42e2238abc4e083f14); test correction: [3f50902](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3f5090240ba5c21d93ef766fa15fd73b5832cb6d).
+
+- [.NET CI 49941076053](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076053): Ubuntu Release/Core 586 passed, 0 failed, 0 skipped; Windows full job succeeded, including Bridge Host 14/14, clearance gate 17/17, session audit 5/5 and durable journal 21/21.
+- [SDK portable CI 49941076071](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076071): Linux and Windows portable component suites and scanner-recovery suites succeeded.
+
+The native `sdk/bridge.cpp` is still not compiled against the official MSFS SDK in CI, and no live MSFS sampling has been performed.

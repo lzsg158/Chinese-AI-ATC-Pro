@@ -1424,6 +1424,12 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 <a id="r0110-weather-telemetry"></a>
 ## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Bridge 环境天气观测扩展
 
+**代码提交**：[87a3843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/87a3843c7f986515910c1c42e2238abc4e083f14)。随后修正 SimConnect 布尔测试断言：[3f50902](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3f5090240ba5c21d93ef766fa15fd73b5832cb6d)。
+
+**精确验证**
+- [.NET CI 49941076053](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076053) 成功：Ubuntu Release/Core 586/586；Windows 完整 job 成功，其中 `LiveAirportBridgeHostTests` 14/14、许可审核 17/17、会话审核 5/5、持久化日志 21/21。
+- [SDK CI 49941076071](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076071) 成功：Linux/Windows 可移植组件测试与机场扫描恢复测试均通过；新增天气字段校验测试通过。
+
 **本轮实现**
 - 扩展官方 SimConnect Bridge 天气定义：在已有气压字段之外，增加环境风速、风向、环境粒子可见度、环境温度、降水率和降水状态掩码。
 - 每个天气样本携带采样位置、Bridge 单调采样时刻和样本年龄；天气独立于本机位置遥测采集。
