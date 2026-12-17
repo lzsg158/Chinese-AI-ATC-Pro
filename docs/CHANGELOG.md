@@ -817,3 +817,10 @@ Reordered the SDK build script's x64 architecture check before compiler discover
 ## 2026-12-18 · R01.10 Bridge process supervision and stale-session isolation
 
 Added `ILiveAirportBridgeSession` and `LiveAirportBridgeSupervisor`. Unexpected Bridge child exit or startup exception is retried with bounded backoff; each retry creates a fresh process instance, and the previous session is removed before retry so telemetry/weather/traffic/METAR snapshots cannot cross process lifetimes. Cancellation stops retries and disposes only the owned Bridge child. Added offline lifecycle regression tests and Windows CI coverage. This does not claim live MSFS reconnection or Coherent/CommBus runtime acceptance.
+
+
+## 2026-12-18 · R01.10 Windows Bridge diagnostic package acceptance
+
+The exact main commit `e2819b916f8a51f10d4d7ad193d338205ffceca0` passed all three configured CircleCI checks: Linux SDK, Linux .NET and Windows Acceptance. The Windows job executed the official SDK Bridge build and the hardened self-contained .NET 8 multi-file packaging script. The script validates the Bridge hash against the official SDK build report, required runtime/data files, packaged `bridge-monitor --help`, and required ZIP entries. The ZIP is stored as the `bridge-monitor-win-x64` CircleCI artifact; package diagnostics are retained separately.
+
+This is build/package acceptance only. The artifact manifest/hash values have not been independently downloaded and inspected in this review, and no live MSFS 2024 session has been run. SimConnect OPEN/telemetry, process recovery against the simulator, CommBus delivery and the Coherent `GET_METAR_BY_IDENT` provider remain unverified. MOD-01 / R01.10 stays in progress; formal module/task counts and completion checkboxes are unchanged.

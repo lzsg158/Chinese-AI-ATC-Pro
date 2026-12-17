@@ -1420,3 +1420,15 @@ This validates the committed adapter contract and the repository's configured CI
 - 增加分阶段日志、package-report.json、package-failure-details.txt、package-transcript.log；Windows job teardown 保存完整 sdk/out/ci-native 诊断 artifact。
 - Linux SDK / Linux .NET / Windows Acceptance 的新提交状态以精确 commit CI 为准；R01.10 继续保持开发中，不得标记实机完成。
 - 不更改 44 模块 / 140 追踪项统计与产品完成勾选。
+
+
+## 2026-12-18 · R01.10 Windows Bridge 诊断包 CI 验收通过
+
+- 精确提交：`e2819b916f8a51f10d4d7ad193d338205ffceca0`（main）。
+- CircleCI 三项状态全部 success：Linux SDK、Linux .NET、Windows Acceptance。
+- Windows Acceptance 已执行官方 MSFS 2024 SDK Bridge 编译/链接和自包含 .NET 8 多文件诊断包构建。脚本校验 Bridge SHA-256 与官方 build-report 一致、运行时文件及机场数据齐全、打包后的 monitor help 可执行、ZIP 关键条目完整。
+- CI artifacts：`bridge-monitor-win-x64` 与 `bridge-monitor-package-diagnostics`。artifact 本体尚未下载审查，因此不记录具体 SHA-256。
+- 这不代表 MSFS 2024 实机验收。SimConnect 连接/遥测、暂停/加载期间 stale、Bridge 实机恢复、CommBus 真实收发、Coherent `GET_METAR_BY_IDENT` provider 实际调用与返回仍待实机。
+- GitHub Actions 辅助运行没有可读取的步骤/日志，不用它替代 CircleCI 精确验收。
+- MOD-01 / R01.10 继续 🔄；正式统计仍为 44 模块：0 完成、9 开发中、1 待处理、34 未开始；140 追踪项：0 完成、30 开发中、1 待处理、109 未开始。产品完成复选框不变。
+- 下一项原清单工作：从 CircleCI 下载诊断 ZIP，在真实 MSFS 2024 任意用户自选航线中运行，取得 JSONL 报告；再完成 CommBus 与 Coherent provider 实机核验。

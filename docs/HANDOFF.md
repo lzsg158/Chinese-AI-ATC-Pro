@@ -2212,3 +2212,31 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 2. 如 Windows 再失败，下载 bridge-monitor-package-diagnostics artifact，按 PACKAGE_FAILURE_STAGE 与 ROOT_CAUSE 精确修复。
 3. 成功后下载 ZIP，核对 manifest 的 Bridge SHA-256。
 4. 运行 MSFS 2024 实机诊断并收集 JSONL 证据，再继续 CommBus 与 Coherent METAR provider 验证。
+
+
+## 2026-12-18 · R01.10 最新交接 — Windows 诊断包 CI 验收通过
+
+**当前阶段：V2 阶段三；当前主线仍为 MOD-01 / R01.10。没有切换模块，也没有把 CI 结果冒充实机验收。**
+
+### 精确提交与 CI
+- main HEAD：`e2819b916f8a51f10d4d7ad193d338205ffceca0`。
+- CircleCI 三项精确提交状态全部 success：`linux-sdk`、`linux-dotnet`、`windows-acceptance`。
+- Windows Acceptance 成功执行官方 MSFS 2024 SDK Bridge 构建，以及 `tools/package_bridge_monitor.ps1`。
+- 打包脚本核验官方 build-report 成功状态、Bridge SHA-256 一致性、自包含 .NET 8 多文件运行文件、机场目录/映射数据、打包后 `bridge-monitor --help` 和 ZIP 必需条目。
+- ZIP artifact 名称：`bridge-monitor-win-x64`；诊断 artifact：`bridge-monitor-package-diagnostics`。CircleCI 工作流：<https://app.circleci.com/workflow/662aee2c-6db3-44dc-9f50-0a4c57e83d7a>。
+- 本轮没有下载 artifact 本体，因此不抄录或推测包内 manifest 的 Bridge/package SHA-256。
+
+### 验收边界
+- 通过的是 CI 官方 SDK 编译/链接及 Windows 诊断包构建门槛。
+- 尚未在真实 MSFS 2024 中启动包；SimConnect OPEN acknowledgement、真实遥测、暂停/加载时 stale 行为、Bridge 异常退出后真实恢复、CommBus 实际事件收发、Coherent `GET_METAR_BY_IDENT` 的真实参数/返回/生命周期仍待实机。
+- GitHub Actions 辅助工作流本次没有可读取的 job steps/logs；不作为产品验收证据。配置的 CircleCI 三项验收均通过。
+- R01.10 / MOD-01 保持 🔄；不修改 44 模块 / 140 追踪项统计，不改变任何产品完成勾选。机场设施/地景实机匹配仍不能因本次构建通过而计数。
+
+### 下一步（原清单顺序）
+1. 从上述 CircleCI workflow 的 Artifacts 下载 `bridge-monitor-win-x64`。
+2. 在 Windows 上解压；启动 MSFS 2024 并进入任意用户自选航线/飞行。
+3. 双击 `Start-Bridge-Monitor.cmd`，建议先运行 120 秒；无需截图或复制控制台日志。
+4. 程序会自动生成 `%LOCALAPPDATA%\ChineseAiAtcPro\diagnostics\bridge-runtime-*.jsonl`。将该 JSONL 文件附到对话即可核验真实运行证据。
+5. 再继续真实 CommBus 与 Coherent METAR provider 验证。没有实机证据，不关闭 R01.10。
+
+本轮 CI 验收通过后，软件侧诊断包已具备；下一道门槛必须来自真实 MSFS 2024 运行环境，不能由云端继续模拟替代。

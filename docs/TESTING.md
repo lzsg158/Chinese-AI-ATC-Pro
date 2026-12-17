@@ -1017,3 +1017,10 @@ Added `LiveAirportBridgeSupervisorTests` for:
 - rejecting empty or non-positive retry schedules.
 
 These tests use an injected fake session factory and prove only the supervisor state machine and process-lifecycle contract. They do not launch MSFS 2024, invoke SimConnect, prove a live reconnection, deliver CommBus messages, or verify the Coherent METAR provider. The Windows acceptance workflow runs this suite alongside `LiveAirportBridgeHostTests`.
+
+
+## R01.10 · Windows Bridge diagnostic package exact-commit acceptance
+
+For exact main commit `e2819b916f8a51f10d4d7ad193d338205ffceca0`, all configured CircleCI checks passed: Linux SDK, Linux .NET and Windows Acceptance. The Windows job executed the official MSFS 2024 SDK Bridge build and the Windows package script. The package script's success path verifies the official build report and Bridge hash, self-contained runtime files, airport data, packaged monitor help invocation, and ZIP entries.
+
+The CircleCI ZIP artifact is named `bridge-monitor-win-x64`; the failure/success diagnostics artifact is `bridge-monitor-package-diagnostics`. This verifies build and packaging only. It does not launch MSFS 2024 or establish live SimConnect, CommBus or Coherent METAR provider behavior. The artifact contents were not independently downloaded during this review, so no package hash is recorded here.

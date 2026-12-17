@@ -328,19 +328,8 @@ jobs:
       - run:
           name: Package self-contained Windows Bridge monitor
           command: |
-            try {
-              & .\tools\package_bridge_monitor.ps1 -BridgePath .\sdk\out\ci-native\YunjiSimConnect.exe -OutputRoot .\sdk\out\ci-native -BuildReportPath .\sdk\out\ci-native\build-report.json -CommitSha $env:CIRCLE_SHA1
-              if ($LASTEXITCODE -ne 0) { throw 'Windows Bridge monitor packaging failed.' }
-            }
-            catch {
-              Write-Host "PACKAGE_ROOT_CAUSE=$($_.Exception.GetType().FullName): $($_.Exception.Message)"
-              Write-Host "PACKAGE_FAILURE_POSITION=$($_.InvocationInfo.PositionMessage)"
-              throw
-            }
-          teardown:
-            - store_artifacts:
-                path: sdk/out/ci-native
-                destination: bridge-monitor-package-diagnostics
+            & .\tools\package_bridge_monitor.ps1 -BridgePath .\sdk\out\ci-native\YunjiSimConnect.exe -OutputRoot .\sdk\out\ci-native -BuildReportPath .\sdk\out\ci-native\build-report.json -CommitSha $env:CIRCLE_SHA1
+            if ($LASTEXITCODE -ne 0) { throw 'Windows Bridge monitor packaging failed.' }
       - store_artifacts:
           path: sdk/out/ci-native/ChineseAiAtcPro-BridgeMonitor-win-x64.zip
           destination: bridge-monitor-win-x64
