@@ -1,0 +1,216 @@
+version: 2.1
+
+parameters:
+  run_windows_acceptance:
+    type: boolean
+    default: false
+
+jobs:
+  linux-dotnet:
+    docker:
+      - image: cimg/dotnet:8.0
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install test utilities
+          command: sudo apt-get update && sudo apt-get install -y jq python3
+      - run:
+          name: Build .NET applications
+          command: |
+            dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
+            dotnet build tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release
+      - run:
+          name: Exercise airport mapping import, review and reporting
+          command: |
+            set -euo pipefail
+            tool=tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj
+            dotnet run --project "$tool" --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-empty-baseline.json --output /tmp/atc-generated-ledger.json
+            test -s /tmp/atc-generated-ledger.json
+            test ! -e /tmp/atc-empty-baseline.json
+            jq -e '.suggestedMatchCount == 1 and .airportMappings[0].matchStatus == "suggested-needs-review"' /tmp/atc-generated-ledger.json
+            dotnet run --project "$tool" --configuration Release --no-build -- report --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-generated-ledger.json --output /tmp/atc-coverage-report.md --json-output /tmp/atc-coverage-report.json
+            test -s /tmp/atc-coverage-report.md
+            test -s /tmp/atc-coverage-report.json
+            grep -q "全国机场覆盖报告" /tmp/atc-coverage-report.md
+            jq -e '.catalogueAirportCount == 1 and .suggestedCount == 1 and .facilityVerifiedCount == 0' /tmp/atc-coverage-report.json
+            dotnet run --project "$tool" --configuration Release --no-build -- review-facility --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-generated-ledger.json --output /tmp/atc-reviewed-facility.json --airport-id CN-APT-0001 --decision approved --reviewer ci-test
+            jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].evidence.humanReviewed == true and .airportMappings[0].evidence.autoVerified == false' /tmp/atc-reviewed-facility.json
+            dotnet run --project "$tool" --configuration Release --no-build -- review-scene --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-reviewed-facility.json --output /tmp/atc-reviewed-scene.json --airport-id CN-APT-0001 --status third-party-scenery-verified --reviewer ci-test --evidence-file tests/fixtures/msfs-scenery-package-inventory.json --scenery-package-id ci-test-airport-package --note ci-smoke
+            jq -e '.airportMappings[0].sceneStatus == "third-party-scenery-verified" and .airportMappings[0].sceneReview.sceneryPackageId == "ci-test-airport-package" and (.airportMappings[0].sceneReview.evidenceSha256 | length) == 64' /tmp/atc-reviewed-scene.json
+      - run:
+          name: Exercise no-exact-name and automatic identity checks
+          command: |
+            set -euo pipefail
+            tool=tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj
+            dotnet run --project "$tool" --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-no-exact-name-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-no-exact-empty-baseline.json --output /tmp/atc-no-exact-generated-ledger.json
+            jq -e '.airportMappings[0].matchStatus == "no-exact-name-candidate"' /tmp/atc-no-exact-generated-ledger.json
+            dotnet run --project "$tool" --configuration Release --no-build -- search-facilities --scan tests/fixtures/msfs-airport-no-exact-name-scan.jsonl --query Beijing
+            dotnet run --project "$tool" --configuration Release --no-build -- review-facility --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-no-exact-generated-ledger.json --output /tmp/atc-no-exact-reviewed-ledger.json --airport-id CN-APT-0001 --decision approved --reviewer ci-test --scan tests/fixtures/msfs-airport-no-exact-name-scan.jsonl --selected-facility-key 'ZBAA|ZB' --note manual-name-translation-review
+            jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].facility.icao == "ZBAA" and .airportMappings[0].evidence.humanReviewed == true' /tmp/atc-no-exact-reviewed-ledger.json
+            dotnet run --project "$tool" --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-auto-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-auto-empty-baseline.json --output /tmp/atc-auto-generated-ledger.json
+            jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].facilityVerificationStatus == "verified" and .airportMappings[0].evidence.autoVerified == true and (.airportMappings[0].evidence.sourceScanSha256 | length) == 64' /tmp/atc-auto-generated-ledger.json
+      - run:
+          name: Verify canonical 270-airport catalogue and route pilot
+          command: |
+            set -euo pipefail
+            dotnet run --project tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj --configuration Release --no-build -- report --catalog data/airport-catalog.json --ledger data/msfs-airport-mapping.json --output /tmp/atc-canonical-coverage-report.md --json-output /tmp/atc-canonical-coverage-report.json
+            jq -e --slurpfile ledger data/msfs-airport-mapping.json '
+              ($ledger[0].airportMappings) as $rows
+              | .catalogueAirportCount == 270
+                and .ledgerAirportCount == ($rows | length)
+                and .ledgerAirportCount == .catalogueAirportCount
+                and .facilityVerifiedCount == ([$rows[] | select(.matchStatus == "verified-match" and .facilityVerificationStatus == "verified" and .facility != null)] | length)
+                and .pendingCount == ([$rows[] | select(.matchStatus == "pending-msfs-data" or .matchStatus == "pending-incomplete-facility-scan" or .matchStatus == "pending-unreadable-facility-names")] | length)
+                and ((.geometry.aprons | [.recordsPresent, .partial, .noRecords, .unknown] | add) == .facilityVerifiedCount)
+            ' /tmp/atc-canonical-coverage-report.json
+            python3 tools/verify_sim_route_pilot.py
+            mkdir -p /tmp/atc-reports
+            cp /tmp/atc-canonical-coverage-report.md /tmp/atc-reports/
+            cp /tmp/atc-canonical-coverage-report.json /tmp/atc-reports/
+      - run:
+          name: Run full Core unit test suite
+          command: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release
+      - store_artifacts:
+          path: /tmp/atc-reports
+          destination: nationwide-airport-coverage
+
+  linux-sdk:
+    docker:
+      - image: cimg/node:20
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install native compiler
+          command: sudo apt-get update && sudo apt-get install -y g++
+      - run:
+          name: Test Coherent METAR panel transport
+          command: node --test panel/coherent-metar-result-adapter.test.mjs
+      - run:
+          name: Test live airport recovery and blocked output
+          command: |
+            g++ -std=c++20 -pthread -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all sdk/live_facility_test.cpp -o /tmp/atc-live-facility-test
+            timeout 30s /tmp/atc-live-facility-test
+      - run:
+          name: Compile and test portable SDK protocols
+          command: |
+            set -euo pipefail
+            g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/wire_test.cpp -o /tmp/atc-wire-test
+            /tmp/atc-wire-test
+            g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventory_test.cpp -o /tmp/atc-inventory-test
+            /tmp/atc-inventory-test
+            g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/radio_protocol_test.cpp -o /tmp/atc-radio-test
+            /tmp/atc-radio-test
+            g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/weather_test.cpp -o /tmp/atc-weather-test
+            /tmp/atc-weather-test
+            g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/traffic_test.cpp -o /tmp/atc-traffic-test
+            /tmp/atc-traffic-test
+            g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/coherent_metar_test.cpp -o /tmp/atc-coherent-metar-test
+            /tmp/atc-coherent-metar-test
+
+  windows-acceptance:
+    machine:
+      image: windows-server-2022-gui:current
+      shell: powershell.exe -ExecutionPolicy Bypass
+    resource_class: windows.medium
+    steps:
+      - checkout
+      - run:
+          name: Verify Windows toolchain
+          command: |
+            $sdks = dotnet --list-sdks
+            if (-not ($sdks -match '^8\.')) { throw 'The Windows image does not provide the .NET 8 SDK.' }
+            if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Python is missing from the Windows image.' }
+            if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
+              choco install powershell-core -y --no-progress
+              if ($LASTEXITCODE -ne 0) { throw 'PowerShell Core installation failed.' }
+            }
+      - run:
+          name: Build Demo and verify pinned routes
+          command: |
+            dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
+            if ($LASTEXITCODE -ne 0) { throw 'Demo build failed.' }
+            python tools/verify_sim_route_pilot.py
+            if ($LASTEXITCODE -ne 0) { throw 'Pinned route verification failed.' }
+      - run:
+          name: Run Windows Core compatibility regression
+          command: |
+            $project = 'tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj'
+            $filters = @(
+              'FullyQualifiedName~RadioWriteCoordinatorV2Tests|FullyQualifiedName~FallbackCandidateQualificationV2Tests|FullyQualifiedName~FallbackRuleOfficialVerificationGateV3Tests',
+              'FullyQualifiedName~LiveAirportFacilityReceiverTests',
+              'FullyQualifiedName~RunwayOccupancyEvaluatorTests',
+              'FullyQualifiedName~LiveAirportBridgeHostTests',
+              'FullyQualifiedName~AirportAmbientWeatherEvaluatorTests',
+              'FullyQualifiedName~MetarReportParserTests',
+              'FullyQualifiedName~MetarRunwayVisualRangeEvaluatorTests',
+              'FullyQualifiedName~MetarRunwayFacilityEvidenceEvaluatorTests',
+              'FullyQualifiedName~CoherentMetarMessageParserTests',
+              'FullyQualifiedName~AirportStandClassifierTests',
+              'FullyQualifiedName~OfflineTaxiRoutePlannerTests',
+              'FullyQualifiedName~ManualRouteDraftTests',
+              'FullyQualifiedName~AtcSessionEventJournalPersistenceTests',
+              'FullyQualifiedName~OperationalClearanceGateTests',
+              'FullyQualifiedName~AtcSessionClearanceReviewTests'
+            )
+            for ($i = 0; $i -lt $filters.Count; $i++) {
+              $args = @('test', $project, '--configuration', 'Release')
+              if ($i -gt 0) { $args += '--no-build' }
+              $args += @('--filter', $filters[$i])
+              & dotnet @args
+              if ($LASTEXITCODE -ne 0) { throw "Windows Core regression failed: $($filters[$i])" }
+            }
+      - run:
+          name: Verify manual flight plan confirmation and cancellation
+          command: |
+            $demo = @('run', '--project', 'src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj', '--configuration', 'Release', '--no-build', '--')
+            $editArgs = @('route-manual', 'CN-APT-0046', 'CN-APT-0089', 'SIM-NAV-1', 'A', 'B', '--review', 'CN-APT-0046', 'CN-APT-0089', 'SIM-NAV-1', 'A', 'C')
+            $out = @('confirm' | dotnet @demo @editArgs)
+            if ($LASTEXITCODE -ne 0 -or $out.Count -ne 2) { throw 'Expected review and result' }
+            $diff = $out[0] | ConvertFrom-Json
+            $confirmed = $out[1] | ConvertFrom-Json
+            if ($diff.stage -ne 'review' -or $diff.waypointChanges[0].before.label -ne 'B' -or $diff.waypointChanges[0].after.label -ne 'C') { throw 'Bad waypoint diff' }
+            if ($confirmed.stage -ne 'result' -or -not $confirmed.committed -or $confirmed.revision -ne 2 -or $confirmed.draft.isResolved -or $confirmed.draft.waypoints[1].label -ne 'C') { throw 'Bad confirmed draft' }
+            $out = @('CONFIRM' | dotnet @demo @editArgs)
+            if ($LASTEXITCODE -ne 0 -or $out.Count -ne 2) { throw 'Expected review and cancellation result' }
+            $declined = $out[1] | ConvertFrom-Json
+            if ($declined.committed -or $declined.reason -ne 'cancelled' -or $declined.revision -ne 1 -or $declined.draft.waypoints[1].label -ne 'B') { throw 'Cancellation replaced draft' }
+      - run:
+          name: Compile and test SDK with MSVC x64
+          shell: cmd.exe
+          command: |
+            for /f "tokens=*" %%i in ('"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath') do set "VSROOT=%%i"
+            if not defined VSROOT exit /b 1
+            call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\wire_test.cpp /Fe:wire-test.exe || exit /b 1
+            wire-test.exe || exit /b 1
+            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\radio_protocol_test.cpp /Fe:radio-test.exe || exit /b 1
+            radio-test.exe || exit /b 1
+            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\weather_test.cpp /Fe:weather-test.exe || exit /b 1
+            weather-test.exe || exit /b 1
+            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\traffic_test.cpp /Fe:traffic-test.exe || exit /b 1
+            traffic-test.exe || exit /b 1
+            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\coherent_metar_test.cpp /Fe:coherent-metar-test.exe || exit /b 1
+            coherent-metar-test.exe || exit /b 1
+            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\live_facility_test.cpp /Fe:live-facility-test.exe || exit /b 1
+            live-facility-test.exe || exit /b 1
+      - run:
+          name: Run PowerShell SDK and scanner regressions
+          command: |
+            & pwsh -NoProfile -File sdk/build.tests.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'SDK build preflight tests failed.' }
+            & pwsh -NoProfile -File sdk/scan-scenery-packages.tests.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'Scenery package scanner tests failed.' }
+            & pwsh -NoProfile -File sdk/scan-airports.tests.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'Airport scanner recovery tests failed.' }
+
+workflows:
+  atc-main:
+    jobs:
+      - linux-dotnet:
+          filters: pipeline.git.branch == "main"
+      - linux-sdk:
+          filters: pipeline.git.branch == "main"
+      - windows-acceptance:
+          filters: pipeline.git.branch == "main" and (pipeline.git.commit.subject contains "[windows-test]" or pipeline.parameters.run_windows_acceptance)

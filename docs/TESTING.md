@@ -750,3 +750,13 @@ Earlier attempts exposed and corrected test-only namespace and fixture-filter is
 - GitHub Pro 的包含额度有限；需要账户持有人设置 Actions $0 额外预算硬停止。额度用尽时允许 CI 暂停，不得绕过费用上限。
 
 本策略本身不代表任何产品功能已完成；本次 workflow 修改的 CI 验证结果另行记录。
+
+## 2026-12-17 · CircleCI Free 替代 CI 配置（首次运行待验证）
+
+- 配置文件：.circleci/config.yml。
+- linux-dotnet：.NET 8 Demo/Core、全国机场映射 CLI、270 条目录覆盖报告、航线校验和离线航线测试。
+- linux-sdk：Node 面板传输测试及 C++ SDK 协议/天气/交通/机场设施测试。
+- windows-acceptance：Windows Server 2022 + .NET 8、Windows Core 兼容性回归、MSVC x64 SDK 测试、PowerShell SDK/机场/地景扫描器回归。
+- 普通 main 提交运行 Linux 两项任务；commit subject 含 [windows-test] 或手动参数 run_windows_acceptance=true 时运行 Windows 验收任务。
+- CircleCI Free 私有仓库额度为 30,000 credits/月；Linux Docker medium 10 credits/min、Windows medium 40 credits/min。两者共用额度。Free 额度用完时任务暂停；不允许开启自动付费或将预算设为可超额。
+- **状态：配置文件已提交，尚未完成 CircleCI 解析、GitHub 授权及实际 pipeline 测试。此配置不得标记为验收通过。**

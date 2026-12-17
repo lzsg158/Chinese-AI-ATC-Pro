@@ -627,3 +627,7 @@ Added an evaluator that requires a current, still-bound reviewed airport facilit
 ## 2026-12-17 · GitHub Pro Actions cost-control policy
 
 Optimized CI triggers without moving the private repository or purchasing external runners: docs-only .NET changes are ignored; same-workflow/ref runs cancel superseded runs; Linux tests remain on code pushes; The .NET Windows compatibility job runs for pull requests, manual dispatches, and explicitly tagged main acceptance commits containing [windows-test]; SDK/Panel changes retain their existing Linux/Windows matrix. Feature completion still requires Windows success. This policy does not make Pro usage unlimited; an account-level zero-overage budget must be configured separately. CI validation for the policy change is pending.
+
+## 2026-12-17 · Add CircleCI Free CI configuration (validation pending)
+
+Prepared .circleci/config.yml for the existing private GitHub repository. It defines Linux .NET/Core/airport/route tests, Linux Node/C++ SDK tests, and opt-in Windows .NET/MSVC/PowerShell acceptance tests. Free-plan use is limited to 30,000 monthly credits; Windows acceptance is gated by [windows-test] or a manual pipeline parameter. No repository migration, branch creation, public exposure, or server purchase. CircleCI GitHub authorization and the first real pipeline remain pending; no CI pass is claimed.

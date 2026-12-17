@@ -1086,3 +1086,11 @@ RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识�
 - Pro 包含用量不是无限用量。本策略不保证永远零费用；账户持有人仍需在 GitHub Billing 为 Actions 设置 $0 额外预算/达到上限停止使用。免费额度耗尽后，自动构建可能暂停，而不是继续产生超额费用。
 
 本次只调整 CI 触发与成本控制策略，不删除测试代码、不降低 Linux 测试范围、不改变产品功能。配置提交后的实际 CI 结果待验证。
+
+## 2026-12-17 · 替代 CI 准备：CircleCI Free（等待授权及首次实跑）
+
+- 已选择 CircleCI Free 作为 GitHub Actions 额度耗尽时的托管构建候选：官方计划说明私有仓库可使用每月 30,000 credits，5 个活跃用户，Free 计划无需信用卡；额度耗尽时个人构建暂停，不自动转为付费。
+- 官方费率：Linux x86 Docker medium 10 credits/min；Windows medium 40 credits/min（4 vCPU / 16 GB）。若全部用于单一环境，分别约 3,000 Linux 分钟或 750 Windows 分钟；两种环境共用 30,000 credits。
+- 已在仓库准备 .circleci/config.yml：Linux .NET/Core/机场映射/航线工具测试、Linux Node/C++ SDK 测试；Windows 验收任务包含 .NET 兼容性、MSVC SDK、PowerShell 扫描器测试。Windows 验收通过提交主题 [windows-test] 或手动参数触发。
+- **当前状态：配置已提交但尚未由 CircleCI 执行；必须完成一次 GitHub 授权并看到首次真实 pipeline 成功后，才能把 CircleCI 标记为可用 CI。** 不代表产品模块或测试验收已完成。
+- 不迁移仓库、不创建分支、不公开源码、不购买服务器；原 GitHub Actions 保留为备用配置。CircleCI 与 GitHub Actions 的免费额度相互独立。
