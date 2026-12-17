@@ -1296,3 +1296,13 @@ This validates the committed adapter contract and the repository's configured CI
 - GitHub Actions run `50064997349` on the same code commit also failed with empty job-step lists; GitHub returned no downloadable job logs. This is an Actions runner/workflow-start failure signal, not evidence of a C++ compiler failure.
 - R01.10 remains 🔄; no feature checkbox is changed.
 - Formal status remains unchanged: 44 modules = 0 complete, 9 in development, 1 pending, 34 not started; 140 tracked items = 0 complete, 30 in development, 1 pending, 109 not started.
+
+
+## 2026-12-17 · R01.10 Windows native-build exit-code separation
+
+- The user's latest CircleCI screenshot shows the exact wrapper error emitted when the native child process returns exit code 1: "Official SDK native Bridge build failed with exit code 1." It narrows the failure to the native-command invocation, but does not prove that cl.exe was reached; the command wrapper previously collapsed Visual Studio environment initialization and sdk/build.ps1 failures into the same exit code.
+- Updated the wrapper to return distinct exit codes: 11 for Visual Studio x64 environment initialization failure and 21 for sdk/build.ps1 failure.
+- Added stage markers to sdk/build.ps1 for SDK path/files, baseline SimConnect API, CommBus API, MSVC architecture, compiler discovery, and compile/link.
+- Added structured fields to build-report.json and failure-details.txt for wrapper stage, MSVC environment exit code, SDK build exit code, and SDK build stage.
+- Expanded PowerShell fixture tests to assert the expected preflight stage markers. These remain fixture tests and are not official SDK build acceptance.
+- This diagnostic follow-up is committed to main; exact-commit CircleCI Windows acceptance is pending. R01.10 remains 🔄. No module/task checkbox or formal progress count changes.

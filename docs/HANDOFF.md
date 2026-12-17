@@ -1980,3 +1980,14 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - GitHub Actions run `50064997349` on the same code commit also ended with empty job-step lists and no downloadable logs; it did not provide an alternate compiler result.
 - Do not infer that the new diagnostic script ran successfully or that the compiler was reached. The exact failure stage is still unknown.
 - Acceptance boundary: official SDK compile/link must pass first; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains separate and pending.
+
+
+## 2026-12-17 · R01.10 Windows native-build stage separation follow-up
+
+- Base main: d361a494bb91f1674d4df9984f2c7c63b7cccb97.
+- The user's CircleCI screenshot for the diagnostic Windows run shows the native-build wrapper error with child exit code 1. The script line that emits this text runs after Start-Process returns a nonzero exit code. This confirms the native command wrapper was invoked; it does not prove that cl.exe ran because the batch wrapper previously mapped both VsDevCmd and sdk/build.ps1 failures to exit code 1.
+- The current change separates those paths: batch exit 11 = Visual Studio x64 environment initialization; batch exit 21 = sdk/build.ps1. The SDK script emits named stage markers through compiler discovery and compile/link.
+- build-report.json and failure-details.txt now record native command stage, MSVC environment exit code, SDK build exit code, and the last SDK_BUILD_STAGE marker. stdout/stderr logs remain captured as artifacts.
+- PowerShell fixture tests verify the stage markers for SDK root/files, SimConnect API, CommBus API, architecture, and compiler discovery.
+- Next: inspect the exact new CircleCI Windows job. If it fails, its report now identifies whether failure occurred in VsDevCmd, SDK preflight/compiler discovery, or compile/link. Apply only the matching targeted fix.
+- Acceptance boundary remains unchanged: a successful official SDK compile/link is required before accepting R01.10 native build; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains a separate pending gate.

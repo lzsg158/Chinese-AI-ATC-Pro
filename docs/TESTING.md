@@ -926,3 +926,8 @@ The diagnostic follow-up invokes the script in the existing PowerShell session i
 For exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`, Linux SDK and Linux .NET passed, but Windows Acceptance failed. The GitHub status description does not expose the failed step or its output. CircleCI provides the failure-report command `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`. The actual failure report and uploaded artifacts must be inspected before attributing the failure to the installer, SDK preflight, MSVC or C++ compiler.
 
 This job does not launch MSFS 2024. A successful native build does not verify live SimConnect connection, CommBus event delivery, Coherent GET_METAR_BY_IDENT parameters/return schema, or simulator runtime compatibility. Those remain separate live-simulator acceptance gates. Synthetic SDK fixtures and portable tests are not substitutes for this native build.
+
+
+## R01.10 · Windows native-build stage separation
+
+The follow-up to the Windows acceptance failure adds distinct exit codes for Visual Studio x64 environment initialization and the SDK build script. The SDK build script emits named stage markers for SDK root/file checks, SimConnect API checks, CommBus checks, architecture validation, compiler discovery, and native compile/link. The CI wrapper records the last stage and both child exit codes in build-report.json and failure-details.txt. PowerShell fixture tests assert that the preflight stage markers are emitted in order. These tests do not claim an official SDK compile pass; the exact Windows CircleCI job must pass before native compile/link is accepted.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — R01.10 Windows native-build exit-code separation
+- The latest CircleCI screenshot shows the native child process returned exit code 1, but the previous batch wrapper merged Visual Studio environment initialization and SDK build-script failures into one result.
+- Added distinct wrapper exit codes (11 for VsDevCmd environment initialization, 21 for sdk/build.ps1), explicit SDK build-stage markers, and structured exit-code/stage fields in the diagnostic report.
+- Added fixture assertions for SDK build stage markers. Official SDK native compile/link and live simulator validation remain unaccepted pending exact Windows and live-simulator evidence.
+
 ## 2026-12-17 — R01.10 Windows native-build diagnostics
 - Recorded the CircleCI Windows native-build failure on commit 834e4a9. The supplied screenshot shows only the outer wrapper error; it does not establish the actual failure stage or prove a compiler error.
 - Updated the CI script to emit named stages, original exception details, a PowerShell transcript, a machine-readable build report and failure-details.txt.

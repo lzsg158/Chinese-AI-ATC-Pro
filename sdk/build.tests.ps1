@@ -136,8 +136,11 @@ try {
     $env:VSCMD_ARG_TGT_ARCH = 'x64'
     $caught = $false
     $message = ''
+    $capturedOutput = @()
     try {
-        & $buildScript -SdkRoot $sdkRoot -OutDir $outDir 2>&1 | Out-Null
+        & $buildScript -SdkRoot $sdkRoot -OutDir $outDir 2>&1 | ForEach-Object {
+            $capturedOutput += [string]$_
+        }
     }
     catch {
         $caught = $true
@@ -146,6 +149,12 @@ try {
 
     if (-not $caught -or $message -notmatch '(cl\.exe|Visual Studio 2022 x64 Native Tools PowerShell)') {
         throw "A complete fixture did not pass SDK-header and x64 preflight before compiler discovery. Error: $message"
+    }
+    $capturedText = $capturedOutput -join [Environment]::NewLine
+    foreach ($expectedStage in @('validate_sdk_root','validate_simconnect_files','validate_simconnect_api','validate_commbus_api','validate_msvc_architecture','locate_msvc_compiler')) {
+        if ($capturedText -notmatch "SDK_BUILD_STAGE=$expectedStage") {
+            throw "The SDK build stage marker '$expectedStage' was not emitted before the compiler-availability gate."
+        }
     }
 
     Write-Host 'PASS: SDK build preflight rejects every missing required API token and accepts the complete header contract.'

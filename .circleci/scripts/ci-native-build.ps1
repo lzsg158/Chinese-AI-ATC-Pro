@@ -33,6 +33,10 @@ $report = [ordered]@{
     msvcInstallationPath = $null
     nativeBuildStatus = 'not_started'
     nativeBuildExitCode = $null
+    msvcEnvironmentExitCode = $null
+    sdkBuildExitCode = $null
+    nativeCommandStage = $null
+    sdkBuildStage = $null
     bridgeSha256 = $null
     currentStage = 'initialization'
     failureStage = $null
@@ -154,10 +158,17 @@ try {
     $cmdPath = Join-Path $workRoot 'build-official-sdk.cmd'
     $cmdLines = @(
         '@echo off',
+        'echo NATIVE_COMMAND_STAGE=initialize_msvc',
         ('call "' + $vsDevCmd + '" -arch=x64 -host_arch=x64'),
-        'if errorlevel 1 exit /b 1',
+        'set "VSCMD_EXIT_CODE=%ERRORLEVEL%"',
+        'echo MSVC_ENV_EXIT_CODE=%VSCMD_EXIT_CODE%',
+        'if not "%VSCMD_EXIT_CODE%"=="0" exit /b 11',
+        'echo NATIVE_COMMAND_STAGE=run_sdk_build',
         ('powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $buildScript + '" -SdkRoot "' + $SdkRoot + '" -OutDir "' + $outDir + '"'),
-        'if errorlevel 1 exit /b 1',
+        'set "SDK_BUILD_EXIT_CODE=%ERRORLEVEL%"',
+        'echo SDK_BUILD_EXIT_CODE=%SDK_BUILD_EXIT_CODE%',
+        'if not "%SDK_BUILD_EXIT_CODE%"=="0" exit /b 21',
+        'echo NATIVE_COMMAND_STAGE=completed',
         'exit /b 0'
     )
     [IO.File]::WriteAllLines($cmdPath, $cmdLines, [Text.Encoding]::ASCII)
@@ -167,7 +178,301 @@ try {
     $nativeArguments = @('/d','/c',('"' + $cmdPath + '"'))
     $nativeProcess = Start-Process -FilePath $env:ComSpec -ArgumentList $nativeArguments -Wait -PassThru -NoNewWindow -RedirectStandardOutput $buildStdoutLog -RedirectStandardError $buildStderrLog
     $report.nativeBuildExitCode = [int]$nativeProcess.ExitCode
-    if ($nativeProcess.ExitCode -ne 0) { throw "Official SDK native Bridge build failed with exit code $($nativeProcess.ExitCode)." }
+
+    $nativeOutputParts = @()
+    if (Test-Path -LiteralPath $buildStdoutLog) { $nativeOutputParts += Get-Content -LiteralPath $buildStdoutLog -Raw }
+    if (Test-Path -LiteralPath $buildStderrLog) { $nativeOutputParts += Get-Content -LiteralPath $buildStderrLog -Raw }
+    $nativeOutput = $nativeOutputParts -join "`n"
+
+    $commandStageMatches = [regex]::Matches($nativeOutput, '(?m)^NATIVE_COMMAND_STAGE=(?<stage>[A-Za-z0-9_-]+)\s* 'Verifying the native Bridge executable and calculating its SHA-256 hash.'
+    $bridgePath = Join-Path $outDir 'YunjiSimConnect.exe'
+    if (-not (Test-Path -LiteralPath $bridgePath -PathType Leaf)) { throw 'MSVC reported success but YunjiSimConnect.exe was not produced.' }
+
+    $report.bridgeSha256 = (Get-FileHash -LiteralPath $bridgePath -Algorithm SHA256).Hash
+    $report.nativeBuildStatus = 'passed'
+    $report.status = 'success'
+    Set-BuildStage 'completed' 'Official SDK native Bridge compile/link completed successfully.'
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=PASS'
+    Write-Host "SDK_GAME_VERSION=$($report.sdkGameVersion)"
+    Write-Host "SDK_PACKAGE_VERSION=$($report.sdkPackageVersion)"
+    Write-Host "BRIDGE_SHA256=$($report.bridgeSha256)"
+    Write-Host 'LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session).'
+}
+catch {
+    $caughtError = $_
+    $report.status = 'failed'
+    if ($report.nativeBuildStatus -eq 'running') { $report.nativeBuildStatus = 'failed' }
+    $report.currentStage = $currentStage
+    $report.failureStage = $currentStage
+    $report.error = $caughtError.Exception.Message
+    $report.errorType = $caughtError.Exception.GetType().FullName
+    $report.errorCategory = [string]$caughtError.CategoryInfo
+    $report.errorPosition = [string]$caughtError.InvocationInfo.PositionMessage
+    $report.errorStackTrace = [string]$caughtError.ScriptStackTrace
+
+    $failureDetails = @(
+        "FAILURE_STAGE=$currentStage"
+        "ERROR_TYPE=$($report.errorType)"
+        "ROOT_CAUSE=$($report.error)"
+        "ERROR_CATEGORY=$($report.errorCategory)"
+        "ERROR_POSITION=$($report.errorPosition)"
+        "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+        "NATIVE_COMMAND_STAGE=$($report.nativeCommandStage)"
+        "MSVC_ENV_EXIT_CODE=$($report.msvcEnvironmentExitCode)"
+        "SDK_BUILD_EXIT_CODE=$($report.sdkBuildExitCode)"
+        "SDK_BUILD_STAGE=$($report.sdkBuildStage)"
+        ''
+        ($caughtError | Format-List * -Force | Out-String)
+    )
+    $failureDetails | Set-Content -LiteralPath $failureDetailsPath -Encoding utf8
+
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=FAIL'
+    Write-Host "FAILURE_STAGE=$currentStage"
+    Write-Host "ERROR_TYPE=$($report.errorType)"
+    Write-Host "ROOT_CAUSE=$($report.error)"
+    Write-Host "ERROR_POSITION=$($report.errorPosition)"
+    Write-Host "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+    Write-Host "NATIVE_COMMAND_STAGE=$($report.nativeCommandStage)"
+    Write-Host "MSVC_ENV_EXIT_CODE=$($report.msvcEnvironmentExitCode)"
+    Write-Host "SDK_BUILD_EXIT_CODE=$($report.sdkBuildExitCode)"
+    Write-Host "SDK_BUILD_STAGE=$($report.sdkBuildStage)"
+    foreach ($logPath in @($installerLog,$buildStdoutLog,$buildStderrLog)) {
+        if (Test-Path -LiteralPath $logPath) {
+            Write-Host "----- Tail of $logPath -----"
+            Get-Content -LiteralPath $logPath -Tail 100 | ForEach-Object { Write-Host $_ }
+        }
+    }
+    throw
+}
+finally {
+    if ($transcriptStarted) {
+        try { Stop-Transcript | Out-Null }
+        catch { Write-Host "TRANSCRIPT_STOP_WARNING=$($_.Exception.Message)" }
+    }
+    $report.completedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+    $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
+    if (Test-Path -LiteralPath $workRoot) { Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Host "BUILD_EVIDENCE_REPORT=$reportPath"
+    Write-Host "BUILD_TRANSCRIPT=$transcriptPath"
+    if (Test-Path -LiteralPath $failureDetailsPath) { Write-Host "BUILD_FAILURE_DETAILS=$failureDetailsPath" }
+}
+)
+    if ($commandStageMatches.Count -gt 0) { $report.nativeCommandStage = $commandStageMatches[$commandStageMatches.Count - 1].Groups['stage'].Value }
+
+    $msvcExitMatch = [regex]::Match($nativeOutput, '(?m)^MSVC_ENV_EXIT_CODE=(?<code>\d+)\s* 'Verifying the native Bridge executable and calculating its SHA-256 hash.'
+    $bridgePath = Join-Path $outDir 'YunjiSimConnect.exe'
+    if (-not (Test-Path -LiteralPath $bridgePath -PathType Leaf)) { throw 'MSVC reported success but YunjiSimConnect.exe was not produced.' }
+
+    $report.bridgeSha256 = (Get-FileHash -LiteralPath $bridgePath -Algorithm SHA256).Hash
+    $report.nativeBuildStatus = 'passed'
+    $report.status = 'success'
+    Set-BuildStage 'completed' 'Official SDK native Bridge compile/link completed successfully.'
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=PASS'
+    Write-Host "SDK_GAME_VERSION=$($report.sdkGameVersion)"
+    Write-Host "SDK_PACKAGE_VERSION=$($report.sdkPackageVersion)"
+    Write-Host "BRIDGE_SHA256=$($report.bridgeSha256)"
+    Write-Host 'LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session).'
+}
+catch {
+    $caughtError = $_
+    $report.status = 'failed'
+    if ($report.nativeBuildStatus -eq 'running') { $report.nativeBuildStatus = 'failed' }
+    $report.currentStage = $currentStage
+    $report.failureStage = $currentStage
+    $report.error = $caughtError.Exception.Message
+    $report.errorType = $caughtError.Exception.GetType().FullName
+    $report.errorCategory = [string]$caughtError.CategoryInfo
+    $report.errorPosition = [string]$caughtError.InvocationInfo.PositionMessage
+    $report.errorStackTrace = [string]$caughtError.ScriptStackTrace
+
+    $failureDetails = @(
+        "FAILURE_STAGE=$currentStage"
+        "ERROR_TYPE=$($report.errorType)"
+        "ROOT_CAUSE=$($report.error)"
+        "ERROR_CATEGORY=$($report.errorCategory)"
+        "ERROR_POSITION=$($report.errorPosition)"
+        "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+        ''
+        ($caughtError | Format-List * -Force | Out-String)
+    )
+    $failureDetails | Set-Content -LiteralPath $failureDetailsPath -Encoding utf8
+
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=FAIL'
+    Write-Host "FAILURE_STAGE=$currentStage"
+    Write-Host "ERROR_TYPE=$($report.errorType)"
+    Write-Host "ROOT_CAUSE=$($report.error)"
+    Write-Host "ERROR_POSITION=$($report.errorPosition)"
+    Write-Host "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+    foreach ($logPath in @($installerLog,$buildStdoutLog,$buildStderrLog)) {
+        if (Test-Path -LiteralPath $logPath) {
+            Write-Host "----- Tail of $logPath -----"
+            Get-Content -LiteralPath $logPath -Tail 100 | ForEach-Object { Write-Host $_ }
+        }
+    }
+    throw
+}
+finally {
+    if ($transcriptStarted) {
+        try { Stop-Transcript | Out-Null }
+        catch { Write-Host "TRANSCRIPT_STOP_WARNING=$($_.Exception.Message)" }
+    }
+    $report.completedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+    $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
+    if (Test-Path -LiteralPath $workRoot) { Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Host "BUILD_EVIDENCE_REPORT=$reportPath"
+    Write-Host "BUILD_TRANSCRIPT=$transcriptPath"
+    if (Test-Path -LiteralPath $failureDetailsPath) { Write-Host "BUILD_FAILURE_DETAILS=$failureDetailsPath" }
+}
+)
+    if ($msvcExitMatch.Success) { $report.msvcEnvironmentExitCode = [int]$msvcExitMatch.Groups['code'].Value }
+
+    $sdkExitMatch = [regex]::Match($nativeOutput, '(?m)^SDK_BUILD_EXIT_CODE=(?<code>\d+)\s* 'Verifying the native Bridge executable and calculating its SHA-256 hash.'
+    $bridgePath = Join-Path $outDir 'YunjiSimConnect.exe'
+    if (-not (Test-Path -LiteralPath $bridgePath -PathType Leaf)) { throw 'MSVC reported success but YunjiSimConnect.exe was not produced.' }
+
+    $report.bridgeSha256 = (Get-FileHash -LiteralPath $bridgePath -Algorithm SHA256).Hash
+    $report.nativeBuildStatus = 'passed'
+    $report.status = 'success'
+    Set-BuildStage 'completed' 'Official SDK native Bridge compile/link completed successfully.'
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=PASS'
+    Write-Host "SDK_GAME_VERSION=$($report.sdkGameVersion)"
+    Write-Host "SDK_PACKAGE_VERSION=$($report.sdkPackageVersion)"
+    Write-Host "BRIDGE_SHA256=$($report.bridgeSha256)"
+    Write-Host 'LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session).'
+}
+catch {
+    $caughtError = $_
+    $report.status = 'failed'
+    if ($report.nativeBuildStatus -eq 'running') { $report.nativeBuildStatus = 'failed' }
+    $report.currentStage = $currentStage
+    $report.failureStage = $currentStage
+    $report.error = $caughtError.Exception.Message
+    $report.errorType = $caughtError.Exception.GetType().FullName
+    $report.errorCategory = [string]$caughtError.CategoryInfo
+    $report.errorPosition = [string]$caughtError.InvocationInfo.PositionMessage
+    $report.errorStackTrace = [string]$caughtError.ScriptStackTrace
+
+    $failureDetails = @(
+        "FAILURE_STAGE=$currentStage"
+        "ERROR_TYPE=$($report.errorType)"
+        "ROOT_CAUSE=$($report.error)"
+        "ERROR_CATEGORY=$($report.errorCategory)"
+        "ERROR_POSITION=$($report.errorPosition)"
+        "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+        ''
+        ($caughtError | Format-List * -Force | Out-String)
+    )
+    $failureDetails | Set-Content -LiteralPath $failureDetailsPath -Encoding utf8
+
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=FAIL'
+    Write-Host "FAILURE_STAGE=$currentStage"
+    Write-Host "ERROR_TYPE=$($report.errorType)"
+    Write-Host "ROOT_CAUSE=$($report.error)"
+    Write-Host "ERROR_POSITION=$($report.errorPosition)"
+    Write-Host "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+    foreach ($logPath in @($installerLog,$buildStdoutLog,$buildStderrLog)) {
+        if (Test-Path -LiteralPath $logPath) {
+            Write-Host "----- Tail of $logPath -----"
+            Get-Content -LiteralPath $logPath -Tail 100 | ForEach-Object { Write-Host $_ }
+        }
+    }
+    throw
+}
+finally {
+    if ($transcriptStarted) {
+        try { Stop-Transcript | Out-Null }
+        catch { Write-Host "TRANSCRIPT_STOP_WARNING=$($_.Exception.Message)" }
+    }
+    $report.completedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+    $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
+    if (Test-Path -LiteralPath $workRoot) { Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Host "BUILD_EVIDENCE_REPORT=$reportPath"
+    Write-Host "BUILD_TRANSCRIPT=$transcriptPath"
+    if (Test-Path -LiteralPath $failureDetailsPath) { Write-Host "BUILD_FAILURE_DETAILS=$failureDetailsPath" }
+}
+)
+    if ($sdkExitMatch.Success) { $report.sdkBuildExitCode = [int]$sdkExitMatch.Groups['code'].Value }
+
+    $sdkStageMatches = [regex]::Matches($nativeOutput, '(?m)^SDK_BUILD_STAGE=(?<stage>[A-Za-z0-9_-]+)\s* 'Verifying the native Bridge executable and calculating its SHA-256 hash.'
+    $bridgePath = Join-Path $outDir 'YunjiSimConnect.exe'
+    if (-not (Test-Path -LiteralPath $bridgePath -PathType Leaf)) { throw 'MSVC reported success but YunjiSimConnect.exe was not produced.' }
+
+    $report.bridgeSha256 = (Get-FileHash -LiteralPath $bridgePath -Algorithm SHA256).Hash
+    $report.nativeBuildStatus = 'passed'
+    $report.status = 'success'
+    Set-BuildStage 'completed' 'Official SDK native Bridge compile/link completed successfully.'
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=PASS'
+    Write-Host "SDK_GAME_VERSION=$($report.sdkGameVersion)"
+    Write-Host "SDK_PACKAGE_VERSION=$($report.sdkPackageVersion)"
+    Write-Host "BRIDGE_SHA256=$($report.bridgeSha256)"
+    Write-Host 'LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session).'
+}
+catch {
+    $caughtError = $_
+    $report.status = 'failed'
+    if ($report.nativeBuildStatus -eq 'running') { $report.nativeBuildStatus = 'failed' }
+    $report.currentStage = $currentStage
+    $report.failureStage = $currentStage
+    $report.error = $caughtError.Exception.Message
+    $report.errorType = $caughtError.Exception.GetType().FullName
+    $report.errorCategory = [string]$caughtError.CategoryInfo
+    $report.errorPosition = [string]$caughtError.InvocationInfo.PositionMessage
+    $report.errorStackTrace = [string]$caughtError.ScriptStackTrace
+
+    $failureDetails = @(
+        "FAILURE_STAGE=$currentStage"
+        "ERROR_TYPE=$($report.errorType)"
+        "ROOT_CAUSE=$($report.error)"
+        "ERROR_CATEGORY=$($report.errorCategory)"
+        "ERROR_POSITION=$($report.errorPosition)"
+        "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+        ''
+        ($caughtError | Format-List * -Force | Out-String)
+    )
+    $failureDetails | Set-Content -LiteralPath $failureDetailsPath -Encoding utf8
+
+    Write-Host 'OFFICIAL_SDK_NATIVE_BUILD=FAIL'
+    Write-Host "FAILURE_STAGE=$currentStage"
+    Write-Host "ERROR_TYPE=$($report.errorType)"
+    Write-Host "ROOT_CAUSE=$($report.error)"
+    Write-Host "ERROR_POSITION=$($report.errorPosition)"
+    Write-Host "SCRIPT_STACK_TRACE=$($report.errorStackTrace)"
+    foreach ($logPath in @($installerLog,$buildStdoutLog,$buildStderrLog)) {
+        if (Test-Path -LiteralPath $logPath) {
+            Write-Host "----- Tail of $logPath -----"
+            Get-Content -LiteralPath $logPath -Tail 100 | ForEach-Object { Write-Host $_ }
+        }
+    }
+    throw
+}
+finally {
+    if ($transcriptStarted) {
+        try { Stop-Transcript | Out-Null }
+        catch { Write-Host "TRANSCRIPT_STOP_WARNING=$($_.Exception.Message)" }
+    }
+    $report.completedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+    $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
+    if (Test-Path -LiteralPath $workRoot) { Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Host "BUILD_EVIDENCE_REPORT=$reportPath"
+    Write-Host "BUILD_TRANSCRIPT=$transcriptPath"
+    if (Test-Path -LiteralPath $failureDetailsPath) { Write-Host "BUILD_FAILURE_DETAILS=$failureDetailsPath" }
+}
+)
+    if ($sdkStageMatches.Count -gt 0) { $report.sdkBuildStage = $sdkStageMatches[$sdkStageMatches.Count - 1].Groups['stage'].Value }
+
+    if ($nativeProcess.ExitCode -eq 11) {
+        Set-BuildStage 'initialize_msvc_environment' 'Visual Studio x64 environment initialization failed; see MSVC_ENV_EXIT_CODE and the native stdout/stderr logs.'
+        throw "Visual Studio x64 environment initialization failed with exit code $($report.msvcEnvironmentExitCode)."
+    }
+    if ($nativeProcess.ExitCode -eq 21) {
+        $sdkFailureStage = if ($report.sdkBuildStage) { "sdk_$($report.sdkBuildStage)" } else { 'sdk_build_stage_unknown' }
+        Set-BuildStage $sdkFailureStage 'The SDK build script failed; see SDK_BUILD_STAGE and the native stdout/stderr logs.'
+        throw "Official SDK build failed at '$sdkFailureStage' with exit code $($report.sdkBuildExitCode)."
+    }
+    if ($nativeProcess.ExitCode -ne 0) {
+        Set-BuildStage 'native_command_unknown' 'The native command wrapper failed before returning a recognized stage-specific exit code.'
+        throw "Official SDK native command wrapper failed with unclassified exit code $($nativeProcess.ExitCode)."
+    }
 
     Set-BuildStage 'verify_bridge_output' 'Verifying the native Bridge executable and calculating its SHA-256 hash.'
     $bridgePath = Join-Path $outDir 'YunjiSimConnect.exe'
