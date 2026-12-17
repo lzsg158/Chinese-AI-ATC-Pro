@@ -308,4 +308,121 @@ public sealed class MetarReportParserTests
     }
 
 
+
+    private static MetarObservation ParsedAt(string timeGroup)
+    {
+        var parsed = MetarReportParser.Parse($"METAR KJFK {timeGroup} 18010KT 10SM 20/10 A2992");
+        Assert.IsTrue(parsed.Success, parsed.Error);
+        return parsed.Observation!;
+    }
+
+    [TestMethod]
+    public void ResolvesReportAcrossUtcMonthBoundary()
+    {
+        var report = ParsedAt("312350Z");
+        var result = MetarReportTimestampResolver.Resolve(
+            report, new DateTimeOffset(2026, 5, 1, 0, 10, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(MetarTimestampResolutionStatus.Resolved, result.Status);
+        Assert.AreEqual(new DateTimeOffset(2026, 4, 30, 23, 50, 0, TimeSpan.Zero),
+            result.ObservationTimeUtc);
+        Assert.AreEqual(TimeSpan.FromMinutes(20), result.Age);
+    }
+
+    [TestMethod]
+    public void ResolvesLeapDayInLeapYear()
+    {
+        var report = ParsedAt("292350Z");
+        var result = MetarReportTimestampResolver.Resolve(
+            report, new DateTimeOffset(2024, 3, 1, 0, 10, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(MetarTimestampResolutionStatus.Resolved, result.Status);
+        Assert.AreEqual(new DateTimeOffset(2024, 2, 29, 23, 50, 0, TimeSpan.Zero),
+            result.ObservationTimeUtc);
+    }
+
+    [TestMethod]
+    public void RejectsFutureReportWithinCurrentMonth()
+    {
+        var report = ParsedAt("171600Z");
+        var result = MetarReportTimestampResolver.Resolve(
+            report, new DateTimeOffset(2026, 12, 17, 15, 59, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(MetarTimestampResolutionStatus.FutureObservation, result.Status);
+        Assert.AreEqual(TimeSpan.FromMinutes(-1), result.Age);
+    }
+
+    [TestMethod]
+    public void RejectsFutureReportAcrossMonthBoundary()
+    {
+        var report = ParsedAt("010010Z");
+        var result = MetarReportTimestampResolver.Resolve(
+            report, new DateTimeOffset(2026, 12, 31, 23, 55, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(MetarTimestampResolutionStatus.FutureObservation, result.Status);
+    }
+
+    [TestMethod]
+    public void RejectsImpossibleDayForAdjacentMonths()
+    {
+        var report = ParsedAt("320000Z");
+        var result = MetarReportTimestampResolver.Resolve(
+            report, new DateTimeOffset(2026, 12, 17, 15, 0, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(MetarTimestampResolutionStatus.InvalidDateGroup, result.Status);
+    }
+
+    [TestMethod]
+    public void FreshnessEvaluatorAcceptsExactMaximumAge()
+    {
+        var report = ParsedAt("171400Z");
+        var result = MetarReportFreshnessEvaluator.Evaluate(
+            report,
+            new DateTimeOffset(2026, 12, 17, 15, 0, 0, TimeSpan.Zero),
+            new MetarFreshnessPolicy(TimeSpan.FromHours(1)));
+
+        Assert.AreEqual(MetarFreshnessStatus.Fresh, result.Status);
+        Assert.AreEqual(TimeSpan.FromHours(1), result.Age);
+    }
+
+    [TestMethod]
+    public void FreshnessEvaluatorRejectsReportOlderThanConfiguredMaximum()
+    {
+        var report = ParsedAt("171359Z");
+        var result = MetarReportFreshnessEvaluator.Evaluate(
+            report,
+            new DateTimeOffset(2026, 12, 17, 15, 0, 0, TimeSpan.Zero),
+            new MetarFreshnessPolicy(TimeSpan.FromHours(1)));
+
+        Assert.AreEqual(MetarFreshnessStatus.Stale, result.Status);
+    }
+
+    [TestMethod]
+    public void FreshnessEvaluatorRejectsFutureAndInvalidPolicy()
+    {
+        var report = ParsedAt("171501Z");
+        var now = new DateTimeOffset(2026, 12, 17, 15, 0, 0, TimeSpan.Zero);
+
+        var future = MetarReportFreshnessEvaluator.Evaluate(
+            report, now, new MetarFreshnessPolicy(TimeSpan.FromHours(1)));
+        var invalidPolicy = MetarReportFreshnessEvaluator.Evaluate(
+            report, now, new MetarFreshnessPolicy(TimeSpan.Zero));
+
+        Assert.AreEqual(MetarFreshnessStatus.FutureObservation, future.Status);
+        Assert.AreEqual(MetarFreshnessStatus.InvalidPolicy, invalidPolicy.Status);
+    }
+
+    [TestMethod]
+    public void ResolvesUsingUtcEvenWhenCallerProvidesNonZeroOffset()
+    {
+        var report = ParsedAt("171400Z");
+        var result = MetarReportTimestampResolver.Resolve(
+            report, new DateTimeOffset(2026, 12, 17, 23, 0, 0, TimeSpan.FromHours(8)));
+
+        Assert.AreEqual(MetarTimestampResolutionStatus.Resolved, result.Status);
+        Assert.AreEqual(new DateTimeOffset(2026, 12, 17, 14, 0, 0, TimeSpan.Zero),
+            result.ObservationTimeUtc);
+    }
+
+
 }
