@@ -1103,3 +1103,12 @@ RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识�
 - 已在仓库准备 .circleci/config.yml：Linux .NET/Core/机场映射/航线 CLI 测试、Linux Node/C++ SDK 测试；Windows 验收任务包含 .NET 兼容性、MSVC SDK、PowerShell 扫描器测试。Windows 验收通过提交主题 [windows-test] 或手动参数触发。
 - **当前状态：配置已提交但尚未由 CircleCI 执行；必须完成一次 GitHub 授权并看到首次真实 pipeline 成功后，才能把 CircleCI 标记为可用 CI。** 不代表产品模块或测试验收已完成。
 - 不迁移仓库、不创建分支、不公开源码、不购买服务器；原 GitHub Actions 保留为备用配置。CircleCI 与 GitHub Actions 的免费额度相互独立。
+
+
+### CircleCI 配置提交记录
+
+- 初始配置与文档：44c4da56cbe65bebecf9f9d632a422d2a049f9ca（新增 .circleci/config.yml；更新 DEVELOPMENT_STATUS、HANDOFF、TESTING、CHANGELOG）。
+- Shell 测试换行字面量修正：ca0468ea48bb9b078f8e698abd554aeceb47049b。
+- Windows PowerShell Core 安装改为 .NET 全局工具回退，不依赖 Chocolatey 管理员权限：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 当前 main：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 以上提交只修改 CI 配置和项目交接/测试文档，不修改 ATC 产品代码；CircleCI 首次真实运行仍待 GitHub 授权，当前不得声称配置验收通过。

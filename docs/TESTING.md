@@ -771,3 +771,12 @@ Earlier attempts exposed and corrected test-only namespace and fixture-filter is
 - 普通 main 提交运行 Linux 两项任务；commit subject 含 [windows-test] 或手动参数 run_windows_acceptance=true 时运行 Windows 验收任务。
 - CircleCI Free 私有仓库额度为 30,000 credits/月；Linux Docker medium 10 credits/min、Windows medium 40 credits/min。两者共用额度。Free 额度用完时任务暂停；不允许开启自动付费或将预算设为可超额。
 - **状态：配置文件已提交，尚未完成 CircleCI 解析、GitHub 授权及实际 pipeline 测试。此配置不得标记为验收通过。**
+
+
+### CircleCI 配置提交记录
+
+- 初始配置与文档：44c4da56cbe65bebecf9f9d632a422d2a049f9ca（新增 .circleci/config.yml；更新 DEVELOPMENT_STATUS、HANDOFF、TESTING、CHANGELOG）。
+- Shell 测试换行字面量修正：ca0468ea48bb9b078f8e698abd554aeceb47049b。
+- Windows PowerShell Core 安装改为 .NET 全局工具回退，不依赖 Chocolatey 管理员权限：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 当前 main：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 以上提交只修改 CI 配置和项目交接/测试文档，不修改 ATC 产品代码；CircleCI 首次真实运行仍待 GitHub 授权，当前不得声称配置验收通过。

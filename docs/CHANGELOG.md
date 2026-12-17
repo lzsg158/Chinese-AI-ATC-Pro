@@ -636,3 +636,12 @@ Prepared .circleci/config.yml for the existing private GitHub repository. It def
 ## 2026-12-17 · Add CircleCI Free CI configuration (validation pending)
 
 Prepared .circleci/config.yml for the existing private GitHub repository. It defines Linux .NET/Core/airport/route CLI tests, Linux Node/C++ SDK tests, and opt-in Windows .NET/MSVC/PowerShell acceptance tests. Free-plan use is limited to 30,000 monthly credits; Windows acceptance is gated by [windows-test] or a manual pipeline parameter. No repository migration, branch creation, public exposure, or server purchase. CircleCI GitHub authorization and the first real pipeline remain pending; no CI pass is claimed.
+
+
+### CircleCI 配置提交记录
+
+- 初始配置与文档：44c4da56cbe65bebecf9f9d632a422d2a049f9ca（新增 .circleci/config.yml；更新 DEVELOPMENT_STATUS、HANDOFF、TESTING、CHANGELOG）。
+- Shell 测试换行字面量修正：ca0468ea48bb9b078f8e698abd554aeceb47049b。
+- Windows PowerShell Core 安装改为 .NET 全局工具回退，不依赖 Chocolatey 管理员权限：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 当前 main：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 以上提交只修改 CI 配置和项目交接/测试文档，不修改 ATC 产品代码；CircleCI 首次真实运行仍待 GitHub 授权，当前不得声称配置验收通过。
