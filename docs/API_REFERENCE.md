@@ -530,3 +530,13 @@ The only positive result is `ValidatedForControllerReview`; neither this method 
 The read-only Bridge telemetry may include a separate ambient-weather sample with the fields documented in `sdk/README.md`: sample latitude/longitude, Bridge sample age, wind velocity/direction, ambient particle visibility, temperature, precipitation rate/state and pressure. The .NET `LiveAirportBridgeHost.LatestWeather` property exposes a typed sample bound to the Bridge process instance, generation and telemetry sequence. Individual invalid fields remain unknown; a stale sample or sample without valid coordinates is not exposed.
 
 This is an observation contract only. It does not provide airport METAR, RVR, cloud base, runway occupancy or traffic separation, and it does not create `WeatherOperationalStatus.WithinLimits`. In particular, MSFS documents `AMBIENT VISIBILITY` as particle visibility, not a substitute for meteorological visibility/RVR. Airport-specific weather evidence and operating-limit policy remain outstanding.
+
+## R01.10 · SimConnect nearby-aircraft observation
+
+The live Bridge uses SimConnect_RequestDataOnSimObjectType with SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT and a 100 km radius. The request response's dwentrynumber and dwoutof fields define the 1-based position and total count of the returned object set. The Bridge limits a batch to 256 objects and validates the fixed data-definition layout before parsing each row.
+
+Each trafficTarget contains process-local object ID, request/generation/base-telemetry provenance, entry index, callsign/airline/flight number/title, position, altitude, ground speed, vertical speed, heading, AGL and on-ground state. A following trafficSnapshot reports expected, received, valid target, user-aircraft, invalid and duplicate counts, enumeration completeness, truncation and protocol-error flags.
+
+LiveAirportBridgeHost.LatestTraffic exposes the typed snapshot. The Host independently validates row bounds, duplicate IDs/indices, request/generation binding, counters and receipt-time freshness. IsComplete is true only if both Bridge and Host completeness checks pass. Incomplete rows remain diagnostic/display observations only and cannot be used as traffic-separation evidence. A no-response batch has ExpectedCount = null and means unknown, not zero traffic.
+
+This is raw aircraft-object telemetry only. It does not yet derive separation, runway occupancy, conflict state or a positive operational-clearance evidence snapshot. The first implementation does not claim all multiplayer providers, helicopters, ground traffic or external flight data are covered. Native official-SDK Windows compilation and live MSFS validation remain outstanding.
