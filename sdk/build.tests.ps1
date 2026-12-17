@@ -77,8 +77,8 @@ try {
         $message = $_.Exception.Message
     }
 
-    if (-not $caught -or $message -notmatch 'cl\.exe') {
-        throw "A complete fixture did not pass SDK-header preflight and reach the compiler availability check. Error: $message"
+    if (-not $caught -or $message -notmatch '(cl\.exe|Visual Studio 2022 x64 Native Tools PowerShell|MSVC x64 Native Tools environment)') {
+        throw "A complete fixture did not pass SDK-header preflight and reach the compiler/toolchain availability check. Error: $message"
     }
 
     Write-Host 'PASS: SDK build preflight rejects every missing required API token and accepts the complete header contract.'
