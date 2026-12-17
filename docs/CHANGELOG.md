@@ -1,4 +1,782 @@
-## 2026-12-17 — R01.10 CI runner allocation diagnosis
-- Follow-up inspection of GitHub Actions run `50071302586` shows both Ubuntu and Windows jobs completed as failures in about one second, with `runner_id=0`, empty `steps`, and no runner name. Earlier runs `50070388396` and `50064997349` show the same pattern.
-- This is evidence that the GitHub Actions jobs did not reach their first workflow step; it is not evidence of a source build/test failure. The precise runner-start cause is not exposed by the available API response.
-- CircleCI Windows acceptance still fails at job level; authenticated CircleCI step logs and artifacts are still required. No code fix or acceptance status is inferred from either CI system.
+## 2026-12-17 — R01.10 Windows acceptance failure confirmed
+- Exact diagnostic code commit: `b1af803158a877d74c6e413d427e59721e9662ad`. CircleCI Linux SDK and Linux .NET passed; Windows Acceptance failed (workflow `f5abb7bf-7083-4abd-a63f-1546d1af2159`, job `5b0ee8ce-9a23-488c-b6af-60694ceb158f`).
+- The available GitHub status exposes only the Windows job-level failure. It does not identify which Windows step failed. The exit code alone is not evidence that the official SDK compiler was reached.
+- No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
+
+# Changelog
+
+## 2026-12-17 — R01.10 clean Windows stage diagnostics
+- Rebuilt the native-build wrapper from the last known-good diagnostic version, separating VsDevCmd initialization (exit 11) from sdk/build.ps1 (exit 21). Added SDK stage markers and line-based log parsing in report schema version 2. Exact Windows CI validation is pending.
+
+## 2026-12-17 — R01.10 Windows native-build exit-code separation
+- The latest CircleCI screenshot shows the native child process returned exit code 1, but the previous batch wrapper merged Visual Studio environment initialization and SDK build-script failures into one result.
+- Added distinct wrapper exit codes (11 for VsDevCmd environment initialization, 21 for sdk/build.ps1), explicit SDK build-stage markers, and structured exit-code/stage fields in the diagnostic report.
+- Added fixture assertions for SDK build stage markers. Official SDK native compile/link and live simulator validation remain unaccepted pending exact Windows and live-simulator evidence.
+
+## 2026-12-17 — R01.10 Windows native-build diagnostics
+- Recorded the CircleCI Windows native-build failure on commit 834e4a9. The supplied screenshot shows only the outer wrapper error; it does not establish the actual failure stage or prove a compiler error.
+- Updated the CI script to emit named stages, original exception details, a PowerShell transcript, a machine-readable build report and failure-details.txt.
+- The CircleCI job now invokes the build script in the current PowerShell session and uses teardown artifact capture so diagnostic evidence survives failure, cancellation or timeout.
+- Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status does not identify the failing step. CircleCI failure report command: `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`.
+- GitHub Actions run `50064997349` on the same commit also failed before any job steps were recorded; no job logs were available. This does not establish a source/compiler failure.
+- Inspect the failure report and artifacts before attributing the failure to a build stage or making a targeted correction. Native compile/link remains unaccepted; live simulator verification remains separate and pending.
+
+## 2026-12-17 — R01.10 official SDK native Bridge CircleCI build
+- The first GitHub Actions attempt failed before any job step started, so no native build was attempted there; the workflow was removed rather than counted as acceptance.
+- Moved the official MSFS 2024 SDK Core download, MSI signature validation, installation and full sdk/build.ps1 native compile/link into the existing CircleCI windows-acceptance job.
+- Added a machine-readable build report, SHA-256 evidence and CircleCI artifact storage for the executable and logs.
+- This automates the native build without requiring the user to operate a Windows PC. It does not run MSFS 2024 or validate live CommBus/Coherent runtime behavior. R01.10 remains open pending Windows CI and live simulator acceptance.
+
+## 2026-12-15 — Phase 1 accepted: final Core workflow and safety hardening
+Accepted Core commit: dc2d62f34500bb74f6c67ddf6ff883f1f462330d
+Exact CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49559389225
+- Release build succeeded with 0 warnings and 0 errors.
+- 220 automated tests passed, 0 failed, 0 skipped.
+- Added end-to-end request/readback/correction/phase-change/radio-backed logical handoff acceptance coverage.
+- Added stale-handoff cancellation and late-confirmation rejection coverage.
+- Added pending-instruction and malformed-correction validation.
+- Added radio-adapter exception handling for state reads, standby tuning and standby activation; failures do not falsely change the logical active controller.
+- Added parser false-positive regression cases for controller handoff phrases, taxiway reports and regional-weather wording.
+- Updated the formal Phase 1 acceptance record. Phase 2 remains locked pending a separate user instruction.
+
+
+All notable project changes are recorded here.
+
+## 2026-12-15 — M1-08 deterministic Chinese/English phraseology and parser coverage
+Code commit: 85f25306e526c527fabf3085a71940bbb32af894
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49556169280 (Release build succeeded; 193 passed, 0 failed, 0 skipped)
+- Added recognition for all seven controller positions through Chinese, English and DEL/GND/APRON/TWR/DEP/APP/ACC labels.
+- Added deterministic Chinese/English phrase variants for all nine agreed Core intents.
+- Added Chinese spoken-number, grouped-thousands, metric-altitude and flight-level parsing.
+- Added structured route extraction.
+- Made explicit message callsigns take precedence over aircraft snapshot fallbacks.
+- Rejects conflicting/out-of-range parsed fields rather than silently selecting or replacing values.
+- Added station-specific Chinese check-in response names and safe response tests for all Core intents.
+- Readback now rejects ambiguous protected values and accepts grouped-thousands altitude text generated by the dispatcher.
+
+
+## 2026-12-15 — M1-07 unified ATC session event journal
+Commit: f9321da58a5c9f69e379a8e035b0f90d1d323a4e
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49550147583 (121 passed, 0 failed, 0 skipped; Release build succeeded)
+- Added stable session IDs, unique event IDs, monotonic per-session sequence numbers and non-decreasing UTC timestamps.
+- Correlated pilot messages and controller responses.
+- Recorded readback instruction assignment, mode changes, trigger waits, dispatch, verification and correction.
+- Recorded accepted/rejected phase transitions and controller handoff start, rejection, completion and cancellation.
+- Exposed a read-only event journal while retaining existing typed histories.
+- Durable persistence, search and export remain later product work.
+
+
+## 2026-12-15 — M1-06 deterministic Chinese readback correction phraseology
+Commit: ecb4689814d2cf1975a1ae367dbff05a9183e0d1
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49548858477 (110 passed, 0 failed, 0 skipped; Release build succeeded)
+- Added a deterministic correction builder for incorrect and incomplete readbacks.
+- Identifies wrong or missing callsign, runway, altitude, heading and speed fields.
+- States the expected value and the reported wrong value where available.
+- Rejects mismatched instruction IDs and correction data inconsistent with the pending clearance.
+- Keeps the original pending instruction active until the readback is correctly verified.
+- Actual TTS correction playback remains pending for the voice stage.
+
+
+## 2026-12-15 — M1-05 Core readback dispatch modes
+Commit: b54cb07f34a5a89f252f188dfd4f2b8d52f40189
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49547530848 (102 passed, 0 failed, 0 skipped; Release build succeeded)
+- Added automatic, manual-click and push-to-talk readback modes to the Core session.
+- Automatic mode generates a deterministic readback text payload when a protected instruction is assigned.
+- Manual-click and push-to-talk modes require their matching explicit trigger.
+- Added duplicate-dispatch protection and retained pending instructions until correct verification.
+- Correct readback clears the pending dispatch; incorrect readback leaves it active.
+- This is Core text dispatch only; actual TTS playback and audio scheduling remain in the later voice stage.
+- Corrected the development gate: Phase 1 remains active; Phase 2 nationwide data work is locked until Phase 1 acceptance.
+
+
+## 2026-12-15 — M1-04B2 second verified city-mapping batch
+Commit: b78bd6d3c35d252ed1f19c4d17675ad906741ef9
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49544848747 (93 passed, 0 failed, 0 skipped; build 0 warnings/errors)
+- Added 10 additional evidence-backed airport-to-city mappings, increasing the verified total from 10 to 20.
+- Preserved separate government, CAAC, airport-operator or airline evidence URLs for each mapping.
+- Kept the remaining 250 city mappings and all MSFS scene identifiers unverified.
+- Extended the airport catalogue regression test to assert all 20 exact airport/city pairs.
+- No frequency values were generated or imported; the production frequency master remains empty.
+- M1-04B2 accepted after Release build and all 93 automated tests passed.
+
+## 2026-12-15 — M1-04B1 first verified city-mapping batch
+Commit: 2c98045cc24629abc927205ed818f828f1c47563
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49543732052 (93 passed, 0 failed, 0 skipped; build 0 warnings/errors)
+- Added explicit city-mapping status and per-record evidence URL fields.
+- Verified 10 core airport-to-city mappings from independent government, airport-operator, CAAC or airline sources.
+- Kept 260 other city mappings and all MSFS scene identifiers unverified.
+- Added validator rules and regression tests requiring source evidence for verified city mappings.
+- No real ATC frequency data was added; the production frequency master remains empty.
+- M1-04B1 accepted after Release build and all 93 automated tests passed.
+
+## 2026-12-15 — M1-04A official airport identity registry
+Commit: 3701607bcd9f5474ae491bbfc0d5c31b4b060869
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49541858505 (91 passed, 0 failed, 0 skipped; build 0 warnings/errors)
+- Added 270 airport identity records transcribed from the CAAC 2025-12-31 transport-airport directory (27 pages).
+- Added sequential project IDs and page-level source provenance for every record.
+- Left city mapping, airport-level scheduled-service status and MSFS scene identifiers unverified instead of inferring them.
+- Added AirportCatalog models, JSON reader/writer, validator, JSON Schema and regression tests.
+- The production fictional frequency plan remains empty; no real-world frequency data was imported.
+- M1-04A accepted after Release build and all 91 automated tests passed.
+
+## 2026-12-15 — M1-03 fictional frequency catalogue and radio handoff
+Commit: 00563310fe21027abe9a5d718bd6d5deba4de532
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49538822829 (84 passed, 0 failed, 0 skipped)
+- Added typed versioned frequency plan models and JSON reader/writer.
+- Added validation for COM range, frequency precision, 25 kHz grid and supported 8.33 kHz channel labels.
+- Added relationship and handoff-route validation plus duplicate enabled-frequency detection within a simulated region.
+- Added COM active/standby radio adapter contracts.
+- Added manual and automatic handoff coordination; active controller changes only after a fresh active-frequency observation matches the catalogue target.
+- Added tests for catalogue structure, radio mismatch/failure, readback gating and manual/automatic transfer.
+- Real SimConnect radio I/O and national frequency data population remain pending.
+
+## 2026-12-15 — M1-02 flight-phase state machine and controller handoff
+Implementation/test commit: bc20546261236021829ba7a2632ee188fed76e99
+CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732
+- Added deterministic flight-phase transition rules with stale-state rejection.
+- Added phase-to-controller mapping.
+- Added active, expected and pending controller state separation.
+- Added readback-pending handoff gate and a test proving a correct readback unlocks handoff initiation.
+- Added radio-verification gate before changing the active controller.
+- Added cancellation of stale pending handoffs after phase changes.
+- Added regression coverage; build succeeded with 0 warnings/errors and 53 tests passed.
+
+## 2026-12-15 — M1-01 structured readback verification
+Commit: 67bd2b9111434defd50c5909549de78c802066a3
+- Added a structured pending instruction model.
+- Added text readback verification for callsign, runway, altitude, heading and speed.
+- Added correct, incorrect, incomplete and no-pending result states.
+- Pending instructions remain active after incorrect or incomplete readbacks and clear only after a correct readback.
+- Added runway parsing for numeric and Chinese digit forms.
+- Added regression tests; CI passed 17 tests.
+
+## 2026-12-15 — Engineering foundation
+Commit: 258d255ab780471f30566aa7d50894263dbe2441
+- Added the product-wide requirements checklist and explicit completion policy.
+- Added project master, decisions, API reference, testing, development status and handoff documents.
+- Added a .NET 8 MSTest project for the existing ATC Core baseline.
+- Extended GitHub Actions to build the Core/Demo project and run the Core tests.
+- CI result: 7 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — QA-001 airport mapping test baseline repair
+
+Commit: 2b9cc20116aad2ed2dfd16a740fffb4fbf74a017
+
+- Removed a stale test assertion that required exactly 20 verified city mappings, allowing the evidence-backed airport catalogue to grow.
+- Preserved the original 20 city mappings as regression fixtures.
+- Strengthened evidence validation so verified city mappings require HTTPS source URLs and non-empty city names.
+- No airport data or runtime product code changed.
+- CI run #122 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — Sixth nationwide airport service-city mapping batch
+
+Data commit: f8fc47fe51fbf2820261ccf291440d81d1c2a6be
+
+- Added 10 source-backed primary service-city mappings: Dalian, Yinchuan, Lanzhou, Ganzhou, Dongying, Anqing, Mudanjiang, Shenyang, Yuncheng and Zhongwei.
+- Airport identity baseline remains 270 records; primary service-city mapping progress is now 69/270 verified, 201 pending.
+- Catalogue version updated to 0.5.0. All verified mappings have HTTPS evidence; unverified city fields remain null.
+- Administrative-location worklog now tracks 60 complete, 10 partial and 1 pending source records. No administrative-location schema field was added.
+- CI run #126 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — Seventh nationwide airport service-city mapping batch
+
+Data commit: 858706a06fb769deeb4212db23b51c4d9a2c9de7
+
+- Added nine source-backed primary service-city mappings: Chizhou, Jiamusi, Datong, Zhangjiakou, Korla, Lianyungang, Golmud, Guyuan and Hanzhong.
+- Catalogue version updated to 0.6.0; 78/270 primary service-city mappings verified, 192 pending.
+- Administrative-location evidence worklog now tracks 66 complete, 13 partial and 1 pending records.
+- Explicitly left Baishan Changbaishan and Jinzhou Jinzhouwan city mappings unresolved.
+- CI run #128 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — Eighth nationwide airport service-city mapping batch
+
+Data commit: 672725b7f5cee5e607e11d94d1e6cdfa3323760a
+
+- Added ten source-backed primary service-city mappings: Xiangyang, Mianyang, Zhuhai, Beihai, Hengyang, Nanyang, Jingdezhen, Quanzhou, Quzhou and Changde.
+- Catalogue version remains 0.7.0; 88/270 primary service-city mappings verified, 182 pending.
+- Administrative-location evidence worklog now tracks 72 complete, 17 partial and 1 pending records.
+- CI run #131 passed: Release build 0 warnings/errors; 220 tests passed, 0 failed, 0 skipped.
+
+
+## 2026-12-16 — Confirmed Option A: MSFS airports as the airport base
+
+- User selected Option A: use MSFS 2024 in-game default/installed supported third-party airports and scenery as the airport base.
+- Reframed nationwide mapping from external real-world city/administrative-location research to mapping the 270 candidate airport records to MSFS facility/scenery identifiers and recording actual geometry capability.
+- Archived the 88/270 city evidence and administrative-location source work as historical only; they are no longer stage-gate requirements or progress metrics.
+- Reaffirmed that frequencies, controller positions, terminal/ACC sectors, handoff routes and ATC logic are project-authored. No real-world frequencies/procedures/handoff tables or MSFS airport frequency fields may populate the project frequency plan.
+- Documentation-only update; no production code, airport JSON or schema was changed.
+
+
+## 2026-12-16 — AIRMAP-001 official MSFS facility discovery
+
+- Confirmed the official world-wide `SimConnect_RequestAllFacilities` API (SimConnect SDK 1.4.1+, MSFS 2024 Sim Update 3+), distinct from reality-bubble cache APIs.
+- Updated the native bridge to use the world-wide API and added one-shot per-airport detail mode.
+- Added airport `NAME64`, `REGION`, `CITY_STATE` and `COUNTRY` diagnostic fields while continuing to exclude simulator frequency fields.
+- Added SDK preflight validation for the required API version.
+- Preserved the 88 legacy airport-city association rows as 85 unique candidate city/service-area labels in `data/city-node-candidates.json`; no final control areas or frequencies are assigned.
+- Added regression tests for the candidate seed catalogue. Live Windows SDK and MSFS validation remain pending.
+
+
+## 2026-12-16 — AIRMAP-001 bridge update and CI
+
+Latest bridge commit: b6fb3a3c81f14386636ca4b32f5a78173b0cc27b
+
+- Added optional region disambiguation to `--airport-facility <ICAO> [REGION]`.
+- .NET CI run #49662543285 passed: Release build 0 warnings/errors; 221 tests passed, 0 failed, 0 skipped.
+- SDK portable CI run #49662543383 passed: wire and airport inventory packet assertions passed offline.
+- Native Windows SDK build and live MSFS 2024 validation remain pending; AIRMAP-001 is still in progress.
+
+
+## 2026-12-16 — AIRMAP-001 handoff/status verification
+
+- Updated the authoritative handoff with the latest AIRMAP-001 task ledger, 85 city-node candidates / 88 seed associations and the Windows/MSFS validation requirement.
+- Documentation snapshot CI run #49662864309 passed: Release build 0 warnings/errors; 221 tests passed, 0 failed, 0 skipped.
+- No claim of native bridge compilation or live simulator compatibility is made.
+
+## 0.2.0 — 2026-12-16
+- Added schema-v2 MSFS airport mapping decision ledger with per-status coverage counters and backward migration for unreviewed schema-v1 ledgers.
+- Persisted exact-name facility suggestions and ambiguous candidates without automatic acceptance or silent deduplication.
+- Added source JSONL SHA-256 evidence, attributed facility review, selected-facility uniqueness checks and append-only review history.
+- Added independent visual scenery review with reviewer, UTC timestamp, evidence reference/digest and scenery package identity.
+- Clarified that no exact normalized-name candidate in a complete scan does not prove the airport is absent from MSFS.
+
+## Unreleased — 2026-12-16
+- Added single-session MSFS airport facility batch mode with unique per-request IDs and bounded per-airport timeout.
+- Added resumable PowerShell nationwide scan orchestration and JSONL evidence assembly.
+- Added .NET airport mapping import CLI that writes a separate generated ledger.
+- Added conservative reconciliation for missing inventory region when a unique detail identity supplies the region.
+- Added offline regression coverage for batch manifests and empty-region import behavior.
+- Added a CI end-to-end smoke test for the mapping import CLI, including safe initialization when no baseline ledger exists.
+
+## Unreleased — 2026-12-16 — automatic airport mapping and coverage report
+- Added strict automatic facility identity verification with complete-scan, exact unique name, China COUNTRY field, valid two-letter ICAO REGION matching the standard four-letter ICAO ident prefix and consistent across inventory/root/result and optional catalogue ICAO gates.
+- Added per-airport catalogue-bound evidence digests, raw scan digest retention and auditable automatic check lists.
+- Preserved human review as an exception/override path for ambiguous and conflicting candidates.
+- Added Markdown/JSON nationwide airport coverage report builder and CLI.
+- Integrated report generation into the resumable PowerShell nationwide scan pipeline.
+- Added unit and CLI smoke tests for automatic decisions and coverage report generation.
+
+
+- Corrected SimConnect airport REGION semantics: it is an ICAO region identifier, not a country code; automatic verification now uses the separate COUNTRY field and a valid consistent ICAO REGION key (rule v2).
+
+- Added MSFS 2024 local scenery-package inventory script and integrated it into the nationwide airport scan; added fixture-based PowerShell tests and CI parser coverage. Package-folder presence is not treated as VFS mount or visual-scene verification.
+
+- Verified the ICAO-region v2 and scenery-package inventory updates in CI: 267/267 Core tests; PowerShell parser and fixture package inventory tests passed.
+
+- Added review-facility and review-scene CLI commands for attributed manual decisions with evidence digests and package IDs; validated by end-to-end CLI CI smoke tests.
+
+- Simplified nationwide scan startup: scan-airports.ps1 can auto-build the native bridge with the local official SDK and MSVC x64 environment, while retaining explicit resume/reset controls.
+
+- Verified scan auto-build orchestration and manual review CLI changes in CI #49701917094 / #49701917226; Windows native SDK and live MSFS validation remain pending.
+
+- Added complete-scan facility search and manual mapping for airports with no exact name candidate; selection is evidence-digest-bound and prevents duplicate facility assignment.
+
+- Refined scenery package classification for core airport data, airport life/services, third-party airport packages, core generic scenery and third-party regional/world scenery; portable fixture CI passed.
+
+
+## 2026-12-16 · AIRMAP-003-O1
+
+增加机坪独立计数、状态及汇总，校验设施与几何的一致性。否决设施时清理失效状态并保留地景审核历史。修正覆盖报告中的旧 REGION 文案，补齐分组拒绝和不可用数量。全量扫描导入按键索引，按批复用完整性判断与源摘要。
+
+
+## 2026-12-16 · AIRMAP-004-O1
+
+全国覆盖报告增加中文待办分组和 JSON 逐机场任务，未采集前统一提示批量扫描。设施核验后单列地景与几何缺项。
+
+离线验收记录：`d696ea2` 的 CI 49718275788 通过 282 项。`9a7a827` 的 CI 49718577959 通过 286 项，含 270 条目录回归。机场实扫数据未变。
+
+
+## 2026-12-16 · AIRMAP-001-O1
+
+☑️ AIRMAP-001-O1　[65a2a71](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/65a2a716533e911e1aafee81ff5b885371f810b7) 的 [Windows 和 Ubuntu 扫描回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49719852146) 各通过 15 个场景，含损坏、丢包、非零退出、重试、旧记录隔离及断点恢复。原清单与有效片段合并后可复现。[.NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49719852243) 两次 Release 构建均为 0 警告、0 错误，286 项全部通过。仅验收测试进程驱动的离线流程。
+
+- ☑️ AIRMAP-001-O2　[44bc6da](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/44bc6da01e7afb57ba4a6b65d7896b4339fd4b46) 的 [扫描与协议回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49720236625) 已通过。Windows 和 Ubuntu 各通过 16 个扫描场景及独立测试目录中文匹配，MSVC x64 与 Linux g++ 通过 wire_test.cpp。此前中文样例改名后损坏用例未真正修改测试文件，已纠正并增加断言。[.NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49720236684) 287/287，构建 0 警告、0 错误。只验证离线读取器与导入链路，未编译官方 SDK Bridge。
+- ☑️ AIRMAP-003-O2　[49d7b74](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/49d7b7486cf61c874824c475651e8ecf8d71f3fb) 通过 [Windows 与 Ubuntu 离线回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49720435899) 和 [.NET 287/287](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49720435913)。盘点能区分完整、部分、空目录、不可用，能识别缺失及损坏清单，避免误取服务包名称中的 LIFE。两平台各通过 16 个模拟扫描场景，未连接真实 MSFS。
+
+## 2026-12-16 · 采用方案 B，启动 V2 阶段二
+
+保留方案 A 的机场来源规则。实机验证调整为发布前必验，新增集中追踪清单。ARCH-201 初步核对目录 ID、设施证据、原创频率计划与 COM 交接接口。仅文档变更，未修改实机映射、正式频率、代码或安装程序。
+
+## 2026-12-16 · ARCH-202 全国节点分组与交接评审
+
+新增 [架构评审稿](ARCH_202_NETWORK.md)、[机场分组表](ARCH_202_AIRPORTS.csv)、[双向连接样例](ARCH_202_LINKS.csv) 和[复核记录](ARCH_202_CHECKS.md)。记录连续区调交接限制与旧计划迁移建议。只更新 docs，未启用新席位、频道或实机绑定。
+
+## 2026-12-16 · ARCH-203 连续区调和转频设计
+
+记录现有同角色限制、取消后重试同一目标的迟到回读风险及 COM 能力边界。新增[设计稿](ARCH_203_HANDOFF.md)、[场景表](ARCH_203_CASES.csv)和[离线推演](ARCH_203_CHECKS.md)。同步架构、接口、测试、频率、进度及交接说明。仅修改 docs。
+
+## Unreleased · ROUTE-COV-01
+
+Added offline exact-route/interval coverage validator, route-key and route-check commands, and synthetic regressions. No canonical routes, frequencies, runtime release or COM integration added.
+
+## Unreleased · Reviewed route release preflight
+
+Added pinned reviewed-route catalogue loading, offline initial-release and reroute gating, and an offline Demo route-release-test command. No live clearance, simulator writes, or canonical route data were added.
+
+## Unreleased · Offline simulation pilot data
+
+Added two independently specified Daxing–Jinan plans and one distinct return, separate offline-only numeric allocations, and pinned-data CLI regression. No canonical frequency or MSFS data changed.
+
+## Unreleased · Read-only route preview
+
+Added the Demo route-preview command, with Chinese text and JSON outputs, using independently pinned route and channel files. Added Core and Linux/Windows pilot regressions; no live clearance, frequency writes, SimBrief client, or new pilot data.
+
+## Unreleased · R02.07 reviewed route batch audit
+
+Audit every entry in a pinned expected route list against the existing offline reviewed route and channel catalogues. Retain duplicate, invalid and unassigned entries in the reported denominator. No new input integration or runtime authority.
+
+## Unreleased · R02.07 second offline simulation batch
+
+Added three pinned Daxing–Changsha sample plans with 16 ACC intervals and 15 directed handoff links, and verified them through the established offline tools. No production frequencies, runtime behavior, or completion flags changed.
+
+## Unreleased · R02.07 shared-ACC, different-airport pilot
+
+Added two pinned synthetic directions for Daxing and Beijing Capital sharing Beijing ACC but using distinct terminal seats. Existing offline checks cover swapped identities and missing dedicated approach handoff. No production or runtime change.
+
+## Unreleased · R02.07 first pending acceptance register
+
+Recorded eight predeclared simulator test requests, their missing evidence and the release/runtime gates. This is a documentation-only change; no route assignments, production frequencies, or acceptance marks added.
+
+
+## Unreleased · ARCH-204 fallback handoff design review
+
+Refined the offline fallback-handoff design with explicit failure-evidence boundaries, a versioned reviewed-rule contract, unique direct-fallback eligibility, separated handoff/radio/contact/control states, pilot-takeover behavior, audit fields and a future acceptance matrix. Documentation only: no runtime behavior, fallback rule, production frequency or module completion status changed.
+
+
+## Unreleased · MSFS 2024 COM bridge capability audit
+
+Compared the current native bridge and .NET radio contract with the MSFS 2024 Key Events and SimVars. Recorded the active-frequency direct-tune limitation, missing standby read/write/swap and COM3 frequency support, 25 kHz/airborne guard limits, accepted-versus-observed semantics, and missing handoff-correlated controller response. Documentation only; no radio code, runtime behavior, production frequency or completion status changed.
+
+
+## Unreleased · V2 asynchronous handoff context review
+
+Recorded the gap between the existing PendingHandoffId/event correlation and the current asynchronous coordinator, which does not carry immutable handoff, position, plan, connection-generation and observation context through every adapter call. Added proposed V2 contracts for HandoffOperationContext, per-COM capabilities, non-terminal operation results, controller-contact observations and logical controller-seat availability. Design only; no M1-09 API or runtime code changed.
+
+
+## Unreleased · ARCH-203/204 documentation CI verification
+
+Exact commit b36dabfbd2e6cfc42f53bda29320b374a5c64dc8 passed GitHub Actions run 49787732979: Release build 0 warnings/0 errors, 334 Core tests passed, Windows simulation-pilot smoke passed. This verifies repository regression health only; it does not accept the radio adapter or fallback-handoff feature.
+
+
+## Unreleased · latest handoff snapshot
+
+Recorded the latest verified main baseline and exact-commit CI evidence for the ARCH-203/204 review. No implementation or acceptance status changed.
+
+## 2026-12-16 · V2 测试编译修复
+
+修复 ARCH-203/204 回执测试 CS1061，补测重试和证据版本隔离。[a2d6e00 的验证](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49798591908) 367 项通过。同步 API 审查、测试、进度与交接记录。
+
+## 2026-12-16 · V2 离线事件顺序测试
+
+新增五项接管、交换去重、席位与有向连接恢复测试。[372 项通过](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800105016)。仅涉及测试及文档。
+
+## 2026-12-16 · V2 阶段三启动与 ARCH-203-W01 离线验收
+
+- [cd7736f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd7736f044e23249b6943388961df0f30702e05a) 增加按设备共享的写入协调器和 12 项回归，[CI 49804574563](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49804574563) 384/384 通过。
+- [462676e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/462676e85a7fff262a72f817fab5a383edccbcd3) 处理发送前及回执后取消，更新接口说明，[CI 49804897592](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49804897592) 386/386 通过。
+- 新增 Windows 专项检查和测试记录。[977fd92](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/977fd92f96ae43dba762e364cb8007ce415e1663) 的 [CI 49805066311](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311) 通过。Ubuntu Release 两次构建均为 0 警告、0 错误，Core 386/386 通过。Windows 离线航线检查及 [14 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311/job/153446900973) 通过。两平台均无失败或跳过。Windows 重跑的是上述 386 项中的 14 项。
+- 更新总纲、需求、ARCH-203、开发状态、变更与交接记录。未开放实机转频。
+
+## 2026-12-16 · ARCH-203-W02
+
+☑️ ARCH-203-W02 离线会话接入。仅验收受控适配器下的 Core 路径。[17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 增加 RadioHandoffSessionV2、协调器按请求撤权和 6 项回归。[CI 49806963869](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869) 通过。Ubuntu Release 0 警告、0 错误，Core 392/392。Windows 离线航线检查及同一测试集中的 [20 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869/job/153453513120) 通过，均无失败或跳过。
+
+保留旧会话入口。新增离线换席通知和在途撤权处理，未启用真实 COM 或备用规则。
+
+## 2026-12-16 · ARCH-203-W03 连续区调离线验收
+
+- [60d12ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60d12ecc32c114a9f6e7472f2fd755f6670afadc) 新增边界核验和七项离线测试，[399 项 Core 和 Windows 27 项电台回归通过](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810121748)。
+- [acafb99](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/acafb99215cc8759ec3c24281d47782bb4b78493) 防止改航回退或跳过重复席位，补充第八项测试、接口和测试说明。[CI 49810572058](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 400/400。Windows 离线航线检查通过，另重跑其中的 [28 项电台测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058/job/153466211271)。两平台均无失败或跳过。
+- 同步总纲、需求、架构、开发状态、变更记录与交接。
+
+## 2026-12-16 · ARCH-203-W04 目标席回应离线验收
+
+新增离线会话回应状态、来源绑定、去重、撤销、超时和共享 COM 失效检查。原五参数 Begin 入口继续可用。[cb9a089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cb9a089579b99ba182b07b9a094e70da8b504bc7) 的 [CI 49813696487](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 413/413。Windows 离线航线检查通过，并重跑其中的 [41 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487/job/153477251678)。两平台均无失败、无跳过。 同步更新接口、架构、功能清单、测试、状态和交接记录。
+
+## 2026-12-16 · ARCH-204-W01 席位与有向连接健康事件离线验收
+
+新增待交接目标席及单向连接的独立事件记录、证据摘要比对、过期与恢复检查。[ee24b52](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee24b52c4045e9e35963f306844666bccb2fc952) 的 [CI 49815599433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 428/428。Windows 离线航线检查通过，并重跑其中的 [56 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433/job/153483915971)。两平台均无失败或跳过。 同步更新接口、架构、功能清单、测试、状态和交接记录。
+
+
+## 2026-12-16 · ARCH-204-W02 备用候选资格离线实现
+
+- 新增 `FallbackHandoffRuleV2`、`FallbackDirectedLinkV2` 和只读 `FallbackCandidateQualificationV2`；不接入运行时写入、席位切换或新交接创建。
+- 新增 32 项专项回归，覆盖审核/撤销、有效期、版本与范围、故障证据、飞行员接管、控制代次、在途操作、COM 能力、唯一直接边、目标启用、故障域隔离及多候选拒绝。
+- 基于 ARCH-202 CSV 对 236 条单连接机场记录分别核对进/出两个方向，共 472 项无 Approved 规则的 ManualOnly 检查。
+- 更新 Windows CI，使其也运行 W02 专项用例。[CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Core 460/460，Windows 电台+W02 88/88，两端 Release 均 0 警告、0 错误。
+- 正式备用规则仍为 0；频率主表未变；真实 Host 审批信任链及 MSFS/COM 实测未完成。W02 离线候选资格工程子任务已验收。
+
+
+## 2026-12-17 · ARCH-204 官方签名与撤销验证范围校正
+
+按用户明确批准的范围，移除额外的本地管理员二次确认、设备绑定确认凭据、本地停用审批接口及其专属测试。保留官方 ECDSA P-256 / SHA-256 签名、规范化规则摘要、可信密钥校验、签名密钥有效期/撤销检查、官方签名撤销快照、24 小时有效期和序号防回退。将实现命名调整为官方验证，不再使用双重审核或独立子任务编号。
+
+官方验证仅用于 ARCH-204 原有规则审核与撤销设计，验证通过仍只允许只读候选资格核验，不激活运行时、不创建交接、不写 COM、不换席。44 个模块、140 个追踪项和正式备用规则数量均不改变。
+
+精确提交 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 的 [GitHub Actions 49843320208](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843320208) 已通过：Ubuntu Release 构建 0 警告、0 错误，Core 476/476；Windows Release 构建 0 警告、0 错误，定向电台/备用资格/官方签名与撤销回归 104/104；Windows simulation-pilot 构建及离线路线验证通过。两平台均 0 失败、0 跳过。
+
+## 2026-12-17 · MOD-19 / R03.04 · COM1/2 备用频率只读遥测
+
+[代码 5c2c9ac](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5c2c9ac9617e6151cee43a122edb545fc083694d) 在 [Bridge](../sdk/bridge.cpp) 中单独订阅 COM1 和 COM2 备用频率，增加可空的 `com1StandbyKhz`、`com2StandbyKhz`。单路缺值、格式异常、过期或无法准确转换为整数 kHz 时输出 null。保留原有活动频率、发射选择和 TUNE 限制。独立读数不能证明主备同步、手调或交换成功。
+
+代码提交的 [SDK 离线测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992865) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992951) 通过，Ubuntu Core 476/476，Windows 定向 104/104。[1b92617](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1b9261736e30520ea758f2ba2149ec5696d782dd) 仅更新 `.github/workflows/sdk-portable-tests.yml`，新增的 [Windows MSVC x64 电台协议测试步骤](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49874268654/job/153692487983) 已通过。尚未用官方 SDK 编译完整 Bridge 或接入 MSFS 2024。
+
+⚠️ 完整主备读回和兼容性仍待验，未更新产品完成数。
+
+## 2026-12-17 · V2 阶段二 · ARCH-201 机场标识复核
+
+当前按用户要求先完成 V2 阶段二技术架构，暂停阶段三正式开发。保留已有实现和历史验收记录，阶段二完成并经用户确认后再恢复编码。[ARCH-201 复核](ARCHITECTURE.md#arch201-review)记录了目录换版风险、账本与地景证据、v1 兼容性、绑定失效及回退设计。仅文档变更，未改动产品功能、数据、测试或清单勾选。
+
+## 2026-12-17 · V2 阶段二设计送审
+
+[技术方案与 140 项矩阵](STAGE_2_REVIEW.md)覆盖原有 44 个模块。复核 ARCH-201 至 204，补充机模与接口边界、调度、账号及统一交付设计，校正此前仅有活动频率的过时描述，保留原代码与产品状态。[设计提交 e73c12c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e73c12cf35ebfd7daaab35079df2f957759be8ba) 的 [CI 49878990720](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49878990720) 已通过。Ubuntu Core 476/476，Windows 定向 104/104，均无失败或跳过。本次仅更新送审、检查及交接文档。阶段三继续暂停。
+
+## 2026-12-17 · 阶段三恢复，MOD-09 / R05.03
+
+带机场参数的实时 Bridge 在连接及首个有效遥测后请求设施。失败最多重试两次，单次 15 秒，分别等待 1 秒及 3 秒。通过列表校验后才输出同一请求的数据，明确缺滑行数据时允许保留完整的其他设施记录。专用写线程隔离慢输出并限制缓存。管道完全堵塞时仍可能收不到数据，输出失败或控制消息严重积压时结束隔离连接，Host 需要负责恢复。无参数遥测、机场清单、单机场和批量扫描命令保持原用法。未修改正式地景账本、频率、自动驾驶或电台写入规则。[代码 9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0) 的 [SDK 离线检查](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235031) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235051) 已通过，含 Linux C++、Windows MSVC x64 电台和设施恢复、Windows 实际匿名管道停读、两平台机场扫描回归、Ubuntu Core 476/476 及 Windows 定向 104/104。尚未在游戏中验收。
+
+## 2026-12-17 · MOD-09 / R05.03 设施接收组件
+
+为后续 Windows Host 提供 .NET 接收层，核对当前机场证据、进程实例、飞行代次、请求与完整列表；故障、过期或场景变化时清除旧快照。增加同一专项的 Windows 离线回归，不声称桌面接入或实机验收。未改正式设施账本、频率和其他功能，完成数不变。
+
+## 2026-12-17 · MOD-09 / R05.03 子进程接线
+
+新增只读宿主进程适配器，连接既有实时设施接收组件与 Bridge 标准输出；启动、退出、撤销及换代隔离。新增真实子进程管道的离线集成用例及 Windows CI。不改真实地景或许可证据，不声称实际桌面 UI、SimConnect 或 MSFS 2024 已验收。
+
+## 2026-12-17 · MOD-11 / R05.04 离线机位识别
+
+使用当前设施清单隔离机位证据，拒绝歧义、过期和冲突；仅明确的同机位审核证据可用于认定远机位。不增加运行数据、不控制廊桥，不视为实机通过。
+
+## 2026-12-17 · MOD-09 / R05.05 离线滑行规划
+
+增加严格的有向路网输入校验与候选路线规划、逐段重验；禁止跑道、越过等待点、路网信息推测及未经核验的放行。新增离线测试，不修改正式机场数据或启用运行行为。
+
+## 2026-12-17 · MOD-13 / R06.02 离线手动航线录入
+
+新增参数式手动录入与草稿预览，保留航点与航路原序；不导入计划、不解析未知导航点、不激活航班。保留实机和完整交互验收。
+
+## 2026-12-17 · MOD-13 / R06.02 手动草稿审阅
+
+增加位置级航点差异与会话内草稿整版确认；旧审阅、跨目录版本和并发覆盖受限制。不改变活动计划、不导入文件、不激活航班。
+
+## 2026-12-17 · AIRMAP-004 全国覆盖报告回归修正
+
+保留空账本回归；正式账本 CI 按实际记录校验总量和分类，不再拒绝非零覆盖本身。增加现有合成证据的报告验证，不修改生产账本。
+
+## 2026-12-17 · MOD-13 / R06.02 原入口审阅确认
+
+原手动参数入口接入整份草稿的差异审阅、明确确认与取消；不启用新界面、文件读入或运行计划切换。
+
+
+## 2026-12-17 · MOD-19 简化正常自动转频方案确认
+
+用户确认正常转频采用全自动、无逐步人工确认的操作体验。系统负责判断转频时机、选择项目原创频率、自动切换电台、联系下一席位并在后台完成交接；手动转频保留，飞行员拥有最高控制权。异常恢复留在后台，未知结果不盲目重试，未确认接收前不释放原管制责任。本次仅更新设计与交接文档，不代表功能已实现或验收通过。
+
+
+## 2026-12-17 · 取消 R02.07-B01 固定八条试飞路线
+
+按用户决定，原 B01 八条预设路线全部取消并归档。用户将在 MSFS 2024 中自由选择实际航线进行测试。R02.07 通用航线计划解析、逐段区调覆盖和原创频率校验仍保留。无代码修改，无任务编号或验收勾选变化。
+
+## 2026-12-17 · 用户确认产品可靠性与简化操作原则
+
+用户确认：机场编号、席位共享、全国区调、AIRAC 兼容和备用管制由项目内部负责，不再要求用户逐项决策。正常游戏不主动制造故障或数据冲突；数据兼容、自动转频、恢复和安全降级由后台处理；界面保持简单，飞行员拥有最高控制权。更新需求、架构、阶段门禁、状态和交接文档；无代码修改、无任务编号或完成状态变化。
+
+## 2026-12-17 · MOD-01 / R01.09 本地持久化事件历史离线子任务
+
+新增可选本地 JSONL 事件存储、会话列表与完整读取，并增加顺序、身份、时间戳、容量、损坏文件和存储失败隔离回归。精确提交 b072ace 的 Ubuntu Release/Core 全量和 Windows 定向事件日志 CI 通过。生产 Host 接线、界面、搜索、导出、保留策略和加密仍未完成；不改变产品清单勾选或任务编号。
+
+
+## 2026-12-17 · MOD-01 / R01.09 通话与复诵历史查询
+
+新增通话/管制回复关联查询、完整复诵生命周期查询、未完成通话保留、关联与顺序冲突拒绝、只读结果及大小写不敏感的重复 JSON 字段检测。代码提交 e93286c；精确 CI 49926746688：Ubuntu 553/553、Windows 定向 14/14，全部通过。生产 Host、UI、搜索/导出、保留策略、加密及实机验收仍未完成；R01.09 不打勾。
+
+## 2026-12-17 · MOD-01 / R01.09 通话搜索与 JSONL 导出
+
+新增跨会话/单会话通话搜索（呼号、文本、席位、UTC 时间、结果数过滤）和完整版本化 JSONL 导出。搜索在任一会话损坏时整体失败，导出先验证源日志且不修改原始记录。代码提交 [a7719fc](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a7719fcfce019f4ede59617a1cc974f2e5957a4a)；CI [49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622)：Ubuntu 559/559、Windows 定向 20/20，全部通过。生产 Host/UI、保留策略、加密和实机验证仍未完成；R01.09 不打勾.
+
+
+## 2026-12-17 · MOD-01 / R01.10 确定性安全许可审核门
+
+新增推离/滑行/起飞/着陆的结构化许可候选与确定性证据审核门。仅可信 Host 证据提供器可供数；缺少、过期、冲突或无效证据一律拒绝。正向结果仅允许提交管制员复核，不等于发出许可，不写 COM 或 MSFS。代码提交 [7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64)；CI [49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125)：Ubuntu 575/575、Windows 定向 16/16，全部通过。生产证据提供器、AtcSession 接线和实机验证仍待完成；R01.10 不打勾。
+
+
+
+## 2026-12-17 · MOD-01 / R01.10 AtcSession 审核接线与持久化审计
+
+将安全许可审核门接入 AtcSession，增加审核申请/完成/取消事件及同一关联编号；完整记录审核结论、拒绝原因和结构有效的证据快照。会话呼号、席位或飞行阶段在异步取证期间发生变化时，原本通过的结果会被降级为拒绝。新增许可审核历史查询；本地日志升级为 V2 并继续读取 V1。代码提交 [6c7758b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6c7758b13d4211231cfd71b4e10d4ffc4a4873eb)；CI [49934211075](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934211075)：Ubuntu 581/581、Windows 新增定向测试 5/5，全部通过。
+
+## 2026-12-17 · MOD-01 / R01.10 证据新鲜度最终时刻核验
+
+修正异步取证耗时导致的证据过期窗口：现在以证据提供器返回后的审核时刻计算数据年龄，取证期间超过五秒的数据会被拒绝。新增延迟提供器回归测试。代码提交 [90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2)；CI [49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009)：Ubuntu 582/582、Windows 许可审核 17/17、会话审核 5/5，全部通过。生产证据提供器、Windows Host/UI 和 MSFS 实机验收仍待完成；R01.10 不打勾。
+
+
+## 2026-12-17 · MOD-01 / R01.10 Bridge 环境天气观测扩展
+
+Bridge 新增风速、风向、环境粒子可见度、温度和降水采样，附采样位置、时刻与年龄；Host 新增有进程/代次/序号绑定的强类型天气观测和过期清除。每项独立范围校验，异常字段保持未知。增加 Linux/Windows 可移植 C++ 测试和 Host 管道测试。该数据不是 METAR/RVR 或机场天气，不生成安全许可结论；官方 SDK 原生编译和 MSFS 实机验收仍待完成。
+
+## 2026-12-17 · MOD-01 / R01.10 环境天气观测 CI 验收
+
+代码提交 [87a3843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/87a3843c7f986515910c1c42e2238abc4e083f14)，测试修正 [3f50902](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3f5090240ba5c21d93ef766fa15fd73b5832cb6d)。[.NET CI 49941076053](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076053) 成功：Ubuntu 586/586，Windows Bridge Host 14/14、许可门 17/17、会话审计 5/5、日志 21/21。[SDK CI 49941076071](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076071) 的 Linux/Windows 可移植测试和扫描恢复测试全部通过。原生 Bridge 官方 SDK 编译及 MSFS 实机测试仍未完成。
+
+## 2026-12-17 · MOD-01 / R01.10 · SimConnect nearby-aircraft observation
+
+Added a bounded 100 km SimConnect aircraft-object query using SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT. The Bridge parses fixed-width identity and motion fields, tracks the SDK's 1-based entry index and reported total, and emits per-target records plus a completeness summary. The portable batch validator rejects missing/duplicate/inconsistent entries, invalid required values and object counts above 256. The Windows Host independently validates provenance, bounds, counters, duplicate rows and transport completeness. No-response remains unknown; partial data is never separation proof.
+
+Added portable C++ batch tests and .NET real-pipe Host tests. The feature remains an observation layer only: no separation algorithm, runway occupancy, clearance evidence provider, official SDK native build or live MSFS test is claimed.
+
+## 2026-12-17 · MOD-01 / R01.10 · 周边飞机采集 CI 验收
+
+代码基线 [c05d448](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c05d44866f3a1e3fc09bb59167d48c809f93ac93)：[.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) 与 [SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) 均成功。新增 C++ traffic batch 回归、Windows/MSVC 便携测试及 Windows Host 离线管道测试通过。官方 SDK 原生 Bridge 编译与 MSFS 实机采样仍未完成。
+
+## 2026-12-17 · MOD-01 / R01.10 · Traffic ground track and deterministic projection
+
+Extended each nearby-aircraft sample with true ground track, sample elapsed time and receipt-age provenance. The Bridge requests GPS GROUND TRUE TRACK in radians, converts it to degrees, uses a zero course only for stationary objects at or below 1 kt when the SimVar is unavailable, and rejects moving objects without a valid track. Corrected the traffic definition's vertical-speed unit to feet per minute; the portable wire contract now pins the ten numeric fields and 58 eight-byte definition elements.
+
+Added TrafficSeparationEvaluator with an explicit policy and no implicit minima. It validates process/generation/sequence binding, complete enumeration, freshness, sample-time alignment and prediction-horizon coverage; projects all aircraft to the current assessment instant; and checks overlapping horizontal/vertical conflict windows. The output is TrafficProjectionStatus, not the operational clearance status. It is not connected to the production evidence provider and cannot issue a clearance.
+
+Validation: [.NET CI 49976980373](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976980373) passed 607/607 with no skips; [SDK portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660) passed on Linux and Windows/MSVC. Official SDK native compilation and live MSFS testing remain open.
+
+## 2026-12-17 · MOD-01 / R01.10 · Runway occupancy observation first implementation
+
+Added RunwayOccupancyEvaluator as a projection-only observation layer using reviewed live airport facility evidence and the existing complete nearby-aircraft snapshot. It resolves a requested runway end against the facility's primary/secondary designations, validates the complete runway row set and geometry, projects aircraft positions into a runway-centered rectangle, checks on-ground and low-AGL aircraft, and requires the entire runway footprint to fit inside the traffic observation radius.
+
+Hardened LiveAirportFacilityReceiver runway-row validation for physical geometry bounds, endpoint identifiers/designators and operational flags. Added 19 offline evaluator tests, multi-runway receiver fixtures and a Windows CI test step.
+
+The output uses RunwayObservationStatus, not operational RunwayOccupancyStatus. A negative observation means only that no on-ground or configured low-AGL aircraft was detected in the supplied SimConnect aircraft set. It is not runway-clear evidence, does not include ground vehicles or all external multiplayer providers, and is not connected to the operational clearance gate. Validation: [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433) passed on fd07bc7b3f57d0f65bff356a424e0a16a65f1812 (Core 626/626; Windows runway evaluator 19/19 and full Windows simulation-pilot job passed). [SDK portable CI 49991883365](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883365) also passed on Linux and Windows/MSVC. Official SDK native compilation and live MSFS testing remain open.
+
+## 2026-12-17 · MOD-01 / R01.10 · Airport-local ambient weather observation first implementation
+
+The Host now preserves Bridge weather sample elapsed time and cross-checks the reported weather age against the telemetry elapsed clock. Inconsistent weather timestamps are rejected without stopping telemetry.
+
+Added AirportAmbientWeatherEvaluator as a locality/freshness qualification layer. It requires reviewed current airport facility evidence, same process/generation/sequence, fresh weather and telemetry, a ground-level user aircraft, sample/user co-location and proximity to the airport reference coordinate. Added 18 offline evaluator tests, one Host timestamp-alignment regression and a Windows CI test step.
+
+This is only an airport-proximate ambient SimVar observation. MSFS 2024 marks legacy SimConnect weather station/interpolated observation functions deprecated; ambient weather SimVars are calculated at the user aircraft position. AMBIENT VISIBILITY is particle visibility, not METAR visibility or RVR. The evaluator does not produce METAR, RVR, cloud base or WeatherOperationalStatus.WithinLimits. Validation: [.NET CI 49993348125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348125) passed on 9f4b94e9af90735326179272f056ddc5c2d8782b (Core 645/645; Windows Host 20/20 and airport ambient weather evaluator 18/18; full Windows job passed). [SDK portable CI 49993348173](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348173) also passed on Linux and Windows/MSVC. Official SDK native compilation and live MSFS testing remain open.
+
+## 2026-12-17 · MOD-01 / R01.10 · METAR/SPECI parser first implementation
+
+Added a source-independent MetarReportParser for simulator-provided raw METAR/SPECI strings. It extracts wind/gust, variable direction, prevailing visibility and qualifiers, runway visual range, weather codes, cloud layers/ceiling, temperature/dew point, altimeter, modifiers and remarks. Unknown groups remain unparsed; missing values are not inferred.
+
+Added 24 offline parser tests and a Windows CI step. The parser does not fetch METAR, resolve report freshness or produce operational weather status.
+
+The Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but listener documentation remains Work In Progress without a stable signature/return schema. This is only a candidate simulator source; no runtime adapter is connected. Validation: [.NET CI 49996203126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203126) passed on 5b9bd6ef1db1b971a20453467fb1583a751cb6bc (Core 669/669; Windows METAR parser 24/24 and Host 20/20; full Windows simulation-pilot job passed). [SDK portable CI 49996203017](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203017) passed on the same commit; Linux and Windows/MSVC portable and scanner-recovery suites succeeded.
+
+## 2026-12-17 · R01.10 · METAR UTC timestamp and freshness
+
+Added deterministic DDHHMMZ calendar resolution using the nearest valid UTC date in the previous/current/next month, with leap-year and month-boundary handling. Future reports, impossible/ambiguous date groups and stale reports are rejected. Added explicit freshness policy with no production default and regression coverage for boundary conditions. This layer does not retrieve weather or create operational weather clearance evidence. Exact-commit [.NET CI 49997238241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49997238241) passed on cbfd5cd12153975bf2c71d82909a5405b1b47819: Core 678/678; Windows METAR parser 33/33, including timestamp and freshness regressions; full Windows simulation-pilot job succeeded.
+
+
+## 2026-12-17 · R01.10 · Coherent METAR panel-to-Host transport first implementation
+
+Added a bounded panel CommBus result adapter and a native Bridge subscription for `ChineseAiAtc.Metar.Result.v1`. The versioned envelope carries a request GUID, airport identifier and raw METAR string. The native Bridge accepts only one complete packet; it rejects multi-packet events because the SDK does not expose a message correlation token that would make cross-sender fragment assembly safe. The Host validates the exact JSON schema, station/airport match and METAR syntax, and exposes the result as an observation with a local receipt timestamp. Duplicate request IDs are suppressed.
+
+The official CommBus API documents the JavaScript `callSimConnect` and C++ `SimConnect_SubscribeToCommBusEvent` flow. The candidate `GET_METAR_BY_IDENT` listener remains Work In Progress without a published parameter/return schema, so the provider call and response extractor are injected and are not claimed as live-integrated. CI, official SDK Bridge compilation and in-simulator provider verification remain separate gates.
+
+
+Exact-commit validation on `96c14fee42e48689f1d2fa1119d8d83ef4b51720`: [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811) and [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829) both succeeded. Full Core and Windows simulation-pilot jobs passed; Linux GCC, Node, Windows/MSVC portable C++ and scanner-recovery jobs passed. Official SDK compilation of the complete Bridge and live simulator provider verification remain open.
+
+
+## 2026-12-17 · 官方 SimConnect CommBus SDK 构建前置检查
+
+为原生 Bridge 构建脚本增加官方头文件 API 契约预检，并新增缺失接口逐项拒绝回归。预检覆盖机场全量设施请求 API、CommBus 订阅/接收接口、接收结构继承关系所需 token、payload 宏及分包字段。测试在 Ubuntu 与 Windows PowerShell 通过。精确提交 [95c002b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/95c002b5b2a8af207c71f3d7334608b2cab84aa6)；[SDK CI 50008176401](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176401) 与 [.NET CI 50008176454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176454) 均成功。完整官方 SDK Bridge 编译和 MSFS 2024 实机验证仍未完成，不改变 MOD-01 / R01.10 状态。
+
+
+## 2026-12-17 · Coherent METAR Host outer-envelope hardening
+
+The Host now rejects extra properties on the Bridge-to-Host `coherentMetar` JSONL wrapper and accepts only the exact `type`/`source`/`payload` contract. Added real child-process pipe tests for unknown wrapper properties and duplicate request-ID replay with a conflicting report body. This is protocol hardening only; it does not authenticate the sender, verify the live Coherent provider, or connect METAR to operational clearance.
+
+Validation for [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d19104a9ef12597b3ecfcb586e6a969fa7db28bf): [.NET CI 50012527112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50012527112) passed; Release 0 warnings/0 errors, Core 687/687, Windows Host 24/24 and full simulation-pilot job successful.
+
+
+## 2026-12-17 · Coherent METAR native packet-boundary hardening
+
+The Bridge now checks the received CommBus buffer length against the SDK-defined `rgData` offset before reading event fields. Payload extraction uses a bounded packet view and requires a NUL terminator within the received byte range. Added portable C++ regressions for truncated headers/offsets, unterminated and empty payloads, oversized payloads and invalid packet metadata. Full official SDK compilation and live simulator verification remain separate gates.
+
+
+## 2026-12-17 · Coherent METAR native packet-boundary validation
+
+Exact-commit CI for [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) passed: [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) completed the Core and Windows offline simulation-pilot jobs successfully; [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) passed Linux GCC/Node, Windows/MSVC x64 and both scanner-recovery jobs. This does not replace full official SDK Bridge compilation or live MSFS 2024 verification.
+
+
+## 2026-12-17 · R01.10 METAR parser contradiction and fraction hardening
+
+Reject contradictory CAVOK plus separate prevailing visibility/RVR groups in either token order. Accept only positive proper statute-mile fractions; malformed, zero, improper and overflowing fractions remain unparsed rather than becoming numeric visibility. Added offline regression coverage. No weather minima, source-authenticity claim, production evidence provider or clearance behavior is introduced.
+
+
+## 2026-12-17 · R01.10 METAR parser hardening — CI passed
+
+Exact-commit [.NET CI 50015976842](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50015976842) passed for [7c91a5a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7c91a5a7d581983b3103ccb38b5c68dc348fc9b1): Core 690/690, Windows METAR parser 36/36, and full Windows offline simulation-pilot job succeeded; no failures or skipped tests. Official SDK Bridge build and live MSFS validation remain separate gates.
+
+
+## 2026-12-17 · R01.10 ICAO RVR trend suffix compatibility
+
+The METAR parser now accepts the ICAO/WMO appended U/D/N RVR tendency suffix for metric reports while retaining the existing U.S. FT slash-suffix form. Added a metric variable-RVR regression. No operational minima or clearance behavior is added.
+
+
+## 2026-12-17 · R01.10 ICAO RVR trend suffix — CI passed
+
+Exact-commit [.NET CI 50016864402](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50016864402) passed for [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6535bce9f69659ae7de61eae7ac239d7abd152a5): Core 691/691, Windows METAR parser 37/37, and full Windows offline simulation-pilot job succeeded; no failures or skipped tests. Official SDK Bridge build and live MSFS validation remain separate gates.
+
+
+## 2026-12-17 · R01.10 METAR RVR runway-designator bounds
+
+Accept RVR runway designators only in the range 01–36 with optional L/C/R suffix. Invalid groups remain unparsed instead of creating runway-visual-range observations. Added invalid and boundary regression tests. This does not establish airport runway existence or operational minima.
+
+
+## 2026-12-17 · R01.10 METAR RVR runway-designator bounds — CI passed
+
+[.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests. No airport runway existence or operational-minima decision is inferred.
+
+
+## 2026-12-17 · R01.10 exact runway-specific METAR RVR qualification
+
+Added an observation-only evaluator that requires an explicit freshness policy, exact airport-station match and exactly one RVR group for the requested runway. Missing/duplicate groups, stale/future/invalid reports and invalid inputs return Unknown. It does not establish source authenticity, airport runway existence or operating minima, and does not connect to clearance.
+
+
+## 2026-12-17 · R01.10 exact runway-specific METAR RVR qualification — CI passed
+
+[.NET CI 50022132055](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50022132055) passed for [8d4e86a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8d4e86a4c4060354cc660f37a4323c27bd566e96): Linux Release/Core 701/701; Windows METAR parser 39/39; Windows runway-specific RVR evaluator 8/8; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests. The test fixture/import issues from the two earlier attempts were corrected. This evaluator remains observation-only and does not establish source authenticity, runway existence or operating minima.
+
+
+## 2026-12-17 · R01.10 bind runway-specific METAR RVR to reviewed airport facility
+
+Added an evaluator that requires a current, still-bound reviewed airport facility batch and an exact unique runway-end match before returning the fresh runway-specific RVR observation. Missing/stale/withdrawn facility evidence, incomplete or ambiguous runway data, airport mismatch and unavailable RVR return Unknown. No source authenticity or operating-minima claim is added.
+
+
+## 2026-12-17 · R01.10 reviewed-facility binding for runway-specific METAR RVR — CI passed
+
+[.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests. The two earlier test-only issues were corrected; accepted CI includes all tests and no skipped tests. This binding layer remains observation-only and does not authenticate the weather sender or determine operating minima.
+
+
+## 2026-12-17 · GitHub Pro Actions cost-control policy
+
+Optimized CI triggers without moving the private repository or purchasing external runners: docs-only .NET changes are ignored; same-workflow/ref runs cancel superseded runs; Linux tests remain on code pushes; The .NET Windows compatibility job runs for pull requests, manual dispatches, and explicitly tagged main acceptance commits containing [windows-test]; SDK/Panel changes retain their existing Linux/Windows matrix. Feature completion still requires Windows success. This policy does not make Pro usage unlimited; an account-level zero-overage budget must be configured separately. CI validation for the policy change is pending.
+
+## 2026-12-17 · Add CircleCI Free CI configuration (validation pending)
+
+Prepared .circleci/config.yml for the existing private GitHub repository. It defines Linux .NET/Core/airport/route tests, Linux Node/C++ SDK tests, and opt-in Windows .NET/MSVC/PowerShell acceptance tests. Free-plan use is limited to 30,000 monthly credits; Windows acceptance is gated by [windows-test] or a manual pipeline parameter. No repository migration, branch creation, public exposure, or server purchase. CircleCI GitHub authorization and the first real pipeline remain pending; no CI pass is claimed.
+
+
+## 2026-12-17 · Add CircleCI Free CI configuration (validation pending)
+
+Prepared .circleci/config.yml for the existing private GitHub repository. It defines Linux .NET/Core/airport/route CLI tests, Linux Node/C++ SDK tests, and opt-in Windows .NET/MSVC/PowerShell acceptance tests. Free-plan use is limited to 30,000 monthly credits; Windows acceptance is gated by [windows-test] or a manual pipeline parameter. No repository migration, branch creation, public exposure, or server purchase. CircleCI GitHub authorization and the first real pipeline remain pending; no CI pass is claimed.
+
+
+### CircleCI 配置提交记录
+
+- 初始配置与文档：44c4da56cbe65bebecf9f9d632a422d2a049f9ca（新增 .circleci/config.yml；更新 DEVELOPMENT_STATUS、HANDOFF、TESTING、CHANGELOG）。
+- Shell 测试换行字面量修正：ca0468ea48bb9b078f8e698abd554aeceb47049b。
+- Windows PowerShell Core 安装改为 .NET 全局工具回退，不依赖 Chocolatey 管理员权限：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 当前 main：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 以上提交只修改 CI 配置和项目交接/测试文档，不修改 ATC 产品代码；CircleCI 首次真实运行仍待 GitHub 授权，当前不得声称配置验收通过。
+
+
+## 2026-12-17 · CircleCI 首次真实构建结果（失败，待日志诊断）
+
+- CircleCI 已成功接通原私有仓库并自动响应 main push。
+- 触发提交：323b932566ed842c76d78b4fe51e8bfe9893f386。
+- Pipeline：c750ba6d-c8cd-42ab-9ed9-aba4855cf3af。
+- linux-dotnet：失败；任务链接：https://app.circleci.com/workflow/c750ba6d-c8cd-42ab-9ed9-aba4855cf3af/job/47dbe7f2-53bf-48c9-8954-b5afbed7a583
+- linux-sdk：失败；任务链接：https://app.circleci.com/workflow/c750ba6d-c8cd-42ab-9ed9-aba4855cf3af/job/03573eca-bdef-4cba-bfa5-4a41de413e22
+- GitHub commit status 给出的诊断提示为 CircleCI CLI failure report，但 ChatGPT 当前没有 CircleCI 日志/API 凭证，无法读取两个任务的具体失败步骤。
+- **验收状态：CircleCI 接通已确认；Linux 构建/测试未通过；Windows 任务尚未执行；不允许将任何产品功能标记为完成。**
+- 下一步需获取两个 job 页面中首个红色步骤的错误输出，再修复 config 或代码，并在 main 重新运行。
+
+
+## 2026-12-17 · Record CircleCI log access limitation
+
+Recorded that CircleCI is connected and both Linux jobs failed, but this ChatGPT session only has GitHub status/repository access, not CircleCI API/CLI/MCP access to private job logs. User explicitly does not want to provide screenshots or copy logs; do not ask them to. Root cause remains unknown until a secure automated diagnostic channel is available. No product code was changed or marked complete.
+
+
+## 2026-12-17 · CI failure triage (verified evidence)
+
+- The user's CircleCI screen confirms the main pipeline has two failed jobs: `linux-dotnet` and `linux-sdk`. GitHub commit statuses for source commit `323b932566ed842c76d78b4fe51e8bfe9893f386` confirm both contexts failed, but their descriptions contain only the generic message `Job failed`; this connection cannot access the private CircleCI job logs.
+- The last green GitHub Actions run for both Linux .NET and SDK portable tests was run `50032280718` / `50032280782` on commit `1fcf4d2e25e4bf2ad4ebd1786486264cfd4522f4`. The .NET build, airport mapping CLI/report checks, route checks, Core tests, portable SDK tests, and Windows scanner/MSVC checks in that run passed.
+- Comparing `1fcf4d2` to `835a399` shows the four intervening commits changed only `.circleci/config.yml` and project documentation; no ATC product source or test files changed.
+- GitHub Actions runs created by those later CI-only commits failed immediately before any step ran. The job API reports `runner_id: 0`, blank runner name, and an empty steps array. A direct retry (run `50039749186`, attempt 2) did the same. This is a runner-allocation/startup failure, not evidence of a source-code test failure.
+- Do not mark CircleCI as passed or infer its root cause from the generic status. Do not change ATC product code blindly. Do not ask the user for screenshots, copied logs, or manual troubleshooting. Continue only when a machine-readable CircleCI failure report or a functioning runner/log channel is available.
+
+
+## 2026-12-17 · CircleCI executor image correction
+
+The failed jobs were blocked while pulling their Docker executor images, before project tests began. Replaced unavailable/invalid executor image references with Microsoft's .NET 8 SDK image and the official Node 20 Bookworm image. Removed sudo from apt-get commands for root-running containers. No product code changed. Build/test acceptance is pending the next CircleCI run.
+
+
+## 2026-12-17 · Post-fix CI status for 074297d1da1ff50bf527409a977f3969e40fdf52
+
+- CircleCI `linux-sdk`: **success** (status context `ci/circleci: linux-sdk`).
+- CircleCI `linux-dotnet`: **pending** at last GitHub status poll; do not treat as passed.
+- CircleCI workflow links:
+  - SDK: https://app.circleci.com/workflow/2fafdcb3-be00-4508-8a03-1d265dda0b06/job/03501d8d-5aef-49f7-b9ca-cfbe8ce22a83
+  - .NET: https://app.circleci.com/workflow/2fafdcb3-be00-4508-8a03-1d265dda0b06/job/76c3cf5b-3a83-4ec1-b2df-9574270cd0d6
+- GitHub Actions fallback run `50048896231` failed before any job steps were recorded; `build-and-test` has an empty steps array. This is not a product test failure and is not used as the primary CI acceptance result.
+- Windows CircleCI acceptance remains skipped because this push did not request the `[windows-test]` trigger.
+- Overall acceptance remains **in progress**: the image-pull blocker is cleared for SDK; .NET and Windows acceptance are not yet verified.
+
+
+## 2026-12-17 · Linux CI recovered; Windows acceptance requested
+
+- On commit `074297d1da1ff50bf527409a977f3969e40fdf52`, CircleCI returned success for both `linux-dotnet` and `linux-sdk`. This confirms the Docker image pull configuration fix allowed both Linux jobs to complete.
+- The successful contexts are `ci/circleci: linux-dotnet` and `ci/circleci: linux-sdk`.
+- The current main push requests the existing Windows acceptance job using the repository's documented `[windows-test]` commit trigger. This does not modify ATC product source.
+- Windows compatibility remains pending until CircleCI reports the Windows job result. Do not mark overall CI acceptance complete before that result.
+
+
+## 2026-12-17 · Windows acceptance failed after Linux recovery
+
+- Latest tested main commit: `17471c4674a98da5ae480fcd366347a25a0ad9e2`.
+- CircleCI status contexts:
+  - `ci/circleci: linux-sdk`: **success**.
+  - `ci/circleci: linux-dotnet`: **success**.
+  - `ci/circleci: windows-acceptance`: **failure**.
+- Windows job URL: https://app.circleci.com/workflow/36f01c14-4412-4e7d-801e-70435f3fe019/job/8bc5b1d0-9eca-483b-9845-2f6a04e24078
+- GitHub commit status exposes only the generic failure report instruction and does not expose the failing Windows step or its output. The connected tools have GitHub repository/status access but no CircleCI job-log/API access. Do not invent the failure cause.
+- User explicitly does not want to capture screenshots, copy logs, or perform troubleshooting. Do not ask them to do so.
+- No product source or test expectations were changed in response to this failure. Windows acceptance remains failed/unresolved; Linux jobs remain passed. Next action is to establish a secure machine-readable CircleCI diagnostic channel or otherwise obtain the actual failing step output before making a targeted fix.
+
+
+## 2026-12-17 · Windows CMD loop replaced with PowerShell Visual Studio discovery
+
+The Windows MSVC acceptance step failed at its Visual Studio discovery loop with `%i was unexpected at this time.` Replaced the loop with PowerShell vswhere discovery and a generated CMD script that initializes VsDevCmd and executes the same six MSVC SDK test builds and binaries. No product source or test expectations changed; Windows acceptance remains pending.
+
+
+## 2026-12-17 · Full CI acceptance passed on main
+
+Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d513e` (current `main` HEAD at verification time):
+
+- `ci/circleci: linux-sdk`: **success**.
+- `ci/circleci: linux-dotnet`: **success**.
+- `ci/circleci: windows-acceptance`: **success**.
+- Combined commit status: **success**.
+- CircleCI workflow: https://app.circleci.com/workflow/7bef2bf1-86db-484f-90d1-398268cf18bf
+- The Windows MSVC acceptance script correction is therefore verified by a successful Windows job. The Linux Docker executor image corrections are also verified by successful Linux jobs.
+- Scope of this result: CI acceptance jobs passed for this commit. This does not mean all ATC product features or all project development phases are complete. Continue with the next item in the approved development checklist; do not skip ahead or mark unrelated features complete.
+
+## 2026-12-17 · Coherent METAR cache lifecycle hardening
+
+The Windows Host now invalidates its cached METAR observation when simulator telemetry becomes stale or the Bridge telemetry generation advances. This prevents a report cached for a previous flight/reposition generation from remaining exposed as the current observation. Added child-process pipe regressions for both transitions. No provider schema, sender-authenticity, weather-minima or live-simulator claim is added.
+
+## 2026-12-17 · Coherent METAR source adapter timeout
+
+Added a bounded, configurable timeout to the injected Coherent METAR provider adapter (10-second default, configurable 1–60 seconds). Timeout and provider failures cannot publish an envelope, and late provider results are discarded. Added Node regression coverage. No WIP SDK call signature or response schema was guessed; live MSFS verification remains outstanding.
+
+## 2026-12-17 · Coherent METAR source timeout CI pass
+
+The source-adapter timeout implementation and its Node regression suite passed the exact-commit CircleCI matrix: Linux SDK, Linux .NET and Windows acceptance all succeeded on `32594e5536f2f0bbc29b4b1987bb124e990941d2`. Live provider and MSFS 2024 native integration remain outstanding.
+
+## 2026-12-17 · Official SDK build preflight hardening
+
+Reordered the SDK build script's x64 architecture check before compiler discovery and expanded PowerShell preflight regressions for missing SDK root/header/library, missing API tokens, wrong target architecture and compiler absence. This tests only the build preflight with synthetic fixtures; native Bridge compilation against the official SDK and live MSFS 2024 validation remain outstanding.
+
+## 2026-12-17 — R01.10 exact-commit CI status
+- Diagnostic code commit b1af803158a877d74c6e413d427e59721e9662ad: CircleCI Linux SDK passed; Linux .NET and Windows acceptance were pending at the latest poll. GitHub Actions fallback run 50071302586 exposed no steps/logs and is not a compiler result.
+
+
+## 2026-12-17 — R01.10 screenshot and artifact upload evidence
+- User screenshot confirms CircleCI failed at the named step “Build native Bridge against official MSFS 2024 SDK” after 1m16s. This confirms the job entered the native-build wrapper, but does not prove that SDK installation, MSVC initialization, or C++ compile/link completed.
+- User-uploaded CircleCI log excerpt confirms teardown uploaded all six artifacts successfully to destination `msfs2024-official-sdk-native-bridge`: `failure-details.txt` (1.6 KB), `build-report.json` (1.8 KB), `native-build.stdout.log` (3.2 KB), `native-build.stderr.log` (445 B), `native-build.transcript.log` (13 KB), and `sdk-install.log` (6.1 MB).
+- The uploaded excerpt contains only artifact upload confirmations, not artifact contents. Root cause remains unknown until `failure-details.txt` and `build-report.json` are inspected.
+- No source-code fix or R01.10 acceptance is claimed.
