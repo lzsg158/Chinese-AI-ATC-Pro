@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-> [最新交接与下一项任务](#r0110-gap) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0110-diagnostic-snapshot) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -2306,3 +2306,10 @@ OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，
 [412122b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/412122b73fee3a158a2fc7b74f4a4b8fc33bbae5) 的 [CircleCI](https://app.circleci.com/workflow/04aa6064-92d7-4ca8-b819-0d2db3e1b22e) 两项 Linux 检查通过，Windows 验收失败。[Actions #439](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50147841516) 两项失败，步骤为空，日志返回 404。未取得失败步骤，不推定根因。对比确认 1725045 把工程诊断打包脚本和 Windows 打包步骤恢复到了 a1f600f 的旧版。本轮恢复 e2819b9 已通过的多文件打包与失败诊断，保留后续 Linux 测试。
 
 [b8fec97](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b8fec97741b89f5390c2f778122270347057523d) 的 [CircleCI 复验](https://app.circleci.com/workflow/e086ae21-7ccb-4884-856e-6f8fb1ecb67f) 中，linux-dotnet、linux-sdk、windows-acceptance 均通过。该提交保留 412122b 的全部源码和测试。Windows 覆盖离线回归、官方 SDK 原生构建及工程诊断包打包。未运行真实 MSFS 2024。[GitHub Actions #440](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50149358646) 两个辅助作业失败，未返回步骤，日志 404，原因未明。
+
+<a id="r0110-diagnostic-snapshot"></a>
+## 2026-12-18 · MOD-01 / R01.10 · 诊断观测同次读取
+
+Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测、环境天气、交通和 METAR，按同一时刻检查各自有效期。不再因采集线程碰上暂停、恢复或重载，把不同读取轮次的数据写成一组。观测本身可以有不同采样时间，不证明来源真实性或运行适用性，不进入生产放行。
+
+继续原仓库 main，构建与测试以 CircleCI 为准。当前提交的精确 CI 待查。方案 A/B 保留；R01.10 仍 🔄，44 模块为 0/9/1/34、140 项为 0/30/1/109（完成/开发中/待处理/未开始）。下一项仍属 R01.10：核对 Linux 与 Windows 验证，实机后置；有自选飞行报告后再核验连接、暂停、恢复、CommBus、真实机场天气及生产证据接口。

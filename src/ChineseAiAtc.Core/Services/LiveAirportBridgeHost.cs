@@ -84,6 +84,11 @@ public sealed record BridgeMetarObservation(
 }
 
 
+/// <summary>A point-in-time read-only diagnostic observation, not clearance evidence.</summary>
+public sealed record BridgeDiagnosticSnapshot(Guid ProcessInstance, bool IsConnected,
+    BridgeTelemetryObservation? Telemetry, BridgeWeatherObservation? Weather,
+    BridgeTrafficObservation? Traffic, BridgeMetarObservation? Metar);
+
 /// <summary>
 /// Owns one read-only Bridge process. Supply an absolute deployment-trusted
 /// path, not a user-selected filename or command. Await disposal before
@@ -199,12 +204,34 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         pendingTraffic = null;
     }
 
-    private bool HasFreshTelemetry()
+    private bool HasFreshTelemetry(long? at = null)
     {
         if (latest is null) return false;
-        if (latest.CurrentAgeSeconds < 6.0) return true;
+        if (Stopwatch.GetElapsedTime(latest.ReceivedAtTimestamp, at ?? Stopwatch.GetTimestamp()).TotalSeconds < 6.0)
+            return true;
         InvalidateTelemetry();
         return false;
+    }
+
+    /// <summary>Read all observations in one lock, without mixing samples across a telemetry transition.</summary>
+    public BridgeDiagnosticSnapshot CaptureDiagnosticSnapshot()
+    {
+        lock (gate)
+        {
+            var at = Stopwatch.GetTimestamp();
+            var isConnected = connected && !ended;
+            if (!isConnected || !HasFreshTelemetry(at))
+                return new(ProcessInstance, isConnected, null, null, null, null);
+
+            var weather = latestWeather is { } w
+                && w.SampleAgeSecondsAtReceipt + Stopwatch.GetElapsedTime(w.ReceivedAtTimestamp, at).TotalSeconds < 6.0
+                ? w : null;
+            var traffic = latestTraffic is { } t
+                && Stopwatch.GetElapsedTime(t.ReceivedAtTimestamp, at).TotalSeconds < 5.0 ? t : null;
+            var metar = latestMetar is { } m
+                && Stopwatch.GetElapsedTime(m.ReceivedAtTimestamp, at).TotalSeconds < 60.0 ? m : null;
+            return new(ProcessInstance, true, latest, weather, traffic, metar);
+        }
     }
 
     public BridgeTelemetryObservation? LatestTelemetry

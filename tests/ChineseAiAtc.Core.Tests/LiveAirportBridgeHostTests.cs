@@ -654,6 +654,50 @@ public sealed class LiveAirportBridgeHostTests
     }
 
     [TestMethod]
+    public async Task DiagnosticSnapshotDoesNotMixObservationsAcrossPauseOrReload()
+    {
+        using var child = new Child();
+        var request = Guid.NewGuid();
+        await using var host = child.Launch(string.Join("\n",
+            Connected, WeatherTelemetry, TrafficBatch(1), MetarLine(request)) + "\n", null);
+
+        await Until(() => host.CaptureDiagnosticSnapshot().Metar?.RequestId == request);
+        var before = host.CaptureDiagnosticSnapshot();
+        Assert.AreEqual(host.ProcessInstance, before.ProcessInstance);
+        Assert.IsTrue(before.IsConnected);
+        Assert.AreEqual(1UL, before.Telemetry!.Generation);
+        Assert.AreEqual(before.Telemetry.Sequence, before.Weather!.Sequence);
+        Assert.AreEqual(before.Telemetry.Sequence, before.Traffic!.BaseTelemetrySequence);
+        Assert.AreEqual(request, before.Metar!.RequestId);
+
+        child.Next(Stale + "\n");
+        await Until(() => host.CaptureDiagnosticSnapshot().Telemetry is null);
+        var paused = host.CaptureDiagnosticSnapshot();
+        Assert.IsTrue(paused.IsConnected);
+        Assert.IsNull(paused.Weather);
+        Assert.IsNull(paused.Traffic);
+        Assert.IsNull(paused.Metar);
+
+        var resumed = WeatherTelemetry.Replace("\"seq\":1", "\"seq\":2")
+            .Replace("\"generation\":1", "\"generation\":2");
+        child.Next(resumed + "\n");
+        await Until(() => host.CaptureDiagnosticSnapshot().Telemetry?.Generation == 2);
+        var after = host.CaptureDiagnosticSnapshot();
+        Assert.AreEqual(2UL, after.Weather!.Generation);
+        Assert.AreEqual(after.Telemetry!.Sequence, after.Weather.Sequence);
+        Assert.IsNull(after.Traffic);
+        Assert.IsNull(after.Metar);
+
+        await host.DisposeAsync();
+        var stopped = host.CaptureDiagnosticSnapshot();
+        Assert.IsFalse(stopped.IsConnected);
+        Assert.IsNull(stopped.Telemetry);
+        Assert.IsNull(stopped.Weather);
+        Assert.IsNull(stopped.Traffic);
+        Assert.IsNull(stopped.Metar);
+    }
+
+    [TestMethod]
     public async Task TelemetryStaleIsDistinctFromSimConnectDisconnectAndProcessExit()
     {
         using var child = new Child();

@@ -155,11 +155,11 @@ public static class BridgeMonitorCli
             {
                 while (!cancellation.IsCancellationRequested)
                 {
-                    var session = supervisor.CurrentSession as LiveAirportBridgeHost;
+                    var observations = (supervisor.CurrentSession as LiveAirportBridgeHost)?.CaptureDiagnosticSnapshot();
                     var state = supervisor.State.ToString();
-                    var process = session?.ProcessInstance;
-                    var connected = session?.IsConnected ?? false;
-                    var telemetry = session?.LatestTelemetry;
+                    var process = observations?.ProcessInstance;
+                    var connected = observations?.IsConnected ?? false;
+                    var telemetry = observations?.Telemetry;
                     var telemetryFresh = telemetry is not null;
                     var restartCount = supervisor.RestartCount;
                     var failure = supervisor.LastFailure;
@@ -218,7 +218,7 @@ public static class BridgeMonitorCli
                         lastTelemetrySequence = telemetry.Sequence;
                     }
 
-                    var weather = session?.LatestWeather;
+                    var weather = observations?.Weather;
                     if (weather is not null
                         && (weather.ProcessInstance != lastWeatherProcess
                             || weather.Generation != lastWeatherGeneration
@@ -230,7 +230,7 @@ public static class BridgeMonitorCli
                         lastWeatherSequence = weather.Sequence;
                     }
 
-                    var traffic = session?.LatestTraffic;
+                    var traffic = observations?.Traffic;
                     if (traffic is not null
                         && (traffic.ProcessInstance != lastTrafficProcess || traffic.RequestId != lastTrafficRequest))
                     {
@@ -239,7 +239,7 @@ public static class BridgeMonitorCli
                         lastTrafficRequest = traffic.RequestId;
                     }
 
-                    var metar = session?.LatestMetar;
+                    var metar = observations?.Metar;
                     if (metar is not null
                         && (metar.ProcessInstance != lastMetarProcess || metar.RequestId != lastMetarRequest))
                     {
