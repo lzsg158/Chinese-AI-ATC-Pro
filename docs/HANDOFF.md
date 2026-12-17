@@ -2041,3 +2041,12 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - Remaining evidence needed: native-build.stderr.log (445 B) first; native-build.stdout.log (3.2 KB) if stderr is not enough. The current report does not name the C++ source line, missing symbol, header, or library.
 - Do not patch speculatively. Identify the first compiler/linker diagnostic, make the smallest targeted correction, run local/static tests available, then rerun Windows acceptance on the exact commit.
 - R01.10 remains 🔄; successful native executable/hash and live MSFS 2024 runtime verification are still required separately.
+
+## 2026-12-17 · R01.10 handoff — cl.exe exit code 2 received
+
+- User provided native-build.stderr.log content: "MSVC native bridge compile/link failed: 2", raised from sdk/build.ps1 line 66.
+- Confirmed from the paired failure-details.txt: failure stage sdk_compile_and_link; command stage run_sdk_build; MSVC environment exit code 0; PowerShell SDK build exit code 1; SDK build stage compile_and_link.
+- sdk/build.ps1 line 65 invokes cl.exe with sdk/bridge.cpp, official SimConnect include/library, and Windows libraries. Line 66 throws the wrapper error if $LASTEXITCODE is nonzero. Thus cl.exe returned 2, but this message is not the actual compiler diagnostic.
+- Required next evidence is native-build.stdout.log (3.2 KB), which should contain cl.exe's compiler/linker output. Do not guess what exit code 2 means or patch source based only on the wrapper exception.
+- The current session's web reader cannot access the CircleCI artifact host. If direct artifact opening is possible in the user's browser, use: https://output.circle-artifacts.com/output/job/5b0ee8ce-9a23-488c-b6af-60694ceb158f/artifacts/0/msfs2024-official-sdk-native-bridge/native-build.stdout.log . The user can paste the text; no screenshot or token needed.
+- R01.10 remains 🔄; native compile/link and live MSFS 2024 validation are not accepted.

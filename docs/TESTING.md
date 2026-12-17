@@ -970,3 +970,11 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - This rules out the earlier SDK install and MSVC initialization hypotheses for this particular run. It does not identify the source-level/compiler/linker cause.
 - Next diagnostic: read native-build.stderr.log (445 B), then native-build.stdout.log (3.2 KB) if necessary. Only patch after identifying the first concrete C++ diagnostic.
 - No compile/link pass, executable hash, or live MSFS validation has been demonstrated. R01.10 remains open.
+
+## R01.10 · MSVC exit code 2 — wrapper error, not root diagnostic
+
+- The supplied native-build.stderr.log excerpt reports "MSVC native bridge compile/link failed: 2" at sdk/build.ps1 line 66.
+- The build script checks $LASTEXITCODE after invoking cl.exe and throws this wrapper message when it is nonzero.
+- The failure report confirms SDK_BUILD_STAGE=compile_and_link, SDK_BUILD_EXIT_CODE=1 (the PowerShell build script's exit code), and MSVC_ENV_EXIT_CODE=0. The native stderr wrapper reports the underlying cl.exe status as 2.
+- The exact compiler/linker diagnostics are still missing. Read native-build.stdout.log before changing bridge.cpp or link configuration.
+- No compile/link pass, executable hash, or live MSFS runtime validation has been demonstrated.

@@ -1352,3 +1352,11 @@ This validates the committed adapter contract and the repository's configured CI
 - SDK download/installation, SDK root discovery, preflight API token checks, and MSVC environment initialization are not the failure indicated by this report.
 - Remaining unknown: the first actual C++ compiler or linker diagnostic. Retrieve native-build.stderr.log (445 B) first; if it does not include the diagnostic, inspect native-build.stdout.log (3.2 KB).
 - R01.10 remains 🔄. Do not change source code until the compiler/linker diagnostic identifies the failing translation unit, symbol, include, or library.
+
+## 2026-12-17 · R01.10 compiler exit-code evidence update
+
+- User supplied the content of native-build.stderr.log: "MSVC native bridge compile/link failed: 2", raised by sdk/build.ps1 at line 66 when $LASTEXITCODE was nonzero.
+- Together with failure-details.txt, this confirms the official SDK compile_and_link stage was reached and cl.exe returned exit code 2; MSVC environment initialization returned 0.
+- The stderr excerpt is only the wrapper's PowerShell exception. It does not contain the compiler's first C/C++ diagnostic, so it does not identify the actual source-level or linker cause.
+- Next required evidence: native-build.stdout.log. The direct CircleCI artifact URL was attempted via the available web reader but is not accessible to this session. Do not infer a cause from exit code 2 alone.
+- R01.10 remains 🔄; no source patch or pass status.

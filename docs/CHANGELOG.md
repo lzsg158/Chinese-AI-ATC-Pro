@@ -786,3 +786,8 @@ Reordered the SDK build script's x64 architecture check before compiler discover
 - Confirmed: FAILURE_STAGE=sdk_compile_and_link; NATIVE_COMMAND_STAGE=run_sdk_build; MSVC_ENV_EXIT_CODE=0; SDK_BUILD_EXIT_CODE=1; SDK_BUILD_STAGE=compile_and_link.
 - The build script reached sdk/build.ps1's compile_and_link stage and invoked cl.exe; the command returned nonzero. The SDK download/install and MSVC environment initialization are not the current failure.
 - Exact compiler diagnostic is not included in failure-details.txt. Next inspect native-build.stderr.log (445 B), then native-build.stdout.log (3.2 KB) if needed. No speculative source patch and no R01.10 acceptance yet.
+
+## 2026-12-17 — R01.10 MSVC failure wrapper output received
+- User supplied native-build.stderr.log text: "MSVC native bridge compile/link failed: 2", thrown at sdk/build.ps1 line 66 after checking $LASTEXITCODE.
+- This confirms the cl.exe invocation returned a nonzero status reported as 2. The supplied stderr excerpt is the PowerShell wrapper exception, not the underlying compiler/linker diagnostic.
+- Need native-build.stdout.log to inspect cl.exe's actual C/C++ diagnostics and identify the source-level root cause. No code change or acceptance is claimed.
