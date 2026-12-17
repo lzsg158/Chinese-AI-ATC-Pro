@@ -1,8 +1,8 @@
 # Project Handoff
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
-> [最新交接与下一项任务](#r0110-official-sdk-native-build) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#v2-resume-20261218) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -2240,3 +2240,13 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 5. 再继续真实 CommBus 与 Coherent METAR provider 验证。没有实机证据，不关闭 R01.10。
 
 本轮 CI 验收通过后，软件侧诊断包已具备；下一道门槛必须来自真实 MSFS 2024 运行环境，不能由云端继续模拟替代。
+
+
+<a id="v2-resume-20261218"></a>
+## 2026-12-18 · V2 新窗口恢复核对
+
+- 本次只更新 docs/HANDOFF.md。恢复基准为 main 提交 [1725045](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17250451b0583ed4f0a104ae1497a796560e52a0)。已复核根目录 PROJECT_MASTER.md 和 docs 下八份主文档。历史阶段说明以最新交接和阶段规则为准。
+- [逐项清单](#44-个模块与逐项状态)已复核。126 个 R 项覆盖需求第 1 至 17 节的全部产品复选框，另有 14 个 V 项，140 个编号无重复。☑️ 0、🔄 30、⚠️ 1、☐ 109。44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。唯一 ⚠️ 是 MOD-19 / R03.04，COM1/2 主备频率实际读回及兼容性待验。本轮未修改勾选。
+- 方案 A 沿用 MSFS 地景与原创管制数据，270 个候选机场实测匹配 0。方案 B 允许后置实测，发布前须补齐。保留原生 SimConnect Bridge、.NET 8 Core、Windows Host 和统一音频调度设计。[阶段二第七节](STAGE_2_REVIEW.md)已明确五项技术细节由项目内部负责。生产数据、服务授权和实机兼容仍待验证。正式交付仅 Chinese-AI-ATC-Pro-Setup.exe。
+- V2 阶段三当前仍为 🔄 MOD-01 / R01.10。已复核 e2819b9 的三项 CircleCI 状态均为 success。详细构建记录及实测步骤见上一节。下一项是取得真实 MSFS 2024 自选飞行的 Bridge JSONL，核验连接、遥测、旧数据隔离及恢复，再验证 CommBus 和 Coherent METAR。没有实机时保留待验，不用模拟数据替代。
+- 本轮未编码、未重跑测试。按用户本轮要求，等待下一项安排，严格沿用清单编号。
