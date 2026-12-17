@@ -1568,4 +1568,4 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **验证**：本轮 [.NET CI 49996203126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203126) 成功：Core 669/669，Windows METAR parser 24/24、Host 20/20，完整 Windows simulation-pilot job 成功。前置机场附近 ambient weather CI 也通过（Core 645/645、ambient evaluator 18/18）。SDK Portable CI 49996203017 在提交 5b9bd6ef1db1b971a20453467fb1583a751cb6bc 上成功：Linux、Windows/MSVC portable component 与 scanner-recovery 全部通过。
 
-**下一步**：核对本轮 .NET/Windows CI；通过后，准备 Coherent METAR source adapter 的隔离接口与模拟器内 transport spike。未实机确认前，机场 METAR/RVR/云底仍保持 Unknown，不把解析器输出直接接入放行审核。
+**下一步**：先实现 DDHHMMZ 的 UTC 日期解析与报告新鲜度检查（必须拒绝未来时间、非法日历日期和过期报告）；随后设计隔离的 Coherent METAR source adapter 与 panel-to-Host transport。Coherent listener 的参数/返回 schema 仍需 MSFS 2024 实机核验。未实机确认前，机场 METAR/RVR/云底仍保持 Unknown，不把解析器输出直接接入放行审核。
