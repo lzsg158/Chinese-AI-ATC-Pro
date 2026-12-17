@@ -247,4 +247,27 @@ public sealed class TrafficSeparationEvaluatorTests
         Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
         Assert.AreEqual(TrafficSeparationEvaluationReason.PolicyInvalid, result.Reason);
     }
+
+    [TestMethod]
+    public void DetectsConflictsBetweenTwoOtherAircraftInsideTheObservationRadius()
+    {
+        var process = Guid.NewGuid();
+        var user = User(process, speed: 0, track: null, onGround: true);
+        var first = Target(
+            objectId: 42, latitude: 0.5, longitude: 0.5, speed: 200, track: 90,
+            altitude: 10_000, onGround: false, entry: 1, callsign: "CCA1234");
+        var second = Target(
+            objectId: 43, latitude: 0.5, longitude: 0.55, speed: 200, track: 270,
+            altitude: 10_000, onGround: false, entry: 3, callsign: "CSN5678");
+
+        var result = Evaluator.Evaluate(user, Snapshot(process, [first, second]), Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Conflict, result.Status);
+        Assert.AreEqual(3, result.ComparedPairCount);
+        Assert.AreEqual(1, result.Conflicts.Count);
+        Assert.AreEqual("CCA1234", result.Conflicts[0].FirstAircraft);
+        Assert.AreEqual("CSN5678", result.Conflicts[0].SecondAircraft);
+    }
+
+
 }
