@@ -74,7 +74,7 @@ struct Fields { const char* var; const char* unit; };
 constexpr Fields vars[] {
     {"PLANE LATITUDE", "degrees"}, {"PLANE LONGITUDE", "degrees"},
     {"INDICATED ALTITUDE", "feet"}, {"PLANE ALTITUDE", "feet"},
-    {"GROUND VELOCITY", "knots"}, {"VERTICAL SPEED", "ft/min"},
+    {"GROUND VELOCITY", "knots"}, {"VERTICAL SPEED", "feet per minute"},
     {"SIM ON GROUND", "bool"},
     {"AIRCRAFT AGL", "feet"}, {"GROUND ALTITUDE", "feet"},
     {"PLANE HEADING DEGREES TRUE", "degrees"},
