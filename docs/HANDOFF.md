@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36。140 个追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。🔄 表示已有部分工作。MOD-09 本次只推进 R05.03 实时设施读取，批量采集工具仍计入 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0503-live)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 本次只推进 R05.03 实时设施读取，批量采集工具仍计入 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0503-live)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -1877,3 +1877,42 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - CircleCI workflow: https://app.circleci.com/workflow/7bef2bf1-86db-484f-90d1-398268cf18bf
 - The Windows MSVC acceptance script correction is therefore verified by a successful Windows job. The Linux Docker executor image corrections are also verified by successful Linux jobs.
 - Scope of this result: CI acceptance jobs passed for this commit. This does not mean all ATC product features or all project development phases are complete. Continue with the next item in the approved development checklist; do not skip ahead or mark unrelated features complete.
+
+
+## 2026-12-17 · V2 阶段三最新进度快照（与开发状态统计对齐）
+
+**当前阶段：V2 阶段三正式开发中，未完成。**
+
+### 正式清单统计
+- 44 个模块：☑️ 0 完成、🔄 9 开发中、⚠️ 1 待处理、☐ 34 未开始。
+- 140 个追踪项：☑️ 0 完成、🔄 30 开发中、⚠️ 1 待处理、☐ 109 未开始。
+- 开发中模块：MOD-01、MOD-02、MOD-03、MOD-05、MOD-09、MOD-11、MOD-13、MOD-18、MOD-44。
+- 待处理模块：MOD-19（R03.04 实际 COM 主备频率读写、交换和机模兼容验证）。
+- 以上为正式产品验收清单状态，不代表已写代码数量；已通过的工程子任务和离线测试不提前计为产品模块完成。
+
+### 已有部分离线实现（均未使所属模块完成）
+- MOD-01：R01.09 本地 JSONL 事件持久化、通话/复诵历史查询、搜索与导出；R01.10 fail-closed 许可审核门、AtcSession 审计接线、证据新鲜度校验，以及交通投影、跑道占用观测、机场邻近天气、METAR/SPECI 解析与 RVR-设施绑定等离线组件。
+- MOD-02：270 个候选机场身份目录及扫描/映射/覆盖工具；MSFS 2024 实机设施/地景匹配仍为 0/270。
+- MOD-03：原创频率数据模型和校验基础；全国正式机场频率尚未分配。
+- MOD-05：七类席位的中文管制话术与 Core 流程基础；逐机场席位配置未完成。
+- MOD-09：实时设施接收/Bridge 进程适配和离线滑行路线规划基础；官方 SDK 原生构建与 MSFS 实机读取待验，地图界面、绿色箭头/HUD 未完成。
+- MOD-11：机位证据离线核对；真实地景廊桥/远机位状态待验。
+- MOD-13：R06.02 手动飞行计划离线草稿、审阅和整版替换基础；完整桌面交互、真实导航数据和兼容性待验。
+- MOD-18：自动、手动、按键/PTT 复诵的 Core 文本调度与核对基础；实际 TTS 播放和全局音频调度未完成。
+- MOD-44：需求编号、交接与进度管理持续维护。
+
+### 最近一次 CI 结果
+- CircleCI commit `ffbad8a103957eb0d0c2d199120795c0473d513e`：Linux SDK、Linux .NET、Windows acceptance 三项均 success。
+- 该结果证明相应构建/测试作业通过，不代表全部产品模块、官方 SDK 完整实机链路或 MSFS 2024 飞行验收通过。
+- CI 修复提交没有修改 ATC 产品功能源代码。
+
+### 尚未跨越的主要验收门
+- 官方 MSFS 2024 SDK 下完整 Bridge 原生构建与实机 CommBus/Coherent METAR provider 行为验证。
+- 生产可信交通、跑道、机场天气证据提供器及许可门的完整运行时接线。
+- 270 个机场设施/地景实机映射仍 0/270。
+- 全国原创机场频率、城市终端/ACC 网络和逐段交接正式数据仍未完成。
+- COM 实际主备读写、机模兼容、STT/TTS 真实音频、雷达/地图/HUD、飞行记录与分析、统一安装程序均未完成最终验收。
+- 固定八条试飞路线已由用户取消；实机测试使用用户在 MSFS 中自行选择的航线，不再统计旧 B01 的 0/8。
+
+### 下一项开发顺序
+继续 MOD-01 / R01.10 既有任务：先用官方 SDK Windows x64/MSVC 环境执行 `sdk/build.ps1` 完整 Bridge 原生构建，再在 MSFS 2024 实机验证 CommBus 订阅和 Coherent METAR provider 的真实参数/返回；未验证来源前不得将 METAR/RVR 转为生产放行证据。若实机环境暂不可用，保持相应门槛为待验，不用合成数据冒充实机结果。

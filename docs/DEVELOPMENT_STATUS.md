@@ -1224,3 +1224,15 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - CircleCI workflow: https://app.circleci.com/workflow/7bef2bf1-86db-484f-90d1-398268cf18bf
 - The Windows MSVC acceptance script correction is therefore verified by a successful Windows job. The Linux Docker executor image corrections are also verified by successful Linux jobs.
 - Scope of this result: CI acceptance jobs passed for this commit. This does not mean all ATC product features or all project development phases are complete. Continue with the next item in the approved development checklist; do not skip ahead or mark unrelated features complete.
+
+
+## 2026-12-17 · V2 阶段三最新进度快照
+
+- 当前正式模块统计：☑️ 0 完成、🔄 9 开发中、⚠️ 1 待处理、☐ 34 未开始（44 模块）。
+- 当前正式追踪项统计：☑️ 0 完成、🔄 30 开发中、⚠️ 1 待处理、☐ 109 未开始（140 项）。
+- 开发中模块：MOD-01、MOD-02、MOD-03、MOD-05、MOD-09、MOD-11、MOD-13、MOD-18、MOD-44；待处理模块 MOD-19。
+- 最近 CI：CircleCI commit `ffbad8a103957eb0d0c2d199120795c0473d513e` 的 Linux SDK、Linux .NET、Windows acceptance 均通过。该结果不代表所有产品模块或 MSFS 2024 实机验收完成。
+- 最近完成的离线子任务集中于 MOD-01/R01.10 的交通投影、跑道占用观测、机场邻近天气、METAR/SPECI 解析、RVR 新鲜度与审核设施跑道绑定；这些均未使 MOD-01 完成。
+- MSFS 2024 实机机场映射仍为 0/270；生产频率网络仍未填充；真实 COM 主备读写、生产可信放行证据、官方 SDK Bridge 完整实机链路仍待验。
+- 下一项按原任务顺序：运行官方 SDK Windows x64/MSVC `sdk/build.ps1` 完整 Bridge 构建，再验证 MSFS 2024 CommBus/Coherent METAR provider 实际行为。不得以 portable CI 或合成 fixture 代替实机验收。
+- 固定八条测试路线已按用户决定取消，实机验证改用用户在 MSFS 内自行选择的航线。
