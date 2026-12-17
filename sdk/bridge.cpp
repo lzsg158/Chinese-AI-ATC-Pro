@@ -516,15 +516,8 @@ struct Runtime {
             sample.user_aircraft = reader.next<double>() != 0.0;
             sample.agl_ft = reader.next<double>();
             const double groundTrackRadians = reader.next<double>();
-            if (std::isfinite(groundTrackRadians) && groundTrackRadians >= 0.0
-                && groundTrackRadians <= 2.0 * std::numbers::pi) {
-                sample.track_deg_true = groundTrackRadians * 180.0 / std::numbers::pi;
-            } else if (sample.ground_speed_kt <= 1.0) {
-                // A stationary aircraft needs no course vector for short-horizon projection.
-                sample.track_deg_true = 0.0;
-            } else {
-                sample.track_deg_true = 361.0; // invalid; the whole enumeration must remain incomplete.
-            }
+            sample.track_deg_true = traffic::ground_track_degrees(
+                groundTrackRadians, sample.ground_speed_kt).value_or(361.0);
             sample.object_id = message.dwObjectID;
             sample.callsign = reader.ascii(32);
             sample.airline = reader.ascii(64);
