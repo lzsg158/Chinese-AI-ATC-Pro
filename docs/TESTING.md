@@ -645,3 +645,9 @@ The exact-commit [.NET CI 49997238241](https://github.com/lzsg158/Chinese-AI-ATC
 Added offline tests for the bounded native single-packet validator, panel envelope serialization and send ordering, invalid/oversized input rejection, C# schema validation, duplicate/unknown property rejection, station/airport mismatch, and Host publication of a valid parsed observation. The SDK portable workflow compiles the C++ test with GCC and MSVC and runs the panel tests with Node; the .NET Windows job runs the Host process tests and the dedicated CoherentMetarMessageParserTests.
 
 These tests use synthetic payloads. They do not invoke the WIP GET_METAR_BY_IDENT provider, compile the complete native Bridge against the installed official MSFS 2024 SDK, or establish live simulator behavior. Multi-packet CommBus payloads are deliberately rejected rather than assembled without a message correlation token.
+
+
+**Exact-commit CI result for `96c14fee42e48689f1d2fa1119d8d83ef4b51720`:**
+- [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811): success. The full Core unit-test job and the Windows simulation-pilot job succeeded; Windows LiveAirportBridgeHostTests and CoherentMetarMessageParserTests completed successfully.
+- [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829): success. GCC portable tests, Node panel transport tests, Windows/MSVC portable C++ tests and Linux/Windows scanner-recovery jobs succeeded.
+- The CI does not compile `sdk/bridge.cpp` against the user's installed official MSFS 2024 SDK and does not replace live simulator verification of the Coherent provider.

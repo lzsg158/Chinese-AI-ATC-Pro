@@ -981,7 +981,7 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **下一步**：CI 通过后，设计隔离的 MSFS Coherent METAR source adapter 与 panel-to-Host 消息协议；listener 参数和返回结构必须等 MSFS 2024 实机验证，不猜测 API schema。
 
 
-## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Coherent METAR transport 首轮实现（CI 待验证）
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Coherent METAR transport 首轮实现（CI 通过）
 
 **本轮代码**
 - 新增 panel 结果适配器：固定 CommBus 事件名、版本化 envelope、GUID/机场标识/ASCII 报文校验、串行发送与 1024-byte 总长度上限。
@@ -992,4 +992,6 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 
 **接口依据与限制**：MSFS 2024 官方 CommBus 文档公开了 `RegisterCommBusListener`、`callSimConnect`、`SimConnect_SubscribeToCommBusEvent` 和 `SIMCONNECT_RECV_COMM_BUS` 的用法。官方 `GET_METAR_BY_IDENT` / `GET_METAR_BY_LATLON` listener 仍为 Work In Progress，未公开参数和返回 schema；本轮没有猜测调用签名，provider invocation/extractor 仍需注入并实机确认。
 
-**当前状态**：代码已准备并提交后等待精确提交 CI；在 CI 通过前不打勾。官方 MSFS SDK 原生 Bridge 编译和 MSFS 2024 实机接收验证仍未完成。此消息只证明传输 envelope 和 METAR 语法/站点一致性，不证明来源真实、新鲜度合格或运行条件满足；不连接放行审核。
+**CI 结果**：精确提交 `96c14fee42e48689f1d2fa1119d8d83ef4b51720` 的 [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811) 与 [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829) 均成功。Linux C++/Node portable tests、Windows/MSVC C++ tests、Windows Host process tests、Coherent envelope parser tests、完整 Core suite 与 Windows simulation-pilot job 全部通过。
+
+**当前状态**：传输层首轮实现和离线自动化测试通过，但 MOD-01 / R01.10 仍保持进行中，不打勾。官方 MSFS SDK 原生 Bridge 完整编译和 MSFS 2024 实机接收验证仍未完成。此消息只证明传输 envelope 和 METAR 语法/站点一致性，不证明来源真实、新鲜度合格或运行条件满足；不连接放行审核。

@@ -5,11 +5,13 @@ on:
     branches: [ "main" ]
     paths:
       - "sdk/**"
+      - "panel/**"
       - ".github/workflows/sdk-portable-tests.yml"
   pull_request:
     branches: [ "main" ]
     paths:
       - "sdk/**"
+      - "panel/**"
       - ".github/workflows/sdk-portable-tests.yml"
   workflow_dispatch:
 

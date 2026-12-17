@@ -1601,10 +1601,10 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **官方接口依据**：MSFS 2024 CommBus 文档说明 JS `RegisterCommBusListener().callSimConnect`、C++ `SimConnect_SubscribeToCommBusEvent`、`SIMCONNECT_RECV_ID_COMM_BUS` 和 `SIMCONNECT_RECV_COMM_BUS`。但 `GET_METAR_BY_IDENT` / `GET_METAR_BY_LATLON` 所属 Coherent listener 文档仍为 Work In Progress，没有公开参数与返回结构；不允许猜测 provider schema。
 
 **未完成/不打勾**
-1. 精确提交 CI 尚待运行并修复。
+1. 精确提交 [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811) 与 [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829) 均已通过，离线回归未发现失败。
 2. 使用已安装 MSFS 2024 官方 SDK 编译完整 Bridge 尚未完成。
 3. MSFS 2024 实机上验证 Coherent provider 调用、返回对象和 raw report 字段尚未完成。
 4. METAR 新鲜度策略、来源真实性、机场天气适用性、RVR/云底/风运行限制尚未完成。
 5. 不产生 `WeatherOperationalStatus.WithinLimits`，不接入放行审核。
 
-**下一项**：先完成本轮精确提交的 .NET / SDK portable CI；通过后再安排官方 SDK Windows 编译检查。只有取得实机调用与返回样本后，才可实现具体的 `GET_METAR_BY_IDENT` provider。
+**下一项**：先安排官方 SDK Windows 编译检查，确认 `SIMCONNECT_RECV_COMM_BUS` / `SimConnect_SubscribeToCommBusEvent` 在目标 SDK 版本中可编译。只有取得 MSFS 2024 实机调用与返回样本后，才可实现具体的 `GET_METAR_BY_IDENT` provider。
