@@ -239,23 +239,46 @@ jobs:
             if ($declined.committed -or $declined.reason -ne 'cancelled' -or $declined.revision -ne 1 -or $declined.draft.waypoints[1].label -ne 'B') { throw 'Cancellation replaced draft' }
       - run:
           name: Compile and test SDK with MSVC x64
-          shell: cmd.exe
           command: |
-            for /f "tokens=*" %%i in ('"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath') do set "VSROOT=%%i"
-            if not defined VSROOT exit /b 1
-            call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
-            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\wire_test.cpp /Fe:wire-test.exe || exit /b 1
-            wire-test.exe || exit /b 1
-            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\radio_protocol_test.cpp /Fe:radio-test.exe || exit /b 1
-            radio-test.exe || exit /b 1
-            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\weather_test.cpp /Fe:weather-test.exe || exit /b 1
-            weather-test.exe || exit /b 1
-            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\traffic_test.cpp /Fe:traffic-test.exe || exit /b 1
-            traffic-test.exe || exit /b 1
-            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\coherent_metar_test.cpp /Fe:coherent-metar-test.exe || exit /b 1
-            coherent-metar-test.exe || exit /b 1
-            cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\live_facility_test.cpp /Fe:live-facility-test.exe || exit /b 1
-            live-facility-test.exe || exit /b 1
+            $vswherePath = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+            if (-not (Test-Path -LiteralPath $vswherePath)) { throw 'vswhere.exe was not found.' }
+            $vsRoot = & $vswherePath -latest -products '*' -requires 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64' -property installationPath
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($vsRoot)) { throw 'Visual Studio C++ x64 toolchain was not found.' }
+            $vsDevCmd = Join-Path $vsRoot 'Common7\Tools\VsDevCmd.bat'
+            if (-not (Test-Path -LiteralPath $vsDevCmd)) { throw 'VsDevCmd.bat was not found.' }
+            $scriptPath = Join-Path $env:TEMP 'atc-msvc-acceptance.cmd'
+            $scriptLines = @(
+              '@echo off',
+              "call `"$vsDevCmd`" -arch=x64 -host_arch=x64",
+              'if errorlevel 1 exit /b 1',
+              'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\wire_test.cpp /Fe:wire-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'wire-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\radio_protocol_test.cpp /Fe:radio-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'radio-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\weather_test.cpp /Fe:weather-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'weather-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\traffic_test.cpp /Fe:traffic-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'traffic-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\coherent_metar_test.cpp /Fe:coherent-metar-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'coherent-metar-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\live_facility_test.cpp /Fe:live-facility-test.exe',
+              'if errorlevel 1 exit /b 1',
+              'live-facility-test.exe',
+              'if errorlevel 1 exit /b 1'
+            )
+            [System.IO.File]::WriteAllLines($scriptPath, $scriptLines, [System.Text.Encoding]::ASCII)
+            & cmd.exe /d /c "call `"$scriptPath`""
+            if ($LASTEXITCODE -ne 0) { throw 'MSVC SDK compile or test failed.' }
       - run:
           name: Run PowerShell SDK and scanner regressions
           command: |

@@ -709,3 +709,8 @@ The failed jobs were blocked while pulling their Docker executor images, before 
 - GitHub commit status exposes only the generic failure report instruction and does not expose the failing Windows step or its output. The connected tools have GitHub repository/status access but no CircleCI job-log/API access. Do not invent the failure cause.
 - User explicitly does not want to capture screenshots, copy logs, or perform troubleshooting. Do not ask them to do so.
 - No product source or test expectations were changed in response to this failure. Windows acceptance remains failed/unresolved; Linux jobs remain passed. Next action is to establish a secure machine-readable CircleCI diagnostic channel or otherwise obtain the actual failing step output before making a targeted fix.
+
+
+## 2026-12-17 · Windows CMD loop replaced with PowerShell Visual Studio discovery
+
+The Windows MSVC acceptance step failed at its Visual Studio discovery loop with `%i was unexpected at this time.` Replaced the loop with PowerShell vswhere discovery and a generated CMD script that initializes VsDevCmd and executes the same six MSVC SDK test builds and binaries. No product source or test expectations changed; Windows acceptance remains pending.

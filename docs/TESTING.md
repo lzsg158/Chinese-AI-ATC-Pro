@@ -870,3 +870,12 @@ Earlier attempts exposed and corrected test-only namespace and fixture-filter is
 - GitHub commit status exposes only the generic failure report instruction and does not expose the failing Windows step or its output. The connected tools have GitHub repository/status access but no CircleCI job-log/API access. Do not invent the failure cause.
 - User explicitly does not want to capture screenshots, copy logs, or perform troubleshooting. Do not ask them to do so.
 - No product source or test expectations were changed in response to this failure. Windows acceptance remains failed/unresolved; Linux jobs remain passed. Next action is to establish a secure machine-readable CircleCI diagnostic channel or otherwise obtain the actual failing step output before making a targeted fix.
+
+
+## 2026-12-17 · Windows MSVC acceptance script correction
+
+- User-provided Windows job output shows the first failing command reports `%i was unexpected at this time.`
+- The failure is in the Windows CI script's CMD `for /f` loop used to discover Visual Studio, before MSVC SDK tests compile.
+- Replaced the CMD loop with PowerShell `vswhere.exe` discovery and an explicitly generated temporary `.cmd` file to initialize `VsDevCmd.bat` and run all six existing MSVC SDK compile/test pairs in one environment.
+- Kept every original C++ test executable and failure check. No test was removed or skipped; no ATC product source was modified.
+- Acceptance remains pending until the Windows job completes successfully on a subsequent `[windows-test]` main commit.
