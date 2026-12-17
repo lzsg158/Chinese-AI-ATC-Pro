@@ -1724,10 +1724,10 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 - 仍使用原私有仓库 lzsg158/Chinese-AI-ATC-Pro、唯一 main 分支；未迁移仓库、未购买服务器、未接入第三方 CI。
 - .github/workflows/dotnet.yml：Markdown/docs-only 变更跳过 .NET 工作流；普通代码提交保留 Linux 全量 Core/机场工具测试；Windows 作业仅在 PR、手动运行或 main 提交说明含 [windows-test] 时执行。
-- .github/workflows/sdk-portable-tests.yml：保留现有 SDK/Panel 路径过滤；Linux 测试继续运行；Windows 矩阵仅在 PR、手动运行或 main 提交说明含 [windows-test] 时执行。
+- .github/workflows/sdk-portable-tests.yml：保留现有 SDK/Panel 路径过滤；这些路径变更仍执行 Linux 与 Windows 矩阵测试，并使用并发取消和 10 分钟超时。
 - 两个工作流均使用 workflow/ref 并发组取消过时运行，并设置作业超时。
-- **验收纪律**：每项功能最终验收提交必须在 commit message 中加入 [windows-test]；确认 Windows job 通过后才可标记兼容性测试通过。普通提交即使 Linux 通过也不能打勾。
+- **验收纪律**：.NET 功能最终验收提交必须在 commit message 中加入 [windows-test]；确认 Windows job 通过后才可标记兼容性测试通过。SDK/Panel 变更仍自动执行 Windows 矩阵。普通提交即使 Linux 通过也不能打勾。
 - **费用纪律**：Pro 包含额度有限，不能称为无限免费。账户持有人需在 Billing 设置 Actions $0 额外预算/停止使用；额度用尽时 CI 暂停，禁止继续产生额外费用。
 - 本次策略变更后的 GitHub Actions run 结果待确认；确认前不得宣称配置验收通过。
 
-**下一步**：检查本次配置提交触发的 Linux/SDK CI；若通过，再以文档专用提交记录准确的 run ID 和结果。后续每个功能验收提交按上述 [windows-test] 规则触发 Windows 回归。
+**下一步**：检查本次配置提交触发的 Linux/SDK CI；若通过，再以文档专用提交记录准确的 run ID 和结果。后续每个 .NET 功能验收提交按上述 [windows-test] 规则触发 Windows 回归；SDK/Panel 变更按路径过滤自动触发完整矩阵。
