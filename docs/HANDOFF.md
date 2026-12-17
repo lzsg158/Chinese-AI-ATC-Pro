@@ -1548,3 +1548,22 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **验证**：本轮精确提交 CI 全部通过：[.NET CI 49993348125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348125) 成功，Core 645/645；Windows LiveAirportBridgeHostTests 20/20、AirportAmbientWeatherEvaluatorTests 18/18，完整 Windows simulation-pilot job 成功。[SDK Portable CI 49993348173](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348173) 的 Linux、Windows/MSVC 便携测试及扫描恢复 job 全部成功。前一轮跑道观测也已通过 [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433)（Core 626/626、Windows runway 19/19）。这些均为离线测试，不等于 MSFS 实机验收。
 
 **下一步**：核对本轮 .NET/Windows CI。通过后，研究 MSFS 2024 中受支持的机场级 METAR/RVR/云底来源；若无可信来源，生产天气证据继续 Unknown，不调用已弃用的天气请求 API，不把环境粒子能见度当作 RVR。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR/SPECI 解析器首轮（CI 待验证）
+
+**代码范围**：新增 MetarReportParser 与 24 项 MetarReportParserTests；.NET Windows CI 增加 METAR 解析专项步骤。
+
+**解析能力**
+- 解析 METAR/SPECI 头、ICAO 站点和 DDHHMMZ；兼容 provider 只返回站点+时间的原始文本。
+- 解析风、阵风、可变风向、米/英里能见度、CAVOK、RVR、天气代码、云层/云底、温度/露点、QNH/Altimeter 和 RMK。
+- 保留 M/P 限值、RVR 米/英尺、可变 RVR 与 U/D/N 趋势。
+- 未识别 token 不猜测，保留在 UnparsedTokens；缺失字段保持 null。
+
+**来源调查**
+- MSFS Coherent call index 列出 GET_METAR_BY_IDENT 和 GET_METAR_BY_LATLON；相关 listener 文档标记为 Work In Progress，未给出稳定的参数/返回 schema。
+- 暂时不调用该 API，也不接入外部天气源。它是候选的模拟器内数据入口，必须在 MSFS 2024 实机验证 listener 注册、返回对象结构、metarString、更新频率和与 .NET Host 的传输方式后才可实现。
+- Parser 只接受原始文本，不解析 DDHHMMZ 的年月，也不判断报告新鲜度；不产生 WeatherOperationalStatus.WithinLimits。
+
+**前置验证**：机场附近 ambient weather 首轮已通过 [.NET CI 49993348125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348125)（Core 645/645、Windows Host 20/20、ambient evaluator 18/18）和 [SDK Portable CI 49993348173](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348173)。METAR parser 本轮精确提交 CI 待完成。
+
+**下一步**：核对本轮 .NET/Windows CI；通过后，准备 Coherent METAR source adapter 的隔离接口与模拟器内 transport spike。未实机确认前，机场 METAR/RVR/云底仍保持 Unknown，不把解析器输出直接接入放行审核。

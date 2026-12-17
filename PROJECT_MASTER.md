@@ -86,3 +86,7 @@ A first projection-only runway observation layer has been added on top of review
 ## 2026-12-17 · R01.10 airport-local ambient weather observation
 
 A first locality/freshness qualification layer now binds ambient weather samples to current reviewed airport evidence and same-sequence ground telemetry. It is explicitly an airport-proximate ambient observation only, not METAR/RVR/cloud base or operational weather clearance. MSFS 2024 ambient weather SimVars are calculated at the user aircraft position and legacy SimConnect weather observation functions are deprecated. CI passed on 9f4b94e9af90735326179272f056ddc5c2d8782b: .NET Core 645/645, Windows Host 20/20, airport ambient weather evaluator 18/18, and SDK portable Linux/Windows suites succeeded. Official SDK native compilation and live MSFS validation remain open. R01.10 remains in progress.
+
+## 2026-12-17 · R01.10 METAR/SPECI parser
+
+A source-independent METAR/SPECI parser now extracts wind, visibility, RVR, present weather, cloud layers/ceiling, temperature/dew point, altimeter and remarks while preserving unknown groups. It does not resolve report freshness or create operational weather status. MSFS Coherent METAR calls are a candidate source only; their listener documentation is WIP and runtime integration remains unverified. CI is pending; R01.10 remains in progress.

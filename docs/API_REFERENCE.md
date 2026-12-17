@@ -598,3 +598,18 @@ The evaluator requires:
 The result uses AirportAmbientWeatherStatus.LocalAmbientSampleAvailable or Unknown. It returns the raw BridgeWeatherObservation and sample distances for diagnostics. It does not calculate weather minima and does not create WeatherOperationalStatus.WithinLimits.
 
 MSFS 2024's ambient weather SimVars are calculated at the user aircraft position. The legacy SimConnect weather station/interpolated-observation functions are marked deprecated in the 2024 API. AMBIENT VISIBILITY is particle visibility only, not meteorological visibility or RVR. The observation therefore cannot be treated as airport METAR, RVR, cloud base or certified surface weather. A remote or airborne sample remains Unknown.
+
+## R01.10 · METAR/SPECI report parser
+
+MetarReportParser.Parse(rawReport) returns MetarReportParseResult. It accepts METAR/SPECI reports with an explicit report-type prefix, and provider raw reports beginning with a four-character station identifier. It validates the station identifier and DDHHMMZ group before producing a MetarObservation.
+
+The parser extracts:
+- wind direction, speed, gust and variable direction; KT, MPS and KMH are normalized to knots;
+- prevailing visibility in metres or statute miles, preserving Exact/AtLeast/LessThan qualifiers;
+- runway visual range by runway designator, preserving metre/feet units, minimum/maximum values, qualifiers and optional U/D/N trend;
+- present-weather codes, cloud layers, vertical visibility, lowest BKN/OVC/VV ceiling, temperature/dew point and QNH/altimeter setting;
+- AUTO/COR modifiers and RMK remarks.
+
+Unrecognized groups remain in UnparsedTokens. Missing fields remain null. A report with an invalid header, invalid station/time group or NIL marker fails parsing. DDHHMMZ is preserved as day/hour/minute only; the parser does not guess month/year or freshness.
+
+This parser is source-independent. It does not call Coherent APIs, retrieve METAR data, fetch external weather or produce WeatherOperationalStatus.WithinLimits. The simulator Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but its listener documentation is Work In Progress; provider integration remains a separate, runtime-verified task.

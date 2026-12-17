@@ -611,3 +611,18 @@ Exact-commit validation:
 - [SDK portable CI 49993348173](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348173) succeeded; Linux and Windows/MSVC portable component and scanner-recovery jobs passed.
 
 These tests are offline synthetic tests; they do not request arbitrary-coordinate weather, read live METAR/RVR, compile the official MSFS SDK Bridge or run a live simulator.
+
+## 2026-12-17 · R01.10 METAR/SPECI parser regression (CI pending)
+
+Added 24 MetarReportParserTests covering:
+- routine METAR and SPECI headers, station/time validation and optional report-type prefix;
+- wind direction, VRB, gust, variable direction and KT/MPS normalization;
+- metric and statute-mile visibility, mixed fractions, CAVOK, 9999 and M/P qualifiers;
+- runway visual range in metres/feet, multiple runway ends, variable range, M/P qualifiers and U/D/N trend;
+- weather phenomena, cloud layers, BKN/OVC/VV ceiling and unknown vertical visibility;
+- temperature/dew point, QNH/inHg altimeter conversion, AUTO/COR, RMK remarks;
+- invalid station/time, NIL reports, contradictory CAVOK groups and unrecognized tokens.
+
+The parser is deliberately source-independent and uses synthetic test strings. The .NET workflow adds a dedicated MetarReportParserTests step on Windows. Exact-commit CI has not yet completed.
+
+The parser does not verify report freshness, resolve month/year from DDHHMMZ, retrieve live simulator METAR, connect a Coherent listener, or calculate operational weather limits.

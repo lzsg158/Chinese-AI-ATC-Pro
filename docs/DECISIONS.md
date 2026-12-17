@@ -174,3 +174,11 @@ ARCH-201 至 ARCH-204 及 AIRAC 兼容方案不再作为等待用户逐项确认
 - AMBIENT VISIBILITY 只表示粒子能见度，不能替代 METAR 能见度、RVR 或云底。
 - AirportAmbientWeatherEvaluator 的 LocalAmbientSampleAvailable 不是 WeatherOperationalStatus.WithinLimits，不得填入放行证据。
 - 如果无法取得可信的机场级 METAR/RVR/云底来源，天气运行状态保持 Unknown；不得使用附近飞机高度层的天气或外部不一致数据补造机场天气。
+
+## 2026-12-17 · METAR/SPECI 解析与模拟器天气来源
+
+- METAR/SPECI 文本解析必须独立于数据来源；解析器只结构化原始报告，不抓取天气、不推断缺失字段、不判断报告新鲜度，也不生成 WeatherOperationalStatus。
+- DDHHMMZ 只包含日/时/分；没有可信参考日期时不得猜测年月或报告年龄。
+- 未识别 token 必须保留为 UnparsedTokens；缺失的风、能见度、RVR、云底等字段保持 null。
+- MSFS Coherent call index 虽列出 GET_METAR_BY_IDENT 和 GET_METAR_BY_LATLON，但 listener 文档为 Work In Progress；没有实机确认前不得将其作为生产天气接口。
+- 不使用外部真实天气源替代模拟器天气；若模拟器内机场级 METAR 来源无法可靠获取，机场天气放行状态保持 Unknown。

@@ -370,3 +370,13 @@ AirportAmbientWeatherEvaluator qualifies a raw ambient sample only when the curr
 The result is LocalAmbientSampleAvailable or Unknown. It is an airport-proximate, ground-level ambient observation only. It does not produce METAR, RVR, cloud base, runway visual range, official surface weather, or WeatherOperationalStatus.WithinLimits. In particular, AMBIENT VISIBILITY only measures ambient particle visibility and is not METAR visibility or RVR. If the user aircraft is airborne, remote from the airport, stale, or not aligned with the weather sample, the result remains Unknown.
 
 Official references: [MSFS 2024 SimConnect API — deprecated weather functions](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/simconnect-api-reference/); [MSFS 2024 ambient/weather SimVars and user-aircraft-position note](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/miscellaneous-variables/).
+
+## METAR/SPECI parsing and simulator source boundary (R01.10)
+
+Added a source-independent METAR/SPECI parser for a raw simulator-provided metarString. It preserves the report type, station identifier, DDHHMMZ time group, wind and gust, variable wind direction, prevailing visibility qualifiers, runway visual range (including feet/metres and optional Canadian trend suffix), present-weather groups, cloud layers, lowest reported ceiling, temperature/dew point, altimeter setting, remarks and unparsed tokens.
+
+Unknown or malformed groups are preserved as unparsed or left null. The parser does not resolve DDHHMMZ to a full calendar timestamp, determine report freshness, infer missing visibility/ceiling/RVR, or create WeatherOperationalStatus.WithinLimits. A successful parse means only that the report header was recognized; callers must inspect missing fields and unparsed groups before using any value.
+
+The official Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but the associated listener documentation is marked Work In Progress and does not publish a stable parameter/return schema. These calls are a candidate in-simulator source only. Do not wire them into production until the listener, return object, metarString field, update behavior and local transport are verified in a live MSFS 2024 session. No external real-world weather feed is substituted.
+
+METAR format references: [FAA Aeronautical Information Manual — METAR elements and RVR](https://www.faa.gov/Air_Traffic/publications/media/AIM_Basic_w_Chg_1_dtd_8-7-25.pdf); [FAA Aviation Weather Services — METAR/RVR format](https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_00-45H.pdf).

@@ -528,3 +528,11 @@ The Host now preserves Bridge weather sample elapsed time and cross-checks the r
 Added AirportAmbientWeatherEvaluator as a locality/freshness qualification layer. It requires reviewed current airport facility evidence, same process/generation/sequence, fresh weather and telemetry, a ground-level user aircraft, sample/user co-location and proximity to the airport reference coordinate. Added 18 offline evaluator tests, one Host timestamp-alignment regression and a Windows CI test step.
 
 This is only an airport-proximate ambient SimVar observation. MSFS 2024 marks legacy SimConnect weather station/interpolated observation functions deprecated; ambient weather SimVars are calculated at the user aircraft position. AMBIENT VISIBILITY is particle visibility, not METAR visibility or RVR. The evaluator does not produce METAR, RVR, cloud base or WeatherOperationalStatus.WithinLimits. Validation: [.NET CI 49993348125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348125) passed on 9f4b94e9af90735326179272f056ddc5c2d8782b (Core 645/645; Windows Host 20/20 and airport ambient weather evaluator 18/18; full Windows job passed). [SDK portable CI 49993348173](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348173) also passed on Linux and Windows/MSVC. Official SDK native compilation and live MSFS testing remain open.
+
+## 2026-12-17 · MOD-01 / R01.10 · METAR/SPECI parser first implementation
+
+Added a source-independent MetarReportParser for simulator-provided raw METAR/SPECI strings. It extracts wind/gust, variable direction, prevailing visibility and qualifiers, runway visual range, weather codes, cloud layers/ceiling, temperature/dew point, altimeter, modifiers and remarks. Unknown groups remain unparsed; missing values are not inferred.
+
+Added 24 offline parser tests and a Windows CI step. The parser does not fetch METAR, resolve report freshness or produce operational weather status.
+
+The Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but listener documentation remains Work In Progress without a stable signature/return schema. This is only a candidate simulator source; no runtime adapter is connected. CI is pending.

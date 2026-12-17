@@ -928,3 +928,13 @@ The user confirmed that the product uses the airports and scenery available insi
 3. **输出隔离**：只输出 LocalAmbientSampleAvailable 或 Unknown。该层不提供 METAR/RVR/云底，不输出 WeatherOperationalStatus.WithinLimits，也不连接生产放行门。
 
 MSFS 2024 的 AMBIENT 天气 SimVar 按用户飞机位置计算；旧 SimConnect 天气站/插值天气请求函数已标记 deprecated。AMBIENT VISIBILITY 是粒子能见度，不是 RVR。远离机场或处于空中的用户飞机不能为机场生成地面天气证据。
+
+## 27. V2 阶段三 · METAR/SPECI 解析与来源隔离
+
+METAR 链路分为三层：
+
+1. **模拟器来源适配（尚未实现）**：候选 Coherent 调用 GET_METAR_BY_IDENT / GET_METAR_BY_LATLON。官方 listener 文档仍为 Work In Progress，参数和返回 schema 未确认；需要实机验证和安全的 panel-to-Host transport。
+2. **MetarReportParser（已实现首轮）**：只接收原始 metarString，解析站点、报告时间组、风、能见度、RVR、天气代码、云层/云底、温度/露点、QNH 和 remarks；未知 token 保留，缺失值不推断。
+3. **新鲜度与运行限制（尚未实现）**：必须先解析 DDHHMMZ 的完整日期和报告年龄，再核验报告站点/机场匹配、RVR/云底/风字段完整性及适用运行限制。只有独立审核后才能提供 WeatherOperationalStatus。
+
+解析器的 Success 仅代表报告头和语法被识别，不代表机场天气证据完整或适合运行。Coherent source 未实机验证前，生产机场天气仍为 Unknown。

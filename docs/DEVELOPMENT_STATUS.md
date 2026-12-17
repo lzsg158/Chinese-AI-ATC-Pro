@@ -944,3 +944,23 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **未完成边界**：没有受支持的任意机场坐标 SimConnect 天气查询；未接入 METAR/RVR/云底来源；没有机场天气运行限制和生产 WeatherOperationalStatus；没有官方 SDK 原生 Windows 编译和 MSFS 实机验证。天气样本只可作为机场附近、地面位置的环境观测，不是放行证据。
 
 **项目统计**：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 / MOD-01 继续 🔄，不打勾。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR/SPECI 解析器首轮（CI 待验证）
+
+**本轮范围**：增加独立 METAR/SPECI 文本解析器，为后续模拟器内部机场天气来源适配做准备。没有新增产品模块或追踪任务编号，没有修改 44 模块或 140 追踪项完成状态。
+
+**实现**
+- 新增 MetarReportParser，支持 METAR/SPECI 报告头、机场四字代码和 DDHHMMZ 时刻组。
+- 解析风向/风速/阵风/可变风向；KT、MPS、KMH 统一为节。
+- 解析米制/英制能见度、M/P 限值、CAVOK、9999、混合英里分数。
+- 解析跑道视程 RVR、跑道端、米/英尺单位、范围值、M/P 限值和 U/D/N 趋势。
+- 解析天气现象、云层、BKN/OVC/VV 云底、未知垂直能见度、温度/露点、QNH/英寸汞柱高度表设置、AUTO/COR 和 RMK。
+- 未识别字段保留在 UnparsedTokens；缺失字段保持 null；NIL、无效站点/时间和矛盾 CAVOK 报告拒绝解析。
+
+**接口调查**：MSFS Coherent 调用索引列出 GET_METAR_BY_IDENT 和 GET_METAR_BY_LATLON，但相关 listener 文档标注 Work In Progress，没有稳定参数和返回结构。暂时只列为模拟器内候选来源；必须等 MSFS 2024 实机核验 listener、返回对象、metarString 和数据传输方式后才能接入。未使用外部真实天气数据。
+
+**验证范围**：新增 24 项合成 METAR/SPECI 离线测试；Windows CI 增加解析器专项测试。当前精确提交 CI 尚待完成，暂不打勾。
+
+**未完成边界**：尚未接通 Coherent METAR 来源；DDHHMMZ 尚未解析为完整年月日和新鲜度；尚未建立 RVR/云底/风等运行限制策略；解析成功不等于天气证据完整，不产生 WeatherOperationalStatus.WithinLimits。
+
+**项目统计**：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 / MOD-01 继续 🔄，不打勾。
