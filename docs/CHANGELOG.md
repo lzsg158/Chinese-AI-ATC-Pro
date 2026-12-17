@@ -662,3 +662,12 @@ Prepared .circleci/config.yml for the existing private GitHub repository. It def
 ## 2026-12-17 · Record CircleCI log access limitation
 
 Recorded that CircleCI is connected and both Linux jobs failed, but this ChatGPT session only has GitHub status/repository access, not CircleCI API/CLI/MCP access to private job logs. User explicitly does not want to provide screenshots or copy logs; do not ask them to. Root cause remains unknown until a secure automated diagnostic channel is available. No product code was changed or marked complete.
+
+
+## 2026-12-17 · CI failure triage (verified evidence)
+
+- The user's CircleCI screen confirms the main pipeline has two failed jobs: `linux-dotnet` and `linux-sdk`. GitHub commit statuses for source commit `323b932566ed842c76d78b4fe51e8bfe9893f386` confirm both contexts failed, but their descriptions contain only the generic message `Job failed`; this connection cannot access the private CircleCI job logs.
+- The last green GitHub Actions run for both Linux .NET and SDK portable tests was run `50032280718` / `50032280782` on commit `1fcf4d2e25e4bf2ad4ebd1786486264cfd4522f4`. The .NET build, airport mapping CLI/report checks, route checks, Core tests, portable SDK tests, and Windows scanner/MSVC checks in that run passed.
+- Comparing `1fcf4d2` to `835a399` shows the four intervening commits changed only `.circleci/config.yml` and project documentation; no ATC product source or test files changed.
+- GitHub Actions runs created by those later CI-only commits failed immediately before any step ran. The job API reports `runner_id: 0`, blank runner name, and an empty steps array. A direct retry (run `50039749186`, attempt 2) did the same. This is a runner-allocation/startup failure, not evidence of a source-code test failure.
+- Do not mark CircleCI as passed or infer its root cause from the generic status. Do not change ATC product code blindly. Do not ask the user for screenshots, copied logs, or manual troubleshooting. Continue only when a machine-readable CircleCI failure report or a functioning runner/log channel is available.
