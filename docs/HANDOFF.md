@@ -1696,3 +1696,12 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **精确验收**：[.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests.
 
 **边界**：语法有效不代表该跑道在机场设施中存在；尚未建立 RVR 与经审核机场跑道设施的唯一匹配，也不计算运行最低标准。生产天气证据、官方 SDK 完整编译及 MSFS 2024 实机验证仍待完成。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 精确跑道 RVR 观测资格核验
+
+**实现**：新增独立 RVR observation evaluator，要求显式新鲜度策略、规范机场 ICAO、有效跑道编号、METAR station 与目标机场精确一致，以及恰好一条请求跑道 RVR 组。报告过期/未来/日期无效、机场不匹配、跑道组缺失/重复或输入无效均返回 Unknown，不泄漏不确定的 RVR 值。
+
+**回归**：新增 8 项离线测试，覆盖成功提取、机场错配、过期、未来、缺少对应跑道、重复跑道组、非法机场/跑道/策略和非法报告时间。
+
+**边界**：不验证 Coherent sender/source 真实性，不验证跑道存在于审核设施批次，不计算运行最低标准，不产生 WithinLimits，不连接放行门。CI 待验；官方 SDK 完整编译和 MSFS 实机验证仍待完成。

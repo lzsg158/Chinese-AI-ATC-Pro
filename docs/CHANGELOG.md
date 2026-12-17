@@ -602,3 +602,8 @@ Accept RVR runway designators only in the range 01–36 with optional L/C/R suff
 ## 2026-12-17 · R01.10 METAR RVR runway-designator bounds — CI passed
 
 [.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests. No airport runway existence or operational-minima decision is inferred.
+
+
+## 2026-12-17 · R01.10 exact runway-specific METAR RVR qualification
+
+Added an observation-only evaluator that requires an explicit freshness policy, exact airport-station match and exactly one RVR group for the requested runway. Missing/duplicate groups, stale/future/invalid reports and invalid inputs return Unknown. It does not establish source authenticity, airport runway existence or operating minima, and does not connect to clearance.

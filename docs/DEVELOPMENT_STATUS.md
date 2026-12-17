@@ -1059,3 +1059,10 @@ RVR parser 增加 ICAO/WMO 形式的直接趋势后缀 U/D/N（如 `R18/0600V100
 ## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR RVR 跑道编号边界校验（CI 通过）
 
 RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识。R00、R37、R99 和 R27X 等无效组保留在 UnparsedTokens，不生成 RVR 观测；新增 01/36 边界有效样例。此项只验证语法，不代表跑道一定存在于报告机场，也不定义运行最低标准。[.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests. R01.10 / MOD-01 继续 🔄，44 模块/140 追踪项统计不变。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 精确跑道 RVR 观测资格核验（CI 待验）
+
+新增 MetarRunwayVisualRangeEvaluator：调用方必须提供机场 ICAO、请求跑道、当前时刻和显式 METAR 最大报告年龄。仅当报告语法有效、站点代码精确匹配、报告时间新鲜，且请求跑道恰有一条 RVR 组时返回观测；缺失、重复、过期、未来、站点不符、输入或策略无效均返回 Unknown，不提供 RVR 数值。
+
+**安全边界**：只确认报告中存在对应跑道的单一 RVR 观测，不证明来源真实性，不证明跑道存在于经审核机场设施，不计算天气运行最低标准，不产生 WeatherOperationalStatus.WithinLimits，不接放行门。44 模块/140 追踪项统计不变；CI 待验。

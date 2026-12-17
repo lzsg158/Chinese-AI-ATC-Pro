@@ -622,6 +622,12 @@ MetarReportFreshnessEvaluator.Evaluate(observation, now, policy) applies an expl
 
 The resolver only has DDHHMMZ, not a year/month. Its bounded adjacent-month rule is deterministic but cannot establish source authenticity or infer a missing publication timestamp. The evaluator does not fetch METAR data and does not produce WeatherOperationalStatus.WithinLimits.
 
+## R01.10 · Exact runway-specific METAR RVR qualification
+
+MetarRunwayVisualRangeEvaluator.Evaluate(rawReport, expectedAirportIdent, requestedRunway, now, freshnessPolicy) returns an observation-only assessment. It requires a canonical uppercase four-character airport identifier, a valid 01–36 runway designator with optional L/C/R, a syntactically valid report whose station exactly matches the expected airport identifier, and an explicit freshness policy. It selects exactly one RVR group for the requested runway. Missing or duplicate same-runway groups, stale/future/invalid report times, airport mismatch, invalid inputs or invalid policy return Unknown without an RVR observation.
+
+An available result proves only that the supplied report contains one fresh syntactically valid RVR group for the requested runway designator. It does not prove the report sender/source is authentic, that the runway exists in the airport's reviewed facility data, or that RVR/weather satisfies any operating minima. It does not produce WeatherOperationalStatus.WithinLimits and is not connected to the clearance gate.
+
 
 ## R01.10 · Coherent METAR panel-to-Host transport (first implementation)
 

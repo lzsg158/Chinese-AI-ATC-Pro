@@ -714,3 +714,8 @@ RVR groups are accepted only for runway numbers 01–36, optionally followed by 
 ## 2026-12-17 · R01.10 METAR RVR runway-designator bounds — CI passed
 
 [.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests.
+
+
+## 2026-12-17 · R01.10 exact runway-specific METAR RVR qualification
+
+The offline evaluator requires an explicit report-age policy, a canonical airport identifier, a valid runway designator, a parseable report with an exact station match and a fresh report timestamp. It returns one exact RVR group only when exactly one group exists for the requested runway. It returns Unknown for invalid input/policy, invalid report time, stale/future reports, station mismatch, missing runway group or duplicate same-runway groups. Tests do not use operating minima and do not assert sender authenticity or runway existence in airport facility data.
