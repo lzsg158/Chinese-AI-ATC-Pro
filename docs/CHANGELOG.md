@@ -735,3 +735,7 @@ The Windows Host now invalidates its cached METAR observation when simulator tel
 ## 2026-12-17 · Coherent METAR source adapter timeout
 
 Added a bounded, configurable timeout to the injected Coherent METAR provider adapter (10-second default, configurable 1–60 seconds). Timeout and provider failures cannot publish an envelope, and late provider results are discarded. Added Node regression coverage. No WIP SDK call signature or response schema was guessed; live MSFS verification remains outstanding.
+
+## 2026-12-17 · Coherent METAR source timeout CI pass
+
+The source-adapter timeout implementation and its Node regression suite passed the exact-commit CircleCI matrix: Linux SDK, Linux .NET and Windows acceptance all succeeded on `32594e5536f2f0bbc29b4b1987bb124e990941d2`. Live provider and MSFS 2024 native integration remain outstanding.
