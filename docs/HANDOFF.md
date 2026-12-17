@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-> [最新交接与下一项任务](#v2-resume-checkpoint-1218) · [44 个模块与追踪清单](#44-个模块与逐项状态)
+> [最新交接与下一项任务](#r0110-evidence-timeout) · [44 个模块与追踪清单](#44-个模块与逐项状态)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -2265,6 +2265,7 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 - 下一项仍属 R01.10：按方案 B 后置实机；有真实 MSFS 2024 自选飞行报告时，核对连接、遥测、数据更新和重连，再验 CommBus 与机场天气接口。全国机场实测仍 0/270。保留全部原需求、架构与方案 A/B；本窗口不编码、不开分支、不恢复自动检查，等待用户安排。
 
 
+<a id="r0110-evidence-timeout"></a>
 ## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
 OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
-当前 🔄 MOD-01 / R01.10，回归结果待查。44 模块、140 项按完成/开发中/待处理/未开始仍为 0/9/1/34、0/30/1/109。方案 B 继续后置真实连接、暂停、恢复、CommBus 和机场气象验证。下一步仍需验证生产证据接口及实机飞行报告，禁止用离线结果替代。
+当前 🔄 MOD-01 / R01.10。[d91e86e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d91e86e9ca895644be32f6e06d5cfccc32f4369b) 的 [CircleCI](https://app.circleci.com/workflow/513a286d-7122-45cc-967e-8db1fc7c50ca) linux-dotnet（含 Core 回归）与 linux-sdk 均通过。本次未触发 CircleCI Windows 验收。[GitHub Actions](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50144837157) 辅助构建失败，无步骤且日志 404，原因未确认。44 模块、140 项按完成/开发中/待处理/未开始仍为 0/9/1/34、0/30/1/109。方案 B 继续后置真实连接、暂停、恢复、CommBus 和机场气象验证。下一步仍需验证生产证据接口及实机飞行报告，禁止用离线结果替代。
