@@ -798,3 +798,9 @@ Reordered the SDK build script's x64 architecture check before compiler discover
 - sdk/traffic.hpp already defines Batch::enumeration_complete() using the project's snake_case API convention. sdk/bridge.cpp also already used enumeration_complete() at line 819.
 - Applied the minimal source fix: changed the two incorrect trafficBatch.enumerationComplete() calls to trafficBatch.enumeration_complete(). No Batch fields, SimConnect API, enumeration logic, timeout, or completeness semantics were changed.
 - Existing sdk/traffic_test.cpp already tests enumeration_complete() for complete, partial, duplicate, invalid, overflow, and protocol-error batches. Official Windows SDK build and exact-commit CI must pass before accepting the fix.
+
+
+## 2026-12-18 — Trigger exact Windows acceptance for the R01.10 method-name fix
+- The source correction is in commit 34420b4b1eb6a4162b409b6a63aa1c13e460a150.
+- CircleCI workflow configuration gates windows-acceptance on commit subject containing [windows-test] (or an explicit pipeline parameter). The source-fix commit omitted that trigger token, so only linux-dotnet and linux-sdk were started.
+- This documentation-only follow-up includes [windows-test] in its commit subject to run the official Windows SDK Bridge compile/link against the corrected main tree. No source code or acceptance result is changed by this trigger commit.

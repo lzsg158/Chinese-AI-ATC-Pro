@@ -2061,3 +2061,11 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - Source fix on main: both incorrect calls changed to trafficBatch.enumeration_complete(). No new Batch member, no SimConnect changes, no behavior change.
 - Existing sdk/traffic_test.cpp tests the declared method and the relevant batch completion states.
 - Next: inspect exact commit CI. Require portable tests and Windows official SDK compile/link to pass, and verify YunjiSimConnect.exe plus SHA-256. Only then may the native compile/link subtask be accepted. Live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains a separate pending gate.
+
+
+## 2026-12-18 · R01.10 handoff — trigger Windows acceptance after source fix
+
+- Corrected source commit: 34420b4b1eb6a4162b409b6a63aa1c13e460a150 (two trafficBatch.enumerationComplete() calls changed to enumeration_complete()).
+- CircleCI config only schedules windows-acceptance when the commit subject contains [windows-test] or the pipeline parameter is explicitly enabled. The source-fix commit omitted this token; its initial status showed only linux-dotnet and linux-sdk pending.
+- This follow-up documentation-only commit adds [windows-test] to its commit subject, triggering the Windows official SDK compile/link against the corrected main tree.
+- Do not interpret the trigger commit as a pass. Check exact-commit Windows result and build-report.json for nativeBuildStatus=passed, YunjiSimConnect.exe, and SHA-256 before accepting the native build. Live MSFS runtime validation remains separate.

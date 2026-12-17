@@ -987,3 +987,10 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - Fix: changed both incorrect call sites to enumeration_complete(). No data layout, SimConnect SDK call, traffic batch completion criteria, or timeout behavior changed.
 - Existing sdk/traffic_test.cpp covers enumeration_complete() for complete, partial, duplicate, invalid, overflow, and protocol-error batches.
 - Acceptance still requires the portable tests plus a successful official Windows SDK compile/link producing YunjiSimConnect.exe and SHA-256. Live simulator validation is not covered by this source fix.
+
+
+## R01.10 · Windows acceptance trigger
+
+- The source correction commit 34420b4b1eb6a4162b409b6a63aa1c13e460a150 omitted the CircleCI [windows-test] commit-subject token, so the Windows acceptance job was not scheduled by the repository's configured workflow filter.
+- A documentation-only follow-up commit uses the required token to trigger windows-acceptance against the corrected main tree.
+- This trigger is not test evidence. Accept the native build only after the Windows job passes and its artifact report records the executable path and SHA-256.

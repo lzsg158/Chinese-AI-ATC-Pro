@@ -1369,3 +1369,10 @@ This validates the committed adapter contract and the repository's configured CI
 - Fixed only the two incorrect call sites. No compatibility alias or redundant struct member was added; no traffic enumeration behavior was changed.
 - Existing portable traffic batch tests exercise enumeration_complete() across successful, partial, duplicate, invalid, overflow, and protocol-error scenarios.
 - Pending verification: portable traffic tests and exact-commit CircleCI Windows official SDK compile/link. R01.10 remains 🔄 until the native executable and SHA-256 evidence are produced; live MSFS runtime acceptance remains separate.
+
+
+## 2026-12-18 · R01.10 Windows acceptance trigger correction
+
+- Source fix commit: 34420b4b1eb6a4162b409b6a63aa1c13e460a150.
+- CircleCI config requires [windows-test] in the commit subject to schedule windows-acceptance. The source fix commit omitted it; the initial commit status therefore showed only linux-dotnet and linux-sdk pending.
+- A documentation-only follow-up with [windows-test] in its subject is being committed to main to trigger the official Windows SDK compile/link on the corrected source tree. This does not change the code fix or mark it accepted.
