@@ -213,6 +213,9 @@ jobs:
       - name: Exercise live airport Bridge host process on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~LiveAirportBridgeHostTests"
 
+      - name: Exercise airport ambient weather locality on Windows (offline)
+        run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~AirportAmbientWeatherEvaluatorTests"
+
       - name: Exercise airport stand evidence on Windows (offline)
         run: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~AirportStandClassifierTests"
 
