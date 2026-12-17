@@ -536,3 +536,7 @@ Added a source-independent MetarReportParser for simulator-provided raw METAR/SP
 Added 24 offline parser tests and a Windows CI step. The parser does not fetch METAR, resolve report freshness or produce operational weather status.
 
 The Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but listener documentation remains Work In Progress without a stable signature/return schema. This is only a candidate simulator source; no runtime adapter is connected. Validation: [.NET CI 49996203126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203126) passed on 5b9bd6ef1db1b971a20453467fb1583a751cb6bc (Core 669/669; Windows METAR parser 24/24 and Host 20/20; full Windows simulation-pilot job passed). [SDK portable CI 49996203017](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203017) passed on the same commit; Linux and Windows/MSVC portable and scanner-recovery suites succeeded.
+
+## 2026-12-17 · R01.10 · METAR UTC timestamp and freshness
+
+Added deterministic DDHHMMZ calendar resolution using the nearest valid UTC date in the previous/current/next month, with leap-year and month-boundary handling. Future reports, impossible/ambiguous date groups and stale reports are rejected. Added explicit freshness policy with no production default and regression coverage for boundary conditions. This layer does not retrieve weather or create operational weather clearance evidence. CI for commit cbfd5cd12153975bf2c71d82909a5405b1b47819 is pending.
