@@ -15,7 +15,11 @@ public sealed record LiveAirportScene(string AirportRecordId, string SourceScanS
     string FacilityEvidenceSha256, string SceneryPackageId, string SceneEvidenceSha256);
 
 /// <summary>Latest observed wire sample. Not authority for COM or automatic control.</summary>
-public sealed record BridgeTelemetryObservation(Guid ProcessInstance, ulong Generation, ulong Sequence, string Json);
+public sealed record BridgeTelemetryObservation(Guid ProcessInstance, ulong Generation, ulong Sequence, string Json)
+{
+    public long ReceivedAtTimestamp { get; init; } = Stopwatch.GetTimestamp();
+    public double CurrentAgeSeconds => Stopwatch.GetElapsedTime(ReceivedAtTimestamp).TotalSeconds;
+}
 
 /// <summary>
 /// Raw ambient weather values sampled at the user aircraft position. These are
