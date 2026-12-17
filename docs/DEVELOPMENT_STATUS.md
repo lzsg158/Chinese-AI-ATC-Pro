@@ -1073,3 +1073,16 @@ RVR parser 现在只接受 01–36 的跑道编号，可选 L/C/R 方向标识�
 新增 MetarRunwayFacilityEvidenceEvaluator：使用当前 LiveAirportFacilityReceiver 和同一份站外 LiveAirportEvidence，要求设施批次仍新鲜有效、跑道列表完整，并且请求的 METAR 跑道编号只对应一条物理跑道记录；之后才调用 RVR 核验器。设施撤销/过期、设施行不完整、跑道不存在或重复、机场站点不匹配、RVR 缺失或报告过期均返回 Unknown，不提供 RVR 数值。
 
 **安全边界**：只将一条新鲜 RVR 观测绑定到当前审核设施批次中的唯一跑道端，不证明 METAR sender/source 真实性，不判断跑道开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。[.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests. 44 模块/140 追踪项统计不变。
+
+
+## 2026-12-17 · GitHub Pro Actions 用量优化策略（待 CI 验证）
+
+为控制私有仓库自动构建费用，保留原 GitHub 仓库和 main 主分支，不购买云服务器或第三方 CI：
+
+- .NET 工作流忽略仅修改 Markdown/docs 的 push 和 pull_request；代码与工作流变更仍触发 Linux 构建测试。
+- 两个工作流增加按 workflow/ref 的并发组，并取消同一 ref 上已过时的运行，避免旧提交继续消耗运行器时间。
+- Windows 兼容性回归改为验收触发：pull_request、workflow_dispatch 始终运行；main push 只有提交说明包含 [windows-test] 才运行 Windows 作业。SDK 工作流的 Windows 矩阵遵循相同规则。
+- 开发中的普通代码提交仍运行 Linux 测试；功能验收提交必须带 [windows-test]，并等待 Windows 作业通过后，才能按五项验收制度标记完成。未触发 Windows 的提交不构成兼容性验收。
+- Pro 包含用量不是无限用量。本策略不保证永远零费用；账户持有人仍需在 GitHub Billing 为 Actions 设置 $0 额外预算/达到上限停止使用。免费额度耗尽后，自动构建可能暂停，而不是继续产生超额费用。
+
+本次只调整 CI 触发与成本控制策略，不删除测试代码、不降低 Linux 测试范围、不改变产品功能。配置提交后的实际 CI 结果待验证。

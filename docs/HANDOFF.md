@@ -1718,3 +1718,16 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **精确验收**：[.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
 
 **边界**：设施身份/场景/进程/批次校验由现有 receiver 提供；本层不认证 METAR 来源，不判断跑道运行开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。
+
+
+## 2026-12-17 · CI 成本优化交接
+
+- 仍使用原私有仓库 lzsg158/Chinese-AI-ATC-Pro、唯一 main 分支；未迁移仓库、未购买服务器、未接入第三方 CI。
+- .github/workflows/dotnet.yml：Markdown/docs-only 变更跳过 .NET 工作流；普通代码提交保留 Linux 全量 Core/机场工具测试；Windows 作业仅在 PR、手动运行或 main 提交说明含 [windows-test] 时执行。
+- .github/workflows/sdk-portable-tests.yml：保留现有 SDK/Panel 路径过滤；Linux 测试继续运行；Windows 矩阵仅在 PR、手动运行或 main 提交说明含 [windows-test] 时执行。
+- 两个工作流均使用 workflow/ref 并发组取消过时运行，并设置作业超时。
+- **验收纪律**：每项功能最终验收提交必须在 commit message 中加入 [windows-test]；确认 Windows job 通过后才可标记兼容性测试通过。普通提交即使 Linux 通过也不能打勾。
+- **费用纪律**：Pro 包含额度有限，不能称为无限免费。账户持有人需在 Billing 设置 Actions $0 额外预算/停止使用；额度用尽时 CI 暂停，禁止继续产生额外费用。
+- 本次策略变更后的 GitHub Actions run 结果待确认；确认前不得宣称配置验收通过。
+
+**下一步**：检查本次配置提交触发的 Linux/SDK CI；若通过，再以文档专用提交记录准确的 run ID 和结果。后续每个功能验收提交按上述 [windows-test] 规则触发 Windows 回归。

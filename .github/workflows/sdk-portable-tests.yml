@@ -15,9 +15,14 @@ on:
       - ".github/workflows/sdk-portable-tests.yml"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   portable-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -88,6 +93,7 @@ jobs:
           & "sdk/scan-scenery-packages.tests.ps1"
 
   scanner-recovery:
+    if: ${{ matrix.os != 'windows-latest' || github.event_name != 'push' || contains(github.event.head_commit.message, '[windows-test]') }}
     strategy:
       fail-fast: false
       matrix:

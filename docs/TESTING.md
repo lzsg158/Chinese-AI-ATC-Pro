@@ -738,3 +738,15 @@ Offline tests use the existing synthetic reviewed-facility receiver session. The
 [.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
 
 Earlier attempts exposed and corrected test-only namespace and fixture-filter issues. No test was skipped or suppressed in the accepted run.
+
+
+## 2026-12-17 · GitHub Actions 成本控制与验收触发策略
+
+- 普通代码 push：执行 Linux Release/Core 与机场工具测试。
+- 仅修改 Markdown 或 docs 的 push/PR：跳过 .NET 工作流。
+- 同一 workflow/ref 的新运行会取消尚未完成的旧运行。
+- Windows 兼容性：所有 pull_request 和手动 workflow_dispatch 均执行；main push 的验收提交说明必须包含 [windows-test] 才执行 Windows 回归。SDK 工作流的 Windows 矩阵采用相同规则。
+- 只有 Linux 与 Windows 所需测试均通过，且其余代码、文档、GitHub main 提交验收项完成，功能才可标记完成。没有触发 Windows 的普通开发提交不是完整验收。
+- GitHub Pro 的包含额度有限；需要账户持有人设置 Actions $0 额外预算硬停止。额度用尽时允许 CI 暂停，不得绕过费用上限。
+
+本策略本身不代表任何产品功能已完成；本次 workflow 修改的 CI 验证结果另行记录。
