@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 
-> [最新交接与下一项任务](#r0110-session-audit) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
+> [最新交接与下一项任务](#r0110-weather-telemetry) · [44 个模块与追踪清单](#2026-12-16-新窗口交接与-v2-功能清单)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -1418,3 +1418,40 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **下一步**：先扩展官方 SimConnect Bridge 与 Host 的可信实时数据接收，获取带时间戳和新鲜度的周边交通/飞机位置及所需气象数据，再映射跑道占用、交通间隔和运行天气状态；随后实现生产 `IOperationalClearanceEvidenceProvider`。不把静态设施数据冒充实时占用，不绕过审核。
 
+
+
+
+<a id="r0110-weather-telemetry"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Bridge 环境天气观测扩展
+
+**本轮实现**
+- 扩展官方 SimConnect Bridge 天气定义：在已有气压字段之外，增加环境风速、风向、环境粒子可见度、环境温度、降水率和降水状态掩码。
+- 每个天气样本携带采样位置、Bridge 单调采样时刻和样本年龄；天气独立于本机位置遥测采集。
+- 新增可移植 `sdk/weather.hpp` 范围校验。各字段独立验证；非法、未知或越界值保持 null，不使用默认值。
+- `LiveAirportBridgeHost` 新增强类型 `LatestWeather`，绑定 Bridge 进程实例、generation、telemetry sequence，并检查样本坐标和年龄；Host 使用本机单调时钟继续计算样本年龄。进程停止、遥测过期、换代或当前行没有天气样本时清除旧天气。
+- 新增 Linux/Windows 可移植天气解析测试及 Host 管道接收测试。
+
+**必须保留的限制**
+- `AMBIENT VISIBILITY` 是 MSFS 文档定义的环境粒子可见度，不是机场气象能见度或 RVR。
+- 风、温度、压力和降水数据采样于用户飞机当前位置；飞机离开机场时不能当作该机场天气。
+- 本轮不提供 METAR、RVR、云底、跑道天气、跑道占用或周边交通；不据此生成 `WeatherOperationalStatus.WithinLimits`。许可门仍 fail-closed。
+- 本轮仅新增 Bridge 源码与离线协议/Host 测试；官方 SDK 原生 Windows 编译和 MSFS 实机采样尚未完成。
+
+**修改文件**
+- `sdk/weather.hpp`
+- `sdk/weather_test.cpp`
+- `sdk/bridge.cpp`
+- `sdk/README.md`
+- `.github/workflows/sdk-portable-tests.yml`
+- `src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`
+- `tests/ChineseAiAtc.Core.Tests/LiveAirportBridgeHostTests.cs`
+- `docs/API_REFERENCE.md`
+- `docs/TESTING.md`
+- `docs/CHANGELOG.md`
+- `docs/DEVELOPMENT_STATUS.md`
+- `docs/HANDOFF.md`
+- `PROJECT_MASTER.md`
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增任务编号或完成勾选。R01.10 / MOD-01 继续 🔄。
+
+**下一步**：在同一 Bridge/Host 数据链路中实现 SimConnect 附近飞机对象枚举，先可靠输出有边界的原始飞机位置样本和完整性标记，再考虑交通间隔算法。未收到完整且新鲜的飞机数据时，不认定交通已分离。

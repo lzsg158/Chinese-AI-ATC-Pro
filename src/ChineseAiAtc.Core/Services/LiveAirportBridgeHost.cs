@@ -18,6 +18,34 @@ public sealed record LiveAirportScene(string AirportRecordId, string SourceScanS
 public sealed record BridgeTelemetryObservation(Guid ProcessInstance, ulong Generation, ulong Sequence, string Json);
 
 /// <summary>
+/// Raw ambient weather values sampled at the user aircraft position. These are
+/// observations only: ambient visibility is not RVR/METAR visibility, and the
+/// sample is not airport weather when the aircraft is away from that airport.
+/// </summary>
+public sealed record BridgeWeatherObservation(
+    Guid ProcessInstance,
+    ulong Generation,
+    ulong Sequence,
+    double SampleAgeSecondsAtReceipt,
+    double SampleLatitude,
+    double SampleLongitude,
+    double? PressureAltitudeFt,
+    double? BarometerHpa,
+    double? AmbientPressureHpa,
+    bool? BarometerStandard,
+    double? AmbientWindVelocityKnots,
+    double? AmbientWindDirectionDegreesTrue,
+    double? AmbientVisibilityMeters,
+    double? AmbientTemperatureCelsius,
+    double? AmbientPrecipitationRateMm,
+    int? AmbientPrecipitationStateMask,
+    long ReceivedAtTimestamp)
+{
+    public double CurrentAgeSeconds =>
+        SampleAgeSecondsAtReceipt + Stopwatch.GetElapsedTime(ReceivedAtTimestamp).TotalSeconds;
+}
+
+/// <summary>
 /// Owns one read-only Bridge process. Supply an absolute deployment-trusted
 /// path, not a user-selected filename or command. Await disposal before
 /// opening another airport. Each launch has a new nonce, even on PID reuse.
@@ -36,6 +64,7 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
     private ulong generation, sequence;
     private long receivedAt;
     private BridgeTelemetryObservation? latest;
+    private BridgeWeatherObservation? latestWeather;
 
     public Guid ProcessInstance { get; } = Guid.NewGuid();
     public Task Completion { get; }
@@ -105,6 +134,16 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         }
     }
 
+    public BridgeWeatherObservation? LatestWeather
+    {
+        get
+        {
+            lock (gate)
+                return latestWeather is { } value && value.CurrentAgeSeconds < 6.0
+                    ? value : null;
+        }
+    }
+
     // Revocation is permanent for this launch. A fresh grant requires
     // another launch; no delayed output can reauthorize an older binding.
     public void WithdrawScene()
@@ -122,6 +161,7 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         {
             ended = true;
             latest = null;
+            latestWeather = null;
             receiver?.Close();
         }
         stop.TrySetResult();
@@ -206,6 +246,91 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
         }
     }
 
+    private BridgeWeatherObservation? ReadWeather(JsonElement item, ulong currentGeneration, ulong currentSequence)
+    {
+        var age = ReadBoundedNumber(item, "weatherAgeSeconds", 0, 6);
+        var observedElapsed = ReadBoundedNumber(item, "weatherObservedElapsedSeconds", 0, double.MaxValue);
+        var telemetryElapsed = ReadBoundedNumber(item, "elapsedSeconds", 0, double.MaxValue);
+        var latitude = ReadBoundedNumber(item, "weatherSampleLat", -90, 90);
+        var longitude = ReadBoundedNumber(item, "weatherSampleLon", -180, 180);
+
+        if (age is null || observedElapsed is null || telemetryElapsed is null
+            || observedElapsed > telemetryElapsed + 0.25
+            || latitude is null || longitude is null)
+            return null;
+
+        var pressureAltitude = ReadBoundedNumber(item, "pressureAltitudeFt", -2000, 100000);
+        var barometer = ReadBoundedNumber(item, "barometerHpa", 800, 1100);
+        var ambientPressure = ReadBoundedNumber(item, "ambientPressureHpa", 100, 1100);
+        var windVelocity = ReadBoundedNumber(item, "ambientWindVelocityKt", 0, 400);
+        var windDirection = ReadBoundedNumber(item, "ambientWindDirectionDegTrue", 0, 360);
+        var visibility = ReadBoundedNumber(item, "ambientVisibilityM", 0, 100000);
+        var temperature = ReadBoundedNumber(item, "ambientTemperatureC", -100, 80);
+        var precipitationRate = ReadBoundedNumber(item, "ambientPrecipRateMm", 0, 1000);
+        var barometerStandard = ReadOptionalBoolean(item, "barometerStd");
+        var precipitationState = ReadOptionalInteger(item, "ambientPrecipStateMask", 2, 12);
+
+        if (pressureAltitude is null && barometer is null && ambientPressure is null
+            && barometerStandard is null && windVelocity is null && windDirection is null
+            && visibility is null && temperature is null && precipitationRate is null
+            && precipitationState is null)
+            return null;
+
+        return new BridgeWeatherObservation(
+            ProcessInstance,
+            currentGeneration,
+            currentSequence,
+            age.Value,
+            latitude.Value,
+            longitude.Value,
+            pressureAltitude,
+            barometer,
+            ambientPressure,
+            barometerStandard,
+            windVelocity,
+            windDirection,
+            visibility,
+            temperature,
+            precipitationRate,
+            precipitationState,
+            Stopwatch.GetTimestamp());
+    }
+
+    private static double? ReadBoundedNumber(JsonElement item, string name, double minimum, double maximum)
+    {
+        if (!item.TryGetProperty(name, out var value)
+            || value.ValueKind != JsonValueKind.Number
+            || !value.TryGetDouble(out var number)
+            || !double.IsFinite(number)
+            || number < minimum
+            || number > maximum)
+            return null;
+        return number;
+    }
+
+    private static bool? ReadOptionalBoolean(JsonElement item, string name)
+    {
+        if (!item.TryGetProperty(name, out var value)) return null;
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => null
+        };
+    }
+
+    private static int? ReadOptionalInteger(JsonElement item, string name, int minimum, int maximum)
+    {
+        if (!item.TryGetProperty(name, out var value)
+            || value.ValueKind != JsonValueKind.Number
+            || !value.TryGetInt32(out var number)
+            || number < minimum
+            || number > maximum
+            || number is not (2 or 4 or 8 or 12))
+            return null;
+        return number;
+    }
+
     private void OnLine(string line)
     {
         lock (gate)
@@ -226,7 +351,7 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                     switch (item.GetProperty("status").GetString())
                     {
                         case "connected": connected = true; opened.TrySetResult(); break;
-                        case "telemetry_stale": latest = null; break;
+                        case "telemetry_stale": latest = null; latestWeather = null; break;
                         case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed":
                             Stop(); break;
                     }
@@ -238,8 +363,10 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
                 if (next == 0 || next < generation || seq <= sequence) return;
                 if (item.GetProperty("lat").GetDouble() is not (>= -90 and <= 90)
                     || item.GetProperty("lon").GetDouble() is not (>= -180 and <= 180)) return;
+                if (next > generation) latestWeather = null;
                 generation = next;
                 sequence = seq;
+                latestWeather = ReadWeather(item, next, seq);
                 latest = new(ProcessInstance, next, seq, line);
                 receivedAt = Stopwatch.GetTimestamp();
             }

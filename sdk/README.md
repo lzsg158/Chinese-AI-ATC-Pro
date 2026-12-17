@@ -29,7 +29,7 @@
 标准输出每行一个 JSON 对象；不存在逗号拼接的 JSON 数组。飞机标题和设施标识中的非 ASCII 字节以问号保留可识别的诊断文本，不当作严格机体身份。宿主应按连接进程实例隔离 `seq` 和 `generation`，两者不是跨进程 ID。同一辅助进程内，换机标题、加载飞行、显式定位变化或遥测恢复可提升代际。宿主还需自行判断接收时间，并丢弃旧进程残留的消息。
 
 - `type: connection`：连接状态。只有收到 SDK 的打开回执才报告 `connected`。无回执 15 秒退出，无有效遥测 6 秒报告 `telemetry_stale`；暂停或加载也可能产生采样停顿，不能仅凭这个状态断言串线或断开。
-- `type: telemetry`：`lat/lon` 是地理度；`altitudeFt` 为高度表指示，`geometricFt` 为模拟器的飞机位置高度，`aglFt` 是高出地表的高度，`localTerrainFt` 仅为飞机当前位置的地表高度。该点不证明向前整条航迹净空。地速 `groundSpeedKt`、垂直速度 `verticalFpm` 和接地 `onGround` 为模拟器观测。 `headingDeg` 为机头真航向；`trackDeg` 从连续实际位置推算真航迹，首帧、静止、暂停、掉样或不合物理的跳点时为 `null`，不拿机头航向填补。 `paused`、`simRate` 是各自 SDK 事件的结果，未知时为 `null`。天气/气压读取是独立请求；`pressureAltitudeFt`、`barometerHpa`、`barometerStd`、`ambientPressureHpa` 可能缺失，机载设定和当前位置压力都不是机场真实 QNH。
+- `type: telemetry`：`lat/lon` 是地理度；`altitudeFt` 为高度表指示，`geometricFt` 为模拟器的飞机位置高度，`aglFt` 是高出地表的高度，`localTerrainFt` 仅为飞机当前位置的地表高度。该点不证明向前整条航迹净空。地速 `groundSpeedKt`、垂直速度 `verticalFpm` 和接地 `onGround` 为模拟器观测。 `headingDeg` 为机头真航向；`trackDeg` 从连续实际位置推算真航迹，首帧、静止、暂停、掉样或不合物理的跳点时为 `null`，不拿机头航向填补。 `paused`、`simRate` 是各自 SDK 事件的结果，未知时为 `null`。天气读取是独立请求；除 `pressureAltitudeFt`、`barometerHpa`、`barometerStd`、`ambientPressureHpa` 外，还输出 `ambientWindVelocityKt`、`ambientWindDirectionDegTrue`、`ambientVisibilityM`、`ambientTemperatureC`、`ambientPrecipRateMm` 和 `ambientPrecipStateMask`。`weatherSampleLat/Lon`、`weatherObservedElapsedSeconds`、`weatherAgeSeconds` 标识采样位置、采样时刻和 Bridge 输出时的样本年龄；Host 另以本机单调时钟限制接收后的有效期。所有单项范围无效时输出 `null`，不以默认值补齐。
 - `type: facility`：`icao` 是请求标识，`kind` 指记录种类，`index` 是该类的 SDK 列表索引。采集了下表这些字段，不从 SDK 读取或导入机场现成频率。
 - `type: facilityResult`：`icao`、`region`、`status`、`reason`。`region` 是本次请求/机场根记录返回的区域标识，用于与全局清单中的 ICAO+Region 组合键对应。 `complete` 仅代表收到了同一请求的结束事件且各请求列表索引数量全部吻合；它不能证明第三方场景存在未定义的设施，也不能替代几何和语义检查。 `partial` 是缺少可信结束/部分记录、异常或到达 15 秒上限；`unavailable` 表示没有可用行。应先缓存再按结果启用；不能用不完整的滑行拓扑签发滑行或跑道穿越许可。场景报告零条滑行道，不代表可以自行猜造滑行道。
 
@@ -304,3 +304,12 @@ Package order hints are classified conservatively: GENERIC_AIRPORT/BESPOKE_AIRPO
 - 未来适配器需逐 COM 探测活动/备用读写、交换、可用性、状态、频道间隔、用户手调及在途命令收束能力；不支持的机模安全降级。
 
 官方接口参考见 MSFS 2024 [Key Events Index](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/key-events/key-events-index/) 和 [Radio Navigation SimVars](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)。
+
+
+### R01.10 · Bridge ambient weather observation
+
+Normal telemetry now includes an optional, independently sampled ambient-weather block: `weatherSampleLat`, `weatherSampleLon`, `weatherObservedElapsedSeconds`, `weatherAgeSeconds`, `ambientWindVelocityKt`, `ambientWindDirectionDegTrue`, `ambientVisibilityM`, `ambientTemperatureC`, `ambientPrecipRateMm`, and `ambientPrecipStateMask`, alongside the existing pressure fields. Each value is range-checked independently; unavailable or invalid values remain `null`. The .NET Host exposes a typed `LatestWeather` observation bound to process instance, generation and telemetry sequence, and rejects stale/unlocated samples. The Host also expires a sample using its own monotonic receive clock.
+
+**Safety boundary:** these are raw ambient SimVars at the user-aircraft sample position, not airport METAR, RVR or certified weather observations. Microsoft documents `AMBIENT VISIBILITY` as ambient particle visibility, so it must not be treated as meteorological runway visibility. A sample taken while the aircraft is away from an airport is not that airport's weather. No cloud-base or runway-specific weather field is asserted. These observations do not populate `WeatherOperationalStatus` or approve a clearance.
+
+Official references: [MSFS 2024 ambient/weather SimVars](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/miscellaneous-variables/).

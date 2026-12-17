@@ -486,3 +486,7 @@ Recorded the latest verified main baseline and exact-commit CI evidence for the 
 
 修正异步取证耗时导致的证据过期窗口：现在以证据提供器返回后的审核时刻计算数据年龄，取证期间超过五秒的数据会被拒绝。新增延迟提供器回归测试。代码提交 [90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2)；CI [49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009)：Ubuntu 582/582、Windows 许可审核 17/17、会话审核 5/5，全部通过。生产证据提供器、Windows Host/UI 和 MSFS 实机验收仍待完成；R01.10 不打勾。
 
+
+## 2026-12-17 · MOD-01 / R01.10 Bridge 环境天气观测扩展
+
+Bridge 新增风速、风向、环境粒子可见度、温度和降水采样，附采样位置、时刻与年龄；Host 新增有进程/代次/序号绑定的强类型天气观测和过期清除。每项独立范围校验，异常字段保持未知。增加 Linux/Windows 可移植 C++ 测试和 Host 管道测试。该数据不是 METAR/RVR 或机场天气，不生成安全许可结论；官方 SDK 原生编译和 MSFS 实机验收仍待完成。

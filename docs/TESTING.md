@@ -522,3 +522,13 @@ The gate now measures evidence age at the end of the asynchronous provider looku
 
 Fix commit: [90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2); exact CI [49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009): Ubuntu Release/Core 582 passed, 0 failed, 0 skipped. Windows full job succeeded; clearance-gate suite 17 passed, session-audit suite 5 passed, durable-journal suite 21 passed. No MSFS live test or production Host/evidence-provider integration is implied.
 
+
+## 2026-12-17 · R01.10 Bridge ambient weather observations
+
+Added portable C++ validation tests for the ten-field SimConnect weather sample mapping and .NET Host pipe tests for:
+- Capturing fresh ambient samples with process/generation/sequence and sample-position provenance.
+- Keeping an individually invalid field unknown while retaining other valid fields.
+- Rejecting stale or unlocated weather without interrupting aircraft telemetry.
+- Clearing weather from an older generation when a new generation has no fresh weather block.
+
+These tests validate the protocol and Host handling with synthetic child-process payloads. They do not compile the native Bridge against the official MSFS SDK or establish live simulator behavior. Ambient visibility is not METAR/RVR, and user-aircraft-position weather is not airport weather when the aircraft is elsewhere.

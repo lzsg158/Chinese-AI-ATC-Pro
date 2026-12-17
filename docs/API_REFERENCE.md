@@ -524,3 +524,9 @@ Evidence freshness is evaluated at decision time, including the elapsed duration
 
 The only positive result is `ValidatedForControllerReview`; neither this method nor the audit log issues a clearance, plays speech, tunes COM or writes to MSFS. Local journal schema V2 writes the new fields and continues to read V1 and V2 records. Production evidence-provider and Windows Host integration remain outstanding.
 
+
+## R01.10 · SimConnect ambient weather observation
+
+The read-only Bridge telemetry may include a separate ambient-weather sample with the fields documented in `sdk/README.md`: sample latitude/longitude, Bridge sample age, wind velocity/direction, ambient particle visibility, temperature, precipitation rate/state and pressure. The .NET `LiveAirportBridgeHost.LatestWeather` property exposes a typed sample bound to the Bridge process instance, generation and telemetry sequence. Individual invalid fields remain unknown; a stale sample or sample without valid coordinates is not exposed.
+
+This is an observation contract only. It does not provide airport METAR, RVR, cloud base, runway occupancy or traffic separation, and it does not create `WeatherOperationalStatus.WithinLimits`. In particular, MSFS documents `AMBIENT VISIBILITY` as particle visibility, not a substitute for meteorological visibility/RVR. Airport-specific weather evidence and operating-limit policy remain outstanding.

@@ -9,6 +9,7 @@ public sealed class LiveAirportBridgeHostTests
 {
     private const string Connected = """{"type":"connection","status":"connected"}""";
     private const string Telemetry = """{"type":"telemetry","source":"MSFS2024_SIMCONNECT","seq":1,"generation":1,"lat":30,"lon":110}""";
+    private const string WeatherTelemetry = """{"type":"telemetry","source":"MSFS2024_SIMCONNECT","seq":1,"generation":1,"elapsedSeconds":1.0,"lat":30,"lon":110,"weatherObservedElapsedSeconds":0.9,"weatherAgeSeconds":0.1,"weatherSampleLat":30.001,"weatherSampleLon":110.002,"pressureAltitudeFt":8500,"barometerHpa":1013.25,"ambientPressureHpa":1000,"barometerStd":false,"ambientWindVelocityKt":18.5,"ambientWindDirectionDegTrue":275,"ambientVisibilityM":5000,"ambientTemperatureC":16,"ambientPrecipRateMm":0.2,"ambientPrecipStateMask":4}""";
     private static string StreamStart => Connected + "\n" + Telemetry + "\n";
 
     // The real apphost and OS pipes are used; only the child payload is synthetic.
@@ -87,6 +88,77 @@ public sealed class LiveAirportBridgeHostTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
         while (!check()) await Task.Delay(20, timeout.Token);
+    }
+
+    [TestMethod]
+    public async Task FreshAmbientWeatherIsCapturedWithItsOwnPositionAndProvenance()
+    {
+        using var child = new Child();
+        await using var host = child.Launch(Connected + "\n" + WeatherTelemetry + "\n", null);
+
+        await Until(() => host.LatestWeather != null);
+
+        var weather = host.LatestWeather!;
+        Assert.AreEqual(host.ProcessInstance, weather.ProcessInstance);
+        Assert.AreEqual(1ul, weather.Generation);
+        Assert.AreEqual(1ul, weather.Sequence);
+        Assert.AreEqual(30.001, weather.SampleLatitude, 0.000001);
+        Assert.AreEqual(110.002, weather.SampleLongitude, 0.000001);
+        Assert.AreEqual(0.1, weather.SampleAgeSecondsAtReceipt, 0.000001);
+        Assert.AreEqual(18.5, weather.AmbientWindVelocityKnots!.Value);
+        Assert.AreEqual(275.0, weather.AmbientWindDirectionDegreesTrue!.Value);
+        Assert.AreEqual(5000.0, weather.AmbientVisibilityMeters!.Value);
+        Assert.AreEqual(16.0, weather.AmbientTemperatureCelsius!.Value);
+        Assert.AreEqual(0.2, weather.AmbientPrecipitationRateMm!.Value);
+        Assert.AreEqual(4, weather.AmbientPrecipitationStateMask!.Value);
+        Assert.AreEqual(false, weather.BarometerStandard!.Value);
+    }
+
+    [TestMethod]
+    public async Task InvalidWeatherFieldsRemainUnknownWithoutDiscardingOtherValidWeather()
+    {
+        using var child = new Child();
+        var payload = WeatherTelemetry.Replace(
+            "\"ambientWindDirectionDegTrue\":275",
+            "\"ambientWindDirectionDegTrue\":361");
+        await using var host = child.Launch(Connected + "\n" + payload + "\n", null);
+
+        await Until(() => host.LatestWeather != null);
+
+        Assert.IsNull(host.LatestWeather!.AmbientWindDirectionDegreesTrue);
+        Assert.AreEqual(18.5, host.LatestWeather.AmbientWindVelocityKnots!.Value);
+        Assert.IsNotNull(host.LatestTelemetry);
+    }
+
+    [TestMethod]
+    public async Task StaleOrUnlocatedWeatherIsNotPublishedButTelemetryContinues()
+    {
+        using var child = new Child();
+        var stale = WeatherTelemetry.Replace("\"weatherAgeSeconds\":0.1", "\"weatherAgeSeconds\":6.1");
+        await using var host = child.Launch(Connected + "\n" + stale + "\n", null);
+
+        await Until(() => host.LatestTelemetry != null);
+
+        Assert.IsNull(host.LatestWeather);
+        var unlocated = WeatherTelemetry.Replace("\"weatherSampleLat\":30.001", "\"weatherSampleLat\":91");
+        child.Next(Connected + "\n" + unlocated.Replace("\"seq\":1", "\"seq\":2") + "\n");
+        await Until(() => host.LatestTelemetry?.Sequence == 2);
+        Assert.IsNull(host.LatestWeather);
+    }
+
+    [TestMethod]
+    public async Task GenerationChangeWithoutNewWeatherInvalidatesPriorWeather()
+    {
+        using var child = new Child();
+        var next = Telemetry.Replace("\"seq\":1", "\"seq\":2")
+            .Replace("\"generation\":1", "\"generation\":2");
+        await using var host = child.Launch(
+            Connected + "\n" + WeatherTelemetry + "\n" + next + "\n",
+            null);
+
+        await Until(() => host.LatestTelemetry?.Generation == 2);
+
+        Assert.IsNull(host.LatestWeather);
     }
 
     [TestMethod]

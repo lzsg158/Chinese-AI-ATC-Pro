@@ -10,7 +10,7 @@
 
 ## 当前进度 · 2026-12-17
 
-用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 Core 已增加本地 JSONL 持久化、通话/复诵查询、搜索和导出；MOD-01 / R01.10 已加入 fail-closed 确定性安全许可审核门、AtcSession 接线、持久化审核事件和决策时刻证据新鲜度校验。代码与精确 CI 见[最新交接](docs/HANDOFF.md#r0110-session-audit)。生产证据提供器、Windows Host/UI 及 Windows/MSFS 实机仍待完成。[阶段二技术设计](docs/STAGE_2_REVIEW.md)继续作为内部设计参考。未实测的能力和外部服务不视为已验收。方案 A、方案 B 及原五项验收规则不变。
+用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 Core 已增加本地 JSONL 持久化、通话/复诵查询、搜索和导出；MOD-01 / R01.10 已加入 fail-closed 确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。代码与精确 CI 见[最新交接](docs/HANDOFF.md#r0110-weather-telemetry)。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器、Windows Host/UI 完整接线及 Windows/MSFS 实机仍待完成。[阶段二技术设计](docs/STAGE_2_REVIEW.md)继续作为内部设计参考。未实测的能力和外部服务不视为已验收。方案 A、方案 B 及原五项验收规则不变。
 
 既有工程成果保留。ARCH-203-W01 至 W04 已通过离线验收，涵盖电台写入隔离、离线会话、连续区调交接及目标席回应核验。ARCH-204-W01 已通过席位与有向连接健康事件的离线验收；ARCH-204 保留官方签名与撤销快照的离线验证基础，不包含本地管理员二次确认，也不另立独立任务。备用转频尚未启用。本次范围校正提交 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 的 [CI 49843320208](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843320208) 已通过（Ubuntu 476/476、Windows 定向 104/104，构建 0 警告/错误）。阶段一实机验收后置，未决架构事项继续评审。项目正式发布前必须完成全部实机验证。最新任务见 [HANDOFF.md](docs/HANDOFF.md)。
 

@@ -6,6 +6,7 @@
 #include "inventory.hpp"
 #include "live_facility.hpp"
 #include "radio_protocol.hpp"
+#include "weather.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -73,6 +74,9 @@ constexpr Fields vars[] {
 constexpr Fields weatherVars[] {
     {"PRESSURE ALTITUDE", "feet"}, {"KOHLSMAN SETTING MB:1", "millibar"},
     {"AMBIENT PRESSURE", "millibar"}, {"KOHLSMAN SETTING STD:1", "bool"},
+    {"AMBIENT WIND VELOCITY", "knots"}, {"AMBIENT WIND DIRECTION", "degrees"},
+    {"AMBIENT VISIBILITY", "meters"}, {"AMBIENT TEMPERATURE", "celsius"},
+    {"AMBIENT PRECIP RATE", "millimeters of water"}, {"AMBIENT PRECIP STATE", nullptr},
 };
 
 constexpr std::array<Fields, 2> radioFrequencyVars{{
@@ -133,9 +137,11 @@ struct Runtime {
     std::optional<double> simRate;
     struct Weather {
         Clock::time_point observed;
-        std::array<double, std::size(weatherVars)> values;
+        Pos samplePosition;
+        weather::Sample values;
     };
     std::optional<Weather> weather;
+    std::optional<Pos> latestPosition;
     std::string title;
     bool haveTitle{};
     std::uint64_t generation{1};
@@ -375,10 +381,12 @@ struct Runtime {
 
     void weatherReport(std::span<const std::byte> payload) {
         Reader r(payload);
-        Weather frame{Clock::now(), {}};
-        for (auto& v : frame.values) v = r.next<double>();
-        if (r.ok) weather = frame;
-        else weather.reset();
+        std::array<double, std::size(weatherVars)> raw{};
+        for (auto& value : raw) value = r.next<double>();
+        if (r.ok && latestPosition)
+            weather = Weather{Clock::now(), *latestPosition, weather::parse(raw)};
+        else
+            weather.reset();
     }
 
     void telemetry(std::span<const std::byte> payload) {
@@ -388,6 +396,8 @@ struct Runtime {
         const auto model = r.ascii(256);
         if (!r.ok || !valid({a[0], a[1]}) || a[4] < 0) {
             tracks.reset();
+            latestPosition.reset();
+            weather.reset();
             radioState.telemetry_at.reset();
             radioState.on_ground.reset();
             return;
@@ -396,6 +406,7 @@ struct Runtime {
         title = model;
         haveTitle = !title.empty();
         const auto now = Clock::now();
+        latestPosition = Pos{a[0], a[1]};
         if (telemStale) resetTracks();
         telemStale = false;
         lastValid = now;
@@ -424,10 +435,31 @@ struct Runtime {
         else json << "null";
         if (weather && now - weather->observed <= 6s) {
             const auto& w = weather->values;
-            json << ",\"pressureAltitudeFt\":" << w[0];
-            if (w[1] > 0) json << ",\"barometerHpa\":" << w[1]
-                              << ",\"barometerStd\":" << (w[3] != 0 ? "true" : "false");
-            if (w[2] > 0) json << ",\"ambientPressureHpa\":" << w[2];
+            const double age = std::chrono::duration<double>(now - weather->observed).count();
+            json << ",\"weatherObservedElapsedSeconds\":"
+                 << std::chrono::duration<double>(weather->observed - started).count()
+                 << ",\"weatherAgeSeconds\":" << age
+                 << ",\"weatherSampleLat\":" << weather->samplePosition.lat
+                 << ",\"weatherSampleLon\":" << weather->samplePosition.lon;
+            auto weatherNumber = [&](const char* name, const std::optional<double>& value) {
+                json << ",\"" << name << "\":";
+                if (value) json << *value;
+                else json << "null";
+            };
+            weatherNumber("pressureAltitudeFt", w.pressureAltitudeFt);
+            weatherNumber("barometerHpa", w.barometerHpa);
+            weatherNumber("ambientPressureHpa", w.ambientPressureHpa);
+            weatherNumber("ambientWindVelocityKt", w.windVelocityKt);
+            weatherNumber("ambientWindDirectionDegTrue", w.windDirectionDegTrue);
+            weatherNumber("ambientVisibilityM", w.ambientVisibilityM);
+            weatherNumber("ambientTemperatureC", w.ambientTemperatureC);
+            weatherNumber("ambientPrecipRateMm", w.precipitationRateMm);
+            json << ",\"barometerStd\":";
+            if (w.barometerStd) json << (*w.barometerStd ? "true" : "false");
+            else json << "null";
+            json << ",\"ambientPrecipStateMask\":";
+            if (w.precipitationStateMask) json << *w.precipitationStateMask;
+            else json << "null";
         }
         refreshRadio(now);
         auto radioValue = [&](const char* name, std::optional<int> value) {
@@ -718,7 +750,11 @@ struct Runtime {
                     }
                     paused = next;
                     radioState.paused = next;
-                } else if (e->uEventID == positionEvent) resetTracks();
+                } else if (e->uEventID == positionEvent) {
+                    resetTracks();
+                    latestPosition.reset();
+                    weather.reset();
+                }
                 else if (e->uEventID == runningEvent) {
                     const auto next = radio::sdk_bool(e->dwData);
                     if (next != radioState.running) invalidateRadio();
@@ -739,6 +775,8 @@ struct Runtime {
                 static_cast<SIMCONNECT_RECV_EVENT_FILENAME*>(p)->uEventID == flightEvent) {
                 haveTitle = false;
                 resetTracks();
+                latestPosition.reset();
+                weather.reset();
             }
             break;
         case SIMCONNECT_RECV_ID_SIMOBJECT_DATA:
@@ -894,6 +932,8 @@ struct Runtime {
             const auto now = Clock::now();
             if (!telemStale && now - lastValid > 6s) {
                 telemStale = true;
+                latestPosition.reset();
+                weather.reset();
                 if (liveOutput) {
                     facilityPending = false;
                     liveFacility.reset(now);
