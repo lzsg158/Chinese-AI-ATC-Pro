@@ -628,6 +628,14 @@ MetarRunwayVisualRangeEvaluator.Evaluate(rawReport, expectedAirportIdent, reques
 
 An available result proves only that the supplied report contains one fresh syntactically valid RVR group for the requested runway designator. It does not prove the report sender/source is authentic, that the runway exists in the airport's reviewed facility data, or that RVR/weather satisfies any operating minima. It does not produce WeatherOperationalStatus.WithinLimits and is not connected to the clearance gate.
 
+## R01.10 · Reviewed airport-facility binding for METAR RVR
+
+MetarRunwayFacilityEvidenceEvaluator.Evaluate(receiver, currentEvidence, rawReport, requestedRunway, now, freshnessPolicy) first requires the current LiveAirportFacilityReceiver batch still be available under the same out-of-band LiveAirportEvidence binding. It validates the complete airport runway list and maps the requested METAR runway designator to exactly one physical runway record. Only then does it call MetarRunwayVisualRangeEvaluator for the facility's ICAO identifier and return the RVR observation.
+
+A missing/stale/withdrawn facility batch, incomplete runway rows, nonexistent or ambiguous runway identity, airport-station mismatch, missing/duplicate RVR group, stale/future report or invalid policy returns Unknown with no RVR observation. The receiver's verified mapping/scene/process/generation checks remain authoritative; this evaluator does not replace them.
+
+An available result proves only a fresh, exact RVR observation tied to one runway end in the currently reviewed facility batch. It still does not prove METAR sender/source authenticity, runway operational availability, or compliance with operating minima. It does not produce WeatherOperationalStatus.WithinLimits and is not connected to the clearance gate.
+
 
 ## R01.10 · Coherent METAR panel-to-Host transport (first implementation)
 

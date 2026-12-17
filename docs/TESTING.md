@@ -726,3 +726,8 @@ The offline evaluator requires an explicit report-age policy, a canonical airpor
 [.NET CI 50022132055](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50022132055) passed for [8d4e86a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8d4e86a4c4060354cc660f37a4323c27bd566e96): Linux Release/Core 701/701; Windows METAR parser 39/39; Windows runway-specific RVR evaluator 8/8; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
 
 The first CI attempt caught a missing test namespace import; the next caught an incorrectly encoded future-time fixture (DDHHMMZ). Both were corrected before this accepted run.
+
+
+## 2026-12-17 · R01.10 reviewed-facility binding for runway-specific METAR RVR
+
+Offline tests use the existing synthetic reviewed-facility receiver session. The evaluator returns one RVR observation only when the current receiver batch remains bound to the supplied out-of-band evidence and the requested runway end appears in exactly one physical runway row. Missing runways, duplicate physical identities, receiver withdrawal, incomplete rows, airport-station mismatch, and missing RVR return Unknown without an observation. The test fixture is synthetic and does not claim any real airport facility verification.

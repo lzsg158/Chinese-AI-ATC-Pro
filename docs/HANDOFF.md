@@ -1707,3 +1707,12 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **精确验收**：[.NET CI 50022132055](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50022132055) passed for [8d4e86a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8d4e86a4c4060354cc660f37a4323c27bd566e96): Linux Release/Core 701/701; Windows METAR parser 39/39; Windows runway-specific RVR evaluator 8/8; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
 
 **边界**：不验证 Coherent sender/source 真实性，不验证跑道存在于审核设施批次，不计算运行最低标准，不产生 WithinLimits，不连接放行门。官方 SDK 完整编译和 MSFS 实机验证仍待完成。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · RVR 与审核机场跑道设施绑定
+
+**实现**：新增设施绑定层，先从当前 LiveAirportFacilityReceiver 获取仍有效且与站外 LiveAirportEvidence 一致的完整设施批次，再核验跑道列表，要求目标跑道端只对应一个物理跑道设施记录，最后才读取该机场 METAR 的唯一 RVR 组。
+
+**回归**：新增 7 项离线测试，覆盖成功绑定、跑道不存在、重复物理跑道身份、receiver 证据撤销、机场站点错配、RVR 缺失、非法跑道和不完整设施批次。
+
+**边界**：设施身份/场景/进程/批次校验由现有 receiver 提供；本层不认证 METAR 来源，不判断跑道运行开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。CI 待验。

@@ -612,3 +612,8 @@ Added an observation-only evaluator that requires an explicit freshness policy, 
 ## 2026-12-17 · R01.10 exact runway-specific METAR RVR qualification — CI passed
 
 [.NET CI 50022132055](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50022132055) passed for [8d4e86a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8d4e86a4c4060354cc660f37a4323c27bd566e96): Linux Release/Core 701/701; Windows METAR parser 39/39; Windows runway-specific RVR evaluator 8/8; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests. The test fixture/import issues from the two earlier attempts were corrected. This evaluator remains observation-only and does not establish source authenticity, runway existence or operating minima.
+
+
+## 2026-12-17 · R01.10 bind runway-specific METAR RVR to reviewed airport facility
+
+Added an evaluator that requires a current, still-bound reviewed airport facility batch and an exact unique runway-end match before returning the fresh runway-specific RVR observation. Missing/stale/withdrawn facility evidence, incomplete or ambiguous runway data, airport mismatch and unavailable RVR return Unknown. No source authenticity or operating-minima claim is added.
