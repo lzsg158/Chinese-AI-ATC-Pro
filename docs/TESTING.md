@@ -672,3 +672,6 @@ These results validate the preflight logic and offline regression only. The fixt
 The Host now validates the outer JSONL line independently of the inner panel payload. A `coherentMetar` line must contain exactly `type`, `source` and `payload`; additional fields are rejected rather than silently accepted as future trust metadata. Added real-child-process pipe regressions for unknown outer properties and replay of an already accepted request ID with a conflicting report body. The replay must not replace the first observation.
 
 These are offline protocol-hardening tests. They do not establish sender authenticity, invoke the undocumented Coherent provider, compile the full Bridge against the official MSFS 2024 SDK or prove live simulator behavior. The bounded replay cache remains process-local and is not a cryptographic authentication mechanism.
+
+
+Exact-commit validation for the outer-envelope hardening commit [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d19104a9ef12597b3ecfcb586e6a969fa7db28bf) passed in [.NET CI 50012527112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50012527112): Release build completed with 0 warnings and 0 errors; Ubuntu Core suite passed 687/687; Windows LiveAirportBridgeHostTests passed 24/24; the full Windows simulation-pilot job succeeded.

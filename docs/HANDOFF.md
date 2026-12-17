@@ -1646,4 +1646,6 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 
 **安全边界**：有限进程内 requestId 缓存只提供重放抑制，不是发送者身份认证。LatestMetar 仍只是解析后观测，不证明 METAR 来源真实性、新鲜度、机场运行适用性或放行条件；不接入生产许可门。
 
-**验收状态**：代码与两项 Host 回归已加入，CI 待精确提交核验。官方 MSFS 2024 SDK 原生 Bridge 编译、WIP provider 实机验证仍未完成。MOD-01 / R01.10 继续 🔄；44 模块与 140 追踪项统计不变。
+**精确验收**：代码提交 [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d19104a9ef12597b3ecfcb586e6a969fa7db28bf) 的 [.NET CI 50012527112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50012527112) 成功。Release 构建 0 warnings / 0 errors；Ubuntu Core 687/687；Windows LiveAirportBridgeHostTests 24/24；完整 Windows simulation-pilot job 成功。
+
+**验收边界**：离线外层信封和重放回归通过，不代表发送者身份认证，也不代表官方 SDK 原生 Bridge 编译或真实 Coherent provider 已验证。MOD-01 / R01.10 继续 🔄；44 模块与 140 追踪项统计不变。
