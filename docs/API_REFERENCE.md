@@ -631,7 +631,7 @@ The panel result adapter publishes a versioned JSON envelope using the documente
 - Fields: `schemaVersion=1`, `messageType=metarReport`, `requestId` (GUID), `airportIdent` (four uppercase alphanumeric characters), and `rawReport` (printable ASCII).
 - Raw report limit: 512 characters; complete JSON payload limit: 1024 bytes.
 - Panel sends are serialized. The native Bridge subscribes with `SimConnect_SubscribeToCommBusEvent` and accepts only a single CommBus packet. Multi-packet events are rejected because the SDK packet metadata does not provide a cross-sender message correlation token; joining interleaved fragments could corrupt reports.
-- The Bridge forwards the JSON envelope to the Windows Host as a `coherentMetar` line. The Host validates the exact schema, rejects duplicate/unknown properties, validates the GUID and airport identifier, parses the raw METAR and requires its station identifier to equal `airportIdent`. Duplicate request IDs are ignored.
+- The Bridge forwards the JSON envelope to the Windows Host as a `coherentMetar` line. The Host validates the exact outer line shape (`type`, `source`, `payload`) and exact inner payload schema, rejects duplicate/unknown properties at both layers, validates the GUID and airport identifier, parses the raw METAR and requires its station identifier to equal `airportIdent`. Duplicate request IDs are ignored within the bounded per-process replay window.
 
 The `GET_METAR_BY_IDENT` listener call remains a separately injected provider: the official Coherent listener page is Work In Progress and does not publish a stable parameter or response schema. Do not hardcode a guessed invocation or result field. A provider must be verified in a live MSFS 2024 session before it is connected.
 

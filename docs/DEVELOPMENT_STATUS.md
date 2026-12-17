@@ -1017,3 +1017,10 @@ R02.07 通用能力保留：按用户当次实际飞行计划解析航点和航�
 **任务状态**：构建前置检查子任务通过；MOD-01 / R01.10 继续 🔄，不打勾。44 模块保持 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项保持 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
 
 **下一项**：在安装 MSFS 2024 官方 SDK 的 Windows x64 / MSVC 环境运行 sdk/build.ps1，核验完整 Bridge 原生编译；成功后再在 MSFS 2024 实机验证 CommBus 订阅、panel 事件接收和真实 Coherent METAR provider 返回。未取得实机样本前不猜测 GET_METAR_BY_IDENT schema、不接入生产天气放行证据。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Coherent METAR Host 外层信封加固（CI 待验）
+
+在既有 inner payload exact-schema 校验之外，Host 现在也要求 Bridge→Host 的外层 JSONL 信封严格只包含 `type`、`source`、`payload` 三个字段；多余字段直接拒绝，避免未来消费者误把未审核扩展字段当作可信元数据。新增真实子进程管道测试：未知外层字段必须拒绝；相同 requestId 的第二条不同报告不得覆盖第一条已接收观测。
+
+本项属于 MOD-01 / R01.10 既有 Coherent METAR transport 的离线协议加固，不新增产品编号，不改变 44 模块/140 追踪项状态。进程内 128 项去重缓存只用于有限重放抑制，不构成发送者身份认证。CI 及文档精确提交结果待核验；完整官方 SDK Bridge 编译、真实 Coherent provider 和 MSFS 2024 实机仍未完成。

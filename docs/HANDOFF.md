@@ -1636,3 +1636,14 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 本轮只完成构建前置检查和跨平台离线回归，不改变 44 模块或 140 追踪项状态。MOD-01 / R01.10 继续 🔄。
 
 **下一项**：使用安装 MSFS 2024 官方 SDK 的 Windows x64 / MSVC 环境运行 sdk/build.ps1。完整 Bridge 编译通过后，再做 MSFS 2024 实机 CommBus/provider 验证。不能用合成 fixture、portable CI 或公开文档代替官方 SDK 编译与实机样本。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Coherent METAR Host 外层信封加固
+
+**本轮范围**：只加固已有 panel→CommBus→Bridge→Host 传输契约，不新增产品功能编号、不扩展放行能力、不猜测 WIP Coherent provider schema。
+
+**实现**：Host 对 `coherentMetar` Bridge→Host JSONL 行增加独立 outer-envelope exact-schema 检查，必须且只能包含 `type`、`source`、`payload` 三个字段。inner payload 仍由既有 CoherentMetarMessageParser 完整校验。新增真实子进程管道回归，覆盖额外外层字段拒绝，以及同一 requestId 携带不同报告内容的重放不能覆盖第一条观测。
+
+**安全边界**：有限进程内 requestId 缓存只提供重放抑制，不是发送者身份认证。LatestMetar 仍只是解析后观测，不证明 METAR 来源真实性、新鲜度、机场运行适用性或放行条件；不接入生产许可门。
+
+**验收状态**：代码与两项 Host 回归已加入，CI 待精确提交核验。官方 MSFS 2024 SDK 原生 Bridge 编译、WIP provider 实机验证仍未完成。MOD-01 / R01.10 继续 🔄；44 模块与 140 追踪项统计不变。

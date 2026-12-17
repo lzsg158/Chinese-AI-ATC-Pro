@@ -611,7 +611,19 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
 
     private void ReceiveCoherentMetar(JsonElement item)
     {
-        if (!connected
+        // The Bridge-to-Host line is a separate transport envelope from the
+        // inner panel payload. Keep its shape exact as well: extra fields must
+        // not be mistaken for trusted metadata by future consumers.
+        var propertyCount = 0;
+        foreach (var property in item.EnumerateObject())
+        {
+            propertyCount++;
+            if (property.Name is not ("type" or "source" or "payload"))
+                return;
+        }
+
+        if (propertyCount != 3
+            || !connected
             || !item.TryGetProperty("source", out var source)
             || source.ValueKind != JsonValueKind.String
             || source.GetString() != "MSFS2024_COHERENT_COMMBUS"

@@ -455,4 +455,67 @@ public sealed class LiveAirportBridgeHostTests
         Assert.IsNull(host.LatestMetar);
     }
 
+    [TestMethod]
+    public async Task CoherentMetarOuterEnvelopeRejectsUnknownProperties()
+    {
+        using var child = new Child();
+        var payload = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            messageType = "metarReport",
+            requestId = "7e1e5e48-9e72-4b4e-a2e4-4d50e8e4f011",
+            airportIdent = "ZBAA",
+            rawReport = "METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013"
+        });
+        var line = JsonSerializer.Serialize(new
+        {
+            type = "coherentMetar",
+            source = "MSFS2024_COHERENT_COMMBUS",
+            payload,
+            trusted = true
+        });
+        await using var host = child.Launch(StreamStart + line + "\n", null);
+
+        await Until(() => host.LatestTelemetry != null);
+        await Task.Delay(100);
+        Assert.IsNull(host.LatestMetar);
+    }
+
+    [TestMethod]
+    public async Task DuplicateCoherentMetarRequestIdCannotReplaceTheFirstObservation()
+    {
+        using var child = new Child();
+        const string requestId = "7e1e5e48-9e72-4b4e-a2e4-4d50e8e4f011";
+        const string firstReport = "METAR ZBAA 171230Z 09005KT 9999 FEW030 20/12 Q1013";
+        const string replayedReport = "METAR ZBAA 171231Z 18020KT 3000 BKN010 18/16 Q1001";
+
+        static string Envelope(string requestId, string rawReport)
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                schemaVersion = 1,
+                messageType = "metarReport",
+                requestId,
+                airportIdent = "ZBAA",
+                rawReport
+            });
+            return JsonSerializer.Serialize(new
+            {
+                type = "coherentMetar",
+                source = "MSFS2024_COHERENT_COMMBUS",
+                payload
+            });
+        }
+
+        await using var host = child.Launch(StreamStart + Envelope(requestId, firstReport) + "\n", null);
+        await Until(() => host.LatestMetar != null);
+        Assert.AreEqual(firstReport, host.LatestMetar!.RawReport);
+
+        child.Next(Envelope(requestId, replayedReport) + "\n");
+        await Task.Delay(150);
+
+        Assert.AreEqual(firstReport, host.LatestMetar!.RawReport);
+        Assert.AreEqual("ZBAA", host.LatestMetar.AirportIdent);
+    }
+
 }

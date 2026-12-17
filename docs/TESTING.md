@@ -665,3 +665,10 @@ Exact-commit validation on [95c002b](https://github.com/lzsg158/Chinese-AI-ATC-P
 - [.NET CI 50008176454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176454) succeeded. Release builds completed with 0 warnings and 0 errors; Core suite 685 passed, 0 failed, 0 skipped; the Windows offline simulation-pilot targeted suites passed 297 tests.
 
 These results validate the preflight logic and offline regression only. The fixture is synthetic. Neither workflow compiles sdk/bridge.cpp against the installed official MSFS 2024 SDK or runs a live simulator. Official SDK native compilation and live Coherent provider verification remain open.
+
+
+## 2026-12-17 · Coherent METAR Bridge-to-Host envelope hardening
+
+The Host now validates the outer JSONL line independently of the inner panel payload. A `coherentMetar` line must contain exactly `type`, `source` and `payload`; additional fields are rejected rather than silently accepted as future trust metadata. Added real-child-process pipe regressions for unknown outer properties and replay of an already accepted request ID with a conflicting report body. The replay must not replace the first observation.
+
+These are offline protocol-hardening tests. They do not establish sender authenticity, invoke the undocumented Coherent provider, compile the full Bridge against the official MSFS 2024 SDK or prove live simulator behavior. The bounded replay cache remains process-local and is not a cryptographic authentication mechanism.
