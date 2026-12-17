@@ -285,7 +285,7 @@ public sealed class LiveAirportBridgeHostTests
             new LiveAirportBridgeHost("YunjiSimConnect.exe", child.Data.Catalog, child.Data.Ledger, child.Scene));
     }
 
-    private const string TrafficTarget1 = """{"type":"trafficTarget","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"entryNumber":1,"reportedCount":3,"objectId":42,"receivedElapsedSeconds":1.1,"lat":30.1,"lon":110.1,"altitudeFt":12000,"groundSpeedKt":240,"verticalSpeedFpm":-500,"onGround":false,"headingDegTrue":180,"aglFt":11900,"callsign":"CCA1234","airline":"Air China","flightNumber":"1234","title":"Airbus A320"}""";
+    private const string TrafficTarget1 = """{"type":"trafficTarget","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"entryNumber":1,"reportedCount":3,"objectId":42,"receivedElapsedSeconds":1.1,"lat":30.1,"lon":110.1,"altitudeFt":12000,"groundSpeedKt":240,"verticalSpeedFpm":-500,"onGround":false,"headingDegTrue":180,"trackDegTrue":179.5,"aglFt":11900,"callsign":"CCA1234","airline":"Air China","flightNumber":"1234","title":"Airbus A320"}""";
     private const string TrafficTarget3 = """{"type":"trafficTarget","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"entryNumber":3,"reportedCount":3,"objectId":43,"receivedElapsedSeconds":1.2,"lat":30.2,"lon":110.2,"altitudeFt":15000,"groundSpeedKt":260,"verticalSpeedFpm":300,"onGround":false,"headingDegTrue":190,"aglFt":14900,"callsign":"CSN5678","airline":"China Southern","flightNumber":"5678","title":"Boeing 737"}""";
     private const string TrafficComplete = """{"type":"trafficSnapshot","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"radiusMeters":100000,"requestElapsedSeconds":1.0,"observedElapsedSeconds":1.3,"expectedCount":3,"receivedCount":3,"targetCount":2,"userAircraftCount":1,"invalidCount":0,"duplicateCount":0,"enumerationComplete":true,"complete":true,"truncated":false,"protocolError":false,"reason":"complete"}""";
 
@@ -311,6 +311,10 @@ public sealed class LiveAirportBridgeHostTests
         Assert.AreEqual("CCA1234", traffic.Targets[0].Callsign);
         Assert.AreEqual("Air China", traffic.Targets[0].Airline);
         Assert.AreEqual(30.1, traffic.Targets[0].Latitude, 0.000001);
+        Assert.AreEqual(179.5, traffic.Targets[0].TrackDegreesTrue, 0.000001);
+        Assert.AreEqual(1.1, traffic.Targets[0].SampleElapsedSeconds, 0.000001);
+        Assert.AreEqual(1.0, traffic.RequestElapsedSeconds, 0.000001);
+        Assert.AreEqual(1.3, traffic.ObservedElapsedSeconds, 0.000001);
         Assert.AreEqual(0.2, traffic.Targets[0].SampleAgeSecondsAtReceipt, 0.000001);
     }
 
