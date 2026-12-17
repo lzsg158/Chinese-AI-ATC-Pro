@@ -270,4 +270,31 @@ public sealed class TrafficSeparationEvaluatorTests
     }
 
 
+
+    [TestMethod]
+    public void PredictionHorizonCannotExceedTheObservedRadiusCoverageEnvelope()
+    {
+        var process = Guid.NewGuid();
+        var longHorizon = Policy with { PredictionHorizonSeconds = 120 };
+        var result = Evaluator.Evaluate(User(process), Snapshot(process), longHorizon);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.TrafficSnapshotIncomplete, result.Reason);
+    }
+
+    [TestMethod]
+    public void OldUserTelemetryCannotBeCombinedWithAFreshTrafficSnapshot()
+    {
+        var process = Guid.NewGuid();
+        var oldTelemetry = User(process) with
+        {
+            ReceivedAtTimestamp = Stopwatch.GetTimestamp() - 6 * Stopwatch.Frequency
+        };
+        var result = Evaluator.Evaluate(oldTelemetry, Snapshot(process), Policy);
+
+        Assert.AreEqual(TrafficSeparationStatus.Unknown, result.Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.TelemetryInvalid, result.Reason);
+    }
+
+
 }
