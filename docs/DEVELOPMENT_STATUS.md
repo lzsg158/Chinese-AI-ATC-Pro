@@ -1293,5 +1293,6 @@ This validates the committed adapter contract and the repository's configured CI
 - Moved artifact capture to the native build step teardown, so evidence is retained on failure, cancellation or timeout.
 - Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: CircleCI Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status description does not identify the failing step or expose the failure report, so the diagnostic script's execution and the underlying cause are not yet confirmed.
 - CircleCI's status description supplies this failure-report command for job `0d36b510-3c21-424f-8a0c-13cc2befd9e3`: `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`. The job log/artifact must be inspected before making a root-cause fix.
+- GitHub Actions run `50064997349` on the same code commit also failed with empty job-step lists; GitHub returned no downloadable job logs. This is an Actions runner/workflow-start failure signal, not evidence of a C++ compiler failure.
 - R01.10 remains 🔄; no feature checkbox is changed.
 - Formal status remains unchanged: 44 modules = 0 complete, 9 in development, 1 pending, 34 not started; 140 tracked items = 0 complete, 30 in development, 1 pending, 109 not started.

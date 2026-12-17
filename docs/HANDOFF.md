@@ -1977,5 +1977,6 @@ Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
 - The run step uses CircleCI teardown to upload evidence on failure, cancellation or timeout.
 - Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status only reports `Job failed` and does not disclose the failed step or original exception.
 - CircleCI's supplied failure-report command is `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`. Inspect that report and the job artifacts (`failure-details.txt`, `build-report.json`, transcript, installer log, native stdout/stderr) before changing SDK/build code.
+- GitHub Actions run `50064997349` on the same code commit also ended with empty job-step lists and no downloadable logs; it did not provide an alternate compiler result.
 - Do not infer that the new diagnostic script ran successfully or that the compiler was reached. The exact failure stage is still unknown.
 - Acceptance boundary: official SDK compile/link must pass first; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains separate and pending.

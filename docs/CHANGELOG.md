@@ -5,6 +5,7 @@
 - Updated the CI script to emit named stages, original exception details, a PowerShell transcript, a machine-readable build report and failure-details.txt.
 - The CircleCI job now invokes the build script in the current PowerShell session and uses teardown artifact capture so diagnostic evidence survives failure, cancellation or timeout.
 - Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status does not identify the failing step. CircleCI failure report command: `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`.
+- GitHub Actions run `50064997349` on the same commit also failed before any job steps were recorded; no job logs were available. This does not establish a source/compiler failure.
 - Inspect the failure report and artifacts before attributing the failure to a build stage or making a targeted correction. Native compile/link remains unaccepted; live simulator verification remains separate and pending.
 
 ## 2026-12-17 — R01.10 official SDK native Bridge CircleCI build
