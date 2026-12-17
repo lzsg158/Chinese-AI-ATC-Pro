@@ -1936,3 +1936,9 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 **Limitations:** this is an adapter contract, not a concrete GET_METAR_BY_IDENT implementation. The official listener schema remains WIP. Timeout is a project guardrail, not an MSFS API timing guarantee; it does not forcibly cancel a provider that ignores cancellation. No real MSFS data or production weather evidence is claimed. Formal module/task counts do not change.
 
 **Next:** continue R01.10 in order with the official MSFS 2024 SDK x64 native Bridge build and live CommBus/Coherent provider verification when that SDK/runtime is available. Portable CI remains separate from that acceptance gate.
+
+## 2026-12-17 · R01.10 provider timeout · final CI result
+
+The source-adapter timeout change is committed at `32594e5536f2f0bbc29b4b1987bb124e990941d2`. Exact-commit CircleCI status is now **success** for all three jobs: Linux SDK, Linux .NET and Windows acceptance. The Linux SDK job includes the Node adapter tests.
+
+The follow-up documentation-only commits on main record this result. This is an offline adapter/CI pass only; it does not complete the official SDK native Bridge build or live MSFS 2024 CommBus/Coherent provider verification.
