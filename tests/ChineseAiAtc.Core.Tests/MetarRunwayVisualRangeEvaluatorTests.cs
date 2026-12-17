@@ -64,7 +64,7 @@ public sealed class MetarRunwayVisualRangeEvaluatorTests
     public void Evaluate_RejectsFutureReport()
     {
         var result = MetarRunwayVisualRangeEvaluator.Evaluate(
-            "METAR EGLL 171001Z 18008KT 0800 R27L/0600 08/07 Q1011",
+            "METAR EGLL 171701Z 18008KT 0800 R27L/0600 08/07 Q1011",
             "EGLL",
             "27L",
             Now,
