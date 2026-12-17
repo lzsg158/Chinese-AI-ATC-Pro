@@ -297,4 +297,20 @@ public sealed class TrafficSeparationEvaluatorTests
     }
 
 
+
+    [TestMethod]
+    public void PredictionStartsAtTheCurrentAssessmentInstantNotTheOlderSnapshotTime()
+    {
+        var process = Guid.NewGuid();
+        var traffic = Snapshot(
+            process,
+            [Target()],
+            receivedAt: Stopwatch.GetTimestamp() - 2 * Stopwatch.Frequency);
+        var result = Evaluator.Evaluate(User(process), traffic, Policy);
+
+        Assert.IsTrue(result.EvaluatedAtElapsedSeconds > traffic.ObservedElapsedSeconds + 1.8);
+        Assert.AreEqual(TrafficProjectionStatus.ConflictPredicted, result.Status);
+    }
+
+
 }
