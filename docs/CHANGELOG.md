@@ -631,3 +631,8 @@ Optimized CI triggers without moving the private repository or purchasing extern
 ## 2026-12-17 · Add CircleCI Free CI configuration (validation pending)
 
 Prepared .circleci/config.yml for the existing private GitHub repository. It defines Linux .NET/Core/airport/route tests, Linux Node/C++ SDK tests, and opt-in Windows .NET/MSVC/PowerShell acceptance tests. Free-plan use is limited to 30,000 monthly credits; Windows acceptance is gated by [windows-test] or a manual pipeline parameter. No repository migration, branch creation, public exposure, or server purchase. CircleCI GitHub authorization and the first real pipeline remain pending; no CI pass is claimed.
+
+
+## 2026-12-17 · Add CircleCI Free CI configuration (validation pending)
+
+Prepared .circleci/config.yml for the existing private GitHub repository. It defines Linux .NET/Core/airport/route CLI tests, Linux Node/C++ SDK tests, and opt-in Windows .NET/MSVC/PowerShell acceptance tests. Free-plan use is limited to 30,000 monthly credits; Windows acceptance is gated by [windows-test] or a manual pipeline parameter. No repository migration, branch creation, public exposure, or server purchase. CircleCI GitHub authorization and the first real pipeline remain pending; no CI pass is claimed.

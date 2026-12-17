@@ -51,6 +51,70 @@ jobs:
             dotnet run --project "$tool" --configuration Release --no-build -- apply --scan tests/fixtures/msfs-airport-auto-scan.jsonl --catalog tests/fixtures/airport-catalog.json --ledger /tmp/atc-auto-empty-baseline.json --output /tmp/atc-auto-generated-ledger.json
             jq -e '.airportMappings[0].matchStatus == "verified-match" and .airportMappings[0].facilityVerificationStatus == "verified" and .airportMappings[0].evidence.autoVerified == true and (.airportMappings[0].evidence.sourceScanSha256 | length) == 64' /tmp/atc-auto-generated-ledger.json
       - run:
+          name: Exercise exact route coverage and release gate
+          command: |
+            set -euo pipefail
+            demo() { dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release --no-build -- "$@"; }
+            tmp=$(mktemp -d)
+            trap 'rm -rf "$tmp"' EXIT
+            printf '%s\\n' '{"originAirportId":"AP-A","destinationAirportId":"AP-B","navigationVersion":"SIM-NAV-1","departurePositionId":"DEP-A","approachPositionId":"APP-B","legs":[{"fromFixId":"A","toFixId":"N1"},{"fromFixId":"N1","toFixId":"N2"},{"fromFixId":"N2","toFixId":"B"}]}' > "$tmp/route.json"
+            key=$(demo route-key "$tmp/route.json" | jq -er '.routeKey | select(length > 0)')
+            jq -n --slurpfile route "$tmp/route.json" --arg key "$key" '{
+              route:$route[0],coverageVersion:"C1",frequencyVersion:"F1",
+              definitions:[{routeKey:$key,coverageVersion:"C1",frequencyVersion:"F1",
+              assignments:[{legIndex:0,positionId:"ACC-A",frequencyId:"FX-A"},{legIndex:1,positionId:"ACC-N",frequencyId:"FX-N"},{legIndex:2,positionId:"ACC-B",frequencyId:"FX-B"}]}],
+              frequencies:[{frequencyId:"FX-A",positionId:"ACC-A",origin:"project-authored-fictional"},{frequencyId:"FX-N",positionId:"ACC-N",origin:"project-authored-fictional"},{frequencyId:"FX-B",positionId:"ACC-B",origin:"project-authored-fictional"}],
+              edges:[{fromPositionId:"DEP-A",toPositionId:"ACC-A"},{fromPositionId:"ACC-A",toPositionId:"ACC-N"},{fromPositionId:"ACC-N",toPositionId:"ACC-B"},{fromPositionId:"ACC-B",toPositionId:"APP-B"}]
+            }' > "$tmp/complete.json"
+            demo route-check "$tmp/complete.json" > "$tmp/ready.json"
+            jq -e '.isReady and ([.assignments[].positionId] == ["ACC-A","ACC-N","ACC-B"])' "$tmp/ready.json"
+            jq 'del(.definitions[0].assignments[1])' "$tmp/complete.json" > "$tmp/gap.json"
+            code=0
+            demo route-check "$tmp/gap.json" > "$tmp/blocked.json" || code=$?
+            test "$code" = 2
+            jq -e '(.isReady | not) and (.assignments | length == 0) and (.diagnostics | length > 0)' "$tmp/blocked.json"
+            printf '%s\\n' '{"route":null,"route":null}' > "$tmp/duplicate.json"
+            code=0
+            demo route-check "$tmp/duplicate.json" > "$tmp/bad.json" || code=$?
+            test "$code" = 65
+            test ! -s "$tmp/bad.json"
+            jq '{schemaVersion:1,coverageVersion,frequencyVersion,definitions,frequencies,edges}' "$tmp/complete.json" > "$tmp/reviewed.json"
+            pin=$(sha256sum "$tmp/reviewed.json" | cut -d' ' -f1)
+            demo route-release-test "$tmp/route.json" "$tmp/reviewed.json" "$pin" > "$tmp/release.json"
+            jq -e '.mode == "offline-release-test" and .accepted and (.active.assignments | length == 3)' "$tmp/release.json"
+            jq '.navigationVersion = "SIM-NAV-UNLISTED"' "$tmp/route.json" > "$tmp/unlisted.json"
+            code=0
+            demo route-release-test "$tmp/unlisted.json" "$tmp/reviewed.json" "$pin" > "$tmp/unlisted-result.json" || code=$?
+            test "$code" = 2
+            jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/unlisted-result.json"
+            cp "$tmp/reviewed.json" "$tmp/tampered.json"
+            printf '\\n' >> "$tmp/tampered.json"
+            code=0
+            demo route-release-test "$tmp/route.json" "$tmp/tampered.json" "$pin" > "$tmp/tampered-result.json" || code=$?
+            test "$code" = 2
+            jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/tampered-result.json"
+            jq 'del(.definitions[0].assignments[1])' "$tmp/reviewed.json" > "$tmp/incomplete.json"
+            incomplete_pin=$(sha256sum "$tmp/incomplete.json" | cut -d' ' -f1)
+            code=0
+            demo route-release-test "$tmp/route.json" "$tmp/incomplete.json" "$incomplete_pin" > "$tmp/incomplete-result.json" || code=$?
+            test "$code" = 2
+            jq -e '(.accepted | not) and (.active == null) and (.diagnostics | length > 0)' "$tmp/incomplete-result.json"
+      - run:
+          name: Exercise manual flight plan input
+          command: |
+            set -euo pipefail
+            demo() { dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release --no-build -- "$@"; }
+            demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 B A | jq -e '.source == "manual" and (.isResolved | not) and .waypoints[1].via == "V1" and .waypoints[2].occurrence == 2'
+            result="$(mktemp)"
+            trap 'rm -f "$result"' EXIT
+            code=0
+            demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A A > "$result" || code=$?
+            test "$code" = 65
+            test ! -s "$result"
+            printf 'confirm\\n' | demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 C | jq -se 'length == 2 and .[0].stage == "review" and .[0].waypointChanges[0].before.label == "B" and .[0].waypointChanges[0].after.via == "V1" and .[1].stage == "result" and .[1].committed and .[1].revision == 2 and (.[1].draft.isResolved | not) and .[1].draft.waypoints[1].label == "C"'
+            demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A via:V1 C </dev/null | jq -se 'length == 2 and (.[1].committed | not) and .[1].reason == "cancelled" and .[1].revision == 1 and .[1].draft.waypoints[1].label == "B"'
+            printf 'confirm\\n' | demo route-manual CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B --review CN-APT-0046 CN-APT-0089 SIM-NAV-1 A B | jq -se 'length == 2 and (.[1].committed | not) and .[1].reason == "unchanged" and .[1].revision == 1'
+      - run:
           name: Verify canonical 270-airport catalogue and route pilot
           command: |
             set -euo pipefail
@@ -65,14 +129,14 @@ jobs:
                 and ((.geometry.aprons | [.recordsPresent, .partial, .noRecords, .unknown] | add) == .facilityVerifiedCount)
             ' /tmp/atc-canonical-coverage-report.json
             python3 tools/verify_sim_route_pilot.py
-            mkdir -p /tmp/atc-reports
-            cp /tmp/atc-canonical-coverage-report.md /tmp/atc-reports/
-            cp /tmp/atc-canonical-coverage-report.json /tmp/atc-reports/
+            mkdir -p artifacts/nationwide-airport-coverage
+            cp /tmp/atc-canonical-coverage-report.md artifacts/nationwide-airport-coverage/
+            cp /tmp/atc-canonical-coverage-report.json artifacts/nationwide-airport-coverage/
       - run:
           name: Run full Core unit test suite
           command: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release
       - store_artifacts:
-          path: /tmp/atc-reports
+          path: artifacts/nationwide-airport-coverage
           destination: nationwide-airport-coverage
 
   linux-sdk:

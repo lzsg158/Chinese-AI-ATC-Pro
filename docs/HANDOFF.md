@@ -1743,3 +1743,16 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - GitHub Actions 的 $0 预算/停止开关保持不变；不得为了绕过预算而恢复超额计费。
 
 **下一步**：完成一次 CircleCI ↔ GitHub 私有仓库授权后，触发 main pipeline，修复 config/环境问题，取得真实 Linux 与 Windows 运行记录，再更新本文件及 TESTING/DEVELOPMENT_STATUS。
+
+
+## 2026-12-17 · CircleCI Free 替代构建环境交接（待首次授权/实跑）
+
+- 继续使用原私有仓库 lzsg158/Chinese-AI-ATC-Pro 和唯一 main；没有仓库迁移、分支创建、公开源码或服务器采购。
+- 已新增 .circleci/config.yml，包含 Linux .NET/Core 与机场映射/航线 CLI 测试、Linux Node/C++ SDK 测试，以及 Windows .NET 兼容性、MSVC C++、PowerShell 扫描器测试。
+- Windows 作业只在 main commit subject 含 [windows-test] 或手动 pipeline 参数 run_windows_acceptance=true 时执行；普通提交运行 Linux 两项测试。
+- CircleCI Free 官方额度：30,000 credits/月、5 活跃用户、无需信用卡；Linux Docker medium 10 credits/min，Windows medium 40 credits/min。额度用尽时 Free 计划会阻止构建，不自动产生超额费用。额度/费率以官方页面为准。
+- **当前未完成**：用户尚未通过现有 GitHub 身份授权 CircleCI 访问私有仓库，故 config 尚未被 CircleCI 解析或实际执行。不能将 CircleCI 说成已接通或 CI 已通过。
+- 首次接通后必须检查 Linux 两项 job；再使用带 [windows-test] 的验收提交或参数 run_windows_acceptance=true 验证 Windows job。所有既有五项验收规则继续有效。
+- GitHub Actions 的 $0 预算/停止开关保持不变；不得为了绕过预算而恢复超额计费。
+
+**下一步**：完成一次 CircleCI ↔ GitHub 私有仓库授权后，触发 main pipeline，修复 config/环境问题，取得真实 Linux 与 Windows 运行记录，再更新本文件及 TESTING/DEVELOPMENT_STATUS。
