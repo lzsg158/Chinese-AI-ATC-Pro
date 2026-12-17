@@ -45,6 +45,7 @@ public sealed record BridgeWeatherObservation(
     int? AmbientPrecipitationStateMask,
     long ReceivedAtTimestamp)
 {
+    public double SampleElapsedSeconds { get; init; }
     public double CurrentAgeSeconds =>
         SampleAgeSecondsAtReceipt + Stopwatch.GetElapsedTime(ReceivedAtTimestamp).TotalSeconds;
 }
@@ -312,6 +313,7 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
 
         if (age is null || observedElapsed is null || telemetryElapsed is null
             || observedElapsed > telemetryElapsed + 0.25
+            || Math.Abs((telemetryElapsed.Value - observedElapsed.Value) - age.Value) > 0.25
             || latitude is null || longitude is null)
             return null;
 
@@ -349,7 +351,10 @@ public sealed class LiveAirportBridgeHost : IAsyncDisposable
             temperature,
             precipitationRate,
             precipitationState,
-            Stopwatch.GetTimestamp());
+            Stopwatch.GetTimestamp())
+        {
+            SampleElapsedSeconds = observedElapsed.Value
+        };
     }
 
     private static string? ReadOptionalString(JsonElement item, string name, int maxLength)
