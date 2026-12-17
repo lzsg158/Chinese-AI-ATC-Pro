@@ -131,6 +131,10 @@ public sealed class TrafficSeparationEvaluator
             || userTelemetry.Sequence - traffic.BaseTelemetrySequence > 10)
             return Unknown(TrafficSeparationEvaluationReason.TelemetryBindingMismatch);
 
+        var maximumClosureMetersPerSecond = 2 * 1500 * KnotsToMetersPerSecond;
+        var coverageRequiredForHorizon = maximumClosureMetersPerSecond
+            * policy.PredictionHorizonSeconds + policy.AirborneMinimumHorizontalMeters;
+
         if (!traffic.IsComplete
             || !traffic.EnumerationComplete
             || traffic.IsTruncated
@@ -142,7 +146,8 @@ public sealed class TrafficSeparationEvaluator
             || traffic.InvalidCount != 0
             || traffic.DuplicateCount != 0
             || traffic.TargetCount != traffic.Targets.Count
-            || traffic.RadiusMeters < policy.RequiredCoverageRadiusMeters
+            || traffic.RadiusMeters < Math.Max(
+                policy.RequiredCoverageRadiusMeters, coverageRequiredForHorizon)
             || traffic.RequestElapsedSeconds < 0
             || traffic.ObservedElapsedSeconds < traffic.RequestElapsedSeconds
             || !double.IsFinite(traffic.RequestElapsedSeconds)
@@ -156,8 +161,17 @@ public sealed class TrafficSeparationEvaluator
             > policy.MaximumAlignmentSeconds)
             return Unknown(TrafficSeparationEvaluationReason.SampleTimeMisaligned);
 
-        var userAge = traffic.CurrentAgeSeconds
-            + traffic.ObservedElapsedSeconds - user.SampleElapsedSeconds;
+        var userReceiptAge = userTelemetry.CurrentAgeSeconds;
+        if (!double.IsFinite(userReceiptAge) || userReceiptAge < 0
+            || userReceiptAge > policy.MaximumSampleAgeSeconds)
+            return Unknown(TrafficSeparationEvaluationReason.TelemetryInvalid);
+
+        // Use both Host receipt clocks and the Bridge's monotonic sample times.
+        // Taking the later estimate avoids understating age when pipe delivery is delayed.
+        var currentElapsedSeconds = Math.Max(
+            traffic.ObservedElapsedSeconds + traffic.CurrentAgeSeconds,
+            user.SampleElapsedSeconds + userReceiptAge);
+        var userAge = currentElapsedSeconds - user.SampleElapsedSeconds;
         if (!double.IsFinite(userAge) || userAge < 0 || userAge > policy.MaximumSampleAgeSeconds)
             return Unknown(TrafficSeparationEvaluationReason.TelemetryInvalid);
 
@@ -180,7 +194,7 @@ public sealed class TrafficSeparationEvaluator
                 return Unknown(TrafficSeparationEvaluationReason.AircraftTrackUnavailable);
 
             var sampleAgeAtSnapshot = traffic.ObservedElapsedSeconds - target.SampleElapsedSeconds;
-            var sampleAgeNow = traffic.CurrentAgeSeconds + sampleAgeAtSnapshot;
+            var sampleAgeNow = currentElapsedSeconds - target.SampleElapsedSeconds;
             if (target.SampleElapsedSeconds < traffic.RequestElapsedSeconds
                 || target.SampleElapsedSeconds > traffic.ObservedElapsedSeconds
                 || !double.IsFinite(sampleAgeAtSnapshot)
