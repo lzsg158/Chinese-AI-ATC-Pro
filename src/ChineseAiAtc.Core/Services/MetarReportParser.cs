@@ -63,7 +63,7 @@ public static class MetarReportParser
         new(@"^(?<qualifier>[MP]?)(?<value>\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?)SM$",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex RvrPattern =
-        new(@"^R(?<runway>\d{2}[LCR]?)/(?<minQualifier>[MP]?)(?<minimum>\d{4})(?:V(?<maxQualifier>[MP]?)(?<maximum>\d{4}))?(?<unit>FT)?(?:/(?<trend>[UDN]))?$",
+        new(@"^R(?<runway>\d{2}[LCR]?)/(?<minQualifier>[MP]?)(?<minimum>\d{4})(?:V(?<maxQualifier>[MP]?)(?<maximum>\d{4}))?(?<unit>FT)?(?:/(?<slashTrend>[UDN])|(?<trend>[UDN]))?$",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex CloudPattern =
         new(@"^(?<amount>FEW|SCT|BKN|OVC|VV)(?<height>\d{3}|///)(?<convective>CB|TCU)?$",
@@ -405,7 +405,10 @@ public static class MetarReportParser
 
         var feet = match.Groups["unit"].Success;
         var scale = feet ? FeetMeters : 1.0;
-        var trend = match.Groups["trend"].Value switch
+        var trendToken = match.Groups["slashTrend"].Success
+            ? match.Groups["slashTrend"].Value
+            : match.Groups["trend"].Value;
+        var trend = trendToken switch
         {
             "U" => MetarRunwayVisualRangeTrend.Upward,
             "D" => MetarRunwayVisualRangeTrend.Downward,

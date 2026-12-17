@@ -582,3 +582,8 @@ Reject contradictory CAVOK plus separate prevailing visibility/RVR groups in eit
 ## 2026-12-17 · R01.10 METAR parser hardening — CI passed
 
 Exact-commit [.NET CI 50015976842](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50015976842) passed for [7c91a5a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7c91a5a7d581983b3103ccb38b5c68dc348fc9b1): Core 690/690, Windows METAR parser 36/36, and full Windows offline simulation-pilot job succeeded; no failures or skipped tests. Official SDK Bridge build and live MSFS validation remain separate gates.
+
+
+## 2026-12-17 · R01.10 ICAO RVR trend suffix compatibility
+
+The METAR parser now accepts the ICAO/WMO appended U/D/N RVR tendency suffix for metric reports while retaining the existing U.S. FT slash-suffix form. Added a metric variable-RVR regression. No operational minima or clearance behavior is added.

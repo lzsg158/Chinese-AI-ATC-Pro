@@ -110,6 +110,20 @@ public sealed class MetarReportParserTests
     }
 
     [TestMethod]
+    public void ParsesIcaoMetricRunwayVisualRangeWithAppendedTrend()
+    {
+        var result = MetarReportParser.Parse(
+            "METAR ZBAA 171650Z 18008KT 0800 R18/0600V1000D -DZ BKN003 08/07 Q1011");
+
+        Assert.IsTrue(result.Success, result.Error);
+        var rvr = result.Observation!.RunwayVisualRanges.Single();
+        Assert.AreEqual("18", rvr.Runway);
+        Assert.AreEqual(600, rvr.MinimumMeters);
+        Assert.AreEqual(1000, rvr.MaximumMeters);
+        Assert.AreEqual(MetarRunwayVisualRangeTrend.Downward, rvr.Trend);
+    }
+
+    [TestMethod]
     public void ParsesLessThanRunwayVisualRangeInMetres()
     {
         var result = MetarReportParser.Parse(

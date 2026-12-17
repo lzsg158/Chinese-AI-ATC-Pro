@@ -606,7 +606,7 @@ MetarReportParser.Parse(rawReport) returns MetarReportParseResult. It accepts ME
 The parser extracts:
 - wind direction, speed, gust and variable direction; KT, MPS and KMH are normalized to knots;
 - prevailing visibility in metres or statute miles, preserving Exact/AtLeast/LessThan qualifiers;
-- runway visual range by runway designator, preserving metre/feet units, minimum/maximum values, qualifiers and optional U/D/N trend;
+- runway visual range by runway designator, preserving metre/feet units, minimum/maximum values, qualifiers and optional U/D/N trend in ICAO appended-suffix form or U.S. slash-suffix form;
 - present-weather codes, cloud layers, vertical visibility, lowest BKN/OVC/VV ceiling, temperature/dew point and QNH/altimeter setting;
 - AUTO/COR modifiers and RMK remarks.
 

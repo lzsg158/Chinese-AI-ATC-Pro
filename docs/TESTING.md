@@ -696,3 +696,8 @@ Regression coverage verifies that CAVOK is rejected when a separate prevailing-v
 
 
 Exact-commit CI for [7c91a5a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7c91a5a7d581983b3103ccb38b5c68dc348fc9b1): [.NET CI 50015976842](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50015976842) succeeded. Linux Release/Core tests passed 690/690; Windows METAR parser tests passed 36/36; the full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
+
+
+## 2026-12-17 · R01.10 METAR ICAO RVR trend suffix regression
+
+The RVR parser now accepts the ICAO/WMO tendency indicator appended directly to the metric RVR value (for example, `R18/0600V1000D`) as well as the existing U.S. feet form with a slash suffix (for example, `R27L/0600V1000FT/U`). A regression verifies metric variable-range RVR with a direct `D` suffix. Existing slash-suffix and no-trend cases remain covered. This parses the reported observation only; it does not infer operating minima.
