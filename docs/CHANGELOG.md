@@ -657,3 +657,8 @@ Prepared .circleci/config.yml for the existing private GitHub repository. It def
 - GitHub commit status 给出的诊断提示为 CircleCI CLI failure report，但 ChatGPT 当前没有 CircleCI 日志/API 凭证，无法读取两个任务的具体失败步骤。
 - **验收状态：CircleCI 接通已确认；Linux 构建/测试未通过；Windows 任务尚未执行；不允许将任何产品功能标记为完成。**
 - 下一步需获取两个 job 页面中首个红色步骤的错误输出，再修复 config 或代码，并在 main 重新运行。
+
+
+## 2026-12-17 · Record CircleCI log access limitation
+
+Recorded that CircleCI is connected and both Linux jobs failed, but this ChatGPT session only has GitHub status/repository access, not CircleCI API/CLI/MCP access to private job logs. User explicitly does not want to provide screenshots or copy logs; do not ask them to. Root cause remains unknown until a secure automated diagnostic channel is available. No product code was changed or marked complete.
