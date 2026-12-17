@@ -16,6 +16,9 @@ jobs:
           name: Install test utilities
           command: apt-get update && apt-get install -y jq python3
       - run:
+          name: Check read-only Bridge runtime report review
+          command: python3 tests/test_review_bridge_report.py -v
+      - run:
           name: Build .NET applications
           command: |
             dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release

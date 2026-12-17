@@ -1024,3 +1024,11 @@ These tests use an injected fake session factory and prove only the supervisor s
 For exact main commit `e2819b916f8a51f10d4d7ad193d338205ffceca0`, all configured CircleCI checks passed: Linux SDK, Linux .NET and Windows Acceptance. The Windows job executed the official MSFS 2024 SDK Bridge build and the Windows package script. The package script's success path verifies the official build report and Bridge hash, self-contained runtime files, airport data, packaged monitor help invocation, and ZIP entries.
 
 The CircleCI ZIP artifact is named `bridge-monitor-win-x64`; the failure/success diagnostics artifact is `bridge-monitor-package-diagnostics`. This verifies build and packaging only. It does not launch MSFS 2024 or establish live SimConnect, CommBus or Coherent METAR provider behavior. The artifact contents were not independently downloaded during this review, so no package hash is recorded here.
+
+
+## 2026-12-18 · MOD-01 / R01.10 · Bridge 运行报告离线核对
+新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
+
+- 回归命令 `python3 tests/test_review_bridge_report.py -v`，仅使用合成样本。覆盖进程切换、失去新鲜遥测及恢复、错误顺序、附属观测归属、无效载荷、残缺报告、摘要矛盾及 CLI 返回值。
+- 退出码 0 表示本工具检查一致且有遥测，2 表示未观察到遥测，1 表示文件不可读取或需人工复核。采样竞态、系统时钟调整也可能导致复核提示。请保留原始文件，不要手改。
+- frames 为核对的遥测帧数。freshToUnavailable 只计同一进程由新鲜变为不可用的次数。telemetryAcrossRestart 要求不同进程均有帧且观察到重启计数增长。附属天气、交通和 METAR 仅检查进程归属。输出 liveAcceptance 始终为 not_assessed。原始报告可能包含位置和本地路径，请勿提交。

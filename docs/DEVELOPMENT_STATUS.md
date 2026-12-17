@@ -1432,3 +1432,9 @@ This validates the committed adapter contract and the repository's configured CI
 - GitHub Actions 辅助运行没有可读取的步骤/日志，不用它替代 CircleCI 精确验收。
 - MOD-01 / R01.10 继续 🔄；正式统计仍为 44 模块：0 完成、9 开发中、1 待处理、34 未开始；140 追踪项：0 完成、30 开发中、1 待处理、109 未开始。产品完成复选框不变。
 - 下一项原清单工作：从 CircleCI 下载诊断 ZIP，在真实 MSFS 2024 任意用户自选航线中运行，取得 JSONL 报告；再完成 CommBus 与 Coherent provider 实机核验。
+
+
+## 2026-12-18 · MOD-01 / R01.10 · Bridge 运行报告离线核对
+新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
+本地 Python 3.12 合成样本测试 8/8 通过，已接入 CircleCI linux-dotnet，本提交 CI 结果待查。无新增实机证据。MOD-01 / R01.10 保持 🔄。44 模块和 140 项按 ☑️ / 🔄 / ⚠️ / ☐ 分别为 0/9/1/34 和 0/30/1/109。
+下一步按方案 B 保留实测。取得真实自选飞行报告后先核对文件，再复核暂停、加载与重启场景，以及 CommBus 和 Coherent METAR 实际收发。离线核对不能证明数据真实性、暂停原因或恢复质量。详见 [测试说明](TESTING.md)。

@@ -2250,3 +2250,9 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configurat
 - 方案 A 沿用 MSFS 地景与原创管制数据，270 个候选机场实测匹配 0。方案 B 允许后置实测，发布前须补齐。保留原生 SimConnect Bridge、.NET 8 Core、Windows Host 和统一音频调度设计。[阶段二第七节](STAGE_2_REVIEW.md)已明确五项技术细节由项目内部负责。生产数据、服务授权和实机兼容仍待验证。正式交付仅 Chinese-AI-ATC-Pro-Setup.exe。
 - V2 阶段三当前仍为 🔄 MOD-01 / R01.10。已复核 e2819b9 的三项 CircleCI 状态均为 success。详细构建记录及实测步骤见上一节。下一项是取得真实 MSFS 2024 自选飞行的 Bridge JSONL，核验连接、遥测、旧数据隔离及恢复，再验证 CommBus 和 Coherent METAR。没有实机时保留待验，不用模拟数据替代。
 - 本轮未编码、未重跑测试。按用户本轮要求，等待下一项安排，严格沿用清单编号。
+
+
+## 2026-12-18 · MOD-01 / R01.10 · Bridge 运行报告离线核对
+新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
+本地 Python 3.12 合成样本测试 8/8 通过，已接入 CircleCI linux-dotnet，本提交 CI 结果待查。无新增实机证据。MOD-01 / R01.10 保持 🔄。44 模块和 140 项按 ☑️ / 🔄 / ⚠️ / ☐ 分别为 0/9/1/34 和 0/30/1/109。
+下一步按方案 B 保留实测。取得真实自选飞行报告后先核对文件，再复核暂停、加载与重启场景，以及 CommBus 和 Coherent METAR 实际收发。离线核对不能证明数据真实性、暂停原因或恢复质量。详见 [测试说明](TESTING.md)。

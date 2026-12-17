@@ -824,3 +824,8 @@ Added `ILiveAirportBridgeSession` and `LiveAirportBridgeSupervisor`. Unexpected 
 The exact main commit `e2819b916f8a51f10d4d7ad193d338205ffceca0` passed all three configured CircleCI checks: Linux SDK, Linux .NET and Windows Acceptance. The Windows job executed the official SDK Bridge build and the hardened self-contained .NET 8 multi-file packaging script. The script validates the Bridge hash against the official SDK build report, required runtime/data files, packaged `bridge-monitor --help`, and required ZIP entries. The ZIP is stored as the `bridge-monitor-win-x64` CircleCI artifact; package diagnostics are retained separately.
 
 This is build/package acceptance only. The artifact manifest/hash values have not been independently downloaded and inspected in this review, and no live MSFS 2024 session has been run. SimConnect OPEN/telemetry, process recovery against the simulator, CommBus delivery and the Coherent `GET_METAR_BY_IDENT` provider remain unverified. MOD-01 / R01.10 stays in progress; formal module/task counts and completion checkboxes are unchanged.
+
+
+## 2026-12-18 · MOD-01 / R01.10 · Bridge 运行报告离线核对
+新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
+新增 tests/test_review_bridge_report.py 和 CircleCI 检查，同步测试说明、状态与交接。产品勾选不变。
