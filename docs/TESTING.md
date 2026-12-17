@@ -898,3 +898,9 @@ Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d5
 - After a valid Coherent METAR has been received, advancing the Bridge telemetry generation must clear `LatestMetar`.
 - After a valid Coherent METAR has been received, a `telemetry_stale` connection event must clear `LatestMetar`.
 - These are Host cache-lifecycle tests using the real child-process pipe fixture with synthetic protocol messages. They do not verify the live Coherent provider or MSFS 2024 runtime behavior.
+
+## R01.10 · Coherent METAR provider timeout tests
+
+Node tests now cover default and invalid timeout policies, a provider that never resolves, a late provider result after timeout, and a provider rejection. Timeout/failure paths must never publish a METAR envelope. The exact code commit is `32594e5536f2f0bbc29b4b1987bb124e990941d2`; CircleCI Linux SDK (Node adapter suite) and Linux .NET were successful at the latest poll, with Windows acceptance pending.
+
+These are adapter contract tests with injected functions; they do not verify the WIP MSFS provider or its live response schema. The GitHub Actions fallback jobs failed before executing steps and are not counted as test failures or passes.
