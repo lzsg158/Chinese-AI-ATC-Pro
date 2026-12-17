@@ -186,10 +186,7 @@ jobs:
             $sdks = dotnet --list-sdks
             if (-not ($sdks -match '^8\.')) { throw 'The Windows image does not provide the .NET 8 SDK.' }
             if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Python is missing from the Windows image.' }
-            if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
-              choco install powershell-core -y --no-progress
-              if ($LASTEXITCODE -ne 0) { throw 'PowerShell Core installation failed.' }
-            }
+            if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw '.NET SDK is missing from the Windows image.' }
       - run:
           name: Build Demo and verify pinned routes
           command: |
@@ -262,11 +259,20 @@ jobs:
       - run:
           name: Run PowerShell SDK and scanner regressions
           command: |
-            & pwsh -NoProfile -File sdk/build.tests.ps1
+            $pwshCommand = Get-Command pwsh -ErrorAction SilentlyContinue
+            if ($null -ne $pwshCommand) {
+              $pwshPath = $pwshCommand.Source
+            } else {
+              dotnet tool install --global PowerShell
+              if ($LASTEXITCODE -ne 0) { throw 'PowerShell Core installation failed.' }
+              $pwshPath = Join-Path $env:USERPROFILE '.dotnet/tools/pwsh.exe'
+            }
+            if (-not (Test-Path -LiteralPath $pwshPath)) { throw 'PowerShell Core executable was not found.' }
+            & $pwshPath -NoProfile -File sdk/build.tests.ps1
             if ($LASTEXITCODE -ne 0) { throw 'SDK build preflight tests failed.' }
-            & pwsh -NoProfile -File sdk/scan-scenery-packages.tests.ps1
+            & $pwshPath -NoProfile -File sdk/scan-scenery-packages.tests.ps1
             if ($LASTEXITCODE -ne 0) { throw 'Scenery package scanner tests failed.' }
-            & pwsh -NoProfile -File sdk/scan-airports.tests.ps1
+            & $pwshPath -NoProfile -File sdk/scan-airports.tests.ps1
             if ($LASTEXITCODE -ne 0) { throw 'Airport scanner recovery tests failed.' }
 
 workflows:
