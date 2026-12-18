@@ -112,7 +112,7 @@
 - [ ] 更新机制、兼容性矩阵、最终验收和正式发布。
 
 ## 实机依赖与发布限制
-- 当前开发环境没有 .NET SDK；以 GitHub Actions 的 Release 构建和自动测试为验收依据。
+- 以对应代码提交的 [CircleCI Release 构建和自动测试](TESTING.md)为验收依据。
 - MSFS 实际联调、COM 电台 I/O 和 Windows 安装包必须在 Windows/MSFS 2024 环境完成，不能仅凭 Core 测试宣称通过。
 
 

@@ -25,7 +25,7 @@ V2 阶段二技术架构研究已经开始。用户同意将实机依赖后置�
 3. All relevant integration and compatibility tests, including deferred live tests before release.
 4. Updated requirements, roadmap, status and handoff documents.
 5. A successful commit to the canonical `main` branch.
-6. A successful GitHub Actions Release build and test run for that exact commit.
+6. Successful [CircleCI Release build and test jobs](TESTING.md) for that exact code commit, including applicable Windows checks.
 7. An explicit phase acceptance record.
 
 A mock, empty interface, sample data, design note or successful compile alone does not pass a phase gate. If required hardware/software is unavailable, the relevant phase cannot be declared complete; it remains blocked pending that environment.

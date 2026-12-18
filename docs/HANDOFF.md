@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-> [最新交接与下一项任务](#r0110-diagnostic-snapshot) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#v2-review-8ccb620) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -119,7 +119,7 @@ Phase 1 scope is the simulator-independent deterministic Core and logical contro
 
 
 ## Current environment caveat
-The current assistant execution environment has no .NET SDK. Use GitHub Actions for build/test verification. MSFS-specific work requires Windows and an actual MSFS 2024 test environment.
+当前构建与测试按 [CircleCI 验收说明](TESTING.md)执行。实机验证仍需 Windows 与 MSFS 2024。
 
 
 ## Legacy MSFS 2024 SimConnect components staged (2026-12-15)
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0110-gap)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v2-review-8ccb620)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2315,3 +2315,29 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 继续原仓库 main，构建与测试以 CircleCI 为准。精确验收结果见下。方案 A/B 保留；R01.10 仍 🔄，44 模块为 0/9/1/34、140 项为 0/30/1/109（完成/开发中/待处理/未开始）。下一项仍属 R01.10：核对 Linux 与 Windows 验证，实机后置；有自选飞行报告后再核验连接、暂停、恢复、CommBus、真实机场天气及生产证据接口。
 
 [代码提交 f73c9ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f73c9ee265d8a0a38c03b4b2cad8c473a5543299) 的 [CircleCI](https://app.circleci.com/workflow/152d17dd-3e82-426d-9bd3-5073aa80e033) 已结束，`linux-sdk`、`linux-dotnet`、`windows-acceptance` 均为 success。Windows 验证包括离线回归、官方 SDK 构建和工程诊断打包。未运行 MSFS 2024，不增加产品验收勾选。
+
+<a id="v2-review-8ccb620"></a>
+## 2026-12-18 · MOD-44 / V44c · 新窗口交接核对
+
+**当前任务为 🔄 MOD-01 / R01.10 许可审核，等待用户安排。** 项目此前已进入 V2 阶段三。本次仅恢复清单并同步文档，未改代码、工作流、产品状态或测试数据。下次接手先核对原仓库 `main` 和[交接提交历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。
+
+### 进度与证据
+
+- 本次读取的 [main 基线 8ccb620](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ccb6207eec48139272d0b902bb1c3540b71edec) 只补录测试结果。最近代码 [f73c9ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f73c9ee265d8a0a38c03b4b2cad8c473a5543299) 已实现[同一轮读取诊断观测](#r0110-diagnostic-snapshot)。复核 [CircleCI](https://app.circleci.com/workflow/152d17dd-3e82-426d-9bd3-5073aa80e033) 的 Linux .NET、Linux SDK 和 Windows 验收均通过。本轮未重跑。后续只按 [CircleCI](TESTING.md) 核对构建与测试，旧 GitHub Actions 通知不参与当前验收。
+- 九份指定文档齐全。[原需求](REQUIREMENTS.md)的 17 节 126 条复选项与 `3a3fe56` 逐条一致。加上 14 个 V 项，[清单](#44-个模块与逐项状态)与[设计对应表](STAGE_2_REVIEW.md#matrix)的编号和模块归属完全一致，无重复或遗漏。
+
+| 范围 | ☑️ 完成 | 🔄 正在开发 | ⚠️ 待处理 | ☐ 尚未开始 |
+|---|---:|---:|---:|---:|
+| 44 个模块 | 0 | 9 | 1 | 34 |
+| 140 个追踪项 | 0 | 30 | 1 | 109 |
+
+- 🔄 MOD-01、02、03、05、09、11、13、18、44。⚠️ MOD-19 / R03.04 还需实测 COM1/2 主备频率读写、交换、回读及机模兼容。☐ MOD-04、06–08、10、12、14–17、20–43。
+- 保留[已验收的离线 Core](PHASE_1_ACCEPTANCE_REPORT.md)、机场扫描回归、区调交接和备用资格核验成果。R01.09 已有本地历史查询、搜索与导出。R01.10 已有审核、审计、超时、旧观测隔离和只读诊断。上述工程成果未满足完整产品的五项验收条件。
+
+### 架构与下一项任务
+
+沿用独立 C++ x64 SimConnect Bridge、Windows Host 与 .NET 8 确定性 Core。AI 只提交候选，飞行员可随时接管。豆包 STT/TTS 与 Global Audio Manager 按原方案接入。家庭与网吧唯一发行文件为 `Chinese-AI-ATC-Pro-Setup.exe`，工程诊断包不作为用户发行版。
+
+- 方案 A 以 MSFS 2024 已安装地景为准。目录和账本的 270 个编号一致，全部待采集，实机匹配 0/270。正式频率表的大区、城市、机场、交接路线均为空。频率全部原创。
+- 机场身份、并席、全国区调、AIRAC 兼容和备用管制已明确由项目处理。桌面与存储选型、语音中断恢复和着陆评分阈值需细化。豆包音色及额度、国内云和短信费用、机模与联机交通能力需外部验证。
+- 方案 B 允许后置实机验证，发布前仍须完成。下一步仍属 R01.10。取得 Windows 上 MSFS 2024 自选飞行的 Bridge JSONL 后，按[测试说明](TESTING.md)核验连接、暂停、加载、恢复与重启，确认旧观测失效。再核验 CommBus 收发、Coherent METAR 的真实调用和返回，以及生产证据接口对交通覆盖、跑道占用与机场气象的判断。证据不足时拒绝放行。保留自选航线，不恢复固定八条试飞路线，不提交含位置和本地路径的原始报告。

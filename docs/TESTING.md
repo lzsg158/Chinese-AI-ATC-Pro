@@ -3,15 +3,18 @@
 ## Current automated test setup
 - Test project: tests/ChineseAiAtc.Core.Tests
 - Framework: MSTest on .NET 8.
-- CI workflow: .github/workflows/dotnet.yml
-- The workflow builds the Core/Demo project and runs the Core test suite on pushes and pull requests targeting main.
+- 当前自动构建和测试使用 [CircleCI](../.circleci/config.yml) 的 `atc-main`。按代码提交 SHA 核对 `linux-dotnet` 和 `linux-sdk`。
+- Windows 验收在 `main` 提交标题含 `[windows-test]` 或启动参数 `run_windows_acceptance=true` 时运行。需要 Windows 验收的改动，须核对同一提交的 `windows-acceptance`。未触发的作业不能记为通过。
+- 原仓库仍有 GitHub Actions 工作流文件。下文有关 Actions 的运行和触发策略为历史记录，当前不使用 Actions 构建、测试或补验。
+
+### Historical engineering results
 - Engineering foundation commit 258d255ab780471f30566aa7d50894263dbe2441: 7 passed, 0 failed, 0 skipped.
 - Structured readback commit 67bd2b9111434defd50c5909549de78c802066a3: 17 passed, 0 failed, 0 skipped.
 - Flight-phase/handoff implementation commit bc20546261236021829ba7a2632ee188fed76e99: 53 passed, 0 failed, 0 skipped.
 - M1-02 CI run: https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49533020732.
 
 ## Environment limitation
-The current assistant execution environment has no .NET SDK, so GitHub Actions is the authoritative build/test runner until a suitable local environment is available. MSFS integration still requires Windows and an actual MSFS 2024 test environment.
+CircleCI Windows 作业覆盖离线回归、官方 SDK 编译和工程诊断打包。模拟器联调仍须在 Windows 上运行真实 MSFS 2024 并记录证据。
 
 ## Required checks for every code change
 1. Restore and build the affected .NET projects in Release configuration.

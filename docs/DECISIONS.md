@@ -44,7 +44,8 @@ This file records explicit user decisions. Do not silently reverse them.
 - Develop incrementally.
 - Each feature has a separate checkbox and status.
 - A feature is checked only after code, tests, compatibility checks, documentation and GitHub main commit all pass.
-- User has authorized staged development in the current conversation.
+- 仓库保留用户此前批准阶段三的记录。新窗口按当次明确安排执行。
+- 原 GitHub 仓库的 `main` 保存成果。自动构建和测试使用 CircleCI，GitHub Actions 的历史记录只供追溯。
 
 ## Airport data source and mapping — confirmed 2026-12-16 (Option A; supersedes prior mapping decision)
 
