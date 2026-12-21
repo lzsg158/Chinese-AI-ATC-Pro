@@ -81,6 +81,23 @@ public sealed class GlobalAudioQueueTests
             AudioQueueEnqueueStatus.InvalidRole,
             queue.Enqueue(Request("bad-role", (AudioRole)999, "text")).Status);
         Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidPriority,
+            queue.Enqueue(Request("bad-priority", AudioRole.Captain, "text", (AudioPriority)99)).Status);
+        Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidExpiry,
+            queue.Enqueue(Request(
+                "bad-expiry",
+                AudioRole.Captain,
+                "text",
+                expiresAtUtc: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(8)))).Status);
+        Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidExpiry,
+            queue.Enqueue(Request(
+                "default-expiry",
+                AudioRole.Captain,
+                "text",
+                expiresAtUtc: default(DateTimeOffset))).Status);
+        Assert.AreEqual(
             AudioQueueEnqueueStatus.InvalidLanguage,
             queue.Enqueue(Request("bad-language", AudioRole.Captain, "text") with
             {
@@ -122,12 +139,98 @@ public sealed class GlobalAudioQueueTests
         Assert.IsTrue(queue.Enqueue(Request("a", AudioRole.Copilot, "reused")).IsEnqueued);
     }
 
-    private static AudioRequest Request(string id, AudioRole role, string text) =>
+    [TestMethod]
+    public void SnapshotAndDequeue_OrderByPriorityThenFifo()
+    {
+        var queue = new GlobalAudioQueue();
+        var requests = new[]
+        {
+            Request("routine-1", AudioRole.CabinCrew, "routine one"),
+            Request("normal-1", AudioRole.Captain, "normal one", AudioPriority.Normal),
+            Request("safety-1", AudioRole.SystemAlert, "safety one", AudioPriority.SafetyCritical),
+            Request("high-1", AudioRole.Copilot, "high one", AudioPriority.High),
+            Request("routine-2", AudioRole.Purser, "routine two"),
+            Request("safety-2", AudioRole.SystemAlert, "safety two", AudioPriority.SafetyCritical),
+            Request("high-2", AudioRole.Copilot, "high two", AudioPriority.High),
+            Request("normal-2", AudioRole.Captain, "normal two", AudioPriority.Normal)
+        };
+        foreach (var request in requests)
+            Assert.IsTrue(queue.Enqueue(request).IsEnqueued);
+
+        var expected = new[]
+        {
+            "safety-1", "safety-2", "high-1", "high-2",
+            "normal-1", "normal-2", "routine-1", "routine-2"
+        };
+        CollectionAssert.AreEqual(expected, queue.Snapshot().Select(item => item.RequestId).ToArray());
+
+        var actual = new List<string>();
+        while (queue.TryDequeue(out var request))
+            actual.Add(request!.RequestId);
+        CollectionAssert.AreEqual(expected, actual);
+    }
+
+    [TestMethod]
+    public void ExpiredRequests_AreDiscardedWithoutBlockingValidRequests()
+    {
+        var queue = new GlobalAudioQueue();
+        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        Assert.IsTrue(queue.Enqueue(Request(
+            "expired-safety", AudioRole.SystemAlert, "stale safety",
+            AudioPriority.SafetyCritical, now.AddSeconds(-1))).IsEnqueued);
+        Assert.IsTrue(queue.Enqueue(Request(
+            "valid-routine", AudioRole.CabinCrew, "still valid",
+            AudioPriority.Routine, now.AddMinutes(1))).IsEnqueued);
+        Assert.IsTrue(queue.Enqueue(Request(
+            "expired-routine", AudioRole.Purser, "stale routine",
+            AudioPriority.Routine, now)).IsEnqueued);
+        Assert.IsTrue(queue.Enqueue(Request(
+            "valid-high", AudioRole.Copilot, "valid high",
+            AudioPriority.High, now.AddMinutes(1))).IsEnqueued);
+
+        var removed = queue.PruneExpired(now);
+        Assert.AreEqual(2, removed);
+        Assert.AreEqual(2, queue.Count);
+
+        Assert.IsTrue(queue.TryDequeue(out var first, now));
+        Assert.AreEqual("valid-high", first!.RequestId);
+        Assert.IsTrue(queue.TryDequeue(out var second, now));
+        Assert.AreEqual("valid-routine", second!.RequestId);
+        Assert.IsFalse(queue.TryDequeue(out var empty, now));
+        Assert.IsNull(empty);
+    }
+
+    [TestMethod]
+    public void TryDequeue_PrunesExpiredEntriesBeforeSelecting()
+    {
+        var queue = new GlobalAudioQueue();
+        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        queue.Enqueue(Request(
+            "expired", AudioRole.CabinCrew, "stale",
+            AudioPriority.SafetyCritical, now.AddSeconds(-1)));
+        queue.Enqueue(Request(
+            "valid", AudioRole.Captain, "fresh",
+            AudioPriority.Routine, now.AddMinutes(1)));
+
+        Assert.IsTrue(queue.TryDequeue(out var request, now));
+        Assert.AreEqual("valid", request!.RequestId);
+        Assert.AreEqual(0, queue.Count);
+        Assert.IsFalse(queue.TryDequeue(out _, now));
+    }
+
+    private static AudioRequest Request(
+        string id,
+        AudioRole role,
+        string text,
+        AudioPriority priority = AudioPriority.Routine,
+        DateTimeOffset? expiresAtUtc = null) =>
         new()
         {
             RequestId = id,
             Role = role,
             Text = text,
-            Language = AtcPhraseologyLanguage.Chinese
+            Language = AtcPhraseologyLanguage.Chinese,
+            Priority = priority,
+            ExpiresAtUtc = expiresAtUtc
         };
 }

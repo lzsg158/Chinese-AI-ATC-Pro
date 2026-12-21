@@ -3,9 +3,11 @@ using ChineseAiAtc.Core.Models;
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
-/// One shared FIFO queue for every voice role. The queue is thread-safe and owns only
-/// pending requests. It does not synthesize or play audio, schedule priority/interruption,
-/// expire requests or persist history; those behaviors belong to later R13 items.
+/// One shared priority queue for every voice role. Pending requests are ordered by priority
+/// (higher first), then by enqueue order within the same priority. Expired requests are
+/// discarded on dequeue or PruneExpired. The queue is thread-safe and owns only pending
+/// text requests; synthesis, physical playback, active interruption/resume and history are
+/// later R13 work.
 /// </summary>
 public sealed class GlobalAudioQueue
 {
@@ -13,7 +15,7 @@ public sealed class GlobalAudioQueue
     public const int MaxTextLength = 4096;
 
     private readonly object _gate = new();
-    private readonly Queue<AudioRequest> _pending = new();
+    private readonly List<AudioRequest> _pending = [];
     private readonly HashSet<string> _pendingIds = new(StringComparer.Ordinal);
 
     public int Count
@@ -43,6 +45,16 @@ public sealed class GlobalAudioQueue
         if (!Enum.IsDefined(request.Language))
             return Reject(AudioQueueEnqueueStatus.InvalidLanguage, requestId, "音频语言无效。");
 
+        if (!Enum.IsDefined(request.Priority))
+            return Reject(AudioQueueEnqueueStatus.InvalidPriority, requestId, "音频优先级无效。");
+
+        if (request.ExpiresAtUtc is { } expiry
+            && (expiry == default || expiry.Offset != TimeSpan.Zero))
+            return Reject(
+                AudioQueueEnqueueStatus.InvalidExpiry,
+                requestId,
+                "音频过期时间必须是有效的 UTC 时间。");
+
         var text = request.Text is null ? string.Empty : request.Text.Trim();
         if (text.Length is 0 or > MaxTextLength)
             return Reject(
@@ -56,7 +68,11 @@ public sealed class GlobalAudioQueue
             if (!_pendingIds.Add(requestId))
                 return Reject(AudioQueueEnqueueStatus.DuplicateRequestId, requestId, "待播报队列中已存在相同的请求编号。");
 
-            _pending.Enqueue(normalized);
+            var index = 0;
+            while (index < _pending.Count
+                && (int)_pending[index].Priority >= (int)normalized.Priority)
+                index++;
+            _pending.Insert(index, normalized);
         }
 
         return new AudioQueueEnqueueResult
@@ -67,24 +83,43 @@ public sealed class GlobalAudioQueue
         };
     }
 
-    /// <summary>Removes the oldest pending request. Returns false when the queue is empty.</summary>
-    public bool TryDequeue(out AudioRequest? request)
+    /// <summary>
+    /// Removes expired pending requests and then the highest-priority oldest request.
+    /// Returns false when no unexpired request remains. nowUtc defaults to current UTC.
+    /// </summary>
+    public bool TryDequeue(out AudioRequest? request, DateTimeOffset? nowUtc = null)
     {
+        var now = nowUtc ?? DateTimeOffset.UtcNow;
         lock (_gate)
         {
+            PruneExpiredCore(now);
             if (_pending.Count == 0)
             {
                 request = null;
                 return false;
             }
 
-            request = _pending.Dequeue();
+            request = _pending[0];
+            _pending.RemoveAt(0);
             _pendingIds.Remove(request.RequestId);
             return true;
         }
     }
 
-    /// <summary>Copies pending requests in FIFO order for diagnostics; mutating the copy has no effect.</summary>
+    /// <summary>
+    /// Removes every pending request whose expiry is at or before nowUtc.
+    /// Returns how many requests were discarded.
+    /// </summary>
+    public int PruneExpired(DateTimeOffset nowUtc)
+    {
+        lock (_gate)
+            return PruneExpiredCore(nowUtc);
+    }
+
+    /// <summary>
+    /// Copies pending requests in their current scheduling order. Expired requests remain
+    /// visible here until TryDequeue or PruneExpired removes them.
+    /// </summary>
     public IReadOnlyList<AudioRequest> Snapshot()
     {
         lock (_gate)
@@ -101,6 +136,23 @@ public sealed class GlobalAudioQueue
             _pendingIds.Clear();
             return count;
         }
+    }
+
+    private int PruneExpiredCore(DateTimeOffset nowUtc)
+    {
+        var removed = 0;
+        for (var index = _pending.Count - 1; index >= 0; index--)
+        {
+            var item = _pending[index];
+            if (item.ExpiresAtUtc is not { } expires || expires > nowUtc)
+                continue;
+
+            _pendingIds.Remove(item.RequestId);
+            _pending.RemoveAt(index);
+            removed++;
+        }
+
+        return removed;
     }
 
     private static AudioQueueEnqueueResult Reject(

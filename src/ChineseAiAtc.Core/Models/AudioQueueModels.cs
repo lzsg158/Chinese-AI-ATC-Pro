@@ -1,8 +1,20 @@
 namespace ChineseAiAtc.Core.Models;
 
 /// <summary>
+/// Scheduling priority for an audio request. Safety-critical items are selected before
+/// routine items, but the queue does not yet interrupt an already-active playback.
+/// </summary>
+public enum AudioPriority
+{
+    Routine = 0,
+    Normal = 1,
+    High = 2,
+    SafetyCritical = 3
+}
+
+/// <summary>
 /// Logical voice owner for the shared audio queue. The queue does not yet apply
-/// priorities, interruption or per-role voice settings; those remain later work.
+/// interruption, per-role voice settings or playback history; those remain later work.
 /// </summary>
 public enum AudioRole
 {
@@ -26,6 +38,13 @@ public sealed record AudioRequest
     public AudioRole Role { get; init; }
     public string Text { get; init; } = string.Empty;
     public AtcPhraseologyLanguage Language { get; init; } = AtcPhraseologyLanguage.Chinese;
+    public AudioPriority Priority { get; init; } = AudioPriority.Routine;
+
+    /// <summary>
+    /// Optional absolute UTC expiry. Expired requests are discarded on dequeue or
+    /// PruneExpired, regardless of priority. Null means no expiry window.
+    /// </summary>
+    public DateTimeOffset? ExpiresAtUtc { get; init; }
 }
 
 public enum AudioQueueEnqueueStatus
@@ -35,7 +54,9 @@ public enum AudioQueueEnqueueStatus
     InvalidRequestId,
     InvalidRole,
     InvalidText,
-    InvalidLanguage
+    InvalidLanguage,
+    InvalidPriority,
+    InvalidExpiry
 }
 
 public sealed record AudioQueueEnqueueResult

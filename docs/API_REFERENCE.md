@@ -10,8 +10,8 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcResponse: deterministic Core response, safety-validation metadata and selected phraseology language.
 - AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted.
 - AtcPhraseologyLanguage: deterministic output language selector (`Chinese` or `English`) for Core controller replies and readback/correction phraseology.
-- AudioRole / AudioRequest: voice owner and text request accepted by the shared Global Audio Manager queue.
-- GlobalAudioQueue: one thread-safe FIFO queue for all voice roles; it does not synthesize or play audio yet.
+- AudioPriority / AudioRole / AudioRequest: priority, voice owner, text, language and optional UTC expiry accepted by the shared Global Audio Manager queue.
+- GlobalAudioQueue: one thread-safe priority queue for all voice roles; it does not synthesize or play audio yet and cannot interrupt an active playback.
 - AtcResponseEngine: conservative response generation; defaults to Chinese and can generate English replies for every Core intent.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
 - AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
@@ -141,14 +141,15 @@ Currently supported protected fields: callsign, runway, altitude in feet, headin
 
 ## Global Audio Manager shared queue (R13.01 / offline Core)
 
-`GlobalAudioQueue` is the first shared component for R13. The current scope is only a pending-request queue:
+`GlobalAudioQueue` is the shared scheduling component for R13. It currently owns pending requests only:
 
-- `AudioRole` covers ATC controller, copilot, captain, purser, cabin crew, system alerts, ATIS and preview. The first six are the R13.01 role set; ATIS/preview are included for the later Global Audio Manager scope.
-- `AudioRequest` carries a caller-provided request ID, role, text and phraseology language. The queue does not synthesize or play text, set voice/volume, expire requests or persist history.
-- `Enqueue` validates the role, language, ID and text bounds, rejects an ID already pending, and appends in FIFO order. IDs are unique among pending entries only; reusing an ID after dequeue is allowed until durable playback history exists.
-- `TryDequeue`, `Snapshot` and `Clear` are thread-safe. `Snapshot` returns a copy.
-- Request IDs are at most 128 characters and text at most 4096 characters. Duplicate pending IDs and invalid requests do not mutate the queue.
-- Priority, interruption, stale expiry, per-role voice/volume settings, pause/resume and playback history are not implemented. The queue is not yet consumed by the Host or any speech/TTS adapter. R13.01 remains in progress.
+- `AudioRole` covers ATC controller, copilot, captain, purser, cabin crew, system alerts, ATIS and preview.
+- `AudioRequest` carries a caller-provided request ID, role, text, phraseology language, priority and optional absolute UTC expiry. The queue does not synthesize or play text, set voice/volume or persist playback history.
+- `Enqueue` validates role, language, priority, expiry, ID and text bounds, rejects an ID already pending, and inserts by priority descending with FIFO order inside each priority. IDs are unique among pending entries only; reusing an ID after dequeue is allowed until durable playback history exists.
+- `TryDequeue(out request, nowUtc?)` discards all requests expired at or before the supplied time (default current UTC), then returns the highest-priority oldest request. `PruneExpired(nowUtc)` discards expired requests without dequeueing. Expiry applies regardless of priority so stale safety or routine audio is never selected after its validity window.
+- `Snapshot` returns a copy of current pending order; expired entries remain visible there until `TryDequeue` or `PruneExpired` removes them. `Count` has the same visibility boundary. `Clear` removes all pending requests.
+- Request IDs are at most 128 characters and text at most 4096 characters. Non-UTC/default expiry values, invalid priorities, duplicate pending IDs and invalid requests do not mutate the queue.
+- Interruption of an active playback, resume/cancel policies, channel serialization, per-role voice/volume settings, pause/resume, and playback history are not implemented. No Host or speech/TTS adapter consumes the queue yet. R13.01 / R13.02 / R13.05 / R13.08 remain in progress and must not be treated as a complete audio manager.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.

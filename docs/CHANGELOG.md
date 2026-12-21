@@ -923,3 +923,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增全角色共享的线程安全 FIFO GlobalAudioQueue、AudioRequest/AudioRole 和入队结果；校验编号、文本、角色、语言及长度，拒绝待播报重复编号。
 - 新增 4 项 Core 测试；Windows 核心回归过滤器加入最近语言/航司/播报/队列测试类。代码提交 [58c31de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58c31de9ad9f5e4d278471febab4b262e6c5fed9) 的 [CircleCI](https://app.circleci.com/workflow/6acee239-66df-4a7c-9662-70fa6fbc64c2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行扩展后的 Core 回归（含最近语言、航司、播报和队列测试类）并构建 Host。MOD-27 / R13.01 进入 🔄，产品完成仍为 0；统计更新为模块 0/10/1/33、追踪项 0/32/1/107。
+
+
+## 2026-12-22 · MOD-28 / R13.02、R13.05、R13.08 · 音频优先级与过期（离线 Core）
+
+- AudioRequest 增加优先级和 UTC 过期时间；GlobalAudioQueue 按优先级降序、同级 FIFO 排序，TryDequeue/PruneExpired 丢弃过期请求，非法优先级/过期时间拒绝。
+- 新增 3 项队列测试；Core 800/800。MOD-28、R13.02/R13.05/R13.08 进入 🔄；产品完成仍为 0。统计变为模块 0/11/1/32、追踪项 0/35/1/104。
