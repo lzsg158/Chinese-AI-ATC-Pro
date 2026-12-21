@@ -878,3 +878,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - Bridge 遥测增加进程内 `flightSequence`，在 `FlightLoaded` 或机型标题变化时递增；Host 要求有效序列，并在序列变化时清理/重建 `sim:user` 会话，即使呼号相同也不沿用旧历史。
 - 新增 Host 测试覆盖序列解析、同呼号重载替换、缺少呼号时的清理与恢复、缺少序列的拒绝。本地 Core 734/734、Host 18/18、Python 11/11 通过。代码提交 [7f88329](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7f88329f70535de8e0ce75101a5ddda7783cfb30) 的 [CircleCI](https://app.circleci.com/workflow/4060cc49-723b-4c87-bc6d-025bb253cc90) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。R01.04 / MOD-41 与产品勾选不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标稳定 Token 与缺席清理
+
+- 新增 `traffic::IdentityRegistry`：为交通目标分配进程内稳定 `trafficToken`，按对象身份连续性复用，身份变化重新分配，完整枚举退休缺席目标，不完整枚举不推断缺席，飞行/机型变化重置且 token 不复用。
+- `trafficTarget` 输出 `trafficToken`；Host 校验正整数及批内唯一性，并保存到 `BridgeTrafficTarget`。尚未建立交通会话映射。
+- 新增 portable 交通身份测试及 Host 重复 token 测试。本地 Core 735/735、Host 18/18、Python 11/11 通过，WPF 构建 0 警告。R01.04 / MOD-41 与产品勾选不变。

@@ -1151,3 +1151,18 @@ python3 tests/test_review_bridge_report.py -v
 - 缺少 `flightSequence` 的遥测不会创建或修改本机会话。
 
 本地 Core 734/734、Host 工作区 18/18、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。代码提交 [7f88329](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7f88329f70535de8e0ce75101a5ddda7783cfb30) 的 [CircleCI](https://app.circleci.com/workflow/4060cc49-723b-4c87-bc6d-025bb253cc90) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标稳定 Token 回归
+
+新增 portable `sdk/traffic_test.cpp` 场景：
+
+- 不同对象 ID 即使呼号相同也获得不同 token；
+- 完整枚举中缺席的目标被退休，不完整枚举保留已有 token；
+- 对象身份字段变化分配新 token，同一对象身份连续时复用；
+- `reset` 清空映射但 token 不复用；重新完整枚举缺席后返回新 token；
+- 用户航空器不进入交通身份注册表。
+
+新增 Host 测试：同一交通批次重复 `trafficToken` 会被拒绝，批次无法标记为完整。
+
+本地 `sdk/traffic_test.cpp` 通过（无 UBSan 运行库，未带 sanitizer）；Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024。

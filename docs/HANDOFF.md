@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0104-flight-sequence) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-traffic-token) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-flight-sequence)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-traffic-token)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2468,3 +2468,35 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 下一步
 
 继续 R01.04 的交通目标会话接入前，先为交通目标定义不依赖进程/代次内 ObjectId 的稳定身份与缺席清理规则；没有足够证据时不得把交通对象 ID 当作跨代会话键。R01.10 的实机报告门槛仍保持开放。
+
+
+<a id="r0104-traffic-token"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标稳定 Token 与缺席清理
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮实现交通目标的稳定身份与缺席清理规则；尚未把交通目标映射为 ATC 会话，未修改产品验收勾选。**
+
+### 本轮实现
+
+- `sdk/traffic.hpp` 新增 `IdentityRegistry`。只有通过交通批次校验的 Target 才进入注册表；token 由 SimConnect 对象 ID 与 ATC ID、航司、航班号、机型标题的连续性决定。
+- 同一对象 ID 的身份字段变化会分配新 token；不再出现的对象只在完整枚举后被退休；没有完整结束、无法证明缺席的枚举不会退休目标。
+- `FlightLoaded` 或机型标题变化时清空交通身份映射；暂停、恢复、定位、遥测 stale 不复位该映射。token 在同一 Bridge 进程内不复用，跨进程不持久，Host 必须同时使用连接进程实例。
+- Bridge 的 `trafficTarget` 输出新增 `trafficToken`；Host 要求它是正整数，并在同一批次内唯一。`BridgeTrafficTarget` 已携带该值，供后续会话映射使用。
+- 这仍是身份与隔离规则，不代表对象 ID 已成为全局身份，也不证明目标连续或可用于放行证据。
+
+### 验证
+
+- 新增 portable `IdentityRegistry` 测试：不同对象同呼号获得不同 token、完整枚举退休缺席目标、不完整枚举保留目标、身份变化分配新 token、重置后不复用、用户航空器不分配 token。
+- 新增 Host 测试：重复 `trafficToken` 使批次在 Host 侧失败，不会被当作完整交通集合。
+- 本地 `sdk/traffic_test.cpp` 通过（本地缺少 UBSan 运行库，未带 sanitizer 运行；CircleCI 以 sanitizer 编译）；Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。
+- 精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024，交通对象 ID 复用与 `FlightLoaded` 实际时序仍需实机核对。
+
+### 尚未完成
+
+- 将 `trafficToken` 映射为 ATC 会话：需要定义交通会话准入、初始席位/席位来源、与用户会话及手动会话的冲突处理，以及基于完整交通快照的缺席清理。
+- 跨 Bridge 进程的持久会话或身份恢复。
+- 交通目标的 cockpit/radio 交互以及交通来源和代次的 UI 呈现。
+- WPF 与 Bridge 的实机联合验收。
+
+### 下一步
+
+在确认交通会话准入和席位规则后，把 `processInstance + flightSequence + trafficToken` 作为同一 Bridge 进程内的稳定会话键，并用完整交通快照清理缺席会话；不得把当前 token 当作跨进程持久 ID。R01.10 的实机报告门槛仍保持开放。

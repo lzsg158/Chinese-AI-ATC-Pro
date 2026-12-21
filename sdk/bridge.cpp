@@ -158,6 +158,7 @@ struct Runtime {
     };
     std::optional<Weather> weather;
     traffic::Batch trafficBatch;
+    traffic::IdentityRegistry trafficIdentities;
     bool trafficDefinitionReady{};
     bool trafficPending{};
     std::uint32_t nextTrafficRequest{firstTrafficRequest};
@@ -441,6 +442,7 @@ struct Runtime {
         }
         if (haveTitle && model != title) {
             ++flightSequence;
+            trafficIdentities.reset();
             resetTracks();
         }
         title = model;
@@ -554,6 +556,7 @@ struct Runtime {
         const auto result = trafficBatch.observe(message.dwRequestID, message.dwentrynumber,
             message.dwoutof, message.dwObjectID, parsed, sample.user_aircraft);
         if (result == traffic::Batch::Result::Target) {
+            const auto token = trafficIdentities.observe(sample);
             const auto now = Clock::now();
             std::ostringstream json;
             json << std::setprecision(13)
@@ -564,6 +567,7 @@ struct Runtime {
                  << ",\"entryNumber\":" << message.dwentrynumber
                  << ",\"reportedCount\":" << message.dwoutof
                  << ",\"objectId\":" << message.dwObjectID
+                 << ",\"trafficToken\":" << token
                  << ",\"receivedElapsedSeconds\":" << std::chrono::duration<double>(now - started).count()
                  << ",\"lat\":" << sample.latitude << ",\"lon\":" << sample.longitude
                  << ",\"altitudeFt\":" << sample.altitude_ft
@@ -859,6 +863,7 @@ struct Runtime {
         json << '}';
         line(json.str());
         trafficPending = false;
+        trafficIdentities.finish_snapshot(trafficBatch.complete());
         trafficBatch.reset();
         trafficNextRequest = now + trafficInterval;
     }
@@ -869,6 +874,7 @@ struct Runtime {
         const auto requestId = nextTrafficRequest++;
         if (nextTrafficRequest == 0) nextTrafficRequest = firstTrafficRequest;
         trafficBatch.begin(requestId, generation);
+        trafficIdentities.begin_snapshot();
         trafficPending = true;
         trafficBaseSequence = seq;
         trafficRequestElapsed = std::chrono::duration<double>(now - started).count();
@@ -1039,6 +1045,7 @@ struct Runtime {
             if (size >= sizeof(SIMCONNECT_RECV_EVENT_FILENAME) &&
                 static_cast<SIMCONNECT_RECV_EVENT_FILENAME*>(p)->uEventID == flightEvent) {
                 ++flightSequence;
+                trafficIdentities.reset();
                 haveTitle = false;
                 resetTracks();
                 latestPosition.reset();

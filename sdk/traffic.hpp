@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -8,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_set>
+#include <vector>
 
 namespace yunji::sim::traffic {
 
@@ -76,6 +78,86 @@ inline bool valid_sample(const Sample& value) {
         && value.track_deg_true <= 360.0
         && std::isfinite(value.agl_ft) && value.agl_ft >= -2000.0 && value.agl_ft <= 100000.0;
 }
+
+/// <summary>
+/// Assigns a process-lifetime token to each traffic target while its SimConnect object ID
+/// and identity fields remain continuous. A complete enumeration retires tokens for targets
+/// that are absent; an incomplete enumeration never asserts absence. Tokens are never reused
+/// after reset or retirement, and are not persistent across Bridge process restarts.
+/// </summary>
+class IdentityRegistry {
+public:
+    void begin_snapshot() {
+        for (auto& entry : entries_)
+            entry.seen = false;
+    }
+
+    std::uint64_t observe(const Sample& sample) {
+        if (sample.user_aircraft || sample.object_id == 0)
+            return 0;
+
+        for (auto& entry : entries_) {
+            if (entry.object_id != sample.object_id)
+                continue;
+            if (entry.callsign == sample.callsign
+                && entry.airline == sample.airline
+                && entry.flight_number == sample.flight_number
+                && entry.title == sample.title) {
+                entry.seen = true;
+                return entry.token;
+            }
+            // The same runtime object ID now describes a different identity.
+            entry.token = next_token_++;
+            entry.callsign = sample.callsign;
+            entry.airline = sample.airline;
+            entry.flight_number = sample.flight_number;
+            entry.title = sample.title;
+            entry.seen = true;
+            return entry.token;
+        }
+
+        if (entries_.size() >= max_identity_entries) {
+            const auto victim = std::find_if(entries_.begin(), entries_.end(),
+                [](const Entry& entry) { return !entry.seen; });
+            if (victim != entries_.end())
+                entries_.erase(victim);
+        }
+
+        entries_.push_back(Entry{
+            next_token_++, sample.object_id, sample.callsign, sample.airline,
+            sample.flight_number, sample.title, true
+        });
+        return entries_.back().token;
+    }
+
+    void finish_snapshot(bool complete) {
+        if (!complete)
+            return;
+        entries_.erase(
+            std::remove_if(entries_.begin(), entries_.end(),
+                [](const Entry& entry) { return !entry.seen; }),
+            entries_.end());
+    }
+
+    void reset() { entries_.clear(); }
+    std::size_t active_count() const { return entries_.size(); }
+
+private:
+    static constexpr std::size_t max_identity_entries = max_objects_per_snapshot * 4;
+
+    struct Entry {
+        std::uint64_t token{};
+        std::uint32_t object_id{};
+        std::string callsign;
+        std::string airline;
+        std::string flight_number;
+        std::string title;
+        bool seen{};
+    };
+
+    std::vector<Entry> entries_;
+    std::uint64_t next_token_{1};
+};
 
 class Batch {
 public:

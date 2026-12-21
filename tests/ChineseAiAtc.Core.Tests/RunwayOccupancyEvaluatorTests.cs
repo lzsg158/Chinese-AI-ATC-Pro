@@ -66,7 +66,7 @@ public sealed class RunwayOccupancyEvaluatorTests
         double sampleElapsedSeconds = 1.1,
         double sampleAgeSecondsAtReceipt = 0) =>
         new(
-            objectId, entry, "CCA1234", "Air China", "1234", "Airbus A320",
+            objectId, objectId, entry, "CCA1234", "Air China", "1234", "Airbus A320",
             latitude, longitude, 262, 0, 0, onGround, 90, 90,
             aglFeet, sampleElapsedSeconds, sampleAgeSecondsAtReceipt);
 

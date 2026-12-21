@@ -52,7 +52,7 @@ public sealed record BridgeWeatherObservation(
 
 /// <summary>A nearby aircraft sample from the SimConnect enumeration response.</summary>
 public sealed record BridgeTrafficTarget(
-    uint ObjectId, uint EntryNumber, string? Callsign, string? Airline, string? FlightNumber,
+    uint ObjectId, ulong TrafficToken, uint EntryNumber, string? Callsign, string? Airline, string? FlightNumber,
     string? Title, double Latitude, double Longitude, double AltitudeFt, double GroundSpeedKnots,
     double VerticalSpeedFpm, bool OnGround, double HeadingDegreesTrue, double TrackDegreesTrue,
     double AglFt, double SampleElapsedSeconds, double SampleAgeSecondsAtReceipt);
@@ -127,6 +127,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         public int ExpectedCount { get; } = expectedCount;
         public Dictionary<uint, PendingTrafficTarget> Targets { get; } = [];
         public HashSet<uint> ObjectIds { get; } = [];
+        public HashSet<ulong> TrafficTokens { get; } = [];
         public int TransportErrors { get; set; }
     }
 
@@ -476,8 +477,16 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         var expected = item.GetProperty("reportedCount").GetUInt32();
         var objectId = item.GetProperty("objectId").GetUInt32();
         if (!AcceptsTraffic(requestId, nextGeneration, baseSequence)
-            || expected is 0 or > 256 || entry == 0 || entry > expected || objectId == 0)
+            || expected is 0 or > 256 || entry == 0 || entry > expected || objectId == 0
+            || !item.TryGetProperty("trafficToken", out var tokenElement)
+            || tokenElement.ValueKind != JsonValueKind.Number
+            || !tokenElement.TryGetUInt64(out var trafficToken)
+            || trafficToken == 0)
+        {
+            if (pendingTraffic is { } invalidBatch && invalidBatch.RequestId == requestId)
+                invalidBatch.TransportErrors++;
             return;
+        }
 
         var receivedElapsed = ReadBoundedNumber(item, "receivedElapsedSeconds", 0, double.MaxValue);
         var latitude = ReadBoundedNumber(item, "lat", -90, 90);
@@ -510,7 +519,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         }
 
         var target = new BridgeTrafficTarget(
-            objectId, entry,
+            objectId, trafficToken, entry,
             ReadOptionalString(item, "callsign", 10),
             ReadOptionalString(item, "airline", 50),
             ReadOptionalString(item, "flightNumber", 6),
@@ -518,13 +527,15 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
             latitude.Value, longitude.Value, altitude.Value, groundSpeed.Value,
             verticalSpeed.Value, onGround.Value, heading.Value, track.Value, agl.Value,
             receivedElapsed.Value, 0);
-        if (pending.Targets.ContainsKey(entry) || pending.ObjectIds.Contains(objectId))
+        if (pending.Targets.ContainsKey(entry) || pending.ObjectIds.Contains(objectId)
+            || pending.TrafficTokens.Contains(trafficToken))
         {
             pending.TransportErrors++;
             return;
         }
         pending.Targets.Add(entry, new PendingTrafficTarget(target, receivedElapsed.Value));
         pending.ObjectIds.Add(objectId);
+        pending.TrafficTokens.Add(trafficToken);
     }
 
     private void ReceiveTrafficSnapshot(JsonElement item)

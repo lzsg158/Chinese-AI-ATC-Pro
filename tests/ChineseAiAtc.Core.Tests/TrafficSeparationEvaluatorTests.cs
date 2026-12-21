@@ -54,7 +54,7 @@ public sealed class TrafficSeparationEvaluatorTests
         double elapsed = 10.0,
         uint entry = 2,
         string? callsign = "CCA1234") =>
-        new(objectId, entry, callsign, "Air China", "1234", "Airbus A320",
+        new(objectId, objectId, entry, callsign, "Air China", "1234", "Airbus A320",
             latitude, longitude, altitude, speed, verticalSpeed, onGround,
             track, track, 0, elapsed, 0.1);
 

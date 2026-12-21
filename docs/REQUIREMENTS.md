@@ -290,3 +290,10 @@ Bridge 增加独立、可选的用户 `ATC ID` 读取，并以 `telemetry.callsi
 ## 2026-12-22 · R01.04 本机飞行序列与会话隔离
 
 Bridge 遥测增加进程内 `flightSequence`：初值 1，`FlightLoaded` 或机型标题变化时递增，进程重启后重新开始。Host 只有在读取到正整数的 `flightSequence` 才管理自动本机会话；序列变化会移除旧会话，待新呼号到达后创建新会话，即使呼号相同也不沿用历史。该序列不能替代跨 Bridge 进程的持久飞行 ID，交通目标的稳定身份仍未解决。R01.04 复选框继续保持未勾选。
+
+
+## 2026-12-22 · R01.04 交通目标稳定 Token 与缺席清理
+
+Bridge 新增 `traffic::IdentityRegistry`，为通过完整性校验的交通目标分配进程内 `trafficToken`：同一 SimConnect 对象 ID 且 ATC ID、航司、航班号、机型标题保持一致时复用；对象身份变化时分配新 token；完整枚举中缺席的目标会被退休，不完整枚举不做缺席断言；`FlightLoaded` 或机型标题变化重置注册表。token 在退休/重置后不复用，跨 Bridge 进程不持久，Host 必须结合进程实例使用。
+
+Host 已解析并校验正整数、批内唯一的 `trafficToken`，但尚未将其映射为 ATC 会话，也尚未实现交通会话的席位/生命周期规则。R01.04 复选框仍未勾选。

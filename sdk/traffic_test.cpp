@@ -5,6 +5,7 @@
 #include <numbers>
 
 using yunji::sim::traffic::Batch;
+using yunji::sim::traffic::IdentityRegistry;
 using yunji::sim::traffic::Sample;
 
 static Sample target(std::uint32_t id) {
@@ -106,4 +107,59 @@ int main() {
     batch.reset();
     assert(!batch.active());
     assert(!batch.expected_count());
+
+    IdentityRegistry identities;
+    auto first = target(50);
+    auto second = target(51);
+    second.callsign = first.callsign;
+    identities.begin_snapshot();
+    const auto firstToken = identities.observe(first);
+    const auto secondToken = identities.observe(second);
+    assert(firstToken != 0 && secondToken != 0 && firstToken != secondToken);
+    identities.finish_snapshot(true);
+    assert(identities.active_count() == 2);
+
+    identities.begin_snapshot();
+    assert(identities.observe(first) == firstToken);
+    identities.finish_snapshot(true);
+    assert(identities.active_count() == 1);
+
+    identities.begin_snapshot();
+    identities.finish_snapshot(false);
+    assert(identities.active_count() == 1);
+    identities.begin_snapshot();
+    assert(identities.observe(first) == firstToken);
+    identities.finish_snapshot(true);
+
+    auto changed = first;
+    changed.callsign = "CCA9999";
+    identities.begin_snapshot();
+    const auto changedToken = identities.observe(changed);
+    assert(changedToken != firstToken);
+    identities.finish_snapshot(true);
+    assert(identities.active_count() == 1);
+
+    identities.reset();
+    assert(identities.active_count() == 0);
+    identities.begin_snapshot();
+    const auto afterResetToken = identities.observe(first);
+    assert(afterResetToken != firstToken && afterResetToken != changedToken
+        && afterResetToken > changedToken);
+    identities.finish_snapshot(true);
+
+    identities.begin_snapshot();
+    identities.finish_snapshot(true);
+    assert(identities.active_count() == 0);
+    identities.begin_snapshot();
+    const auto afterAbsenceToken = identities.observe(first);
+    assert(afterAbsenceToken != afterResetToken);
+    identities.finish_snapshot(false);
+    assert(identities.active_count() == 1);
+
+    auto user = first;
+    user.user_aircraft = true;
+    identities.begin_snapshot();
+    assert(identities.observe(user) == 0);
+    identities.finish_snapshot(false);
+    assert(identities.active_count() == 1);
 }
