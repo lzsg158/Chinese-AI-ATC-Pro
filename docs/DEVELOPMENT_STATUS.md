@@ -11,7 +11,7 @@ Last updated: 2026-12-22
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序和过期丢弃；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1302-priority-expiry)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃和单输出活动播报管理；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1303-active-playback)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1586,3 +1586,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 仍未实现活动播放抢占、同通道设备锁定、恢复/取消策略、分角色音色音量、暂停/恢复和播放历史；Host/语音适配器尚未消费队列。
 - 新增 3 项测试，覆盖优先级与同级 FIFO、过期清理和取队首前清理，并扩展非法优先级/过期时间校验。本地 Core 800/800、Host 30/30、Python 报告 11/11 通过，WPF Host Release 构建 0 警告、0 错误。
 - MOD-28 从 ☐ 进入 🔄；R13.02、R13.05、R13.08 进入 🔄；R13.03/R13.04 仍未开始。44 模块 0/11/1/32；140 追踪项 0/35/1/104；产品完成数仍为 0。代码提交 [d3dc998](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d3dc99801e1cec3cba43e5a66038a42fe31fd06a) 的 [CircleCI](https://app.circleci.com/workflow/87814b4d-fbf1-461e-8570-70d18a025163) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-28 / R13.03、R13.04 · 活动播报与单输出防重叠（离线 Core）
+
+- 新增 `GlobalAudioManager`、`AudioPlayback`、`AudioPlaybackResult`、`AudioPlaybackOperationStatus`。管理器复用 `GlobalAudioQueue`，只允许一个活动播报；`TryStartNext` 在活动期间返回 `PlaybackAlreadyActive`。
+- 活动播报必须使用准确 playbackId 完成/失败/取消；错误 ID 不影响当前活动播报。释放后需要显式再次开始下一条，不自动连播。队列的优先级/过期规则在开始前生效。
+- 当前为单一逻辑输出的全局串行，不是按通道并发；没有活动抢占、暂停/恢复、播放历史、分角色音色音量，Host/语音适配器尚未消费。
+- 新增 4 项管理测试，覆盖单活动防重叠、准确 ID 完成/失败/取消、优先级/过期跳过与非法操作；Windows 核心回归过滤器新增 GlobalAudioManagerTests。
+- 本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 产品统计：44 模块 0/11/1/32；140 追踪项 0/37/1/102（R13.03、R13.04 进入 🔄，R13.07 仍未开始）；产品完成数仍为 0。精确 CircleCI 结果待补录。

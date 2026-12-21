@@ -351,3 +351,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AudioRequest 增加 AudioPriority（Routine/Normal/High/SafetyCritical）和可选 UTC 过期时间；GlobalAudioQueue 按优先级降序、同级先入先出排列，TryDequeue 在取队首前丢弃已过期请求，PruneExpired 可单独清理；过期项不会被取用。
 - 过期时间必须是有效 UTC；非法优先级/过期时间/角色/语言/编号/文本不改变队列。安全关键请求在队列排序上先于普通客舱广播，但尚未实现已经播放中的抢占，因此 R13.02/R13.08 只进入开发中。
 - 三项 R13 追踪项进入 🔄，MOD-28 进入 🔄；R13.03（同通道防重叠）、R13.04（恢复/取消）仍未开始。产品完成勾选仍为 0。
+
+
+## 2026-12-22 · R13.03 / R13.04 活动播报与单输出防重叠（离线 Core）
+
+- 新增 GlobalAudioManager、AudioPlayback、AudioPlaybackResult 和 AudioPlaybackOperationStatus。管理器复用 GlobalAudioQueue，以单一逻辑输出运行：同一时刻仅一个活动播报，活动期间 TryStartNext 返回 PlaybackAlreadyActive；完成/失败/取消必须使用准确 playbackId，过期或错误 ID 不能影响当前活动播报。
+- 完成后释放活动槽但不会自动开始下一条；失败/取消同样释放活动槽。优先级/过期由队列决定；任何通道级并发、活动抢占、暂停/恢复、播放历史和分角色音色音量仍未实现。
+- R13.03 与 R13.04 进入 🔄（R13.04 仅有取消能力，缺少中断后恢复策略）；R13.07 仍未开始。产品完成勾选仍为 0。

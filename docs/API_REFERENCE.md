@@ -12,6 +12,8 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcPhraseologyLanguage: deterministic output language selector (`Chinese` or `English`) for Core controller replies and readback/correction phraseology.
 - AudioPriority / AudioRole / AudioRequest: priority, voice owner, text, language and optional UTC expiry accepted by the shared Global Audio Manager queue.
 - GlobalAudioQueue: one thread-safe priority queue for all voice roles; it does not synthesize or play audio yet and cannot interrupt an active playback.
+- GlobalAudioManager: host-driven active playback manager over the shared queue; enforces one active playback globally and requires the exact playback ID for completion, failure or cancellation.
+- AudioPlayback / AudioPlaybackResult / AudioPlaybackOperationStatus: active attempt identity and operation results exposed by GlobalAudioManager.
 - AtcResponseEngine: conservative response generation; defaults to Chinese and can generate English replies for every Core intent.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
 - AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
@@ -149,7 +151,18 @@ Currently supported protected fields: callsign, runway, altitude in feet, headin
 - `TryDequeue(out request, nowUtc?)` discards all requests expired at or before the supplied time (default current UTC), then returns the highest-priority oldest request. `PruneExpired(nowUtc)` discards expired requests without dequeueing. Expiry applies regardless of priority so stale safety or routine audio is never selected after its validity window.
 - `Snapshot` returns a copy of current pending order; expired entries remain visible there until `TryDequeue` or `PruneExpired` removes them. `Count` has the same visibility boundary. `Clear` removes all pending requests.
 - Request IDs are at most 128 characters and text at most 4096 characters. Non-UTC/default expiry values, invalid priorities, duplicate pending IDs and invalid requests do not mutate the queue.
-- Interruption of an active playback, resume/cancel policies, channel serialization, per-role voice/volume settings, pause/resume, and playback history are not implemented. No Host or speech/TTS adapter consumes the queue yet. R13.01 / R13.02 / R13.05 / R13.08 remain in progress and must not be treated as a complete audio manager.
+- `GlobalAudioManager` now adds active playback over this queue (see below). Interruption of active playback, channel concurrency, per-role voice/volume settings, pause/resume and playback history are still not implemented. No Host or speech/TTS adapter consumes the manager yet. R13.01 / R13.02 / R13.03 / R13.04 / R13.05 / R13.08 remain in progress and must not be treated as a complete audio manager.
+
+## Global Audio Manager active playback (R13.03 / R13.04 partial)
+
+`GlobalAudioManager` wraps the shared queue with one active playback attempt:
+
+- `Enqueue(request)` delegates to the shared queue, so priority and expiry behavior is unchanged.
+- `TryStartNext(nowUtc?)` first discards expired queue entries. If no playback is active, it starts the highest-priority oldest request and returns a generated `playbackId`, the request and start time. If a playback is already active, it returns `PlaybackAlreadyActive` and leaves both the active attempt and pending queue unchanged.
+- `CompletePlayback(playbackId)`, `FailPlayback(playbackId, reason?)` and `CancelPlayback(playbackId, reason?)` accept only the exact active playback ID. A stale or mismatched ID returns `PlaybackNotFound` and cannot clear or alter the active attempt. Completion/failure/cancellation release the single active slot; starting the next request remains an explicit host call.
+- This is one logical output globally, not per-channel concurrency. The host must not start a second playback on any channel until the active attempt is released. Channel mapping and role-specific output settings remain R13.06.
+- `AudioPlaybackResult` includes operation status, playback ID, request and message. Failure and cancellation messages use caller reasons (bounded to 256 characters) or default text.
+- No physical audio is synthesized or played; the Host and TTS adapter do not consume this manager yet. Preemption/interruption/resume, pause/resume, history, device failure detection and actual playback confirmation remain unimplemented. R13.03 and R13.04 remain in progress.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
