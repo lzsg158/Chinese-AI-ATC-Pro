@@ -11,7 +11,7 @@ namespace ChineseAiAtc.Core.Services;
 /// </summary>
 public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSink
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
     public const int MaxEventBytes = 64 * 1024;
     public const long MaxSessionBytes = 32 * 1024 * 1024;
     public const int MaxEventsPerSession = 100_000;
@@ -386,7 +386,11 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
             AtcSessionEventType.ReadbackDispatched,
             AtcSessionEventType.ReadbackDispatchRejected,
             AtcSessionEventType.ReadbackVerified,
-            AtcSessionEventType.ReadbackCorrectionGenerated
+            AtcSessionEventType.ReadbackCorrectionGenerated,
+            AtcSessionEventType.ReadbackPlaybackStarted,
+            AtcSessionEventType.ReadbackPlaybackCompleted,
+            AtcSessionEventType.ReadbackPlaybackFailed,
+            AtcSessionEventType.ReadbackPlaybackCancelled
         };
 
         return ReadSession(sessionId)
@@ -486,6 +490,7 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && IsDefined(item.ReadbackDispatchStatus)
         && IsDefined(item.ReadbackStatus)
         && IsDefined(item.ReadbackCorrectionStatus)
+        && IsValidReadbackPlayback(item)
         && IsDefined(item.PhaseTransitionStatus)
         && IsDefined(item.PreviousFlightPhase)
         && IsDefined(item.CurrentFlightPhase)
@@ -496,7 +501,23 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && IsValidClearanceAudit(item);
 
     private static bool IsSupportedSchemaVersion(int? version) =>
-        version is 1 or CurrentSchemaVersion;
+        version is 1 or 2 or CurrentSchemaVersion;
+
+    private static bool IsValidReadbackPlayback(AtcSessionEvent item)
+    {
+        var isPlaybackEvent = item.Type is
+            AtcSessionEventType.ReadbackPlaybackStarted
+            or AtcSessionEventType.ReadbackPlaybackCompleted
+            or AtcSessionEventType.ReadbackPlaybackFailed
+            or AtcSessionEventType.ReadbackPlaybackCancelled;
+
+        if (!isPlaybackEvent)
+            return item.ReadbackPlaybackStatus is null;
+
+        return IsDefined(item.ReadbackPlaybackStatus)
+            && !string.IsNullOrWhiteSpace(item.CorrelationId)
+            && !string.IsNullOrWhiteSpace(item.InstructionId);
+    }
 
     private static bool IsValidClearanceAudit(AtcSessionEvent item)
     {

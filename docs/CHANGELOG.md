@@ -905,3 +905,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 AtcPhraseologyLanguage，中文/English 可配置；AtcResponseEngine 支持九个意图的英文管制回复，ReadbackDispatch/Correction 支持英文文本并携带语言。AtcSessionManager、HostSessionWorkspace 和 WPF Host 可切换；解析器补充英文复诵字段。
 - 默认中文行为与安全语义不变；新增 23 项 Core 测试和 1 项 Host 测试。本地 Core 758/758、Host 30/30、Python 11/11 通过，WPF 构建 0 警告。代码提交 [349c03a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/349c03ace571dd6ba03c1ce7978ca3253a724d49) 的 [CircleCI](https://app.circleci.com/workflow/9c3d93a8-5a78-446b-98ce-b7356bcdfd4c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。R01.01 / MOD-01 与产品勾选不变。
+
+
+## 2026-12-22 · MOD-18 / V18 · 复诵播报生命周期（离线 Core）
+
+- 新增播报开始/完成/失败/取消状态机与独立 playbackId；完成不触发复诵通过，失败/取消保持待复诵和交接阻断；新指令替换自动取消旧播报。事件日志加入四个播报事件，schemaVersion 升为 3 并兼容 1/2。
+- 新增 8 项播报生命周期测试与 schema v2 兼容测试；Core 767/767、Host 30/30、Python 11/11 通过，WPF 构建 0 警告。V18 从 ☐ 进入 🔄，140 项统计改为 0/31/1/108，产品完成仍为 0。

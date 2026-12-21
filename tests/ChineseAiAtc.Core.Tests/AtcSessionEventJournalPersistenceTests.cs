@@ -456,13 +456,55 @@ public sealed class AtcSessionEventJournalPersistenceTests
 
             var path = Path.Combine(directory, sessionId + ".jsonl");
             var line = File.ReadAllText(path);
+            var currentVersion = AtcSessionEventJournalFileStore.CurrentSchemaVersion;
             line = line.Replace(
-                "\"schemaVersion\":2",
-                "\"SchemaVersion\":2,\"schemaVersion\":2",
+                $"\"schemaVersion\":{currentVersion}",
+                $"\"SchemaVersion\":{currentVersion},\"schemaVersion\":{currentVersion}",
                 StringComparison.Ordinal);
             File.WriteAllText(path, line);
 
             Assert.ThrowsException<InvalidDataException>(() => store.ReadSession(sessionId));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    [TestMethod]
+    public void FileStore_ReadsLegacySchemaVersionTwoEvents()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var sessionId = Guid.NewGuid().ToString("N");
+            var eventId = Guid.NewGuid().ToString("N");
+            var timestamp = DateTimeOffset.UtcNow;
+            var legacyLine = JsonSerializer.Serialize(new
+            {
+                schemaVersion = 2,
+                @event = new
+                {
+                    eventId,
+                    sessionId,
+                    sequence = 1,
+                    timestamp,
+                    type = "readbackDispatched",
+                    text = "legacy-playback-era"
+                }
+            });
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(
+                Path.Combine(directory, sessionId + ".jsonl"),
+                legacyLine + "\n",
+                new UTF8Encoding(false));
+
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var restored = store.ReadSession(sessionId);
+
+            Assert.AreEqual(1, restored.Count);
+            Assert.AreEqual(AtcSessionEventType.ReadbackDispatched, restored[0].Type);
+            Assert.IsNull(restored[0].ReadbackPlaybackStatus);
         }
         finally
         {

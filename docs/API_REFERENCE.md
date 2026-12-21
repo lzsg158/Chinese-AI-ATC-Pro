@@ -25,6 +25,8 @@ This file distinguishes implemented Core contracts from planned integration boun
 - ReadbackVerifier: compares a pilot text readback against the protected fields of a pending instruction.
 - ReadbackMismatch: identifies the protected field, expected value, actual value and whether the value was omitted.
 - ReadbackVerificationResult: instruction ID, status and mismatch list.
+- ReadbackPlaybackStatus / ReadbackPlaybackOperationStatus: distinct physical playback states and operation results for readback text.
+- ReadbackPlaybackResult: playback ID, instruction ID, text, language, operation status and message for one playback attempt.
 - FlightPhaseStateMachine: deterministic allowed-transition rules and phase-to-controller mapping.
 - FlightPhaseTransitionResult: accepted/rejected transition result, including stale-state, invalid-transition, no-change and unknown-target statuses.
 - FlightPhaseTransitionRecord: timestamped accepted phase transition.
@@ -122,6 +124,18 @@ ReadbackStatus values:
 - Incomplete: one or more protected fields were omitted and none of the reported fields were wrong; the instruction remains pending.
 
 Currently supported protected fields: callsign, runway, altitude in feet, heading in degrees and speed in knots. This is a text-level Core capability. The Core also provides automatic/manual-click/push-to-talk text dispatch and deterministic Chinese/English correction phrase generation. UI controls, STT/TTS audio playback, actual radio I/O and operational clearance issuance remain outside this Core implementation.
+
+## Readback playback lifecycle (V18 / offline Core)
+
+`AtcSession` now distinguishes physical playback from dispatch and readback verification:
+
+- `StartReadbackPlayback()` requires the current pending instruction and a `ReadyToSpeak` dispatch whose instruction ID still matches. It returns a unique playback ID and the exact dispatched readback text. Only one playback attempt can be active for a session.
+- `CompleteReadbackPlayback`, `FailReadbackPlayback` and `CancelReadbackPlayback` require the exact active playback ID. A stale ID cannot complete, fail, cancel or affect a newer attempt.
+- Failure and cancellation leave the pending readback instruction and its verification state unchanged, so a pending instruction still blocks controller handoff. Replacing the pending instruction automatically cancels the active playback.
+- Physical playback completion never marks the readback as correct or clears the pending instruction. Synthesis, playback result and readback verification are separate observations.
+- Result messages follow the session phraseology language. The Core does not synthesize or play audio; the future Host/TTS adapter must call these methods with actual playback results.
+- Four new event types are persisted: `ReadbackPlaybackStarted`, `ReadbackPlaybackCompleted`, `ReadbackPlaybackFailed`, `ReadbackPlaybackCancelled`. Each carries a playback attempt correlation ID and instruction ID, and a `ReadbackPlaybackStatus` value. Event journal schema version is 3; readers accept versions 1, 2 and 3.
+- The WPF Host history window labels these events in the readback tab when they were produced by a session. The Host does not yet drive a voice pipeline or provide playback controls, so R01.05–R01.08 and V18 remain in progress.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
@@ -516,8 +530,8 @@ IAtcSessionEventJournalSink 是 ATC 会话与持久化层之间的可选边界�
 
 AtcSessionEventJournalFileStore 的数据格式与约束：
 
-- Host 显式提供本地目录；每个会话写入一个 <SessionId>.jsonl 文件，每行包含版本化信封（当前 schemaVersion=2，读取器也接受 schemaVersion=1）和一个完整事件。
-- 使用稳定会话/事件 GUID、单调递增序号、UTC 非递减时间戳及字符串枚举。当前写入 schemaVersion=2；读取器同时接受 schemaVersion=1。
+- Host 显式提供本地目录；每个会话写入一个 <SessionId>.jsonl 文件，每行包含版本化信封（当前 schemaVersion=3，读取器接受 schemaVersion=1、2、3）和一个完整事件。
+- 使用稳定会话/事件 GUID、单调递增序号、UTC 非递减时间戳及字符串枚举。当前写入 schemaVersion=3；读取器同时接受 schemaVersion=1、2、3。
 - 单事件上限 64 KiB、单会话上限 32 MiB、单会话最多 100,000 个事件。
 - 追加时拒绝序号跳跃/重复、重复事件 ID、时间倒退、非法身份及超限记录。
 - ReadSession 严格检查版本、UTF-8、JSON 重复字段、事件身份、顺序、时间戳和完整行；发现损坏或截断时拒绝返回部分历史。
@@ -535,7 +549,7 @@ Core 的 `AtcSessionEventJournalFileStore` 不自行选择目录。当前 Window
 - Duplicate/blank correlation IDs, controller responses without a matching pilot message, and responses recorded before their pilot message are rejected as invalid history.
 - Results are ordered by the original pilot-message sequence and exposed through a read-only collection.
 
-`ReadReadbackHistory(sessionId)` returns all readback lifecycle events in original event order: mode changes, instruction assignment, waiting for a trigger, dispatch, dispatch rejection, verification and correction. The returned collection is read-only and retains the original event IDs, instruction IDs, statuses, timestamps and sequence numbers.
+`ReadReadbackHistory(sessionId)` returns all readback lifecycle events in original event order: mode changes, instruction assignment, waiting for a trigger, dispatch, dispatch rejection, verification, correction, and the separate playback started/completed/failed/cancelled states. The returned collection is read-only and retains the original event IDs, instruction IDs, statuses, timestamps and sequence numbers.
 
 Both methods first call `ReadSession`, so they inherit full file-integrity, schema, event identity, ordering and truncation checks. The WPF Host preview now calls these APIs in a local history window; production UI acceptance, retention policy and encryption remain outstanding.
 

@@ -11,7 +11,7 @@ Last updated: 2026-12-22
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0101-english-mode)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0101-english-mode)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1550,3 +1550,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 23 项 Core 测试，覆盖默认中文、七个席位英文称谓、九意图英文安全文本、英文冲突字段澄清、英文复诵字段解析、英文复诵文本与核对闭环、英文纠错、会话/管理器语言切换和非法语言拒绝；Host 新增 1 项语言切换测试。
 - 本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。
 - 尚未完成：完整英文 UI、Core 状态/错误文本、无线电交接诊断文本、AI 候选对话、STT/TTS 播放、WPF 人工运行验收和真实 MSFS 2024 验证。R01.01 / MOD-01 保持 🔄，44 模块和 140 追踪项统计不变；代码提交 [349c03a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/349c03ace571dd6ba03c1ce7978ca3253a724d49) 的 [CircleCI](https://app.circleci.com/workflow/9c3d93a8-5a78-446b-98ce-b7356bcdfd4c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-18 / V18 · 复诵播报生命周期（离线 Core）
+
+- 新增 `ReadbackPlaybackStatus`、`ReadbackPlaybackOperationStatus`、`ReadbackPlaybackResult`。`AtcSession` 新增 `StartReadbackPlayback`、`CompleteReadbackPlayback`、`FailReadbackPlayback`、`CancelReadbackPlayback`；播报 ID 唯一，同一会话同时只有一个活动播报，旧 ID 不能影响新播报。
+- 播报开始要求当前待复诵指令与 ReadyToSpeak 分发文本匹配；完成播报不置复诵正确、不清理待复诵指令。失败/取消保留待复诵指令，仍阻止交接；新待复诵指令自动取消活动播报。播报消息按会话语言输出中/英文。
+- 新增四个播报事件类型和 `ReadbackPlaybackStatus` 事件字段；`ReadReadbackHistory` 纳入播报事件；Host 历史窗口能显示这些事件。事件日志 schemaVersion 升至 3，读取器兼容 1、2、3；新增 schemaVersion 2 兼容测试。
+- 新增 8 项 Core 播报生命周期测试（开始/完成/重复/错误 ID、失败后重试、取消与交接阻断、新指令替换、无分发拒绝、中英文消息、JSONL 持久化）和 1 项 schema v2 兼容测试。
+- 本地 Core 767/767、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。
+- 未接入实际 TTS/音频播放器、Host 播报操作或自动播报联动；V18 从 ☐ 进入 🔄。44 模块仍为 0/9/1/34；140 追踪项改为 ☑️ 0、🔄 31、⚠️ 1、☐ 108（完成/开发中/待处理/未开始）。精确 CircleCI 结果待补录。

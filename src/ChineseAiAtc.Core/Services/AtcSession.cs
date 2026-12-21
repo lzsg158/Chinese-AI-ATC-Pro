@@ -19,6 +19,7 @@ public sealed class AtcSession
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
     private long _nextEventSequence = 1;
     private DateTimeOffset _lastEventTimestamp = DateTimeOffset.MinValue;
+    private ActiveReadbackPlayback? _activeReadbackPlayback;
 
     public string SessionId { get; } = Guid.NewGuid().ToString("N");
     public IReadOnlyList<AtcSessionEvent> EventJournal => _eventJournal.AsReadOnly();
@@ -40,6 +41,9 @@ public sealed class AtcSession
     public ReadbackMode ReadbackMode => _readbackDispatchCoordinator.Mode;
     public ReadbackDispatchResult? LastReadbackDispatch { get; private set; }
     public ReadbackCorrectionResult? LastReadbackCorrection { get; private set; }
+    public ReadbackPlaybackResult? LastReadbackPlayback { get; private set; }
+    public ReadbackPlaybackStatus? LastReadbackPlaybackStatus { get; private set; }
+    public string? ActiveReadbackPlaybackId => _activeReadbackPlayback?.PlaybackId;
     public List<ReadbackVerificationResult> ReadbackHistory { get; } = [];
     public List<FlightPhaseTransitionRecord> FlightPhaseHistory { get; } = [];
     public List<ControllerHandoffRecord> HandoffHistory { get; } = [];
@@ -437,6 +441,9 @@ public sealed class AtcSession
         if (instruction.SpeedKnots is <= 0 or > 999)
             throw new ArgumentOutOfRangeException(nameof(instruction), "Speed must be between 1 and 999 knots.");
 
+        if (_activeReadbackPlayback is not null)
+            CancelActivePlaybackForReplacement();
+
         PendingReadbackInstruction = instruction;
         LastReadbackCorrection = null;
         RecordEvent(
@@ -447,6 +454,135 @@ public sealed class AtcSession
             text: "已建立待复诵指令。");
         LastReadbackDispatch = _readbackDispatchCoordinator.SetPendingInstruction(instruction);
         RecordReadbackDispatchResult(LastReadbackDispatch);
+    }
+
+    /// <summary>
+    /// Starts a physical readback playback attempt for the current dispatched readback text.
+    /// The caller must complete, fail or cancel this exact attempt using the returned playback ID.
+    /// Dispatch readiness and readback verification remain independent of physical playback.
+    /// </summary>
+    public ReadbackPlaybackResult StartReadbackPlayback()
+    {
+        if (_activeReadbackPlayback is { } active)
+            return PlaybackRejected(
+                ReadbackPlaybackOperationStatus.PlaybackAlreadyActive,
+                active.Language,
+                PlaybackMessage(active.Language,
+                    "已有复诵播报正在进行。",
+                    "A readback playback is already active."),
+                active.PlaybackId,
+                active.InstructionId,
+                active.Text);
+
+        if (PendingReadbackInstruction is not { } instruction
+            || LastReadbackDispatch is not { IsReadyToSpeak: true } dispatch
+            || !string.Equals(dispatch.InstructionId, instruction.Id, StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(dispatch.Text))
+            return PlaybackRejected(
+                ReadbackPlaybackOperationStatus.NoDispatchedText,
+                PhraseologyLanguage,
+                PlaybackMessage(PhraseologyLanguage,
+                    "没有已生成且待播报的复诵文本。",
+                    "No generated readback text is ready for playback."));
+
+        var playbackId = Guid.NewGuid().ToString("N");
+        RecordEvent(
+            AtcSessionEventType.ReadbackPlaybackStarted,
+            correlationId: playbackId,
+            callsign: instruction.Callsign,
+            text: dispatch.Text,
+            instructionId: instruction.Id,
+            readbackMode: dispatch.Mode,
+            readbackTrigger: dispatch.Trigger,
+            readbackPlaybackStatus: ReadbackPlaybackStatus.Playing);
+
+        _activeReadbackPlayback = new ActiveReadbackPlayback(
+            playbackId,
+            instruction.Id,
+            instruction.Callsign,
+            dispatch.Text,
+            dispatch.Language);
+        LastReadbackPlaybackStatus = ReadbackPlaybackStatus.Playing;
+        return PlaybackAccepted(
+            ReadbackPlaybackOperationStatus.Started,
+            PlaybackMessage(dispatch.Language,
+                "复诵播报已开始。",
+                "Readback playback started."),
+            _activeReadbackPlayback);
+    }
+
+    public ReadbackPlaybackResult CompleteReadbackPlayback(string playbackId)
+    {
+        var active = RequireActivePlayback(playbackId, out var rejection);
+        if (active is null)
+            return rejection!;
+
+        RecordEvent(
+            AtcSessionEventType.ReadbackPlaybackCompleted,
+            correlationId: active.PlaybackId,
+            callsign: active.Callsign,
+            text: active.Text,
+            instructionId: active.InstructionId,
+            readbackPlaybackStatus: ReadbackPlaybackStatus.Completed);
+
+        _activeReadbackPlayback = null;
+        LastReadbackPlaybackStatus = ReadbackPlaybackStatus.Completed;
+        return PlaybackAccepted(
+            ReadbackPlaybackOperationStatus.Completed,
+            PlaybackMessage(active.Language,
+                "复诵播报已完成。",
+                "Readback playback completed."),
+            active);
+    }
+
+    public ReadbackPlaybackResult FailReadbackPlayback(string playbackId, string? reason = null)
+    {
+        var active = RequireActivePlayback(playbackId, out var rejection);
+        if (active is null)
+            return rejection!;
+
+        var failure = NormalizePlaybackReason(
+            reason,
+            PlaybackMessage(active.Language, "播报失败。", "Playback failed."));
+        RecordEvent(
+            AtcSessionEventType.ReadbackPlaybackFailed,
+            correlationId: active.PlaybackId,
+            callsign: active.Callsign,
+            text: failure,
+            instructionId: active.InstructionId,
+            readbackPlaybackStatus: ReadbackPlaybackStatus.Failed);
+
+        _activeReadbackPlayback = null;
+        LastReadbackPlaybackStatus = ReadbackPlaybackStatus.Failed;
+        return PlaybackAccepted(
+            ReadbackPlaybackOperationStatus.Failed,
+            failure,
+            active);
+    }
+
+    public ReadbackPlaybackResult CancelReadbackPlayback(string playbackId, string? reason = null)
+    {
+        var active = RequireActivePlayback(playbackId, out var rejection);
+        if (active is null)
+            return rejection!;
+
+        var cancellation = NormalizePlaybackReason(
+            reason,
+            PlaybackMessage(active.Language, "播报已取消。", "Playback cancelled."));
+        RecordEvent(
+            AtcSessionEventType.ReadbackPlaybackCancelled,
+            correlationId: active.PlaybackId,
+            callsign: active.Callsign,
+            text: cancellation,
+            instructionId: active.InstructionId,
+            readbackPlaybackStatus: ReadbackPlaybackStatus.Cancelled);
+
+        _activeReadbackPlayback = null;
+        LastReadbackPlaybackStatus = ReadbackPlaybackStatus.Cancelled;
+        return PlaybackAccepted(
+            ReadbackPlaybackOperationStatus.Cancelled,
+            cancellation,
+            active);
     }
 
     public ReadbackVerificationResult VerifyReadback(string pilotMessage)
@@ -728,6 +864,117 @@ public sealed class AtcSession
             ? value
             : value[..maximumLength];
 
+    private ActiveReadbackPlayback? RequireActivePlayback(
+        string playbackId,
+        out ReadbackPlaybackResult? rejection)
+    {
+        if (string.IsNullOrWhiteSpace(playbackId))
+            throw new ArgumentException("A playback ID is required.", nameof(playbackId));
+
+        var normalized = playbackId.Trim();
+        var active = _activeReadbackPlayback;
+        if (active is not null && string.Equals(active.PlaybackId, normalized, StringComparison.Ordinal))
+        {
+            rejection = null;
+            return active;
+        }
+
+        var language = active?.Language ?? PhraseologyLanguage;
+        rejection = PlaybackRejected(
+            ReadbackPlaybackOperationStatus.PlaybackNotFound,
+            language,
+            PlaybackMessage(language,
+                "未找到与该播报编号匹配的活动播报。",
+                "No active readback playback matches that playback ID."),
+            normalized,
+            active?.InstructionId,
+            active?.Text ?? string.Empty);
+        return null;
+    }
+
+    private ReadbackPlaybackResult PlaybackRejected(
+        ReadbackPlaybackOperationStatus status,
+        AtcPhraseologyLanguage language,
+        string message,
+        string? playbackId = null,
+        string? instructionId = null,
+        string text = "")
+    {
+        var result = new ReadbackPlaybackResult
+        {
+            PlaybackId = playbackId,
+            InstructionId = instructionId,
+            Language = language,
+            Status = status,
+            Message = message,
+            Text = text
+        };
+        LastReadbackPlayback = result;
+        return result;
+    }
+
+    private ReadbackPlaybackResult PlaybackAccepted(
+        ReadbackPlaybackOperationStatus status,
+        string message,
+        ActiveReadbackPlayback active)
+    {
+        var result = new ReadbackPlaybackResult
+        {
+            PlaybackId = active.PlaybackId,
+            InstructionId = active.InstructionId,
+            Language = active.Language,
+            Status = status,
+            Message = message,
+            Text = active.Text
+        };
+        LastReadbackPlayback = result;
+        return result;
+    }
+
+    private void CancelActivePlaybackForReplacement()
+    {
+        if (_activeReadbackPlayback is not { } active)
+            return;
+
+        var cancellation = PlaybackMessage(active.Language,
+            "被新的待复诵指令替换。",
+            "Superseded by a new readback instruction.");
+        RecordEvent(
+            AtcSessionEventType.ReadbackPlaybackCancelled,
+            correlationId: active.PlaybackId,
+            callsign: active.Callsign,
+            text: cancellation,
+            instructionId: active.InstructionId,
+            readbackPlaybackStatus: ReadbackPlaybackStatus.Cancelled);
+
+        _activeReadbackPlayback = null;
+        LastReadbackPlaybackStatus = ReadbackPlaybackStatus.Cancelled;
+        PlaybackAccepted(
+            ReadbackPlaybackOperationStatus.Cancelled,
+            cancellation,
+            active);
+    }
+
+    private static string PlaybackMessage(
+        AtcPhraseologyLanguage language, string chinese, string english) =>
+        language == AtcPhraseologyLanguage.English ? english : chinese;
+
+    private static string NormalizePlaybackReason(string? reason, string fallback)
+    {
+        var value = reason?.Trim();
+        if (string.IsNullOrWhiteSpace(value))
+            return fallback;
+
+        return value.Length <= 256 ? value : value[..256];
+    }
+
+    private sealed record ActiveReadbackPlayback(
+        string PlaybackId,
+        string InstructionId,
+        string Callsign,
+        string Text,
+        AtcPhraseologyLanguage Language);
+
     private void RecordEvent(
         AtcSessionEventType type,
         string? correlationId = null,
@@ -739,6 +986,7 @@ public sealed class AtcSession
         ReadbackDispatchStatus? readbackDispatchStatus = null,
         ReadbackStatus? readbackStatus = null,
         ReadbackCorrectionStatus? readbackCorrectionStatus = null,
+        ReadbackPlaybackStatus? readbackPlaybackStatus = null,
         FlightPhaseTransitionStatus? phaseTransitionStatus = null,
         FlightPhase? previousFlightPhase = null,
         FlightPhase? currentFlightPhase = null,
@@ -770,6 +1018,7 @@ public sealed class AtcSession
             ReadbackDispatchStatus = readbackDispatchStatus,
             ReadbackStatus = readbackStatus,
             ReadbackCorrectionStatus = readbackCorrectionStatus,
+            ReadbackPlaybackStatus = readbackPlaybackStatus,
             PhaseTransitionStatus = phaseTransitionStatus,
             PreviousFlightPhase = previousFlightPhase,
             CurrentFlightPhase = currentFlightPhase,

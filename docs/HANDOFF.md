@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0101-english-mode) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#v18-readback-playback) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0101-english-mode)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 31、⚠️ 1、☐ 108。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v18-readback-playback)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -644,7 +644,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-15 | ☐ 机模兼容 | ☐ R07.01 默认 <br> ☐ R07.02 付费 <br> ☐ R07.03 可兼容修改版 <br> ☐ R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测 <br> ☐ R07.05 机型能力档案和降级 <br> ☐ R07.06 缺失隔离 |
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
-| MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动 <br> 🔄 R01.06 点击 <br> 🔄 R01.07 可配置按键或 PTT <br> 🔄 R01.08 核对及中文纠错 <br> ☐ V18 同一许可文本的播报、失败及取消状态 |
+| MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动 <br> 🔄 R01.06 点击 <br> 🔄 R01.07 可配置按键或 PTT <br> 🔄 R01.08 核对及中文纠错 <br> 🔄 V18 同一许可文本的播报、失败及取消状态 |
 | MOD-19 | ⚠️ 自动及手动转频 | 🔄 R03.01 自动 <br> 🔄 R03.02 点击或快捷键 <br> ☐ R03.03 驾驶舱手调检测 <br> ⚠️ R03.04 活动与备用频率读回（COM1/2 只读遥测已扩展，待实测） <br> 🔄 R03.05 原频道复诵结束后调谐 <br> 🔄 R03.06 实际活动频率匹配后换席 <br> 🔄 R03.07 失败保留原席并降级 <br> ☐ V19 复诵和转频独立配置及六种组合 |
 | MOD-20 | ☐ 国内航司呼号 | ☐ R10.01 航司名称和标识 <br> ☐ R10.02 核实呼号及读音 <br> ☐ R10.03 中英文读法 <br> ☐ R10.04 航班数字读法与匹配 <br> ☐ R10.05 区分 IATA、ICAO 和口头呼号 |
 | MOD-21 | ☐ AI 副驾驶 | ☐ R09.01 各机型航前至关车全流程检查单 <br> ☐ R09.02 自动播报 <br> ☐ R09.03 手动操作及逐项确认 <br> ☐ R09.05 着陆构型提醒 |
@@ -2615,3 +2615,31 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 英文模式当前覆盖确定性管制回复、复诵分发文本和纠错文本；完整英文 UI、Core 状态/诊断文本、无线电交接诊断、AI 候选对话、STT/TTS 实际播放和实机验收仍未完成。
 - 本次没有修改任何放行门、许可语义、电台状态、飞行阶段或产品完成勾选。44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
 - 下一步可继续 R01.01 的剩余英文覆盖面，或按清单推进 R01.03 的航司/航线识别与 Host 交互；实机依赖和外部服务的门槛保留。
+
+
+<a id="v18-readback-playback"></a>
+## 2026-12-22 · MOD-18 / V18 · 复诵播报生命周期（离线 Core）
+
+**用户继续离线开发。本轮实现 V18 的播报/失败/取消状态模型，不依赖 Windows/MSFS 2024 或外部语音服务。V18 从 ☐ 进入 🔄，产品完成勾选仍为 0。**
+
+### 本轮实现
+
+- 新增 `ReadbackPlaybackStatus`、`ReadbackPlaybackOperationStatus` 和 `ReadbackPlaybackResult`。`AtcSession` 增加 `StartReadbackPlayback`、`CompleteReadbackPlayback`、`FailReadbackPlayback`、`CancelReadbackPlayback`。
+- 每次播报分配独立 `playbackId`，同一会话同时只允许一个活动播报。播报开始要求当前待复诵指令和 `ReadyToSpeak` 分发文本的指令编号一致；旧 `playbackId` 不能完成、失败、取消或影响新的尝试。
+- 播报完成不把复诵标记为正确，也不清理待复诵指令；失败/取消同样保留待复诵指令，因此仍会阻止席位交接。新指令替换旧指令时会自动取消活动播报。播报消息按当前会话语言输出中文或英文。
+- 新增 `ReadbackPlaybackStarted`、`ReadbackPlaybackCompleted`、`ReadbackPlaybackFailed`、`ReadbackPlaybackCancelled` 事件类型和 `ReadbackPlaybackStatus` 字段；`ReadReadbackHistory` 纳入播报事件；WPF 历史窗口的复诵页增加对应标签。
+- 事件日志 `CurrentSchemaVersion` 升至 3，读取器兼容 1、2、3；新增 schemaVersion 2 兼容回归。旧版本历史仍可读取。
+- 未接入实际 TTS/音频播放器、Host 播报操作或自动播报联动；Host 目前只读取已持久化的播报事件，不能从界面发起播报。
+
+### 验证
+
+- 新增 8 项播报生命周期测试：开始/完成、重复播报拒绝、错误 playbackId、失败后重试不重复分发、取消并保持交接阻断、新指令替换自动取消、未分发拒绝、中英文消息、JSONL 持久化。
+- 新增 1 项 schemaVersion 2 兼容读取测试。
+- 本地 Core 767/767、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 精确提交的 CircleCI 结果待补录；未运行 MSFS 2024，未进行 WPF 窗口人工操作验收。
+
+### 边界与下一步
+
+- V18 仍是开发中：实际物理播报由未来的 TTS/音频适配器和 Audio Manager 驱动，当前只有 Core 状态机与事件记录。R01.05–R01.08 的实际音频、Host 交互和实机验收仍在。
+- 产品完成勾选仍为 0。44 模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项为 ☑️ 0、🔄 31、⚠️ 1、☐ 108。V18 是首个从 ☐ 转入 🔄 的追踪项，未新增编号。
+- 下一步可把播报状态接入语音适配器（受豆包/音频资源限制），或在无外部资源时继续清单中的其他离线项；真实 Windows/MSFS 门槛不变。

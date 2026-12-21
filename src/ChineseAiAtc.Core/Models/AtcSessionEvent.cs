@@ -12,6 +12,10 @@ public enum AtcSessionEventType
     ReadbackDispatchRejected,
     ReadbackVerified,
     ReadbackCorrectionGenerated,
+    ReadbackPlaybackStarted,
+    ReadbackPlaybackCompleted,
+    ReadbackPlaybackFailed,
+    ReadbackPlaybackCancelled,
     FlightPhaseTransitionRejected,
     FlightPhaseChanged,
     ControllerHandoffStarted,
@@ -43,6 +47,7 @@ public sealed record AtcSessionEvent
     public ReadbackDispatchStatus? ReadbackDispatchStatus { get; init; }
     public ReadbackStatus? ReadbackStatus { get; init; }
     public ReadbackCorrectionStatus? ReadbackCorrectionStatus { get; init; }
+    public ReadbackPlaybackStatus? ReadbackPlaybackStatus { get; init; }
     public FlightPhaseTransitionStatus? PhaseTransitionStatus { get; init; }
     public FlightPhase? PreviousFlightPhase { get; init; }
     public FlightPhase? CurrentFlightPhase { get; init; }

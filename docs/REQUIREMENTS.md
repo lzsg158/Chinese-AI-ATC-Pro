@@ -322,3 +322,11 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - ReadbackDispatchCoordinator / ReadbackCorrectionBuilder 输出英文复诵与纠错文本并携带语言；WPF Host 增加全局“通话语言”选择器。
 - AtcIntentParser 增加英文复诵字段识别：`runway 36 left`、LEFT/RIGHT/CENTER 后缀及 `maintain 3,000 feet` / `report altitude 3000 feet`。
 - 本次未覆盖：完整英文 UI、Core 状态/错误文本、无线电交接诊断文本、AI 候选对话、STT/TTS 播放、真实 Windows/MSFS 验收。R01.01 / R01.03 与 MOD-01 继续 🔄，产品勾选不变。
+
+
+## 2026-12-22 · V18 复诵播报生命周期（离线 Core）
+
+- 新增 ReadbackPlaybackStatus、ReadbackPlaybackOperationStatus、ReadbackPlaybackResult；AtcSession 增加 Start/Complete/Fail/Cancel 播报状态操作。每次播报使用独立 playbackId，同一会话同时只允许一个活动播报；旧 playbackId 不能完成或取消新播报。
+- 播报开始要求当前待复诵指令和 ReadyToSpeak 分发文本一致；播报完成不等于复诵核对通过，错误/取消保留待复诵指令，仍阻止席位交接；新的待复诵指令会取消旧播报。
+- 新增 ReadbackPlaybackStarted/Completed/Failed/Cancelled 事件及 ReadbackPlaybackStatus 字段；ReadReadbackHistory 纳入这些事件，事件日志 schemaVersion 升至 3，读取器兼容 1、2、3。Host 复诵历史页可显示已持久化播报事件。
+- 本次未接入实际 TTS/音频播放器、Host 播报操作界面或自动播报联动；播报状态目前是 Core API 与离线测试能力。V18 由 ☐ 进入 🔄，R01.05–R01.08 仍为 🔄，产品完成勾选仍为 0；140 追踪项统计更新为 🔄 31、☐ 108。
