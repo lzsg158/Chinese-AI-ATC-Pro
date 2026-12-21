@@ -1527,5 +1527,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 同呼号不同 token 建立两个独立会话；按呼号路由返回 `AmbiguousCallsign`，按稳定键路由才会处理目标会话。
 - WPF Host 增加交通目标列表、初始席位选择和“建立会话”按钮；只展示当前完整交通快照；在进程变化、连接断开、飞行/机型变化和窗口关闭时清理交通会话。
 - 仍不自动为交通目标建立会话，初始席位由操作员选择；跨进程持久会话、自动准入策略、遥测状态更新和真实 MSFS 2024 验证未完成。
-- 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告；精确提交的 CircleCI 结果待补录。
+- 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告；代码提交 [5131de4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5131de4a05138604ac78ecbedb8581a796b54a38) 的 [CircleCI](https://app.circleci.com/workflow/d4d96ad1-f96b-4fba-9bc5-3d8e8e9a4a2a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。未运行真实 MSFS 2024。
 - R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。

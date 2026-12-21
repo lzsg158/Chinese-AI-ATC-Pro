@@ -2519,7 +2519,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 新增 7 项 Host 测试，覆盖完整快照/目标成员资格、稳定会话键、重复建立拒绝、非法呼号/席位、完整与不完整缺席清理、进程变化清理、空观测不清除、仅清理自有会话、同呼号独立会话与歧义路由。
 - 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。
-- 精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。
+- 代码提交 [5131de4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5131de4a05138604ac78ecbedb8581a796b54a38) 的 [CircleCI](https://app.circleci.com/workflow/d4d96ad1-f96b-4fba-9bc5-3d8e8e9a4a2a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。
 
 ### 尚未完成
 

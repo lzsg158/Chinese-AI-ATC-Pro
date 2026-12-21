@@ -1179,4 +1179,4 @@ python3 tests/test_review_bridge_report.py -v
 - Bridge 进程变化移除旧进程会话；`Clear` 只清理自身拥有的会话。
 - 同呼号不同 token 建立两个独立会话；按呼号发送返回 `AmbiguousCallsign`，按稳定键发送只修改目标会话。
 
-本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。
+本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。代码提交 [5131de4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5131de4a05138604ac78ecbedb8581a796b54a38) 的 [CircleCI](https://app.circleci.com/workflow/d4d96ad1-f96b-4fba-9bc5-3d8e8e9a4a2a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。
