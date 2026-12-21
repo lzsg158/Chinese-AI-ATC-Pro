@@ -1193,4 +1193,4 @@ python3 tests/test_review_bridge_report.py -v
 
 WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵事件按会话加载和整会话 JSONL 导出。该窗口尚未在当前环境人工运行验收。
 
-本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。代码提交 [cd8c859](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd8c859688b5d41a74999cd4045bdfd9f8e6be7d) 的 [CircleCI](https://app.circleci.com/workflow/b604d06f-71d0-40f4-af8b-c5c1e8865c5f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。

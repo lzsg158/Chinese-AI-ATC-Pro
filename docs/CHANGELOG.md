@@ -898,4 +898,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - Host 新会话可注入本地 JSONL 事件日志 sink；会话摘要新增持久化状态和错误码。
 - 新增 `HostHistoryWorkspace` 与 WPF“通话与复诵历史”窗口，支持通话查询、复诵历史读取和整会话 JSONL 导出；文件导出目标不能位于历史目录内，并采用临时文件完成后替换；历史目录不可用时以内存模式运行。
-- 新增 4 项 Host 测试。本地 Core 735/735、Host 29/29、Python 11/11 通过，WPF 构建 0 警告。R01.09 / MOD-41 与产品勾选不变。
+- 新增 4 项 Host 测试。本地 Core 735/735、Host 29/29、Python 11/11 通过，WPF 构建 0 警告。代码提交 [cd8c859](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd8c859688b5d41a74999cd4045bdfd9f8e6be7d) 的 [CircleCI](https://app.circleci.com/workflow/b604d06f-71d0-40f4-af8b-c5c1e8865c5f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。R01.09 / MOD-41 与产品勾选不变。

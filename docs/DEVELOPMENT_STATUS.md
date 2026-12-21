@@ -1538,4 +1538,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `HostHistoryWorkspace`，封装本地目录的会话列表、通话搜索、复诵历史读取和整会话 JSONL 导出。默认目录 `%LOCALAPPDATA%\ChineseAiAtcPro\history`，不写云端。
 - WPF Host 新增“通话历史...”窗口：查询条件含会话、呼号、内容关键词、管制席位；通话页自动加载最近最多 500 条记录；复诵页按所选会话加载；导出会重新校验整份会话并写出 JSONL。目录初始化失败时 Host 继续以内存模式运行，会话详情显示降级及错误码。
 - 新增 4 项 Host 测试：跨重启的会话持久化与通话搜索/导出、文件路径故障时持久化降级但不阻塞 ATC、复诵生命周期读取、导出目标必须位于历史目录之外并生成可重新校验的日志。本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。
-- 尚未完成：WPF 历史窗口人工运行验收、记录保留/清理策略、静态加密、云备份、历史会话恢复、界面日期范围筛选和最终产品 UI。R01.09 / MOD-01 继续 🔄，44 模块和 140 追踪项统计不变；CircleCI 结果待补录。
+- 尚未完成：WPF 历史窗口人工运行验收、记录保留/清理策略、静态加密、云备份、历史会话恢复、界面日期范围筛选和最终产品 UI。R01.09 / MOD-01 继续 🔄，44 模块和 140 追踪项统计不变；代码提交 [cd8c859](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd8c859688b5d41a74999cd4045bdfd9f8e6be7d) 的 [CircleCI](https://app.circleci.com/workflow/b604d06f-71d0-40f4-af8b-c5c1e8865c5f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。

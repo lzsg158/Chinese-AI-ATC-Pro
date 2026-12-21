@@ -2582,7 +2582,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
   - 本地历史可读出完整复诵生命周期；
   - 文件导出拒绝写入通话历史目录，并可在其他目录生成可重新校验的会话日志。
 - 本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- WPF 历史窗口尚未在 Windows 桌面人工运行验收；精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+- WPF 历史窗口尚未在 Windows 桌面人工运行验收；代码提交 [cd8c859](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd8c859688b5d41a74999cd4045bdfd9f8e6be7d) 的 [CircleCI](https://app.circleci.com/workflow/b604d06f-71d0-40f4-af8b-c5c1e8865c5f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
 
 ### 边界与下一步
 
