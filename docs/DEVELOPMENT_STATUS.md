@@ -1498,5 +1498,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `BridgeUserAircraftSessionTracker`：使用保留键 `sim:user` 创建/替换本机会话；呼号归一化后相同不重置历史，呼号变化会移除旧会话并创建新会话；不接管、也不清理既有外部 `sim:user` 会话。
 - WPF Host 新增实验性 Bridge 连接面板：手动选择 `YunjiSimConnect.exe` 和本机初始席位，加载随程序发布的机场目录/映射账本，启动 `LiveAirportBridgeSupervisor`，读取有效遥测并自动创建本机会话，断开或窗口关闭时清理自身子进程与会话。
 - 当前仍不自动导入交通目标；本机初始席位手动选择；没有独立飞行 ID，同一呼号重新加载后的会话隔离未完成；会话状态尚未由遥测持续更新；WPF 运行行为和真实 MSFS 2024 呼号读取未实测。
-- 本地 Core 734/734、Host 工作区 14/14、Python 报告核对 11/11 通过，WPF Host 构建 0 警告。Bridge 原生构建与 Host 构建/测试由 Windows Acceptance 验证；精确提交结果待补录。
+- 本地 Core 734/734、Host 工作区 14/14、Python 报告核对 11/11 通过，WPF Host 构建 0 警告。代码提交 [75746c0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/75746c089599f0a498331c37385ac15268a6bb2b) 的 [CircleCI](https://app.circleci.com/workflow/8006f7d0-b68e-40e1-b3e9-d10bfb9929f3) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。
 - R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。

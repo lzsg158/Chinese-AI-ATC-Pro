@@ -2432,7 +2432,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 本地 Core 734/734、Host 工作区 14/14、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
 - 新增 Host 测试覆盖有效/非法呼号解析、会话创建、同呼号不重置历史、呼号变化替换、清理所有权、外部保留键不接管、无效遥测忽略和非法初始席位。
-- Bridge C++ 通过 Windows Acceptance 官方 SDK 编译；Host WPF 构建和 Host 测试也在 Windows Acceptance 中运行。精确提交结果待补录。未运行真实 MSFS 2024 实机验证。
+- 代码提交 [75746c0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/75746c089599f0a498331c37385ac15268a6bb2b) 的 [CircleCI](https://app.circleci.com/workflow/8006f7d0-b68e-40e1-b3e9-d10bfb9929f3) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024 实机验证。
 
 ### 下一步
 
