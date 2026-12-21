@@ -916,4 +916,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-01 / R01.03 · 航司与英文航路识别（离线）
 
 - AtcRequest 增加 ReportedAirline，识别 10 家中文航司别名并规范化为中文航司名；冲突呼号和实体快照回退不猜测航司。英文航线提取增加后续字段/请求停止边界。
-- 新增 26 项 Core 测试；Core 793/793 通过。R01.03 / MOD-01 与产品勾选不变；拉丁航司代码、英文名称、读音和完整航司库仍归 R10。
+- 新增 26 项 Core 测试；Core 793/793 通过。代码提交 [58cb330](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58cb330cebf45a5990e15bb18738395db54d997a) 的 [CircleCI](https://app.circleci.com/workflow/757c1e6b-484b-408e-8ac8-1bcfacf65be7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。R01.03 / MOD-01 与产品勾选不变；拉丁航司代码、英文名称、读音和完整航司库仍归 R10。

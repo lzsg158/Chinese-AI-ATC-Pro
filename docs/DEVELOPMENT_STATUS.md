@@ -1567,4 +1567,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AtcRequest` 新增 `ReportedAirline`。当前解析器对现有 10 家中文航司的 20 个别名/全称进行规范化映射；冲突呼号、拉丁呼号和飞机快照回退均不猜测航司。
 - 英文路线提取增加英文停止边界（maintain/altitude/heading/speed/runway、ready for departure、request pushback/taxi/takeoff/landing 等），避免无逗号消息中把后续字段吞入航路。
 - 新增 20 条航司别名数据行及 6 个英文/冲突/回退测试，共 26 项 Core 测试。本地 Core 793/793、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 航司代码（ICAO/IATA）、英文名称、读音、呼号规则和完整国内航司库仍归 R10 / MOD-20；Host 当前不展示 ReportedAirline。R01.03 / MOD-01 保持 🔄，产品统计不变：44 模块 0/9/1/34，140 追踪项 0/31/1/108。精确 CircleCI 结果待补录。
+- 航司代码（ICAO/IATA）、英文名称、读音、呼号规则和完整国内航司库仍归 R10 / MOD-20；Host 当前不展示 ReportedAirline。R01.03 / MOD-01 保持 🔄，产品统计不变：44 模块 0/9/1/34，140 追踪项 0/31/1/108。代码提交 [58cb330](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58cb330cebf45a5990e15bb18738395db54d997a) 的 [CircleCI](https://app.circleci.com/workflow/757c1e6b-484b-408e-8ac8-1bcfacf65be7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。

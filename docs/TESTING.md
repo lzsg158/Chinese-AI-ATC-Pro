@@ -1226,4 +1226,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 拉丁呼号不产生 ReportedAirline；冲突呼号不报告航司且标记 Callsign 不可信；AircraftSnapshot 回退不产生航司。
 - 英文 route 在 `maintain 3000 feet`、`runway 36`、`ready for departure` 前停止；同时校验解析到的高度、跑道和意图。
 
-本地 Core 793/793、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 793/793、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [58cb330](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58cb330cebf45a5990e15bb18738395db54d997a) 的 [CircleCI](https://app.circleci.com/workflow/757c1e6b-484b-408e-8ac8-1bcfacf65be7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。

@@ -2661,7 +2661,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 新增 20 条中文航司别名/全称的数据行测试、拉丁呼号不猜航司、冲突呼号不报告航司、飞机快照回退不猜航司、英文路线边界、英文 runway 边界和 ready-for-departure 边界测试，共 26 项 Core 测试。
 - 本地 Core 793/793、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+- 代码提交 [58cb330](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58cb330cebf45a5990e15bb18738395db54d997a) 的 [CircleCI](https://app.circleci.com/workflow/757c1e6b-484b-408e-8ac8-1bcfacf65be7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
 
 ### 边界与下一步
 
