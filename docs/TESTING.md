@@ -1205,4 +1205,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 会话语言切换、管理器全局切换、摘要语言字段和非法语言拒绝；Host 工作区对既有和后续会话应用语言。
 - WPF Host 顶栏增加“通话语言”选择器；WPF 桌面交互尚未在本环境人工验证。
 
-本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。代码提交 [349c03a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/349c03ace571dd6ba03c1ce7978ca3253a724d49) 的 [CircleCI](https://app.circleci.com/workflow/9c3d93a8-5a78-446b-98ce-b7356bcdfd4c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。

@@ -1549,4 +1549,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - WPF Host 顶栏增加全局“通话语言”选择器；切换会更新当前会话，后续手动、Bridge 本机和交通目标会话沿用当前语言；所选会话详情显示语言。英文模式仅影响后续确定性管制回复、复诵/纠错文本，历史记录和已存事件不改写。
 - 新增 23 项 Core 测试，覆盖默认中文、七个席位英文称谓、九意图英文安全文本、英文冲突字段澄清、英文复诵字段解析、英文复诵文本与核对闭环、英文纠错、会话/管理器语言切换和非法语言拒绝；Host 新增 1 项语言切换测试。
 - 本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。
-- 尚未完成：完整英文 UI、Core 状态/错误文本、无线电交接诊断文本、AI 候选对话、STT/TTS 播放、WPF 人工运行验收和真实 MSFS 2024 验证。R01.01 / MOD-01 保持 🔄，44 模块和 140 追踪项统计不变；精确 CircleCI 结果待补录。
+- 尚未完成：完整英文 UI、Core 状态/错误文本、无线电交接诊断文本、AI 候选对话、STT/TTS 播放、WPF 人工运行验收和真实 MSFS 2024 验证。R01.01 / MOD-01 保持 🔄，44 模块和 140 追踪项统计不变；代码提交 [349c03a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/349c03ace571dd6ba03c1ce7978ca3253a724d49) 的 [CircleCI](https://app.circleci.com/workflow/9c3d93a8-5a78-446b-98ce-b7356bcdfd4c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。

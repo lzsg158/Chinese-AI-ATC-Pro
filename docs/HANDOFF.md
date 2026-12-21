@@ -2608,7 +2608,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 新增 23 项 Core 测试：默认中文；七个席位英文称谓；九意图英文安全文本；英文冲突字段澄清；英文复诵字段解析；英文复诵文本生成、正确核对和错误纠错；会话内语言切换；管理器全局切换；非法语言拒绝。
 - Host 新增 1 项语言切换测试，确认既有和后续会话都使用所选语言。
 - 本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- WPF 通话语言选择器尚未在 Windows 桌面人工运行验收；精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+- WPF 通话语言选择器尚未在 Windows 桌面人工运行验收；代码提交 [349c03a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/349c03ace571dd6ba03c1ce7978ca3253a724d49) 的 [CircleCI](https://app.circleci.com/workflow/9c3d93a8-5a78-446b-98ce-b7356bcdfd4c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
 
 ### 边界与下一步
 
