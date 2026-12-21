@@ -850,4 +850,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `tools/review_bridge_report.py` 要求遥测包含 `paused` 与 `simRate`，校验其类型和取值范围，并按进程统计暂停、运行、暂停切换、先暂停后恢复和代次递增观察。
 - 保持 `liveAcceptance=not_assessed`；报告统计不证明暂停/加载语义、旧观测失效或实机放行条件。
-- 新增回归覆盖暂停恢复、进程隔离、代次递增及缺失/非法字段；本地 Python 11/11 通过。R01.10 仍为 🔄，产品清单勾选不变。
+- 新增回归覆盖暂停恢复、进程隔离、代次递增及缺失/非法字段；本地 Python 11/11 通过。代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet` 与 `linux-sdk` 均为 success；未触发 Windows 验收。R01.10 仍为 🔄，产品清单勾选不变。

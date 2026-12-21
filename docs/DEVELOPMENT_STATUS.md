@@ -1466,5 +1466,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 只读工具 `tools/review_bridge_report.py` 现在校验每帧遥测的 `paused`（布尔或空值）与 `simRate`（有限非负数值或空值），字段缺失或类型错误时拒绝该报告。
 - 输出新增暂停帧、运行帧、暂停未知帧、按 Bridge 进程计算的暂停切换次数、先暂停后恢复观察标记和代次递增次数。暂停状态按进程隔离，避免把进程重启误判为跨进程暂停恢复。
 - `liveAcceptance` 仍为 `not_assessed`；本轮只加强报告结构核对，不提供真实 SimConnect、暂停/加载语义、旧数据失效、CommBus、Coherent METAR 或生产许可证据。
-- 本地 Python 回归 11/11 通过；本地 Linux Release Core 基线 724/724 通过。精确提交的 CircleCI 结果以主仓后续交接记录为准。
+- 本地 Python 回归 11/11 通过；本地 Linux Release Core 基线 724/724 通过。代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet` 与 `linux-sdk` 均通过；未触发 Windows 验收。
 - R01.10 / MOD-01 保持 🔄；44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109，未添加或修改任何产品勾选。

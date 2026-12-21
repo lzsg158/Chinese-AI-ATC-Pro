@@ -1080,4 +1080,4 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 python3 tests/test_review_bridge_report.py -v
 ```
 
-本地 11 项通过，覆盖重启、失去遥测及恢复、错误顺序、暂停后恢复、暂停状态跨进程隔离、代次递增、缺失/错误字段、摘要矛盾和 CLI 返回值。本轮未运行真实 MSFS 2024，也未修改 Core 或生产放行逻辑。
+本地 11 项通过，覆盖重启、失去遥测及恢复、错误顺序、暂停后恢复、暂停状态跨进程隔离、代次递增、缺失/错误字段、摘要矛盾和 CLI 返回值。代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet` 与 `linux-sdk` 均为 success；未触发 Windows 验收。本轮未运行真实 MSFS 2024，也未修改 Core 或生产放行逻辑。

@@ -2351,7 +2351,7 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `tools/review_bridge_report.py` 现在按 BridgeMonitorCli 的当前 JSONL 结构要求每帧遥测包含 `paused` 和 `simRate` 字段，分别校验布尔/空值与有限非负数值；同时核对每帧进程、代次、序号和既有摘要。
 - 新增只读统计：`pausedFrames`、`runningFrames`、`unknownPauseFrames`、按 Bridge 进程分别计算的 `pauseTransitions`、`pausedThenResumed` 和 `generationTransitions`。暂停/恢复和代次变化按进程隔离，不能由进程重启拼出跨进程的暂停恢复结论。
 - `liveAcceptance` 仍固定为 `not_assessed`；这些统计只供人工核对真实报告，不能证明暂停语义、加载语义、旧观测失效或实机放行资格。
-- `python3 tests/test_review_bridge_report.py -v` 本地 11/11 通过；未触发真实 MSFS 2024。精确提交的 CircleCI 结果补录在本文件后续记录中。
+- 代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet`（含 Python 报告回归）与 `linux-sdk` 均为 success；未触发 Windows 验收。本地 Python 11/11 通过；未运行真实 MSFS 2024。
 - 本地 Linux Release Core 基线 724/724 通过，本轮未改 Core 或放行逻辑。产品统计保持 44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
 
 **下一项不变**：取得真实 Windows/MSFS 2024 自选飞行的 Bridge JSONL，按[测试说明](TESTING.md#r0110-pause-review)核验连接、暂停、加载、恢复、重启与旧观测隔离，再继续 CommBus / Coherent METAR 和实机证据验证。未取得实机证据前，生产证据提供器与放行门保持当前边界。
