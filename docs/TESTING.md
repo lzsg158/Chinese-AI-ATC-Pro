@@ -1236,4 +1236,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Snapshot 返回副本，Clear 清空待播报项并允许编号复用；请求出队后编号可重新入队。
 - Windows 核心回归过滤器新增 AtcPhraseologyLanguageTests、AtcAirlineAndRouteRecognitionTests、ReadbackPlaybackLifecycleTests 与 GlobalAudioQueueTests。
 
-本地 Core 797/797、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 797/797、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [58c31de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58c31de9ad9f5e4d278471febab4b262e6c5fed9) 的 [CircleCI](https://app.circleci.com/workflow/6acee239-66df-4a7c-9662-70fa6fbc64c2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行扩展后的 Core 回归（含最近语言、航司、播报和队列测试类）并构建 Host。未运行 MSFS 2024。

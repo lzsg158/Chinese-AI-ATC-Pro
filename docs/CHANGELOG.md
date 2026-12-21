@@ -922,4 +922,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-27 / R13.01 · 全角色共享音频队列（离线 Core）
 
 - 新增全角色共享的线程安全 FIFO GlobalAudioQueue、AudioRequest/AudioRole 和入队结果；校验编号、文本、角色、语言及长度，拒绝待播报重复编号。
-- 新增 4 项 Core 测试；Windows 核心回归过滤器加入最近语言/航司/播报/队列测试类。MOD-27 / R13.01 进入 🔄，产品完成仍为 0；统计更新为模块 0/10/1/33、追踪项 0/32/1/107。
+- 新增 4 项 Core 测试；Windows 核心回归过滤器加入最近语言/航司/播报/队列测试类。代码提交 [58c31de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58c31de9ad9f5e4d278471febab4b262e6c5fed9) 的 [CircleCI](https://app.circleci.com/workflow/6acee239-66df-4a7c-9662-70fa6fbc64c2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行扩展后的 Core 回归（含最近语言、航司、播报和队列测试类）并构建 Host。MOD-27 / R13.01 进入 🔄，产品完成仍为 0；统计更新为模块 0/10/1/33、追踪项 0/32/1/107。

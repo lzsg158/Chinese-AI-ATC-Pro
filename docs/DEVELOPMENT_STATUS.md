@@ -11,7 +11,7 @@ Last updated: 2026-12-22
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享 FIFO 音频队列基础；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0101-english-mode)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享 FIFO 音频队列基础；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1301-shared-audio-queue)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1576,4 +1576,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 入队校验角色、语言、请求编号及文本长度；拒绝仍在队列中的重复请求编号；`TryDequeue`、`Snapshot`、`Clear` 均通过锁保护，Snapshot 返回副本。请求编号上限 128 字符，文本上限 4096 字符。
 - 未实现语音合成/实际播放、优先级/抢占、过期、分角色音色音量、暂停/恢复和播放历史；Host、语音适配器和 V18 播报状态机尚未消费此队列。
 - 新增 4 项 Core 队列测试，覆盖全部角色共享 FIFO、重复编号、边界/非法请求、Snapshot/Clear 与出队。Windows 核心回归过滤器增加最近的语言、航司、播报和队列测试类。
-- 本地 Core 797/797、Host 30/30、Python 报告 11/11、WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。MOD-27 由 ☐ 进入 🔄、R13.01 进入 🔄；44 模块统计变为 ☑️ 0、🔄 10、⚠️ 1、☐ 33；140 追踪项变为 ☑️ 0、🔄 32、⚠️ 1、☐ 107。
+- 本地 Core 797/797、Host 30/30、Python 报告 11/11、WPF Host Release 构建 0 警告、0 错误；代码提交 [58c31de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58c31de9ad9f5e4d278471febab4b262e6c5fed9) 的 [CircleCI](https://app.circleci.com/workflow/6acee239-66df-4a7c-9662-70fa6fbc64c2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行扩展后的 Core 回归（含最近语言、航司、播报和队列测试类）并构建 Host。MOD-27 由 ☐ 进入 🔄、R13.01 进入 🔄；44 模块统计变为 ☑️ 0、🔄 10、⚠️ 1、☐ 33；140 追踪项变为 ☑️ 0、🔄 32、⚠️ 1、☐ 107。

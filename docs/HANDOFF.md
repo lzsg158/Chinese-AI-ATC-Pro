@@ -2687,7 +2687,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 新增 4 项 Core 测试：全部角色共享 FIFO、待播报重复编号不替换原请求、非法/超限请求与边界、Snapshot/Clear 不暴露队列内部状态。
 - Windows 核心回归过滤器新增最近语言、航司、播报和队列测试类，后续 Windows 验收会执行它们。
-- 本地 Core 797/797、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。
+- 本地 Core 797/797、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [58c31de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58c31de9ad9f5e4d278471febab4b262e6c5fed9) 的 [CircleCI](https://app.circleci.com/workflow/6acee239-66df-4a7c-9662-70fa6fbc64c2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行扩展后的 Core 回归（含最近语言、航司、播报和队列测试类）并构建 Host。
 - 未运行 MSFS 2024，也未进行 WPF 音频相关人工操作。
 
 ### 边界与下一步
