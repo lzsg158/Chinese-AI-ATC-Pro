@@ -1096,4 +1096,4 @@ python3 tests/test_review_bridge_report.py -v
 - 8 个并发请求使用同一事件 ID，只有一个被处理，其余为重复事件；会话历史只有一条。
 - 空白键、空消息和非法事件 ID 的参数校验，以及未知航空器键返回 `AircraftNotFound`。
 
-本地 Release Core 全量 733/733 通过；Python 报告核对 11/11 通过。`CircleCI` 的 `linux-dotnet` 运行完整 .NET 测试；Windows 验收过滤器加入新测试类，提交标题带 `[windows-test]` 时运行。真实 MSFS 多机场景未测试。
+本地 Release Core 全量 733/733 通过；Python 报告核对 11/11 通过。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 定向回归过滤器包含并通过新测试类。真实 MSFS 多机场景未测试。

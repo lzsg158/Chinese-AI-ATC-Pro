@@ -2369,7 +2369,7 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 按稳定键路由是权威路径。按呼号路由在去除空白、忽略大小写后只允许唯一匹配；同呼号多机返回 `AmbiguousCallsign` 和匹配键列表，且不修改任何会话。
 - 可选 `eventId` 在同一管理器内有界去重（最近 4096 个）。相同会话和消息重放返回 `DuplicateEvent`；跨消息或跨会话复用返回 `EventConflict`，都不会产生新回复或事件。缓存不持久化。
 - 管理器内部串行化注册、查询和消息路由；调用方不得在管理器之外并发修改返回的会话。
-- `.circleci/config.yml` 的 Windows 定向回归过滤器已加入 `AtcSessionManagerTests`。提交标题带 `[windows-test]`，以核对 Windows 兼容性；精确结果待补录。
+- `.circleci/config.yml` 的 Windows 定向回归过滤器已加入 `AtcSessionManagerTests`。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行新测试类。未运行真实 MSFS 2024。
 
 ### 验证与边界
 

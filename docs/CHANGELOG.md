@@ -857,4 +857,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `AtcSessionManager`，以稳定飞行/航空器键隔离会话，支持显式键路由与唯一呼号路由；同呼号多机、呼号冲突、缺失呼号和不匹配呼号均拒绝处理并返回明确状态，不修改无关会话。
 - 可选事件 ID 在管理器内有界去重，重复事件不重复处理，冲突事件 ID 拒绝；缓存不持久化。
-- 新增 9 项多机会话测试；本地 Release Core 733/733、Python 报告核对 11/11 通过。Windows 定向过滤器已包含新测试类。R01.04 仍为 🔄，产品清单勾选不变。
+- 新增 9 项多机会话测试；本地 Release Core 733/733、Python 报告核对 11/11 通过。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。R01.04 仍为 🔄，产品清单勾选不变。

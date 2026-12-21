@@ -1477,5 +1477,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `AtcSessionManager` 及查询/路由结果模型。注册使用宿主提供的稳定飞行/航空器键，重复键、重复登记同一会话、呼号不一致、呼号冲突、未知呼号、同呼号多机和重复事件均不会修改无关会话。
 - 直接按稳定键路由是权威路径；按呼号路由仅在唯一匹配时生效。同呼号多机返回 `AmbiguousCallsign` 和匹配键列表，由宿主选择或要求明确身份。
 - 可选事件 ID 使用有界内存缓存（每个管理器最近 4096 个），重复事件不重复处理，冲突事件 ID 拒绝；缓存不持久化，不能替代 Host 的持久化幂等机制。
-- 本地新增 9 项 `AtcSessionManagerTests`，全量 Release Core 733/733、Python 报告核对 11/11 通过。Windows 定向回归过滤器包含新测试类；精确提交的 CircleCI 结果以主仓后续记录为准。
+- 本地新增 9 项 `AtcSessionManagerTests`，全量 Release Core 733/733、Python 报告核对 11/11 通过。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 定向回归过滤器包含并通过新测试类。未运行真实 MSFS 2024。
 - 这仍是离线 Core 子任务。桌面 Host/UI 多会话路由、会话生命周期界面、持久化事件去重和真实多机模拟器使用均未完成；R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项勾选不变。
