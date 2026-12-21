@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-18
+Last updated: 2026-12-22
 
 ## Current governing decision and status — 2026-12-17
 - User confirmed Option A: use MSFS 2024 default/installed supported third-party airports and scenery as the airport base; author the ATC system and ATC-specific data independently.
@@ -10,7 +10,7 @@ Last updated: 2026-12-18
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#v2-review-8ccb620)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0110-report-pause)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1459,3 +1459,12 @@ OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，
 Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测、环境天气、交通和 METAR，按同一时刻检查各自有效期。不再因采集线程碰上暂停、恢复或重载，把不同读取轮次的数据写成一组。观测本身可以有不同采样时间，不证明来源真实性或运行适用性，不进入生产放行。 MOD-01 / R01.10 保持 🔄，44 模块和 140 追踪项不改勾选。
 
 [代码提交 f73c9ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f73c9ee265d8a0a38c03b4b2cad8c473a5543299) 的 [CircleCI](https://app.circleci.com/workflow/152d17dd-3e82-426d-9bd3-5073aa80e033) 已结束，`linux-sdk`、`linux-dotnet`、`windows-acceptance` 均为 success。Windows 验证包括离线回归、官方 SDK 构建和工程诊断打包。未运行 MSFS 2024，不增加产品验收勾选。
+
+
+## 2026-12-22 · MOD-01 / R01.10 · Bridge 运行报告暂停、恢复与代次证据复核
+
+- 只读工具 `tools/review_bridge_report.py` 现在校验每帧遥测的 `paused`（布尔或空值）与 `simRate`（有限非负数值或空值），字段缺失或类型错误时拒绝该报告。
+- 输出新增暂停帧、运行帧、暂停未知帧、按 Bridge 进程计算的暂停切换次数、先暂停后恢复观察标记和代次递增次数。暂停状态按进程隔离，避免把进程重启误判为跨进程暂停恢复。
+- `liveAcceptance` 仍为 `not_assessed`；本轮只加强报告结构核对，不提供真实 SimConnect、暂停/加载语义、旧数据失效、CommBus、Coherent METAR 或生产许可证据。
+- 本地 Python 回归 11/11 通过；本地 Linux Release Core 基线 724/724 通过。精确提交的 CircleCI 结果以主仓后续交接记录为准。
+- R01.10 / MOD-01 保持 🔄；44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109，未添加或修改任何产品勾选。

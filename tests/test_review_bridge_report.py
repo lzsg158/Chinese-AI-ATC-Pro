@@ -20,10 +20,11 @@ def state(pid=A, restart=0, fresh=True):
                 simConnectConnected=pid is not None, telemetryFresh=fresh, restartCount=restart)
 
 
-def frame(pid=A, seq=1, gen=1):
+def frame(pid=A, seq=1, gen=1, paused=False, sim_rate=1.0):
     return dict(type="telemetryObserved", timestampUtc=T, processInstance=pid,
                 generation=gen, sequence=seq, payload=dict(type="telemetry", seq=seq,
-                generation=gen, source="MSFS2024_SIMCONNECT", lat=0, lon=0))
+                generation=gen, source="MSFS2024_SIMCONNECT", lat=0, lon=0,
+                paused=paused, simRate=sim_rate))
 
 
 def report():
@@ -77,12 +78,52 @@ class Review(unittest.TestCase):
             with self.assertRaises(ValueError):
                 review(encode(rows))
 
+    def test_pause_resume_evidence(self):
+        rows = report()
+        rows[-1:-1] = [frame(seq=2, paused=True), frame(seq=3, paused=False)]
+        result = review(encode(rows))
+        self.assertEqual(result["pausedFrames"], 1)
+        self.assertEqual(result["runningFrames"], 2)
+        self.assertEqual(result["unknownPauseFrames"], 0)
+        self.assertEqual(result["pauseTransitions"], 2)
+        self.assertTrue(result["pausedThenResumed"])
+        self.assertEqual(result["generationTransitions"], 0)
+        self.assertEqual(result["liveAcceptance"], "not_assessed")
+
+    def test_pause_and_generation_evidence(self):
+        rows = report()
+        rows[-1:-1] = [frame(seq=2, gen=2, paused=None, sim_rate=None)]
+        result = review(encode(rows))
+        self.assertEqual(result["generationTransitions"], 1)
+        self.assertEqual(result["unknownPauseFrames"], 1)
+        self.assertEqual(result["pauseTransitions"], 0)
+
+    def test_pause_state_is_per_bridge_process(self):
+        rows = report()
+        rows[2] = frame(seq=1, paused=True)
+        rows[-1].update(bridgeProcessInstancesSeen=2, processInstancesWithTelemetry=2,
+                        bridgeProcessRestarts=1, bridgeProcessRecoveryObserved=True)
+        rows[-1:-1] = [state(None, 1, False), state(B, 1), frame(B, paused=False)]
+        result = review(encode(rows))
+        self.assertEqual(result["pausedFrames"], 1)
+        self.assertEqual(result["runningFrames"], 1)
+        self.assertEqual(result["pauseTransitions"], 0)
+        self.assertFalse(result["pausedThenResumed"])
+        self.assertTrue(result["telemetryAcrossRestart"])
+
     def test_invalid_payload(self):
         for patch in (dict(lat=True), dict(lon=181), dict(lat=float("nan")),
-                      dict(source="other"), dict(seq=2), dict(generation=False)):
+                      dict(source="other"), dict(seq=2), dict(generation=False),
+                      dict(paused="false"), dict(paused=0), dict(simRate="1"),
+                      dict(simRate=True), dict(simRate=-1), dict(simRate=float("inf"))):
             rows = report()
             rows[2]["payload"].update(patch)
             with self.subTest(patch=patch), self.assertRaises(ValueError):
+                review(encode(rows))
+        for field in ("paused", "simRate"):
+            rows = report()
+            del rows[2]["payload"][field]
+            with self.subTest(missing=field), self.assertRaises(ValueError):
                 review(encode(rows))
 
     def test_bad_envelopes(self):

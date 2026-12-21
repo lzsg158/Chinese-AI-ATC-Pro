@@ -1061,3 +1061,23 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj -c Rele
 沿用真实子进程管道夹具。`DiagnosticSnapshotDoesNotMixObservationsAcrossPauseOrReload` 覆盖初始快照、遥测暂停时保持连接但无附属数据、换代恢复只见新天气、退出后全部清空。现有 CircleCI Linux Core 和 Windows Bridge Host 专项覆盖。不运行 MSFS，不能代替实测。
 
 [代码提交 f73c9ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f73c9ee265d8a0a38c03b4b2cad8c473a5543299) 的 [CircleCI](https://app.circleci.com/workflow/152d17dd-3e82-426d-9bd3-5073aa80e033) 已结束，`linux-sdk`、`linux-dotnet`、`windows-acceptance` 均为 success。Windows 验证包括离线回归、官方 SDK 构建和工程诊断打包。未运行 MSFS 2024，不增加产品验收勾选。
+
+
+<a id="r0110-pause-review"></a>
+## 2026-12-22 · MOD-01 / R01.10 · Bridge 运行报告暂停、恢复与代次证据回归
+
+`tools/review_bridge_report.py` 现在要求每帧遥测带有 `paused` 和 `simRate` 字段，并分别核对：
+
+- `paused` 只能是布尔值或空值；缺失、字符串、数字或其他类型拒绝。
+- `simRate` 只能是空值或有限的非负数值；布尔值、负数、非有限值和缺失字段拒绝。
+- 暂停/恢复状态按 Bridge 进程分别统计；输出 `pausedFrames`、`runningFrames`、`unknownPauseFrames`、`pauseTransitions`、`pausedThenResumed` 和 `generationTransitions`。
+- 既有进程归属、代次不倒退、序号递增、连接状态、附属观测归属和摘要一致性检查保留。
+- 工具仍不判断实机验收，`liveAcceptance` 固定为 `not_assessed`；暂停或代次统计不能证明旧观测失效、暂停原因、加载阶段或运行许可。
+
+回归命令：
+
+```sh
+python3 tests/test_review_bridge_report.py -v
+```
+
+本地 11 项通过，覆盖重启、失去遥测及恢复、错误顺序、暂停后恢复、暂停状态跨进程隔离、代次递增、缺失/错误字段、摘要矛盾和 CLI 返回值。本轮未运行真实 MSFS 2024，也未修改 Core 或生产放行逻辑。

@@ -1,8 +1,8 @@
 # Project Handoff
 
-Last updated: 2026-12-18
+Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#v2-review-8ccb620) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0110-report-pause) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v2-review-8ccb620)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0110-report-pause)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2341,3 +2341,17 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 方案 A 以 MSFS 2024 已安装地景为准。目录和账本的 270 个编号一致，全部待采集，实机匹配 0/270。正式频率表的大区、城市、机场、交接路线均为空。频率全部原创。
 - 机场身份、并席、全国区调、AIRAC 兼容和备用管制已明确由项目处理。桌面与存储选型、语音中断恢复和着陆评分阈值需细化。豆包音色及额度、国内云和短信费用、机模与联机交通能力需外部验证。
 - 方案 B 允许后置实机验证，发布前仍须完成。下一步仍属 R01.10。取得 Windows 上 MSFS 2024 自选飞行的 Bridge JSONL 后，按[测试说明](TESTING.md)核验连接、暂停、加载、恢复与重启，确认旧观测失效。再核验 CommBus 收发、Coherent METAR 的真实调用和返回，以及生产证据接口对交通覆盖、跑道占用与机场气象的判断。证据不足时拒绝放行。保留自选航线，不恢复固定八条试飞路线，不提交含位置和本地路径的原始报告。
+
+
+<a id="r0110-report-pause"></a>
+## 2026-12-22 · MOD-01 / R01.10 · Bridge 运行报告暂停、恢复与代次证据复核
+
+**当前任务仍是 🔄 MOD-01 / R01.10，未切换模块，未修改产品验收状态。**
+
+- `tools/review_bridge_report.py` 现在按 BridgeMonitorCli 的当前 JSONL 结构要求每帧遥测包含 `paused` 和 `simRate` 字段，分别校验布尔/空值与有限非负数值；同时核对每帧进程、代次、序号和既有摘要。
+- 新增只读统计：`pausedFrames`、`runningFrames`、`unknownPauseFrames`、按 Bridge 进程分别计算的 `pauseTransitions`、`pausedThenResumed` 和 `generationTransitions`。暂停/恢复和代次变化按进程隔离，不能由进程重启拼出跨进程的暂停恢复结论。
+- `liveAcceptance` 仍固定为 `not_assessed`；这些统计只供人工核对真实报告，不能证明暂停语义、加载语义、旧观测失效或实机放行资格。
+- `python3 tests/test_review_bridge_report.py -v` 本地 11/11 通过；未触发真实 MSFS 2024。精确提交的 CircleCI 结果补录在本文件后续记录中。
+- 本地 Linux Release Core 基线 724/724 通过，本轮未改 Core 或放行逻辑。产品统计保持 44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+
+**下一项不变**：取得真实 Windows/MSFS 2024 自选飞行的 Bridge JSONL，按[测试说明](TESTING.md#r0110-pause-review)核验连接、暂停、加载、恢复、重启与旧观测隔离，再继续 CommBus / Coherent METAR 和实机证据验证。未取得实机证据前，生产证据提供器与放行门保持当前边界。

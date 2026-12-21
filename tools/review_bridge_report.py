@@ -1,6 +1,11 @@
-"""Read-only consistency check for BridgeMonitorCli JSONL. Never grants acceptance."""
+"""Read-only consistency check for BridgeMonitorCli JSONL. Never grants acceptance.
+
+Checks the telemetry envelope, pause/sim-rate field types, and session-reset
+evidence; it does not decide live MSFS 2024 acceptance.
+"""
 import argparse
 import json
+import math
 import sys
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -44,6 +49,11 @@ def review(stream):
     seen, samples = set(), {}
     connected = fresh = ever_connected = False
     restarts = frames = losses = 0
+    paused_frames = running_frames = unknown_pause_frames = 0
+    pause_transitions = generation_transitions = 0
+    pause_state_by_process = {}
+    paused_processes = set()
+    resumed_after_pause = False
     line = 0
     try:
         for line, raw in enumerate(stream, 1):
@@ -79,12 +89,33 @@ def review(stream):
                 gen, seq = integer(row["generation"], 1), integer(row["sequence"], 1)
                 old_gen, old_seq, _ = samples.get(active, (0, 0, 0))
                 require(gen >= old_gen and seq > old_seq, "代次倒退或序号未递增")
+                if active in samples and gen > old_gen:
+                    generation_transitions += 1
                 p = row["payload"]
                 require(p["type"] == "telemetry" and p["source"] == "MSFS2024_SIMCONNECT"
                         and integer(p["seq"]) == seq and integer(p["generation"]) == gen,
                         "遥测来源或内外序号不符")
                 for key, limit in (("lat", 90), ("lon", 180)):
                     require(type(p[key]) in (int, float) and abs(p[key]) <= limit, "坐标越界")
+                require("paused" in p and "simRate" in p, "缺少暂停或仿真速率字段")
+                paused, sim_rate = p["paused"], p["simRate"]
+                require(type(paused) is bool or paused is None, "暂停字段类型错误")
+                require(sim_rate is None or (type(sim_rate) in (int, float)
+                        and math.isfinite(sim_rate) and sim_rate >= 0), "仿真速率非法")
+                if paused is None:
+                    unknown_pause_frames += 1
+                else:
+                    if paused:
+                        paused_frames += 1
+                        paused_processes.add(active)
+                    else:
+                        running_frames += 1
+                        if active in paused_processes:
+                            resumed_after_pause = True
+                    previous_pause = pause_state_by_process.get(active)
+                    if previous_pause is not None and previous_pause != paused:
+                        pause_transitions += 1
+                    pause_state_by_process[active] = paused
                 samples[active] = (gen, seq, restarts)
                 frames += 1
             elif kind in ("weatherObserved", "trafficObserved", "metarObserved"):
@@ -113,6 +144,11 @@ def review(stream):
     return dict(frames=frames, connectedObserved=ever_connected, restarts=restarts,
                 freshToUnavailable=losses,
                 telemetryAcrossRestart=len(counts) > 1 and counts[-1] > counts[0],
+                pausedFrames=paused_frames, runningFrames=running_frames,
+                unknownPauseFrames=unknown_pause_frames,
+                pauseTransitions=pause_transitions,
+                pausedThenResumed=resumed_after_pause,
+                generationTransitions=generation_transitions,
                 liveAcceptance="not_assessed")
 
 
