@@ -2713,7 +2713,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 本地 Core 800/800、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
 - Windows 核心回归过滤器已包含 GlobalAudioQueueTests，后续 Windows 验收会执行新增测试。
-- 精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+- 代码提交 [d3dc998](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d3dc99801e1cec3cba43e5a66038a42fe31fd06a) 的 [CircleCI](https://app.circleci.com/workflow/87814b4d-fbf1-461e-8570-70d18a025163) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
 
 ### 边界与下一步
 

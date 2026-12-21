@@ -928,4 +928,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-28 / R13.02、R13.05、R13.08 · 音频优先级与过期（离线 Core）
 
 - AudioRequest 增加优先级和 UTC 过期时间；GlobalAudioQueue 按优先级降序、同级 FIFO 排序，TryDequeue/PruneExpired 丢弃过期请求，非法优先级/过期时间拒绝。
-- 新增 3 项队列测试；Core 800/800。MOD-28、R13.02/R13.05/R13.08 进入 🔄；产品完成仍为 0。统计变为模块 0/11/1/32、追踪项 0/35/1/104。
+- 新增 3 项队列测试；Core 800/800。代码提交 [d3dc998](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d3dc99801e1cec3cba43e5a66038a42fe31fd06a) 的 [CircleCI](https://app.circleci.com/workflow/87814b4d-fbf1-461e-8570-70d18a025163) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioQueueTests 并构建 Host。MOD-28、R13.02/R13.05/R13.08 进入 🔄；产品完成仍为 0。统计变为模块 0/11/1/32、追踪项 0/35/1/104。

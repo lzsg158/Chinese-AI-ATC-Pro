@@ -1245,4 +1245,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 到期/过期请求通过 PruneExpired 或 TryDequeue 被丢弃；过期条目即使优先级更高也不会被取用；有效高优先级条目仍先出队。
 - 非 UTC/default 过期时间、无效优先级被拒绝且不改变队列。原有角色共享、重复编号、长度边界、Snapshot/Clear 测试继续通过。
 
-本地 Core 800/800、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 800/800、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [d3dc998](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d3dc99801e1cec3cba43e5a66038a42fe31fd06a) 的 [CircleCI](https://app.circleci.com/workflow/87814b4d-fbf1-461e-8570-70d18a025163) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
