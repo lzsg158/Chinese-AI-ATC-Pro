@@ -1165,4 +1165,4 @@ python3 tests/test_review_bridge_report.py -v
 
 新增 Host 测试：同一交通批次重复 `trafficToken` 会被拒绝，批次无法标记为完整。
 
-本地 `sdk/traffic_test.cpp` 通过（无 UBSan 运行库，未带 sanitizer）；Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024。
+本地 `sdk/traffic_test.cpp` 通过（无 UBSan 运行库，未带 sanitizer）；Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；CircleCI 已以 UBSan 编译并运行 portable 交通测试。未运行真实 MSFS 2024。

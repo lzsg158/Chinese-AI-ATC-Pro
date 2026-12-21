@@ -2488,7 +2488,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 新增 portable `IdentityRegistry` 测试：不同对象同呼号获得不同 token、完整枚举退休缺席目标、不完整枚举保留目标、身份变化分配新 token、重置后不复用、用户航空器不分配 token。
 - 新增 Host 测试：重复 `trafficToken` 使批次在 Host 侧失败，不会被当作完整交通集合。
 - 本地 `sdk/traffic_test.cpp` 通过（本地缺少 UBSan 运行库，未带 sanitizer 运行；CircleCI 以 sanitizer 编译）；Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。
-- 精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024，交通对象 ID 复用与 `FlightLoaded` 实际时序仍需实机核对。
+- 代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；CircleCI 已以 UBSan 编译并运行 portable 交通测试。未运行真实 MSFS 2024，交通对象 ID 复用与 `FlightLoaded` 实际时序仍需实机核对。
 
 ### 尚未完成
 

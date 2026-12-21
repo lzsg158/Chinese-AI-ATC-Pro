@@ -1517,4 +1517,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Bridge 的 `trafficTarget` 输出新增正整数 `trafficToken`，在请求开始时开始观察、完整枚举结束时按结果退休目标；暂停、恢复、定位和遥测 stale 不重置交通 token 注册表。
 - Host.Core 解析并校验 `trafficToken`，要求正整数且同一交通批次内唯一；`BridgeTrafficTarget` 模型已携带该值。
 - 本地新增 portable 交通身份测试（多目标、同呼号、身份变化、完整/不完整缺席、重置后不复用）以及 Host 重复 token 拒绝测试。Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。
-- 尚未将交通 token 映射到 `AtcSessionManager` 会话、分配初始席位或进行实机验证；R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。
+- 尚未将交通 token 映射到 `AtcSessionManager` 会话、分配初始席位或进行实机验证；代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；CircleCI 已以 UBSan 编译并运行 portable 交通测试。R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。
