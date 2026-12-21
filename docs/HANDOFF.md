@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0110-report-pause) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-session-manager) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0110-report-pause)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-session-manager)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2355,3 +2355,29 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 本地 Linux Release Core 基线 724/724 通过，本轮未改 Core 或放行逻辑。产品统计保持 44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
 
 **下一项不变**：取得真实 Windows/MSFS 2024 自选飞行的 Bridge JSONL，按[测试说明](TESTING.md#r0110-pause-review)核验连接、暂停、加载、恢复、重启与旧观测隔离，再继续 CommBus / Coherent METAR 和实机证据验证。未取得实机证据前，生产证据提供器与放行门保持当前边界。
+
+
+<a id="r0104-session-manager"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 多航空器会话管理离线 Core
+
+**用户已授权在当前实机等待期间先推进 R01.04。本轮只完成其离线 Core 子任务，R01.04 / MOD-01 仍为 🔄。**
+
+### 本轮实现
+
+- 新增 `AtcSessionManager`、`AtcSessionRegistration*` 和 `AtcPilotMessageRouting*` 模型。
+- 以宿主提供的稳定飞行/航空器键登记和隔离 `AtcSession`；重复键、重复登记同一会话、未知键和 `CallsignMismatch` 均按结果返回，不替换或改动原会话。
+- 按稳定键路由是权威路径。按呼号路由在去除空白、忽略大小写后只允许唯一匹配；同呼号多机返回 `AmbiguousCallsign` 和匹配键列表，且不修改任何会话。
+- 可选 `eventId` 在同一管理器内有界去重（最近 4096 个）。相同会话和消息重放返回 `DuplicateEvent`；跨消息或跨会话复用返回 `EventConflict`，都不会产生新回复或事件。缓存不持久化。
+- 管理器内部串行化注册、查询和消息路由；调用方不得在管理器之外并发修改返回的会话。
+- `.circleci/config.yml` 的 Windows 定向回归过滤器已加入 `AtcSessionManagerTests`。提交标题带 `[windows-test]`，以核对 Windows 兼容性；精确结果待补录。
+
+### 验证与边界
+
+- 本地新增 `AtcSessionManagerTests` 9 项，全量 Release Core 733/733 通过；Python 报告核对 11/11 通过。
+- 新增测试覆盖重复注册、跨会话隔离、同呼号多机澄清、显式键优先、呼号不匹配、呼号冲突、按呼号无匹配、重复事件幂等、事件 ID 冲突、大小写/空白归一化、并发提交及输入校验。
+- 这是 Core API，不是完整产品验收。Windows Host/UI 多会话路由、会话生命周期界面、持久化去重、多机实机测试和完整 R01.04 验收仍待完成。
+- 产品统计不变：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 的真实 MSFS 2024 报告门槛也仍然开放。
+
+### 下一项
+
+Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 Windows Host/UI 中接入稳定航空器键、按呼号路由的歧义提示和持久化事件去重；同时保留 R01.10 的真实 MSFS 2024 运行报告作为实机门槛。等待用户安排下一项或提供实机报告。

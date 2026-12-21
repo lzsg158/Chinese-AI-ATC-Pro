@@ -1081,3 +1081,19 @@ python3 tests/test_review_bridge_report.py -v
 ```
 
 本地 11 项通过，覆盖重启、失去遥测及恢复、错误顺序、暂停后恢复、暂停状态跨进程隔离、代次递增、缺失/错误字段、摘要矛盾和 CLI 返回值。代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet` 与 `linux-sdk` 均为 success；未触发 Windows 验收。本轮未运行真实 MSFS 2024，也未修改 Core 或生产放行逻辑。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 多航空器会话管理回归
+
+新增 `tests/ChineseAiAtc.Core.Tests/AtcSessionManagerTests.cs`，9 项测试覆盖：
+
+- 稳定航空器键注册、重复键拒绝、同一会话重复登记拒绝、取消注册和查询。
+- 显式键路由的会话隔离，不改变其他会话的通话历史或事件日志。
+- 同呼号多机的呼号路由返回 `AmbiguousCallsign`，不修改任何会话；显式键仍可处理，修改呼号后唯一匹配可恢复。
+- 缺失、冲突或未知呼号返回澄清；显式键路由下消息呼号与目标会话不一致时拒绝处理。
+- 重复事件 ID（同会话同消息）返回 `DuplicateEvent`，同 ID 跨消息或跨会话返回 `EventConflict`，均不产生重复回复；新事件 ID 可继续处理。
+- 呼号匹配忽略空白和大小写。
+- 8 个并发请求使用同一事件 ID，只有一个被处理，其余为重复事件；会话历史只有一条。
+- 空白键、空消息和非法事件 ID 的参数校验，以及未知航空器键返回 `AircraftNotFound`。
+
+本地 Release Core 全量 733/733 通过；Python 报告核对 11/11 通过。`CircleCI` 的 `linux-dotnet` 运行完整 .NET 测试；Windows 验收过滤器加入新测试类，提交标题带 `[windows-test]` 时运行。真实 MSFS 多机场景未测试。

@@ -11,6 +11,9 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted.
 - AtcResponseEngine: conservative response generation.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
+- AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
+- AtcSessionRegistrationResult / AtcSessionRegistrationStatus: registration outcome for the multi-aircraft registry.
+- AtcPilotMessageRoutingResult / AtcPilotMessageRoutingStatus: routing outcome, clarification reason and optional ATC response.
 - ReadbackInstruction: structured pending controller instruction with callsign and optional protected runway, altitude, heading and speed.
 - ReadbackVerifier: compares a pilot text readback against the protected fields of a pending instruction.
 - ReadbackMismatch: identifies the protected field, expected value, actual value and whether the value was omitted.
@@ -57,6 +60,18 @@ AtcSession exposes:
 - HandoffHistory: timestamped handoff events.
 
 The previous caller-supplied boolean confirmation is no longer used. The current Core compares a timestamped radio observation against the pending catalogue frequency and COM unit. Core still does not read or tune COM radios; until a Windows/MSFS 2024 adapter is implemented and tested, no real radio handoff can be claimed.
+
+## Multi-aircraft session management (R01.04)
+
+`AtcSession` remains single-aircraft. `AtcSessionManager` owns multiple independent sessions and does not change their internal state machine or clearance rules.
+
+- `RegisterSession(aircraftKey, session)` registers one session under a stable caller-supplied flight/aircraft key. A duplicate key or a session already registered under another key is rejected without replacing the existing entry.
+- `TryUnregisterSession`, `TryGetSession`, `Count`, `AircraftKeys` and `Sessions` provide registry access. Keys are trimmed and matched case-sensitively; the session collection is returned in stable key order.
+- `ProcessPilotMessage(aircraftKey, message, eventId = null)` is the authoritative route because the host already knows the source aircraft. If the message states a callsign, it must match the target session; a missing callsign may use the session's own callsign. A mismatched or conflicting callsign is rejected without modifying any session.
+- `ProcessPilotMessageByCallsign(message, eventId = null)` resolves a unique normalized callsign after removing whitespace and ignoring case. Zero matches return `AircraftNotFound`; an untrusted or absent callsign returns `CallsignNotUsable`; multiple sessions with the same callsign return `AmbiguousCallsign` with the matching keys and modify no session. Hosts must use the stable key to disambiguate same-callsign aircraft.
+- An optional `eventId` provides bounded in-memory idempotency (the most recent 4096 IDs per manager instance). Replaying the same session and message returns `DuplicateEvent`; reusing the ID with another message or session returns `EventConflict`. Neither case processes or records a new ATC response. The cache is not durable across restarts.
+- Manager operations are serialized internally. Callers must not mutate returned sessions concurrently outside the manager.
+- This is the offline Core component only. Desktop Host/UI routing, session lifetime UI, durable event deduplication and real multi-aircraft simulator use remain unverified, so R01.04 is not checked off.
 
 ## Readback verification contract
 AtcSession exposes:

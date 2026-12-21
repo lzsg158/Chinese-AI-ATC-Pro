@@ -851,3 +851,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `tools/review_bridge_report.py` 要求遥测包含 `paused` 与 `simRate`，校验其类型和取值范围，并按进程统计暂停、运行、暂停切换、先暂停后恢复和代次递增观察。
 - 保持 `liveAcceptance=not_assessed`；报告统计不证明暂停/加载语义、旧观测失效或实机放行条件。
 - 新增回归覆盖暂停恢复、进程隔离、代次递增及缺失/非法字段；本地 Python 11/11 通过。代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet` 与 `linux-sdk` 均为 success；未触发 Windows 验收。R01.10 仍为 🔄，产品清单勾选不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 多航空器会话管理离线 Core
+
+- 新增 `AtcSessionManager`，以稳定飞行/航空器键隔离会话，支持显式键路由与唯一呼号路由；同呼号多机、呼号冲突、缺失呼号和不匹配呼号均拒绝处理并返回明确状态，不修改无关会话。
+- 可选事件 ID 在管理器内有界去重，重复事件不重复处理，冲突事件 ID 拒绝；缓存不持久化。
+- 新增 9 项多机会话测试；本地 Release Core 733/733、Python 报告核对 11/11 通过。Windows 定向过滤器已包含新测试类。R01.04 仍为 🔄，产品清单勾选不变。

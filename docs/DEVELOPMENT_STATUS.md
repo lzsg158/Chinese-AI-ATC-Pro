@@ -10,7 +10,8 @@ Last updated: 2026-12-22
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0110-report-pause)。
+- 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Host/UI 接线与完整产品验收尚未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-session-manager)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0104-session-manager)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1468,3 +1469,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `liveAcceptance` 仍为 `not_assessed`；本轮只加强报告结构核对，不提供真实 SimConnect、暂停/加载语义、旧数据失效、CommBus、Coherent METAR 或生产许可证据。
 - 本地 Python 回归 11/11 通过；本地 Linux Release Core 基线 724/724 通过。代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet` 与 `linux-sdk` 均通过；未触发 Windows 验收。
 - R01.10 / MOD-01 保持 🔄；44 模块仍为 0/9/1/34，140 追踪项仍为 0/30/1/109，未添加或修改任何产品勾选。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 多航空器会话管理与隔离
+
+- 用户授权在 R01.10 等待真实 MSFS 2024 报告期间，先推进同属 MOD-01 的 R01.04 多机会话管理。
+- 新增 `AtcSessionManager` 及查询/路由结果模型。注册使用宿主提供的稳定飞行/航空器键，重复键、重复登记同一会话、呼号不一致、呼号冲突、未知呼号、同呼号多机和重复事件均不会修改无关会话。
+- 直接按稳定键路由是权威路径；按呼号路由仅在唯一匹配时生效。同呼号多机返回 `AmbiguousCallsign` 和匹配键列表，由宿主选择或要求明确身份。
+- 可选事件 ID 使用有界内存缓存（每个管理器最近 4096 个），重复事件不重复处理，冲突事件 ID 拒绝；缓存不持久化，不能替代 Host 的持久化幂等机制。
+- 本地新增 9 项 `AtcSessionManagerTests`，全量 Release Core 733/733、Python 报告核对 11/11 通过。Windows 定向回归过滤器包含新测试类；精确提交的 CircleCI 结果以主仓后续记录为准。
+- 这仍是离线 Core 子任务。桌面 Host/UI 多会话路由、会话生命周期界面、持久化事件去重和真实多机模拟器使用均未完成；R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项勾选不变。
