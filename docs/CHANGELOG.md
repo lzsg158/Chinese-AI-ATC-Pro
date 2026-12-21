@@ -872,3 +872,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Bridge 增加独立可选的用户 `ATC ID` 周期读取，并以 `telemetry.callsign` 输出；读取不可用不影响必要遥测。
 - Host 增加有界呼号解析与 `sim:user` 自动会话跟踪器，并在 WPF 开发预览中增加实验性 Bridge 连接、本机席位选择、状态显示和断开清理。
 - 不自动导入模拟器交通目标；尚无独立飞行身份、席位推断或遥测会话状态更新。本地 Core 734/734、Host 14/14、Python 11/11，WPF 构建 0 警告。代码提交 [75746c0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/75746c089599f0a498331c37385ac15268a6bb2b) 的 [CircleCI](https://app.circleci.com/workflow/8006f7d0-b68e-40e1-b3e9-d10bfb9929f3) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。R01.04 / MOD-41 与产品勾选不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 本机飞行序列与同呼号重载隔离
+
+- Bridge 遥测增加进程内 `flightSequence`，在 `FlightLoaded` 或机型标题变化时递增；Host 要求有效序列，并在序列变化时清理/重建 `sim:user` 会话，即使呼号相同也不沿用旧历史。
+- 新增 Host 测试覆盖序列解析、同呼号重载替换、缺少呼号时的清理与恢复、缺少序列的拒绝。本地 Core 734/734、Host 18/18、Python 11/11 通过。R01.04 / MOD-41 与产品勾选不变。

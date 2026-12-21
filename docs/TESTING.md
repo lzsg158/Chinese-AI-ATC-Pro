@@ -1140,3 +1140,14 @@ python3 tests/test_review_bridge_report.py -v
 ```
 
 结果：Core 734/734、Host 工作区 14/14、Python 报告核对 11/11；WPF Host Release 构建 0 警告、0 错误。代码提交 [75746c0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/75746c089599f0a498331c37385ac15268a6bb2b) 的 [CircleCI](https://app.circleci.com/workflow/8006f7d0-b68e-40e1-b3e9-d10bfb9929f3) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024，WPF 连接面板的实际桌面操作尚未人工验收。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 本机飞行序列回归
+
+新增测试覆盖：
+
+- `BridgeTelemetryIdentity.TryReadFlightSequence` 只接受正整数，拒绝缺失、零、负数、浮点数、字符串、布尔值和损坏 JSON。
+- 同呼号在新 `flightSequence` 下会替换会话并丢弃旧历史；新序列缺少呼号时先清理旧会话，待同一序列的新呼号到达后再创建。
+- 缺少 `flightSequence` 的遥测不会创建或修改本机会话。
+
+本地 Core 734/734、Host 工作区 18/18、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024。

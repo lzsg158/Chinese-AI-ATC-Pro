@@ -85,15 +85,17 @@ The new [Windows Host preview](../src/ChineseAiAtc.Host/README.md) consumes the 
 - `AddAircraft(aircraftKey, callsign, initialStation)` creates and registers an offline/preview session with a stable key and initial controller station. Callsign and station are validated; duplicate keys keep the original session.
 - `RemoveAircraft`, `SendPilotMessageByAircraftKey`, `SendPilotMessageByCallsign` and `Refresh` update an `ObservableCollection<AtcSessionSummary>` for UI binding.
 - The WPF window displays keys, callsigns, stations, phases, history counts and last responses; it can send by stable key or by callsign and reports ambiguous callsigns with all matching keys.
-- The current Host window is explicitly labelled as a development preview. It can optionally launch a locally built `YunjiSimConnect.exe`, show Bridge/telemetry status and create a session for the simulator user callsign. It still has no automatic traffic-target session source, no station inference and no independent flight identity. WPF runtime interaction and live MSFS 2024 behavior have not yet been manually verified.
-- `BridgeUserAircraftSessionTracker` owns only the session it registered under `sim:user`. A foreign session using that reserved key is never replaced or removed. A callsign change replaces its session; the same normalized callsign does not reset history. The connection panel manually supplies the initial controller station.
-- This is not acceptance of R01.04 or MOD-41. Real traffic-data integration, stable flight identity, session lifecycle UI, durable event deduplication and multi-aircraft simulator testing remain outstanding.
+- The current Host window is explicitly labelled as a development preview. It can optionally launch a locally built `YunjiSimConnect.exe`, show Bridge/telemetry status and create a session for the simulator user callsign. It uses the Bridge process-local `flightSequence` to replace the user session on flight/model changes. It still has no automatic traffic-target session source, no station inference and no cross-process persistent flight identity. WPF runtime interaction and live MSFS 2024 behavior have not yet been manually verified.
+- `BridgeUserAircraftSessionTracker` owns only the session it registered under `sim:user`. A foreign session using that reserved key is never replaced or removed. Within one `flightSequence`, a callsign change replaces its session while the same normalized callsign preserves history; a new `flightSequence` clears the session and requires a fresh callsign before recreating it. The connection panel manually supplies the initial controller station.
+- This is not acceptance of R01.04 or MOD-41. Real traffic-data integration, cross-process persistent flight identity, session lifecycle UI, durable event deduplication and multi-aircraft simulator testing remain outstanding.
 
 ### User callsign transport (R01.04 / Bridge preview)
 
 The Bridge registers a separate optional `ATC ID` STRING32 request and periodically includes its current value as `callsign` in telemetry JSON. Failure to register or read that request emits `user_callsign_unavailable` and does not prevent the required telemetry registration. `callsign` is `null` until a value is available or after a tracked-context reset. It is not used as clearance, traffic or weather evidence.
 
 The Host bounded parser requires printable ASCII, 1–32 characters, rejects the placeholder `未知呼号`, and does not infer missing values. It never parses the whole telemetry object as a trusted clearance source.
+
+Telemetry also carries `flightSequence`, a process-local sequence starting at 1 and advanced by `FlightLoaded` or an aircraft-title change. It is not a cross-process persistent flight ID. The Host requires a positive integer `flightSequence` for simulator-backed session tracking; a change clears and later recreates the user session even when the callsign is unchanged. Missing or malformed values are rejected rather than defaulted.
 
 ## Readback verification contract
 AtcSession exposes:

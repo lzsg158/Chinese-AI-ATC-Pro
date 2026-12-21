@@ -16,6 +16,7 @@ public sealed class BridgeUserAircraftSessionTracker
     private readonly AtcStation _initialStation;
     private bool _ownsSession;
     private string? _normalizedCallsign;
+    private ulong? _flightSequence;
 
     public BridgeUserAircraftSessionTracker(HostSessionWorkspace workspace, AtcStation initialStation)
     {
@@ -38,7 +39,14 @@ public sealed class BridgeUserAircraftSessionTracker
     public bool Observe(BridgeTelemetryObservation? telemetry)
     {
         if (telemetry is null
-            || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign))
+            || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flightSequence))
+            return false;
+
+        if (_flightSequence is not null && _flightSequence != flightSequence)
+            Clear();
+        _flightSequence = flightSequence;
+
+        if (!BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign))
             return false;
 
         var normalized = NormalizeCallsign(callsign);
@@ -67,6 +75,7 @@ public sealed class BridgeUserAircraftSessionTracker
 
         _ownsSession = false;
         _normalizedCallsign = null;
+        _flightSequence = null;
         CurrentCallsign = null;
         return removed;
     }

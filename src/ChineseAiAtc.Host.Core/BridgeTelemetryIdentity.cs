@@ -37,4 +37,33 @@ public static class BridgeTelemetryIdentity
             return false;
         }
     }
+    /// <summary>
+    /// Reads the Bridge flight identity sequence. The field is required for simulator-backed
+    /// session tracking; a missing, zero or malformed value is rejected.
+    /// </summary>
+    public static bool TryReadFlightSequence(string? telemetryJson, out ulong flightSequence)
+    {
+        flightSequence = 0;
+        if (string.IsNullOrWhiteSpace(telemetryJson))
+            return false;
+
+        try
+        {
+            using var document = JsonDocument.Parse(telemetryJson, new JsonDocumentOptions { MaxDepth = 4 });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("flightSequence", out var value)
+                || value.ValueKind != JsonValueKind.Number
+                || !value.TryGetUInt64(out var sequence)
+                || sequence == 0)
+                return false;
+
+            flightSequence = sequence;
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 }

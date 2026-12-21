@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0104-bridge-user-session) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-flight-sequence) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-bridge-user-session)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-flight-sequence)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2437,3 +2437,34 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 下一步
 
 继续 R01.04 的真实会话数据接入：先定义稳定飞行/航空器身份并接入交通目标会话，再解决席位的可信来源，最后在 Windows/MSFS 2024 中验证自动会话、重载隔离与断开恢复。R01.10 的真实 MSFS 2024 运行门槛保持开放。
+
+
+<a id="r0104-flight-sequence"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 本机飞行序列与同呼号重载隔离
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮为本机自动会话增加飞行序列隔离；未解决交通目标稳定身份，未修改产品验收勾选。**
+
+### 本轮实现
+
+- Bridge 遥测增加进程内 `flightSequence`：初值 1，`FlightLoaded` 或机型标题变化时递增；暂停、恢复、定位、遥测 stale 不递增；进程重启后从 1 重新开始。该序列只在当前 Bridge 进程内有意义。
+- Host 新增正整数字段校验，`BridgeUserAircraftSessionTracker` 要求有效 `flightSequence`。序列变化会清空其拥有的 `sim:user` 会话；新呼号到达后创建新会话，同呼号也不沿用旧历史。缺少或非法序列时不管理自动会话。
+- Host UI 仍在 Bridge 进程变化、断开和窗口关闭时清理自动会话；飞行序列变化由跟踪器处理。
+- 更新 [sdk/README.md](../sdk/README.md)、[Windows Host README](../src/ChineseAiAtc.Host/README.md) 和 [API 参考](API_REFERENCE.md)。
+
+### 验证
+
+- 本地 Core 734/734、Host 工作区 18/18、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。
+- 新增 4 项测试覆盖 `flightSequence` 解析、同呼号新序列替换、新序列缺呼号时先清理后恢复、缺少序列时忽略。
+- 精确提交的 Windows CI 结果待补录；未运行真实 MSFS 2024，`FlightLoaded` 和机型标题事件的实际时序仍未实机验证。
+
+### 尚未完成
+
+- 模拟器交通目标的稳定身份映射，以及交通目标到 ATC 会话的自动建立。
+- 跨 Bridge 进程的持久飞行身份/会话恢复。
+- 从飞行阶段或电台状态推断本机初始管制席位。
+- 用遥测持续更新会话高度、位置、阶段、复诵、转频和许可状态。
+- WPF 连接面板与 Bridge 的实机联合验收。
+
+### 下一步
+
+继续 R01.04 的交通目标会话接入前，先为交通目标定义不依赖进程/代次内 ObjectId 的稳定身份与缺席清理规则；没有足够证据时不得把交通对象 ID 当作跨代会话键。R01.10 的实机报告门槛仍保持开放。

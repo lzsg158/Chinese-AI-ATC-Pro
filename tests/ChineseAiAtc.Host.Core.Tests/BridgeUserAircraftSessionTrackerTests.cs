@@ -10,8 +10,9 @@ public sealed class BridgeUserAircraftSessionTrackerTests
     private static BridgeTelemetryObservation Telemetry(string json) =>
         new(Guid.NewGuid(), 1, 1, json);
 
-    private static string CallsignTelemetry(string? callsign) =>
-        "{\"type\":\"telemetry\",\"source\":\"MSFS2024_SIMCONNECT\",\"callsign\":" +
+    private static string CallsignTelemetry(string? callsign, ulong flightSequence = 1) =>
+        "{\"type\":\"telemetry\",\"source\":\"MSFS2024_SIMCONNECT\",\"flightSequence\":" +
+        flightSequence + ",\"callsign\":" +
         (callsign is null ? "null" : System.Text.Json.JsonSerializer.Serialize(callsign)) + "}";
 
     [TestMethod]
@@ -41,7 +42,28 @@ public sealed class BridgeUserAircraftSessionTrackerTests
         };
         foreach (var payload in invalid)
             Assert.IsFalse(BridgeTelemetryIdentity.TryReadCallsign(payload, out _), payload ?? "<null>");
+    }
 
+    [TestMethod]
+    public void TryReadFlightSequence_ReadsOnlyPositiveIntegers()
+    {
+        Assert.IsTrue(BridgeTelemetryIdentity.TryReadFlightSequence(
+            CallsignTelemetry("CCA1234", 7), out var sequence));
+        Assert.AreEqual(7UL, sequence);
+
+        foreach (var payload in new[]
+                 {
+                     null,
+                     "",
+                     "not-json",
+                     "{}",
+                     "{\"flightSequence\":0}",
+                     "{\"flightSequence\":-1}",
+                     "{\"flightSequence\":1.5}",
+                     "{\"flightSequence\":\"1\"}",
+                     "{\"flightSequence\":true}"
+                 })
+            Assert.IsFalse(BridgeTelemetryIdentity.TryReadFlightSequence(payload, out _), payload ?? "<null>");
     }
 
     [TestMethod]
@@ -96,6 +118,54 @@ public sealed class BridgeUserAircraftSessionTrackerTests
         Assert.AreEqual("CES5678", session.Callsign);
         Assert.AreEqual(0, session.HistoryCount);
         Assert.IsNull(session.LastControllerResponse);
+    }
+
+    [TestMethod]
+    public void Observe_NewFlightSequenceReplacesSameCallsignSession()
+    {
+        var workspace = new HostSessionWorkspace();
+        var tracker = new BridgeUserAircraftSessionTracker(workspace, AtcStation.Ground);
+        tracker.Observe(Telemetry(CallsignTelemetry("CCA1234", 1)));
+        workspace.SendPilotMessageByAircraftKey(
+            BridgeUserAircraftSessionTracker.AircraftKey,
+            "报告高度3000英尺。");
+
+        var changed = tracker.Observe(Telemetry(CallsignTelemetry("CCA1234", 2)));
+
+        Assert.IsTrue(changed);
+        Assert.AreEqual("CCA1234", tracker.CurrentCallsign);
+        var session = workspace.Sessions.Single();
+        Assert.AreEqual("CCA1234", session.Callsign);
+        Assert.AreEqual(0, session.HistoryCount);
+        Assert.IsNull(session.LastControllerResponse);
+    }
+
+    [TestMethod]
+    public void Observe_NewFlightSequenceWithMissingCallsignClearsSessionUntilIdentityReturns()
+    {
+        var workspace = new HostSessionWorkspace();
+        var tracker = new BridgeUserAircraftSessionTracker(workspace, AtcStation.Ground);
+        tracker.Observe(Telemetry(CallsignTelemetry("CCA1234", 1)));
+
+        var dropped = tracker.Observe(Telemetry(CallsignTelemetry(null, 2)));
+        var restored = tracker.Observe(Telemetry(CallsignTelemetry("CCA1234", 2)));
+
+        Assert.IsFalse(dropped);
+        Assert.IsTrue(restored);
+        Assert.AreEqual("CCA1234", tracker.CurrentCallsign);
+        Assert.AreEqual(1, workspace.Sessions.Count);
+        Assert.AreEqual(0, workspace.Sessions.Single().HistoryCount);
+    }
+
+    [TestMethod]
+    public void Observe_TelemetryWithoutFlightSequenceIsIgnored()
+    {
+        var workspace = new HostSessionWorkspace();
+        var tracker = new BridgeUserAircraftSessionTracker(workspace, AtcStation.Ground);
+        var payload = Telemetry("{\"type\":\"telemetry\",\"callsign\":\"CCA1234\"}");
+
+        Assert.IsFalse(tracker.Observe(payload));
+        Assert.AreEqual(0, workspace.Sessions.Count);
     }
 
     [TestMethod]

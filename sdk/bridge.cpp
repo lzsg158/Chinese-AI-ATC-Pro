@@ -169,6 +169,7 @@ struct Runtime {
     std::string userCallsign;
     bool haveTitle{};
     std::uint64_t generation{1};
+    std::uint64_t flightSequence{1};
     std::uint64_t seq{};
     Clock::time_point started{Clock::now()}, lastValid{started}, facilityDeadline{};
     Track tracks;
@@ -438,7 +439,10 @@ struct Runtime {
             radioState.on_ground.reset();
             return;
         }
-        if (haveTitle && model != title) resetTracks();
+        if (haveTitle && model != title) {
+            ++flightSequence;
+            resetTracks();
+        }
         title = model;
         haveTitle = !title.empty();
         const auto now = Clock::now();
@@ -454,6 +458,7 @@ struct Runtime {
         std::ostringstream json;
         json << std::setprecision(13) << "{\"type\":\"telemetry\",\"source\":\"MSFS2024_SIMCONNECT\",\"seq\":"
              << ++seq << ",\"generation\":" << generation
+             << ",\"flightSequence\":" << flightSequence
              << ",\"callsign\":";
         if (userCallsign.empty()) json << "null";
         else quoted(json, userCallsign);
@@ -1033,6 +1038,7 @@ struct Runtime {
         case SIMCONNECT_RECV_ID_EVENT_FILENAME:
             if (size >= sizeof(SIMCONNECT_RECV_EVENT_FILENAME) &&
                 static_cast<SIMCONNECT_RECV_EVENT_FILENAME*>(p)->uEventID == flightEvent) {
+                ++flightSequence;
                 haveTitle = false;
                 resetTracks();
                 latestPosition.reset();

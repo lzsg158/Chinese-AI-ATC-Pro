@@ -10,7 +10,7 @@ Last updated: 2026-12-22
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号读取和 `sim:user` 自动会话。交通目标自动会话、稳定飞行身份、席位推断和完整实机验收尚未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-bridge-user-session)。
+- 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。交通目标自动会话、席位推断、跨进程飞行身份和完整实机验收尚未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-flight-sequence)。
 - 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0104-session-manager)。
 
 ## Repository state
@@ -1497,6 +1497,15 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Host.Core 新增 `BridgeTelemetryIdentity`：从遥测 JSON 中读取 1–32 个可打印 ASCII 字符的有效呼号，拒绝空值、占位呼号、超长和非法字符。
 - 新增 `BridgeUserAircraftSessionTracker`：使用保留键 `sim:user` 创建/替换本机会话；呼号归一化后相同不重置历史，呼号变化会移除旧会话并创建新会话；不接管、也不清理既有外部 `sim:user` 会话。
 - WPF Host 新增实验性 Bridge 连接面板：手动选择 `YunjiSimConnect.exe` 和本机初始席位，加载随程序发布的机场目录/映射账本，启动 `LiveAirportBridgeSupervisor`，读取有效遥测并自动创建本机会话，断开或窗口关闭时清理自身子进程与会话。
-- 当前仍不自动导入交通目标；本机初始席位手动选择；没有独立飞行 ID，同一呼号重新加载后的会话隔离未完成；会话状态尚未由遥测持续更新；WPF 运行行为和真实 MSFS 2024 呼号读取未实测。
+- 该阶段尚不自动导入交通目标；本机初始席位手动选择；会话状态尚未由遥测持续更新；WPF 运行行为和真实 MSFS 2024 呼号读取未实测。同日后续已新增进程内 `flightSequence` 并隔离同呼号重载，见下一节。
 - 本地 Core 734/734、Host 工作区 14/14、Python 报告核对 11/11 通过，WPF Host 构建 0 警告。代码提交 [75746c0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/75746c089599f0a498331c37385ac15268a6bb2b) 的 [CircleCI](https://app.circleci.com/workflow/8006f7d0-b68e-40e1-b3e9-d10bfb9929f3) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。
 - R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 本机飞行序列与同呼号重载隔离
+
+- Bridge 遥测增加进程内 `flightSequence`：初值 1，`FlightLoaded` 或机型标题变化时递增；同一进程内暂停、恢复、定位和遥测 stale 不递增；进程重启后从 1 重新开始。
+- Host 的 `BridgeTelemetryIdentity.TryReadFlightSequence` 只接受正整数字段。`BridgeUserAircraftSessionTracker` 要求有效的 `flightSequence`；序列变化会清空跟踪器拥有的 `sim:user` 会话，新呼号到达后再创建新会话，同呼号也不沿用旧历史。Bridge 进程变化仍由 Host 调用 `Clear`。
+- 新增 4 项 Host 测试覆盖飞行序列解析、同呼号新序列替换、新序列缺呼号时先清理后恢复，以及缺少序列时忽略；Host 工作区测试共 18 项。
+- 本地 Core 734/734、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告；Bridge 与 WPF 的精确 Windows CI 结果待补录。
+- 跨 Bridge 进程的持久飞行身份、交通目标稳定身份、席位推断、遥测状态写入会话和 MSFS 2024 实机验证仍未完成；R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项勾选不变。
