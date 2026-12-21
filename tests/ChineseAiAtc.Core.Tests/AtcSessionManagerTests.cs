@@ -47,6 +47,40 @@ public sealed class AtcSessionManagerTests
     }
 
     [TestMethod]
+    public void GetSessionSummaries_ReflectsStateInStableKeyOrderAsCopiedValues()
+    {
+        var manager = new AtcSessionManager();
+        var first = CreateSession("CCA1234", AtcStation.Approach);
+        var second = CreateSession("CES5678", AtcStation.Ground);
+        manager.RegisterSession("aircraft-b", second);
+        manager.RegisterSession("aircraft-a", first);
+
+        var before = manager.GetSessionSummaries();
+        CollectionAssert.AreEqual(
+            new[] { "aircraft-a", "aircraft-b" },
+            before.Select(summary => summary.AircraftKey).ToArray());
+        Assert.AreEqual("CCA1234", before[0].Callsign);
+        Assert.AreEqual(AtcStation.Approach, before[0].ActiveStation);
+        Assert.AreEqual(0, before[0].HistoryCount);
+        Assert.IsNull(before[0].LastControllerResponse);
+
+        manager.ProcessPilotMessage("aircraft-a", "报告高度3000英尺。");
+
+        var after = manager.GetSessionSummaries();
+        var changed = after.Single(summary => summary.AircraftKey == "aircraft-a");
+        Assert.AreEqual(1, changed.HistoryCount);
+        Assert.IsNotNull(changed.LastControllerResponse);
+        StringAssert.Contains(changed.LastControllerResponse!, "3,000");
+        Assert.AreEqual(3, changed.EventJournalCount);
+        Assert.AreEqual("aircraft-a", changed.AircraftKey);
+        Assert.AreEqual(0, before[0].HistoryCount);
+
+        var unchanged = after.Single(summary => summary.AircraftKey == "aircraft-b");
+        Assert.AreEqual(0, unchanged.HistoryCount);
+        Assert.IsNull(unchanged.LastControllerResponse);
+    }
+
+    [TestMethod]
     public void ProcessPilotMessage_RoutesByAircraftKeyWithoutCrossSessionMutation()
     {
         var manager = new AtcSessionManager();

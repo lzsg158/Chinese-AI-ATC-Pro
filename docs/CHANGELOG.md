@@ -858,3 +858,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `AtcSessionManager`，以稳定飞行/航空器键隔离会话，支持显式键路由与唯一呼号路由；同呼号多机、呼号冲突、缺失呼号和不匹配呼号均拒绝处理并返回明确状态，不修改无关会话。
 - 可选事件 ID 在管理器内有界去重，重复事件不重复处理，冲突事件 ID 拒绝；缓存不持久化。
 - 新增 9 项多机会话测试；本地 Release Core 733/733、Python 报告核对 11/11 通过。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。R01.04 仍为 🔄，产品清单勾选不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · Windows Host 会话工作区与 WPF 离线预览
+
+- 为多机会话管理器增加 `AtcSessionSummary` 与 `GetSessionSummaries()`，以稳定键排序返回不可变 UI 摘要。
+- 新增 `ChineseAiAtc.Host.Core` 的 `HostSessionWorkspace` 和 WPF `ChineseAiAtc.Host` 离线开发预览，支持手动添加航空器会话、按稳定键/呼号发送和显示歧义或最近回复。
+- Host 明确标注未连接 MSFS 2024，不包含模拟器数据源或最终 UI。本地 Core 734/734、Host 工作区 6/6、WPF 构建 0 警告通过；R01.04、MOD-41 和所有产品勾选不变。

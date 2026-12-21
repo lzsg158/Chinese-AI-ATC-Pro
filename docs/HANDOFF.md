@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0104-session-manager) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-host-preview) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-session-manager)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-host-preview)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2381,3 +2381,28 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ### 下一项
 
 Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 Windows Host/UI 中接入稳定航空器键、按呼号路由的歧义提示和持久化事件去重；同时保留 R01.10 的真实 MSFS 2024 运行报告作为实机门槛。等待用户安排下一项或提供实机报告。
+
+
+<a id="r0104-host-preview"></a>
+## 2026-12-22 · MOD-01 / R01.04 · Windows Host 会话工作区与 WPF 离线预览
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户要求继续后，本轮推进 Host/UI 接线；没有切换模块，没有修改产品验收勾选。**
+
+### 本轮实现
+
+- 为 `AtcSessionManager` 增加 `GetSessionSummaries()` 和 `AtcSessionSummary`：按稳定键排序，复制呼号、席位、阶段、待交接/待复诵状态、通话数、最近管制回复和事件数，供界面安全读取。
+- 新增 `ChineseAiAtc.Host.Core` 的 `HostSessionWorkspace`：管理离线/预览航空器会话，支持添加、移除、按稳定键或呼号发送，并维护绑定用的 `ObservableCollection<AtcSessionSummary>`。呼号、未知呼号、初始席位和重复键均有校验。
+- 新增 WPF `ChineseAiAtc.Host` 开发预览：可手动添加离线航空器、选择会话、查看呼号和阶段、发送通话、查看最近管制回复；按呼号路由遇到同呼号多机时显示匹配键且不改动会话。
+- 窗口顶部明确标注“离线开发预览、未连接 MSFS 2024 Bridge、不是最终产品 UI”；目前没有任何模拟器数据源，所有会话都由手动添加的离线测试数据创建。
+- `.circleci/config.yml` 增加 Linux Host 工作区测试，以及 Windows Host 构建与 Host 工作区测试。WPF 运行时交互尚未在当前环境人工验证。
+
+### 验证与边界
+
+- 本地 Release Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 本轮只新增离线预览 Host 和摘要读取 API。真实 MSFS 2024 Bridge 数据源、自动创建航空器会话、飞行阶段/复诵/转频/许可的完整 Host 操作、会话生命周期管理、持久化事件去重和多机实机测试均未完成。
+- R01.04、MOD-41 均保持未勾选；产品统计保持 44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 精确提交的 CircleCI 结果待补录。
+
+### 下一步
+
+继续 R01.04 的 Host 实际数据接入：把稳定航空器键、Bridge 遥测/交通和目标会话接入 `HostSessionWorkspace`，补全会话生命周期 UI 与真实数据验证。取得 Windows/MSFS 2024 报告时，R01.10 的实机门槛仍按原要求执行。

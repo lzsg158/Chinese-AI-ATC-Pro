@@ -10,7 +10,7 @@ Last updated: 2026-12-22
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Host/UI 接线与完整产品验收尚未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-session-manager)。
+- 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已加入离线会话工作区与 WPF 开发预览，MSFS 数据源接线和完整产品验收尚未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-host-preview)。
 - 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0104-session-manager)。
 
 ## Repository state
@@ -1479,3 +1479,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 可选事件 ID 使用有界内存缓存（每个管理器最近 4096 个），重复事件不重复处理，冲突事件 ID 拒绝；缓存不持久化，不能替代 Host 的持久化幂等机制。
 - 本地新增 9 项 `AtcSessionManagerTests`，全量 Release Core 733/733、Python 报告核对 11/11 通过。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 定向回归过滤器包含并通过新测试类。未运行真实 MSFS 2024。
 - 这仍是离线 Core 子任务。桌面 Host/UI 多会话路由、会话生命周期界面、持久化事件去重和真实多机模拟器使用均未完成；R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项勾选不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · Host 会话工作区与 WPF 离线预览
+
+- `AtcSessionManager.GetSessionSummaries()` 返回按稳定键排序的不可变 `AtcSessionSummary`，包含呼号、席位、阶段、交接/复诵状态、通话数、最近管制回复及事件数。
+- 新项目 `ChineseAiAtc.Host.Core` 提供 `HostSessionWorkspace`，封装添加/移除离线航空器、按稳定键或呼号发送通话以及 UI 可绑定的摘要集合。无效呼号、未知呼号、无效初始席位和重复键均不会替换已有会话。
+- 新 WPF 项目 `ChineseAiAtc.Host` 提供离线开发预览：可手动添加航空器会话、选择会话、发送通话、显示回复和歧义匹配键。窗口明确标注尚未连接 MSFS 2024，未实现模拟器数据源。
+- 本地验证：Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。WPF 窗口运行行为未在当前环境人工验证。
+- `.circleci/config.yml` 增加 Linux Host 工作区测试、Windows Host 构建与 Host 工作区测试；精确提交 CI 结果以主仓后续记录为准。
+- 该界面是开发预览，未接入 MSFS 2024 Bridge，也未实现真实航空器/交通自动建会话、飞行阶段、复诵、转频和许可的完整 Host 操作；R01.04 与 MOD-41 保持未勾选。44 模块和 140 追踪项统计不变。

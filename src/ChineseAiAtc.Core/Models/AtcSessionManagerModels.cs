@@ -20,6 +20,25 @@ public sealed record AtcSessionRegistrationResult
 }
 
 /// <summary>
+/// Immutable snapshot of one session for host/UI reading. It contains copied values,
+/// never a mutable session collection or response reference.
+/// </summary>
+public sealed record AtcSessionSummary
+{
+    public string AircraftKey { get; init; } = string.Empty;
+    public string SessionId { get; init; } = string.Empty;
+    public string Callsign { get; init; } = string.Empty;
+    public AtcStation ActiveStation { get; init; }
+    public FlightPhase CurrentFlightPhase { get; init; }
+    public AtcStation? ExpectedNextStation { get; init; }
+    public AtcStation? PendingHandoffStation { get; init; }
+    public bool HasPendingReadback { get; init; }
+    public int HistoryCount { get; init; }
+    public string? LastControllerResponse { get; init; }
+    public int EventJournalCount { get; init; }
+}
+
+/// <summary>
 /// Outcome of routing one pilot message to a specific aircraft session.
 /// </summary>
 public enum AtcPilotMessageRoutingStatus

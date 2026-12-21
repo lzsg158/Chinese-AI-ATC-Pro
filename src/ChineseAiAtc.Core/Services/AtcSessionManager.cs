@@ -54,6 +54,39 @@ public sealed class AtcSessionManager
         }
     }
 
+    /// <summary>
+    /// Returns immutable, key-ordered summaries while holding the manager lock.
+    /// Hosts may bind these values to UI without exposing mutable session collections.
+    /// </summary>
+    public IReadOnlyList<AtcSessionSummary> GetSessionSummaries()
+    {
+        lock (_gate)
+        {
+            return _sessions
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair =>
+                {
+                    var session = pair.Value;
+                    var historyCount = session.History.Count;
+                    return new AtcSessionSummary
+                    {
+                        AircraftKey = pair.Key,
+                        SessionId = session.SessionId,
+                        Callsign = session.Aircraft.Callsign,
+                        ActiveStation = session.ActiveStation,
+                        CurrentFlightPhase = session.CurrentFlightPhase,
+                        ExpectedNextStation = session.ExpectedNextStation,
+                        PendingHandoffStation = session.PendingHandoffStation,
+                        HasPendingReadback = session.PendingReadbackInstruction is not null,
+                        HistoryCount = historyCount,
+                        LastControllerResponse = historyCount == 0 ? null : session.History[^1].Text,
+                        EventJournalCount = session.EventJournal.Count
+                    };
+                })
+                .ToArray();
+        }
+    }
+
     public AtcSessionRegistrationResult RegisterSession(string aircraftKey, AtcSession session)
     {
         ArgumentNullException.ThrowIfNull(session);

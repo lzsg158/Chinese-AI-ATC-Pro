@@ -1,10 +1,10 @@
 # Testing and Acceptance Policy
 
 ## Current automated test setup
-- Test project: tests/ChineseAiAtc.Core.Tests
+- Test projects: tests/ChineseAiAtc.Core.Tests and tests/ChineseAiAtc.Host.Core.Tests
 - Framework: MSTest on .NET 8.
-- 当前自动构建和测试使用 [CircleCI](../.circleci/config.yml) 的 `atc-main`。按代码提交 SHA 核对 `linux-dotnet` 和 `linux-sdk`。
-- Windows 验收在 `main` 提交标题含 `[windows-test]` 或启动参数 `run_windows_acceptance=true` 时运行。需要 Windows 验收的改动，须核对同一提交的 `windows-acceptance`。未触发的作业不能记为通过。
+- 当前自动构建和测试使用 [CircleCI](../.circleci/config.yml) 的 `atc-main`。按代码提交 SHA 核对 `linux-dotnet` 和 `linux-sdk`；`linux-dotnet` 运行两个 .NET 测试项目。
+- Windows 验收在 `main` 提交标题含 `[windows-test]` 或启动参数 `run_windows_acceptance=true` 时运行，同时构建 `ChineseAiAtc.Host` WPF 项目并运行 Host 工作区测试。需要 Windows 验收的改动，须核对同一提交的 `windows-acceptance`。未触发的作业不能记为通过。
 - 原仓库仍有 GitHub Actions 工作流文件。下文有关 Actions 的运行和触发策略为历史记录，当前不使用 Actions 构建、测试或补验。
 
 ### Historical engineering results
@@ -1097,3 +1097,25 @@ python3 tests/test_review_bridge_report.py -v
 - 空白键、空消息和非法事件 ID 的参数校验，以及未知航空器键返回 `AircraftNotFound`。
 
 本地 Release Core 全量 733/733 通过；Python 报告核对 11/11 通过。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 定向回归过滤器包含并通过新测试类。真实 MSFS 多机场景未测试。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · Host 会话工作区与 WPF 预览回归
+
+新增 `tests/ChineseAiAtc.Host.Core.Tests/HostSessionWorkspaceTests.cs`，6 项测试覆盖：
+
+- 离线会话添加、键排序、摘要字段和重复键不替换。
+- 按稳定键发送只更新目标会话摘要，其他会话不受影响。
+- 同呼号多机按呼号发送返回歧义，不修改任何会话。
+- 事件 ID 通过工作区保持幂等。
+- 移除会话及缺失键。
+- 非法呼号、未知呼号和未知初始席位不创建会话。
+
+本地验证：
+
+```sh
+dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release
+dotnet test tests/ChineseAiAtc.Host.Core.Tests/ChineseAiAtc.Host.Core.Tests.csproj --configuration Release
+dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj --configuration Release
+```
+
+本地 Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。WPF 窗口运行行为尚未经 Windows 桌面人工验收。精确提交的 CircleCI 结果以主仓后续记录为准。

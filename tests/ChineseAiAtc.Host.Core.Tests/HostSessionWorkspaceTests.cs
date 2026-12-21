@@ -1,0 +1,107 @@
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Host.Core;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace ChineseAiAtc.Host.Core.Tests;
+
+[TestClass]
+public sealed class HostSessionWorkspaceTests
+{
+    [TestMethod]
+    public void AddAircraft_PopulatesSummariesAndRejectsDuplicateWithoutReplacing()
+    {
+        var workspace = new HostSessionWorkspace();
+
+        var first = workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Approach);
+        var duplicate = workspace.AddAircraft("aircraft-a", "CES5678", AtcStation.Ground);
+        var other = workspace.AddAircraft("aircraft-b", "CES5678", AtcStation.Ground);
+
+        Assert.IsTrue(first.IsRegistered);
+        Assert.AreEqual(AtcSessionRegistrationStatus.AircraftKeyAlreadyRegistered, duplicate.Status);
+        Assert.IsTrue(other.IsRegistered);
+        Assert.AreEqual(2, workspace.Sessions.Count);
+        CollectionAssert.AreEqual(
+            new[] { "aircraft-a", "aircraft-b" },
+            workspace.Sessions.Select(summary => summary.AircraftKey).ToArray());
+        Assert.AreEqual("CCA1234", workspace.Sessions[0].Callsign);
+        Assert.AreEqual(AtcStation.Approach, workspace.Sessions[0].ActiveStation);
+        Assert.AreEqual(0, workspace.Sessions[0].HistoryCount);
+        Assert.IsNull(workspace.Sessions[0].LastControllerResponse);
+    }
+
+    [TestMethod]
+    public void SendByAircraftKey_UpdatesOnlySelectedSessionSummary()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Approach);
+        workspace.AddAircraft("aircraft-b", "CES5678", AtcStation.Approach);
+
+        var result = workspace.SendPilotMessageByAircraftKey("aircraft-a", "报告高度3000英尺。");
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, result.Status);
+        var first = workspace.Sessions.Single(summary => summary.AircraftKey == "aircraft-a");
+        var second = workspace.Sessions.Single(summary => summary.AircraftKey == "aircraft-b");
+        Assert.AreEqual(1, first.HistoryCount);
+        Assert.IsNotNull(first.LastControllerResponse);
+        StringAssert.Contains(first.LastControllerResponse!, "3,000");
+        Assert.AreEqual(0, second.HistoryCount);
+        Assert.IsNull(second.LastControllerResponse);
+    }
+
+    [TestMethod]
+    public void SendByCallsign_AmbiguousSameCallsignReturnsClarificationWithoutMutation()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Approach);
+        workspace.AddAircraft("aircraft-b", "CCA1234", AtcStation.Approach);
+
+        var result = workspace.SendPilotMessageByCallsign("CCA1234，报告高度3000英尺。");
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.AmbiguousCallsign, result.Status);
+        Assert.IsNull(result.Response);
+        CollectionAssert.AreEqual(
+            new[] { "aircraft-a", "aircraft-b" },
+            result.MatchingAircraftKeys.ToArray());
+        Assert.IsTrue(workspace.Sessions.All(summary => summary.HistoryCount == 0));
+    }
+
+    [TestMethod]
+    public void SendWithEventId_IsIdempotentThroughTheWorkspace()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+        const string message = "CCA1234，申请滑行。";
+
+        var first = workspace.SendPilotMessageByAircraftKey("aircraft-a", message, "event-1");
+        var duplicate = workspace.SendPilotMessageByAircraftKey("aircraft-a", message, "event-1");
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, first.Status);
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.DuplicateEvent, duplicate.Status);
+        Assert.AreEqual(1, workspace.Sessions.Single().HistoryCount);
+    }
+
+    [TestMethod]
+    public void RemoveAircraft_RemovesSummaryAndRejectsMissingKey()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+
+        Assert.IsTrue(workspace.RemoveAircraft("aircraft-a"));
+        Assert.IsFalse(workspace.RemoveAircraft("aircraft-a"));
+        Assert.AreEqual(0, workspace.Sessions.Count);
+    }
+
+    [TestMethod]
+    public void InvalidCallsignOrStation_IsRejectedWithoutAddingSession()
+    {
+        var workspace = new HostSessionWorkspace();
+
+        Assert.ThrowsException<ArgumentException>(
+            () => workspace.AddAircraft("aircraft-a", " ", AtcStation.Ground));
+        Assert.ThrowsException<ArgumentException>(
+            () => workspace.AddAircraft("aircraft-a", "未知呼号", AtcStation.Ground));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(
+            () => workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Unknown));
+        Assert.AreEqual(0, workspace.Sessions.Count);
+    }
+}

@@ -143,6 +143,9 @@ jobs:
       - run:
           name: Run full Core unit test suite
           command: dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release
+      - run:
+          name: Run Host workspace unit tests
+          command: dotnet test tests/ChineseAiAtc.Host.Core.Tests/ChineseAiAtc.Host.Core.Tests.csproj --configuration Release
       - store_artifacts:
           path: artifacts/nationwide-airport-coverage
           destination: nationwide-airport-coverage
@@ -195,6 +198,13 @@ jobs:
             if (-not ($sdks -match '^8\.')) { throw 'The Windows image does not provide the .NET 8 SDK.' }
             if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Python is missing from the Windows image.' }
             if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw '.NET SDK is missing from the Windows image.' }
+      - run:
+          name: Build Windows Host and run Host workspace tests
+          command: |
+            dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj --configuration Release
+            if ($LASTEXITCODE -ne 0) { throw 'Windows Host build failed.' }
+            dotnet test tests/ChineseAiAtc.Host.Core.Tests/ChineseAiAtc.Host.Core.Tests.csproj --configuration Release
+            if ($LASTEXITCODE -ne 0) { throw 'Windows Host workspace tests failed.' }
       - run:
           name: Build Demo and verify pinned routes
           command: |

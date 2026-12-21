@@ -14,6 +14,8 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
 - AtcSessionRegistrationResult / AtcSessionRegistrationStatus: registration outcome for the multi-aircraft registry.
 - AtcPilotMessageRoutingResult / AtcPilotMessageRoutingStatus: routing outcome, clarification reason and optional ATC response.
+- AtcSessionSummary: immutable, key-ordered session snapshot for host/UI display; copied values do not expose mutable session collections.
+- HostSessionWorkspace: UI-facing workspace over AtcSessionManager, with session summaries, offline preview registration and message routing.
 - ReadbackInstruction: structured pending controller instruction with callsign and optional protected runway, altitude, heading and speed.
 - ReadbackVerifier: compares a pilot text readback against the protected fields of a pending instruction.
 - ReadbackMismatch: identifies the protected field, expected value, actual value and whether the value was omitted.
@@ -67,11 +69,22 @@ The previous caller-supplied boolean confirmation is no longer used. The current
 
 - `RegisterSession(aircraftKey, session)` registers one session under a stable caller-supplied flight/aircraft key. A duplicate key or a session already registered under another key is rejected without replacing the existing entry.
 - `TryUnregisterSession`, `TryGetSession`, `Count`, `AircraftKeys` and `Sessions` provide registry access. Keys are trimmed and matched case-sensitively; the session collection is returned in stable key order.
+- `GetSessionSummaries()` returns immutable `AtcSessionSummary` values in stable key order while holding the manager lock. The summary copies callsign, station, phase, handoff/readback flags, history count, last controller response and event count for UI display.
 - `ProcessPilotMessage(aircraftKey, message, eventId = null)` is the authoritative route because the host already knows the source aircraft. If the message states a callsign, it must match the target session; a missing callsign may use the session's own callsign. A mismatched or conflicting callsign is rejected without modifying any session.
 - `ProcessPilotMessageByCallsign(message, eventId = null)` resolves a unique normalized callsign after removing whitespace and ignoring case. Zero matches return `AircraftNotFound`; an untrusted or absent callsign returns `CallsignNotUsable`; multiple sessions with the same callsign return `AmbiguousCallsign` with the matching keys and modify no session. Hosts must use the stable key to disambiguate same-callsign aircraft.
 - An optional `eventId` provides bounded in-memory idempotency (the most recent 4096 IDs per manager instance). Replaying the same session and message returns `DuplicateEvent`; reusing the ID with another message or session returns `EventConflict`. Neither case processes or records a new ATC response. The cache is not durable across restarts.
 - Manager operations are serialized internally. Callers must not mutate returned sessions concurrently outside the manager.
 - This is the offline Core component only. Desktop Host/UI routing, session lifetime UI, durable event deduplication and real multi-aircraft simulator use remain unverified, so R01.04 is not checked off.
+
+## Windows Host session workspace (R01.04 preview)
+
+The new [Windows Host preview](../src/ChineseAiAtc.Host/README.md) consumes the Core session manager through `HostSessionWorkspace`:
+
+- `AddAircraft(aircraftKey, callsign, initialStation)` creates and registers an offline/preview session with a stable key and initial controller station. Callsign and station are validated; duplicate keys keep the original session.
+- `RemoveAircraft`, `SendPilotMessageByAircraftKey`, `SendPilotMessageByCallsign` and `Refresh` update an `ObservableCollection<AtcSessionSummary>` for UI binding.
+- The WPF window displays keys, callsigns, stations, phases, history counts and last responses; it can send by stable key or by callsign and reports ambiguous callsigns with all matching keys.
+- The current Host window is explicitly labelled as an offline development preview. It has no MSFS 2024 Bridge connection, no simulator traffic source and no automatic session creation from telemetry. WPF runtime interaction has not yet been manually verified.
+- This is not acceptance of R01.04 or MOD-41. Real data-source integration, session lifecycle UI, durable event deduplication and multi-aircraft simulator testing remain outstanding.
 
 ## Readback verification contract
 AtcSession exposes:
