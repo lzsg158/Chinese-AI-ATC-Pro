@@ -2499,7 +2499,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 ### 下一步
 
-在确认交通会话准入和席位规则后，把 `processInstance + flightSequence + trafficToken` 作为同一 Bridge 进程内的稳定会话键，并用完整交通快照清理缺席会话；不得把当前 token 当作跨进程持久 ID。R01.10 的实机报告门槛仍保持开放。
+原计划把 `processInstance + flightSequence + trafficToken` 作为同一 Bridge 进程内的稳定会话键；实际实现中 `trafficToken` 在 Bridge 进程内不复用，因此会话键采用 `processInstance + trafficToken`，`flightSequence` 仅用于清理同呼号本机会话。完整交通快照缺席清理由下一节实现；不得把 trafficToken 当作跨进程持久 ID。R01.10 的实机报告门槛仍保持开放。
 
 
 <a id="r0104-traffic-sessions"></a>
