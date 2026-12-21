@@ -16,6 +16,8 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcPilotMessageRoutingResult / AtcPilotMessageRoutingStatus: routing outcome, clarification reason and optional ATC response.
 - AtcSessionSummary: immutable, key-ordered session snapshot for host/UI display; copied values do not expose mutable session collections.
 - HostSessionWorkspace: UI-facing workspace over AtcSessionManager, with session summaries, offline preview registration and message routing.
+- BridgeTelemetryIdentity: bounded parser for the optional Bridge user callsign.
+- BridgeUserAircraftSessionTracker: creates/replaces the reserved `sim:user` session from Bridge telemetry callsigns without taking over a foreign reserved session.
 - ReadbackInstruction: structured pending controller instruction with callsign and optional protected runway, altitude, heading and speed.
 - ReadbackVerifier: compares a pilot text readback against the protected fields of a pending instruction.
 - ReadbackMismatch: identifies the protected field, expected value, actual value and whether the value was omitted.
@@ -83,8 +85,15 @@ The new [Windows Host preview](../src/ChineseAiAtc.Host/README.md) consumes the 
 - `AddAircraft(aircraftKey, callsign, initialStation)` creates and registers an offline/preview session with a stable key and initial controller station. Callsign and station are validated; duplicate keys keep the original session.
 - `RemoveAircraft`, `SendPilotMessageByAircraftKey`, `SendPilotMessageByCallsign` and `Refresh` update an `ObservableCollection<AtcSessionSummary>` for UI binding.
 - The WPF window displays keys, callsigns, stations, phases, history counts and last responses; it can send by stable key or by callsign and reports ambiguous callsigns with all matching keys.
-- The current Host window is explicitly labelled as an offline development preview. It has no MSFS 2024 Bridge connection, no simulator traffic source and no automatic session creation from telemetry. WPF runtime interaction has not yet been manually verified.
-- This is not acceptance of R01.04 or MOD-41. Real data-source integration, session lifecycle UI, durable event deduplication and multi-aircraft simulator testing remain outstanding.
+- The current Host window is explicitly labelled as a development preview. It can optionally launch a locally built `YunjiSimConnect.exe`, show Bridge/telemetry status and create a session for the simulator user callsign. It still has no automatic traffic-target session source, no station inference and no independent flight identity. WPF runtime interaction and live MSFS 2024 behavior have not yet been manually verified.
+- `BridgeUserAircraftSessionTracker` owns only the session it registered under `sim:user`. A foreign session using that reserved key is never replaced or removed. A callsign change replaces its session; the same normalized callsign does not reset history. The connection panel manually supplies the initial controller station.
+- This is not acceptance of R01.04 or MOD-41. Real traffic-data integration, stable flight identity, session lifecycle UI, durable event deduplication and multi-aircraft simulator testing remain outstanding.
+
+### User callsign transport (R01.04 / Bridge preview)
+
+The Bridge registers a separate optional `ATC ID` STRING32 request and periodically includes its current value as `callsign` in telemetry JSON. Failure to register or read that request emits `user_callsign_unavailable` and does not prevent the required telemetry registration. `callsign` is `null` until a value is available or after a tracked-context reset. It is not used as clearance, traffic or weather evidence.
+
+The Host bounded parser requires printable ASCII, 1–32 characters, rejects the placeholder `未知呼号`, and does not infer missing values. It never parses the whole telemetry object as a trusted clearance source.
 
 ## Readback verification contract
 AtcSession exposes:

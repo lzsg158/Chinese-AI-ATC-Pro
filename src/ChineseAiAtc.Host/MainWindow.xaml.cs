@@ -1,7 +1,12 @@
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
+using Microsoft.Win32;
 
 namespace ChineseAiAtc.Host;
 
@@ -30,14 +35,25 @@ public partial class MainWindow : Window
     ];
 
     private readonly HostSessionWorkspace _workspace = new();
+    private readonly DispatcherTimer _bridgeTimer;
+    private LiveAirportBridgeSupervisor? _bridgeSupervisor;
+    private BridgeUserAircraftSessionTracker? _userTracker;
+    private Guid? _lastBridgeProcess;
 
     public MainWindow()
     {
         InitializeComponent();
         StationCombo.ItemsSource = StationLabels;
         StationCombo.SelectedIndex = 0;
+        BridgeStationCombo.ItemsSource = StationLabels;
+        BridgeStationCombo.SelectedIndex = 2;
         SessionGrid.ItemsSource = _workspace.Sessions;
-        AppendLog("Host 开发预览已启动；当前未连接 MSFS 2024，所有会话均需手动添加。");
+
+        _bridgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _bridgeTimer.Tick += BridgeTimer_Tick;
+
+        AppendLog("Host 开发预览已启动；当前未连接 MSFS 2024。");
+        AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
     }
 
     private void AddAircraftButton_Click(object sender, RoutedEventArgs e)
@@ -47,6 +63,12 @@ public partial class MainWindow : Window
         if (key.Length == 0 || callsign.Length == 0)
         {
             StatusText.Text = "请输入航空器键和呼号。";
+            return;
+        }
+
+        if (key.StartsWith("sim:", StringComparison.OrdinalIgnoreCase))
+        {
+            StatusText.Text = "稳定键 sim: 前缀保留给模拟器数据源。";
             return;
         }
 
@@ -97,6 +119,156 @@ public partial class MainWindow : Window
         {
             StatusText.Text = "会话不存在或已被移除。";
         }
+    }
+
+    private void BrowseBridgeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择 YunjiSimConnect.exe",
+            Filter = "YunjiSimConnect.exe|YunjiSimConnect.exe|可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) == true)
+            BridgePathBox.Text = dialog.FileName;
+    }
+
+    private void ConnectBridgeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bridgeSupervisor is not null)
+            return;
+
+        var bridgePath = BridgePathBox.Text.Trim();
+        if (!Path.IsPathFullyQualified(bridgePath)
+            || !string.Equals(Path.GetFileName(bridgePath), "YunjiSimConnect.exe", StringComparison.OrdinalIgnoreCase)
+            || !File.Exists(bridgePath))
+        {
+            BridgeStatusText.Text = "请选择有效的 YunjiSimConnect.exe 绝对路径。";
+            return;
+        }
+
+        if (BridgeStationCombo.SelectedIndex < 0 || BridgeStationCombo.SelectedIndex >= StationValues.Length)
+        {
+            BridgeStatusText.Text = "请选择有效的本机初始管制席位。";
+            return;
+        }
+
+        AirportCatalog catalog;
+        MsfsAirportMappingLedger ledger;
+        try
+        {
+            var dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
+            catalog = AirportCatalogJson.Deserialize(
+                File.ReadAllText(Path.Combine(dataDirectory, "airport-catalog.json")));
+            ledger = MsfsAirportMappingLedgerJson.Deserialize(
+                File.ReadAllText(Path.Combine(dataDirectory, "msfs-airport-mapping.json")));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or JsonException or ArgumentException)
+        {
+            BridgeStatusText.Text = $"无法读取内置机场目录或映射账本：{error.Message}";
+            return;
+        }
+
+        var station = StationValues[BridgeStationCombo.SelectedIndex];
+        try
+        {
+            var tracker = new BridgeUserAircraftSessionTracker(_workspace, station);
+            var supervisor = new LiveAirportBridgeSupervisor(token =>
+                new LiveAirportBridgeHost(bridgePath, catalog, ledger, currentScene: null, cancellation: token));
+            _userTracker = tracker;
+            _bridgeSupervisor = supervisor;
+            _lastBridgeProcess = null;
+            _bridgeTimer.Start();
+            SetBridgeControls(connected: true);
+            BridgeStatusText.Text = "Bridge 监督器已启动，等待 SimConnect 连接与遥测。";
+            AppendLog("已启动 Bridge 监督器（实验性本机接入）。");
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or InvalidOperationException or UnauthorizedAccessException)
+        {
+            _bridgeSupervisor = null;
+            _userTracker = null;
+            BridgeStatusText.Text = $"无法启动 Bridge：{error.Message}";
+        }
+    }
+
+    private async void DisconnectBridgeButton_Click(object sender, RoutedEventArgs e) =>
+        await DisconnectBridgeAsync();
+
+    private async Task DisconnectBridgeAsync()
+    {
+        _bridgeTimer.Stop();
+        _userTracker?.Clear();
+        _userTracker = null;
+        var supervisor = _bridgeSupervisor;
+        _bridgeSupervisor = null;
+        _lastBridgeProcess = null;
+        SetBridgeControls(connected: false);
+
+        if (supervisor is null)
+            return;
+
+        ConnectBridgeButton.IsEnabled = false;
+        BridgeStatusText.Text = "正在断开 Bridge...";
+        try
+        {
+            await supervisor.DisposeAsync();
+        }
+        catch (Exception)
+        {
+            // The user-facing status below remains authoritative; never mask a
+            // Bridge shutdown error with an unhandled UI exception.
+        }
+
+        SetBridgeControls(connected: false);
+        BridgeStatusText.Text = "未连接。";
+        AppendLog("Bridge 已断开；本机自动会话已移除。");
+        UpdateSelectedSession();
+    }
+
+    private void BridgeTimer_Tick(object? sender, EventArgs e)
+    {
+        var supervisor = _bridgeSupervisor;
+        var tracker = _userTracker;
+        if (supervisor is null || tracker is null)
+            return;
+
+        var currentSession = supervisor.CurrentSession;
+        var process = currentSession?.ProcessInstance;
+        if (process != _lastBridgeProcess)
+        {
+            _lastBridgeProcess = process;
+            tracker.Clear();
+        }
+
+        var isConnected = (currentSession as LiveAirportBridgeHost)?.IsConnected == true;
+        if (!isConnected)
+        {
+            tracker.Clear();
+            var failure = supervisor.LastFailure;
+            BridgeStatusText.Text = $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
+                (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}");
+            return;
+        }
+
+        var telemetry = supervisor.LatestTelemetry;
+        if (telemetry is null)
+        {
+            BridgeStatusText.Text = "SimConnect 已连接，等待有效遥测。";
+            return;
+        }
+
+        if (tracker.Observe(telemetry))
+        {
+            AppendLog($"本机呼号会话：{tracker.CurrentCallsign}。");
+            if (SessionGrid.SelectedItem is null)
+                SelectSession(BridgeUserAircraftSessionTracker.AircraftKey);
+        }
+
+        BridgeStatusText.Text = tracker.CurrentCallsign is null
+            ? "SimConnect 已连接，遥测有效；尚未取得有效的本机呼号。"
+            : $"SimConnect 已连接，遥测有效；本机呼号 {tracker.CurrentCallsign}。";
     }
 
     private void SendByKeyButton_Click(object sender, RoutedEventArgs e)
@@ -192,12 +364,43 @@ public partial class MainWindow : Window
             $" ｜ 阶段 {AtcLabels.Phase(selected.CurrentFlightPhase)} ｜ 通话次数 {selected.HistoryCount}\n" +
             $"最近管制回复：{lastReply}";
         SendByKeyButton.IsEnabled = true;
-        RemoveButton.IsEnabled = true;
+        var isBridgeOwned = selected.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
+            && _bridgeSupervisor is not null;
+        RemoveButton.IsEnabled = !isBridgeOwned;
+    }
+
+    private void SetBridgeControls(bool connected)
+    {
+        BridgePathBox.IsEnabled = !connected;
+        BrowseBridgeButton.IsEnabled = !connected;
+        BridgeStationCombo.IsEnabled = !connected;
+        ConnectBridgeButton.IsEnabled = !connected;
+        DisconnectBridgeButton.IsEnabled = connected;
+        UpdateSelectedSession();
     }
 
     private void AppendLog(string text)
     {
         LogBox.AppendText($"[{DateTimeOffset.Now:HH:mm:ss}] {text}{Environment.NewLine}");
         LogBox.ScrollToEnd();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _bridgeTimer.Stop();
+        _userTracker?.Clear();
+        if (_bridgeSupervisor is { } supervisor)
+        {
+            try
+            {
+                supervisor.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Closing the window must not surface cleanup failures.
+            }
+        }
+
+        base.OnClosed(e);
     }
 }

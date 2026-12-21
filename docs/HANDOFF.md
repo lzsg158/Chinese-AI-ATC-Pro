@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0104-host-preview) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-bridge-user-session) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-host-preview)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-bridge-user-session)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2406,3 +2406,34 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 下一步
 
 继续 R01.04 的 Host 实际数据接入：把稳定航空器键、Bridge 遥测/交通和目标会话接入 `HostSessionWorkspace`，补全会话生命周期 UI 与真实数据验证。取得 Windows/MSFS 2024 报告时，R01.10 的实机门槛仍按原要求执行。
+
+
+<a id="r0104-bridge-user-session"></a>
+## 2026-12-22 · MOD-01 / R01.04 · Bridge 本机呼号与 Host 自动会话
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮推进 Host 的本机 Bridge 数据源接入；未切换模块，未修改产品验收勾选。**
+
+### 本轮实现
+
+- Bridge 在必要遥测定义之外增加独立可选的 `ATC ID` STRING32 周期请求，读取本机呼号并以 `telemetry.callsign` 输出；重置跟踪上下文时清空缓存。该可选请求失败只报告 `user_callsign_unavailable`，不使必要遥测注册失败，也不影响既有遥测、交通或 METAR 数据。
+- Host.Core 新增 `BridgeTelemetryIdentity` 和 `BridgeUserAircraftSessionTracker`，以保留键 `sim:user` 创建/替换本机呼号会话。呼号匹配忽略空白和大小写；同一呼号不重置历史，呼号变化则移除旧会话并创建新会话；不接管或清理不属于跟踪器的同名会话。
+- WPF Host 增加实验性 Bridge 接入面板：选择 `YunjiSimConnect.exe` 和本机初始席位，加载随程序发布的机场目录/映射账本，启动现有 `LiveAirportBridgeSupervisor`，读取遥测、显示连接/遥测状态并自动创建本机会话。连接断开、进程变化或窗口关闭时清理自行创建的会话和子进程。
+- Host 明确标注当前不会自动导入模拟器交通目标；避免把交通对象的进程/代次内 ObjectId 当作稳定会话键。
+
+### 尚未完成
+
+- 交通目标到多航空器会话的稳定标识映射。
+- 独立飞行 ID，用于同一呼号重新加载/新航班时隔离会话。
+- 从飞行阶段或电台状态推断本机初始管制席位；当前由连接面板手动选择。
+- 用遥测持续更新会话的高度、位置、阶段、复诵、转频和许可状态。
+- WPF 桌面运行人工验收和真实 MSFS 2024 的 `ATC ID` / Bridge 连接验证。
+
+### 验证
+
+- 本地 Core 734/734、Host 工作区 14/14、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 新增 Host 测试覆盖有效/非法呼号解析、会话创建、同呼号不重置历史、呼号变化替换、清理所有权、外部保留键不接管、无效遥测忽略和非法初始席位。
+- Bridge C++ 通过 Windows Acceptance 官方 SDK 编译；Host WPF 构建和 Host 测试也在 Windows Acceptance 中运行。精确提交结果待补录。未运行真实 MSFS 2024 实机验证。
+
+### 下一步
+
+继续 R01.04 的真实会话数据接入：先定义稳定飞行/航空器身份并接入交通目标会话，再解决席位的可信来源，最后在 Windows/MSFS 2024 中验证自动会话、重载隔离与断开恢复。R01.10 的真实 MSFS 2024 运行门槛保持开放。

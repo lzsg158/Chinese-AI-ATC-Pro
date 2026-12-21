@@ -278,3 +278,10 @@ AtcSession 使用会话自身状态创建许可审核上下文，机场 ID 由�
 新增 `HostSessionWorkspace`，通过 `AtcSessionManager.GetSessionSummaries()` 向界面提供不可变、稳定键排序的会话摘要，并封装离线添加、移除、按稳定键路由和按呼号路由。新增 WPF 项目 `ChineseAiAtc.Host`，可手动添加离线航空器会话、发送通话并显示回复或歧义原因。
 
 当前 Host 明确标注为离线开发预览，未连接 MSFS 2024 Bridge，也没有从模拟器遥测或交通自动创建会话；WPF 窗口运行行为尚未人工验收。R01.04 与 MOD-41 均不打勾。
+
+
+## 2026-12-22 · R01.04 Bridge 本机呼号与 Host 自动会话
+
+Bridge 增加独立、可选的用户 `ATC ID` 读取，并以 `telemetry.callsign` 输出；该读取不可用时只报告状态，不阻止必要遥测。Host 增加 `BridgeTelemetryIdentity` 有界解析和 `BridgeUserAircraftSessionTracker`：只从有效呼号创建/替换保留键 `sim:user` 的本机会话，不接管同名外部会话，清理时只移除自身拥有的会话。WPF Host 增加实验性本机 Bridge 连接、本机初始席位选择和断开清理。
+
+当前仍不会从模拟器交通目标自动创建会话；本机初始席位由连接面板手动指定，且没有独立飞行标识，同一呼号在重新加载后的会话隔离仍待解决。R01.04 也未完成与真实 MSFS 2024 的验收，复选框保持未勾选。

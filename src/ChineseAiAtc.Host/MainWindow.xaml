@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ChineseAiAtc.Host"
         Title="Chinese AI ATC Pro — Host 开发预览"
-        Height="760" Width="1220" MinHeight="640" MinWidth="1000"
+        Height="820" Width="1220" MinHeight="700" MinWidth="1000"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
@@ -12,16 +12,49 @@
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Background="#FFF4E5" BorderBrush="#D99A00"
                 BorderThickness="1" CornerRadius="4" Padding="10">
             <TextBlock TextWrapping="Wrap" Foreground="#5C4400"
-                       Text="离线开发预览：当前 Host 只提供多航空器会话工作区，尚未连接 MSFS 2024 Bridge。下方“新建离线航空器会话”仅用于本地开发和验证，不代表模拟器数据，也不是最终产品 UI。" />
+                       Text="开发预览：可手动管理离线会话，或通过本机 YunjiSimConnect.exe 读取遥测并创建本机呼号会话。当前不会自动导入模拟器交通目标，本机初始席位由下方控件指定；该界面不是最终产品 UI，也不代表实机验收。" />
         </Border>
 
-        <Grid Grid.Row="1" Margin="0,12,0,0">
+        <GroupBox Grid.Row="1" Header="MSFS 2024 Bridge（实验性本机接入）"
+                  Margin="0,12,0,0" Padding="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Bridge 路径" VerticalAlignment="Center" />
+                <TextBox x:Name="BridgePathBox" Grid.Column="1" Margin="8,3" />
+                <Button x:Name="BrowseBridgeButton" Grid.Column="2" Margin="8,0,0,0"
+                        Padding="10,4" Content="浏览..." Click="BrowseBridgeButton_Click" />
+                <Button x:Name="ConnectBridgeButton" Grid.Column="3" Margin="8,0,0,0"
+                        Padding="10,4" Content="连接" Click="ConnectBridgeButton_Click" />
+                <Button x:Name="DisconnectBridgeButton" Grid.Column="4" Margin="8,0,0,0"
+                        Padding="10,4" Content="断开" IsEnabled="False" Click="DisconnectBridgeButton_Click" />
+
+                <TextBlock Grid.Row="1" Text="本机初始席位" Margin="0,8,0,0" VerticalAlignment="Center" />
+                <ComboBox x:Name="BridgeStationCombo" Grid.Row="1" Grid.Column="1" Margin="8,8,8,0" />
+                <TextBlock x:Name="BridgeStatusText" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3"
+                           Margin="8,8,0,0" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="#0B5394" Text="未连接。" />
+            </Grid>
+        </GroupBox>
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="380" />
                 <ColumnDefinition Width="16" />

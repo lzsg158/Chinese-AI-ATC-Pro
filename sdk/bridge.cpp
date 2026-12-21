@@ -37,6 +37,7 @@ constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
 constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
 constexpr DWORD trafficDefinition = 124;
 constexpr DWORD metarCommBusEvent = 125;
+constexpr DWORD userIdentityDefinition = 126, userIdentityRequest = 127;
 constexpr char metarCommBusEventName[] = "ChineseAiAtc.Metar.Result.v1";
 constexpr std::uint32_t firstTrafficRequest = 0x40000000u;
 constexpr DWORD trafficRadiusMeters = 100000;
@@ -165,6 +166,7 @@ struct Runtime {
     Clock::time_point trafficDeadline{}, trafficNextRequest{};
     std::optional<Pos> latestPosition;
     std::string title;
+    std::string userCallsign;
     bool haveTitle{};
     std::uint64_t generation{1};
     std::uint64_t seq{};
@@ -300,6 +302,7 @@ struct Runtime {
     void resetTracks() {
         tracks.reset();
         weather.reset();
+        userCallsign.clear();
         trafficBatch.reset();
         trafficPending = false;
         trafficNextRequest = Clock::now() + 1s;
@@ -414,6 +417,14 @@ struct Runtime {
             weather.reset();
     }
 
+    void userIdentity(std::span<const std::byte> payload) {
+        Reader r(payload);
+        auto value = r.ascii(32);
+        if (!r.ok)
+            return;
+        userCallsign = std::move(value);
+    }
+
     void telemetry(std::span<const std::byte> payload) {
         Reader r(payload);
         std::array<double, std::size(vars)> a{};
@@ -443,7 +454,10 @@ struct Runtime {
         std::ostringstream json;
         json << std::setprecision(13) << "{\"type\":\"telemetry\",\"source\":\"MSFS2024_SIMCONNECT\",\"seq\":"
              << ++seq << ",\"generation\":" << generation
-             << ",\"elapsedSeconds\":" << t << ",\"lat\":" << a[0] << ",\"lon\":" << a[1]
+             << ",\"callsign\":";
+        if (userCallsign.empty()) json << "null";
+        else quoted(json, userCallsign);
+        json << ",\"elapsedSeconds\":" << t << ",\"lat\":" << a[0] << ",\"lon\":" << a[1]
              << ",\"altitudeFt\":" << a[2] << ",\"geometricFt\":" << a[3]
              << ",\"groundSpeedKt\":" << a[4] << ",\"verticalFpm\":" << a[5]
              << ",\"onGround\":" << (a[6] != 0 ? "true" : "false")
@@ -693,6 +707,17 @@ struct Runtime {
         } else line(json.str());
     }
 
+    void registerUserIdentity() {
+        if (FAILED(SimConnect_AddToDataDefinition(sim, userIdentityDefinition, "ATC ID", nullptr,
+                                                  SIMCONNECT_DATATYPE_STRING32))) {
+            status("user_callsign_unavailable");
+            return;
+        }
+        if (FAILED(SimConnect_RequestDataOnSimObject(sim, userIdentityRequest, userIdentityDefinition,
+                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND)))
+            status("user_callsign_unavailable");
+    }
+
     HRESULT registerTelemetry() {
         for (auto f : vars) {
             const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64);
@@ -700,8 +725,11 @@ struct Runtime {
         }
         if (const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, "TITLE", nullptr,
                                                           SIMCONNECT_DATATYPE_STRING256); FAILED(h)) return h;
-        return SimConnect_RequestDataOnSimObject(sim, telemetryRequest, telemetryDefinition,
-                                                SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+        const auto h = SimConnect_RequestDataOnSimObject(sim, telemetryRequest, telemetryDefinition,
+                                                         SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+        if (SUCCEEDED(h))
+            registerUserIdentity();
+        return h;
     }
 
     void registerTrafficDefinition() {
@@ -1017,6 +1045,8 @@ struct Runtime {
                 if (auto bytes = tail(&m->dwData)) {
                     if (m->dwRequestID == telemetryRequest && m->dwDefineID == telemetryDefinition)
                         telemetry(*bytes);
+                    if (m->dwRequestID == userIdentityRequest && m->dwDefineID == userIdentityDefinition)
+                        userIdentity(*bytes);
                     if (m->dwRequestID == weatherRequest && m->dwDefineID == weatherDefinition)
                         weatherReport(*bytes);
                     standby.observe(m->dwRequestID, m->dwDefineID, m->dwDefineCount, *bytes, Clock::now());
