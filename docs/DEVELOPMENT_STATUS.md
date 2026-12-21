@@ -1487,5 +1487,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新项目 `ChineseAiAtc.Host.Core` 提供 `HostSessionWorkspace`，封装添加/移除离线航空器、按稳定键或呼号发送通话以及 UI 可绑定的摘要集合。无效呼号、未知呼号、无效初始席位和重复键均不会替换已有会话。
 - 新 WPF 项目 `ChineseAiAtc.Host` 提供离线开发预览：可手动添加航空器会话、选择会话、发送通话、显示回复和歧义匹配键。窗口明确标注尚未连接 MSFS 2024，未实现模拟器数据源。
 - 本地验证：Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。WPF 窗口运行行为未在当前环境人工验证。
-- `.circleci/config.yml` 增加 Linux Host 工作区测试、Windows Host 构建与 Host 工作区测试；精确提交 CI 结果以主仓后续记录为准。
+- `.circleci/config.yml` 增加 Linux Host 工作区测试、Windows Host 构建与 Host 工作区测试。代码提交 [9a196b5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9a196b56ae194e8f154220e099025bd04214c0fa) 的 [CircleCI](https://app.circleci.com/workflow/b769bc69-3b78-4b52-bbe8-c0fab972aae7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。
 - 该界面是开发预览，未接入 MSFS 2024 Bridge，也未实现真实航空器/交通自动建会话、飞行阶段、复诵、转频和许可的完整 Host 操作；R01.04 与 MOD-41 保持未勾选。44 模块和 140 追踪项统计不变。

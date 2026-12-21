@@ -2401,7 +2401,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 本地 Release Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
 - 本轮只新增离线预览 Host 和摘要读取 API。真实 MSFS 2024 Bridge 数据源、自动创建航空器会话、飞行阶段/复诵/转频/许可的完整 Host 操作、会话生命周期管理、持久化事件去重和多机实机测试均未完成。
 - R01.04、MOD-41 均保持未勾选；产品统计保持 44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
-- 精确提交的 CircleCI 结果待补录。
+- 代码提交 [9a196b5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9a196b56ae194e8f154220e099025bd04214c0fa) 的 [CircleCI](https://app.circleci.com/workflow/b769bc69-3b78-4b52-bbe8-c0fab972aae7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。
 
 ### 下一步
 

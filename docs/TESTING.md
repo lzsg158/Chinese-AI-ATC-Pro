@@ -1118,4 +1118,4 @@ dotnet test tests/ChineseAiAtc.Host.Core.Tests/ChineseAiAtc.Host.Core.Tests.cspr
 dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj --configuration Release
 ```
 
-本地 Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。WPF 窗口运行行为尚未经 Windows 桌面人工验收。精确提交的 CircleCI 结果以主仓后续记录为准。
+本地 Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。WPF 窗口运行行为尚未经 Windows 桌面人工验收。代码提交 [9a196b5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9a196b56ae194e8f154220e099025bd04214c0fa) 的 [CircleCI](https://app.circleci.com/workflow/b769bc69-3b78-4b52-bbe8-c0fab972aae7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。

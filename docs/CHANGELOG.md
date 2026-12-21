@@ -864,4 +864,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 为多机会话管理器增加 `AtcSessionSummary` 与 `GetSessionSummaries()`，以稳定键排序返回不可变 UI 摘要。
 - 新增 `ChineseAiAtc.Host.Core` 的 `HostSessionWorkspace` 和 WPF `ChineseAiAtc.Host` 离线开发预览，支持手动添加航空器会话、按稳定键/呼号发送和显示歧义或最近回复。
-- Host 明确标注未连接 MSFS 2024，不包含模拟器数据源或最终 UI。本地 Core 734/734、Host 工作区 6/6、WPF 构建 0 警告通过；R01.04、MOD-41 和所有产品勾选不变。
+- Host 明确标注未连接 MSFS 2024，不包含模拟器数据源或最终 UI。本地 Core 734/734、Host 工作区 6/6、WPF 构建 0 警告通过；代码提交 [9a196b5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9a196b56ae194e8f154220e099025bd04214c0fa) 的 [CircleCI](https://app.circleci.com/workflow/b769bc69-3b78-4b52-bbe8-c0fab972aae7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 工作区测试。R01.04、MOD-41 和所有产品勾选不变。
