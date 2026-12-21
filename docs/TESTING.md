@@ -1227,3 +1227,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 英文 route 在 `maintain 3000 feet`、`runway 36`、`ready for departure` 前停止；同时校验解析到的高度、跑道和意图。
 
 本地 Core 793/793、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [58cb330](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58cb330cebf45a5990e15bb18738395db54d997a) 的 [CircleCI](https://app.circleci.com/workflow/757c1e6b-484b-408e-8ac8-1bcfacf65be7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-27 / R13.01 · 全角色共享音频队列回归
+
+- 8 种角色（含 ATC、副驾驶、机长、乘务长、客舱、系统警报及 ATIS/试听）共用同一 FIFO 队列，按入队顺序出队。
+- 待播报重复请求编号拒绝且不替换原请求；编号、文本、角色、语言非法与长度边界均拒绝；空队列出队返回 false。
+- Snapshot 返回副本，Clear 清空待播报项并允许编号复用；请求出队后编号可重新入队。
+- Windows 核心回归过滤器新增 AtcPhraseologyLanguageTests、AtcAirlineAndRouteRecognitionTests、ReadbackPlaybackLifecycleTests 与 GlobalAudioQueueTests。
+
+本地 Core 797/797、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。

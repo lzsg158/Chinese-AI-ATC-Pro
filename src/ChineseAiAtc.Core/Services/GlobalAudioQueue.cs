@@ -1,0 +1,114 @@
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// One shared FIFO queue for every voice role. The queue is thread-safe and owns only
+/// pending requests. It does not synthesize or play audio, schedule priority/interruption,
+/// expire requests or persist history; those behaviors belong to later R13 items.
+/// </summary>
+public sealed class GlobalAudioQueue
+{
+    public const int MaxRequestIdLength = 128;
+    public const int MaxTextLength = 4096;
+
+    private readonly object _gate = new();
+    private readonly Queue<AudioRequest> _pending = new();
+    private readonly HashSet<string> _pendingIds = new(StringComparer.Ordinal);
+
+    public int Count
+    {
+        get { lock (_gate) return _pending.Count; }
+    }
+
+    /// <summary>
+    /// Adds one request to the shared queue. IDs are unique among pending entries only;
+    /// enqueueing the same ID after its earlier request was dequeued is allowed because
+    /// durable/played-history deduplication is not part of this queue.
+    /// </summary>
+    public AudioQueueEnqueueResult Enqueue(AudioRequest? request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var requestId = request.RequestId is null ? string.Empty : request.RequestId.Trim();
+        if (requestId.Length is 0 or > MaxRequestIdLength)
+            return Reject(
+                AudioQueueEnqueueStatus.InvalidRequestId,
+                requestId,
+                $"音频请求编号长度必须在 1 至 {MaxRequestIdLength} 之间。");
+
+        if (!Enum.IsDefined(request.Role))
+            return Reject(AudioQueueEnqueueStatus.InvalidRole, requestId, "音频角色无效。");
+
+        if (!Enum.IsDefined(request.Language))
+            return Reject(AudioQueueEnqueueStatus.InvalidLanguage, requestId, "音频语言无效。");
+
+        var text = request.Text is null ? string.Empty : request.Text.Trim();
+        if (text.Length is 0 or > MaxTextLength)
+            return Reject(
+                AudioQueueEnqueueStatus.InvalidText,
+                requestId,
+                $"音频文本长度必须在 1 至 {MaxTextLength} 之间。");
+
+        var normalized = request with { RequestId = requestId, Text = text };
+        lock (_gate)
+        {
+            if (!_pendingIds.Add(requestId))
+                return Reject(AudioQueueEnqueueStatus.DuplicateRequestId, requestId, "待播报队列中已存在相同的请求编号。");
+
+            _pending.Enqueue(normalized);
+        }
+
+        return new AudioQueueEnqueueResult
+        {
+            Status = AudioQueueEnqueueStatus.Enqueued,
+            RequestId = requestId,
+            Message = "音频请求已进入共享队列。"
+        };
+    }
+
+    /// <summary>Removes the oldest pending request. Returns false when the queue is empty.</summary>
+    public bool TryDequeue(out AudioRequest? request)
+    {
+        lock (_gate)
+        {
+            if (_pending.Count == 0)
+            {
+                request = null;
+                return false;
+            }
+
+            request = _pending.Dequeue();
+            _pendingIds.Remove(request.RequestId);
+            return true;
+        }
+    }
+
+    /// <summary>Copies pending requests in FIFO order for diagnostics; mutating the copy has no effect.</summary>
+    public IReadOnlyList<AudioRequest> Snapshot()
+    {
+        lock (_gate)
+            return _pending.ToArray();
+    }
+
+    /// <summary>Removes all pending requests and returns how many were removed.</summary>
+    public int Clear()
+    {
+        lock (_gate)
+        {
+            var count = _pending.Count;
+            _pending.Clear();
+            _pendingIds.Clear();
+            return count;
+        }
+    }
+
+    private static AudioQueueEnqueueResult Reject(
+        AudioQueueEnqueueStatus status, string requestId, string message) =>
+        new()
+        {
+            Status = status,
+            RequestId = requestId,
+            Message = message
+        };
+}

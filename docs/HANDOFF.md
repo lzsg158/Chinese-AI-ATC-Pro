@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0103-airline-route) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1301-shared-audio-queue) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 31、⚠️ 1、☐ 108。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0103-airline-route)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 10、⚠️ 1、☐ 33。140 个追踪项为 ☑️ 0、🔄 32、⚠️ 1、☐ 107。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1301-shared-audio-queue)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -653,7 +653,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-24 | ☐ AI 客舱广播 | ☐ R12.01 双语安全及服务广播 <br> ☐ R12.05 乘务长与乘务员音色 <br> ☐ V24 自动及手动播控 |
 | MOD-25 | ☐ 送餐广播 | ☐ R12.02 自动与手动 <br> ☐ R12.03 餐饮、特殊餐、暂停、恢复与结束 <br> ☐ R12.04 颠簸及安全暂停 |
 | MOD-26 | ☐ 目的地介绍 | ☐ R12.06 乘务长仅在进近前播报一次城市风光和地标 |
-| MOD-27 | ☐ Global Audio Manager | ☐ R13.01 全角色共用队列 <br> ☐ R13.06 分角色音量、声音和播放设置 <br> ☐ R13.07 手动暂停恢复与历史 |
+| MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> ☐ R13.06 分角色音量、声音和播放设置 <br> ☐ R13.07 手动暂停恢复与历史 |
 | MOD-28 | ☐ 语音优先级 | ☐ R13.02 优先级与中断 <br> ☐ R13.03 同通道防重叠 <br> ☐ R13.04 恢复或取消 <br> ☐ R13.05 消息过期 <br> ☐ R13.08 安全提示优先 |
 | MOD-29 | ☐ 模拟器实时气象 | ☐ R14.01 QNH、风、温度、露点、能见度和云况 <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
 | MOD-30 | ☐ ATIS | ☐ R14.02 情报代码与修订 <br> ☐ R14.03 中英文文本 <br> ☐ R14.04 自动、手动及语音请求播放 |
@@ -2669,3 +2669,28 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - Host 当前还未显示 `ReportedAirline`；R01.03 的统计与 Host 展示仍在后续任务范围。
 - 产品统计保持：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 31、⚠️ 1、☐ 108。
 - 下一步继续离线清单中的未阻塞任务；R01.03 的航司库/拉丁识别和 R10 需要更完整的数据与核实记录。
+
+
+<a id="r1301-shared-audio-queue"></a>
+## 2026-12-22 · MOD-27 / R13.01 · 全角色共享音频队列（离线 Core）
+
+**本轮开始 MOD-27。实现 Global Audio Manager 的第一块共享队列基础，不依赖 Windows/MSFS 2024 或豆包语音服务。MOD-27 从 ☐ 进入 🔄，R13.01 进入 🔄；产品完成勾选仍为 0。**
+
+### 本轮实现
+
+- 新增 `AudioRole`（ATC、Copilot、Captain、Purser、CabinCrew、SystemAlert，并预留 ATIS、Preview）、`AudioRequest`、`AudioQueueEnqueueStatus` / `AudioQueueEnqueueResult` 和 `GlobalAudioQueue`。
+- 所有角色共用同一个线程安全 FIFO 队列。入队校验角色、语言、请求编号和文本长度；拒绝待播报队列中已出现的请求编号；`TryDequeue` 按 FIFO 取出；`Snapshot` 返回副本；`Clear` 清空队列。
+- 约束为请求编号 1–128 字符、文本 1–4096 字符；请求编号只在当前待播报队列内唯一，出队后允许复用，直到后续加入播放历史/去重。
+- 未实现语音合成或实际播放、优先级与抢占、过期丢弃、分角色音色/音量设置、暂停/恢复、播放历史；Host、语音适配器和 V18 播报状态机尚未消费该队列。当前不能把该队列等同于可播放的 Global Audio Manager。
+
+### 验证
+
+- 新增 4 项 Core 测试：全部角色共享 FIFO、待播报重复编号不替换原请求、非法/超限请求与边界、Snapshot/Clear 不暴露队列内部状态。
+- Windows 核心回归过滤器新增最近语言、航司、播报和队列测试类，后续 Windows 验收会执行它们。
+- 本地 Core 797/797、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。
+- 未运行 MSFS 2024，也未进行 WPF 音频相关人工操作。
+
+### 边界与下一步
+
+- 产品统计更新为：44 模块 ☑️ 0、🔄 10、⚠️ 1、☐ 33；140 追踪项 ☑️ 0、🔄 32、⚠️ 1、☐ 107。MOD-27 / R13.01 由未开始进入开发中；MOD-28 及其余语音优先级项仍未开始。
+- 下一步可沿 R13 继续优先级、过期、抢占/恢复和播放历史，再接 V18 播报状态与未来 TTS 适配器；这些都需要补齐后才可验收 Global Audio Manager。

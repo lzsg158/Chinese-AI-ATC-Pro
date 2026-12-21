@@ -10,6 +10,8 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcResponse: deterministic Core response, safety-validation metadata and selected phraseology language.
 - AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted.
 - AtcPhraseologyLanguage: deterministic output language selector (`Chinese` or `English`) for Core controller replies and readback/correction phraseology.
+- AudioRole / AudioRequest: voice owner and text request accepted by the shared Global Audio Manager queue.
+- GlobalAudioQueue: one thread-safe FIFO queue for all voice roles; it does not synthesize or play audio yet.
 - AtcResponseEngine: conservative response generation; defaults to Chinese and can generate English replies for every Core intent.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
 - AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
@@ -136,6 +138,17 @@ Currently supported protected fields: callsign, runway, altitude in feet, headin
 - Result messages follow the session phraseology language. The Core does not synthesize or play audio; the future Host/TTS adapter must call these methods with actual playback results.
 - Four new event types are persisted: `ReadbackPlaybackStarted`, `ReadbackPlaybackCompleted`, `ReadbackPlaybackFailed`, `ReadbackPlaybackCancelled`. Each carries a playback attempt correlation ID and instruction ID, and a `ReadbackPlaybackStatus` value. Event journal schema version is 3; readers accept versions 1, 2 and 3.
 - The WPF Host history window labels these events in the readback tab when they were produced by a session. The Host does not yet drive a voice pipeline or provide playback controls, so R01.05–R01.08 and V18 remain in progress.
+
+## Global Audio Manager shared queue (R13.01 / offline Core)
+
+`GlobalAudioQueue` is the first shared component for R13. The current scope is only a pending-request queue:
+
+- `AudioRole` covers ATC controller, copilot, captain, purser, cabin crew, system alerts, ATIS and preview. The first six are the R13.01 role set; ATIS/preview are included for the later Global Audio Manager scope.
+- `AudioRequest` carries a caller-provided request ID, role, text and phraseology language. The queue does not synthesize or play text, set voice/volume, expire requests or persist history.
+- `Enqueue` validates the role, language, ID and text bounds, rejects an ID already pending, and appends in FIFO order. IDs are unique among pending entries only; reusing an ID after dequeue is allowed until durable playback history exists.
+- `TryDequeue`, `Snapshot` and `Clear` are thread-safe. `Snapshot` returns a copy.
+- Request IDs are at most 128 characters and text at most 4096 characters. Duplicate pending IDs and invalid requests do not mutate the queue.
+- Priority, interruption, stale expiry, per-role voice/volume settings, pause/resume and playback history are not implemented. The queue is not yet consumed by the Host or any speech/TTS adapter. R13.01 remains in progress.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
