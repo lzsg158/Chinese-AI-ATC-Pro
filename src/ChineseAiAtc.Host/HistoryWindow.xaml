@@ -1,0 +1,103 @@
+<Window x:Class="ChineseAiAtc.Host.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ChineseAiAtc.Host"
+        Title="通话与复诵历史" Height="740" Width="1120" MinHeight="600" MinWidth="920"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <local:StationLabelConverter x:Key="StationLabel" />
+        <local:SessionEventTypeLabelConverter x:Key="EventTypeLabel" />
+    </Window.Resources>
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock TextWrapping="Wrap" Foreground="#555"
+                   Text="本窗口只读取本地持久化的 ATC 事件，不修改原始历史文件。查询与导出前会重新校验会话完整性；不完整或损坏的文件不会作为部分历史显示。" />
+
+        <Grid Grid.Row="1" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="会话" VerticalAlignment="Center" />
+            <ComboBox x:Name="SessionCombo" Grid.Column="1" Margin="8,0,12,0"
+                      DisplayMemberPath="Display" SelectionChanged="SessionCombo_SelectionChanged" />
+            <Button x:Name="SearchButton" Grid.Column="2" Padding="12,4"
+                    Content="查询通话" Click="SearchButton_Click" />
+            <Button x:Name="ExportButton" Grid.Column="3" Margin="8,0,0,0" Padding="12,4"
+                    Content="导出所选会话 JSONL" IsEnabled="False" Click="ExportButton_Click" />
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="150" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="呼号" VerticalAlignment="Center" />
+            <TextBox x:Name="CallsignFilterBox" Grid.Column="1" Margin="8,0,12,0" />
+            <TextBlock Grid.Column="2" Text="内容关键词" VerticalAlignment="Center" />
+            <TextBox x:Name="TextFilterBox" Grid.Column="3" Margin="8,0,12,0" />
+            <TextBlock Grid.Column="4" Text="管制席位" VerticalAlignment="Center" />
+            <ComboBox x:Name="StationFilterCombo" Grid.Column="5" Margin="8,0,0,0" />
+        </Grid>
+
+        <TabControl Grid.Row="3" Margin="0,10,0,0">
+            <TabItem Header="通话记录">
+                <DataGrid x:Name="CallGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" CanUserDeleteRows="False"
+                          SelectionMode="Single" SelectionUnit="FullRow"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="通话时间 (UTC)"
+                                            Binding="{Binding ReceivedAtUtc, StringFormat='yyyy-MM-dd HH:mm:ss'}" Width="150" />
+                        <DataGridTextColumn Header="呼号" Binding="{Binding Callsign}" Width="90" />
+                        <DataGridTextColumn Header="席位"
+                                            Binding="{Binding ControllerStation, Converter={StaticResource StationLabel}}" Width="80" />
+                        <DataGridTextColumn Header="飞行员"
+                                            Binding="{Binding PilotMessage}" Width="2*" />
+                        <DataGridTextColumn Header="管制回复"
+                                            Binding="{Binding ControllerResponse}" Width="2*" />
+                        <DataGridTextColumn Header="会话" Binding="{Binding SessionId}" Width="210" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="复诵记录">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="0,6,0,6" TextWrapping="Wrap"
+                               Text="复诵记录按上方所选会话加载；选择“全部会话”时不显示。事件按原始会话顺序排列。" />
+                    <DataGrid x:Name="ReadbackGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" CanUserDeleteRows="False"
+                              SelectionMode="Single" SelectionUnit="FullRow"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="时间 (UTC)"
+                                                Binding="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss'}" Width="150" />
+                            <DataGridTextColumn Header="类型"
+                                                Binding="{Binding Type, Converter={StaticResource EventTypeLabel}}" Width="130" />
+                            <DataGridTextColumn Header="呼号" Binding="{Binding Callsign}" Width="90" />
+                            <DataGridTextColumn Header="内容" Binding="{Binding Text}" Width="*" />
+                            <DataGridTextColumn Header="会话" Binding="{Binding SessionId}" Width="210" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
+        <TextBlock x:Name="HistoryStatusText" Grid.Row="4" Margin="0,10,0,0"
+                   TextWrapping="Wrap" Foreground="#0B5394" Text="准备读取本地历史。" />
+    </Grid>
+</Window>

@@ -80,7 +80,9 @@ public sealed class AtcSessionManager
                         HasPendingReadback = session.PendingReadbackInstruction is not null,
                         HistoryCount = historyCount,
                         LastControllerResponse = historyCount == 0 ? null : session.History[^1].Text,
-                        EventJournalCount = session.EventJournal.Count
+                        EventJournalCount = session.EventJournal.Count,
+                        EventJournalPersistenceStatus = session.EventJournalPersistenceStatus,
+                        EventJournalPersistenceErrorCode = session.EventJournalPersistenceErrorCode
                     };
                 })
                 .ToArray();

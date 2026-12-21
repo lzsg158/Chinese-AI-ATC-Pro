@@ -19,7 +19,7 @@
         <Border Grid.Row="0" Background="#FFF4E5" BorderBrush="#D99A00"
                 BorderThickness="1" CornerRadius="4" Padding="10">
             <TextBlock TextWrapping="Wrap" Foreground="#5C4400"
-                       Text="开发预览：可手动管理离线会话，或通过本机 YunjiSimConnect.exe 读取遥测并创建本机呼号会话。当前不会自动导入模拟器交通目标，本机初始席位由下方控件指定；该界面不是最终产品 UI，也不代表实机验收。" />
+                       Text="开发预览：可手动管理离线会话、手动建立 Bridge 交通会话并查看本地通话历史。当前不会自动导入模拟器交通目标，本机初始席位由下方控件指定；该界面不是最终产品 UI，也不代表实机验收。" />
         </Border>
 
         <GroupBox Grid.Row="1" Header="MSFS 2024 Bridge（实验性本机接入）"
@@ -150,9 +150,14 @@
                                                     Binding="{Binding HistoryCount}" Width="45" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Button x:Name="RemoveButton" Grid.Row="1" Margin="0,8,0,0"
-                                Padding="10,4" Content="移除所选会话" IsEnabled="False"
-                                Click="RemoveButton_Click" />
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="RemoveButton" Padding="10,4"
+                                    Content="移除所选会话" IsEnabled="False"
+                                    Click="RemoveButton_Click" />
+                            <Button x:Name="HistoryButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="通话历史..." IsEnabled="False"
+                                    Click="HistoryButton_Click" />
+                        </StackPanel>
                     </Grid>
                 </GroupBox>
             </DockPanel>

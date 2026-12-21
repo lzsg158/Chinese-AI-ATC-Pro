@@ -11,7 +11,7 @@ Last updated: 2026-12-22
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0104-session-manager)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0109-host-history)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1529,3 +1529,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 仍不自动为交通目标建立会话，初始席位由操作员选择；跨进程持久会话、自动准入策略、遥测状态更新和真实 MSFS 2024 验证未完成。
 - 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告；代码提交 [5131de4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5131de4a05138604ac78ecbedb8581a796b54a38) 的 [CircleCI](https://app.circleci.com/workflow/d4d96ad1-f96b-4fba-9bc5-3d8e8e9a4a2a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。未运行真实 MSFS 2024。
 - R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。
+
+
+## 2026-12-22 · MOD-01 / R01.09 · Host 本地历史接入与查询窗口
+
+- 用户选择按清单继续离线开发后，本轮推进 R01.09 的 Host/UI 集成；未依赖 MSFS、Windows 或外部服务凭据。
+- `HostSessionWorkspace` 新增可选事件日志 sink，只注入之后通过 `AddAircraft` 创建的会话；已有管理器会话不自动改接新 sink。`AtcSessionSummary` 新增事件持久化状态和错误码，WPF 所选会话详情显示该状态。
+- 新增 `HostHistoryWorkspace`，封装本地目录的会话列表、通话搜索、复诵历史读取和整会话 JSONL 导出。默认目录 `%LOCALAPPDATA%\ChineseAiAtcPro\history`，不写云端。
+- WPF Host 新增“通话历史...”窗口：查询条件含会话、呼号、内容关键词、管制席位；通话页自动加载最近最多 500 条记录；复诵页按所选会话加载；导出会重新校验整份会话并写出 JSONL。目录初始化失败时 Host 继续以内存模式运行，会话详情显示降级及错误码。
+- 新增 4 项 Host 测试：跨重启的会话持久化与通话搜索/导出、文件路径故障时持久化降级但不阻塞 ATC、复诵生命周期读取、导出目标必须位于历史目录之外并生成可重新校验的日志。本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。
+- 尚未完成：WPF 历史窗口人工运行验收、记录保留/清理策略、静态加密、云备份、历史会话恢复、界面日期范围筛选和最终产品 UI。R01.09 / MOD-01 继续 🔄，44 模块和 140 追踪项统计不变；CircleCI 结果待补录。

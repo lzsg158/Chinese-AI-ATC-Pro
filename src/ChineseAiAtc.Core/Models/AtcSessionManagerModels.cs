@@ -36,6 +36,8 @@ public sealed record AtcSessionSummary
     public int HistoryCount { get; init; }
     public string? LastControllerResponse { get; init; }
     public int EventJournalCount { get; init; }
+    public AtcSessionEventJournalPersistenceStatus EventJournalPersistenceStatus { get; init; }
+    public string? EventJournalPersistenceErrorCode { get; init; }
 }
 
 /// <summary>

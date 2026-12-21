@@ -14,8 +14,9 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
 - AtcSessionRegistrationResult / AtcSessionRegistrationStatus: registration outcome for the multi-aircraft registry.
 - AtcPilotMessageRoutingResult / AtcPilotMessageRoutingStatus: routing outcome, clarification reason and optional ATC response.
-- AtcSessionSummary: immutable, key-ordered session snapshot for host/UI display; copied values do not expose mutable session collections.
-- HostSessionWorkspace: UI-facing workspace over AtcSessionManager, with session summaries, offline preview registration and message routing.
+- AtcSessionSummary: immutable, key-ordered session snapshot for host/UI display; copied values do not expose mutable session collections. It includes event count, event-journal persistence status and persistence error code.
+- HostSessionWorkspace: UI-facing workspace over AtcSessionManager, with session summaries, offline preview registration, message routing and an optional event-journal sink for newly created sessions.
+- HostHistoryWorkspace: host-facing access to one local ATC history directory for listing sessions, searching calls, reading readback events and exporting validated JSONL.
 - BridgeTelemetryIdentity: bounded parser for the optional Bridge user callsign.
 - BridgeUserAircraftSessionTracker: creates/replaces the reserved `sim:user` session from Bridge telemetry callsigns without taking over a foreign reserved session.
 - BridgeTrafficSessionTracker: promotes targets from complete Bridge traffic snapshots into sessions and reconciles absent targets only from complete snapshots.
@@ -503,14 +504,14 @@ IAtcSessionEventJournalSink 是 ATC 会话与持久化层之间的可选边界�
 
 AtcSessionEventJournalFileStore 的数据格式与约束：
 
-- Host 显式提供本地目录；每个会话写入一个 <SessionId>.jsonl 文件，每行包含 schemaVersion=1 和一个完整事件。
-- 使用稳定会话/事件 GUID、单调递增序号、UTC 非递减时间戳及字符串枚举。
+- Host 显式提供本地目录；每个会话写入一个 <SessionId>.jsonl 文件，每行包含版本化信封（当前 schemaVersion=2，读取器也接受 schemaVersion=1）和一个完整事件。
+- 使用稳定会话/事件 GUID、单调递增序号、UTC 非递减时间戳及字符串枚举。当前写入 schemaVersion=2；读取器同时接受 schemaVersion=1。
 - 单事件上限 64 KiB、单会话上限 32 MiB、单会话最多 100,000 个事件。
 - 追加时拒绝序号跳跃/重复、重复事件 ID、时间倒退、非法身份及超限记录。
 - ReadSession 严格检查版本、UTF-8、JSON 重复字段、事件身份、顺序、时间戳和完整行；发现损坏或截断时拒绝返回部分历史。
 - ListSessions 返回目录中经过完整校验的会话摘要。
 
-本实现不选择默认目录，不访问云服务，不写入 MSFS，也不自动接入尚未建立的生产 Windows Host。Host 接线、界面查询、搜索、导出、保留策略及加密仍未完成；因此这是 R01.09 的离线 Core 子任务，不代表完整产品功能已验收。
+Core 的 `AtcSessionEventJournalFileStore` 不自行选择目录。当前 Windows Host 开发预览把新会话写入 `%LOCALAPPDATA%\ChineseAiAtcPro\history`，并只在该会话创建时注入 sink；已经存在于管理器中的会话不会被重新接线。Host 不访问云服务，不写入 MSFS。保留策略、静态加密、真实窗口运行验收和最终产品 UI 仍未完成；这是 R01.09 的离线开发预览，不代表完整产品功能已验收。
 
 
 ### R01.09 · 通话历史与复诵历史查询
@@ -524,7 +525,7 @@ AtcSessionEventJournalFileStore 的数据格式与约束：
 
 `ReadReadbackHistory(sessionId)` returns all readback lifecycle events in original event order: mode changes, instruction assignment, waiting for a trigger, dispatch, dispatch rejection, verification and correction. The returned collection is read-only and retains the original event IDs, instruction IDs, statuses, timestamps and sequence numbers.
 
-Both methods first call `ReadSession`, so they inherit full file-integrity, schema, event identity, ordering and truncation checks. These are Core query APIs; a production Windows Host, UI screens, text search/export, retention policy and encryption remain outstanding.
+Both methods first call `ReadSession`, so they inherit full file-integrity, schema, event identity, ordering and truncation checks. The WPF Host preview now calls these APIs in a local history window; production UI acceptance, retention policy and encryption remain outstanding.
 
 ### R01.09 · 通话历史搜索与 JSONL 导出
 
@@ -541,8 +542,16 @@ Search validates all session files before returning. If any session file is malf
 
 `WriteSessionJsonLines(sessionId, destination)` exports the complete validated session as canonical schema-versioned JSONL. It validates the entire source journal before writing, leaves destination-stream ownership with the caller, and does not mutate the stored source journal. Stream write errors propagate to the caller; export is an explicit host action and is not part of ATC message processing.
 
-These are Core data APIs. A production Windows Host and user-facing search/export screens remain a separate integration task; no UI or MSFS live acceptance is implied.
+These are Core data APIs. The WPF Host preview now exposes a searchable history window and whole-session JSONL export, but no user-facing time-range filter, retention/encryption implementation, Windows runtime acceptance or MSFS live acceptance is implied.
 
+
+### R01.09 · Host 本地历史接入与查询窗口（开发预览）
+
+- `HostSessionWorkspace` 构造函数可接收可选 `IAtcSessionEventJournalSink`，只用于之后通过 `AddAircraft` 新建的会话；已注册会话的持久化配置不在后台被替换。
+- `HostHistoryWorkspace` 封装一个本地目录：提供会话列表、通话搜索、复诵历史读取和整会话 JSONL 导出。默认目录为 `%LOCALAPPDATA%\ChineseAiAtcPro\history`；用户可注入其他目录。
+- 文件导出先校验完整会话，在目标目录写入临时文件，完成后再替换目标。导出目标不能位于通话历史目录内，避免覆盖活动会话文件或在该目录写入无法识别的 `.jsonl` 文件。
+- WPF Host 增加“通话历史...”窗口：可按会话、呼号、内容关键词和管制席位查询通话，自动加载最近最多 500 条；复诵页按所选会话加载；可导出所选会话的完整事件日志。目录初始化失败时会话仍可在内存模式处理，所选会话显示历史存储状态和错误码。
+- 该窗口只读取本地记录，不删除、不修改源文件；搜索或导出遇到损坏文件时拒绝返回部分历史。界面尚未经过 Windows 桌面人工验收，也不包含保留策略、静态加密或云备份。
 
 ### R01.10 · 确定性安全许可审核门
 

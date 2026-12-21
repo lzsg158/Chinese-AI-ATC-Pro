@@ -1180,3 +1180,17 @@ python3 tests/test_review_bridge_report.py -v
 - 同呼号不同 token 建立两个独立会话；按呼号发送返回 `AmbiguousCallsign`，按稳定键发送只修改目标会话。
 
 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。代码提交 [5131de4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5131de4a05138604ac78ecbedb8581a796b54a38) 的 [CircleCI](https://app.circleci.com/workflow/d4d96ad1-f96b-4fba-9bc5-3d8e8e9a4a2a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。
+
+
+## 2026-12-22 · MOD-01 / R01.09 · Host 本地历史集成回归
+
+新增 Host 测试：
+
+- 通过 `HostSessionWorkspace(eventJournalSink: store)` 创建会话并发送通话；重新打开同一历史目录后列出会话、按会话/呼号/关键词/席位搜索到通话，并导出完整 JSONL；验证导出首行 schemaVersion 与事件计数。
+- 历史目录路径被文件占用时，ATC 指令仍处理成功，但会话摘要报告持久化 Degraded 及错误码。
+- 通过 Host 历史工作区读取完整复诵生命周期事件。
+- 文件导出拒绝落在通话历史目录内；导出到其他目录后可由新的日志存储重新列出并校验。
+
+WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵事件按会话加载和整会话 JSONL 导出。该窗口尚未在当前环境人工运行验收。
+
+本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。

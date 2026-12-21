@@ -63,6 +63,9 @@ public sealed class AtcSessionManagerTests
         Assert.AreEqual(AtcStation.Approach, before[0].ActiveStation);
         Assert.AreEqual(0, before[0].HistoryCount);
         Assert.IsNull(before[0].LastControllerResponse);
+        Assert.AreEqual(AtcSessionEventJournalPersistenceStatus.NotConfigured,
+            before[0].EventJournalPersistenceStatus);
+        Assert.IsNull(before[0].EventJournalPersistenceErrorCode);
 
         manager.ProcessPilotMessage("aircraft-a", "报告高度3000英尺。");
 

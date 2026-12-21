@@ -13,10 +13,19 @@ namespace ChineseAiAtc.Host.Core;
 public sealed class HostSessionWorkspace
 {
     private readonly AtcSessionManager _manager;
+    private readonly IAtcSessionEventJournalSink? _eventJournalSink;
 
-    public HostSessionWorkspace(AtcSessionManager? manager = null)
+    /// <summary>
+    /// Creates a UI workspace. The optional event-journal sink is attached only to
+    /// sessions created after construction; pre-existing manager sessions keep their own
+    /// persistence configuration and are never silently rewired.
+    /// </summary>
+    public HostSessionWorkspace(
+        AtcSessionManager? manager = null,
+        IAtcSessionEventJournalSink? eventJournalSink = null)
     {
         _manager = manager ?? new AtcSessionManager();
+        _eventJournalSink = eventJournalSink;
         Refresh();
     }
 
@@ -39,7 +48,9 @@ public sealed class HostSessionWorkspace
         if (initialStation == AtcStation.Unknown || !Enum.IsDefined(initialStation))
             throw new ArgumentOutOfRangeException(nameof(initialStation), "必须指定有效的初始管制席位。");
 
-        var session = new AtcSession(new AircraftSnapshot { Callsign = callsign.Trim() });
+        var session = new AtcSession(
+            new AircraftSnapshot { Callsign = callsign.Trim() },
+            eventJournalSink: _eventJournalSink);
         session.SetActiveStation(initialStation);
         var result = _manager.RegisterSession(aircraftKey, session);
         if (result.IsRegistered)

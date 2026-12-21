@@ -32,6 +32,38 @@ public static class AtcLabels
         FlightPhase.GoAround => "复飞",
         _ => "未知"
     };
+
+    public static string EventType(AtcSessionEventType type) => type switch
+    {
+        AtcSessionEventType.InitialControllerAssigned => "初始席位",
+        AtcSessionEventType.PilotMessageReceived => "飞行员通话",
+        AtcSessionEventType.ControllerResponseGenerated => "管制回复",
+        AtcSessionEventType.ReadbackModeChanged => "复诵模式变化",
+        AtcSessionEventType.ReadbackInstructionAssigned => "分配复诵指令",
+        AtcSessionEventType.ReadbackAwaitingTrigger => "等待复诵触发",
+        AtcSessionEventType.ReadbackDispatched => "复诵已发送",
+        AtcSessionEventType.ReadbackDispatchRejected => "复诵发送被拒",
+        AtcSessionEventType.ReadbackVerified => "复诵核对",
+        AtcSessionEventType.ReadbackCorrectionGenerated => "生成纠错",
+        AtcSessionEventType.FlightPhaseTransitionRejected => "阶段转换拒绝",
+        AtcSessionEventType.FlightPhaseChanged => "飞行阶段变化",
+        AtcSessionEventType.ControllerHandoffStarted => "席位交接开始",
+        AtcSessionEventType.ControllerHandoffRejected => "席位交接拒绝",
+        AtcSessionEventType.ControllerHandoffCompleted => "席位交接完成",
+        AtcSessionEventType.ControllerHandoffCancelled => "席位交接取消",
+        AtcSessionEventType.OperationalClearanceReviewRequested => "许可审核请求",
+        AtcSessionEventType.OperationalClearanceReviewCompleted => "许可审核完成",
+        AtcSessionEventType.OperationalClearanceReviewCancelled => "许可审核取消",
+        _ => type.ToString()
+    };
+
+    public static string Persistence(AtcSessionEventJournalPersistenceStatus status) => status switch
+    {
+        AtcSessionEventJournalPersistenceStatus.Healthy => "正常",
+        AtcSessionEventJournalPersistenceStatus.Degraded => "降级",
+        AtcSessionEventJournalPersistenceStatus.NotConfigured => "未启用",
+        _ => status.ToString()
+    };
 }
 
 public sealed class StationLabelConverter : IValueConverter
@@ -47,6 +79,16 @@ public sealed class FlightPhaseLabelConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is FlightPhase phase ? AtcLabels.Phase(phase) : value?.ToString() ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+
+public sealed class SessionEventTypeLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is AtcSessionEventType type ? AtcLabels.EventType(type) : value?.ToString() ?? string.Empty;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         Binding.DoNothing;

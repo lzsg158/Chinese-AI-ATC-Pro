@@ -35,7 +35,8 @@ public partial class MainWindow : Window
         "区域管制"
     ];
 
-    private readonly HostSessionWorkspace _workspace = new();
+    private readonly HostSessionWorkspace _workspace;
+    private readonly HostHistoryWorkspace? _history;
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
@@ -49,6 +50,25 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        string historyStartupMessage;
+        try
+        {
+            var history = new HostHistoryWorkspace(HostHistoryWorkspace.DefaultDirectory);
+            Directory.CreateDirectory(history.DirectoryPath);
+            _history = history;
+            _workspace = new HostSessionWorkspace(eventJournalSink: history.Store);
+            historyStartupMessage = $"本地通话历史已启用：{history.DirectoryPath}";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            _history = null;
+            _workspace = new HostSessionWorkspace();
+            historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
+        }
+
         StationCombo.ItemsSource = StationLabels;
         StationCombo.SelectedIndex = 0;
         BridgeStationCombo.ItemsSource = StationLabels;
@@ -57,12 +77,14 @@ public partial class MainWindow : Window
         TrafficStationCombo.SelectedIndex = 0;
         SessionGrid.ItemsSource = _workspace.Sessions;
         TrafficGrid.ItemsSource = _trafficTargets;
+        HistoryButton.IsEnabled = _history is not null;
 
         _bridgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _bridgeTimer.Tick += BridgeTimer_Tick;
 
         AppendLog("Host 开发预览已启动；当前未连接 MSFS 2024。");
         AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
+        AppendLog(historyStartupMessage);
     }
 
     private void AddAircraftButton_Click(object sender, RoutedEventArgs e)
@@ -400,9 +422,13 @@ public partial class MainWindow : Window
         var lastReply = string.IsNullOrWhiteSpace(selected.LastControllerResponse)
             ? "（无）"
             : selected.LastControllerResponse;
+        var persistence = AtcLabels.Persistence(selected.EventJournalPersistenceStatus);
+        if (!string.IsNullOrWhiteSpace(selected.EventJournalPersistenceErrorCode))
+            persistence += $"（{selected.EventJournalPersistenceErrorCode}）";
         SelectedSessionText.Text =
             $"航空器键 {selected.AircraftKey} ｜ 呼号 {selected.Callsign} ｜ 席位 {AtcLabels.Station(selected.ActiveStation)}" +
-            $" ｜ 阶段 {AtcLabels.Phase(selected.CurrentFlightPhase)} ｜ 通话次数 {selected.HistoryCount}\n" +
+            $" ｜ 阶段 {AtcLabels.Phase(selected.CurrentFlightPhase)} ｜ 通话次数 {selected.HistoryCount}" +
+            $" ｜ 历史存储 {persistence}\n" +
             $"最近管制回复：{lastReply}";
         SendByKeyButton.IsEnabled = true;
         var isBridgeOwned = selected.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
@@ -509,6 +535,18 @@ public partial class MainWindow : Window
         {
             StatusText.Text = $"无法建立交通会话：{error.Message}";
         }
+    }
+
+    private void HistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_history is null)
+        {
+            StatusText.Text = "本地通话历史存储不可用；当前会话只保存在内存中。";
+            return;
+        }
+
+        var window = new HistoryWindow(_history) { Owner = this };
+        window.ShowDialog();
     }
 
     private void AppendLog(string text)
