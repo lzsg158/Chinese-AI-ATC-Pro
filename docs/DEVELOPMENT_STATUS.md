@@ -1559,4 +1559,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增四个播报事件类型和 `ReadbackPlaybackStatus` 事件字段；`ReadReadbackHistory` 纳入播报事件；Host 历史窗口能显示这些事件。事件日志 schemaVersion 升至 3，读取器兼容 1、2、3；新增 schemaVersion 2 兼容测试。
 - 新增 8 项 Core 播报生命周期测试（开始/完成/重复/错误 ID、失败后重试、取消与交接阻断、新指令替换、无分发拒绝、中英文消息、JSONL 持久化）和 1 项 schema v2 兼容测试。
 - 本地 Core 767/767、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。
-- 未接入实际 TTS/音频播放器、Host 播报操作或自动播报联动；V18 从 ☐ 进入 🔄。44 模块仍为 0/9/1/34；140 追踪项改为 ☑️ 0、🔄 31、⚠️ 1、☐ 108（完成/开发中/待处理/未开始）。精确 CircleCI 结果待补录。
+- 未接入实际 TTS/音频播放器、Host 播报操作或自动播报联动；V18 从 ☐ 进入 🔄。44 模块仍为 0/9/1/34；140 追踪项改为 ☑️ 0、🔄 31、⚠️ 1、☐ 108（完成/开发中/待处理/未开始）。代码提交 [f743e1d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f743e1d91af4cbcba5b6c2f0e06bb5e4e24595c3) 的 [CircleCI](https://app.circleci.com/workflow/b6f61e91-add4-4138-b2a0-97cb45f961c0) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。

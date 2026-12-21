@@ -2636,7 +2636,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 新增 8 项播报生命周期测试：开始/完成、重复播报拒绝、错误 playbackId、失败后重试不重复分发、取消并保持交接阻断、新指令替换自动取消、未分发拒绝、中英文消息、JSONL 持久化。
 - 新增 1 项 schemaVersion 2 兼容读取测试。
 - 本地 Core 767/767、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 精确提交的 CircleCI 结果待补录；未运行 MSFS 2024，未进行 WPF 窗口人工操作验收。
+- 代码提交 [f743e1d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f743e1d91af4cbcba5b6c2f0e06bb5e4e24595c3) 的 [CircleCI](https://app.circleci.com/workflow/b6f61e91-add4-4138-b2a0-97cb45f961c0) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024，未进行 WPF 窗口人工操作验收。
 
 ### 边界与下一步
 

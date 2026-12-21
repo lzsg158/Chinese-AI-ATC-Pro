@@ -1217,4 +1217,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 播报消息按会话中文/English 输出；播报开始/失败/完成事件持久化并由 `ReadReadbackHistory` 返回；`CurrentSchemaVersion=3`，schemaVersion 2 历史仍可读取。
 - WPF 历史窗口复诵页显示播报开始/完成/失败/取消事件标签；Host 尚未实际调用播报 API。
 
-本地 Core 767/767、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 767/767、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。代码提交 [f743e1d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f743e1d91af4cbcba5b6c2f0e06bb5e4e24595c3) 的 [CircleCI](https://app.circleci.com/workflow/b6f61e91-add4-4138-b2a0-97cb45f961c0) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
