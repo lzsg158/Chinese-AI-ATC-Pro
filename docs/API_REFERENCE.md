@@ -18,6 +18,7 @@ This file distinguishes implemented Core contracts from planned integration boun
 - HostSessionWorkspace: UI-facing workspace over AtcSessionManager, with session summaries, offline preview registration and message routing.
 - BridgeTelemetryIdentity: bounded parser for the optional Bridge user callsign.
 - BridgeUserAircraftSessionTracker: creates/replaces the reserved `sim:user` session from Bridge telemetry callsigns without taking over a foreign reserved session.
+- BridgeTrafficSessionTracker: promotes targets from complete Bridge traffic snapshots into sessions and reconciles absent targets only from complete snapshots.
 - ReadbackInstruction: structured pending controller instruction with callsign and optional protected runway, altitude, heading and speed.
 - ReadbackVerifier: compares a pilot text readback against the protected fields of a pending instruction.
 - ReadbackMismatch: identifies the protected field, expected value, actual value and whether the value was omitted.
@@ -85,9 +86,19 @@ The new [Windows Host preview](../src/ChineseAiAtc.Host/README.md) consumes the 
 - `AddAircraft(aircraftKey, callsign, initialStation)` creates and registers an offline/preview session with a stable key and initial controller station. Callsign and station are validated; duplicate keys keep the original session.
 - `RemoveAircraft`, `SendPilotMessageByAircraftKey`, `SendPilotMessageByCallsign` and `Refresh` update an `ObservableCollection<AtcSessionSummary>` for UI binding.
 - The WPF window displays keys, callsigns, stations, phases, history counts and last responses; it can send by stable key or by callsign and reports ambiguous callsigns with all matching keys.
-- The current Host window is explicitly labelled as a development preview. It can optionally launch a locally built `YunjiSimConnect.exe`, show Bridge/telemetry status and create a session for the simulator user callsign. It uses the Bridge process-local `flightSequence` to replace the user session on flight/model changes. It still has no automatic traffic-target session source, no station inference and no cross-process persistent flight identity. WPF runtime interaction and live MSFS 2024 behavior have not yet been manually verified.
+- The current Host window is explicitly labelled as a development preview. It can optionally launch a locally built `YunjiSimConnect.exe`, show Bridge/telemetry status and create a session for the simulator user callsign. It uses the Bridge process-local `flightSequence` to replace the user session on flight/model changes. An operator can promote a target from a complete traffic snapshot into a traffic session; there is no automatic traffic admission and no station inference. WPF runtime interaction and live MSFS 2024 behavior have not yet been manually verified.
 - `BridgeUserAircraftSessionTracker` owns only the session it registered under `sim:user`. A foreign session using that reserved key is never replaced or removed. Within one `flightSequence`, a callsign change replaces its session while the same normalized callsign preserves history; a new `flightSequence` clears the session and requires a fresh callsign before recreating it. The connection panel manually supplies the initial controller station.
-- This is not acceptance of R01.04 or MOD-41. The Bridge now exposes a process-local stable traffic token with explicit retirement rules, and the Host validates it per traffic batch, but there is still no traffic-to-session mapping, station assignment, cross-process persistent flight identity, session lifecycle UI, durable event deduplication or multi-aircraft simulator testing.
+- This is not acceptance of R01.04 or MOD-41. The Bridge exposes a process-local stable traffic token with explicit retirement rules; the Host validates it and now supports operator-promoted traffic sessions. Automatic traffic admission, inferred station assignment, cross-process persistent identity, full session lifecycle UI, durable event deduplication and multi-aircraft simulator testing remain outstanding.
+
+### Traffic session promotion (R01.04 preview)
+
+`BridgeTrafficSessionTracker` maps Bridge traffic targets to ATC sessions only through an explicit operator action:
+
+- `Promote(traffic, target, initialStation)` requires a complete traffic snapshot and a target belonging to that snapshot. It requires a valid 1–32 character printable-ASCII callsign and a valid operator-selected initial station.
+- The session key is `sim:traffic:{processInstance:N}:{trafficToken}`. It never uses a callsign or an object ID alone. Two targets with the same callsign but different tokens therefore become separate sessions; callsign-only routing returns `AmbiguousCallsign`.
+- `Reconcile(traffic)` removes only tracker-owned sessions whose target is absent from a complete snapshot or whose Bridge process instance no longer matches. Incomplete or null observations never assert absence, and reconciliation never recreates sessions the operator removed.
+- `Clear()` removes tracker-owned sessions. It never removes a foreign session that happens to use the same key. The WPF Host calls this on process change, connection loss, flight change and window close.
+- In the Host UI, the traffic panel shows only targets from the current complete traffic snapshot. A WPF window is not a production admission policy; automatic traffic admission and trusted initial-station sources remain future work.
 
 ### User callsign transport (R01.04 / Bridge preview)
 

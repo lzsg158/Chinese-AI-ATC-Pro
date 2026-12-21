@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ChineseAiAtc.Host"
         Title="Chinese AI ATC Pro — Host 开发预览"
-        Height="820" Width="1220" MinHeight="700" MinWidth="1000"
+        Height="900" Width="1220" MinHeight="780" MinWidth="1000"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
@@ -88,6 +88,41 @@
                         <Button x:Name="AddAircraftButton" Grid.Row="3" Grid.ColumnSpan="2"
                                 Margin="0,8,0,0" Padding="10,4" Content="添加离线会话"
                                 Click="AddAircraftButton_Click" />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox DockPanel.Dock="Bottom" Header="Bridge 交通目标（完整快照）"
+                          Margin="0,12,0,0" Padding="8" Height="230">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DataGrid x:Name="TrafficGrid" AutoGenerateColumns="False"
+                                  IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                                  SelectionMode="Single" SelectionUnit="FullRow"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  SelectionChanged="TrafficGrid_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="呼号"
+                                                    Binding="{Binding Callsign}" Width="80" />
+                                <DataGridTextColumn Header="机型"
+                                                    Binding="{Binding Title}" Width="150" />
+                                <DataGridTextColumn Header="Token"
+                                                    Binding="{Binding TrafficToken}" Width="70" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Grid Grid.Row="1" Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="初始席位" VerticalAlignment="Center" />
+                            <ComboBox x:Name="TrafficStationCombo" Grid.Column="1" Margin="6,0,6,0" />
+                            <Button x:Name="PromoteTrafficButton" Grid.Column="2" Padding="10,4"
+                                    Content="建立会话" IsEnabled="False" Click="PromoteTrafficButton_Click" />
+                        </Grid>
                     </Grid>
                 </GroupBox>
 

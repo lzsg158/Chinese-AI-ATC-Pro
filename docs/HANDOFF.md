@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0104-traffic-token) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-traffic-sessions) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-traffic-token)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-traffic-sessions)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2500,3 +2500,35 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 下一步
 
 在确认交通会话准入和席位规则后，把 `processInstance + flightSequence + trafficToken` 作为同一 Bridge 进程内的稳定会话键，并用完整交通快照清理缺席会话；不得把当前 token 当作跨进程持久 ID。R01.10 的实机报告门槛仍保持开放。
+
+
+<a id="r0104-traffic-sessions"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标会话准入与缺席清理
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮把上一轮的交通 `trafficToken` 接入会话工作区；采用操作员显式准入，不自动创建全部交通会话，未修改产品验收勾选。**
+
+### 本轮实现
+
+- 新增 `BridgeTrafficSessionTracker`：只有完整交通快照中的目标可由操作员建立会话，且目标必须属于该快照；初始管制席位由操作员选择，不自动推断。
+- 交通会话键为 `sim:traffic:{processInstance:N}:{trafficToken}`，不把呼号或 SimConnect ObjectId 单独作为身份。同呼号不同 token 可同时存在，按呼号路由会返回歧义。
+- 完整快照缺席目标或 Bridge 进程变化时移除跟踪器拥有的会话；不完整/空快照不推断缺席；不会重建操作员手动移除的会话；不清理外部同名会话。
+- WPF Host 增加“Bridge 交通目标（完整快照）”面板、初始席位选择和“建立会话”按钮。目标列表只在当前完整交通快照时提供；进程变化、连接断开、飞行/机型变化或窗口关闭时清理交通会话。
+- Host 明确保留人工准入步骤，避免在自动身份和席位规则未经实机验证前为所有 AI 交通创建 ATC 会话。
+
+### 验证
+
+- 新增 7 项 Host 测试，覆盖完整快照/目标成员资格、稳定会话键、重复建立拒绝、非法呼号/席位、完整与不完整缺席清理、进程变化清理、空观测不清除、仅清理自有会话、同呼号独立会话与歧义路由。
+- 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。
+- 精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。
+
+### 尚未完成
+
+- 自动交通会话准入策略及可信的初始席位来源。
+- 跨 Bridge 进程的持久会话恢复。
+- 交通目标列表的实际运行性能、状态刷新与操作员交互验收。
+- 交通会话的遥测高度/位置/阶段更新、复诵和许可操作。
+- MSFS 2024 实机中的 `FlightLoaded`、进程变化、完整交通快照和 token 生命周期核对。
+
+### 下一步
+
+继续 R01.04：优先在真实 Windows/MSFS 2024 中验证交通 token、完整快照和缺席退休的实际行为；再决定自动准入策略及初始席位来源，不能把操作员手动准入当作自动多机管制已完成。R01.10 实机报告门槛保持开放。

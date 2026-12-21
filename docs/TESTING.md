@@ -1166,3 +1166,17 @@ python3 tests/test_review_bridge_report.py -v
 新增 Host 测试：同一交通批次重复 `trafficToken` 会被拒绝，批次无法标记为完整。
 
 本地 `sdk/traffic_test.cpp` 通过（无 UBSan 运行库，未带 sanitizer）；Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；CircleCI 已以 UBSan 编译并运行 portable 交通测试。未运行真实 MSFS 2024。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标会话准入与缺席清理回归
+
+新增 Host 测试覆盖：
+
+- 只有完整快照中的成员目标可以建立会话；不完整快照和非成员目标拒绝。
+- 稳定会话键包含 Bridge 进程实例与 `trafficToken`，重复建立返回重复注册。
+- 缺少呼号、占位呼号或无效初始席位拒绝建立。
+- 完整快照缺席时移除跟踪器拥有的会话；不完整和空观测不推断缺席。
+- Bridge 进程变化移除旧进程会话；`Clear` 只清理自身拥有的会话。
+- 同呼号不同 token 建立两个独立会话；按呼号发送返回 `AmbiguousCallsign`，按稳定键发送只修改目标会话。
+
+本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。

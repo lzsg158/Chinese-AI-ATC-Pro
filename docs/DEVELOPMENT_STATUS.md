@@ -10,7 +10,7 @@ Last updated: 2026-12-22
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
-- 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 未将其映射为 ATC 会话；自动交通会话、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-token)。
+- 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
 - 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0104-session-manager)。
 
 ## Repository state
@@ -1517,4 +1517,15 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Bridge 的 `trafficTarget` 输出新增正整数 `trafficToken`，在请求开始时开始观察、完整枚举结束时按结果退休目标；暂停、恢复、定位和遥测 stale 不重置交通 token 注册表。
 - Host.Core 解析并校验 `trafficToken`，要求正整数且同一交通批次内唯一；`BridgeTrafficTarget` 模型已携带该值。
 - 本地新增 portable 交通身份测试（多目标、同呼号、身份变化、完整/不完整缺席、重置后不复用）以及 Host 重复 token 拒绝测试。Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。
-- 尚未将交通 token 映射到 `AtcSessionManager` 会话、分配初始席位或进行实机验证；代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；CircleCI 已以 UBSan 编译并运行 portable 交通测试。R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。
+- 当时尚未将交通 token 映射到 `AtcSessionManager` 会话；同日后续已新增操作员显式交通会话准入（见下一节），仍未进行实机验证；代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；CircleCI 已以 UBSan 编译并运行 portable 交通测试。R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标会话准入与缺席清理
+
+- Host.Core 新增 `BridgeTrafficSessionTracker`：只接受完整交通快照中的目标，要求目标属于该快照、呼号有效和操作员指定初始席位；会话键为 `sim:traffic:{processInstance:N}:{trafficToken}`。
+- 完整交通快照缺少目标或 Bridge 进程变化时移除跟踪器拥有的会话；不完整或空观测不退休；不会重建操作员手动移除的会话；不会清理同名外部会话。
+- 同呼号不同 token 建立两个独立会话；按呼号路由返回 `AmbiguousCallsign`，按稳定键路由才会处理目标会话。
+- WPF Host 增加交通目标列表、初始席位选择和“建立会话”按钮；只展示当前完整交通快照；在进程变化、连接断开、飞行/机型变化和窗口关闭时清理交通会话。
+- 仍不自动为交通目标建立会话，初始席位由操作员选择；跨进程持久会话、自动准入策略、遥测状态更新和真实 MSFS 2024 验证未完成。
+- 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告；精确提交的 CircleCI 结果待补录。
+- R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项统计不变。

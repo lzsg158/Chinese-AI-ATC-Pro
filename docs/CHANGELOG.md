@@ -885,3 +885,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `traffic::IdentityRegistry`：为交通目标分配进程内稳定 `trafficToken`，按对象身份连续性复用，身份变化重新分配，完整枚举退休缺席目标，不完整枚举不推断缺席，飞行/机型变化重置且 token 不复用。
 - `trafficTarget` 输出 `trafficToken`；Host 校验正整数及批内唯一性，并保存到 `BridgeTrafficTarget`。尚未建立交通会话映射。
 - 新增 portable 交通身份测试及 Host 重复 token 测试。本地 Core 735/735、Host 18/18、Python 11/11 通过，WPF 构建 0 警告。代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。R01.04 / MOD-41 与产品勾选不变。
+
+
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标会话准入与缺席清理
+
+- 新增 `BridgeTrafficSessionTracker`，以 `processInstance + trafficToken` 建立操作员确认的交通会话；完整快照缺席清理、不完整快照不清除、不重建手动移除会话、不触碰同名外部会话。
+- WPF Host 增加交通目标列表与建立会话操作；同呼号目标可独立存在，按呼号路由返回歧义。
+- 新增 7 项 Host 测试。本地 Core 735/735、Host 25/25、Python 11/11 通过，WPF 构建 0 警告。R01.04 / MOD-41 与产品勾选不变。

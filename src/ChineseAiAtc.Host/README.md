@@ -8,11 +8,12 @@
 - 手动添加离线航空器会话。
 - 通过稳定航空器键或唯一呼号发送通话。
 - 显示会话摘要、最近管制回复和路由拒绝原因。
+- 从完整 Bridge 交通快照手动选择交通目标、指定初始席位并建立交通会话；完整快照缺席或 Bridge 进程/飞行变化时清理。
 - 实验性本机 Bridge 接入：选择本机 `YunjiSimConnect.exe` 和初始席位后，Host 启动 Bridge 监督器，读取遥测中可选的本机呼号与进程内 `flightSequence`，自动创建、替换或清理稳定键为 `sim:user` 的会话。
 
 当前不包含：
 
-- 从模拟器交通目标自动创建 ATC 会话。Bridge 已提供进程内交通 `trafficToken`，但 Host 尚未把它与席位/会话生命周期规则绑定，也尚未把该 token 用作用户可选会话键。
+- 自动为所有交通目标建立 ATC 会话。当前只能由操作员从完整交通快照中选择目标并指定初始席位后建立；未实现自动准入策略或席位推断。
 - 从呼号推导本机初始管制席位；当前由连接面板手动选择。
 - 跨 Bridge 进程的持久飞行身份或会话恢复。进程重启时 Host 会清理并重建会话；同一进程内通过 `flightSequence` 隔离本机飞行/机型变化。
 - 用遥测持续更新会话高度、位置、阶段、复诵、转频和许可状态。
@@ -29,6 +30,8 @@ dotnet run --project src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj --configurat
 启动后可手动添加离线航空器会话，再发送通话。两个会话使用同一呼号时，“按呼号发送”会返回歧义并列出匹配的稳定键，不会修改任何会话；“按航空器键发送”是权威路由。
 
 本机 Bridge 接入需要 Windows、官方 SDK 构建的 `YunjiSimConnect.exe` 以及正在运行的有效 MSFS 2024 会话。选择可执行文件、设置“本机初始席位”后点击“连接”。Host 会加载随程序发布的机场目录和映射账本，并显示 Bridge/遥测状态。Bridge 断开或进程变化时会移除自动创建的本机会话。
+
+交通目标会话入口位于“Bridge 交通目标（完整快照）”：只有完整交通快照中的目标可选，操作员还需选择初始管制席位后点击“建立会话”。会话键由 Bridge 进程实例与 `trafficToken` 组成（`sim:traffic:{processInstance}:{token}`）；同呼号不同 token 会建立独立会话，按呼号发送时由会话管理器返回歧义。完整交通快照缺少目标时会移除对应会话；不完整或过期快照不会推断缺席。飞行或机型变化时可观察 telemetry `flightSequence` 时，Host 会清理交通会话；进程变化、SimConnect 断开和窗口关闭也会清理。
 
 自动会话使用遥测中可选的本机呼号和 `flightSequence`：同一 `flightSequence` 下呼号变化或同呼号持续都不会破坏本机身份；`flightSequence` 变化会移除旧会话并在新呼号到达后创建新会话，即使呼号相同也不会沿用旧历史。Bridge 进程变化时 Host 会清理自动会话。跨 Bridge 进程的恢复尚未实现，仍需在 Windows/MSFS 2024 中验证飞行事件和 `flightSequence` 的实际时序。
 

@@ -10,7 +10,7 @@
 
 ## 当前进度 · 2026-12-22
 
-2026-12-22，用户授权在等待实机报告期间先推进 MOD-01 / R01.04 多机会话管理。Core 新增 `AtcSessionManager`：按宿主稳定飞行/航空器键隔离会话，显式键路由为权威路径，按呼号路由只接受唯一匹配；同呼号多机、呼号冲突或不匹配时不修改任何会话，可选事件 ID 在单个管理器内提供有界内存去重。该能力已通过 Host 会话工作区接入 WPF 开发预览；预览现有实验性 Bridge 接入，可读取可选的本机呼号与进程内 flightSequence，并创建或隔离 sim:user 会话。Bridge 另已为交通目标提供带缺席清理规则的进程内 trafficToken，但 Host 尚未将其映射为 ATC 会话，也未完成实机验证；去重不持久化，R01.04 复选框保持 🔄。R01.10 的 Bridge 报告复核工具也已补强暂停、恢复与代次证据检查，但真实 MSFS 2024 连接、CommBus、Coherent METAR 和实机放行证据仍待验证。正式产品统计不变。
+2026-12-22，用户授权在等待实机报告期间先推进 MOD-01 / R01.04 多机会话管理。Core 新增 `AtcSessionManager`：按宿主稳定飞行/航空器键隔离会话，显式键路由为权威路径，按呼号路由只接受唯一匹配；同呼号多机、呼号冲突或不匹配时不修改任何会话，可选事件 ID 在单个管理器内提供有界内存去重。该能力已通过 Host 会话工作区接入 WPF 开发预览；预览现有实验性 Bridge 接入，可读取可选的本机呼号与进程内 flightSequence，并创建或隔离 sim:user 会话。Bridge 另已为交通目标提供带缺席清理规则的进程内 trafficToken；Host 已允许操作员从完整交通快照显式建立交通会话，并按完整快照清理缺席目标，但尚未自动准入或完成实机验证；去重不持久化，R01.04 复选框保持 🔄。R01.10 的 Bridge 报告复核工具也已补强暂停、恢复与代次证据检查，但真实 MSFS 2024 连接、CommBus、Coherent METAR 和实机放行证据仍待验证。正式产品统计不变。
 
 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 Core 已增加本地 JSONL 持久化、通话/复诵查询、搜索和导出；MOD-01 / R01.10 已加入 fail-closed 确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。2026-12-18，官方 MSFS 2024 SDK Windows x64/MSVC Bridge 原生编译与链接已在 CircleCI Windows Acceptance 通过（验证提交 `06727c7a8245ce327d49ff181f2e4723ee107086`；源代码修复提交 `34420b4b1eb6a4162b409b6a63aa1c13e460a150`）；构建脚本确认 `YunjiSimConnect.exe` 存在并计算 SHA-256。Linux SDK、Linux .NET、Windows Acceptance 三项均通过。真实 MSFS 2024 SimConnect 连接、CommBus 实际收发、Coherent METAR provider 参数/返回及实机遥测仍待验证。周边交通、跑道和天气目前的离线观测/投影不等于生产放行证据；生产可信证据提供器、完整 Windows Host/UI 仍待完成。[最新交接](docs/HANDOFF.md)记录精确验收边界。[阶段二技术设计](docs/STAGE_2_REVIEW.md)继续作为内部设计参考。未实测的能力和外部服务不视为已验收。方案 A、方案 B 及原五项验收规则不变。
 

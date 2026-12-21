@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -35,10 +36,15 @@ public partial class MainWindow : Window
     ];
 
     private readonly HostSessionWorkspace _workspace = new();
+    private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
     private BridgeUserAircraftSessionTracker? _userTracker;
+    private BridgeTrafficSessionTracker? _trafficTracker;
+    private BridgeTrafficObservation? _latestTraffic;
+    private BridgeTrafficObservation? _lastSeenTraffic;
     private Guid? _lastBridgeProcess;
+    private ulong? _lastFlightSequence;
 
     public MainWindow()
     {
@@ -47,7 +53,10 @@ public partial class MainWindow : Window
         StationCombo.SelectedIndex = 0;
         BridgeStationCombo.ItemsSource = StationLabels;
         BridgeStationCombo.SelectedIndex = 2;
+        TrafficStationCombo.ItemsSource = StationLabels;
+        TrafficStationCombo.SelectedIndex = 0;
         SessionGrid.ItemsSource = _workspace.Sessions;
+        TrafficGrid.ItemsSource = _trafficTargets;
 
         _bridgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _bridgeTimer.Tick += BridgeTimer_Tick;
@@ -174,11 +183,15 @@ public partial class MainWindow : Window
         try
         {
             var tracker = new BridgeUserAircraftSessionTracker(_workspace, station);
+            var trafficTracker = new BridgeTrafficSessionTracker(_workspace);
             var supervisor = new LiveAirportBridgeSupervisor(token =>
                 new LiveAirportBridgeHost(bridgePath, catalog, ledger, currentScene: null, cancellation: token));
             _userTracker = tracker;
+            _trafficTracker = trafficTracker;
             _bridgeSupervisor = supervisor;
             _lastBridgeProcess = null;
+            _lastFlightSequence = null;
+            ClearTrafficView();
             _bridgeTimer.Start();
             SetBridgeControls(connected: true);
             BridgeStatusText.Text = "Bridge 监督器已启动，等待 SimConnect 连接与遥测。";
@@ -189,6 +202,7 @@ public partial class MainWindow : Window
         {
             _bridgeSupervisor = null;
             _userTracker = null;
+            _trafficTracker = null;
             BridgeStatusText.Text = $"无法启动 Bridge：{error.Message}";
         }
     }
@@ -201,6 +215,12 @@ public partial class MainWindow : Window
         _bridgeTimer.Stop();
         _userTracker?.Clear();
         _userTracker = null;
+        _trafficTracker?.Clear();
+        _trafficTracker = null;
+        _latestTraffic = null;
+        _lastSeenTraffic = null;
+        _lastFlightSequence = null;
+        ClearTrafficView();
         var supervisor = _bridgeSupervisor;
         _bridgeSupervisor = null;
         _lastBridgeProcess = null;
@@ -223,7 +243,7 @@ public partial class MainWindow : Window
 
         SetBridgeControls(connected: false);
         BridgeStatusText.Text = "未连接。";
-        AppendLog("Bridge 已断开；本机自动会话已移除。");
+        AppendLog("Bridge 已断开；本机自动会话与交通会话已移除。");
         UpdateSelectedSession();
     }
 
@@ -240,12 +260,17 @@ public partial class MainWindow : Window
         {
             _lastBridgeProcess = process;
             tracker.Clear();
+            _trafficTracker?.Clear();
+            _lastFlightSequence = null;
+            ClearTrafficView();
         }
 
         var isConnected = (currentSession as LiveAirportBridgeHost)?.IsConnected == true;
         if (!isConnected)
         {
             tracker.Clear();
+            _trafficTracker?.Clear();
+            ClearTrafficView();
             var failure = supervisor.LastFailure;
             BridgeStatusText.Text = $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
                 (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}");
@@ -259,12 +284,28 @@ public partial class MainWindow : Window
             return;
         }
 
+        var flightChanged = false;
+        if (BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flightSequence))
+        {
+            if (_lastFlightSequence is { } previous && previous != flightSequence)
+            {
+                _trafficTracker?.Clear();
+                ClearTrafficView();
+                flightChanged = true;
+                AppendLog("检测到飞行或机型变化，已清理交通会话。");
+            }
+            _lastFlightSequence = flightSequence;
+        }
+
         if (tracker.Observe(telemetry))
         {
             AppendLog($"本机呼号会话：{tracker.CurrentCallsign}。");
             if (SessionGrid.SelectedItem is null)
                 SelectSession(BridgeUserAircraftSessionTracker.AircraftKey);
         }
+
+        if (!flightChanged)
+            RefreshTrafficView(supervisor.LatestTraffic);
 
         BridgeStatusText.Text = tracker.CurrentCallsign is null
             ? "SimConnect 已连接，遥测有效；尚未取得有效的本机呼号。"
@@ -379,6 +420,97 @@ public partial class MainWindow : Window
         UpdateSelectedSession();
     }
 
+    private void RefreshTrafficView(BridgeTrafficObservation? traffic)
+    {
+        if (traffic is null || !traffic.IsComplete)
+        {
+            _lastSeenTraffic = traffic;
+            if (_latestTraffic is not null || _trafficTargets.Count > 0)
+            {
+                _latestTraffic = null;
+                _trafficTargets.Clear();
+                UpdateTrafficSelection();
+            }
+            return;
+        }
+
+        if (ReferenceEquals(traffic, _lastSeenTraffic))
+            return;
+
+        _lastSeenTraffic = traffic;
+        _latestTraffic = traffic;
+        var removed = _trafficTracker?.Reconcile(traffic) ?? 0;
+        if (removed > 0)
+            AppendLog($"完整交通快照缺少目标，已移除 {removed} 个交通会话。");
+
+        var selectedToken = (TrafficGrid.SelectedItem as BridgeTrafficTarget)?.TrafficToken;
+        _trafficTargets.Clear();
+        foreach (var target in traffic.Targets)
+            _trafficTargets.Add(target);
+        if (selectedToken is not null)
+        {
+            var match = _trafficTargets.FirstOrDefault(target => target.TrafficToken == selectedToken);
+            if (match is not null)
+                TrafficGrid.SelectedItem = match;
+        }
+        UpdateTrafficSelection();
+    }
+
+    private void ClearTrafficView()
+    {
+        _latestTraffic = null;
+        _lastSeenTraffic = null;
+        _trafficTargets.Clear();
+        UpdateTrafficSelection();
+    }
+
+    private void UpdateTrafficSelection()
+    {
+        PromoteTrafficButton.IsEnabled = _latestTraffic is { IsComplete: true }
+            && TrafficGrid.SelectedItem is BridgeTrafficTarget { TrafficToken: > 0 };
+    }
+
+    private void TrafficGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        UpdateTrafficSelection();
+
+    private void PromoteTrafficButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (TrafficGrid.SelectedItem is not BridgeTrafficTarget target
+            || _latestTraffic is not { IsComplete: true } traffic
+            || _trafficTracker is null)
+        {
+            StatusText.Text = "请选择完整交通快照中的交通目标。";
+            return;
+        }
+
+        if (TrafficStationCombo.SelectedIndex < 0 || TrafficStationCombo.SelectedIndex >= StationValues.Length)
+        {
+            StatusText.Text = "请选择有效的交通会话初始席位。";
+            return;
+        }
+
+        try
+        {
+            var result = _trafficTracker.Promote(
+                traffic, target, StationValues[TrafficStationCombo.SelectedIndex]);
+            if (!result.IsRegistered)
+            {
+                StatusText.Text = result.Message;
+                AppendLog($"交通会话未建立：{result.Message}");
+                return;
+            }
+
+            StatusText.Text = $"已建立交通会话 {result.AircraftKey}。";
+            AppendLog(
+                $"建立交通会话：{target.Callsign} / {StationLabels[TrafficStationCombo.SelectedIndex]} / {result.AircraftKey}。");
+            SelectSession(result.AircraftKey);
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException)
+        {
+            StatusText.Text = $"无法建立交通会话：{error.Message}";
+        }
+    }
+
     private void AppendLog(string text)
     {
         LogBox.AppendText($"[{DateTimeOffset.Now:HH:mm:ss}] {text}{Environment.NewLine}");
@@ -389,6 +521,7 @@ public partial class MainWindow : Window
     {
         _bridgeTimer.Stop();
         _userTracker?.Clear();
+        _trafficTracker?.Clear();
         if (_bridgeSupervisor is { } supervisor)
         {
             try
