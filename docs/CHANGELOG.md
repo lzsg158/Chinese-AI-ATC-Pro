@@ -911,3 +911,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增播报开始/完成/失败/取消状态机与独立 playbackId；完成不触发复诵通过，失败/取消保持待复诵和交接阻断；新指令替换自动取消旧播报。事件日志加入四个播报事件，schemaVersion 升为 3 并兼容 1/2。
 - 新增 8 项播报生命周期测试与 schema v2 兼容测试；Core 767/767、Host 30/30、Python 11/11 通过，WPF 构建 0 警告。代码提交 [f743e1d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f743e1d91af4cbcba5b6c2f0e06bb5e4e24595c3) 的 [CircleCI](https://app.circleci.com/workflow/b6f61e91-add4-4138-b2a0-97cb45f961c0) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。V18 从 ☐ 进入 🔄，140 项统计改为 0/31/1/108，产品完成仍为 0。
+
+
+## 2026-12-22 · MOD-01 / R01.03 · 航司与英文航路识别（离线）
+
+- AtcRequest 增加 ReportedAirline，识别 10 家中文航司别名并规范化为中文航司名；冲突呼号和实体快照回退不猜测航司。英文航线提取增加后续字段/请求停止边界。
+- 新增 26 项 Core 测试；Core 793/793 通过。R01.03 / MOD-01 与产品勾选不变；拉丁航司代码、英文名称、读音和完整航司库仍归 R10。

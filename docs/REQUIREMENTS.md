@@ -330,3 +330,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - 播报开始要求当前待复诵指令和 ReadyToSpeak 分发文本一致；播报完成不等于复诵核对通过，错误/取消保留待复诵指令，仍阻止席位交接；新的待复诵指令会取消旧播报。
 - 新增 ReadbackPlaybackStarted/Completed/Failed/Cancelled 事件及 ReadbackPlaybackStatus 字段；ReadReadbackHistory 纳入这些事件，事件日志 schemaVersion 升至 3，读取器兼容 1、2、3。Host 复诵历史页可显示已持久化播报事件。
 - 本次未接入实际 TTS/音频播放器、Host 播报操作界面或自动播报联动；播报状态目前是 Core API 与离线测试能力。V18 由 ☐ 进入 🔄，R01.05–R01.08 仍为 🔄，产品完成勾选仍为 0；140 追踪项统计更新为 🔄 31、☐ 108。
+
+
+## 2026-12-22 · R01.03 航司与英文航路识别（离线）
+
+- AtcRequest 新增 ReportedAirline。当前识别国航/中国国际航空、东航/中国东方航空、南航/中国南方航空、海航/海南航空、川航/四川航空、厦航/厦门航空、深航/深圳航空、山航/山东航空、春秋/春秋航空、吉祥/吉祥航空共 10 家中文航司别名，映射为规范中文航司名；不根据未知拉丁前缀、飞机快照回退或冲突呼号猜测航司。
+- 英文航线解析会在后续英文字段/请求前停止，包括 maintain/altitude/heading/speed/runway、ready for departure 和 request pushback/taxi/takeoff/landing 等；补充 7 个英文路线/航司测试场景（含 20 条航司别名数据行）。
+- 拉丁三字/两字航司代码到航司身份的核实映射、IATA/ICAO/口头呼号区分、英文航司名、读音和完整航司库留给 R10 / MOD-20；Host 暂不显示 ReportedAirline。R01.03 / MOD-01 继续 🔄，产品完成勾选不变。

@@ -39,7 +39,7 @@ public sealed class AtcIntentParser
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex AirlineCallsignRegex = new(
-        @"(?<callsign>(?:国航|中国国际航空|东航|中国东方航空|南航|中国南方航空|海航|海南航空|川航|四川航空|厦航|厦门航空|深航|深圳航空|山航|山东航空|春秋|春秋航空|吉祥|吉祥航空)\s*\d{3,4}[A-Z]?)(?![A-Z0-9])",
+        @"(?<callsign>(?<airline>国航|中国国际航空|东航|中国东方航空|南航|中国南方航空|海航|海南航空|川航|四川航空|厦航|厦门航空|深航|深圳航空|山航|山东航空|春秋|春秋航空|吉祥|吉祥航空)\s*\d{3,4}[A-Z]?)(?![A-Z0-9])",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex LatinCallsignRegex = new(
@@ -47,7 +47,7 @@ public sealed class AtcIntentParser
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex RouteRegex = new(
-        @"(?:航路|航线|经由|\bROUTE\b)\s*[:：]?\s*(?<value>.+?)(?=\s*[,;.]|\s*(?:报告高度|保持高度|高度|海拔|航向|磁航向|速度|空速|地速|跑道|申请|请求|首次联系|联系)|$)",
+        @"(?:航路|航线|经由|\bROUTE\b)\s*[:：]?\s*(?<value>.+?)(?=\s*[,;.]|\s*(?:报告高度|保持高度|高度|海拔|航向|磁航向|速度|空速|地速|跑道|申请|请求|首次联系|联系)|\s+\b(?:REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE|HEADING|SPEED|GROUND\s+SPEED|AIRSPEED|RUNWAY|REQUEST\s+(?:PUSHBACK|TAXI|TAKEOFF|TAKE-OFF|LANDING)|READY\s+FOR\s+(?:DEPARTURE|TAKEOFF|TAKE-OFF)|GO\s+AROUND|GO-AROUND|CHECKING\s+IN|CHECK\s+IN|INITIAL\s+CONTACT)\b|$)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex ClearanceStationRegex = new(
@@ -75,7 +75,7 @@ public sealed class AtcIntentParser
         var station = DetectStation(normalized);
         var intent = DetectIntent(normalized, out var confidence);
 
-        var messageCallsign = FindCallsign(normalized, out var callsignUntrusted);
+        var messageCallsign = FindCallsign(normalized, out var callsignUntrusted, out var reportedAirline);
         if (callsignUntrusted)
             untrustedFields.Add(AtcParsedField.Callsign);
 
@@ -112,6 +112,7 @@ public sealed class AtcIntentParser
         {
             RawText = raw,
             Callsign = callsign ?? "未知呼号",
+            ReportedAirline = reportedAirline,
             Station = station,
             Intent = intent,
             ReportedAltitudeFeet = altitude,
@@ -215,24 +216,59 @@ public sealed class AtcIntentParser
     private static bool ContainsAny(string text, params string[] phrases) =>
         phrases.Any(phrase => text.Contains(phrase, StringComparison.OrdinalIgnoreCase));
 
-    private static string? FindCallsign(string text, out bool untrusted)
+    private static string? FindCallsign(
+        string text, out bool untrusted, out string? reportedAirline)
     {
-        var candidates = new List<string>();
+        var candidates = new List<(string Callsign, string? Airline)>();
 
         foreach (Match match in AirlineCallsignRegex.Matches(text))
-            candidates.Add(NormalizeCallsign(match.Groups["callsign"].Value));
+        {
+            candidates.Add((
+                NormalizeCallsign(match.Groups["callsign"].Value),
+                CanonicalAirline(match.Groups["airline"].Value)));
+        }
 
         foreach (Match match in LatinCallsignRegex.Matches(text))
-            candidates.Add(NormalizeCallsign(match.Groups["callsign"].Value));
+            candidates.Add((NormalizeCallsign(match.Groups["callsign"].Value), null));
 
         var distinct = candidates
+            .Select(candidate => candidate.Callsign)
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
         untrusted = distinct.Length > 1;
-        return distinct.Length == 1 ? distinct[0] : null;
+        if (distinct.Length != 1)
+        {
+            reportedAirline = null;
+            return null;
+        }
+
+        var airlines = candidates
+            .Where(candidate => string.Equals(
+                candidate.Callsign, distinct[0], StringComparison.OrdinalIgnoreCase))
+            .Select(candidate => candidate.Airline)
+            .Where(airline => airline is not null)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        reportedAirline = airlines.Length == 1 ? airlines[0] : null;
+        return distinct[0];
     }
+
+    private static string? CanonicalAirline(string alias) => alias switch
+    {
+        "国航" or "中国国际航空" => "中国国际航空",
+        "东航" or "中国东方航空" => "中国东方航空",
+        "南航" or "中国南方航空" => "中国南方航空",
+        "海航" or "海南航空" => "海南航空",
+        "川航" or "四川航空" => "四川航空",
+        "厦航" or "厦门航空" => "厦门航空",
+        "深航" or "深圳航空" => "深圳航空",
+        "山航" or "山东航空" => "山东航空",
+        "春秋" or "春秋航空" => "春秋航空",
+        "吉祥" or "吉祥航空" => "吉祥航空",
+        _ => null
+    };
 
     private static string NormalizeCallsign(string value) =>
         Regex.Replace(value.Trim(), @"\s+", string.Empty).ToUpperInvariant();

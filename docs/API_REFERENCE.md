@@ -6,7 +6,7 @@ This file distinguishes implemented Core contracts from planned integration boun
 
 ## Implemented Core types
 - AircraftSnapshot: current simulator/demo aircraft state.
-- AtcRequest: parsed pilot request, including callsign, station, intent, altitude, speed, heading, runway, route and untrusted-field markers.
+- AtcRequest: parsed pilot request, including callsign, recognized Chinese airline name, station, intent, altitude, speed, heading, runway, route and untrusted-field markers.
 - AtcResponse: deterministic Core response, safety-validation metadata and selected phraseology language.
 - AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted.
 - AtcPhraseologyLanguage: deterministic output language selector (`Chinese` or `English`) for Core controller replies and readback/correction phraseology.
@@ -238,8 +238,9 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - Controller position recognition: Chinese labels and English labels/codes for Clearance Delivery (DEL), Ground (GND), Apron (APRON), Tower (TWR), Departure (DEP), Approach (APP) and Center (ACC).
 - Core intents: CheckIn, RequestPushback, RequestTaxi, ReadyForDeparture, RequestTakeoff, ReportAltitude, ReportSpeed, RequestLanding and GoAround.
 - Numeric normalization: Chinese spoken numbers (including digit-by-digit runway/heading readouts), full-width digits, grouped thousands, metres to feet and FL/flight-level conversion.
-- Route extraction: ReportedRoute captures the route text and stops before subsequent altitude, heading, speed, runway or request fields.
-- Callsign precedence: an explicit callsign in the current message wins; AircraftSnapshot.Callsign is a fallback only when the message has no callsign.
+- Airline recognition: ReportedAirline exposes a canonical Chinese airline name when the callsign contains one of the recognized Chinese airline aliases. The Latin designator path deliberately remains unresolved until the airline callsign library (R10) is implemented; no airline is guessed from an unknown prefix, an aircraft fallback or conflicting callsigns.
+- Route extraction: ReportedRoute captures the route text and stops before subsequent altitude, heading, speed, runway or request fields, including English field/request boundaries such as maintain, runway, heading, speed, ready for departure and request taxi/takeoff/landing.
+- Callsign precedence: an explicit callsign in the current message wins; AircraftSnapshot.Callsign is a fallback only when the message has no callsign. A carrier name is never derived from that fallback or from a conflicting-callsign message.
 - UntrustedFields: conflicting duplicate values, multiple distinct callsigns/routes, and out-of-range runway/heading/speed/altitude values are not silently selected. The response engine requests clarification rather than using an aircraft snapshot to overwrite an untrusted pilot report.
 - Readback verification treats an ambiguous/untrusted protected field as missing, so it cannot be accepted as correct.
 
