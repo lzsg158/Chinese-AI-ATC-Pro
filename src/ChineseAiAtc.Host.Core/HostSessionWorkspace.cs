@@ -14,18 +14,41 @@ public sealed class HostSessionWorkspace
 {
     private readonly AtcSessionManager _manager;
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
+    private AtcPhraseologyLanguage _phraseologyLanguage;
 
     /// <summary>
-    /// Creates a UI workspace. The optional event-journal sink is attached only to
-    /// sessions created after construction; pre-existing manager sessions keep their own
-    /// persistence configuration and are never silently rewired.
+    /// Creates a UI workspace. The optional event-journal sink and phraseology language
+    /// are used only for sessions created after construction; pre-existing manager sessions
+    /// keep their own persistence and language configuration unless the host calls
+    /// SetPhraseologyLanguage explicitly.
     /// </summary>
     public HostSessionWorkspace(
         AtcSessionManager? manager = null,
-        IAtcSessionEventJournalSink? eventJournalSink = null)
+        IAtcSessionEventJournalSink? eventJournalSink = null,
+        AtcPhraseologyLanguage phraseologyLanguage = AtcPhraseologyLanguage.Chinese)
     {
+        if (!Enum.IsDefined(phraseologyLanguage))
+            throw new ArgumentOutOfRangeException(nameof(phraseologyLanguage));
+
         _manager = manager ?? new AtcSessionManager();
         _eventJournalSink = eventJournalSink;
+        _phraseologyLanguage = phraseologyLanguage;
+        Refresh();
+    }
+
+    public AtcPhraseologyLanguage PhraseologyLanguage => _phraseologyLanguage;
+
+    /// <summary>
+    /// Switches every registered session to the selected deterministic phraseology language.
+    /// This changes future replies and readback/correction text only; stored history is not rewritten.
+    /// </summary>
+    public void SetPhraseologyLanguage(AtcPhraseologyLanguage language)
+    {
+        if (!Enum.IsDefined(language))
+            throw new ArgumentOutOfRangeException(nameof(language));
+
+        _manager.SetPhraseologyLanguage(language);
+        _phraseologyLanguage = language;
         Refresh();
     }
 
@@ -50,7 +73,8 @@ public sealed class HostSessionWorkspace
 
         var session = new AtcSession(
             new AircraftSnapshot { Callsign = callsign.Trim() },
-            eventJournalSink: _eventJournalSink);
+            eventJournalSink: _eventJournalSink,
+            phraseologyLanguage: _phraseologyLanguage);
         session.SetActiveStation(initialStation);
         var result = _manager.RegisterSession(aircraftKey, session);
         if (result.IsRegistered)

@@ -1194,3 +1194,15 @@ python3 tests/test_review_bridge_report.py -v
 WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵事件按会话加载和整会话 JSONL 导出。该窗口尚未在当前环境人工运行验收。
 
 本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。代码提交 [cd8c859](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd8c859688b5d41a74999cd4045bdfd9f8e6be7d) 的 [CircleCI](https://app.circleci.com/workflow/b604d06f-71d0-40f4-af8b-c5c1e8865c5f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-01 / R01.01 · 可配置英文确定性通话回归
+
+新增 Core 测试：
+
+- 默认语言为中文；七个席位均有英文称谓；九个 Core 意图的英文回复带原有保守安全语义。
+- 英文冲突/越界字段核对要求澄清且不采信；英文跑道 LEFT/RIGHT/CENTER 和高度字段可解析；英文复诵文本可被 `ReadbackVerifier` 正确核对，错误复诵生成英文纠错。
+- 会话语言切换、管理器全局切换、摘要语言字段和非法语言拒绝；Host 工作区对既有和后续会话应用语言。
+- WPF Host 顶栏增加“通话语言”选择器；WPF 桌面交互尚未在本环境人工验证。
+
+本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。

@@ -1,5 +1,11 @@
 namespace ChineseAiAtc.Core.Models;
 
+public enum AtcPhraseologyLanguage
+{
+    Chinese,
+    English
+}
+
 public enum AtcStation
 {
     Unknown,

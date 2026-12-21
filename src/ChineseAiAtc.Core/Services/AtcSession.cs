@@ -26,6 +26,7 @@ public sealed class AtcSession
     public string? EventJournalPersistenceErrorCode { get; private set; }
 
     public AircraftSnapshot Aircraft { get; private set; }
+    public AtcPhraseologyLanguage PhraseologyLanguage { get; private set; } = AtcPhraseologyLanguage.Chinese;
     public AtcStation ActiveStation { get; private set; } = AtcStation.Unknown;
     public FlightPhase CurrentFlightPhase { get; private set; } = FlightPhase.Unknown;
     public AtcStation? ExpectedNextStation { get; private set; }
@@ -46,14 +47,34 @@ public sealed class AtcSession
     public AtcSession(
         AircraftSnapshot? aircraft = null,
         IAtcSessionEventJournalSink? eventJournalSink = null,
-        OperationalClearanceGate? operationalClearanceGate = null)
+        OperationalClearanceGate? operationalClearanceGate = null,
+        AtcPhraseologyLanguage phraseologyLanguage = AtcPhraseologyLanguage.Chinese)
     {
+        if (!Enum.IsDefined(phraseologyLanguage))
+            throw new ArgumentOutOfRangeException(nameof(phraseologyLanguage));
+
         Aircraft = aircraft ?? new AircraftSnapshot();
         _eventJournalSink = eventJournalSink;
         _operationalClearanceGate = operationalClearanceGate ?? new OperationalClearanceGate(null);
+        PhraseologyLanguage = phraseologyLanguage;
+        _readbackDispatchCoordinator.SetLanguage(phraseologyLanguage);
         EventJournalPersistenceStatus = eventJournalSink is null
             ? AtcSessionEventJournalPersistenceStatus.NotConfigured
             : AtcSessionEventJournalPersistenceStatus.Healthy;
+    }
+
+    /// <summary>
+    /// Selects the deterministic phraseology language for future controller replies and
+    /// readback/correction text. Existing history is never rewritten, and this setting
+    /// does not change any radio, clearance or flight-phase state.
+    /// </summary>
+    public void SetPhraseologyLanguage(AtcPhraseologyLanguage language)
+    {
+        if (!Enum.IsDefined(language))
+            throw new ArgumentOutOfRangeException(nameof(language));
+
+        PhraseologyLanguage = language;
+        _readbackDispatchCoordinator.SetLanguage(language);
     }
 
     public void UpdateAircraft(AircraftSnapshot snapshot)
@@ -432,7 +453,7 @@ public sealed class AtcSession
     {
         var instruction = PendingReadbackInstruction;
         var result = _readbackVerifier.Verify(instruction, pilotMessage);
-        LastReadbackCorrection = _readbackCorrectionBuilder.Build(instruction, result);
+        LastReadbackCorrection = _readbackCorrectionBuilder.Build(instruction, result, PhraseologyLanguage);
         RecordEvent(
             AtcSessionEventType.ReadbackVerified,
             correlationId: instruction?.Id,
@@ -569,7 +590,7 @@ public sealed class AtcSession
             correlationId: correlationId,
             callsign: request.Callsign,
             text: message);
-        var response = _engine.Generate(request, Aircraft);
+        var response = _engine.Generate(request, Aircraft, PhraseologyLanguage);
         History.Add(response);
         RecordEvent(
             AtcSessionEventType.ControllerResponseGenerated,

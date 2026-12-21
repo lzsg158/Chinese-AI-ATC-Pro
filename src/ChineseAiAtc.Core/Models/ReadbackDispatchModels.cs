@@ -33,6 +33,7 @@ public sealed record ReadbackDispatchResult
     public ReadbackMode Mode { get; init; }
     public ReadbackTrigger? Trigger { get; init; }
     public ReadbackDispatchStatus Status { get; init; }
+    public AtcPhraseologyLanguage Language { get; init; } = AtcPhraseologyLanguage.Chinese;
     public string Text { get; init; } = string.Empty;
     public string Message { get; init; } = string.Empty;
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;

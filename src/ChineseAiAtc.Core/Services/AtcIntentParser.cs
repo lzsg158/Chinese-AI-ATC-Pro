@@ -13,7 +13,7 @@ public sealed class AtcIntentParser
         @"(?:[0-9０-９]{1,3}(?:,[0-9０-９]{3})+|[0-9０-９]{1,6}|[零〇一二两三四五六七八九十百千万]{1,8})";
 
     private static readonly Regex AltitudeRegex = new(
-        @"(?:报告高度|保持高度|高度|海拔)\s*(?<value>" + NumberToken + @")\s*(?<unit>公尺|米|英尺|尺|feet|ft)?",
+        @"(?:报告高度|保持高度|高度|海拔|REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE)\s*(?<value>" + NumberToken + @")\s*(?<unit>公尺|米|英尺|尺|feet|ft)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex FlightLevelRegex = new(
@@ -32,8 +32,10 @@ public sealed class AtcIntentParser
         @"(?:磁航向|航向|HEADING)\s*(?<value>" + NumberToken + @")\s*(?:度|DEGREES?)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private const string RunwaySuffixPattern = @"左|右|中|LEFT|RIGHT|CENT(?:ER|RE)|L|R|C";
+
     private static readonly Regex RunwayRegex = new(
-        @"(?:跑道\s*(?<number>" + NumberToken + @")\s*(?<suffix>左|右|中|L|R|C)?\s*(?:号)?|(?<number2>" + NumberToken + @")\s*(?<suffix2>左|右|中|L|R|C)?\s*(?:号)?\s*跑道)",
+        @"(?:(?:跑道|RUNWAY)\s*(?<number>" + NumberToken + @")\s*(?<suffix>" + RunwaySuffixPattern + @")?\s*(?:号)?|(?<number2>" + NumberToken + @")\s*(?<suffix2>" + RunwaySuffixPattern + @")?\s*(?:号)?\s*跑道)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex AirlineCallsignRegex = new(
@@ -370,9 +372,9 @@ public sealed class AtcIntentParser
 
             var suffix = rawSuffix.ToUpperInvariant() switch
             {
-                "左" or "L" => "L",
-                "右" or "R" => "R",
-                "中" or "C" => "C",
+                "左" or "L" or "LEFT" => "L",
+                "右" or "R" or "RIGHT" => "R",
+                "中" or "C" or "CENTER" or "CENTRE" => "C",
                 _ => string.Empty
             };
 

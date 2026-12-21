@@ -15,6 +15,7 @@ public sealed record ReadbackCorrectionResult
 {
     public string? InstructionId { get; init; }
     public ReadbackCorrectionStatus Status { get; init; }
+    public AtcPhraseologyLanguage Language { get; init; } = AtcPhraseologyLanguage.Chinese;
     public IReadOnlyList<ReadbackMismatch> Mismatches { get; init; } =
         Array.Empty<ReadbackMismatch>();
     public string Text { get; init; } = string.Empty;

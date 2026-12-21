@@ -46,6 +46,7 @@ public partial class MainWindow : Window
     private BridgeTrafficObservation? _lastSeenTraffic;
     private Guid? _lastBridgeProcess;
     private ulong? _lastFlightSequence;
+    private bool _loadingPhraseologyLanguage;
 
     public MainWindow()
     {
@@ -78,6 +79,12 @@ public partial class MainWindow : Window
         SessionGrid.ItemsSource = _workspace.Sessions;
         TrafficGrid.ItemsSource = _trafficTargets;
         HistoryButton.IsEnabled = _history is not null;
+
+        _loadingPhraseologyLanguage = true;
+        PhraseologyLanguageCombo.ItemsSource = new[] { "中文", "English" };
+        PhraseologyLanguageCombo.SelectedIndex =
+            _workspace.PhraseologyLanguage == AtcPhraseologyLanguage.English ? 1 : 0;
+        _loadingPhraseologyLanguage = false;
 
         _bridgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _bridgeTimer.Tick += BridgeTimer_Tick;
@@ -427,7 +434,9 @@ public partial class MainWindow : Window
             persistence += $"（{selected.EventJournalPersistenceErrorCode}）";
         SelectedSessionText.Text =
             $"航空器键 {selected.AircraftKey} ｜ 呼号 {selected.Callsign} ｜ 席位 {AtcLabels.Station(selected.ActiveStation)}" +
-            $" ｜ 阶段 {AtcLabels.Phase(selected.CurrentFlightPhase)} ｜ 通话次数 {selected.HistoryCount}" +
+            $" ｜ 阶段 {AtcLabels.Phase(selected.CurrentFlightPhase)}" +
+            $" ｜ 通话语言 {AtcLabels.Language(selected.PhraseologyLanguage)}" +
+            $" ｜ 通话次数 {selected.HistoryCount}" +
             $" ｜ 历史存储 {persistence}\n" +
             $"最近管制回复：{lastReply}";
         SendByKeyButton.IsEnabled = true;
@@ -535,6 +544,26 @@ public partial class MainWindow : Window
         {
             StatusText.Text = $"无法建立交通会话：{error.Message}";
         }
+    }
+
+    private void PhraseologyLanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingPhraseologyLanguage)
+            return;
+
+        if (PhraseologyLanguageCombo.SelectedIndex is not (0 or 1))
+            return;
+
+        var language = PhraseologyLanguageCombo.SelectedIndex == 1
+            ? AtcPhraseologyLanguage.English
+            : AtcPhraseologyLanguage.Chinese;
+        var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
+        _workspace.SetPhraseologyLanguage(language);
+        if (selectedKey is not null)
+            SelectSession(selectedKey);
+
+        AppendLog($"通话语言已切换为 {AtcLabels.Language(language)}；仅影响后续管制回复和复诵/纠错文本。");
+        StatusText.Text = $"通话语言：{AtcLabels.Language(language)}。";
     }
 
     private void HistoryButton_Click(object sender, RoutedEventArgs e)

@@ -64,6 +64,13 @@ public static class AtcLabels
         AtcSessionEventJournalPersistenceStatus.NotConfigured => "未启用",
         _ => status.ToString()
     };
+
+    public static string Language(AtcPhraseologyLanguage language) => language switch
+    {
+        AtcPhraseologyLanguage.Chinese => "中文",
+        AtcPhraseologyLanguage.English => "English",
+        _ => language.ToString()
+    };
 }
 
 public sealed class StationLabelConverter : IValueConverter

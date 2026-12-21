@@ -7,9 +7,10 @@ This file distinguishes implemented Core contracts from planned integration boun
 ## Implemented Core types
 - AircraftSnapshot: current simulator/demo aircraft state.
 - AtcRequest: parsed pilot request, including callsign, station, intent, altitude, speed, heading, runway, route and untrusted-field markers.
-- AtcResponse: deterministic Core response and safety-validation metadata.
+- AtcResponse: deterministic Core response, safety-validation metadata and selected phraseology language.
 - AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted.
-- AtcResponseEngine: conservative response generation.
+- AtcPhraseologyLanguage: deterministic output language selector (`Chinese` or `English`) for Core controller replies and readback/correction phraseology.
+- AtcResponseEngine: conservative response generation; defaults to Chinese and can generate English replies for every Core intent.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
 - AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
 - AtcSessionRegistrationResult / AtcSessionRegistrationStatus: registration outcome for the multi-aircraft registry.
@@ -120,7 +121,7 @@ ReadbackStatus values:
 - Incorrect: at least one reported protected value did not match; the instruction remains pending.
 - Incomplete: one or more protected fields were omitted and none of the reported fields were wrong; the instruction remains pending.
 
-Currently supported protected fields: callsign, runway, altitude in feet, heading in degrees and speed in knots. This is a text-level Core capability. The Core also provides automatic/manual-click/push-to-talk text dispatch and deterministic Chinese correction phrase generation. UI controls, STT/TTS audio playback, actual radio I/O and operational clearance issuance remain outside this Core implementation.
+Currently supported protected fields: callsign, runway, altitude in feet, heading in degrees and speed in knots. This is a text-level Core capability. The Core also provides automatic/manual-click/push-to-talk text dispatch and deterministic Chinese/English correction phrase generation. UI controls, STT/TTS audio playback, actual radio I/O and operational clearance issuance remain outside this Core implementation.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
@@ -229,9 +230,20 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - Readback verification treats an ambiguous/untrusted protected field as missing, so it cannot be accepted as correct.
 
 
+## R01.01 · Configurable deterministic phraseology language
+
+`AtcPhraseologyLanguage` selects `Chinese` (default) or `English` for deterministic controller replies and readback/correction text. It is a presentation setting; it never changes clearance validation, flight phase, radio state or simulator data.
+
+- `AtcResponseEngine.Generate(request, aircraft, language)` generates conservative Chinese or English replies for all nine Core intents, including untrusted-field clarification and safety disclaimers. Missing or untrusted reports never become operational clearance. Existing callers that omit `language` keep the Chinese behavior.
+- `AtcSession` accepts an optional `phraseologyLanguage` constructor argument and exposes `SetPhraseologyLanguage`. Switching updates future replies and readback/correction text without rewriting existing history, event journal text or stored events.
+- `AtcSessionManager.SetPhraseologyLanguage` updates every registered session under the manager lock. `AtcSessionSummary` exposes the session language. The WPF Host exposes a global "通话语言" selector that updates existing sessions and is used for new sessions created by the Host workspace and Bridge trackers.
+- `ReadbackDispatchCoordinator` and `ReadbackCorrectionBuilder` produce English readback/correction text and include the selected language in their result models. English mode covers direct controller replies, readback text and correction text.
+- `AtcIntentParser` now also recognizes English readback fields: `runway 36 left` (L/R/C and LEFT/RIGHT/CENTER suffixes) and `maintain 3,000 feet` / `report altitude 3000 feet`, in addition to the previously supported English `heading` and `speed` forms.
+- Still pending: English for Core status/error messages, radio handoff diagnostics, final UI localization, AI candidate dialogue, STT/TTS playback and real MSFS validation. R01.01 and R01.03 remain in progress and no product checkbox is marked complete.
+
 ## M1-09 end-to-end workflow and final safety contract
 - `AtcSession`: integrates pilot-message parsing/response, pending readback instruction lifecycle, dispatch mode/trigger, verification/correction, flight-phase state and logical handoff history.
-- `ReadbackCorrectionBuilder`: validates the instruction ID, protected field, expected value, mismatch status and actual value before formatting Chinese correction text; malformed or inconsistent results are rejected.
+- `ReadbackCorrectionBuilder`: validates the instruction ID, protected field, expected value, mismatch status and actual value before formatting Chinese or English correction text; malformed or inconsistent results are rejected.
 - `RadioHandoffCoordinator`: catches non-cancellation adapter exceptions during COM state read, standby tuning, activation and verification. Failed operations return a failure status and do not falsely update the logical active controller.
 - `AtcSession.TryBeginControllerHandoff`: requires an already assigned active controller and blocks handoff while a protected readback is pending.
 - `AtcSession.SetPendingReadbackInstruction`: requires a stable instruction ID and valid callsign/protected-field values.

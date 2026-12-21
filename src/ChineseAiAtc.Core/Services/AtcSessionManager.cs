@@ -74,6 +74,7 @@ public sealed class AtcSessionManager
                         SessionId = session.SessionId,
                         Callsign = session.Aircraft.Callsign,
                         ActiveStation = session.ActiveStation,
+                        PhraseologyLanguage = session.PhraseologyLanguage,
                         CurrentFlightPhase = session.CurrentFlightPhase,
                         ExpectedNextStation = session.ExpectedNextStation,
                         PendingHandoffStation = session.PendingHandoffStation,
@@ -86,6 +87,23 @@ public sealed class AtcSessionManager
                     };
                 })
                 .ToArray();
+        }
+    }
+
+    /// <summary>
+    /// Switches every currently registered session to one deterministic phraseology language.
+    /// Existing history is not rewritten. New sessions use the language configured on the
+    /// session or workspace that creates them; this method does not persist a global setting.
+    /// </summary>
+    public void SetPhraseologyLanguage(AtcPhraseologyLanguage language)
+    {
+        if (!Enum.IsDefined(language))
+            throw new ArgumentOutOfRangeException(nameof(language));
+
+        lock (_gate)
+        {
+            foreach (var session in _sessions.Values)
+                session.SetPhraseologyLanguage(language);
         }
     }
 

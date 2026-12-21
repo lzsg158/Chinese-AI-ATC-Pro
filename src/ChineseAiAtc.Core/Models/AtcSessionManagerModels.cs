@@ -29,6 +29,7 @@ public sealed record AtcSessionSummary
     public string SessionId { get; init; } = string.Empty;
     public string Callsign { get; init; } = string.Empty;
     public AtcStation ActiveStation { get; init; }
+    public AtcPhraseologyLanguage PhraseologyLanguage { get; init; }
     public FlightPhase CurrentFlightPhase { get; init; }
     public AtcStation? ExpectedNextStation { get; init; }
     public AtcStation? PendingHandoffStation { get; init; }

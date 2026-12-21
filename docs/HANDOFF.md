@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r0109-host-history) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0101-english-mode) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0109-host-history)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0101-english-mode)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2589,3 +2589,29 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 这是 R01.09 的离线 Host 预览集成，不是最终产品 UI 验收。保留策略、静态加密、云备份、历史会话恢复、界面日期范围筛选、WPF 运行验收和最终安装程序均未完成。
 - 当前 `main` 产品统计不变：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
 - 下一步按清单继续未阻塞的离线任务；R01.04 的自动交通准入和跨进程身份仍等待实机验证，R01.09 的剩余生产 UI/保留策略与实机运行验收继续保留。不得因测试通过而提前打勾。
+
+
+<a id="r0101-english-mode"></a>
+## 2026-12-22 · MOD-01 / R01.01 · 可配置英文确定性通话模式
+
+**用户继续授权离线开发。本轮推进 R01.01 的可配置英文输出，不依赖 Windows/MSFS 2024 或外部服务凭据；R01.01 / MOD-01 继续 🔄，未修改任何产品勾选。**
+
+### 本轮实现
+
+- 新增 `AtcPhraseologyLanguage`（中文/English）。`AtcResponseEngine` 默认中文，可按语言生成九个 Core 意图的英文管制回复、英文冲突字段澄清和英文安全说明；起飞/着陆等未验证操作仍明确不是许可。
+- `AtcSession` 支持构造时指定语言与 `SetPhraseologyLanguage`；后续管制回复、待复诵分发文本和纠错文本使用所选语言，已有历史与已写事件不被改写。`AtcSessionManager` 在锁内切换全部活动会话，`AtcSessionSummary` 暴露语言。
+- `ReadbackDispatchCoordinator` / `ReadbackCorrectionBuilder` 支持英文复诵文本、英文纠错及英文状态消息，并在结果中携带语言；中文默认路径保持原输出。`AtcIntentParser` 增加英文 `runway ... left/right/center`、`maintain ... feet` / `report altitude ... feet` 字段识别，支撑英文复诵的生成—核对闭环。
+- WPF Host 顶栏增加全局“通话语言”选择器。切换会更新当前所有会话，后续手动、Bridge 本机呼号和交通目标新会话沿用当前语言；所选会话详情显示语言。英文模式只影响后续确定性管制回复、复诵和纠错文本，不改写历史。
+
+### 验证
+
+- 新增 23 项 Core 测试：默认中文；七个席位英文称谓；九意图英文安全文本；英文冲突字段澄清；英文复诵字段解析；英文复诵文本生成、正确核对和错误纠错；会话内语言切换；管理器全局切换；非法语言拒绝。
+- Host 新增 1 项语言切换测试，确认既有和后续会话都使用所选语言。
+- 本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- WPF 通话语言选择器尚未在 Windows 桌面人工运行验收；精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 英文模式当前覆盖确定性管制回复、复诵分发文本和纠错文本；完整英文 UI、Core 状态/诊断文本、无线电交接诊断、AI 候选对话、STT/TTS 实际播放和实机验收仍未完成。
+- 本次没有修改任何放行门、许可语义、电台状态、飞行阶段或产品完成勾选。44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 下一步可继续 R01.01 的剩余英文覆盖面，或按清单推进 R01.03 的航司/航线识别与 Host 交互；实机依赖和外部服务的门槛保留。

@@ -18,8 +18,20 @@
 
         <Border Grid.Row="0" Background="#FFF4E5" BorderBrush="#D99A00"
                 BorderThickness="1" CornerRadius="4" Padding="10">
-            <TextBlock TextWrapping="Wrap" Foreground="#5C4400"
-                       Text="开发预览：可手动管理离线会话、手动建立 Bridge 交通会话并查看本地通话历史。当前不会自动导入模拟器交通目标，本机初始席位由下方控件指定；该界面不是最终产品 UI，也不代表实机验收。" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock TextWrapping="Wrap" Foreground="#5C4400"
+                           Text="开发预览：可手动管理离线会话、手动建立 Bridge 交通会话并查看本地通话历史。当前不会自动导入模拟器交通目标，本机初始席位由下方控件指定；该界面不是最终产品 UI，也不代表实机验收。" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="12,0,0,0">
+                    <TextBlock Text="通话语言" VerticalAlignment="Center" Foreground="#5C4400" />
+                    <ComboBox x:Name="PhraseologyLanguageCombo" Width="110" Margin="8,0,0,0"
+                              SelectionChanged="PhraseologyLanguageCombo_SelectionChanged" />
+                </StackPanel>
+            </Grid>
         </Border>
 
         <GroupBox Grid.Row="1" Header="MSFS 2024 Bridge（实验性本机接入）"

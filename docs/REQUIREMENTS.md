@@ -313,3 +313,12 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 新增 HostHistoryWorkspace 和 WPF“通话与复诵历史”窗口：可按会话、呼号、内容关键词、管制席位查询通话；按所选会话查看复诵事件；导出所选会话的完整 JSONL 事件日志。默认目录为 `%LOCALAPPDATA%\ChineseAiAtcPro\history`。文件导出先校验完整会话并写入临时文件，完成后替换目标；不允许导出到通话历史目录内，以免覆盖活动会话或制造非法历史文件名。历史目录不可用时不影响内存会话处理。
 
 本次未实现记录保留/清理策略、静态加密、云备份、历史会话恢复、界面日期范围筛选和最终产品 UI；WPF 窗口未在当前环境进行桌面运行验收。R01.09 / MOD-01 继续 🔄，产品勾选不变。
+
+
+## 2026-12-22 · R01.01 可配置英文确定性通话模式（离线）
+
+- 新增 AtcPhraseologyLanguage（中文/English）。AtcResponseEngine 的九个 Core 意图、冲突字段澄清和中英文安全说明均可输出英文，默认仍为中文；任何未验证的起飞/着陆仍明确不是许可。
+- AtcSession 可配置语言，并会将其用于后续管制回复、复诵分发文本和纠错文本；已有历史不被改写。AtcSessionManager 与 HostSessionWorkspace 可切换全部当前会话，后续新会话沿用当前语言；AtcSessionSummary 暴露语言。
+- ReadbackDispatchCoordinator / ReadbackCorrectionBuilder 输出英文复诵与纠错文本并携带语言；WPF Host 增加全局“通话语言”选择器。
+- AtcIntentParser 增加英文复诵字段识别：`runway 36 left`、LEFT/RIGHT/CENTER 后缀及 `maintain 3,000 feet` / `report altitude 3000 feet`。
+- 本次未覆盖：完整英文 UI、Core 状态/错误文本、无线电交接诊断文本、AI 候选对话、STT/TTS 播放、真实 Windows/MSFS 验收。R01.01 / R01.03 与 MOD-01 继续 🔄，产品勾选不变。

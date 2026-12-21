@@ -81,6 +81,31 @@ public sealed class HostSessionWorkspaceTests
     }
 
     [TestMethod]
+    public void SetPhraseologyLanguage_AppliesToExistingAndNewSessions()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Tower);
+
+        workspace.SetPhraseologyLanguage(AtcPhraseologyLanguage.English);
+        var existingResponse = workspace.SendPilotMessageByAircraftKey(
+            "aircraft-a", "报告高度3000英尺。");
+
+        Assert.AreEqual(AtcPhraseologyLanguage.English, workspace.PhraseologyLanguage);
+        Assert.AreEqual(AtcPhraseologyLanguage.English, existingResponse.Response!.Language);
+        StringAssert.Contains(existingResponse.Response.Text, "altitude report recorded");
+        Assert.IsTrue(workspace.Sessions.All(summary =>
+            summary.PhraseologyLanguage == AtcPhraseologyLanguage.English));
+
+        workspace.AddAircraft("aircraft-b", "CES5678", AtcStation.Ground);
+        var newResponse = workspace.SendPilotMessageByAircraftKey(
+            "aircraft-b", "报告高度3000英尺。");
+
+        Assert.AreEqual(AtcPhraseologyLanguage.English, newResponse.Response!.Language);
+        Assert.IsTrue(workspace.Sessions.All(summary =>
+            summary.PhraseologyLanguage == AtcPhraseologyLanguage.English));
+    }
+
+    [TestMethod]
     public void RemoveAircraft_RemovesSummaryAndRejectsMissingKey()
     {
         var workspace = new HostSessionWorkspace();
