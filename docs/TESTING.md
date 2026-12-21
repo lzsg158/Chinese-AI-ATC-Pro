@@ -1150,4 +1150,4 @@ python3 tests/test_review_bridge_report.py -v
 - 同呼号在新 `flightSequence` 下会替换会话并丢弃旧历史；新序列缺少呼号时先清理旧会话，待同一序列的新呼号到达后再创建。
 - 缺少 `flightSequence` 的遥测不会创建或修改本机会话。
 
-本地 Core 734/734、Host 工作区 18/18、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。精确提交的 CircleCI 结果待补录；未运行真实 MSFS 2024。
+本地 Core 734/734、Host 工作区 18/18、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。代码提交 [7f88329](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7f88329f70535de8e0ce75101a5ddda7783cfb30) 的 [CircleCI](https://app.circleci.com/workflow/4060cc49-723b-4c87-bc6d-025bb253cc90) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。

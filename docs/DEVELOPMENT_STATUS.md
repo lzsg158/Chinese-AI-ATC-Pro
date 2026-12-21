@@ -1507,5 +1507,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Bridge 遥测增加进程内 `flightSequence`：初值 1，`FlightLoaded` 或机型标题变化时递增；同一进程内暂停、恢复、定位和遥测 stale 不递增；进程重启后从 1 重新开始。
 - Host 的 `BridgeTelemetryIdentity.TryReadFlightSequence` 只接受正整数字段。`BridgeUserAircraftSessionTracker` 要求有效的 `flightSequence`；序列变化会清空跟踪器拥有的 `sim:user` 会话，新呼号到达后再创建新会话，同呼号也不沿用旧历史。Bridge 进程变化仍由 Host 调用 `Clear`。
 - 新增 4 项 Host 测试覆盖飞行序列解析、同呼号新序列替换、新序列缺呼号时先清理后恢复，以及缺少序列时忽略；Host 工作区测试共 18 项。
-- 本地 Core 734/734、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告；Bridge 与 WPF 的精确 Windows CI 结果待补录。
+- 本地 Core 734/734、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。代码提交 [7f88329](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7f88329f70535de8e0ce75101a5ddda7783cfb30) 的 [CircleCI](https://app.circleci.com/workflow/4060cc49-723b-4c87-bc6d-025bb253cc90) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。
 - 跨 Bridge 进程的持久飞行身份、交通目标稳定身份、席位推断、遥测状态写入会话和 MSFS 2024 实机验证仍未完成；R01.04 / MOD-01 保持 🔄，44 模块与 140 追踪项勾选不变。
