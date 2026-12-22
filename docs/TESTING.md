@@ -1276,3 +1276,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 历史与暂停/恢复均为内存状态，不代表实际音频已播放，也未持久化。
 
 本地 Core 813/813、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [f511e82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f511e8207d0e105bf281e2b84fd21a14798d649f) 的 [CircleCI](https://app.circleci.com/workflow/f052e67f-effa-4d22-9a40-5f7d618ceeb5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-27 / R13.06 · 分角色音频设置回归
+
+- 八角色默认配置（音色/风格为空、音量 80、语速 1.0）；角色更新互不影响。
+- VoiceId/Style 空白归一为 null、文本裁剪；音量 0/100、语速 0.5/2.0、音色 128、样式 64 边界通过。
+- 未定义角色、音量 -1/101、语速 0.49/2.01/NaN/∞、音色 129、样式 65 被拒绝且不修改已有配置；Reset 恢复默认。
+- 音色 ID 仅为输入字符串，不验证供应商授权、支持或额度。
+
+本地 Core 818/818、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024。

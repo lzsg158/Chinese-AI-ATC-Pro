@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1307-pause-history) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1306-role-settings) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 11、⚠️ 1、☐ 32。140 个追踪项为 ☑️ 0、🔄 38、⚠️ 1、☐ 101。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1307-pause-history)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 11、⚠️ 1、☐ 32。140 个追踪项为 ☑️ 0、🔄 39、⚠️ 1、☐ 100。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1306-role-settings)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -653,7 +653,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-24 | ☐ AI 客舱广播 | ☐ R12.01 双语安全及服务广播 <br> ☐ R12.05 乘务长与乘务员音色 <br> ☐ V24 自动及手动播控 |
 | MOD-25 | ☐ 送餐广播 | ☐ R12.02 自动与手动 <br> ☐ R12.03 餐饮、特殊餐、暂停、恢复与结束 <br> ☐ R12.04 颠簸及安全暂停 |
 | MOD-26 | ☐ 目的地介绍 | ☐ R12.06 乘务长仅在进近前播报一次城市风光和地标 |
-| MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> ☐ R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
+| MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> 🔄 R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
 | MOD-29 | ☐ 模拟器实时气象 | ☐ R14.01 QNH、风、温度、露点、能见度和云况 <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
 | MOD-30 | ☐ ATIS | ☐ R14.02 情报代码与修订 <br> ☐ R14.03 中英文文本 <br> ☐ R14.04 自动、手动及语音请求播放 |
@@ -2799,3 +2799,27 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - R13.07 进入 🔄（手动暂停/恢复与历史已具备 Core 状态/内存记录，但无实际音频与 Host 集成）；产品完成勾选仍为 0。
 - 产品统计：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 38、⚠️ 1、☐ 101。
 - 下一步继续 R13 的通道模型、角色音色/音量与 Host/TTS 接入；R13.06 仍未开始。
+
+
+<a id="r1306-role-settings"></a>
+## 2026-12-22 · MOD-27 / R13.06 · 分角色音频设置（离线 Core）
+
+**本轮增加分角色音色/音量/语速/风格的配置存储与校验。没有授权音色或其他实际音频能力。**
+
+### 本轮实现
+
+- 新增 `GlobalAudioSettings`、`AudioRoleProfile`、`AudioSettingsUpdateStatus`、`AudioSettingsUpdateResult`。
+- 八个角色（ATC、副驾驶、机长、乘务长、客舱、系统警报、ATIS、试听）各自有配置：可选 VoiceId、音量 0–100、语速 0.5–2.0（仅本地输入范围）、可选 Style。默认 VoiceId/Style 为 null、音量 80、语速 1.0。
+- `UpdateProfile` 校验角色、音量、有限语速、音色 ID 最长 128、样式最长 64；裁剪可选文本，空白归一为 null；非法输入不改变已有配置。`GetProfile`、`Snapshot`、`Reset` 提供读取、快照和恢复默认。
+- VoiceId 只是调用方提供的字符串：没有授权音色列表、模型/参数支持或额度验证，不能据此声称豆包或其他供应商可用。未实现语言分支音色、通道映射、Host 设置界面、持久化或 TTS 消费；当前 `GlobalAudioManager` 不读取这些设置。
+
+### 验证
+
+- 新增 5 项 Core 测试：八角色默认值；文本归一与角色隔离；边界值；非法角色/音量/语速/长度不修改现有配置；Reset 恢复默认。
+- 本地 Core 818/818、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R13.06 进入 🔄，但所有 R13 项都仍为进行中；产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
+- 下一步继续通道模型与单输出/同通道不重叠的衔接、语言分支音色和供应商授权验证，再接入 Host/TTS；当前设置只能在未来由适配器读取，不能独立产生声音。

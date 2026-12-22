@@ -372,3 +372,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - GlobalAudioManager 增加 PausePlayback/ResumePlayback，必须使用准确的活动 playbackId；暂停期间活动槽仍被占用，TryStartNext 返回 PlaybackPaused；有抢占停止请求待确认时拒绝暂停/恢复。完成/失败/取消/确认停止清除暂停状态。
 - PlaybackHistory 保存终态尝试（Completed/Failed/Cancelled/Stopped）的请求、开始/结束时间、消息和状态，按终态时间排序，最多 1024 条，仅内存保存；ClearPlaybackHistory 清空。暂停/恢复不单独记录为历史条目。
 - 没有实际音频暂停/恢复、Host/TTS 接入或历史持久化；R13.07 进入 🔄，产品完成勾选仍为 0。
+
+
+## 2026-12-22 · R13.06 分角色音频设置（离线 Core）
+
+- 新增 AudioRoleProfile、AudioSettingsUpdateStatus/Result 和 GlobalAudioSettings。八个角色各有内存配置：VoiceId 可选、音量 0–100、语速 0.5–2.0（仅本地输入范围）、样式可选；默认音色/样式未分配、音量 80、语速 1.0。
+- UpdateProfile 校验角色、音量、有限语速、音色 ID（<=128）和样式（<=64），裁剪可选文本并将空白归一为 null；非法更新不修改现有配置。Snapshot/GetProfile/Reset 支持读取和恢复默认。
+- 当前没有授权音色列表、供应商支持或额度验证、通道映射、语言分支音色、Host 设置界面或 TTS 消费；设置不持久化。R13.06 进入 🔄，产品完成勾选仍为 0。
