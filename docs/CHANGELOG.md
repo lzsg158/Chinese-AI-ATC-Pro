@@ -1021,4 +1021,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 ## 2026-12-22 · MOD-04 / R02.08 · 频率计划覆盖报告（离线 Core/CLI）
 
-- 新增 FrequencyPlanCoverageReportBuilder 与 Demo frequency-coverage 命令；当前报告为仅区调骨干 0/270 机场、0/1350 席位；新增 4 项测试。Core 902/902。R02.08 继续 🔄，统计不变。
+- 新增 FrequencyPlanCoverageReportBuilder 与 Demo frequency-coverage 命令；当前报告为仅区调骨干 0/270 机场、0/1350 席位；新增 4 项测试。Core 902/902。代码提交 [ad8afbb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ad8afbb72b8665ccc58a14c92f9e66fb26ffa20a) 的 [CircleCI](https://app.circleci.com/workflow/337e7b52-3a40-4cfc-aea5-1ecca772d5da) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAccBackboneTests 与 FrequencyPlanCoverageReportTests，Host 构建与 Host.Core 回归通过。R02.08 继续 🔄，统计不变。

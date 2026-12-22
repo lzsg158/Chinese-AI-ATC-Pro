@@ -1717,4 +1717,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 FrequencyPlanCoverageReportBuilder 与 Demo `frequency-coverage [--markdown]`：报告机场/席位目标与当前、城市/服务区、ACC 扇区、有效频率、未配置频率、交接路线、校验问题与覆盖阶段。
 - 当前正式计划显示“仅区调骨干”：机场 0/270、标准席位 0/1350、ACC 267、有效 ACC 频率 267、未配置频率 0、区调交接路线 534、校验 0 错误/1 警告。
 - 新增 4 项报告测试；本地 Core 902/902、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。
-- 不改变 MOD-04/R02.04/R02.08/R17.04 的 🔄 状态；产品完成仍为 0；统计不变（44 模块 0/13/1/30，140 追踪项 0/46/1/93）。精确 CI 结果待补录。
+- 不改变 MOD-04/R02.04/R02.08/R17.04 的 🔄 状态；产品完成仍为 0；统计不变（44 模块 0/13/1/30，140 追踪项 0/46/1/93）。代码提交 [ad8afbb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ad8afbb72b8665ccc58a14c92f9e66fb26ffa20a) 的 [CircleCI](https://app.circleci.com/workflow/337e7b52-3a40-4cfc-aea5-1ecca772d5da) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAccBackboneTests 与 FrequencyPlanCoverageReportTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。

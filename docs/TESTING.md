@@ -1396,4 +1396,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 样例完整计划报告 Complete；将 ACC 频率改为无效后 MissingFrequencyCount=1 且不再完整。
 - Markdown 包含“仅区调骨干”“0 | 270”“MSFS 2024”等边界说明，不声称全国覆盖。
 
-本地 Core 902/902、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 902/902、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [ad8afbb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ad8afbb72b8665ccc58a14c92f9e66fb26ffa20a) 的 [CircleCI](https://app.circleci.com/workflow/337e7b52-3a40-4cfc-aea5-1ecca772d5da) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAccBackboneTests 与 FrequencyPlanCoverageReportTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
