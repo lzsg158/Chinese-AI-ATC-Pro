@@ -38,9 +38,26 @@ public sealed class AtcIntentParser
         @"(?:(?:跑道|RUNWAY)\s*(?<number>" + NumberToken + @")\s*(?<suffix>" + RunwaySuffixPattern + @")?\s*(?:号)?|(?<number2>" + NumberToken + @")\s*(?<suffix2>" + RunwaySuffixPattern + @")?\s*(?:号)?\s*跑道)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    private static readonly Regex AirlineCallsignRegex = new(
-        @"(?<callsign>(?<airline>国航|中国国际航空|东航|中国东方航空|南航|中国南方航空|海航|海南航空|川航|四川航空|厦航|厦门航空|深航|深圳航空|山航|山东航空|春秋|春秋航空|吉祥|吉祥航空)\s*\d{3,4}[A-Z]?)(?![A-Z0-9])",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex ChineseAirlineCallsignRegex = BuildChineseAirlineCallsignRegex();
+
+    private static Regex BuildChineseAirlineCallsignRegex()
+    {
+        var names = AirlineCallsignCatalog.Entries
+            .SelectMany(entry => new[]
+            {
+                entry.ChineseName,
+                entry.ChineseShortName,
+                entry.ChineseRadioCallsign
+            })
+            .Distinct(StringComparer.Ordinal)
+            .OrderByDescending(name => name.Length)
+            .Select(Regex.Escape)
+            .ToArray();
+        var pattern =
+            @"(?<callsign>(?<airline>" + string.Join("|", names)
+            + @")\s*\d{3,4}[A-Z]?)(?![A-Z0-9])";
+        return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    }
 
     private static readonly Regex LatinCallsignRegex = new(
         @"\b(?<callsign>(?<prefix>[A-Z]{2,3})\s?\d{1,4}[A-Z]?)\b",
@@ -234,11 +251,11 @@ public sealed class AtcIntentParser
     {
         var candidates = new List<(string Callsign, string? Airline)>();
 
-        foreach (Match match in AirlineCallsignRegex.Matches(text))
+        foreach (Match match in ChineseAirlineCallsignRegex.Matches(text))
         {
             candidates.Add((
                 NormalizeCallsign(match.Groups["callsign"].Value),
-                CanonicalAirline(match.Groups["airline"].Value)));
+                AirlineCallsignCatalog.FindByChineseAlias(match.Groups["airline"].Value)?.ChineseName));
         }
 
         var englishMatches = EnglishAirlineCallsignRegex.Matches(text)
@@ -286,21 +303,6 @@ public sealed class AtcIntentParser
         reportedAirline = airlines.Length == 1 ? airlines[0] : null;
         return distinct[0];
     }
-
-    private static string? CanonicalAirline(string alias) => alias switch
-    {
-        "国航" or "中国国际航空" => "中国国际航空",
-        "东航" or "中国东方航空" => "中国东方航空",
-        "南航" or "中国南方航空" => "中国南方航空",
-        "海航" or "海南航空" => "海南航空",
-        "川航" or "四川航空" => "四川航空",
-        "厦航" or "厦门航空" => "厦门航空",
-        "深航" or "深圳航空" => "深圳航空",
-        "山航" or "山东航空" => "山东航空",
-        "春秋" or "春秋航空" => "春秋航空",
-        "吉祥" or "吉祥航空" => "吉祥航空",
-        _ => null
-    };
 
     private static bool Overlaps(Match first, Match second)
     {

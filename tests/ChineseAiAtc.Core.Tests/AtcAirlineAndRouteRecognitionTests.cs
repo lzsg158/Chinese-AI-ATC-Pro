@@ -30,6 +30,14 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     [DataRow("春秋航空9012", "春秋航空")]
     [DataRow("吉祥0123", "吉祥航空")]
     [DataRow("吉祥航空0123", "吉祥航空")]
+    [DataRow("东方2345", "中国东方航空")]
+    [DataRow("南方3456", "中国南方航空")]
+    [DataRow("海南4567", "海南航空")]
+    [DataRow("四川5678", "四川航空")]
+    [DataRow("白鹭6789", "厦门航空")]
+    [DataRow("深圳7890", "深圳航空")]
+    [DataRow("山东8901", "山东航空")]
+    [DataRow("吉航0123", "吉祥航空")]
     public void Parse_ChineseAirlineCallsignExposesCanonicalAirline(
         string callsign, string expectedAirline)
     {
@@ -91,6 +99,9 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     [DataRow("AIR CHINA 0123", "CCA0123")]
     [DataRow("东航2345", "CES2345")]
     [DataRow("China Eastern 2345", "CES2345")]
+    [DataRow("东方2345", "CES2345")]
+    [DataRow("白鹭6789", "CXA6789")]
+    [DataRow("吉航0123", "DKH0123")]
     [DataRow("Xiamen Air 6789", "CXA6789")]
     [DataRow("SI CHUAN 5678", "CSC5678")]
     [DataRow("CCA1234A", "CCA1234A")]
@@ -116,6 +127,15 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     [DataRow("Air China 1234", AtcPhraseologyLanguage.Chinese, "国航幺两三四")]
     [DataRow("国航0123", AtcPhraseologyLanguage.Chinese, "国航洞幺两三")]
     [DataRow("春秋9012", AtcPhraseologyLanguage.Chinese, "春秋九洞幺两")]
+    [DataRow("CES2345", AtcPhraseologyLanguage.Chinese, "东方两三四五")]
+    [DataRow("东航2345", AtcPhraseologyLanguage.Chinese, "东方两三四五")]
+    [DataRow("南方3456", AtcPhraseologyLanguage.Chinese, "南方三四五六")]
+    [DataRow("海航4567", AtcPhraseologyLanguage.Chinese, "海南四五六七")]
+    [DataRow("川航5678", AtcPhraseologyLanguage.Chinese, "四川五六七八")]
+    [DataRow("厦航6789", AtcPhraseologyLanguage.Chinese, "白鹭六七八九")]
+    [DataRow("深航7890", AtcPhraseologyLanguage.Chinese, "深圳七八九洞")]
+    [DataRow("山航8901", AtcPhraseologyLanguage.Chinese, "山东八九洞幺")]
+    [DataRow("吉祥0123", AtcPhraseologyLanguage.Chinese, "吉航洞幺两三")]
     [DataRow("CCA1234", AtcPhraseologyLanguage.English, "AIR CHINA one two three four")]
     [DataRow("东航2345", AtcPhraseologyLanguage.English, "CHINA EASTERN two three four five")]
     [DataRow("CQH9012", AtcPhraseologyLanguage.English, "AIR SPRING nine zero one two")]
@@ -175,6 +195,12 @@ public sealed class AtcAirlineAndRouteRecognitionTests
             AirlineCallsignCatalog.FindByIcaoCode("csc")!.RadioCallsign);
         Assert.AreEqual("中国国际航空",
             AirlineCallsignCatalog.FindByRadioCallsign("air china")!.ChineseName);
+        Assert.AreEqual("中国东方航空",
+            AirlineCallsignCatalog.FindByChineseAlias("东方")!.ChineseName);
+        Assert.AreEqual("吉祥航空",
+            AirlineCallsignCatalog.FindByChineseAlias("吉航")!.ChineseName);
+        Assert.AreEqual("厦门航空",
+            AirlineCallsignCatalog.FindByChineseAlias("白鹭")!.ChineseName);
         Assert.IsNull(AirlineCallsignCatalog.FindByIcaoCode("XYZ"));
     }
 

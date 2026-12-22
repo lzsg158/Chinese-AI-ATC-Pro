@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1004-suffix-readout) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1002-chinese-callsigns) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 44、⚠️ 1、☐ 95。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1004-suffix-readout)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 44、⚠️ 1、☐ 95。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1002-chinese-callsigns)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -3064,3 +3064,31 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - R10.03/R10.04 继续 🔄；产品完成勾选仍为 0。统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。
 - 下一步扩展完整国内航司库、核实官方中文无线电呼号与英文发音、接入 TTS/音频；当前读法仍为文本规则。
+
+
+<a id="r1002-chinese-callsigns"></a>
+## 2026-12-22 · MOD-20 / R10.02、R10.03 · 中文无线电台呼号（离线 Core）
+
+**本轮纠正中文读法：把航司中文电台呼号与产品常用简称分开，并使用公开资料交叉核对的电台呼号。**
+
+### 本轮实现
+
+- `AirlineCallsign` 增加 `ChineseRadioCallsign`，保留 `ChineseShortName` 作为常用简称。十家初始航司的中文电台呼号：国航、东方、南方、海南、四川、白鹭、深圳、山东、春秋、吉航。
+- `AtcIntentParser` 的中文航司识别改为目录驱动，接受中文全称、常用简称及中文电台呼号（例如 `东方2345`、`南方3456`、`白鹭6789`、`吉航0123`）；既有的中文常用简称仍可解析。中文读法使用 `ChineseRadioCallsign`，例如 `CES2345` 中文读作 `东方两三四五`。
+- 英文无线电呼号、ICAO/IATA 区分、尾字母读法和会话/复诵别名匹配保持原规则。`FindByChineseAlias` 用于匹配中文全称、常用简称和电台呼号。
+
+### 数据来源与剩余核实
+
+- [中文维基百科中国大陆航空公司列表](https://zh.wikipedia.org/zh-cn/%E4%B8%AD%E5%9B%BD%E5%A4%A7%E9%99%86%E8%88%AA%E7%A9%BA%E5%85%AC%E5%8F%B8%E5%88%97%E8%A1%A8)列出十家航司的中文呼号。
+- [CAAC 关于东方航空云南有限公司的公示](http://www.caac.gov.cn/XXGK/XXGK/TZTG/201511/t20151103_10703.html)确认 CES 中文呼号“东方”、英文“CHINA EASTERN”；[民航资源网转载的吉祥航空许可公示](http://www.ccaonline.cn/hqtx/129256.html)记载中文呼号“吉航”（英文当时为 Juneyao Airlines；当前 FAA 资料为 AIR JUNEYAO）。
+- 公开资料对个别航司（如吉祥航空）存在差异，尚未取得针对全部十家的最终授权核实；R10.02/R10.03 继续 🔄。
+
+### 验证
+
+- 新增 20 个测试用例：8 个中文电台呼号解析 DataRow、3 个中文电台呼号规范化 DataRow、9 个中文读法 DataRow，以及目录中文别名查询扩展；总测试数 894。
+- 本地 Core 894/894、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 产品统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。产品完成仍为 0。
+- 下一步完成官方中文/英文电台呼号最终核实、完整国内航司库，并接入 TTS/语音播放；当前仍为 Core 文本与匹配能力。

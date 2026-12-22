@@ -442,3 +442,11 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AirlineCallsignReadout 支持航班号尾部字母：数字按所选语言逐位读，尾字母使用 ICAO 英语字母表（ALFA/BRAVO/…/ZULU）。中文示例"国航幺两三四 ALFA"，English 示例"AIR CHINA one two three four ALFA"。
 - 依据公开的民航无线电通话规范，航班子号字母采用 ICAO 英语标准字母；中文呼号前缀仍沿用现有产品别名，官方中文无线电呼号核实仍未完成。
 - R10.03/R10.04 保持 🔄，产品完成仍为 0。
+
+
+## 2026-12-22 · MOD-20 / R10.02、R10.03 中文无线电台呼号（离线 Core）
+
+- AirlineCallsign 增加 ChineseRadioCallsign，与常用中文简称分开；初始十家航司采用公开资料交叉核对的中文电台呼号：国航、东方、南方、海南、四川、白鹭、深圳、山东、春秋、吉航。
+- AtcIntentParser 的中文航司识别改由目录驱动，同时接受中文全称、常用简称和中文电台呼号；AirlineCallsignReadout 的中文读法改用中文电台呼号。
+- 公开资料存在差异（例如吉祥航空历史/现行资料及英文呼号），仍需以授权官方数据最终核实；IATA、英文无线电呼号、航班号尾字母和会话/复诵别名匹配仍按既有规则。
+- R10.02/R10.03 保持 🔄，产品完成仍为 0。

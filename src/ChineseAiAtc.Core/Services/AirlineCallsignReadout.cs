@@ -4,8 +4,8 @@ namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
 /// Deterministic text readout for recognized airline callsigns. It is not TTS and does not
-/// verify provider pronunciation. Chinese short names are the product's existing aliases;
-/// official Chinese telephony verification remains pending. A trailing flight-letter suffix
+/// verify provider pronunciation. Chinese readouts use the catalog's Chinese radio callsign,
+/// whose official verification remains pending for some carriers. A trailing flight-letter suffix
 /// is read with the ICAO English spelling alphabet, while digits use the requested language.
 /// </summary>
 public static class AirlineCallsignReadout
@@ -50,7 +50,7 @@ public static class AirlineCallsignReadout
         readout = language switch
         {
             AtcPhraseologyLanguage.Chinese =>
-                airline.ChineseShortName + ReadChineseDigits(digits) + suffix,
+                airline.ChineseRadioCallsign + ReadChineseDigits(digits) + suffix,
             AtcPhraseologyLanguage.English =>
                 airline.RadioCallsign + " " + ReadEnglishDigits(digits) + suffix,
             _ => string.Empty

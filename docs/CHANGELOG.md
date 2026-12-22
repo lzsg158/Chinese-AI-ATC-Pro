@@ -1006,3 +1006,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-20 / R10.03、R10.04 · 尾字母读法（离线 Core）
 
 - AirlineCallsignReadout 增加 ICAO 英语字母表尾字母读法，保留前导零；新增 4 个读法测试。代码提交 [41592a1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/41592a1e7e0081a34141b062f0261e68d00e5640) 的 [CircleCI](https://app.circleci.com/workflow/baf65b0b-6f69-40df-ab39-3d328957818c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。R10.03/R10.04 保持 🔄，产品完成仍为 0；统计不变。
+
+
+## 2026-12-22 · MOD-20 / R10.02、R10.03 · 中文无线电台呼号（离线 Core）
+
+- 增加 ChineseRadioCallsign 与中文别名查询；解析器接受全称/常用简称/电台呼号；中文读法使用电台呼号（东方/南方/白鹭/吉航等）；英文及匹配规则保持。公开资料存在差异，最终官方核实未完成。
+- 新增 20 个测试用例；Core 894/894。R10.02/R10.03 保持 🔄，产品完成仍为 0；统计不变。
