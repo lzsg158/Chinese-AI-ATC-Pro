@@ -1662,4 +1662,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AtcIntentParser 将通过已知 3 字 ICAO 前缀的拉丁呼号映射到规范中文航司名；IATA 二字码前缀不作为语音呼号映射，未知 3 字码不猜测航司。解析器既有中文别名的行为保持不变。
 - 尚未实现完整全国航司库、英文无线电名称识别、中英文读法、航班数字读法与匹配、发音和完整核实；R10.03/R10.04 未开始。MOD-20 与 R10.01/R10.02/R10.05 进入 🔄。
 - 本地 Core 834/834、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 产品完成仍为 0；统计变为模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；追踪项 ☑️ 0、🔄 42、⚠️ 1、☐ 97。精确 CI 结果待补录。
+- 产品完成仍为 0；统计变为模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；追踪项 ☑️ 0、🔄 42、⚠️ 1、☐ 97。代码提交 [00a233d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/00a233dbbaf02b38dc471d5d4b4d19e3a200da0b) 的 [CircleCI](https://app.circleci.com/workflow/624725f5-11fd-43a5-8c01-7c55bde44825) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

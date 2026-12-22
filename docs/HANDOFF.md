@@ -2957,7 +2957,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 ### 验证
 
-- 新增 11 个测试用例：十家航司的 ICAO 呼号识别；未知三字码与 IATA 前缀不虚构航司；目录区分 IATA/ICAO、大小写查询和呼号查询。本地 Core 834/834、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。
+- 新增 11 个测试用例：十家航司的 ICAO 呼号识别；未知三字码与 IATA 前缀不虚构航司；目录区分 IATA/ICAO、大小写查询和呼号查询。本地 Core 834/834、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [00a233d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/00a233dbbaf02b38dc471d5d4b4d19e3a200da0b) 的 [CircleCI](https://app.circleci.com/workflow/624725f5-11fd-43a5-8c01-7c55bde44825) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
 - 未运行 Windows 桌面或 MSFS 2024；R10.02 仍只是部分核实/目录层实现，不能声称为完整发音或语音验收。
 
 ### 边界与下一步
