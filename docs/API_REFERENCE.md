@@ -362,6 +362,15 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - 检查请求 JSON：route、coverageVersion、frequencyVersion、definitions（routeKey、coverageVersion、frequencyVersion、assignments）、frequencies（frequencyId、positionId、origin）、edges（fromPositionId、toPositionId）。assignments 的 legIndex 从 0 开始；每项另含 positionId、frequencyId。调用方必须从同一批审核过的目录提供交接边和频率引用。工具只能核对条目标称来源 `project-authored-fictional` 与引用关系，不能证明其来源真实性或授权状态。
 - 输出：isReady、routeKey、有序 assignments、diagnostics。退出码 0 为就绪，2 为阻止（无可发布分配）、64 为命令用法错误、65 为无效输入。覆盖为逐个已解析区间的检查，不解析 SimBrief、AIRAC、空间边界或运行中航迹。航线键固定到规范化字段；后续格式改变须显式迁移。
 
+## R17.04 · 正式频率计划逐段路线解析（离线 Core）
+
+`FormalFrequencyRouteResolver.Resolve(plan, route, claims)` 把正式频率计划（schema v2 / planVersion 0.4.0）的机场/终端/ACC 席位与 APRON/GND 并席数据接入逐段路线解析。调用方按航段顺序声明每段的 ACC 责任席（`FormalRouteSegmentClaim`：legIndex、positionId）；解析器不猜测路线、最近城市或第一条命中，频率只从正式计划读取。
+
+- 机场链由正式计划生成：起飞 DEL→APRON→GND→TWR→DEP，降落 APP→TWR→GND→APRON；APRON/GND 须双向互认且同频/同间隔/同电台，逻辑交接保留但不要求调谐。起降机场按 `airportRecordId` 精确匹配，路线自带的 departure/approach 席位如与正式计划冲突即报错。
+- 每段责任席必须是正式计划中启用且频率有效的 ACC 席；全链相邻交接必须在正式计划 `handoffRoutes` 中有且仅有一条有向边。相邻同席航段不产生交接、不调谐，航段仍分别保留。
+- 输出 `FormalRouteResolution`：isReady、planId/planVersion、routeKey、segments（席位、站别、频率、并席标记、是否需调谐）、handoffs（交接边编号、是否需调谐、是否 APRON/GND 并席交接）、issues。缺段（MISSING_SEGMENT）、未知责任席（UNKNOWN_POSITION）、重复/冲突声明、缺交接边、停用席、并席冲突、计划版本或结构问题均以稳定代码加中文原因逐项报告；未就绪时不返回部分 segments/handoffs。
+- 纯离线解析：不接真实 COM、不读 MSFS、不签发许可。真实电台调谐与实机交接仍属电脑验证范围。
+
 ## ROUTE-COV-01 审核航线包与离线放行
 
 `dotnet run --project src/ChineseAiAtc.Demo -- route-release-test route.json reviewed-catalog.json <trusted-sha256>`
