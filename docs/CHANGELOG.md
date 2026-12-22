@@ -970,4 +970,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-28 / R13.03 · 逻辑输出通道（离线 Core）
 
 - 增加 OutputChannel、按通道队列选择和管理器每通道活动状态；默认通道兼容旧 API，支持跨通道并行且同通道不重叠；抢占限于同通道。
-- 新增 4 项测试；Core 823/823。R13.03 继续 🔄，产品完成仍为 0；统计不变。
+- 新增 4 项测试；Core 823/823。代码提交 [44237b0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/44237b05174352e62abcdbcbaf592879af883919) 的 [CircleCI](https://app.circleci.com/workflow/cc3ac58e-9f18-4c17-93e6-f979e13719af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests，Host 构建与 Host.Core 回归通过。R13.03 继续 🔄，产品完成仍为 0；统计不变。

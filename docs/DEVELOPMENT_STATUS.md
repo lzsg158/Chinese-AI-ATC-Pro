@@ -1645,4 +1645,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AudioRequest 增加 OutputChannel；GlobalAudioQueue 支持通道化试看/出队并按通道清理过期项。GlobalAudioManager 改为每通道至多一个活动播报，默认通道保留原兼容 API，并新增 TryStartNextForChannel、ActivePlaybackForChannel、ActivePlaybacks 和按通道停止/暂停查询。
 - 不同通道可并行播放，同通道仍禁止重叠；抢占、暂停/恢复、停止确认和结束操作按准确 playbackId 定位通道。通道是逻辑标识，调用方负责将其映射到互不相同的物理输出；角色通道设置和 Host/TTS 物理输出版定未实现。
 - 新增 4 项 Core 测试：通道内优先级和通道名归一、跨通道并行且同通道互斥、抢占仅作用于同通道、重启后保持原通道。Core 823/823、Host 34/34、Python 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- R13.03 继续 🔄；产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。精确 CircleCI 结果待补录。
+- R13.03 继续 🔄；产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。代码提交 [44237b0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/44237b05174352e62abcdbcbaf592879af883919) 的 [CircleCI](https://app.circleci.com/workflow/cc3ac58e-9f18-4c17-93e6-f979e13719af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
