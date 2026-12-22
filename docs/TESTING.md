@@ -1443,3 +1443,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - AI-A 交付 commit 51f4bc7，主控 fast-forward 合并。新增 9 项 FormalFrequencyRouteResolverTests，覆盖机场链、ACC 跨段同席、缺段、未知/错误席位类型/重复/越界声明、缺交接边、未知机场/终端不匹配、计划版本/结构异常、停用 ACC 和 APRON/GND 并席冲突。
 - 以正式计划 0.4.0 验证 11 个机场/ACC 段与 10 条交接的完整链；解析结果不接真实 COM、MSFS、许可或自动转频。
 - 合并后 Core 932/932、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [284a8ea](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284a8ea313087b46ce1f63c320d23490d0ab8845)（包含 AI-A 交付 `51f4bc7`）的 [CircleCI](https://app.circleci.com/workflow/ba9f07ca-3a93-4215-b5c8-5d4b6d45dc66) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 FormalFrequencyRouteResolverTests，Host 构建与 Host.Core 回归通过。
+
+## 2026-12-23 · MOD-31 / R16.11 · 一键系统诊断测试
+
+- Core 新增 4 项 `SystemDiagnosticsServiceTests`：正式数据报告记录环境/版本、三份数据文件版本/计数/SHA-256、校验状态、能力与限制，且 JSON 不含绝对路径/用户名/机器名；频率计划 JSON 损坏、音频无效角色和 Bridge 文件名错误被隔离并脱敏 Voice ID；语义损坏 JSON（null 记录/集合）不抛入调用方；导出原子写入并拒绝覆盖受保护输入。
+- Host.Core 新增 2 项 `HostDiagnosticsWorkspaceTests`：本地正式数据可运行并导出 JSON/Markdown；频率计划损坏时仍导出失败报告，且拒绝覆盖数据文件。
+- Demo `diagnostics` 入口实测 JSON 导出成功（正式数据总体警告、0 失败、7 未测），用法错误退出 64，数据目录缺失时报告仍导出且退出 2。WPF Host 增加“一键诊断...”入口并 Release 构建通过；未运行 Windows 桌面人工操作。
+- 主控合并后本地 Core 936/936、Host.Core 39/39、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `SystemDiagnosticsServiceTests`；精确 CircleCI 结果待补录。
+- 诊断不连接 MSFS、不读取遥测、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出和语音服务均记为未测，不改变电脑验证状态。

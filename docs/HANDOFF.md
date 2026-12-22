@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1704-formal-route-resolver) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1611-diagnostics) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 9、🔄 40、⚠️ 1、☐ 90。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1704-formal-route-resolver)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 个追踪项为 ☑️ 10、🔄 40、⚠️ 1、☐ 89。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1611-diagnostics)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -657,7 +657,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
 | MOD-29 | ☐ 模拟器实时气象 | ☐ R14.01 QNH、风、温度、露点、能见度和云况 <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
 | MOD-30 | ☐ ATIS | ☐ R14.02 情报代码与修订 <br> ☐ R14.03 中英文文本 <br> ☐ R14.04 自动、手动及语音请求播放 |
-| MOD-31 | ☐ 一键诊断 | ☐ R16.11 诊断并导出报告 |
+| MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
 | MOD-32 | ☐ 航班自动记录 | ☐ R15.01 飞行状态、阶段、航线、管制、复诵和转频记录 <br> ☐ R15.02 副驾驶与客舱事件时间戳 <br> ☐ R15.08 本地存储、检索、导出、保留及可选云备份 |
 | MOD-33 | ☐ 回放 | ☐ R15.03 时间轴暂停、定位和变速 <br> ☐ R15.04 航迹、文字与日志同步 |
 | MOD-34 | ☐ 着陆分析 | ☐ R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> ☐ R15.06 按机型和跑道综合评分 <br> ☐ R15.07 缺测标注 |
@@ -3358,3 +3358,14 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 - 主控合并后本地 Core **932/932**、Host.Core **37/37**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。
 - Windows 核心回归过滤器已加入 `FormalFrequencyRouteResolverTests`。代码提交 [284a8ea](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284a8ea313087b46ce1f63c320d23490d0ab8845)（包含 AI-A 交付 `51f4bc7`）的 [CircleCI](https://app.circleci.com/workflow/ba9f07ca-3a93-4215-b5c8-5d4b6d45dc66) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 FormalFrequencyRouteResolverTests，Host 构建与 Host.Core 回归通过。
 - 开发统计不变：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 9、🔄 40、⚠️ 1、☐ 90。电脑验证 0/19，5 项可开始；完整产品验收 0/44。
+
+
+## MOD-31 / R16.11 · 一键系统诊断与脱敏导出（AI-B 交付）
+
+- AI-B 通过 bundle 交付（bundle HEAD `b70283c`，基于 `1613b4b`）；主控合入 `main` 后新增离线一键诊断与报告导出。精确代码提交与 CI 结果待补录。
+- 新增 `SystemDiagnosticsService`、`SystemDiagnosticsReportExporter`、`HostDiagnosticsWorkspace` 和 Demo `diagnostics` 入口；WPF Host 增加“一键诊断...”按钮。JSON/Markdown 报告包含环境/版本、本地数据文件校验与 SHA-256、运行/安装/数据/音频/存储检查、能力与限制、处置建议。
+- 诊断只读且离线：不连接 MSFS、不读取遥测、不访问或调谐 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出、语音服务/账号和云服务保持未测，不改变任何 PC 任务状态。
+- 报告脱敏：不导出绝对路径、用户名、机器名、Voice ID 或凭据；导出使用临时文件后移动，并拒绝覆盖受保护的输入文件。
+- 新增 4 项 `SystemDiagnosticsServiceTests` 和 2 项 `HostDiagnosticsWorkspaceTests`；`SystemDiagnosticsServiceTests` 已加入 Windows 核心回归过滤器。
+- 本地验证：Core **936/936**、Host.Core **39/39**、Python **11/11**；WPF Host Release 与 Demo 构建 0 警告、0 错误；Demo `diagnostics` 在本机正式数据上可导出 JSON/Markdown。未运行 Windows 桌面人工操作，PC-15 仍待完成。
+- 开发统计变为 44 模块 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 追踪项 ☑️ 10、🔄 40、⚠️ 1、☐ 89。电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44。

@@ -176,3 +176,13 @@ Windows Acceptance 通过后，CI 会额外生成一个免安装运行包：Chin
 4. 如需限定观察时长，可从终端运行 Start-Bridge-Monitor.cmd --duration-seconds 120。
 
 程序会在本机 %LOCALAPPDATA%\ChineseAiAtcPro\diagnostics 自动生成 JSONL 诊断报告。它只观察 SimConnect 连接和已收到的数据，不写 COM、不控制飞机、不关闭模拟器。包不包含 MSFS SDK 安装程序或微软 SDK 头文件/库；需要已安装 MSFS 2024 及其可用的 SimConnect 运行环境。CI 打包成功只证明文件组合、启动入口和哈希核验通过，不代表真实模拟器连接已经验收。
+
+## R16.11 一键系统诊断
+
+Host 的“一键诊断...”按钮与 Demo 的 `diagnostics` 命令可离线生成脱敏系统诊断报告（JSON/Markdown）：记录环境/版本、三份数据文件的版本/计数/SHA-256 与校验结果、音频设置可读性、Bridge 安装文件、本地存储、可用能力、失败原因、处置建议和限制。报告不包含用户名、机器名、绝对路径、Voice ID 或凭据，导出拒绝覆盖数据/设置/Bridge 输入文件。
+
+该诊断不连接 MSFS 2024、不读取遥测、不启动 Bridge、不访问或调谐真实 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出与语音服务均记为未测，不代表电脑验证通过。
+
+```powershell
+dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release -- diagnostics --output system-diagnostics.json
+```

@@ -220,7 +220,7 @@ These are design targets, not implemented public APIs yet.
 | IFlightRecorder | Timestamped telemetry and event recording | Planned |
 | IFlightReplay | Timeline and synchronized replay | Planned |
 | ILandingAnalyzer | Aircraft-aware landing metrics and report | Planned |
-| IDiagnosticsService | System checks and diagnostic report | Planned |
+| IDiagnosticsService | System checks and diagnostic report | Implemented (R16.11 offline scope) |
 | IAccountService | Phone/email account integration | Planned |
 | ISettingsStore | Local settings and optional cloud sync | Planned |
 
@@ -851,3 +851,13 @@ OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，
 ## 2026-12-18 · MOD-01 / R01.10 · 诊断观测同次读取
 
 Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测、环境天气、交通和 METAR，按同一时刻检查各自有效期。不再因采集线程碰上暂停、恢复或重载，把不同读取轮次的数据写成一组。观测本身可以有不同采样时间，不证明来源真实性或运行适用性，不进入生产放行。 `CaptureDiagnosticSnapshot()` 仍为只读；SimConnect 保持连接但遥测无效时，不返回附属观测。
+
+
+## R16.11 · 一键系统诊断 API
+
+- Core `IDiagnosticsService.Run(SystemDiagnosticsOptions)` 由 `SystemDiagnosticsService` 实现：离线检查运行环境、程序版本、数据目录、机场目录、原创频率计划、MSFS 机场映射账本、音频设置、Bridge 安装文件与本地存储；逐项状态为 Passed/Warning/Failed/NotTested/NoPermission，单个文件损坏只影响自身检查。
+- `SystemDiagnosticsReport`（schema v1）含脱敏环境/版本、检查汇总、逐项检查、数据文件元数据与校验问题、可用能力、限制与处置建议；不含用户名、机器名、绝对路径、Voice ID 或凭据。
+- `SystemDiagnosticsReportExporter` 提供 `ToJson`、`ToMarkdown` 与原子 `Export`；导出拒绝覆盖受保护输入文件，未显式确认时拒绝覆盖已有报告。
+- Host.Core `HostDiagnosticsWorkspace` 绑定 Host 默认数据/存储/音频设置位置与用户所选 Bridge 路径；WPF Host 以“一键诊断...”按钮运行并经保存对话框导出。
+- Demo CLI：`diagnostics [--data-dir <目录>] [--storage-dir <目录>] [--audio-settings <文件>] [--bridge <YunjiSimConnect.exe>] [--output <报告.json|.md>] [--json|--markdown] [--overwrite]`；无失败退出 0，有失败/无权限退出 2，用法错误 64，导出错误 65。
+- 边界：不连接 MSFS、不读取遥测、不识别机模、不启动 Bridge、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；这些项目记为 NotTested，不改变电脑验证状态。

@@ -629,6 +629,54 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var bridgePath = BridgePathBox.Text.Trim();
+            var workspace = HostDiagnosticsWorkspace.CreateDefault(
+                bridgePath.Length == 0 ? null : bridgePath);
+            var report = workspace.Run();
+            var summary =
+                $"系统诊断完成：通过 {report.Summary.PassedCount}，警告 {report.Summary.WarningCount}，" +
+                $"失败 {report.Summary.FailedCount}，未测 {report.Summary.NotTestedCount}，" +
+                $"无权限 {report.Summary.NoPermissionCount}。离线检查，未连接 MSFS，未访问真实 COM。";
+            StatusText.Text = summary;
+            AppendLog(summary);
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "导出系统诊断报告",
+                Filter = "JSON 报告 (*.json)|*.json|Markdown 报告 (*.md)|*.md",
+                FileName = $"system-diagnostics-{DateTimeOffset.Now:yyyyMMdd-HHmmss}.json",
+                AddExtension = true
+            };
+            if (Directory.Exists(workspace.StorageDirectory))
+                dialog.InitialDirectory = workspace.StorageDirectory;
+            if (dialog.ShowDialog(this) != true)
+            {
+                AppendLog("已取消导出系统诊断报告；诊断结果已保留在本次运行中。");
+                return;
+            }
+
+            var markdown = dialog.FileName.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
+                || dialog.FileName.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase);
+            if (markdown)
+                workspace.ExportMarkdown(dialog.FileName, overwrite: true);
+            else
+                workspace.ExportJson(dialog.FileName, overwrite: true);
+            StatusText.Text = $"系统诊断报告已导出：{dialog.FileName}";
+            AppendLog(StatusText.Text);
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            StatusText.Text = $"系统诊断失败：{error.Message}";
+            AppendLog(StatusText.Text);
+        }
+    }
+
     private void HistoryButton_Click(object sender, RoutedEventArgs e)
     {
         if (_history is null)
