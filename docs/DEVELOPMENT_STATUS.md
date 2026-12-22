@@ -12,7 +12,7 @@ Last updated: 2026-12-23
 - 2026-12-23: user explicitly required airport frequencies to be written without waiting for MSFS facility evidence. Frequency authoring uses the project `airportRecordId`; simulator binding remains a separate mapping-ledger step. The formal plan now contains 270 airports, 1620 logical airport positions (1350 communication groups), 267 ACC sectors and 2964 handoff routes; APRON is merged with GND by default.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-05 已建立七类席位项目原创中文专业用语库并完成开发验收；机场身份/省区/模拟器状态字段与校验已完成开发验收；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1620 个逻辑席位（1350 个通信组）、267 ACC、1617 个原创启用频率和 2964 条交接路线；频率计划不等待 MSFS 设施证据；Host 已接入频率计划和机场设施映射的覆盖面板；270 机场已实现 APRON/GND 机坪合并席位和 9 段交接链；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0202-airport-status)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-05 已建立七类席位项目原创中文专业用语库并完成开发验收；机场身份/省区/模拟器状态字段与校验已完成开发验收；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1620 个逻辑席位（1350 个通信组）、267 ACC、1617 个原创启用频率和 2964 条交接路线；频率计划不等待 MSFS 设施证据；Host 已接入频率计划和机场设施映射的覆盖面板；270 机场已实现 APRON/GND 机坪合并席位和 9 段交接链；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1704-formal-route-resolver)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1777,3 +1777,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 4 项测试：省区/民航地区/机场状态非法、定期航班/模拟器状态非法、verified-match 缺标识、单条验证记录可接受且不填其他机场。
 - 本地 Core 923/923、Host.Core 37/37、Python 11/11；WPF/Demo 0 警告 0 错误。代码提交 [40531a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40531a072aad4053ec7a2a6e41219fc1f4087aac) 的 [CircleCI](https://app.circleci.com/workflow/56ee7fff-1149-4a8d-854a-e1038fdd547c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已加入 AirportCatalogTests，Host 构建与 Host.Core 回归通过。
 - R02.02 由 🔄 进入 ☑️（开发口径）；MOD-02 仍 🔄；开发统计变为模块 2/11/1/30、追踪项 9/40/1/90；电脑验证仍 0/19，5 项可开始；完整产品验收仍 0/44。
+
+
+## 2026-12-23 · MOD-04 / R17.04 · 正式频率计划逐段路线解析子范围
+
+- AI-A 通过 bundle 交付 commit 51f4bc7；主控审查后 fast-forward 合入。新增 FormalFrequencyRouteResolver，将正式计划 0.4.0 的机场/终端/ACC/APRON-GND 并席和交接边接入逐段路线解析。
+- 解析器要求调用方为每条航段提供 ACC 责任席；逐段校验未知/错误类型/重复/越界、缺交接边/歧义边、停用席、频点冲突、APRON/GND 并席冲突和计划版本/结构；未就绪时不返回部分结果。
+- 新增 9 项 FormalFrequencyRouteResolverTests；合并后 Core 932/932、Host.Core 37/37、Python 11/11，WPF/Demo 0 警告 0 错误。精确 CI 待补录。
+- R17.04 仍为 🔄：尚未实现航路点/扇区自动解析、SID/STAR/导航版本、实际计划导入、自动转频或 MSFS/COM；开发统计不变（9/40/1/90），电脑验证 0/19，完整产品验收 0/44。

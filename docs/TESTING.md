@@ -1436,3 +1436,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 4 项 AirportCatalogTests：拒绝非法省区/民航地区/机场状态；拒绝非法定期航班/模拟器匹配状态；verified-match 缺模拟器标识必须拒绝；单条验证记录可接受且不会填充其他机场。
 - 270 条目录记录继续通过既有机场目录校验；当前模拟器标识 0/270，逐机场定期航班状态未逐项核验，城市关联 88/182；测试不把未知值当已验证。
 - Core 923/923、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40531a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40531a072aad4053ec7a2a6e41219fc1f4087aac) 的 [CircleCI](https://app.circleci.com/workflow/56ee7fff-1149-4a8d-854a-e1038fdd547c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已加入 AirportCatalogTests，Host 构建与 Host.Core 回归通过。未运行 Windows Host/COM 实机或 MSFS 2024。
+
+
+## 2026-12-23 · MOD-04 / R17.04 · 逐段路线解析子范围（AI-A 交付）
+
+- AI-A 交付 commit 51f4bc7，主控 fast-forward 合并。新增 9 项 FormalFrequencyRouteResolverTests，覆盖机场链、ACC 跨段同席、缺段、未知/错误席位类型/重复/越界声明、缺交接边、未知机场/终端不匹配、计划版本/结构异常、停用 ACC 和 APRON/GND 并席冲突。
+- 以正式计划 0.4.0 验证 11 个机场/ACC 段与 10 条交接的完整链；解析结果不接真实 COM、MSFS、许可或自动转频。
+- 合并后 Core 932/932、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。

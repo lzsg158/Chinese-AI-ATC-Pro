@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r0202-airport-status) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1704-formal-route-resolver) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 9、🔄 40、⚠️ 1、☐ 90。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0202-airport-status)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 9、🔄 40、⚠️ 1、☐ 90。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1704-formal-route-resolver)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -630,7 +630,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
-| MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑 |
+| MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析子范围已合入） |
 | MOD-05 | ☑️ 七类席位 | ☑️ R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☑️ R02.03 逐机场席位配置及合并 |
 | MOD-06 | ☐ 全程雷达与引导 | ☐ R04.01 自机目标和飞行条 <br> ☐ R04.04 飞行参数与航迹 <br> ☐ R04.05 航向高度速度引导 <br> ☐ R04.06 进近、复飞与交接 <br> ☐ R04.07 跑道占用及地空冲突 <br> ☐ V06 进近排序 |
 | MOD-07 | ☐ 语音引导联动 | ☐ R04.08 语音雷达引导 <br> ☐ V07 可选自动驾驶联动 |
@@ -3330,3 +3330,31 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - R02.02 由 🔄 进入 ☑️（仅开发口径）；MOD-02 仍为 🔄，剩余设施映射、地景来源、几何能力和机坪实机验证。
 - 开发统计：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 9、🔄 40、⚠️ 1、☐ 90。
 - 电脑验证保持 0/19，5 项可开始；完整产品验收仍为 0/44 模块。
+
+
+<a id="r1704-formal-route-resolver"></a>
+## 2026-12-23 · MOD-04 / R17.04 · 正式频率计划逐段路线解析子范围
+
+AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并和全量测试。**R17.04 仍未完成，只合入离线逐段解析子范围。**
+
+### 本轮实现（来自 AI-A，已由主控复核）
+
+- 新增 `FormalFrequencyRouteResolver.Resolve(plan, route, claims)`：把正式频率计划 0.4.0 的机场、终端、ACC 席位与 APRON/GND 并席数据接入逐段解析。
+- 输入是已解析的 `RoutePlan` 和调用方逐段提供的 ACC 责任席声明；解析器不猜测路线、最近城市或第一条命中。
+- 机场链使用正式计划：起飞 DEL→APRON→GND→TWR→DEP；降落 APP→TWR→GND→APRON。APRON/GND 必须双向互认、同频/同间隔/同 RadioUnit，并保留不调谐的逻辑交接。
+- 每段 ACC 责任席必须存在、启用、频率有效；相邻交接必须在正式计划中有唯一有向边。相邻同席航段保留分段但不产生交接/调谐。
+- 稳定问题码覆盖：缺段、未知责任席、错误席位类型、重复/越界声明、缺/歧义交接边、停用席、频点冲突、并席已冲突、计划版本/结构不匹配等；未就绪时不发布部分结果。
+- 新增 9 项 `FormalFrequencyRouteResolverTests`，以正式计划 0.4.0 和合成航段/责任席声明测试机场链、ACC 跨段、并席和失败路径。
+- `docs/API_REFERENCE.md` 已由 AI-A 补充接口说明。
+
+### 边界
+
+- 责任 ACC 由调用方提供；尚未实现航路点/航图到 ACC 扇区的自动解析、SID/STAR/导航版本比较、实际飞行计划导入、自动转频、真实 COM 或 MSFS。
+- 这一子范围不代替 R17.04 的完整管制逻辑；R17.04 继续 🔄。真实航线和 COM 验证仍属于 PC-06/PC-07。
+- 未连接 MSFS、未读取遥测、未调谐电台、未签发许可。
+
+### 验证
+
+- 主控合并后本地 Core **932/932**、Host.Core **37/37**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。
+- Windows 核心回归过滤器已加入 `FormalFrequencyRouteResolverTests`。精确 CircleCI 结果待补录。
+- 开发统计不变：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 9、🔄 40、⚠️ 1、☐ 90。电脑验证 0/19，5 项可开始；完整产品验收 0/44。
