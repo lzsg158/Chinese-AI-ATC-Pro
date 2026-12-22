@@ -1114,4 +1114,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `AtcSessionManager` 新增按航空器键/唯一呼号的异步 AI 候选路由：消息门内解析目标、门外调用供应商、回门内校验并处理；歧义/路由失败不调用供应商，失败/超时回退确定性路径，调用方取消继续传播。`AtcPilotMessageRoutingResult` 增加 AI 评估。
 - Host.Core `HostSessionWorkspace` 增加异步 AI 发送方法；`DemoAiIntentCandidateProvider` 只识别“挪一下/移个位/move over”并提议申请滑行，不是真实模型。WPF 主窗口增加“AI 候选（离线演示）”复选框、候选状态显示和异步发送禁用保护。
-- 新增 4 项 Core 管理器测试和 4 项 `HostAiIntentCandidateTests`；本地 Core 1026/1026、Host.Core 51/51、Python 11/11；WPF Host Release 构建 0 警告 0 错误。未运行真实 AI/STT/TTS、Windows 桌面、COM 或 MSFS 2024；V01 保持 🔄，代码提交和 CI 结果待记录。
+- 新增 4 项 Core 管理器测试和 4 项 `HostAiIntentCandidateTests`；本地 Core 1026/1026、Host.Core 51/51、Python 11/11；WPF Host Release 构建 0 警告 0 错误。未运行真实 AI/STT/TTS、Windows 桌面、COM 或 MSFS 2024；V01 保持 🔄。代码提交 [c0ec2f9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c0ec2f9bfe9f46c99493c761d7ee911b55f89de1) 的 [CircleCI](https://app.circleci.com/workflow/9723cf33-c102-457a-9bea-af72a0c0b6b2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。

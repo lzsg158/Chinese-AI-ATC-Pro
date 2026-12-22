@@ -3484,4 +3484,5 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 ### 状态
 
+- 代码提交 [c0ec2f9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c0ec2f9bfe9f46c99493c761d7ee911b55f89de1) 的 [CircleCI](https://app.circleci.com/workflow/9723cf33-c102-457a-9bea-af72a0c0b6b2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - V01、MOD-01 保持 🔄；开发统计不变：44 模块 ☑️ 3、🔄 13、⚠️ 1、☐ 27；140 追踪项 ☑️ 12、🔄 43、⚠️ 1、☐ 84。电脑验证 0/19（5 项可开始）；完整产品验收 0/44。
