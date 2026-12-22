@@ -1108,4 +1108,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 合入 AI-A `AtisInformationManager`：情报版次和 A–Z 循环、同内容不换码、变更推进、过期/未生效拒绝、缺测和冲突不可用、未知跑道不编造、中英文同版；合入 AI-B `FlightRecordArchive`：本地检索、单飞行 JSON 导出、损坏/重复/缺口报告、活动文件保护和保留策略。
 - 主控修正 ATIS 内容哈希的字段分隔符/空值碰撞，禁止归档导出目标位于源记录目录；Windows 核心回归过滤器加入 `AtisInformationManagerTests` 与 `FlightRecordArchiveTests`。
-- 合并后本地 Core 1022/1022、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。仅离线 Core，不含 R14.04 播放、R15.08 云备份或 Host 集成；R14.02/R14.03 待 CI 后进入开发完成口径，R15.08 调整为 🔄。代码提交和 CI 结果待记录。
+- 合并后本地 Core 1022/1022、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。仅离线 Core，不含 R14.04 播放、R15.08 云备份或 Host 集成；R14.02/R14.03 进入 ☑️（开发口径），R15.08 调整为 🔄。代码提交 [4b33b3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/4b33b3bb92de3b024195319cb5a1b2299c99c564) 的 [CircleCI](https://app.circleci.com/workflow/7dcd64e9-f7f4-487d-bf47-dc21286a522f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
