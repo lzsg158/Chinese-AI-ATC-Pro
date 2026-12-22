@@ -10,9 +10,10 @@ This file records explicit user decisions. Do not silently reverse them.
 
 ## Airports and frequencies
 - Airport coverage: mainland China civil transport airports only.
-- Baseline target: 270 licensed transport airports as of 2025-12-31; catalogue records still need to be built and verified.
+- Baseline target: 270 licensed transport airports as of 2025-12-31; the project airport catalogue currently contains 270 records. Frequency authoring covers all 270; MSFS facility binding remains separate.
 - All project frequencies are fictional and authored for this product. Do not reference, copy or import real civil aviation frequencies.
 - Build airport positions and city ACC sectors with configurable handoff routes.
+- Airport frequency authoring must not wait for MSFS facility evidence. Use the stable project airport record ID (`airportRecordId`) as the frequency-plan key; MSFS facility/scene IDs are verified separately for runtime binding. See the 2026-12-23 decision below.
 
 ## ATC and navigation
 - Chinese-language ATC is the primary experience.
@@ -183,3 +184,13 @@ ARCH-201 至 ARCH-204 及 AIRAC 兼容方案不再作为等待用户逐项确认
 - 未识别 token 必须保留为 UnparsedTokens；缺失的风、能见度、RVR、云底等字段保持 null。
 - MSFS Coherent call index 虽列出 GET_METAR_BY_IDENT 和 GET_METAR_BY_LATLON，但 listener 文档为 Work In Progress；没有实机确认前不得将其作为生产天气接口。
 - 不使用外部真实天气源替代模拟器天气；若模拟器内机场级 METAR 来源无法可靠获取，机场天气放行状态保持 Unknown。
+
+
+## 2026-12-23 · 机场频率不再等待模拟器设施证据
+
+用户明确要求机场频率也要写入，并质疑为何必须取得机场设施证据。频率编制与 MSFS 模拟器绑定是两项职责，此前把 `simAirportIdent` 必填当成频率计划前置条件是错误的耦合。
+
+- 正式频率计划 schema v2 使用 `data/airport-catalog.json` 的项目机场记录 ID `airportRecordId` 识别机场，可以填写 `simAirportIdent`，但不要求它在频率计划中存在。
+- 机场 DEL/GND/TWR/DEP/APP 席位及频率、城市终端引用和机场→终端→ACC 路线全部由项目原创编写。
+- MSFS 2024 设施/场景标识继续由 `data/msfs-airport-mapping.json` 映射账本独立核验；未绑定不影响频率计划，但进入实机设施/COM 操作前仍须完成相应绑定。
+- 不代表真实频率、真实扇区边界或 MSFS 实机验收。

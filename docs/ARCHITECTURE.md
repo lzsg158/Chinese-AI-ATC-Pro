@@ -674,12 +674,12 @@ MSFS 2024 官方 SDK 提供读取 COM active/standby frequency 的 SimVar，以�
 - `FrequencyPlan`：计划 ID、版本、原创数据来源标记、更新时间和技术兼容配置。
 - `Region`：模拟管制大区。
 - `City`：城市模拟管制节点及其所属区域。
-- `Airport`：机场 ID、名称、模拟器机场标识、城市 ID 和席位配置。
+- `Airport`：计划机场 ID、`airportRecordId`（项目机场目录键）、名称、城市 ID、可选模拟器机场标识和席位配置。
 - `ControllerPosition`：席位 ID、席位类型、显示名称、频率 MHz、频道间隔、电台选择和启用状态。
 - `AccSector`：区调扇区 ID、城市 ID、扇区名称、频率 MHz、覆盖区域和相邻扇区。
 - `HandoffRoute`：席位交接关系、目标席位 ID、交接条件和目标频率引用。
 
-频率数值只在主数据中定义一次。ATC 对话、自动转频、手动转频和 UI 都通过 `positionId` / `sectorId` 引用频率，禁止在代码里散落硬编码频率。
+频率数值只在主数据中定义一次。ATC 对话、自动转频、手动转频和 UI 都通过 `positionId` / `sectorId` 引用频率，禁止在代码里散落硬编码频率。机场频率使用 `airportRecordId` 作为项目键；MSFS 设施证据只用于模拟器绑定，不作为频率编制前置条件（schema v2，2026-12-23 用户确认）。
 
 ### 14.4 原创频率分配与冲突检查
 
@@ -798,8 +798,8 @@ The user confirmed that the product uses the airports and scenery available insi
 |---|---|---|
 | [机场目录](../src/ChineseAiAtc.Core/Models/AirportCatalog.cs) | AirportCatalogRecord.Id 是内部编号，SimulatorAirportIdent 可以为空 | 规划时只引用稳定编号，不用名称、城市标签或顺序号推断 ICAO |
 | [设施账本](../src/ChineseAiAtc.Core/Models/MsfsAirportMapping.cs) | AirportRecordId 关联目录，设施、地景、几何、证据各自记录 | 仅已核验的设施可绑定运行环境，先核实来源与时效，再按功能检查几何字段 |
-| [频率计划](../src/ChineseAiAtc.Core/Models/FrequencyPlan.cs) | AirportCatalogId 指向目录，FrequencyAirport 有 Id、CityId、SimAirportIdent、Positions | 目录 ID 本身不能证明机场行与设施一一对应。正式机场行要求模拟器标识 |
-| [频率校验器](../src/ChineseAiAtc.Core/Services/FrequencyPlanValidator.cs) | 空标识会产生 SIM_AIRPORT_IDENT_REQUIRED。城市、席位、扇区和交接目标有引用校验 | 保持现有正式校验。离线草案与可用计划分离，不用占位标识通过校验 |
+| [频率计划](../src/ChineseAiAtc.Core/Models/FrequencyPlan.cs) | AirportCatalogId 指向目录；v2 FrequencyAirport 有 Id、AirportRecordId、CityId、可选 SimAirportIdent、Positions | 频率编制使用项目 airportRecordId；模拟器绑定仍由账本另行核验。v2 不要求 simAirportIdent |
+| [频率校验器](../src/ChineseAiAtc.Core/Services/FrequencyPlanValidator.cs) | 接受 schema v1/v2。v1 空模拟器标识产生 SIM_AIRPORT_IDENT_REQUIRED；v2 要求 airportRecordId 且可无 simAirportIdent。城市、席位、扇区和交接目标有引用校验 | 频率计划不能伪造模拟器证据；模拟器绑定由独立账本在运行前核验 |
 | [无线电接口](../src/ChineseAiAtc.Core/Services/IRadioController.cs) | 要求读回、写入备用侧、激活与再次读回 | [现有 Bridge](../sdk/bridge.cpp) 提供 COM1/2 主备独立读取及受限活动频率直写，备用写入和交换仍缺失 |
 
 ### 离线草案到运行时的建议步骤
@@ -832,7 +832,7 @@ The user confirmed that the product uses the airports and scenery available insi
 | [机场目录](../data/airport-catalog.json) | 在指定 `catalogId` 下使用 `airportRecords[].id`，以 `catalogVersion` 选定快照 | ID 精确匹配，跨版延续要核对同一机场。行号、名称、源页码和城市均不作为外键 |
 | [设施账本](../data/msfs-airport-mapping.json) | 每个 `airportRecordId` 对应一条目录记录，核实后才关联设施 | 设施键沿用去首尾空格并转大写的 `ICAO` 与 `Region` 组合。Region 是 ICAO 区域码，国家证据单独验证。禁止两个机场共用同一选中设施 |
 | [节点草案](ARCH_202_AIRPORTS.csv) | 按 `airportRecordId` 找服务节点 `nodeId` | 允许多机场共用一个节点。查找进近、塔台等席位仍需目的机场与具体席位 ID |
-| [原创频率计划](../data/frequency-plan.schema.json) | `planId`、`planVersion` 和计划内 `airports[].id` 定位一行 | 当前 v1 只有计划级 `airportCatalogId`，机场行没有 `airportRecordId`。不可把 `cityId`、`simAirportIdent` 或计划内机场 ID 当成目录键 |
+| [原创频率计划](../data/frequency-plan.schema.json) | `planId`、`planVersion` 和计划内 `airports[].id` 定位一行；v2 机场行有 `airportRecordId` | v1 旧计划仍兼容。v2 以 `airportRecordId` 关联目录记录；`simAirportIdent` 可为空，不能把 `cityId` 或计划内机场 ID 当作 MSFS 设施键 |
 | [航线与交接](ROUTE_COVERAGE_DESIGN.md) | 起降机场键、方向和精确航线版本确定覆盖，再按计划查席位和频道 | 同一节点的两个机场仍须分别检查出发和到达。通过机场关联只允许继续核对航线，不能触发调频 |
 
 #### 2. 目录换版风险与处理建议
@@ -847,10 +847,10 @@ The user confirmed that the product uses the airports and scenery available insi
 2. **核实设施。** 依照[账本校验规则](../src/ChineseAiAtc.Core/Services/MsfsAirportMappingLedgerFactory.cs)检查 `verified-match`、`verified`、唯一选中设施、无未决候选，并有有效的自动审核或人工批准证据。自动路径仍按[现行规则](AIRPORT_MAPPING_AUTOMATION.md)核验完整扫描、名称、国家、区域、坐标与唯一性。无精确同名项、否决、未扫描和已证实不可用分别保留。只有 ICAO 且无法区分设施时不自动绑定。
 3. **重验来源。** [逐机场摘要](../src/ChineseAiAtc.Core/Services/AirportFacilityMatchPlanner.cs)关联源扫描摘要、机场 ID、名称、省区、民航地区、模拟器标识和规则版本。更换扫描、身份字段或规则后重新核验。更换地景或安装后若无法证明原证据仍适用，暂停相应自动绑定。即使摘要相同也须核对当前批准、拒绝和地景状态。
 4. **按功能降级。** 设施匹配、地景可见和几何可读分别记录。`facility-only` 不证明地景可见。旧账本省略机坪时按 `unknown` 处理，明确零条才记 `no-records`。滑行点或路径仅一项存在时为 `partial`，不生成路线或箭头。存在廊桥记录也不能推断某个机位已连接廊桥。保留有独立证据支持的本地管制。
-5. **核对计划。** 建议沿用 [ARCH-202 迁移草案](ARCH_202_NETWORK.md) 的独立机场键。v1 保持只读兼容，先在副本按计划 ID、版本、原机场 ID 显式对照目录记录。新版候选保留计划内机场及席位 ID，另列 `airportRecordId`，同一计划内一一对应。目录的模拟器标识允许为空，正式计划行仍须有与已核验设施相符的标识。严禁把示例、模拟器频率或现实频率填入正式计划。
+5. **核对计划。** v1 保持只读兼容；v2 候选保留计划内机场及席位 ID，另列 `airportRecordId`，同一计划内一一对应。频率主表不要求模拟器标识，使用项目机场目录 ID 通过结构校验。运行前再按目录版本和当前模拟器安装的有效账本按 ID 关联；未绑定机场不能进入实机 COM/设施操作。严禁把示例、模拟器频率或现实频率填入正式计划。
 6. **切换与回退。** 逐项复查席位归属、项目原创来源、频道间隔、冲突和有向交接。结构或引用失败时整份候选不发布，列出受影响的机场和航段，不缩减分母。当前有效版本只在证据仍适用时继续。待交接未结束时不切版，过期回执无效。主备独立遥测不能证明交换成功。调频仍受 ARCH-203 控制，飞行员始终可接管。
 
-**兼容性结论。** v1 机场对象禁止附加字段，[现有 JSON 读取器](../src/ChineseAiAtc.Core/Services/FrequencyPlanJson.cs) 没有显式拒绝未映射属性，[校验器](../src/ChineseAiAtc.Core/Services/FrequencyPlanValidator.cs) 只支持 schemaVersion 1。把新字段直接塞进 v1 有被忽略的风险。建议在反序列化前核对原始结构和版本，再选择对应读取器。新版未获批准前不激活。也不把目录版本、账本版本、频率计划版本视为可互换的版本号。
+**兼容性结论。** v1 机场对象禁止附加字段，继续保留；v2 已正式支持 `airportRecordId` 和空 `simAirportIdent`。[现有 JSON 读取器](../src/ChineseAiAtc.Core/Services/FrequencyPlanJson.cs) 读取现有字段，[校验器](../src/ChineseAiAtc.Core/Services/FrequencyPlanValidator.cs) 接受 schemaVersion 1 和 2。不得把目录版本、账本版本、频率计划版本视为可互换的版本号。MSFS 设施证据仍然属于模拟器绑定层，不是频率数据的来源或前置条件。
 
 #### 4. 离线复核证据与验收边界
 

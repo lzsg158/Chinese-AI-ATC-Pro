@@ -70,7 +70,7 @@ dotnet run --project tools\ChineseAiAtc.AirportMapping\ChineseAiAtc.AirportMappi
 
 ## 当前验收边界
 
-仓库 270 条目录记录目前没有已填入的 SimulatorAirportIdent；因此只有在真实 MSFS 2024 扫描数据满足严格规则时，自动匹配才会产生结果。此代码和 CI 不代表已经完成 Windows SDK 编译或实机扫描。原始基线账本保持 0/270；必须导入真实模拟器证据后才能更新覆盖数字。
+仓库 270 条目录记录目前没有已填入的 SimulatorAirportIdent；因此只有在真实 MSFS 2024 扫描数据满足严格规则时，自动匹配才会产生结果。这不阻塞频率计划：频率表使用项目 airportRecordId，模拟器绑定是独立运行前步骤。此代码和 CI 不代表已经完成 Windows SDK 编译或实机扫描。原始基线账本保持 0/270；必须导入真实模拟器证据后才能更新覆盖数字。
 
 ## Automated verification status
 

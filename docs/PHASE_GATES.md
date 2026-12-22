@@ -104,8 +104,8 @@ Existing groundwork:
 - The repository contains 270 candidate airport records.
 - Current simulator-scene/facility matches verified: 0/270.
 - The legacy 88/270 primary-city source mappings and administrative-location worklog are archived historical research, not current mapping progress.
-- The production fictional frequency plan 0.2.0 now contains an ACC backbone (7 regions, 267 city/service-area nodes, 267 ACC sectors, 534 ACC handoff routes), but still has 0 airport or terminal positions and 0 airport-to-terminal-to-ACC routes. It is partial national coverage; sample records are not counted.
-- ACC backbone provenance and limitations: [ACC_NETWORK_DESIGN.md](ACC_NETWORK_DESIGN.md).
+- The production fictional frequency plan 0.3.0 now contains 7 regions, 267 city/service-area nodes, 267 ACC sectors, 270 airports, 1350 standard airport positions (DEL/GND/TWR/DEP/APP), 1617 project-authored enabled frequencies and 2424 handoff routes. Airport rows use project `airportRecordId`; `simAirportIdent` is optional in schema v2, and MSFS facility/scene evidence remains a separate mapping-ledger requirement (current 0/270). The frequency plan is complete for its data scope; this does not claim live MSFS or COM acceptance.
+- Frequency-network provenance and limitations: [FREQUENCY_NETWORK_DESIGN.md](FREQUENCY_NETWORK_DESIGN.md).
 
 User V2 planning gates are separate from this engineering roadmap:
 1. V2 Stage 1: requirements and nationwide airport coverage. Deferred live mapping remains a release requirement.

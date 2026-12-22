@@ -121,8 +121,8 @@ public sealed class FrequencyPlanCoverageReportBuilder
         builder.AppendLine();
         builder.AppendLine("## 边界");
         builder.AppendLine();
-        builder.AppendLine("- 该报告只描述 `data/frequency-plan.json` 当前内容，不表示 MSFS 2024 实机、Windows Host 或真实 COM 可用。");
-        builder.AppendLine("- 只有机场、机场标准席位、城市/服务区、ACC、频率和交接路线均完成，且无错误或警告时，覆盖阶段才为“完整”。区调骨干不包含机场或终端席位。");
+        builder.AppendLine("- 该报告只描述 `data/frequency-plan.json` 的频率计划；机场使用项目目录 ID，MSFS 2024 设施/场景绑定由独立映射账本核验，不要求在本计划中填写 `simAirportIdent`。");
+        builder.AppendLine("- 频率计划覆盖完整不等于 MSFS 2024 设施绑定、Windows Host、真实 COM 或实机验收完成。");
         return builder.ToString();
     }
 

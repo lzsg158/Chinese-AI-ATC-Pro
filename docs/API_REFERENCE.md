@@ -238,7 +238,8 @@ Never commit API keys, phone verification secrets, passwords, access tokens or p
 ## M1-03 frequency catalogue and radio contracts
 
 ### Frequency-plan model
-- FrequencyPlan: schema version, plan ID/version, origin marker, update time, regions, cities, airports, routes and optional coverage scope.
+- FrequencyPlan: schema version, plan ID/version, origin marker, update time, regions, cities, airports, routes and optional coverage scope. Schema v2 adds `FrequencyAirport.AirportRecordId` as the stable project key and makes `SimAirportIdent` optional; schema v1 remains readable.
+- FrequencyAirport: plan airport ID, project `airportRecordId`, name, city ID, optional `simAirportIdent` and required DEL/GND/TWR/DEP/APP positions. Frequency design does not depend on MSFS facility evidence.
 - FrequencyAssignment: frequency in MHz, channel spacing, enabled flag and COM unit.
 - FrequencyPosition: airport DEL/GND/TWR/DEP/APP/APRON station record.
 - FrequencyAccSector: city ACC sector with adjacency and handoff-target references.
@@ -246,8 +247,8 @@ Never commit API keys, phone verification secrets, passwords, access tokens or p
 - FrequencyPlanJson: JSON serialization/deserialization for the project-owned catalogue.
 - FrequencyPlanCatalog: resolves a position ID, controller station, frequency assignment and configured handoff route.
 - FrequencyPlanValidator: validates IDs and relationships, channel bounds/raster, COM-unit assignment and regional duplicate use.
-- Production plan 0.2.0 now carries an ACC backbone: 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors with project-authored frequencies (130.000–136.650 MHz, 25 kHz steps, COM1), and 534 ACC handoff routes. Airports and terminal positions remain empty; `FrequencyPlanValidator` therefore reports the expected `CATALOGUE_NOT_POPULATED` warning. See [ACC_NETWORK_DESIGN.md](ACC_NETWORK_DESIGN.md).
-- FrequencyPlanCoverageReport / FrequencyPlanCoverageReportBuilder: produces JSON/Markdown coverage with target/registered airports, standard-position counts, city/service-area and ACC counts, missing-frequency counts, handoff count, validator issues and `AccBackboneOnly`/`Partial`/`Complete` stage. It does not turn the ACC backbone into national coverage.
+- Production plan 0.3.0: 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors with project-authored frequencies (130.000–136.650 MHz), 270 airports with 1350 standard positions (118.000–125.100 MHz per-region allocation), 1617 enabled frequencies and 2424 handoff routes. Airports use `airportRecordId`; `simAirportIdent` may be empty. `FrequencyPlanValidator` reports 0 errors/0 warnings. See [FREQUENCY_NETWORK_DESIGN.md](FREQUENCY_NETWORK_DESIGN.md).
+- FrequencyPlanCoverageReport / FrequencyPlanCoverageReportBuilder: produces JSON/Markdown coverage with target/registered airports, standard-position counts, city/service-area and ACC counts, missing-frequency counts, handoff count, validator issues and `AccBackboneOnly`/`Partial`/`Complete` stage. The production plan now reports Complete for its own frequency-plan scope; it explicitly does not claim MSFS facility binding, Windows Host or real COM acceptance.
 - Demo command: `frequency-coverage [--markdown]` prints the report for `data/frequency-plan.json` from the app output directory.
 
 ### Frequency validation policy

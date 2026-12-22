@@ -15,27 +15,27 @@ public sealed class FrequencyPlanCoverageReportTests
             Path.Combine(AppContext.BaseDirectory, "data", "frequency-plan.json")));
 
     [TestMethod]
-    public void ProductionAccBackbone_IsReportedAsPartialWithZeroAirports()
+    public void ProductionFrequencyPlan_IsReportedCompleteForItsOwnScope()
     {
         var builder = new FrequencyPlanCoverageReportBuilder();
         var report = builder.Build(LoadProductionPlan(), GeneratedAt);
 
-        Assert.AreEqual(FrequencyPlanCoverageStage.AccBackboneOnly, report.CoverageStage);
-        Assert.IsFalse(report.IsComplete);
+        Assert.AreEqual(FrequencyPlanCoverageStage.Complete, report.CoverageStage);
+        Assert.IsTrue(report.IsComplete);
         Assert.AreEqual("CN-SIM-FREQ-PLAN", report.PlanId);
-        Assert.AreEqual("0.2.0", report.PlanVersion);
+        Assert.AreEqual("0.3.0", report.PlanVersion);
         Assert.AreEqual(270, report.TargetAirportCount);
-        Assert.AreEqual(0, report.RegisteredAirportCount);
+        Assert.AreEqual(270, report.RegisteredAirportCount);
         Assert.AreEqual(1350, report.ExpectedAirportPositionCount);
-        Assert.AreEqual(0, report.ConfiguredAirportPositionCount);
+        Assert.AreEqual(1350, report.ConfiguredAirportPositionCount);
         Assert.AreEqual(267, report.CityOrServiceAreaNodeCount);
         Assert.AreEqual(267, report.AccSectorCount);
         Assert.AreEqual(267, report.AccFrequencyAssignedCount);
         Assert.AreEqual(0, report.MissingFrequencyCount);
-        Assert.AreEqual(534, report.HandoffRouteCount);
+        Assert.AreEqual(2424, report.HandoffRouteCount);
         Assert.AreEqual(0, report.ValidationErrorCount);
-        Assert.AreEqual(1, report.ValidationWarningCount);
-        Assert.AreEqual("CATALOGUE_NOT_POPULATED", report.ValidationIssues.Single().Code);
+        Assert.AreEqual(0, report.ValidationWarningCount);
+        Assert.AreEqual(0, report.ValidationIssues.Count);
     }
 
     [TestMethod]
@@ -73,16 +73,16 @@ public sealed class FrequencyPlanCoverageReportTests
     }
 
     [TestMethod]
-    public void Markdown_ReportsLimitsWithoutClaimingNationalCoverage()
+    public void Markdown_ReportsCompletePlanAndSeparatesSimulatorBinding()
     {
         var builder = new FrequencyPlanCoverageReportBuilder();
         var report = builder.Build(LoadProductionPlan(), GeneratedAt);
         var markdown = builder.ToMarkdown(report);
 
-        StringAssert.Contains(markdown, "仅区调骨干");
-        StringAssert.Contains(markdown, "0 | 270");
-        StringAssert.Contains(markdown, "267");
-        StringAssert.Contains(markdown, "区调骨干不包含机场或终端席位");
+        StringAssert.Contains(markdown, "完整");
+        StringAssert.Contains(markdown, "270 | 270");
+        StringAssert.Contains(markdown, "1350");
+        StringAssert.Contains(markdown, "simAirportIdent");
         StringAssert.Contains(markdown, "MSFS 2024");
     }
 }

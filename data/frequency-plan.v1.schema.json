@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/chinese-ai-atc/frequency-plan.schema.json",
+  "title": "Chinese AI ATC Pro Fictional Frequency Plan",
+  "description": "Project-authored fictional simulator frequencies. This catalogue is not a source of real-world ATC frequencies.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "planId",
+    "planVersion",
+    "origin",
+    "updatedAt",
+    "regions",
+    "cities",
+    "airports",
+    "handoffRoutes"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "planId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "planVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "origin": {
+      "const": "project-authored-fictional"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/region"
+      }
+    },
+    "cities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/city"
+      }
+    },
+    "airports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/airport"
+      }
+    },
+    "handoffRoutes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/handoffRoute"
+      }
+    },
+    "airportCatalogId": {
+      "type": "string"
+    },
+    "coverageScope": {
+      "type": "object",
+      "required": [
+        "territory",
+        "airportCategory",
+        "baselineDate",
+        "targetAirportCount"
+      ],
+      "properties": {
+        "territory": {
+          "const": "中国大陆"
+        },
+        "airportCategory": {
+          "const": "民航运输机场"
+        },
+        "baselineDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "targetAirportCount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "frequency": {
+      "type": "object",
+      "required": [
+        "frequencyMHz",
+        "spacingKHz",
+        "radioUnit"
+      ],
+      "properties": {
+        "frequencyMHz": {
+          "type": "number",
+          "minimum": 118,
+          "maximum": 136.99,
+          "multipleOf": 0.005
+        },
+        "spacingKHz": {
+          "enum": [
+            8.33,
+            25
+          ]
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "radioUnit": {
+          "enum": [
+            "COM1",
+            "COM2",
+            "COM3"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "position": {
+      "type": "object",
+      "required": [
+        "id",
+        "displayName",
+        "frequency",
+        "enabled"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "frequency": {
+          "$ref": "#/$defs/frequency"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "combinedWithPositionIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "handoffTargetPositionIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "region": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cityIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "accSector": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "frequency",
+        "enabled"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "frequency": {
+          "$ref": "#/$defs/frequency"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "coverageRef": {
+          "type": "string"
+        },
+        "adjacentSectorIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "handoffTargetSectorIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "city": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "regionId",
+        "accSectors"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "regionId": {
+          "type": "string"
+        },
+        "terminalPositionIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "accSectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/accSector"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "airport": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "cityId",
+        "simAirportIdent",
+        "positions"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cityId": {
+          "type": "string"
+        },
+        "simAirportIdent": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "object",
+          "required": [
+            "clearanceDelivery",
+            "ground",
+            "tower",
+            "departure",
+            "approach"
+          ],
+          "properties": {
+            "clearanceDelivery": {
+              "$ref": "#/$defs/position"
+            },
+            "ground": {
+              "$ref": "#/$defs/position"
+            },
+            "tower": {
+              "$ref": "#/$defs/position"
+            },
+            "departure": {
+              "$ref": "#/$defs/position"
+            },
+            "approach": {
+              "$ref": "#/$defs/position"
+            },
+            "apron": {
+              "$ref": "#/$defs/position"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "handoffRoute": {
+      "type": "object",
+      "required": [
+        "id",
+        "fromPositionId",
+        "toPositionId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "fromPositionId": {
+          "type": "string"
+        },
+        "toPositionId": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

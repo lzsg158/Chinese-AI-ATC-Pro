@@ -465,3 +465,11 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - 新增 FrequencyPlanCoverageReport、FrequencyPlanCoverageStage 和 FrequencyPlanCoverageReportBuilder；报告给出目标/已登记机场、机场标准席位、城市/服务区节点、ACC 扇区、有效 ACC 频率、未配置/无效频率、交接路线、校验错误/警告和覆盖阶段。
 - Demo 新增 frequency-coverage [--markdown] 命令，读取正式 data/frequency-plan.json 并输出 JSON/Markdown。当前结果为“仅区调骨干”：0/270 机场、0/1350 标准席位、267 个 ACC、267 个有效频率、0 个未配置频率、534 条区调交接路线、0 错误/1 个机场未填充警告。
 - 报告明确区分部分覆盖与完整覆盖；当前不改变产品完成勾选或模块统计。R02.08 继续 🔄。
+
+
+## 2026-12-23 · R02.05、R02.07 机场频率与全国频率网络（schema v2）
+
+- 用户明确要求机场频率也要写入：频率编制以项目 `airportRecordId` 为准，不等待 MSFS 设施证据；模拟器绑定仍由独立映射账本核验。此前 `simAirportIdent` 必填是错误耦合，已改为 schema v2 中可选。
+- 正式计划 0.3.0 新增 270 个机场、1350 个 DEL/GND/TWR/DEP/APP 标准席位、1350 个机场原创频率和 1890 条机场/终端交接路线；连同原有 267 个 ACC，共 1617 个启用频率、2424 条路线。城市/服务区终端引用均已绑定。
+- 新增 6 项测试；Core 908/908。R02.05、R02.07 进入 🔄；R02.04、R17.04 继续 🔄；产品完成仍为 0。统计更新为 44 模块 0/13/1/30、140 追踪项 0/48/1/91。
+- MSFS 设施绑定、Host/COM 实机、APRON/并席和真实航线逐段覆盖仍待完成；频率计划的数据完整不等于产品验收。

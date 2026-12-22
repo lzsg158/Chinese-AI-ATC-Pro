@@ -51,6 +51,15 @@ public sealed record FrequencyAirport
     public string Id { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string CityId { get; init; } = string.Empty;
+    /// <summary>
+    /// Stable project airport key from data/airport-catalog.json. Frequency design
+    /// and simulator binding are independent; this key is required by schema v2.
+    /// </summary>
+    public string? AirportRecordId { get; init; }
+    /// <summary>
+    /// MSFS facility/scene identifier. Remains optional in schema v2 until the
+    /// separate simulator-binding ledger verifies it.
+    /// </summary>
     public string SimAirportIdent { get; init; } = string.Empty;
     public AirportFrequencyPositions Positions { get; init; } = new();
 }

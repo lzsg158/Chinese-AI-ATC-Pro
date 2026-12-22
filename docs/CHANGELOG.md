@@ -1022,3 +1022,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-04 / R02.08 · 频率计划覆盖报告（离线 Core/CLI）
 
 - 新增 FrequencyPlanCoverageReportBuilder 与 Demo frequency-coverage 命令；当前报告为仅区调骨干 0/270 机场、0/1350 席位；新增 4 项测试。Core 902/902。代码提交 [ad8afbb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ad8afbb72b8665ccc58a14c92f9e66fb26ffa20a) 的 [CircleCI](https://app.circleci.com/workflow/337e7b52-3a40-4cfc-aea5-1ecca772d5da) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAccBackboneTests 与 FrequencyPlanCoverageReportTests，Host 构建与 Host.Core 回归通过。R02.08 继续 🔄，统计不变。
+
+
+## 2026-12-23 · R02.05、R02.07 · 机场频率与全国频率网络（schema v2）
+
+- 用户要求机场频率不等待 MSFS 设施证据；频率计划升级为 schema v2，机场行使用 `airportRecordId`，`simAirportIdent` 可选，模拟器绑定保持独立。旧 v1 schema 兼容保留。
+- 正式计划 0.3.0 新增 270 机场、1350 个 DEL/GND/TWR/DEP/APP 标准席位、1350 个机场原创频率和 1890 条机场/终端交接路线；连同 267 个 ACC，共 1617 个启用频率和 2424 条路线；城市终端引用全部绑定。
+- 生成器更名为 `generate_national_frequency_plan.py`，频率网络设计文档更新。新增 6 项测试；Core 908/908、Host 34/34、Python 11/11；WPF/Demo 0 警告/0 错误。R02.05/R02.07 进入 🔄；统计变为模块 0/13/1/30、追踪项 0/48/1/91；MSFS 绑定仍为 0/270。

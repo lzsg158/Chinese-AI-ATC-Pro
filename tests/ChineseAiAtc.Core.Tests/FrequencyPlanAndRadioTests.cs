@@ -221,6 +221,48 @@ public sealed class FrequencyPlanJsonAndValidationTests
         Assert.IsTrue(result.Issues.Any(issue => issue.Code == "UNKNOWN_HANDOFF_TARGET"));
     }
 
+
+    [TestMethod]
+    public void Validator_AcceptsSchemaV2ProjectAirportWithoutSimulatorIdent()
+    {
+        var plan = FrequencyPlanJson.Deserialize(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "data", "frequency-plan.json")));
+
+        var result = new FrequencyPlanValidator().Validate(plan);
+
+        Assert.AreEqual(2, plan.SchemaVersion);
+        Assert.IsTrue(plan.Airports.Count > 0);
+        Assert.IsTrue(plan.Airports.All(airport => !string.IsNullOrWhiteSpace(airport.AirportRecordId)));
+        Assert.IsTrue(plan.Airports.All(airport => string.IsNullOrWhiteSpace(airport.SimAirportIdent)));
+        Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Issues));
+        Assert.AreEqual(0, result.WarningCount);
+    }
+
+    [TestMethod]
+    public void Validator_StillRequiresSimulatorIdentForSchemaV1Airport()
+    {
+        var plan = CreatePlan();
+        var airport = plan.Airports[0] with { SimAirportIdent = string.Empty };
+        var changed = plan with { Airports = [airport] };
+
+        var result = new FrequencyPlanValidator().Validate(changed);
+
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "SIM_AIRPORT_IDENT_REQUIRED"));
+    }
+
+    [TestMethod]
+    public void Validator_RequiresProjectAirportRecordIdForSchemaV2Airport()
+    {
+        var plan = FrequencyPlanJson.Deserialize(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "data", "frequency-plan.json")));
+        var airport = plan.Airports[0] with { AirportRecordId = null };
+        var changed = plan with { Airports = [airport] };
+
+        var result = new FrequencyPlanValidator().Validate(changed);
+
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "AIRPORT_RECORD_ID_REQUIRED"));
+    }
+
     [TestMethod]
     public void Validator_ReportsEmptyMasterAsWarningRatherThanInventingCoverage()
     {

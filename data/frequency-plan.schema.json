@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/chinese-ai-atc/frequency-plan.schema.json",
+  "$id": "https://example.invalid/chinese-ai-atc/frequency-plan.v2.schema.json",
   "title": "Chinese AI ATC Pro Fictional Frequency Plan",
-  "description": "Project-authored fictional simulator frequencies. This catalogue is not a source of real-world ATC frequencies.",
+  "description": "Project-authored fictional simulator frequencies (schema v2). The stable project key is airports[].airportRecordId; MSFS simulator binding is verified separately and simAirportIdent may be omitted. This catalogue is not a source of real-world ATC frequencies.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -17,7 +17,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "planId": {
       "type": "string",
@@ -264,12 +264,16 @@
         "id",
         "name",
         "cityId",
-        "simAirportIdent",
+        "airportRecordId",
         "positions"
       ],
       "properties": {
         "id": {
           "type": "string"
+        },
+        "airportRecordId": {
+          "type": "string",
+          "minLength": 1
         },
         "name": {
           "type": "string"

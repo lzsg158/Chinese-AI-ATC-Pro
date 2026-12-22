@@ -1397,3 +1397,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Markdown 包含“仅区调骨干”“0 | 270”“MSFS 2024”等边界说明，不声称全国覆盖。
 
 本地 Core 902/902、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [ad8afbb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ad8afbb72b8665ccc58a14c92f9e66fb26ffa20a) 的 [CircleCI](https://app.circleci.com/workflow/337e7b52-3a40-4cfc-aea5-1ecca772d5da) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAccBackboneTests 与 FrequencyPlanCoverageReportTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
+
+
+## 2026-12-23 · R02.05、R02.07 机场频率与全网计划测试
+
+- 正式计划 0.3.0 含 270 个机场、1350 个启用标准机场席位、267 个 ACC 扇区、1617 个启用频率、2424 条交接路线；机场/ACC 启用频率按地区核验不重复。
+- 机场行均使用项目 `airportRecordId`；schema v2 不要求 `simAirportIdent`。schema v1 仍要求模拟器标识；v2 缺 `airportRecordId` 会被拒绝。
+- 每个机场均有 DEL/GND/TWR/DEP/APP 五个启用席位；每个机场存在 DEL→GND、GND→TWR、TWR→DEP、TWR→GND、DEP→ACC、ACC→APP、APP→TWR 七条路线；DEP/APP 均被所属城市引用。
+- 覆盖报告对频率计划范围显示 Complete：270/270 机场、1350/1350 标准席位、0 个未配置频率、0 错误/0 警告；MSFS 绑定仍为 0/270 且不混同。
+
+本地 Core 908/908、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024 或真实 COM。

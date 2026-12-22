@@ -42,7 +42,9 @@ public sealed class NationalAccBackboneTests
         Assert.AreEqual(7, plan.Regions.Count);
         Assert.AreEqual(267, plan.Cities.Count);
         Assert.AreEqual(270, airports.Count);
-        Assert.AreEqual(0, plan.Airports.Count);
+        Assert.AreEqual(270, plan.Airports.Count);
+        Assert.AreEqual(270, plan.Airports.Select(airport => airport.Id)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         var cityIds = plan.Cities.Select(city => city.Id).ToHashSet(StringComparer.Ordinal);
         Assert.AreEqual(plan.Cities.Count, cityIds.Count);
@@ -114,8 +116,9 @@ public sealed class NationalAccBackboneTests
 
         foreach (var route in plan.HandoffRoutes)
         {
-            Assert.IsTrue(sectors.ContainsKey(route.FromPositionId));
-            Assert.IsTrue(sectors.ContainsKey(route.ToPositionId));
+            if (!sectors.ContainsKey(route.FromPositionId)
+                || !sectors.ContainsKey(route.ToPositionId))
+                continue;
             adjacency[route.FromPositionId].Add(route.ToPositionId);
         }
 
@@ -144,18 +147,20 @@ public sealed class NationalAccBackboneTests
         }
 
         Assert.AreEqual(sectors.Count, visited.Count);
-        Assert.AreEqual(534, plan.HandoffRoutes.Count);
+        Assert.AreEqual(534, plan.HandoffRoutes.Count(route =>
+            sectors.ContainsKey(route.FromPositionId) && sectors.ContainsKey(route.ToPositionId)));
+        Assert.AreEqual(2424, plan.HandoffRoutes.Count);
     }
 
     [TestMethod]
-    public void AccBackbone_ValidatorHasOnlyTheExpectedAirportPopulationWarning()
+    public void AccBackbone_ValidatorHasNoIssuesForFullPlan()
     {
         var plan = LoadPlan();
 
         var result = new FrequencyPlanValidator().Validate(plan);
 
         Assert.AreEqual(0, result.ErrorCount, string.Join("; ", result.Issues.Select(issue => $"{issue.Code}: {issue.Message}")));
-        Assert.AreEqual(1, result.WarningCount);
-        Assert.AreEqual("CATALOGUE_NOT_POPULATED", result.Issues.Single().Code);
+        Assert.AreEqual(0, result.WarningCount);
+        Assert.AreEqual(0, result.Issues.Count);
     }
 }

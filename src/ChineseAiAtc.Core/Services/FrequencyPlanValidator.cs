@@ -23,8 +23,8 @@ public sealed class FrequencyPlanValidator
             FrequencyPlanIssueSeverity severity = FrequencyPlanIssueSeverity.Error) =>
             issues.Add(new FrequencyPlanIssue(code, severity, path, message));
 
-        if (plan.SchemaVersion != 1)
-            Add("SCHEMA_VERSION_UNSUPPORTED", "schemaVersion", "当前仅支持 schemaVersion=1。");
+        if (plan.SchemaVersion is not (1 or 2))
+            Add("SCHEMA_VERSION_UNSUPPORTED", "schemaVersion", "当前仅支持 schemaVersion=1 或 2。");
         if (string.IsNullOrWhiteSpace(plan.PlanId))
             Add("PLAN_ID_REQUIRED", "planId", "频率目录必须具有 planId。");
         if (string.IsNullOrWhiteSpace(plan.PlanVersion))
@@ -42,6 +42,7 @@ public sealed class FrequencyPlanValidator
                 FrequencyPlanIssueSeverity.Warning);
 
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var airportRecordIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void AddId(string id, string path)
         {
             if (string.IsNullOrWhiteSpace(id))
@@ -73,6 +74,15 @@ public sealed class FrequencyPlanValidator
             AddId(airport.Id, $"airports/{airport.Id}/id");
             if (string.IsNullOrWhiteSpace(airport.Name))
                 Add("AIRPORT_NAME_REQUIRED", $"airports/{airport.Id}/name", "机场名称不能为空。");
+            if (plan.SchemaVersion == 2)
+            {
+                if (string.IsNullOrWhiteSpace(airport.AirportRecordId))
+                    Add("AIRPORT_RECORD_ID_REQUIRED", $"airports/{airport.Id}/airportRecordId",
+                        "schemaVersion=2 的机场必须提供项目机场目录 ID。");
+                else if (!airportRecordIds.Add(airport.AirportRecordId))
+                    Add("DUPLICATE_AIRPORT_RECORD_ID", $"airports/{airport.Id}/airportRecordId",
+                        $"项目机场目录 ID '{airport.AirportRecordId}' 在计划中重复。");
+            }
             AddAirportPositionIds(airport, AddId);
         }
 
@@ -144,8 +154,8 @@ public sealed class FrequencyPlanValidator
         {
             if (!cities.ContainsKey(airport.CityId))
                 Add("UNKNOWN_AIRPORT_CITY", $"airports/{airport.Id}/cityId", $"找不到所属城市 '{airport.CityId}'。");
-            if (string.IsNullOrWhiteSpace(airport.SimAirportIdent))
-                Add("SIM_AIRPORT_IDENT_REQUIRED", $"airports/{airport.Id}/simAirportIdent", "必须提供模拟器机场标识。");
+            if (plan.SchemaVersion == 1 && string.IsNullOrWhiteSpace(airport.SimAirportIdent))
+                Add("SIM_AIRPORT_IDENT_REQUIRED", $"airports/{airport.Id}/simAirportIdent", "v1 频率计划必须提供模拟器机场标识。");
             if (airport.Positions is null)
             {
                 Add("AIRPORT_POSITIONS_REQUIRED", $"airports/{airport.Id}/positions", "机场必须配置席位对象。");
