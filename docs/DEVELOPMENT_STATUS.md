@@ -1670,4 +1670,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AtcIntentParser 通过目录的英文 RadioCallsign 识别十家航司的英文口头呼号并映射规范中文航司名；英文名称匹配覆盖包含 AIR 子串的拉丁呼号误匹配（Xiamen/Shenzhen Air），不引入冲突。
 - 仍不实现中文/English 读法输出、航班数字读法与匹配、别名到会话呼号的规范化或完整官方核实；R10.03/R10.04 保持未开始。
 - 新增 10 个 DataRow 测试；本地 Core 844/844、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 产品统计不变：44 模块 0/12/1/31，140 追踪项 0/42/1/97；产品完成仍为 0。精确 CI 结果待补录。
+- 产品统计不变：44 模块 0/12/1/31，140 追踪项 0/42/1/97；产品完成仍为 0。代码提交 [1be4a85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1be4a85ae5e2f2c99fb5a11a7c9538a422be1581) 的 [CircleCI](https://app.circleci.com/workflow/835676d4-8211-4a22-ad97-1f4ea5d86fc2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
