@@ -57,7 +57,9 @@ public static class FlightRecordEventValidator
             recordEvent.InstructionText, recordEvent.ReadbackText,
             recordEvent.ReadbackStatus, recordEvent.FromStation,
             recordEvent.ToStation, recordEvent.FromFrequencyMHz,
-            recordEvent.ToFrequencyMHz, recordEvent.RadioUnit, recordEvent.Note);
+            recordEvent.ToFrequencyMHz, recordEvent.RadioUnit, recordEvent.Note,
+            recordEvent.ActorRole, recordEvent.EventSource,
+            recordEvent.CrewEventCode, recordEvent.EventText);
         return issues;
     }
 
@@ -77,7 +79,9 @@ public static class FlightRecordEventValidator
             draft.Station, draft.InstructionId, draft.InstructionText,
             draft.ReadbackText, draft.ReadbackStatus, draft.FromStation,
             draft.ToStation, draft.FromFrequencyMHz, draft.ToFrequencyMHz,
-            draft.RadioUnit, draft.Note);
+            draft.RadioUnit, draft.Note,
+            draft.ActorRole, draft.EventSource, draft.CrewEventCode,
+            draft.EventText);
         return issues;
     }
 
@@ -94,7 +98,9 @@ public static class FlightRecordEventValidator
         string? readbackText, ReadbackStatus? readbackStatus,
         AtcStation? fromStation, AtcStation? toStation,
         decimal? fromFrequencyMHz, decimal? toFrequencyMHz,
-        RadioUnit? radioUnit, string? note)
+        RadioUnit? radioUnit, string? note,
+        FlightRecordActorRole? actorRole, FlightRecordEventSource? eventSource,
+        string? crewEventCode, string? eventText)
     {
         if (string.IsNullOrWhiteSpace(flightId) || flightId.Trim().Length > 128
             || flightId.Any(char.IsControl))
@@ -120,6 +126,10 @@ public static class FlightRecordEventValidator
             Add(issues, "READBACK_STATUS_INVALID", "readbackStatus", "复诵状态无效。");
         if (radioUnit is { } unit && !Enum.IsDefined(unit))
             Add(issues, "RADIO_UNIT_INVALID", "radioUnit", "电台单元无效。");
+        if (actorRole is { } role && !Enum.IsDefined(role))
+            Add(issues, "ACTOR_ROLE_INVALID", "actorRole", "事件角色无效。");
+        if (eventSource is { } source && !Enum.IsDefined(source))
+            Add(issues, "EVENT_SOURCE_INVALID", "eventSource", "事件来源无效。");
 
         Range(issues, altitudeFeet, -2000, 60000, "altitudeFeet", "高度");
         Range(issues, indicatedAirspeedKnots, 0, 700, "indicatedAirspeedKnots", "指示空速");
@@ -141,6 +151,8 @@ public static class FlightRecordEventValidator
         Text(issues, instructionText, 1024, "instructionText");
         Text(issues, readbackText, 1024, "readbackText");
         Text(issues, note, 512, "note");
+        Text(issues, crewEventCode, 64, "crewEventCode");
+        Text(issues, eventText, 1024, "eventText");
 
         switch (type)
         {
@@ -171,6 +183,33 @@ public static class FlightRecordEventValidator
                     && (toStation is null or AtcStation.Unknown):
                 Add(issues, "FREQUENCY_OBSERVATION_REQUIRED", "toFrequencyMHz",
                     "转频事件至少需要已观测的目标频率或目标席位。");
+                break;
+            case FlightRecordEventType.CopilotEvent:
+                // R15.02: role/source must be explicit; missing crew fields
+                // are rejected, never filled with inferred values.
+                if (actorRole is not (FlightRecordActorRole.Copilot
+                    or FlightRecordActorRole.PilotMonitoring))
+                    Add(issues, "ACTOR_ROLE_REQUIRED", "actorRole",
+                        "副驾驶事件必须记录副驾驶或监控飞行员角色。");
+                if (eventSource is null or FlightRecordEventSource.Unknown)
+                    Add(issues, "EVENT_SOURCE_REQUIRED", "eventSource",
+                        "副驾驶事件必须记录事件来源。");
+                if (string.IsNullOrWhiteSpace(crewEventCode)
+                    && string.IsNullOrWhiteSpace(eventText))
+                    Add(issues, "CREW_OBSERVATION_REQUIRED", "crewEventCode",
+                        "副驾驶事件至少需要已观测的事件代码或文本。");
+                break;
+            case FlightRecordEventType.CabinEvent:
+                if (actorRole is not FlightRecordActorRole.CabinCrew)
+                    Add(issues, "ACTOR_ROLE_REQUIRED", "actorRole",
+                        "客舱事件必须记录客舱机组角色。");
+                if (eventSource is null or FlightRecordEventSource.Unknown)
+                    Add(issues, "EVENT_SOURCE_REQUIRED", "eventSource",
+                        "客舱事件必须记录事件来源。");
+                if (string.IsNullOrWhiteSpace(crewEventCode)
+                    && string.IsNullOrWhiteSpace(eventText))
+                    Add(issues, "CREW_OBSERVATION_REQUIRED", "crewEventCode",
+                        "客舱事件至少需要已观测的事件代码或文本。");
                 break;
         }
     }
@@ -344,6 +383,10 @@ public sealed class FlightRecorder : IFlightRecorder
                 FromFrequencyMHz = draft.FromFrequencyMHz,
                 ToFrequencyMHz = draft.ToFrequencyMHz,
                 RadioUnit = draft.RadioUnit,
+                ActorRole = draft.ActorRole,
+                EventSource = draft.EventSource,
+                CrewEventCode = TrimOrNull(draft.CrewEventCode),
+                EventText = TrimOrNull(draft.EventText),
                 Note = TrimOrNull(draft.Note)
             };
 

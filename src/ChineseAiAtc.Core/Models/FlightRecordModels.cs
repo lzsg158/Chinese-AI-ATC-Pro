@@ -10,7 +10,37 @@ public enum FlightRecordEventType
     ControllerEvent,
     ReadbackEvent,
     FrequencyChanged,
-    FlightEnded
+    FlightEnded,
+    // R15.02: appended values keep schema v1 JSONL readable; old records
+    // without crew fields load with null role/source. Records containing
+    // these new types require a reader that knows them (additive migration,
+    // no rewrite of existing files).
+    CopilotEvent,
+    CabinEvent
+}
+
+/// <summary>Who produced a crew flight-record event (R15.02).</summary>
+public enum FlightRecordActorRole
+{
+    Unknown,
+    PilotFlying,
+    PilotMonitoring,
+    Copilot,
+    Captain,
+    CabinCrew,
+    System
+}
+
+/// <summary>Where a crew flight-record event came from (R15.02).</summary>
+public enum FlightRecordEventSource
+{
+    Unknown,
+    ManualEntry,
+    Checklist,
+    CabinInterphone,
+    Announcement,
+    SystemGenerated,
+    Imported
 }
 
 /// <summary>
@@ -55,6 +85,14 @@ public sealed record FlightRecordEventDraft
     public decimal? FromFrequencyMHz { get; init; }
     public decimal? ToFrequencyMHz { get; init; }
     public RadioUnit? RadioUnit { get; init; }
+
+
+    // Crew observations (R15.02). Null means not observed / not applicable;
+    // role and source are required for copilot/cabin events by validation.
+    public FlightRecordActorRole? ActorRole { get; init; }
+    public FlightRecordEventSource? EventSource { get; init; }
+    public string? CrewEventCode { get; init; }
+    public string? EventText { get; init; }
 
     public string? Note { get; init; }
 }
@@ -102,6 +140,14 @@ public sealed record FlightRecordEvent
     public decimal? FromFrequencyMHz { get; init; }
     public decimal? ToFrequencyMHz { get; init; }
     public RadioUnit? RadioUnit { get; init; }
+
+
+    // Crew observations (R15.02). Null means not observed / not applicable;
+    // role and source are required for copilot/cabin events by validation.
+    public FlightRecordActorRole? ActorRole { get; init; }
+    public FlightRecordEventSource? EventSource { get; init; }
+    public string? CrewEventCode { get; init; }
+    public string? EventText { get; init; }
 
     public string? Note { get; init; }
 }
