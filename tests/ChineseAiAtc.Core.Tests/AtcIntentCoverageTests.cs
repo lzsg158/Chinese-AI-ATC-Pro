@@ -46,6 +46,8 @@ public sealed class AtcIntentParserCoverageTests
     [DataRow("CCA1234，申请起飞", AtcIntent.RequestTakeoff)]
     [DataRow("CCA1234，报告高度三千英尺", AtcIntent.ReportAltitude)]
     [DataRow("CCA1234，报告速度一百八十节", AtcIntent.ReportSpeed)]
+    [DataRow("CCA1234，报告航向270度", AtcIntent.ReportHeading)]
+    [DataRow("CCA1234，航向090", AtcIntent.ReportHeading)]
     [DataRow("CCA1234，请求着陆", AtcIntent.RequestLanding)]
     [DataRow("CCA1234，复飞", AtcIntent.GoAround)]
     [DataRow("CCA1234, checking in", AtcIntent.CheckIn)]
@@ -55,6 +57,8 @@ public sealed class AtcIntentParserCoverageTests
     [DataRow("CCA1234, request to take off", AtcIntent.RequestTakeoff)]
     [DataRow("CCA1234, report altitude FL350", AtcIntent.ReportAltitude)]
     [DataRow("CCA1234, report speed 180 knots", AtcIntent.ReportSpeed)]
+    [DataRow("CCA1234, report heading 270 degrees", AtcIntent.ReportHeading)]
+    [DataRow("CCA1234, heading 090", AtcIntent.ReportHeading)]
     [DataRow("CCA1234, request to land", AtcIntent.RequestLanding)]
     [DataRow("CCA1234, go around", AtcIntent.GoAround)]
     public void Parse_RecognizesEveryCoreIntentInChineseAndEnglish(string message, AtcIntent expected)
@@ -161,6 +165,112 @@ public sealed class AtcIntentParserCoverageTests
         Assert.IsTrue(request.UntrustedFields.Contains(AtcParsedField.Heading));
     }
 
+    [DataTestMethod]
+    [DataRow("CCA1234，报告航向270度", 270)]
+    [DataRow("CCA1234，报告磁航向090度", 90)]
+    [DataRow("CCA1234，航向两七零", 270)]
+    [DataRow("CCA1234，航向二百七十度", 270)]
+    [DataRow("CCA1234，航向洞九零", 90)]
+    [DataRow("CCA1234，航向幺八零", 180)]
+    [DataRow("CCA1234, report heading 270 degrees", 270)]
+    [DataRow("CCA1234, reporting heading 090", 90)]
+    [DataRow("CCA1234, magnetic heading 180", 180)]
+    public void Parse_ReportHeadingChineseAndEnglish(string message, int expected)
+    {
+        var request = _parser.Parse(message);
+
+        Assert.AreEqual(AtcIntent.ReportHeading, request.Intent);
+        Assert.AreEqual(expected, request.ReportedHeadingDegrees);
+        Assert.AreEqual(0, request.UntrustedFields.Count);
+    }
+
+    [DataTestMethod]
+    [DataRow("CCA1234，报告航向0度", 0)]
+    [DataRow("CCA1234，报告航向359度", 359)]
+    [DataRow("CCA1234, report heading 0", 0)]
+    [DataRow("CCA1234, report heading 359 degrees", 359)]
+    public void Parse_ReportHeadingBoundariesAreAccepted(string message, int expected)
+    {
+        var request = _parser.Parse(message);
+
+        Assert.AreEqual(AtcIntent.ReportHeading, request.Intent);
+        Assert.AreEqual(expected, request.ReportedHeadingDegrees);
+        Assert.IsFalse(request.UntrustedFields.Contains(AtcParsedField.Heading));
+    }
+
+    [DataTestMethod]
+    [DataRow("CCA1234，报告航向360度")]
+    [DataRow("CCA1234，报告航向720度")]
+    [DataRow("CCA1234, report heading 360 degrees")]
+    [DataRow("CCA1234，航向270度，报告航向090度")]
+    [DataRow("CCA1234, heading 270, report heading 090")]
+    public void Parse_OutOfRangeOrConflictingHeadingIsUntrustedNotSelected(string message)
+    {
+        var request = _parser.Parse(message);
+
+        Assert.AreEqual(AtcIntent.ReportHeading, request.Intent);
+        Assert.IsNull(request.ReportedHeadingDegrees);
+        Assert.IsTrue(request.UntrustedFields.Contains(AtcParsedField.Heading));
+    }
+
+    [TestMethod]
+    public void Parse_RepeatedIdenticalHeadingRemainsUsable()
+    {
+        var request = _parser.Parse("CCA1234，航向270度，报告航向两七零");
+
+        Assert.AreEqual(AtcIntent.ReportHeading, request.Intent);
+        Assert.AreEqual(270, request.ReportedHeadingDegrees);
+        Assert.AreEqual(0, request.UntrustedFields.Count);
+    }
+
+    [TestMethod]
+    public void Parse_CompositeAltitudeSpeedHeadingKeepsEveryField()
+    {
+        var chinese = _parser.Parse(
+            "CCA1234，报告高度三千英尺，速度一百八十节，报告航向两七零");
+        Assert.AreEqual(3000, chinese.ReportedAltitudeFeet);
+        Assert.AreEqual(180, chinese.ReportedSpeedKnots);
+        Assert.AreEqual(270, chinese.ReportedHeadingDegrees);
+        Assert.AreEqual(0, chinese.UntrustedFields.Count);
+        // Existing report precedence is unchanged: altitude wins the single
+        // intent slot, the other fields are still retained above.
+        Assert.AreEqual(AtcIntent.ReportAltitude, chinese.Intent);
+
+        var english = _parser.Parse(
+            "CCA1234, report altitude 3000 feet, speed 180 knots, report heading 270 degrees");
+        Assert.AreEqual(3000, english.ReportedAltitudeFeet);
+        Assert.AreEqual(180, english.ReportedSpeedKnots);
+        Assert.AreEqual(270, english.ReportedHeadingDegrees);
+        Assert.AreEqual(0, english.UntrustedFields.Count);
+    }
+
+    [TestMethod]
+    public void Parse_CompositeWithConflictingHeadingKeepsOtherFieldsAndMarksHeadingUntrusted()
+    {
+        var request = _parser.Parse(
+            "CCA1234，报告高度三千英尺，速度180节，航向270度，航向090度");
+
+        Assert.AreEqual(3000, request.ReportedAltitudeFeet);
+        Assert.AreEqual(180, request.ReportedSpeedKnots);
+        Assert.IsNull(request.ReportedHeadingDegrees);
+        Assert.IsTrue(request.UntrustedFields.Contains(AtcParsedField.Heading));
+        Assert.IsFalse(request.UntrustedFields.Contains(AtcParsedField.Altitude));
+        Assert.IsFalse(request.UntrustedFields.Contains(AtcParsedField.Speed));
+    }
+
+    [TestMethod]
+    public void Parse_HeadingDoesNotStealEarlierIntents()
+    {
+        Assert.AreEqual(AtcIntent.GoAround,
+            _parser.Parse("CCA1234，复飞，航向270度").Intent);
+        Assert.AreEqual(AtcIntent.RequestTakeoff,
+            _parser.Parse("CCA1234，申请起飞，航向270度").Intent);
+        Assert.AreEqual(AtcIntent.ReportSpeed,
+            _parser.Parse("CCA1234，报告速度180节，航向270度").Intent);
+        Assert.AreEqual(270,
+            _parser.Parse("CCA1234，报告速度180节，航向270度").ReportedHeadingDegrees);
+    }
+
     [TestMethod]
     public void Parse_UnknownMessageDoesNotInventIntentOrStation()
     {
@@ -242,6 +352,7 @@ public sealed class AtcResponsePhraseologyCoverageTests
     [DataRow(AtcIntent.RequestTakeoff, true, "不是起飞许可")]
     [DataRow(AtcIntent.ReportAltitude, false, "3,000英尺")]
     [DataRow(AtcIntent.ReportSpeed, false, "180节")]
+    [DataRow(AtcIntent.ReportHeading, false, "270度")]
     [DataRow(AtcIntent.RequestLanding, true, "不是着陆许可")]
     [DataRow(AtcIntent.GoAround, true, "复飞报告收到")]
     public void Generate_ProvidesSafePhraseologyForEveryCoreIntent(
@@ -256,6 +367,7 @@ public sealed class AtcResponsePhraseologyCoverageTests
             Intent = intent,
             ReportedAltitudeFeet = intent == AtcIntent.ReportAltitude ? 3000 : null,
             ReportedSpeedKnots = intent == AtcIntent.ReportSpeed ? 180 : null,
+            ReportedHeadingDegrees = intent == AtcIntent.ReportHeading ? 270 : null,
             Confidence = 0.9
         });
 

@@ -10,7 +10,7 @@ namespace ChineseAiAtc.Core.Services;
 public sealed class AtcIntentParser
 {
     private const string NumberToken =
-        @"(?:[0-9０-９]{1,3}(?:,[0-9０-９]{3})+|[0-9０-９]{1,6}|[零〇一二两三四五六七八九十百千万]{1,8})";
+        @"(?:[0-9０-９]{1,3}(?:,[0-9０-９]{3})+|[0-9０-９]{1,6}|[零〇洞一幺二两三四五六七八九十百千万]{1,8})";
 
     private static readonly Regex AltitudeRegex = new(
         @"(?:报告高度|保持高度|高度|海拔|REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE)\s*(?<value>" + NumberToken + @")\s*(?<unit>公尺|米|英尺|尺|feet|ft)?",
@@ -29,7 +29,7 @@ public sealed class AtcIntentParser
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex HeadingRegex = new(
-        @"(?:磁航向|航向|HEADING)\s*(?<value>" + NumberToken + @")\s*(?:度|DEGREES?)?",
+        @"(?:报告磁航向|报告航向|磁航向|航向|REPORT(?:ING)?\s+HEADING|MAGNETIC\s+HEADING|HEADING)\s*(?<value>" + NumberToken + @")\s*(?:度|DEGREES?)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private const string RunwaySuffixPattern = @"左|右|中|LEFT|RIGHT|CENT(?:ER|RE)|L|R|C";
@@ -77,7 +77,7 @@ public sealed class AtcIntentParser
     }
 
     private static readonly Regex RouteRegex = new(
-        @"(?:航路|航线|经由|\bROUTE\b)\s*[:：]?\s*(?<value>.+?)(?=\s*[,;.]|\s*(?:报告高度|保持高度|高度|海拔|航向|磁航向|速度|空速|地速|跑道|申请|请求|首次联系|联系)|\s+\b(?:REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE|HEADING|SPEED|GROUND\s+SPEED|AIRSPEED|RUNWAY|REQUEST\s+(?:PUSHBACK|TAXI|TAKEOFF|TAKE-OFF|LANDING)|READY\s+FOR\s+(?:DEPARTURE|TAKEOFF|TAKE-OFF)|GO\s+AROUND|GO-AROUND|CHECKING\s+IN|CHECK\s+IN|INITIAL\s+CONTACT)\b|$)",
+        @"(?:航路|航线|经由|\bROUTE\b)\s*[:：]?\s*(?<value>.+?)(?=\s*[,;.]|\s*(?:报告高度|保持高度|高度|海拔|报告磁航向|报告航向|磁航向|航向|速度|空速|地速|跑道|申请|请求|首次联系|联系)|\s+\b(?:REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE|REPORT(?:ING)?\s+HEADING|MAGNETIC\s+HEADING|HEADING|SPEED|GROUND\s+SPEED|AIRSPEED|RUNWAY|REQUEST\s+(?:PUSHBACK|TAXI|TAKEOFF|TAKE-OFF|LANDING)|READY\s+FOR\s+(?:DEPARTURE|TAKEOFF|TAKE-OFF)|GO\s+AROUND|GO-AROUND|CHECKING\s+IN|CHECK\s+IN|INITIAL\s+CONTACT)\b|$)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex ClearanceStationRegex = new(
@@ -226,6 +226,12 @@ public sealed class AtcIntentParser
 
         if (ContainsAny(text, "报告速度", "速度", "空速", "地速", "report speed", "speed", "airspeed", "ground speed"))
             return Set(AtcIntent.ReportSpeed, 0.88, out confidence);
+
+        if (ContainsAny(
+            text,
+            "报告航向", "报告磁航向", "磁航向", "航向",
+            "report heading", "reporting heading", "magnetic heading", "heading"))
+            return Set(AtcIntent.ReportHeading, 0.88, out confidence);
 
         if (ContainsAny(
             text,
@@ -559,8 +565,8 @@ public sealed class AtcIntentParser
     {
         digit = character switch
         {
-            '0' or '零' or '〇' => 0,
-            '1' or '一' => 1,
+            '0' or '零' or '〇' or '洞' => 0,
+            '1' or '一' or '幺' => 1,
             '2' or '二' or '两' => 2,
             '3' or '三' => 3,
             '4' or '四' => 4,

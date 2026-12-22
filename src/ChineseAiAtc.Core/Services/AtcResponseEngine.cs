@@ -71,6 +71,8 @@ public sealed class AtcResponseEngine
 
             AtcIntent.ReportSpeed => BuildSpeedReply(request, aircraft, callsign),
 
+            AtcIntent.ReportHeading => BuildHeadingReply(request, aircraft, callsign),
+
             AtcIntent.RequestLanding => (
                 $"{callsign}，收到进近/着陆申请。请保持当前模拟飞行程序并等待明确指令；当前系统尚未核验跑道状态和进近间隔，这不是着陆许可。",
                 true,
@@ -160,6 +162,8 @@ public sealed class AtcResponseEngine
 
             AtcIntent.ReportSpeed => BuildSpeedReplyEnglish(request, aircraft, spokenCallsign),
 
+            AtcIntent.ReportHeading => BuildHeadingReplyEnglish(request, aircraft, spokenCallsign),
+
             AtcIntent.RequestLanding => (
                 $"{spokenCallsign}, approach and landing request received. Continue the current simulated procedure and hold. Runway status and approach separation have not been verified; this is not a landing clearance.",
                 true,
@@ -211,6 +215,22 @@ public sealed class AtcResponseEngine
             : ($"{callsign}, speed report recorded: {speed.Value} knots.", false, null);
     }
 
+    private static (string Text, bool RequiresValidation, string? Note) BuildHeadingReplyEnglish(
+        AtcRequest request, AircraftSnapshot? aircraft, string callsign)
+    {
+        // Reported values are shown as reported (parser already range-checks
+        // them); only the aircraft fallback is wrapped into 0-359.
+        var heading = request.ReportedHeadingDegrees
+            ?? NormalizeHeading(aircraft is not null ? (int)Math.Round(aircraft.HeadingDegrees) : (int?)null);
+
+        return heading is null
+            ? ($"{callsign}, report heading again in degrees.", false, null)
+            : ($"{callsign}, heading report recorded: {heading.Value:D3} degrees.", false, null);
+    }
+
+    private static int? NormalizeHeading(int? heading) =>
+        heading is null ? null : ((heading.Value % 360) + 360) % 360;
+
     private static (string Text, bool RequiresValidation, string? Note) BuildAltitudeReply(
         AtcRequest request, AircraftSnapshot? aircraft, string callsign)
     {
@@ -231,6 +251,19 @@ public sealed class AtcResponseEngine
         return speed is null
             ? ($"{callsign}，请重复报告速度，单位为节。", false, null)
             : ($"{callsign}，速度报告已记录：{speed.Value}节。", false, null);
+    }
+
+    private static (string Text, bool RequiresValidation, string? Note) BuildHeadingReply(
+        AtcRequest request, AircraftSnapshot? aircraft, string callsign)
+    {
+        // Reported values are shown as reported (parser already range-checks
+        // them); only the aircraft fallback is wrapped into 0-359.
+        var heading = request.ReportedHeadingDegrees
+            ?? NormalizeHeading(aircraft is not null ? (int)Math.Round(aircraft.HeadingDegrees) : (int?)null);
+
+        return heading is null
+            ? ($"{callsign}，请重复报告航向，单位为度。", false, null)
+            : ($"{callsign}，航向报告已记录：{heading.Value:D3}度。", false, null);
     }
 
     private static string ToChinese(AtcStation station) => station switch

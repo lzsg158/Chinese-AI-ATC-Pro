@@ -29,7 +29,9 @@ public enum AtcIntent
     ReportAltitude,
     ReportSpeed,
     RequestLanding,
-    GoAround
+    GoAround,
+    // Appended last so existing numeric values do not shift.
+    ReportHeading
 }
 
 public enum AtcParsedField
