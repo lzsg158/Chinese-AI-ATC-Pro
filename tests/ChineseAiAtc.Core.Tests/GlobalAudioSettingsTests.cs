@@ -24,6 +24,7 @@ public sealed class GlobalAudioSettingsTests
             Assert.IsNull(profile.ChineseVoiceId);
             Assert.IsNull(profile.EnglishVoiceId);
             Assert.IsNull(profile.Style);
+            Assert.IsNull(profile.OutputChannel);
             Assert.AreEqual(GlobalAudioSettings.DefaultVolume, profile.Volume);
             Assert.AreEqual(GlobalAudioSettings.DefaultSpeed, profile.Speed);
         }
@@ -43,7 +44,8 @@ public sealed class GlobalAudioSettingsTests
             EnglishVoiceId = "  en-voice  ",
             Volume = 95,
             Speed = 1.15,
-            Style = "  calm  "
+            Style = "  calm  ",
+            OutputChannel = "  cabin  "
         });
 
         Assert.IsTrue(result.IsUpdated);
@@ -52,6 +54,7 @@ public sealed class GlobalAudioSettingsTests
         Assert.AreEqual("zh-voice", result.Profile.ChineseVoiceId);
         Assert.AreEqual("en-voice", result.Profile.EnglishVoiceId);
         Assert.AreEqual("calm", result.Profile.Style);
+        Assert.AreEqual("cabin", result.Profile.OutputChannel);
         Assert.AreEqual("authorized-voice-id", settings.GetProfile(AudioRole.AtcController)!.VoiceId);
         Assert.AreEqual(95, settings.GetProfile(AudioRole.AtcController)!.Volume);
         Assert.AreEqual(originalCaptain, settings.GetProfile(AudioRole.Captain));
@@ -64,13 +67,15 @@ public sealed class GlobalAudioSettingsTests
             EnglishVoiceId = "  ",
             Volume = 95,
             Speed = 1.15,
-            Style = " "
+            Style = " ",
+            OutputChannel = "   "
         });
         Assert.IsTrue(cleared.IsUpdated);
         Assert.IsNull(cleared.Profile!.VoiceId);
         Assert.IsNull(cleared.Profile.ChineseVoiceId);
         Assert.IsNull(cleared.Profile.EnglishVoiceId);
         Assert.IsNull(cleared.Profile.Style);
+        Assert.IsNull(cleared.Profile.OutputChannel);
     }
 
     [TestMethod]
@@ -80,6 +85,7 @@ public sealed class GlobalAudioSettingsTests
         const string maxVoice = "v";
         var maxVoiceId = new string('v', GlobalAudioSettings.MaxVoiceIdLength);
         var maxStyle = new string('s', GlobalAudioSettings.MaxStyleLength);
+        var maxChannel = new string('c', GlobalAudioQueue.MaxOutputChannelLength);
 
         Assert.IsTrue(settings.UpdateProfile(new AudioRoleProfile
         {
@@ -95,7 +101,8 @@ public sealed class GlobalAudioSettingsTests
             VoiceId = maxVoice,
             Volume = 100,
             Speed = GlobalAudioSettings.MaxSpeed,
-            Style = maxStyle
+            Style = maxStyle,
+            OutputChannel = maxChannel
         }).IsUpdated);
     }
 
@@ -165,6 +172,13 @@ public sealed class GlobalAudioSettingsTests
                 Role = AudioRole.CabinCrew,
                 Style = new string('s', GlobalAudioSettings.MaxStyleLength + 1)
             }).Status);
+        Assert.AreEqual(
+            AudioSettingsUpdateStatus.InvalidOutputChannel,
+            settings.UpdateProfile(new AudioRoleProfile
+            {
+                Role = AudioRole.CabinCrew,
+                OutputChannel = new string('c', GlobalAudioQueue.MaxOutputChannelLength + 1)
+            }).Status);
 
         Assert.AreEqual(before, settings.GetProfile(AudioRole.CabinCrew));
         Assert.IsNull(settings.GetProfile((AudioRole)999));
@@ -213,7 +227,8 @@ public sealed class GlobalAudioSettingsTests
             VoiceId = "purser-voice",
             Volume = 40,
             Speed = 1.3,
-            Style = "warm"
+            Style = "warm",
+            OutputChannel = "cabin"
         });
 
         var resetCount = settings.Reset();
@@ -223,6 +238,7 @@ public sealed class GlobalAudioSettingsTests
         {
             Assert.IsNull(profile.VoiceId);
             Assert.IsNull(profile.Style);
+            Assert.IsNull(profile.OutputChannel);
             Assert.AreEqual(GlobalAudioSettings.DefaultVolume, profile.Volume);
             Assert.AreEqual(GlobalAudioSettings.DefaultSpeed, profile.Speed);
         }

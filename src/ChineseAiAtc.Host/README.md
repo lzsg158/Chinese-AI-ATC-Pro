@@ -10,7 +10,7 @@
 - 显示会话摘要、最近管制回复和路由拒绝原因；在所选会话详情中显示事件历史持久化状态、错误码和通话语言。
 - 可切换全局通话语言：中文（默认）或 English。切换会更新当前所有会话，并用于之后由手动、Bridge 本机呼号和交通目标创建的会话；只影响后续确定性管制回复、复诵文本和纠错文本，已记录历史不改写。
 - 本地通话历史：新会话默认追加到 `%LOCALAPPDATA%\ChineseAiAtcPro\history`；可在“通话历史...”窗口按会话、呼号、内容关键词和管制席位查询通话，在复诵页按所选会话查看复诵事件，并导出所选会话的完整 JSONL 事件日志。
-- 分角色音频设置：可在“音频设置...”窗口查看和编辑 ATC、副驾驶、机长、乘务长、客舱、系统警报、ATIS、试听八个角色的默认、中文和 English Voice ID、音量、语速和风格，并保存到 `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json` 或恢复默认。语音服务未接入，不能试听；Voice ID 不验证供应商授权。
+- 分角色音频设置：可在“音频设置...”窗口查看和编辑 ATC、副驾驶、机长、乘务长、客舱、系统警报、ATIS、试听八个角色的默认、中文和 English Voice ID、音量、语速、风格和逻辑输出通道，并保存到 `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json` 或恢复默认。语音服务未接入，不能试听；Voice ID 不验证供应商授权。
 - 从完整 Bridge 交通快照手动选择交通目标、指定初始席位并建立交通会话；完整快照缺席或 Bridge 进程/飞行变化时清理。
 - 实验性本机 Bridge 接入：选择本机 `YunjiSimConnect.exe` 和初始席位后，Host 启动 Bridge 监督器，读取遥测中可选的本机呼号与进程内 `flightSequence`，自动创建、替换或清理稳定键为 `sim:user` 的会话。
 

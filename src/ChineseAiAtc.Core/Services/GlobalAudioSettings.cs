@@ -107,12 +107,19 @@ public sealed class GlobalAudioSettings
                 AudioSettingsUpdateStatus.InvalidStyle,
                 $"风格值长度不能超过 {MaxStyleLength} 个字符。");
 
+        var outputChannel = NormalizeOptional(profile.OutputChannel);
+        if (outputChannel is { Length: > GlobalAudioQueue.MaxOutputChannelLength })
+            return Reject(
+                AudioSettingsUpdateStatus.InvalidOutputChannel,
+                $"输出通道长度不能超过 {GlobalAudioQueue.MaxOutputChannelLength} 个字符。");
+
         var normalized = profile with
         {
             VoiceId = voiceId,
             ChineseVoiceId = chineseVoiceId,
             EnglishVoiceId = englishVoiceId,
-            Style = style
+            Style = style,
+            OutputChannel = outputChannel
         };
         lock (_gate)
         {
@@ -147,7 +154,8 @@ public sealed class GlobalAudioSettings
             EnglishVoiceId = null,
             Volume = DefaultVolume,
             Speed = DefaultSpeed,
-            Style = null
+            Style = null,
+            OutputChannel = null
         };
 
     private static string? NormalizeOptional(string? value)

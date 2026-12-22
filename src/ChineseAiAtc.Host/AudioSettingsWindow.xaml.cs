@@ -68,6 +68,7 @@ public partial class AudioSettingsWindow : Window
         VolumeBox.Text = profile.Volume.ToString(CultureInfo.InvariantCulture);
         SpeedBox.Text = profile.Speed.ToString("0.###", CultureInfo.InvariantCulture);
         StyleBox.Text = profile.Style ?? string.Empty;
+        OutputChannelBox.Text = profile.OutputChannel ?? string.Empty;
         SelectedProfileText.Text = $"当前角色：{RoleLabels[RoleCombo.SelectedIndex]}。设置仅保存在本机，不会触发语音合成。";
     }
 
@@ -97,7 +98,8 @@ public partial class AudioSettingsWindow : Window
             EnglishVoiceId = EnglishVoiceIdBox.Text,
             Volume = volume,
             Speed = speed,
-            Style = StyleBox.Text
+            Style = StyleBox.Text,
+            OutputChannel = OutputChannelBox.Text
         });
         if (!result.IsUpdated)
         {

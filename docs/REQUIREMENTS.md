@@ -400,3 +400,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AudioRequest 增加可选 OutputChannel（裁剪、最长 64，空值表示默认通道）；GlobalAudioQueue 增加 TryPeekForChannel/TryDequeueForChannel，在每个通道内按优先级与入队顺序选择并清理过期项。
 - GlobalAudioManager 改为按通道持有活动播报；默认通道保留原 TryStartNext/ActivePlayback 兼容 API，新增 TryStartNextForChannel、ActivePlaybackForChannel、ActivePlaybacks、IsStopConfirmationPendingForChannel、IsActivePlaybackPausedForChannel。同通道不允许重叠，不同通道可并行；抢占、停止确认、暂停/恢复和终态操作仍以准确 playbackId 定位。
 - 通道只是逻辑标识，调用方必须把不同通道映射到不同物理输出；角色到通道设置、Host/TTS 物理输出版定、PTT/片段恢复仍未实现。R13.03 继续 🔄，产品完成勾选仍为 0。
+
+
+## 2026-12-22 · R13.06 分角色输出通道配置（离线 Host/Core）
+
+- AudioRoleProfile 增加可选 OutputChannel（逻辑输出通道，裁剪、最长 64，空白归一为 null/默认通道）；UpdateProfile 新增 InvalidOutputChannel 校验。默认值保持 null，不改变 R13.06 的现有音色、音量、语速和风格规则。
+- Host 音频设置窗口增加“输出通道”输入并保存到本地 JSON；旧文件缺少该字段时使用默认通道。通道只是逻辑标识，仍需 Host/TTS 将该值复制到 AudioRequest.OutputChannel，并保证不同通道对应不同物理输出。
+- GlobalAudioManager 仍未读取角色设置；物理设备映射、Host/TTS 接入与实际音频未实现。R13.06 保持 🔄，产品完成勾选仍为 0。

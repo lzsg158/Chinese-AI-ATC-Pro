@@ -15,6 +15,12 @@ public sealed record AudioRoleProfile
     public int Volume { get; init; } = 80;
     public double Speed { get; init; } = 1.0;
     public string? Style { get; init; }
+
+    /// <summary>
+    /// Optional logical output channel for this role. Null/blank uses the manager default.
+    /// Distinct channels may play concurrently only when mapped to distinct physical outputs.
+    /// </summary>
+    public string? OutputChannel { get; init; }
 }
 
 public enum AudioSettingsUpdateStatus
@@ -24,7 +30,8 @@ public enum AudioSettingsUpdateStatus
     InvalidVolume,
     InvalidSpeed,
     InvalidVoiceId,
-    InvalidStyle
+    InvalidStyle,
+    InvalidOutputChannel
 }
 
 public sealed record AudioSettingsUpdateResult

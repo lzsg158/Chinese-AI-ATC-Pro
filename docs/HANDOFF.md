@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1303-logical-channels) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1306-role-channel) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 11、⚠️ 1、☐ 32。140 个追踪项为 ☑️ 0、🔄 39、⚠️ 1、☐ 100。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1303-logical-channels)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 11、⚠️ 1、☐ 32。140 个追踪项为 ☑️ 0、🔄 39、⚠️ 1、☐ 100。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1306-role-channel)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2899,3 +2899,25 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - R13.03 继续 🔄：逻辑通道已实现，但角色通道配置、物理输出绑定、设备断线失败、实际音频和同通道实机验证仍未完成。产品完成勾选仍为 0。
 - 产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
 - 下一步把角色/通道映射接入 R13.06 设置和 Host，再接入实际 TTS/播放适配器。
+
+
+<a id="r1306-role-channel"></a>
+## 2026-12-22 · MOD-27 / R13.06 · 分角色输出通道配置（离线 Host/Core）
+
+**本轮把逻辑输出通道接入角色设置和 Host 本地配置。仍然没有物理设备绑定或真实音频。**
+
+### 本轮实现
+
+- `AudioRoleProfile` 增加可选 `OutputChannel`：裁剪后最长 64 字符，空白归一为 null，表示使用 `GlobalAudioManager` 的默认通道。`UpdateProfile` 新增 `InvalidOutputChannel`，非法输入不修改现有配置。
+- WPF“音频设置...”窗口增加“输出通道”输入；Host 本地 JSON 保存该字段，旧文件缺少字段时读取为 null（默认通道）。
+- 通道值只是配置中的逻辑标识。当前 `GlobalAudioManager` 仍从每个 `AudioRequest.OutputChannel` 获取通道，不读取角色设置；Host/TTS 尚未把角色通道复制到请求，也没有物理输出设备绑定或验证。
+
+### 验证
+
+- 扩展 Core 设置测试：默认通道为 null、裁剪/空白归一、最大 64 字符、超长拒绝且不修改；Host 保存/重开测试验证角色通道往返。
+- 本地 Core 823/823、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+
+### 边界与下一步
+
+- R13.06 继续 🔄；产品完成勾选仍为 0。产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
+- 下一步在 Host/TTS 适配器里把角色通道复制到请求并绑定真实物理输出，随后接入授权音色和实际播放；在设备就绪前不能把不同通道并行当作已验收音频。

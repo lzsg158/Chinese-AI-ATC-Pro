@@ -60,7 +60,8 @@ public sealed class HostAudioSettingsWorkspaceTests
                 EnglishVoiceId = "atc-en",
                 Volume = 92,
                 Speed = 1.1,
-                Style = "calm"
+                Style = "calm",
+                OutputChannel = "  radio-a  "
             }).IsUpdated);
             Assert.IsTrue(workspace.Settings.UpdateProfile(new AudioRoleProfile
             {
@@ -87,6 +88,7 @@ public sealed class HostAudioSettingsWorkspaceTests
             Assert.AreEqual(92, atc.Volume);
             Assert.AreEqual(1.1, atc.Speed);
             Assert.AreEqual("calm", atc.Style);
+            Assert.AreEqual("radio-a", atc.OutputChannel);
             Assert.AreEqual("cabin-voice", cabin.VoiceId);
             Assert.AreEqual(55, cabin.Volume);
             Assert.AreEqual(0.9, cabin.Speed);
