@@ -1083,3 +1083,14 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - WPF Host 新增“航线区调预览（离线模拟）”窗口，入口位于主窗口和覆盖面板；显示航段、频率、交接边和问题，不连接 MSFS、不读取遥测、不调谐 COM、不签发许可。责任席由操作员逐段提供，未恢复 B01 固定路线，不自动导入飞行计划或推断责任席。
 - 新增 8 项 `HostRoutePreviewWorkspaceTests`；本地 Core 936/936、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告 0 错误。代码提交 [7a26d4b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7a26d4b44f40379a1ae880037949eecfa62fcbc3) 的 [CircleCI](https://app.circleci.com/workflow/e9ea4325-5b1a-4b15-bd70-5d35be488729) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收运行 Host 构建、Host.Core 回归和 Core 定向回归。
 - R17.04 继续 🔄；开发统计不变（模块 3/11/1/29、追踪项 10/40/1/89）；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-23 · MOD-01 / R01.03 · 报告航向与复合飞行参数识别（AI-A）
+
+- AI-A 通过 bundle 交付 commit `42ca08c`，主控 cherry-pick 为 `1b9d7ad`。新增 `AtcIntent.ReportHeading`，支持中英文报告航向、0–359 边界、洞/幺逐位读法，以及高度/速度/航向复合字段保真；冲突/越界航向标记为不可信，不静默选值。中文/English 确定性回复增加保守报告确认，报告不替代许可。
+- 净增 27 个测试；合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告 0 错误。R01.03 继续 🔄；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-23 · MOD-32 / R15.01 · 离线航班自动记录基础（AI-B）
+
+- AI-B 通过 bundle 交付 commit `afc607b`，主控 cherry-pick 为 `20e5299`。新增 `FlightRecorder`、`JsonlFlightRecordStore`、严格事件校验、按飞行序号隔离、JSONL 恢复/去重/缺口报告；缺失观测不推断，写入失败不发布事件、不消耗序号。
+- 新增 9 项 FlightRecorderTests；合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF/Demo 0 警告 0 错误。仅离线 Core 基础，不接入 MSFS/Bridge/Host/云端，不含自动采集、回放、着陆分析或云备份。R15.01/MOD-32 调整为 🔄；开发统计变为模块 3/12/1/28、追踪项 10/41/1/88；电脑验证 0/19，完整产品验收 0/44。

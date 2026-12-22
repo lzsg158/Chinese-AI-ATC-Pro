@@ -872,6 +872,7 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 返回 `HostRoutePreviewResult(IsReady, PlanId, PlanVersion, RouteKey, OriginAirportId, DestinationAirportId, Segments, Handoffs, Issues)`。输入错误码包括 `ROUTE_FILE_REQUIRED`、`CLAIMS_FILE_REQUIRED`、`ROUTE_FILE_READ`、`CLAIMS_FILE_READ`、`ROUTE_JSON_INVALID`、`CLAIMS_JSON_INVALID`；缺失/未知/错误席位及交接问题沿用解析器问题码。
 - 解析器失败时 `Segments` 与 `Handoffs` 为空；路线键仅在路线文档成功解析并可用时返回。该 API 不连接 MSFS、不接收遥测、不调谐 COM、不生成许可。
 - WPF `RoutePreviewWindow` 由主窗口“航线预览...”和覆盖面板“航线预览...”打开；界面只做离线展示，Windows 桌面人工操作不属于本 API 单元测试范围。
+
 ## MOD-32 / R15.01 · 离线航班自动记录基础
 
 - Core `IFlightRecorder` 由 `FlightRecorder` 实现：按飞行隔离记录状态、阶段、航线、管制、复诵和转频事件；注入 UTC 时钟，维护每架航空器的单调事件序号。每个 `FlightRecordEvent`（schema v1）含飞行 ID、呼号、序号、UTC 时间戳、事件类型和阶段。

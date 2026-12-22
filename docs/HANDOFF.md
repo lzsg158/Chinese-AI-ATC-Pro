@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1704-host-route-preview) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1501-flight-recorder) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,13 +621,13 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 个追踪项为 ☑️ 10、🔄 40、⚠️ 1、☐ 89。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1704-host-route-preview)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 12、⚠️ 1、☐ 28；140 个追踪项为 ☑️ 10、🔄 41、⚠️ 1、☐ 88。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1501-flight-recorder)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
+| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别（报告航向/复合参数子范围已合入） <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析与 Host 预览子范围已合入） |
@@ -658,7 +658,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-29 | ☐ 模拟器实时气象 | ☐ R14.01 QNH、风、温度、露点、能见度和云况 <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
 | MOD-30 | ☐ ATIS | ☐ R14.02 情报代码与修订 <br> ☐ R14.03 中英文文本 <br> ☐ R14.04 自动、手动及语音请求播放 |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
-| MOD-32 | ☐ 航班自动记录 | ☐ R15.01 飞行状态、阶段、航线、管制、复诵和转频记录 <br> ☐ R15.02 副驾驶与客舱事件时间戳 <br> ☐ R15.08 本地存储、检索、导出、保留及可选云备份 |
+| MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> ☐ R15.02 副驾驶与客舱事件时间戳 <br> ☐ R15.08 本地存储、检索、导出、保留及可选云备份 |
 | MOD-33 | ☐ 回放 | ☐ R15.03 时间轴暂停、定位和变速 <br> ☐ R15.04 航迹、文字与日志同步 |
 | MOD-34 | ☐ 着陆分析 | ☐ R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> ☐ R15.06 按机型和跑道综合评分 <br> ☐ R15.07 缺测标注 |
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
@@ -3394,3 +3394,20 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 - 本地 Core **936/936**、Host.Core **47/47**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。新增 8 项 Host 路线预览回归测试。
 - 代码提交 [7a26d4b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7a26d4b44f40379a1ae880037949eecfa62fcbc3) 的 [CircleCI](https://app.circleci.com/workflow/e9ea4325-5b1a-4b15-bd70-5d35be488729) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 未运行 Windows 桌面人工操作或 MSFS 2024，未改变电脑验证和完整产品验收状态。开发统计不变：44 模块 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 追踪项 ☑️ 10、🔄 40、⚠️ 1、☐ 89；电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+<a id="r0103-report-heading"></a>
+## 2026-12-23 · MOD-01 / R01.03 · 报告航向与复合飞行参数识别
+
+- AI-A 通过 bundle 交付 commit `42ca08c`，基于 `dbf5ee0`；主控审查后 cherry-pick 为 `1b9d7ad`。`AtcIntent` 追加 `ReportHeading`（保持既有枚举数值不移动），解析器支持中文“报告航向/报告磁航向/航向”和英文 `report heading/reporting heading/magnetic heading/heading`，0–359 度有效，接受中文逐位读法（含“洞”“幺”）。
+- 复合高度/速度/航向报告保留各已观测字段；越界或冲突航向进入 `UntrustedFields`，不静默选值；报告航向不替代许可或复诵。中文/English 确定性响应均增加保守回复。
+- 本地新增/扩展 27 个测试用例，覆盖中英文形式、0/359 边界、360/720 越界、重复/冲突、复合参数、与其他意图的优先级及响应用语。合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `AtcIntentParserCoverageTests` 与 `AtcResponsePhraseologyCoverageTests`。
+- R01.03 继续 🔄：本轮只补充报告航向与复合参数子范围，未宣称全部意图/语言/参数覆盖完成；电脑验证仍 0/19，完整产品验收仍 0/44。
+
+
+<a id="r1501-flight-recorder"></a>
+## 2026-12-23 · MOD-32 / R15.01 · 离线航班自动记录基础
+
+- AI-B 通过 bundle 交付 commit `afc607b`，基于 `dbf5ee0`；主控审查后 cherry-pick 为 `20e5299`。Core 新增 `IFlightRecorder`/`FlightRecorder`、`IFlightRecordStore`/`JsonlFlightRecordStore`、`FlightRecordEventValidator`、`FlightRecordJson` 和 `FlightRecordRecovery`。
+- 记录器按飞行隔离维护单调事件序号与注入 UTC 时钟；支持状态、阶段、航线、管制、复诵和转频事件。调用方只提供已观测值，缺失字段保持缺失；写入失败不发布事件、不消耗序号；恢复时按飞行+序号去重保留首次、报告序号缺口与损坏/无效行，不伪造事件。
+- 新增 9 项 `FlightRecorderTests`；合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `FlightRecorderTests`。
+- 边界：仅离线 Core 基础，不接入 MSFS、Bridge、Host 或云端；不含自动采集、回放、着陆分析、云备份或实际飞行接入。R15.01 与 MOD-32 由 ☐ 调整为 🔄；开发统计变为模块 **☑️ 3、🔄 12、⚠️ 1、☐ 28**，追踪项 **☑️ 10、🔄 41、⚠️ 1、☐ 88**；电脑验证仍 0/19（5 项可开始），完整产品验收仍 0/44。

@@ -1458,8 +1458,16 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Host.Core 新增 8 项 `HostRoutePreviewWorkspaceTests`：正式计划 0.4.0 下完整 11 段/10 交接链、两个 APRON/GND 并席交接均不调谐；缺少责任席阻止并返回 `MISSING_SEGMENT`；未知席位保留解析器 `UNKNOWN_POSITION`；路线/责任席畸形 JSON 返回稳定输入码且不发布部分结果；拒绝未知属性和重复属性；正式计划缺失时给出警告并返回 `PLAN_REQUIRED`；有界文件读取可解析；超过 2 MiB 的路线文件返回 `ROUTE_FILE_READ`。
 - 本地 Core 936/936、Host.Core 47/47、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。新增窗口未在 Windows 桌面人工操作，未连接 MSFS 2024 或真实 COM。
 - 代码提交 [7a26d4b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7a26d4b44f40379a1ae880037949eecfa62fcbc3) 的 [CircleCI](https://app.circleci.com/workflow/e9ea4325-5b1a-4b15-bd70-5d35be488729) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收运行了 Host 构建、Host.Core 回归和 Core 定向回归。
+
+## 2026-12-23 · MOD-01 / R01.03 · 报告航向与复合飞行参数识别测试
+
+- AI-A 交付 commit `42ca08c`，主控 cherry-pick 为 `1b9d7ad`。净增 27 个测试用例，覆盖中英文报告航向、0/359 度边界、360/720 越界、重复与冲突、高度/速度/航向复合字段、与其他意图的优先级以及中文/English 响应用语。
+- 断言报告航向只是观测：冲突/越界进入 UntrustedFields，不被选中，不替代许可或安全校验。R01.03 继续 🔄。
+- 合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `AtcIntentParserCoverageTests`、`AtcResponsePhraseologyCoverageTests`。未运行 Windows 桌面人工操作、COM 实机或 MSFS 2024。
+
+
 ## 2026-12-23 · MOD-32 / R15.01 · 离线航班自动记录基础测试
 
 - 新增 9 项 `FlightRecorderTests`（合成数据）：事件严格校验且失败不消耗序号；每飞行单调序号与隔离、呼号不一致拒绝；状态/阶段/航线/管制/复诵/转频事件只记录已观测值、缺失字段在 JSON 中省略；JSONL 写入后重新加载并恢复续记；重复序号去重保留首次；序号缺口明确标记且不伪造；损坏/无效行报告并跳过；写入失败原始错误上抛、不发布事件且不消耗序号；注入时钟倒退拒绝。
-- 本地 Core 945/945 通过。当前沙箱拦截 vstest testhost 的 loopback 连接，指定 `dotnet test` 命令构建成功但 testhost 连接超时中止，故全量用例以反射运行器执行已构建测试程序集中的全部 TestMethod/DataTestMethod/DataRow；正式 CI 仍应按 `dotnet test` 核对。
-- 本轮仅 Core 基础：不接入 MSFS、Bridge、Host 或云端，不含回放、着陆分析、云备份与实际飞行接入；R15.01 / MOD-32 仍为未完成。
+- 9 项 FlightRecorderTests 全部通过；合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `FlightRecorderTests`。未运行 Windows 桌面人工操作、COM 实机或 MSFS 2024。
+- 本轮仅 Core 基础：不接入 MSFS、Bridge、Host 或云端，不含回放、着陆分析、云备份与实际飞行接入；R15.01 / MOD-32 继续 🔄。
