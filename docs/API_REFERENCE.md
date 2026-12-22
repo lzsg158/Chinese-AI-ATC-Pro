@@ -217,7 +217,7 @@ These are design targets, not implemented public APIs yet.
 | IAtcSpeechSynthesizer | TTS adapter | Planned |
 | IAudioScheduler | Shared voice queue, priority and interruption | Planned |
 | IFlightPlanProvider | SimBrief and manual flight plan adapters | Planned |
-| IFlightRecorder | Timestamped telemetry and event recording | Planned |
+| IFlightRecorder | Timestamped telemetry and event recording | Implemented (R15.01 offline Core foundation) |
 | IFlightReplay | Timeline and synchronized replay | Planned |
 | ILandingAnalyzer | Aircraft-aware landing metrics and report | Planned |
 | IDiagnosticsService | System checks and diagnostic report | Implemented (R16.11 offline scope) |
@@ -872,3 +872,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 返回 `HostRoutePreviewResult(IsReady, PlanId, PlanVersion, RouteKey, OriginAirportId, DestinationAirportId, Segments, Handoffs, Issues)`。输入错误码包括 `ROUTE_FILE_REQUIRED`、`CLAIMS_FILE_REQUIRED`、`ROUTE_FILE_READ`、`CLAIMS_FILE_READ`、`ROUTE_JSON_INVALID`、`CLAIMS_JSON_INVALID`；缺失/未知/错误席位及交接问题沿用解析器问题码。
 - 解析器失败时 `Segments` 与 `Handoffs` 为空；路线键仅在路线文档成功解析并可用时返回。该 API 不连接 MSFS、不接收遥测、不调谐 COM、不生成许可。
 - WPF `RoutePreviewWindow` 由主窗口“航线预览...”和覆盖面板“航线预览...”打开；界面只做离线展示，Windows 桌面人工操作不属于本 API 单元测试范围。
+## MOD-32 / R15.01 · 离线航班自动记录基础
+
+- Core `IFlightRecorder` 由 `FlightRecorder` 实现：按飞行隔离记录状态、阶段、航线、管制、复诵和转频事件；注入 UTC 时钟，维护每架航空器的单调事件序号。每个 `FlightRecordEvent`（schema v1）含飞行 ID、呼号、序号、UTC 时间戳、事件类型和阶段。
+- 调用方通过 `FlightRecordEventDraft` 只提供已观测值；缺失字段保持缺失（JSON 中省略），记录器不推断、不补齐。`FlightRecordEventValidator` 严格校验身份、序号、UTC 时间戳、阶段、数值范围、频率与各事件类型的必要观测字段。
+- `JsonlFlightRecordStore` 以本地 JSONL 追加持久化（逐行 flush）；写入失败时原始错误上抛，事件不发布、序号不消耗，不产生半条记录或伪事件。
+- `FlightRecordRecovery.Load` 重新加载 JSONL：按飞行+序号去重（保留首次）、明确报告序号缺口与损坏/无效行，不伪造缺失事件；`FlightRecorder.Restore` 可在恢复后继续记录。
+- 边界：本轮仅 Core 基础，不接入 MSFS、Bridge、Host 或云端，不含回放、着陆分析、云备份与实际飞行接入；R15.01 / MOD-32 仍为未完成。
