@@ -3291,7 +3291,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 新增 8 项 `SeatPhraseologyLibraryTests`：七席均由同一库覆盖、每席至少两条中文示例、控制员示例不伪造起飞/着陆许可、CheckIn 对七席分别追加对应提示。
-- 本地 Core **919/919**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 本地 Core **919/919**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [67f107d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/67f107d83826db335d61f86ce5bb9900261c206e) 的 [CircleCI](https://app.circleci.com/workflow/035e677d-7dc6-45fd-a57b-06258bcde37c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
 - 未新增电脑验证任务；七席实际语音播放仍由既有 PC 任务覆盖。
 
 ### 状态

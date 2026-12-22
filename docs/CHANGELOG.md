@@ -1052,5 +1052,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-23 · MOD-05 / R01.02 · 七类席位中文专业用语库
 
 - 新增 SeatPhraseologyLibrary：DEL/APRON/GND/TWR/DEP/APP/ACC 七席，每席首次联系提示及至少两条中文飞行员/管制员用语示例；安全门控标记保留。
-- AtcResponseEngine CheckIn 按席位追加对应提示，英文模式与现有九类意图安全短语保持兼容。新增 8 项测试；Core 919/919、Host.Core 37/37。
+- AtcResponseEngine CheckIn 按席位追加对应提示，英文模式与现有九类意图安全短语保持兼容。新增 8 项测试；Core 919/919、Host.Core 37/37。代码提交 [67f107d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/67f107d83826db335d61f86ce5bb9900261c206e) 的 [CircleCI](https://app.circleci.com/workflow/035e677d-7dc6-45fd-a57b-06258bcde37c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。
 - R01.02 进入 ☑️（开发口径），MOD-05 达成 ☑️（开发口径）；开发统计 8/41/1/90（模块 2/11/1/30），电脑验证 0/19，完整产品验收 0/44。

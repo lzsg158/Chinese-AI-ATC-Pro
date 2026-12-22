@@ -1766,5 +1766,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 SeatPhraseologyLibrary，覆盖 DEL、APRON、GND、TWR、DEP、APP、ACC 七个席位；每席含首次联系提示和至少两条中文标准用语示例，带安全门控标记。
 - AtcResponseEngine 的 CheckIn 回复按席位追加对应首次联系提示；保留原有安全短语和英文模式。
-- 新增 8 项 SeatPhraseologyLibraryTests；Core 919/919、Host.Core 37/37、Python 11/11；WPF/Demo 0 警告 0 错误。精确 CI 待补录。
+- 新增 8 项 SeatPhraseologyLibraryTests；Core 919/919、Host.Core 37/37、Python 11/11；WPF/Demo 0 警告 0 错误。代码提交 [67f107d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/67f107d83826db335d61f86ce5bb9900261c206e) 的 [CircleCI](https://app.circleci.com/workflow/035e677d-7dc6-45fd-a57b-06258bcde37c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。
 - R01.02 由 🔄 进入 ☑️（开发口径）；MOD-05 两个子项均完成，模块进入 ☑️（开发口径）。开发统计变为模块 2/11/1/30、追踪项 8/41/1/90；电脑验证仍 0/19，5 项可开始；完整产品验收仍 0/44。
