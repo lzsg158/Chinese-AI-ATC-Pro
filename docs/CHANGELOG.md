@@ -1011,4 +1011,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-20 / R10.02、R10.03 · 中文无线电台呼号（离线 Core）
 
 - 增加 ChineseRadioCallsign 与中文别名查询；解析器接受全称/常用简称/电台呼号；中文读法使用电台呼号（东方/南方/白鹭/吉航等）；英文及匹配规则保持。公开资料存在差异，最终官方核实未完成。
-- 新增 20 个测试用例；Core 894/894。R10.02/R10.03 保持 🔄，产品完成仍为 0；统计不变。
+- 新增 20 个测试用例；Core 894/894。代码提交 [9d21674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d21674e3c9d8066b530b99400e93a0a487f2d55) 的 [CircleCI](https://app.circleci.com/workflow/f0b11504-2f41-4098-bd19-0214214f5713) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。R10.02/R10.03 保持 🔄，产品完成仍为 0；统计不变。

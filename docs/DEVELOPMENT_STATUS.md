@@ -1702,4 +1702,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 目录增加 ChineseRadioCallsign，并与中文常用简称分开；初始十家采用公开资料交叉核对的国航/东方/南方/海南/四川/白鹭/深圳/山东/春秋/吉航。
 - 解析器中文航司识别改为目录驱动，接受中文全称、常用简称和中文电台呼号；中文读法使用电台呼号；英文/ICAO/英文无线电呼号规则保持。
 - 公开资料对个别航司（如吉祥航空的中文/英文呼号）存在差异，仍需最终授权核实；新增 20 个测试用例。本地 Core 894/894、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- R10.02/R10.03 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/12/1/31，140 追踪项 0/44/1/95。精确 CI 结果待补录。
+- R10.02/R10.03 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/12/1/31，140 追踪项 0/44/1/95。代码提交 [9d21674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d21674e3c9d8066b530b99400e93a0a487f2d55) 的 [CircleCI](https://app.circleci.com/workflow/f0b11504-2f41-4098-bd19-0214214f5713) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。

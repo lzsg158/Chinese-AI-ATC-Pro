@@ -1378,4 +1378,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 中文读法使用电台呼号：东航/东方→东方，南航→南方，海航→海南，川航→四川，厦航→白鹭，深航→深圳，山航→山东，吉祥→吉航；数字逐位读法不变。
 - 规范化和英文读法规则保持不变。公开资料存在差异，最终官方核实未完成。
 
-本地 Core 894/894、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 894/894、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [9d21674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d21674e3c9d8066b530b99400e93a0a487f2d55) 的 [CircleCI](https://app.circleci.com/workflow/f0b11504-2f41-4098-bd19-0214214f5713) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
