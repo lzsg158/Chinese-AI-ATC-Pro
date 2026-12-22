@@ -1457,3 +1457,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - Host.Core 新增 8 项 `HostRoutePreviewWorkspaceTests`：正式计划 0.4.0 下完整 11 段/10 交接链、两个 APRON/GND 并席交接均不调谐；缺少责任席阻止并返回 `MISSING_SEGMENT`；未知席位保留解析器 `UNKNOWN_POSITION`；路线/责任席畸形 JSON 返回稳定输入码且不发布部分结果；拒绝未知属性和重复属性；正式计划缺失时给出警告并返回 `PLAN_REQUIRED`；有界文件读取可解析；超过 2 MiB 的路线文件返回 `ROUTE_FILE_READ`。
 - 本地 Core 936/936、Host.Core 47/47、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。新增窗口未在 Windows 桌面人工操作，未连接 MSFS 2024 或真实 COM。
+- 代码提交 [7a26d4b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7a26d4b44f40379a1ae880037949eecfa62fcbc3) 的 [CircleCI](https://app.circleci.com/workflow/e9ea4325-5b1a-4b15-bd70-5d35be488729) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收运行了 Host 构建、Host.Core 回归和 Core 定向回归。

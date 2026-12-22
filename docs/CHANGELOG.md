@@ -1067,3 +1067,19 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AI-A 通过 bundle 交付 commit 51f4bc7；主控审查后合入。新增 FormalFrequencyRouteResolver，使用正式计划 0.4.0 的机场链、ACC 责任席、APRON/GND 并席、频率与交接边进行逐段解析。
 - 调用方必须为每个航段声明 ACC 责任席；缺段、未知/错误席位、缺/歧义交接边、频点/并席冲突、计划版本/结构异常均阻止发布部分结果。新增 9 项测试；Core 932/932。
 - 仅合入离线子范围；R17.04 继续 🔄，开发统计不变，电脑验证仍 0/19。
+
+
+## 2026-12-23 · MOD-31 / R16.11 · 一键系统诊断与导出（离线子范围）
+
+- AI-B 通过 bundle 交付后合入；新增 `SystemDiagnosticsService`、`SystemDiagnosticsReportExporter`、`HostDiagnosticsWorkspace` 和 Demo `diagnostics` 入口，WPF Host 增加“一键诊断...”按钮。报告包含环境/版本、数据文件校验与 SHA-256、检查状态、能力/限制和处置建议，导出脱敏 JSON/Markdown。
+- 诊断只读离线：不连接 MSFS、不读取遥测、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出和语音/账号服务均保持未测，不改变电脑验证状态。
+- 新增 4 项 `SystemDiagnosticsServiceTests` 和 2 项 `HostDiagnosticsWorkspaceTests`；合并后 Core 936/936、Host.Core 39/39、Python 11/11，WPF/Demo 0 警告 0 错误。代码提交 [b82f8d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b82f8d74dd2aed445ffe30d27154efde5a843aee) 的 [CircleCI](https://app.circleci.com/workflow/7badd74f-7b74-4b8c-b45c-4304f9a18ac5) 三项均 success。
+- R16.11/MOD-31 进入 ☑️（仅开发口径）；开发统计为模块 3/11/1/29、追踪项 10/40/1/89；PC-15 仍待 Windows 人工操作。
+
+
+## 2026-12-23 · MOD-04 / R17.04 · Host 航线区调预览接入（离线子范围）
+
+- Host.Core 新增 `HostRoutePreviewWorkspace`，读取正式 `frequency-plan.json`，严格解析路线 JSON 与逐段 ACC 责任席声明后调用 `FormalFrequencyRouteResolver`；输入错误使用稳定问题码，失败时不发布部分结果。
+- WPF Host 新增“航线区调预览（离线模拟）”窗口，入口位于主窗口和覆盖面板；显示航段、频率、交接边和问题，不连接 MSFS、不读取遥测、不调谐 COM、不签发许可。责任席由操作员逐段提供，未恢复 B01 固定路线，不自动导入飞行计划或推断责任席。
+- 新增 8 项 `HostRoutePreviewWorkspaceTests`；本地 Core 936/936、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告 0 错误。代码提交 [7a26d4b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7a26d4b44f40379a1ae880037949eecfa62fcbc3) 的 [CircleCI](https://app.circleci.com/workflow/e9ea4325-5b1a-4b15-bd70-5d35be488729) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收运行 Host 构建、Host.Core 回归和 Core 定向回归。
+- R17.04 继续 🔄；开发统计不变（模块 3/11/1/29、追踪项 10/40/1/89）；电脑验证 0/19，完整产品验收 0/44。

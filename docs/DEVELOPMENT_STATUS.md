@@ -1803,4 +1803,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - WPF Host 新增“航线区调预览（离线模拟）”窗口，主窗口和覆盖面板均提供入口；显示航段/频率、交接边和问题，不连接 MSFS、不读取遥测、不调谐 COM、不签发许可。
 - 路线必须由调用方提供，ACC 责任席必须逐段明确声明；未恢复 B01 固定路线，不自动导入飞行计划或推断责任席，R17.04 继续 🔄。
 - 本地 Core 936/936、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。新增 8 项 Host 路线预览测试。Windows 桌面人工验证、真实 COM 和 MSFS 2024 未运行。
+- 代码提交 [7a26d4b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7a26d4b44f40379a1ae880037949eecfa62fcbc3) 的 [CircleCI](https://app.circleci.com/workflow/e9ea4325-5b1a-4b15-bd70-5d35be488729) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 开发统计不变：44 模块 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 追踪项 ☑️ 10、🔄 40、⚠️ 1、☐ 89；电脑验证 0/19，5 项可开始；完整产品验收 0/44。
