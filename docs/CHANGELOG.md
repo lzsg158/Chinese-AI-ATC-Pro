@@ -959,3 +959,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 HostAudioSettingsWorkspace 版本化本地 JSON 持久化、原子保存、损坏/无效项回退；WPF Host 新增音频设置窗口与入口，支持配置八角色 VoiceId/音量/语速/风格及恢复默认；仍无实际 TTS、通道或 Provider 验证。
 - 新增 4 项 Host.Core 测试。代码提交 [284ed3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284ed3b62208e0fd1a8b03bfd53c43ddc1dfce75) 的 [CircleCI](https://app.circleci.com/workflow/373a7ac4-df6d-4459-87a8-d7d4b93bd444) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。R13.06 保持 🔄，产品完成仍为 0；统计不变。
+
+
+## 2026-12-22 · MOD-27 / R13.06 · 中英文分支音色配置（离线 Host/Core）
+
+- 角色配置增加 ChineseVoiceId/EnglishVoiceId 与 GetEffectiveVoiceId 回退规则；Host 窗口和本地 JSON 支持三个 Voice ID，旧文件兼容；仍未接入授权音色或真实 TTS。
+- 新增 1 项 Core 测试；Core 819/819。R13.06 保持 🔄，产品完成仍为 0；统计不变。

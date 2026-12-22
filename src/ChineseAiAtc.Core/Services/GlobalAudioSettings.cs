@@ -40,6 +40,27 @@ public sealed class GlobalAudioSettings
     }
 
     /// <summary>
+    /// Returns the language-specific voice override for a role/language, falling back to the
+    /// default VoiceId. Returns null when neither is configured or the role/language is invalid.
+    /// No provider authorization or support check is performed.
+    /// </summary>
+    public string? GetEffectiveVoiceId(AudioRole role, AtcPhraseologyLanguage language)
+    {
+        lock (_gate)
+        {
+            if (!_profiles.TryGetValue(role, out var profile))
+                return null;
+
+            return language switch
+            {
+                AtcPhraseologyLanguage.Chinese => profile.ChineseVoiceId ?? profile.VoiceId,
+                AtcPhraseologyLanguage.English => profile.EnglishVoiceId ?? profile.VoiceId,
+                _ => null
+            };
+        }
+    }
+
+    /// <summary>
     /// Validates and replaces one role's settings. Invalid input never changes the stored profile.
     /// Empty or whitespace VoiceId/Style is normalized to null. Voice authorization and provider
     /// support are not checked here.
@@ -66,7 +87,19 @@ public sealed class GlobalAudioSettings
         if (voiceId is { Length: > MaxVoiceIdLength })
             return Reject(
                 AudioSettingsUpdateStatus.InvalidVoiceId,
-                $"音色 ID 长度不能超过 {MaxVoiceIdLength} 个字符。");
+                $"默认音色 ID 长度不能超过 {MaxVoiceIdLength} 个字符。");
+
+        var chineseVoiceId = NormalizeOptional(profile.ChineseVoiceId);
+        if (chineseVoiceId is { Length: > MaxVoiceIdLength })
+            return Reject(
+                AudioSettingsUpdateStatus.InvalidVoiceId,
+                $"中文音色 ID 长度不能超过 {MaxVoiceIdLength} 个字符。");
+
+        var englishVoiceId = NormalizeOptional(profile.EnglishVoiceId);
+        if (englishVoiceId is { Length: > MaxVoiceIdLength })
+            return Reject(
+                AudioSettingsUpdateStatus.InvalidVoiceId,
+                $"English 音色 ID 长度不能超过 {MaxVoiceIdLength} 个字符。");
 
         var style = NormalizeOptional(profile.Style);
         if (style is { Length: > MaxStyleLength })
@@ -74,7 +107,13 @@ public sealed class GlobalAudioSettings
                 AudioSettingsUpdateStatus.InvalidStyle,
                 $"风格值长度不能超过 {MaxStyleLength} 个字符。");
 
-        var normalized = profile with { VoiceId = voiceId, Style = style };
+        var normalized = profile with
+        {
+            VoiceId = voiceId,
+            ChineseVoiceId = chineseVoiceId,
+            EnglishVoiceId = englishVoiceId,
+            Style = style
+        };
         lock (_gate)
         {
             _profiles[normalized.Role] = normalized;
@@ -104,6 +143,8 @@ public sealed class GlobalAudioSettings
         {
             Role = role,
             VoiceId = null,
+            ChineseVoiceId = null,
+            EnglishVoiceId = null,
             Volume = DefaultVolume,
             Speed = DefaultSpeed,
             Style = null

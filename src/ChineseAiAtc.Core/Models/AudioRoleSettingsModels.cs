@@ -1,14 +1,17 @@
 namespace ChineseAiAtc.Core.Models;
 
 /// <summary>
-/// Per-role synthesis settings. VoiceId is supplied by the future authorized TTS adapter;
-/// the Core does not claim that a voice exists, is authorized or is supported by a provider.
+/// Per-role synthesis settings. VoiceId is the default voice and ChineseVoiceId/EnglishVoiceId
+/// are optional language overrides, all supplied by the future authorized TTS adapter; the Core
+/// does not claim that a voice exists, is authorized or is supported by a provider.
 /// Volume is 0-100, Speed is a local input range only and Style is an opaque provider value.
 /// </summary>
 public sealed record AudioRoleProfile
 {
     public AudioRole Role { get; init; }
     public string? VoiceId { get; init; }
+    public string? ChineseVoiceId { get; init; }
+    public string? EnglishVoiceId { get; init; }
     public int Volume { get; init; } = 80;
     public double Speed { get; init; } = 1.0;
     public string? Style { get; init; }

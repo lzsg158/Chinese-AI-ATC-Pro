@@ -63,6 +63,8 @@ public partial class AudioSettingsWindow : Window
         }
 
         VoiceIdBox.Text = profile.VoiceId ?? string.Empty;
+        ChineseVoiceIdBox.Text = profile.ChineseVoiceId ?? string.Empty;
+        EnglishVoiceIdBox.Text = profile.EnglishVoiceId ?? string.Empty;
         VolumeBox.Text = profile.Volume.ToString(CultureInfo.InvariantCulture);
         SpeedBox.Text = profile.Speed.ToString("0.###", CultureInfo.InvariantCulture);
         StyleBox.Text = profile.Style ?? string.Empty;
@@ -91,6 +93,8 @@ public partial class AudioSettingsWindow : Window
         {
             Role = role,
             VoiceId = VoiceIdBox.Text,
+            ChineseVoiceId = ChineseVoiceIdBox.Text,
+            EnglishVoiceId = EnglishVoiceIdBox.Text,
             Volume = volume,
             Speed = speed,
             Style = StyleBox.Text

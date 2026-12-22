@@ -21,6 +21,8 @@ public sealed class GlobalAudioSettingsTests
         foreach (var profile in snapshot)
         {
             Assert.IsNull(profile.VoiceId);
+            Assert.IsNull(profile.ChineseVoiceId);
+            Assert.IsNull(profile.EnglishVoiceId);
             Assert.IsNull(profile.Style);
             Assert.AreEqual(GlobalAudioSettings.DefaultVolume, profile.Volume);
             Assert.AreEqual(GlobalAudioSettings.DefaultSpeed, profile.Speed);
@@ -37,6 +39,8 @@ public sealed class GlobalAudioSettingsTests
         {
             Role = AudioRole.AtcController,
             VoiceId = "  authorized-voice-id  ",
+            ChineseVoiceId = "  zh-voice  ",
+            EnglishVoiceId = "  en-voice  ",
             Volume = 95,
             Speed = 1.15,
             Style = "  calm  "
@@ -45,6 +49,8 @@ public sealed class GlobalAudioSettingsTests
         Assert.IsTrue(result.IsUpdated);
         Assert.AreEqual(AudioSettingsUpdateStatus.Updated, result.Status);
         Assert.AreEqual("authorized-voice-id", result.Profile!.VoiceId);
+        Assert.AreEqual("zh-voice", result.Profile.ChineseVoiceId);
+        Assert.AreEqual("en-voice", result.Profile.EnglishVoiceId);
         Assert.AreEqual("calm", result.Profile.Style);
         Assert.AreEqual("authorized-voice-id", settings.GetProfile(AudioRole.AtcController)!.VoiceId);
         Assert.AreEqual(95, settings.GetProfile(AudioRole.AtcController)!.Volume);
@@ -54,12 +60,16 @@ public sealed class GlobalAudioSettingsTests
         {
             Role = AudioRole.AtcController,
             VoiceId = "   ",
+            ChineseVoiceId = " ",
+            EnglishVoiceId = "  ",
             Volume = 95,
             Speed = 1.15,
             Style = " "
         });
         Assert.IsTrue(cleared.IsUpdated);
         Assert.IsNull(cleared.Profile!.VoiceId);
+        Assert.IsNull(cleared.Profile.ChineseVoiceId);
+        Assert.IsNull(cleared.Profile.EnglishVoiceId);
         Assert.IsNull(cleared.Profile.Style);
     }
 
@@ -135,6 +145,20 @@ public sealed class GlobalAudioSettingsTests
                 VoiceId = new string('v', GlobalAudioSettings.MaxVoiceIdLength + 1)
             }).Status);
         Assert.AreEqual(
+            AudioSettingsUpdateStatus.InvalidVoiceId,
+            settings.UpdateProfile(new AudioRoleProfile
+            {
+                Role = AudioRole.CabinCrew,
+                ChineseVoiceId = new string('v', GlobalAudioSettings.MaxVoiceIdLength + 1)
+            }).Status);
+        Assert.AreEqual(
+            AudioSettingsUpdateStatus.InvalidVoiceId,
+            settings.UpdateProfile(new AudioRoleProfile
+            {
+                Role = AudioRole.CabinCrew,
+                EnglishVoiceId = new string('v', GlobalAudioSettings.MaxVoiceIdLength + 1)
+            }).Status);
+        Assert.AreEqual(
             AudioSettingsUpdateStatus.InvalidStyle,
             settings.UpdateProfile(new AudioRoleProfile
             {
@@ -145,6 +169,38 @@ public sealed class GlobalAudioSettingsTests
         Assert.AreEqual(before, settings.GetProfile(AudioRole.CabinCrew));
         Assert.IsNull(settings.GetProfile((AudioRole)999));
         Assert.ThrowsException<ArgumentNullException>(() => settings.UpdateProfile(null));
+    }
+
+    [TestMethod]
+    public void GetEffectiveVoiceId_UsesLanguageOverrideThenDefault()
+    {
+        var settings = new GlobalAudioSettings();
+        settings.UpdateProfile(new AudioRoleProfile
+        {
+            Role = AudioRole.AtcController,
+            VoiceId = "default-voice",
+            ChineseVoiceId = "zh-voice",
+            EnglishVoiceId = "  "
+        });
+
+        Assert.AreEqual("zh-voice",
+            settings.GetEffectiveVoiceId(AudioRole.AtcController, AtcPhraseologyLanguage.Chinese));
+        Assert.AreEqual("default-voice",
+            settings.GetEffectiveVoiceId(AudioRole.AtcController, AtcPhraseologyLanguage.English));
+        Assert.IsNull(settings.GetEffectiveVoiceId(AudioRole.Captain,
+            AtcPhraseologyLanguage.Chinese));
+        Assert.IsNull(settings.GetEffectiveVoiceId((AudioRole)999,
+            AtcPhraseologyLanguage.English));
+
+        settings.UpdateProfile(new AudioRoleProfile
+        {
+            Role = AudioRole.AtcController,
+            VoiceId = "default-voice",
+            ChineseVoiceId = "zh-voice",
+            EnglishVoiceId = "en-voice"
+        });
+        Assert.AreEqual("en-voice",
+            settings.GetEffectiveVoiceId(AudioRole.AtcController, AtcPhraseologyLanguage.English));
     }
 
     [TestMethod]

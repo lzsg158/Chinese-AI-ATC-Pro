@@ -386,3 +386,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - 新增 HostAudioSettingsWorkspace：从 %LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json 读取/保存带版本号的角色配置；原子写入，缺失文件使用默认值，损坏、超大、版本不支持或无效角色项给出告警并保留默认/有效项，不让 UI 崩溃。
 - WPF Host 新增“音频设置...”窗口，可查看/编辑八个角色的 VoiceId、音量、语速、风格，应用保存及全部恢复默认；MainWindow 启动时加载配置并记录状态。
 - 窗口明确提示语音服务未接入、无法试听、Voice ID 不验证授权；没有实际 TTS、Provider 语音列表、通道映射或播放控制接入。R13.06 保持 🔄，产品完成勾选仍为 0。
+
+
+## 2026-12-22 · R13.06 中英文分支音色配置（离线 Host/Core）
+
+- AudioRoleProfile 增加可选 ChineseVoiceId/EnglishVoiceId；默认 VoiceId 仍可作为回退。GlobalAudioSettings.GetEffectiveVoiceId(role, language) 优先使用对应语言覆盖，否则使用默认 VoiceId；空值归一为 null，长度上限仍为 128。
+- Host 音频设置窗口增加中文/English Voice ID 输入并在本地 JSON 保存；旧版本已保存文件缺少新增字段时仍可加载（字段为空）。不会验证供应商授权、模型、额度或实际音色是否存在。
+- R13.06 保持 🔄，产品完成勾选仍为 0；没有实际 TTS 或试听。

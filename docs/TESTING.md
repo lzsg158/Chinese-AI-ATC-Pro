@@ -1295,3 +1295,12 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 设置窗口和 Host.Core 不验证 Provider 音色授权、模型、额度，也不产生真实语音。
 
 本地 Core 818/818、Host.Core 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [284ed3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284ed3b62208e0fd1a8b03bfd53c43ddc1dfce75) 的 [CircleCI](https://app.circleci.com/workflow/373a7ac4-df6d-4459-87a8-d7d4b93bd444) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+
+
+## 2026-12-22 · MOD-27 / R13.06 · 中英文分支音色配置回归
+
+- 中文覆盖优先、English 未覆盖时回退默认 VoiceId；未配置角色和无效角色返回 null；更新后 English 覆盖生效。
+- 三个 Voice ID 均裁剪、空白归一为 null；中文/English 超过 128 字符被拒绝且不修改现有配置。
+- Host 设置 JSON 保存/重新加载保留默认、中文和 English Voice ID；缺失新增字段的旧文件仍可读取。
+
+本地 Core 819/819、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

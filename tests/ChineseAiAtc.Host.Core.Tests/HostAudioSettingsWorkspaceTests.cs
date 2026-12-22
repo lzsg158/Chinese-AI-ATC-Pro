@@ -56,6 +56,8 @@ public sealed class HostAudioSettingsWorkspaceTests
             {
                 Role = AudioRole.AtcController,
                 VoiceId = "atc-voice",
+                ChineseVoiceId = "atc-zh",
+                EnglishVoiceId = "atc-en",
                 Volume = 92,
                 Speed = 1.1,
                 Style = "calm"
@@ -80,6 +82,8 @@ public sealed class HostAudioSettingsWorkspaceTests
             var atc = reopened.Settings.GetProfile(AudioRole.AtcController)!;
             var cabin = reopened.Settings.GetProfile(AudioRole.CabinCrew)!;
             Assert.AreEqual("atc-voice", atc.VoiceId);
+            Assert.AreEqual("atc-zh", atc.ChineseVoiceId);
+            Assert.AreEqual("atc-en", atc.EnglishVoiceId);
             Assert.AreEqual(92, atc.Volume);
             Assert.AreEqual(1.1, atc.Speed);
             Assert.AreEqual("calm", atc.Style);

@@ -15,7 +15,7 @@ This file distinguishes implemented Core contracts from planned integration boun
 - GlobalAudioManager: host-driven active playback manager over the shared queue; enforces one active playback globally, requires the exact playback ID for completion/failure/cancellation, and supports higher-priority preemption only after explicit stop confirmation.
 - AudioPlayback / AudioPlaybackResult / AudioPlaybackOperationStatus: active attempt identity and operation results exposed by GlobalAudioManager, including pause/resume and preemption states.
 - AudioPlaybackHistoryEntry: in-memory terminal playback attempt with start/end timestamps, request, status and message.
-- AudioRoleProfile / AudioSettingsUpdateResult: per-role voice ID, local volume/speed bounds and optional style; provider authorization and availability are not represented as available.
+- AudioRoleProfile / AudioSettingsUpdateResult: per-role default and Chinese/English voice IDs, local volume/speed bounds and optional style; provider authorization and availability are not represented as available.
 - GlobalAudioSettings: thread-safe in-memory per-role settings with defaults, validation, snapshots and reset.
 - AtcResponseEngine: conservative response generation; defaults to Chinese and can generate English replies for every Core intent.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
@@ -176,13 +176,14 @@ Currently supported protected fields: callsign, runway, altitude in feet, headin
 
 `GlobalAudioSettings` stores one in-memory profile for every defined `AudioRole` (ATC controller, copilot, captain, purser, cabin crew, system alerts, ATIS and preview):
 
-- Defaults: `VoiceId = null`, `Style = null`, `Volume = 80`, `Speed = 1.0`.
-- `AudioRoleProfile` accepts an optional provider voice ID, volume 0–100, local speed range 0.5–2.0 and an optional opaque style string. Voice IDs are caller-supplied: the Core does not list voices, prove authorization, prove model/parameter support or claim quota.
+- Defaults: `VoiceId = null`, `ChineseVoiceId = null`, `EnglishVoiceId = null`, `Style = null`, `Volume = 80`, `Speed = 1.0`.
+- `AudioRoleProfile` accepts a default provider voice ID, optional Chinese and English override voice IDs, volume 0–100, local speed range 0.5–2.0 and an optional opaque style string. Voice IDs are caller-supplied: the Core does not list voices, prove authorization, prove model/parameter support or claim quota.
+- `GetEffectiveVoiceId(role, language)` uses the Chinese/English override when set, otherwise the default `VoiceId`, and returns null when neither exists or the role/language is invalid.
 - `UpdateProfile(profile)` validates a defined role, finite speed, volume and text lengths (voice ID 128, style 64), trims optional text, normalizes empty values to null, and replaces only that role. Invalid input returns `InvalidRole`/`InvalidVolume`/`InvalidSpeed`/`InvalidVoiceId`/`InvalidStyle` and does not mutate the stored profile.
 - `GetProfile(role)` returns the stored immutable profile or null for an undefined role. `Snapshot()` returns all roles ordered by enum value. `Reset()` restores all defaults.
-- Settings are thread-safe, in memory and not persisted. They are not yet consumed by `GlobalAudioManager`, a Host settings UI or any TTS adapter; channel mapping, language-specific voice assignment, authorized voice listing, provider availability/quota, actual synthesis and preview remain unimplemented. R13.06 is in progress and does not establish any usable voice ID.
+- Settings are thread-safe; Host provides local persistence through `HostAudioSettingsWorkspace`. They are not yet consumed by `GlobalAudioManager` or any TTS adapter. Channel mapping, authorized voice listing, provider availability/quota, actual synthesis and preview remain unimplemented. R13.06 is in progress and does not establish any usable voice ID.
 - R13.06 does not add channel concurrency or change the manager's single logical output. Those remain R13.03/R13.06 follow-up work.
-- Host exposure (2026-12-22): `HostAudioSettingsWorkspace` stores versioned JSON at `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json`, validates through `GlobalAudioSettings`, applies valid entries and reports invalid/corrupt/oversized files without throwing into the UI. `AudioSettingsWindow` exposes role selection, VoiceId, volume, speed and style with save/reset. Voice availability, provider support, channel mapping and actual TTS remain unverified/not implemented; the window is configuration-only.
+- Host exposure (2026-12-22): `HostAudioSettingsWorkspace` stores versioned JSON at `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json`, validates through `GlobalAudioSettings`, applies valid entries and reports invalid/corrupt/oversized files without throwing into the UI. `AudioSettingsWindow` exposes role selection, default/Chinese/English VoiceId, volume, speed and style with save/reset. Voice availability, provider support, channel mapping and actual TTS remain unverified/not implemented; the window is configuration-only.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
