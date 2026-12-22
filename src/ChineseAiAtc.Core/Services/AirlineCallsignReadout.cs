@@ -5,7 +5,8 @@ namespace ChineseAiAtc.Core.Services;
 /// <summary>
 /// Deterministic text readout for recognized airline callsigns. It is not TTS and does not
 /// verify provider pronunciation. Chinese short names are the product's existing aliases;
-/// official Chinese telephony verification and suffix-letter pronunciation remain pending.
+/// official Chinese telephony verification remains pending. A trailing flight-letter suffix
+/// is read with the ICAO English spelling alphabet, while digits use the requested language.
 /// </summary>
 public static class AirlineCallsignReadout
 {
@@ -17,6 +18,15 @@ public static class AirlineCallsignReadout
         "five", "six", "seven", "eight", "nine"
     ];
 
+    private static readonly string[] IcaoAlphabet =
+    [
+        "ALFA", "BRAVO", "CHARLIE", "DELTA", "ECHO", "FOXTROT",
+        "GOLF", "HOTEL", "INDIA", "JULIETT", "KILO", "LIMA",
+        "MIKE", "NOVEMBER", "OSCAR", "PAPA", "QUEBEC", "ROMEO",
+        "SIERRA", "TANGO", "UNIFORM", "VICTOR", "WHISKEY",
+        "X-RAY", "YANKEE", "ZULU"
+    ];
+
     public static bool TryRead(
         string? callsign,
         AtcPhraseologyLanguage language,
@@ -26,16 +36,23 @@ public static class AirlineCallsignReadout
         if (!Enum.IsDefined(language)
             || !AirlineCallsignCatalog.TryResolveCallsign(
                 callsign, out var airline, out var flightNumber)
-            || airline is null
-            || flightNumber.Any(char.IsLetter))
+            || airline is null)
             return false;
+
+        var digits = flightNumber;
+        var suffix = string.Empty;
+        if (char.IsLetter(digits[^1]))
+        {
+            suffix = " " + IcaoAlphabet[digits[^1] - 'A'];
+            digits = digits[..^1];
+        }
 
         readout = language switch
         {
             AtcPhraseologyLanguage.Chinese =>
-                airline.ChineseShortName + ReadChineseDigits(flightNumber),
+                airline.ChineseShortName + ReadChineseDigits(digits) + suffix,
             AtcPhraseologyLanguage.English =>
-                airline.RadioCallsign + " " + ReadEnglishDigits(flightNumber),
+                airline.RadioCallsign + " " + ReadEnglishDigits(digits) + suffix,
             _ => string.Empty
         };
         return readout.Length > 0;

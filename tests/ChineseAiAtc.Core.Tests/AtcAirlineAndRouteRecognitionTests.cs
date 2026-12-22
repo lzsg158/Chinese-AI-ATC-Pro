@@ -120,6 +120,11 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     [DataRow("东航2345", AtcPhraseologyLanguage.English, "CHINA EASTERN two three four five")]
     [DataRow("CQH9012", AtcPhraseologyLanguage.English, "AIR SPRING nine zero one two")]
     [DataRow("China Southern 3456", AtcPhraseologyLanguage.English, "CHINA SOUTHERN three four five six")]
+    [DataRow("CCA1234A", AtcPhraseologyLanguage.Chinese, "国航幺两三四 ALFA")]
+    [DataRow("CCA1234A", AtcPhraseologyLanguage.English, "AIR CHINA one two three four ALFA")]
+    [DataRow("国航0123Z", AtcPhraseologyLanguage.Chinese, "国航洞幺两三 ZULU")]
+    [DataRow("Air China 0123Z", AtcPhraseologyLanguage.English,
+        "AIR CHINA zero one two three ZULU")]
     public void Readout_ProducesChineseAndEnglishDigitPronunciation(
         string callsign, AtcPhraseologyLanguage language, string expected)
     {
@@ -136,9 +141,10 @@ public sealed class AtcAirlineAndRouteRecognitionTests
         Assert.IsFalse(AirlineCallsignReadout.TryRead(
             "XYZ1234", AtcPhraseologyLanguage.English, out _));
         Assert.IsFalse(AirlineCallsignReadout.TryRead(
-            "国航1234A", AtcPhraseologyLanguage.Chinese, out _));
-        Assert.IsFalse(AirlineCallsignReadout.TryRead(
             "CCA1234", (AtcPhraseologyLanguage)999, out _));
+        Assert.IsTrue(AirlineCallsignReadout.TryRead(
+            "国航1234A", AtcPhraseologyLanguage.Chinese, out var suffixReadout));
+        Assert.AreEqual("国航幺两三四 ALFA", suffixReadout);
     }
 
     [TestMethod]

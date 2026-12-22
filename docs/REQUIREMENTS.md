@@ -435,3 +435,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AtcSessionManager 和 ReadbackVerifier 使用 AirlineCallsignCatalog 的规范化键比较呼号；已知中文全称/简称、英文无线电呼号和 ICAO 三字码可匹配同一航司同一航班。未知格式仍回退到去空白/大小写规范化；IATA 前缀不匹配 ICAO。
 - AtcSession.ProcessPilotMessage 在别名与航空器呼号规范化后相同时，将响应/历史使用的呼号改写为该会话的航空器呼号，保持会话、复诵与许可上下文一致；AtcSessionManager 通过航空器键和按呼号路由均可识别别名。
 - ReadbackVerifier 接受已知别名回读，读错或不同航司仍判为错误；维护测试更新了原先把"国航1234"当作 CCA1234 错误呼号的旧预期。运营许可门仍保持精确呼号安全检查。
+
+
+## 2026-12-22 · MOD-20 / R10.03、R10.04 航班号尾字母读法（离线 Core）
+
+- AirlineCallsignReadout 支持航班号尾部字母：数字按所选语言逐位读，尾字母使用 ICAO 英语字母表（ALFA/BRAVO/…/ZULU）。中文示例"国航幺两三四 ALFA"，English 示例"AIR CHINA one two three four ALFA"。
+- 依据公开的民航无线电通话规范，航班子号字母采用 ICAO 英语标准字母；中文呼号前缀仍沿用现有产品别名，官方中文无线电呼号核实仍未完成。
+- R10.03/R10.04 保持 🔄，产品完成仍为 0。

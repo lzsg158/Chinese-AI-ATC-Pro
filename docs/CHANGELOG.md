@@ -1001,3 +1001,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - AtcSessionManager/ReadbackVerifier 使用规范化呼号键；AtcSession 将别名规范为会话航空器呼号以保持响应/复诵/许可上下文一致；IATA 不匹配 ICAO；许可门保持精确匹配。
 - 新增 4 个测试并更新复诵错误预期；Windows 过滤器覆盖 ReadbackVerifierTests/ReadbackCorrectionTests。Core 870/870。代码提交 [06fc93f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/06fc93f9283fd3d9ebbe9f8c591b419a6769c7bd) 的 [CircleCI](https://app.circleci.com/workflow/39f5a306-bd72-40fa-b1f6-68c7560a94fc) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 AtcSessionManagerTests、ReadbackVerifierTests、ReadbackCorrectionTests，Host 构建与 Host.Core 回归通过。R10.04 继续 🔄，产品完成仍为 0；统计不变。
+
+
+## 2026-12-22 · MOD-20 / R10.03、R10.04 · 尾字母读法（离线 Core）
+
+- AirlineCallsignReadout 增加 ICAO 英语字母表尾字母读法，保留前导零；新增 4 个读法测试。R10.03/R10.04 保持 🔄，产品完成仍为 0；统计不变。
