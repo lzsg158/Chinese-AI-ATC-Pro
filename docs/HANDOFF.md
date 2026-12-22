@@ -2767,7 +2767,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 新增 5 项测试：`TryPeek` 清理过期且不移除下一请求；活动 Routine 遇到 SafetyCritical 触发抢占请求并需要 ConfirmStopped；Restart 在更高优先级完成后重新播放；同/低优先级不抢占；无停止请求或错误 ID 的 ConfirmStopped 被拒绝。
-- 本地 Core 809/809、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+- 本地 Core 809/809、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [3dd505c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3dd505cc7105a10616ccc384b0a40730f0d41272) 的 [CircleCI](https://app.circleci.com/workflow/28cf3738-6019-4087-9105-8dc4e1696ad9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
 
 ### 边界与下一步
 

@@ -1265,4 +1265,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - ConfirmStopped 仅接受当前活动 ID；Cancel 丢弃、Restart 重新排队；确认后显式 TryStartNext 才可在高优先级播报结束后恢复重排队项；无抢占请求或错误 ID 的确认不改变状态。
 - 非法中断策略在入队时拒绝；活动请求 ID 不能再次入队。
 
-本地 Core 809/809、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 809/809、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [3dd505c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3dd505cc7105a10616ccc384b0a40730f0d41272) 的 [CircleCI](https://app.circleci.com/workflow/28cf3738-6019-4087-9105-8dc4e1696ad9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。

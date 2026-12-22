@@ -1604,4 +1604,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - GlobalAudioManager 在当前活动播报存在严格更高优先级待播请求时返回 InterruptionRequired；宿主必须先物理停止当前播报并调用 ConfirmStopped，随后显式 TryStartNext 才能开始下一条。重复 TryStartNext 返回 WaitingForStopConfirmation；低/同优先级不抢占。
 - ConfirmStopped 只接受当前活动 ID，并按策略丢弃或重新排队整段请求；没有片段级恢复、PTT、物理停止验证、通道并发、分角色音色音量、暂停/恢复或播放历史。
 - 新增 5 项测试：队首 peek（含过期清理）、抢占前停止确认、Restart 重新排队、同/低优先级不抢占、无停止请求时拒绝确认。本地 Core 809/809、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建待复核。
-- R13.02/R13.04/R13.08 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/37/1/102。精确 CircleCI 结果待补录。
+- R13.02/R13.04/R13.08 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/37/1/102。代码提交 [3dd505c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3dd505cc7105a10616ccc384b0a40730f0d41272) 的 [CircleCI](https://app.circleci.com/workflow/28cf3738-6019-4087-9105-8dc4e1696ad9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
