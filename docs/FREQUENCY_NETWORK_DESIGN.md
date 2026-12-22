@@ -69,7 +69,7 @@
   - 每个地区的机场+ACC 启用频率不重复；
   - 每个机场的 7 条交接路线、DEP/APP 与城市 ACC/终端引用；
   - schema v1 仍要求模拟器标识，schema v2 缺 `airportRecordId` 被拒绝。
-- `FrequencyPlanCoverageReportBuilder` 与 `frequency-coverage` 命令现在对频率计划范围报告 270/270 机场、1350/1350 标准席位、0 个未配置频率、0 错误/0 警告，阶段为“完整”。
+- `FrequencyPlanCoverageReportBuilder` 与 `frequency-coverage` 命令现在对频率计划范围报告 270/270 机场、1350/1350 标准席位、1617 个有效频率、0 个未配置频率、0 错误/0 警告，阶段为“完整”。Host 的覆盖面板同时显示该频率计划覆盖和独立的机场设施映射覆盖（0/270 待实机核验）。
 - 频率计划“完整”只表示主数据自洽；不表示 MSFS 2024 设施绑定、Windows Host、真实 COM 读写或实机验收完成。映射账本仍为 **0/270**。
 
 ## 边界与下一步

@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#development-acceptance-2026-12-23) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0208-coverage-panel) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,14 +621,14 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 5、🔄 43、⚠️ 1、☐ 91。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/18 已验证，4 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#development-acceptance-2026-12-23)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 6、🔄 42、⚠️ 1、☐ 91。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0208-coverage-panel)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
 | MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
-| MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> 🔄 R02.02 身份、省区、模拟器标识及状态 <br> 🔄 R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
+| MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> 🔄 R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑 |
 | MOD-05 | 🔄 七类席位 | 🔄 R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☐ R02.03 逐机场席位配置及合并 |
@@ -672,7 +672,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-43 | ☐ 家庭与网吧兼容 | ☐ R16.08 安全退出及凭据清理 <br> ☐ R16.13 发布打包、兼容矩阵和验收记录 |
 | MOD-44 | 🔄 永久交接 | 🔄 V44a 逐项编号和验收证据 <br> 🔄 V44b 模块及总进度同步 <br> 🔄 V44c 每次任务交接和 main 提交追踪 |
 
-状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 0/18 已验证。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
+状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 0/19 已验证。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
 
 
 ## 2026-12-16 · 阶段一离线机场工具
@@ -3212,3 +3212,33 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 电脑/外部验证：0/18 已验证；4 项可开始（PC-01 机场设施扫描、PC-02 Host/Bridge 连接、PC-03 COM 主备读回、PC-04 机场几何/地景）。
 - 完整产品验收仍为 0/44 模块；开发完成模块不等于发布验收模块。
 - 没有新增或删除需求编号，没有把实机验证任务算作已完成。
+
+
+<a id="r0208-coverage-panel"></a>
+## 2026-12-23 · MOD-02 / R02.08 · Host 缺项与覆盖面板
+
+**R02.08 完成开发验收。** 覆盖面板现已把正式频率计划和机场设施映射两份报告接入 Windows Host。
+
+### 本轮实现
+
+- 新增 `HostCoverageWorkspace`：从 Host 输出目录的 `data/frequency-plan.json`、`airport-catalog.json`、`msfs-airport-mapping.json` 独立读取并生成两份覆盖报告；任一文件缺失或损坏时只清除对应报告，另一份仍显示。
+- 新增 WPF `CoverageWindow`，包含“频率计划”和“机场设施映射”两页：
+  - 频率计划：阶段、机场/标准席位、城市/服务区、267 个 ACC、1617 个有效频率、未配置/无效频率、2424 条路线、校验错误/警告和问题列表；
+  - 机场设施映射：设施/场景核验与待处理数量、匹配状态、五类几何能力计数、未解决机场列表。
+- MainWindow 增加“覆盖面板...”入口；Host 工程复制正式频率计划到输出目录。
+- `FrequencyPlanCoverageReport` 增加 `AssignedFrequencyCount`，现为 1350 个机场频率 + 267 个 ACC 频率 = 1617；Markdown/JSON/CLI 同步显示。
+- 面板不连接 MSFS，不把 0/270 的 MSFS 设施绑定写成 0/270 机场频率；机场设施映射显示“未实机核验”，频率计划显示其自身数据完整。
+- 新增电脑验证任务 PC-19（Host 覆盖面板视觉核对），当前 0/19 已验证、5 项可开始。
+
+### 验证
+
+- 新增 3 项 `HostCoverageWorkspace` 测试：本地正式频率计划与映射账本生成两报告；缺失目录警告但不抛出；频率计划 JSON 损坏时保留机场映射报告。
+- 更新 Core 覆盖报告测试，加入总有效频率 1617。
+- 本地 Core **908/908**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。未运行 Windows 桌面人工操作或 MSFS 2024。
+
+### 状态
+
+- R02.08 由 🔄 进入 ☑️（仅开发口径）；MOD-02 仍为 🔄。
+- 开发统计：44 模块 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 追踪项 ☑️ 6、🔄 42、⚠️ 1、☐ 91。
+- 电脑验证：0/19，已验证 0；5 项可开始（PC-01 至 PC-04、PC-19）。
+- 完整产品验收仍为 0/44 模块；PC-19 的界面视觉核对仍待用户 Windows 操作。

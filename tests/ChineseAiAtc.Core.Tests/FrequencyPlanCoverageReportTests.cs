@@ -31,6 +31,7 @@ public sealed class FrequencyPlanCoverageReportTests
         Assert.AreEqual(267, report.CityOrServiceAreaNodeCount);
         Assert.AreEqual(267, report.AccSectorCount);
         Assert.AreEqual(267, report.AccFrequencyAssignedCount);
+        Assert.AreEqual(1617, report.AssignedFrequencyCount);
         Assert.AreEqual(0, report.MissingFrequencyCount);
         Assert.AreEqual(2424, report.HandoffRouteCount);
         Assert.AreEqual(0, report.ValidationErrorCount);
@@ -50,6 +51,7 @@ public sealed class FrequencyPlanCoverageReportTests
         Assert.AreEqual(1, report.TargetAirportCount);
         Assert.AreEqual(1, report.RegisteredAirportCount);
         Assert.AreEqual(5, report.ConfiguredAirportPositionCount);
+        Assert.AreEqual(6, report.AssignedFrequencyCount);
         Assert.AreEqual(0, report.ValidationErrorCount);
         Assert.AreEqual(0, report.ValidationWarningCount);
     }
@@ -68,6 +70,7 @@ public sealed class FrequencyPlanCoverageReportTests
         var report = new FrequencyPlanCoverageReportBuilder().Build(plan, GeneratedAt);
 
         Assert.AreEqual(1, report.MissingFrequencyCount);
+        Assert.AreEqual(1616, report.AssignedFrequencyCount);
         Assert.IsFalse(report.IsComplete);
         Assert.IsTrue(report.ValidationErrorCount > 0);
     }

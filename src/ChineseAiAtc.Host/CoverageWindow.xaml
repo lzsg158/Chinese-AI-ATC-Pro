@@ -1,0 +1,84 @@
+<Window x:Class="ChineseAiAtc.Host.CoverageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="全国覆盖面板（开发预览）" Height="780" Width="1080"
+        MinHeight="640" MinWidth="920" WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+                   Text="本面板读取本机 data/frequency-plan.json、airport-catalog.json 和 msfs-airport-mapping.json，显示频率计划与机场设施映射的真实覆盖、缺项和校验问题。它不连接 MSFS 2024，不执行扫描或 COM 验证；频率计划中的项目机场键和 MSFS 设施绑定是两层数据。" />
+
+        <TabControl Grid.Row="1" Margin="0,12,0,0">
+            <TabItem Header="频率计划">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="FrequencySummaryText" TextWrapping="Wrap"
+                               FontSize="13" LineHeight="22" />
+                    <DataGrid x:Name="ValidationIssuesGrid" Grid.Row="1" Margin="0,12,0,0"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              CanUserDeleteRows="False" SelectionMode="Single" SelectionUnit="FullRow"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="级别" Binding="{Binding Severity}" Width="70" />
+                            <DataGridTextColumn Header="代码" Binding="{Binding Code}" Width="210" />
+                            <DataGridTextColumn Header="路径" Binding="{Binding Path}" Width="250" />
+                            <DataGridTextColumn Header="说明" Binding="{Binding Message}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="2" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#555"
+                               Text="频率计划使用项目 airportRecordId；simAirportIdent 可以为空。未配置/无效频率和校验问题会在上方列出；MSFS 设施身份和视觉地景在“机场设施映射”页单独统计。" />
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="机场设施映射">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="AirportMappingSummaryText" TextWrapping="Wrap"
+                               FontSize="13" LineHeight="22" />
+                    <TextBlock x:Name="AirportMappingGeometryText" Grid.Row="1" Margin="0,10,0,0"
+                               TextWrapping="Wrap" FontSize="13" LineHeight="22" />
+                    <DataGrid x:Name="UnresolvedAirportsGrid" Grid.Row="2" Margin="0,12,0,0"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              CanUserDeleteRows="False" SelectionMode="Single" SelectionUnit="FullRow"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="目录编号" Binding="{Binding AirportRecordId}" Width="115" />
+                            <DataGridTextColumn Header="机场" Binding="{Binding AirportName}" Width="210" />
+                            <DataGridTextColumn Header="省份" Binding="{Binding ProvinceOrMunicipality}" Width="90" />
+                            <DataGridTextColumn Header="民航地区" Binding="{Binding CaacRegion}" Width="110" />
+                            <DataGridTextColumn Header="匹配状态" Binding="{Binding MatchStatus}" Width="130" />
+                            <DataGridTextColumn Header="候选数" Binding="{Binding CandidateCount}" Width="60" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="3" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#555"
+                               Text="设施已核验 0/270 表示尚未完成 MSFS 实机设施核验，不表示频率计划缺少机场。扫描和视觉地景核验需要按 PC_VERIFICATION.md 的 PC-01/PC-04 在 Windows/MSFS 2024 中进行。" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,10,0,0"
+                   TextWrapping="Wrap" Foreground="#0B5394" Text="正在读取覆盖数据。" />
+        <StackPanel Grid.Row="3" Margin="0,12,0,0" Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button x:Name="RefreshButton" Padding="14,5" Content="重新读取"
+                    Click="RefreshButton_Click" />
+            <Button Margin="8,0,0,0" Padding="14,5" Content="关闭" IsCancel="True"
+                    Click="CloseButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

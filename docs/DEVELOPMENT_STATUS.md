@@ -12,7 +12,7 @@ Last updated: 2026-12-23
 - 2026-12-23: user explicitly required airport frequencies to be written without waiting for MSFS facility evidence. Frequency authoring uses the project `airportRecordId`; simulator binding remains a separate mapping-ledger step. The formal plan now contains 270 airports, 1350 standard airport positions, 267 ACC sectors and 2424 handoff routes.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1350 标准席位、267 ACC、1617 个原创启用频率和 2424 条交接路线；频率计划不等待 MSFS 设施证据；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#development-acceptance-2026-12-23)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1350 标准席位、267 ACC、1617 个原创启用频率和 2424 条交接路线；频率计划不等待 MSFS 设施证据；Host 已接入频率计划和机场设施映射的覆盖面板；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0208-coverage-panel)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1740,3 +1740,12 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 依据：main 9bd1167 / CircleCI c688bff2-...，Core 908/908、Host 34/34、Python 11/11，WPF/Demo 0 警告 0 错误。仅是开发验收。
 - 开发统计：44 模块 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 项 ☑️ 5、🔄 43、⚠️ 1、☐ 91。完整产品验收 0/44。
 - 电脑验证：4 项可开始（PC-01 至 PC-04），其余 14 项待开发完成；尚未实测。
+
+
+## 2026-12-23 · MOD-02 / R02.08 · Host 缺项与覆盖面板
+
+- Host 新增 `HostCoverageWorkspace` 与 `CoverageWindow`，MainWindow 增加“覆盖面板...”入口；读取本地正式频率计划、机场目录和映射账本，独立显示频率计划与机场设施映射覆盖。
+- 频率计划页显示 270/270 机场、1350/1350 标准席位、267 城市/服务区、267 ACC、1617 个有效频率、2424 条路线、缺失/无效频率和校验问题；机场设施页显示设施/场景核验、待处理、匹配状态、五类几何计数和未解决机场列表。
+- `FrequencyPlanCoverageReport` 增加总有效频率 `AssignedFrequencyCount`；Core/CLI/Markdown 同步更新。
+- 新增 3 项 Host.Core 覆盖工作区测试；Core 908/908、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CI 待补录。
+- R02.08 由 🔄 进入 ☑️（开发口径）；MOD-02 仍为 🔄；新增电脑验证任务 PC-19。开发统计变为模块 1/12/1/30、追踪项 6/42/1/91；电脑验证 0/19，5 项可开始；完整产品验收仍为 0/44。

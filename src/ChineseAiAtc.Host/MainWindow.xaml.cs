@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     private readonly HostSessionWorkspace _workspace;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
+    private readonly HostCoverageWorkspace? _coverage;
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
@@ -89,6 +90,21 @@ public partial class MainWindow : Window
             audioSettingsStartupMessage = $"分角色音频配置不可用：{error.Message}";
         }
 
+        string coverageStartupMessage;
+        try
+        {
+            _coverage = new HostCoverageWorkspace(HostCoverageWorkspace.DefaultDataDirectory);
+            _coverage.Load();
+            coverageStartupMessage = _coverage.LoadStatus;
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            _coverage = null;
+            coverageStartupMessage = $"覆盖面板数据不可用：{error.Message}";
+        }
+
         StationCombo.ItemsSource = StationLabels;
         StationCombo.SelectedIndex = 0;
         BridgeStationCombo.ItemsSource = StationLabels;
@@ -99,6 +115,7 @@ public partial class MainWindow : Window
         TrafficGrid.ItemsSource = _trafficTargets;
         HistoryButton.IsEnabled = _history is not null;
         AudioSettingsButton.IsEnabled = _audioSettings is not null;
+        CoverageButton.IsEnabled = _coverage is not null;
 
         _loadingPhraseologyLanguage = true;
         PhraseologyLanguageCombo.ItemsSource = new[] { "中文", "English" };
@@ -113,6 +130,7 @@ public partial class MainWindow : Window
         AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
         AppendLog(historyStartupMessage);
         AppendLog(audioSettingsStartupMessage);
+        AppendLog(coverageStartupMessage);
     }
 
     private void AddAircraftButton_Click(object sender, RoutedEventArgs e)
@@ -596,6 +614,18 @@ public partial class MainWindow : Window
         }
 
         var window = new AudioSettingsWindow(_audioSettings) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void CoverageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_coverage is null)
+        {
+            StatusText.Text = "覆盖面板数据不可用：无法读取本机 data 目录。";
+            return;
+        }
+
+        var window = new CoverageWindow(_coverage) { Owner = this };
         window.ShowDialog();
     }
 

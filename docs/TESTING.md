@@ -1407,3 +1407,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 覆盖报告对频率计划范围显示 Complete：270/270 机场、1350/1350 标准席位、0 个未配置频率、0 错误/0 警告；MSFS 绑定仍为 0/270 且不混同。
 
 本地 Core 908/908、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [9bd1167](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9bd1167934838e40b9713c27611aec188acceaf8) 的 [CircleCI](https://app.circleci.com/workflow/c688bff2-b1c0-4ef7-8403-7555a01cb931) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAirportFrequencyPlanTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024 或真实 COM。
+
+
+## 2026-12-23 · MOD-02 / R02.08 · Host 覆盖面板测试
+
+- 新增 3 项 HostCoverageWorkspace 测试：读取本地正式频率计划与机场映射账本生成两报告；缺失数据目录报告警告且不抛出；频率计划 JSON 损坏时仍保留机场映射报告。
+- 本地正式数据断言：频率计划 270/270 机场、1350/1350 标准席位、267 ACC、1617 个有效频率、2424 条路线、0 缺失；机场映射 0/270 已核验、270 待处理、270 未解决机场。
+- Core 908/908、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

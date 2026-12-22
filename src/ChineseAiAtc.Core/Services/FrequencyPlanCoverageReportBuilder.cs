@@ -41,6 +41,10 @@ public sealed class FrequencyPlanCoverageReportBuilder
         var assignedAccFrequencies = sectors.Count(sector =>
             sector.Enabled
             && FrequencyPlanValidator.IsValidFrequencyAssignment(sector.Frequency, out _));
+        var assignedAirportFrequencies = plan.Airports
+            .SelectMany(airport => AllPositions(airport.Positions))
+            .Count(position => position is { Enabled: true }
+                && FrequencyPlanValidator.IsValidFrequencyAssignment(position.Frequency, out _));
         var missingFrequencies = CountMissingFrequencies(plan, sectors);
         var isComplete = targetAirports > 0
             && plan.Airports.Count >= targetAirports
@@ -71,6 +75,7 @@ public sealed class FrequencyPlanCoverageReportBuilder
             AirportPositionCoveragePercent = Percentage(configuredPositions, expectedPositions),
             CityOrServiceAreaNodeCount = plan.Cities.Count,
             AccSectorCount = sectors.Count,
+            AssignedFrequencyCount = assignedAccFrequencies + assignedAirportFrequencies,
             AccFrequencyAssignedCount = assignedAccFrequencies,
             MissingFrequencyCount = missingFrequencies,
             HandoffRouteCount = plan.HandoffRoutes.Count,
@@ -108,7 +113,7 @@ public sealed class FrequencyPlanCoverageReportBuilder
         builder.AppendLine();
         builder.AppendLine($"- 已登记城市/服务区节点：{report.CityOrServiceAreaNodeCount}");
         builder.AppendLine($"- 已配置 ACC 区调扇区：{report.AccSectorCount}");
-        builder.AppendLine($"- 已配置有效 ACC 频率：{report.AccFrequencyAssignedCount}");
+        builder.AppendLine($"- 已配置有效频率：{report.AssignedFrequencyCount}（机场 {report.AssignedFrequencyCount - report.AccFrequencyAssignedCount} + ACC {report.AccFrequencyAssignedCount}）");
         builder.AppendLine($"- 未配置或无效频率：{report.MissingFrequencyCount}");
         builder.AppendLine($"- 区调交接路线：{report.HandoffRouteCount}");
         builder.AppendLine();
@@ -135,6 +140,16 @@ public sealed class FrequencyPlanCoverageReportBuilder
         positions.Approach
     ];
 
+    private static IEnumerable<FrequencyPosition?> AllPositions(AirportFrequencyPositions positions) =>
+    [
+        positions.ClearanceDelivery,
+        positions.Ground,
+        positions.Apron,
+        positions.Tower,
+        positions.Departure,
+        positions.Approach
+    ];
+
     private static int CountMissingFrequencies(
         FrequencyPlan plan,
         IReadOnlyList<FrequencyAccSector> sectors)
@@ -145,7 +160,7 @@ public sealed class FrequencyPlanCoverageReportBuilder
 
         foreach (var airport in plan.Airports)
         {
-            foreach (var position in RequiredPositions(airport.Positions))
+            foreach (var position in AllPositions(airport.Positions))
             {
                 if (position is { Enabled: true }
                     && !FrequencyPlanValidator.IsValidFrequencyAssignment(position.Frequency, out _))
