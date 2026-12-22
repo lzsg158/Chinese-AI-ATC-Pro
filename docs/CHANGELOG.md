@@ -1029,3 +1029,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 用户要求机场频率不等待 MSFS 设施证据；频率计划升级为 schema v2，机场行使用 `airportRecordId`，`simAirportIdent` 可选，模拟器绑定保持独立。旧 v1 schema 兼容保留。
 - 正式计划 0.3.0 新增 270 机场、1350 个 DEL/GND/TWR/DEP/APP 标准席位、1350 个机场原创频率和 1890 条机场/终端交接路线；连同 267 个 ACC，共 1617 个启用频率和 2424 条路线；城市终端引用全部绑定。
 - 生成器更名为 `generate_national_frequency_plan.py`，频率网络设计文档更新。新增 6 项测试；Core 908/908、Host 34/34、Python 11/11；WPF/Demo 0 警告/0 错误。代码提交 [9bd1167](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9bd1167934838e40b9713c27611aec188acceaf8) 的 [CircleCI](https://app.circleci.com/workflow/c688bff2-b1c0-4ef7-8403-7555a01cb931) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAirportFrequencyPlanTests，Host 构建与 Host.Core 回归通过。R02.05/R02.07 进入 🔄；统计变为模块 0/13/1/30、追踪项 0/48/1/91；MSFS 绑定仍为 0/270。
+
+
+## 2026-12-23 · 开发/电脑验证双轨与首批开发验收
+
+- 用户确认补充清单口径：☑️ 只表示开发完成，实机/外部任务单列。新增 docs/PC_VERIFICATION.md，共 18 项电脑验证任务；当前 0 已验证，PC-01 至 PC-04 可开始。
+- 首批开发完成 R02.01、R02.04、R02.05、R02.06、R02.07；MOD-03 开发完成。开发统计：模块 1/12/1/30、追踪项 5/43/1/91；完整产品验收仍 0/44。依据 main 9bd1167 / CI c688bff2。

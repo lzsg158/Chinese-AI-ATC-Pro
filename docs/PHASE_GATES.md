@@ -188,6 +188,8 @@ The simulator-independent Core remains accepted. Option A governs airport data s
 <a id="deferred-live-checks"></a>
 ## 发布前实机验收清单
 
+> 这里是发布门禁的归集。逐项需要电脑操作的任务、当前可开始项和记录模板见 [PC_VERIFICATION.md](PC_VERIFICATION.md)；开发完成状态见 [HANDOFF.md](HANDOFF.md#44-个模块与逐项状态)。
+
 ⚠️ 表示等待实测，保留已通过的离线子任务。验收记录需能追溯到代码提交、运行环境、测试步骤、预期与实测结果、受限能力和证据位置。未核验、无精确名称、确认不可用三种状态分别统计。
 
 | 任务 | 状态 | 通过条件 |
