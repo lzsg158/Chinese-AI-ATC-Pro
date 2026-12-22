@@ -6,6 +6,8 @@ Last updated: 2026-12-23
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
+> **Development rule (2026-12-23):** 主控和协作 AI 的开发任务只能来自 140 项追踪清单；每个任务必须写明追踪项编号、范围、验收边界和未完成项。不得自行增加清单外功能或替其他项标 ☑️；主控审查并取得测试/CI 证据后统一更新状态。
+
 ## Project
 - Name: Chinese AI ATC Pro
 - Target: MSFS 2024
