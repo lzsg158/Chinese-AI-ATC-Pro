@@ -994,4 +994,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-20 / R10.03、R10.04 · 呼号称读与规范化（离线 Core）
 
 - 增加中文简称、TryResolveCallsign/TryNormalizeCallsign 和中英文数字读法文本；不接入 TTS 或会话路由，尾字母读法未实现。
-- 新增 22 个测试用例；Core 866/866。R10.03/R10.04 进入 🔄，产品完成仍为 0；统计变为模块 0/12/1/31、追踪项 0/44/1/95。
+- 新增 22 个测试用例；Core 866/866。代码提交 [6545427](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/654542788f31ec5cbc8e6ebc688e990d2e080595) 的 [CircleCI](https://app.circleci.com/workflow/e24963a9-6a4e-4c1d-b088-01973d4f2d59) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。R10.03/R10.04 进入 🔄，产品完成仍为 0；统计变为模块 0/12/1/31、追踪项 0/44/1/95。

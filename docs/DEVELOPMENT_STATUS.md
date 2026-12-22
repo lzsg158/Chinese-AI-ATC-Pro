@@ -1678,4 +1678,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 航司目录增加中文简称；新增 TryResolveCallsign/TryNormalizeCallsign，解析 ICAO、中文全称/简称、英文无线电呼号及航班号，保留前导零/尾字母并拒绝 IATA。
 - 新增 AirlineCallsignReadout，生成中英文数字读法样例；仅支持纯数字航班号，尾字母读法和实际 TTS 未实现。规范化键尚未接入 AtcSessionManager 路由或会话呼号匹配。
 - 新增 22 个测试用例；本地 Core 866/866、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- R10.03/R10.04 从 ☐ 进入 🔄；产品完成仍为 0；44 模块 0/12/1/31，140 追踪项 0/44/1/95。精确 CI 结果待补录。
+- R10.03/R10.04 从 ☐ 进入 🔄；产品完成仍为 0；44 模块 0/12/1/31，140 追踪项 0/44/1/95。代码提交 [6545427](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/654542788f31ec5cbc8e6ebc688e990d2e080595) 的 [CircleCI](https://app.circleci.com/workflow/e24963a9-6a4e-4c1d-b088-01973d4f2d59) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
