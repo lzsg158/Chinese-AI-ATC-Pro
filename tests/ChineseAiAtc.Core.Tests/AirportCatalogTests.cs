@@ -172,6 +172,94 @@ public sealed class AirportCatalogTests
         Assert.IsTrue(result.Issues.Any(issue => issue.Code == "REAL_FREQUENCY_IMPORT_FORBIDDEN"));
     }
 
+
+    [TestMethod]
+    public void Validator_RejectsInvalidProvinceRegionAndAirportStatus()
+    {
+        var catalog = LoadCatalog();
+        var changedRecord = catalog.AirportRecords[0] with
+        {
+            ProvinceOrMunicipality = "测试省",
+            CaacRegion = "测试区",
+            AirportStatus = "general-aviation"
+        };
+        var changed = catalog with
+        {
+            AirportRecords = [changedRecord, .. catalog.AirportRecords.Skip(1)]
+        };
+
+        var result = new AirportCatalogValidator().Validate(changed);
+
+        Assert.IsFalse(result.IsValid);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "INVALID_PROVINCE"));
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "INVALID_CAAC_REGION"));
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "INVALID_AIRPORT_STATUS"));
+    }
+
+    [TestMethod]
+    public void Validator_RejectsInvalidScheduledServiceAndSimulatorStatuses()
+    {
+        var catalog = LoadCatalog();
+        var changedRecord = catalog.AirportRecords[0] with
+        {
+            ScheduledServiceStatus = "unknown",
+            SimulatorMatchStatus = "maybe"
+        };
+        var changed = catalog with
+        {
+            AirportRecords = [changedRecord, .. catalog.AirportRecords.Skip(1)]
+        };
+
+        var result = new AirportCatalogValidator().Validate(changed);
+
+        Assert.IsFalse(result.IsValid);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "INVALID_SCHEDULED_SERVICE_STATUS"));
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "INVALID_SIMULATOR_MATCH_STATUS"));
+    }
+
+    [TestMethod]
+    public void Validator_RequiresSimulatorIdentWhenStatusIsVerifiedMatch()
+    {
+        var catalog = LoadCatalog();
+        var changedRecord = catalog.AirportRecords[0] with
+        {
+            SimulatorMatchStatus = "verified-match",
+            SimulatorAirportIdent = null
+        };
+        var changed = catalog with
+        {
+            AirportRecords = [changedRecord, .. catalog.AirportRecords.Skip(1)]
+        };
+
+        var result = new AirportCatalogValidator().Validate(changed);
+
+        Assert.IsFalse(result.IsValid);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "SIMULATOR_IDENT_REQUIRED"));
+    }
+
+    [TestMethod]
+    public void Validator_AcceptsVerifiedSimulatorOnOneRecordWithoutFillingOthers()
+    {
+        var catalog = LoadCatalog();
+        var changedRecord = catalog.AirportRecords[0] with
+        {
+            SimulatorMatchStatus = "verified-match",
+            SimulatorAirportIdent = "TEST-IDENT"
+        };
+        var changed = catalog with
+        {
+            AirportRecords = [changedRecord, .. catalog.AirportRecords.Skip(1)]
+        };
+
+        var result = new AirportCatalogValidator().Validate(changed);
+
+        Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Issues));
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "SIMULATOR_MATCH_PENDING"));
+        Assert.IsFalse(result.Issues.Any(issue =>
+            issue.Code == "UNVERIFIED_SIMULATOR_IDENT"
+            && string.Equals(issue.Path, "airportRecords/0/simulatorAirportIdent", StringComparison.Ordinal)));
+    }
+
     [TestMethod]
     public void AirportCatalogueJson_RoundTripsAll270Records()
     {

@@ -1429,3 +1429,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - SeatPhraseologyLibraryTests 共 8 项：七席均存在、示例数量与字段完整、控制员示例不含“可以起飞/可以着陆”未验证许可、CheckIn 对七席分别追加对应的首次联系提示。
 - 既有 AtcResponsePhraseologyCoverageTests 和 AtcPhraseologyLanguageTests 继续通过，英文模式不受影响。
 - Core 919/919、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [67f107d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/67f107d83826db335d61f86ce5bb9900261c206e) 的 [CircleCI](https://app.circleci.com/workflow/035e677d-7dc6-45fd-a57b-06258bcde37c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
+
+
+## 2026-12-23 · MOD-02 / R02.02 · 机场身份与状态校验
+
+- 新增 4 项 AirportCatalogTests：拒绝非法省区/民航地区/机场状态；拒绝非法定期航班/模拟器匹配状态；verified-match 缺模拟器标识必须拒绝；单条验证记录可接受且不会填充其他机场。
+- 270 条目录记录继续通过既有机场目录校验；当前模拟器标识 0/270，逐机场定期航班状态未逐项核验，城市关联 88/182；测试不把未知值当已验证。
+- Core 923/923、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows Host/COM 实机或 MSFS 2024。
