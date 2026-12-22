@@ -1016,4 +1016,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 ## 2026-12-22 · MOD-04 / R02.04、R17.04 · 全国原创区调骨干第一批（离线数据）
 
-- 正式 frequency-plan 0.2.0 新增 7 个模拟大区、267 个城市/服务区节点、267 个 ACC 扇区与原创频率、534 条 ACC 交接边；机场与终端仍为空。新增生成器和 4 项数据测试；MOD-04、R02.04/R17.04 进入 🔄，产品完成仍为 0；统计更新为模块 0/13/1/30、追踪项 0/46/1/93。
+- 正式 frequency-plan 0.2.0 新增 7 个模拟大区、267 个城市/服务区节点、267 个 ACC 扇区与原创频率、534 条 ACC 交接边；机场与终端仍为空。新增生成器和 4 项数据测试；代码提交 [02f561b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/02f561ba4a250f164c617911a9cbfb3d23f027b9) 的 [CircleCI](https://app.circleci.com/workflow/2a16fc47-b400-45ac-bdb5-37c08fbc76be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 NationalAccBackboneTests，Host 构建与 Host.Core 回归通过。MOD-04、R02.04/R17.04 进入 🔄，产品完成仍为 0；统计更新为模块 0/13/1/30、追踪项 0/46/1/93。

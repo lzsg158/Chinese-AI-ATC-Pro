@@ -1387,4 +1387,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 267 个频率均在 130.000–136.650 MHz、25 kHz 栅格、COM1、启用，且全局唯一。
 - 534 条交接路线构成连通图，每个 handoffTargetSectorId 都有对应路由；FrequencyPlanValidator 0 错误、仅 1 个预期 `CATALOGUE_NOT_POPULATED` 警告。
 
-本地 Core 898/898、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+本地 Core 898/898、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [02f561b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/02f561ba4a250f164c617911a9cbfb3d23f027b9) 的 [CircleCI](https://app.circleci.com/workflow/2a16fc47-b400-45ac-bdb5-37c08fbc76be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 NationalAccBackboneTests，Host 构建与 Host.Core 回归通过。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

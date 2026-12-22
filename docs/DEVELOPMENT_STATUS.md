@@ -1709,4 +1709,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 generation 工具和正式计划 0.2.0：7 个模拟管制大区、267 个城市/服务区节点（85 个候选城市 + 182 个机场服务区）、267 个 ACC 扇区/频率、534 条 ACC 交接边；机场、终端席位和机场→终端→ACC 路线为 0。数据全部 project-authored-fictional，不读取真实频率。
 - 新增 NationalAccBackboneTests 4 项，验证地区/覆盖、频率合规且唯一、交接图连通、验证器只有机场未填充警告。本地 Core 898/898、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- R02.04/R17.04 进入 🔄，MOD-04 进入 🔄，R02.07 仍为 ☐；产品完成仍为 0；统计变为模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93。精确 CI 结果待补录。
+- R02.04/R17.04 进入 🔄，MOD-04 进入 🔄，R02.07 仍为 ☐；产品完成仍为 0；统计变为模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93。代码提交 [02f561b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/02f561ba4a250f164c617911a9cbfb3d23f027b9) 的 [CircleCI](https://app.circleci.com/workflow/2a16fc47-b400-45ac-bdb5-37c08fbc76be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 NationalAccBackboneTests，Host 构建与 Host.Core 回归通过。未运行 Windows/MSFS 2024。
