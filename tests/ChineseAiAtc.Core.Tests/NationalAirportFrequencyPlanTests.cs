@@ -16,7 +16,7 @@ public sealed class NationalAirportFrequencyPlanTests
             Path.Combine(AppContext.BaseDirectory, "data", "airport-catalog.json")));
 
     [TestMethod]
-    public void Airports_UseProjectRecordKeysAndHaveFiveEnabledPositions()
+    public void Airports_UseProjectRecordKeysAndHaveSixLogicalPositions()
     {
         var plan = LoadPlan();
         var catalog = LoadCatalog();
@@ -33,6 +33,7 @@ public sealed class NationalAirportFrequencyPlanTests
             {
                 airport.Positions.ClearanceDelivery,
                 airport.Positions.Ground,
+                airport.Positions.Apron,
                 airport.Positions.Tower,
                 airport.Positions.Departure,
                 airport.Positions.Approach
@@ -46,48 +47,57 @@ public sealed class NationalAirportFrequencyPlanTests
                 Assert.IsTrue(FrequencyPlanValidator.IsValidFrequencyAssignment(
                     position.Frequency, out var error), error);
             }
+
+            var apron = airport.Positions.Apron!;
+            var ground = airport.Positions.Ground!;
+            Assert.AreEqual(ground.Frequency.FrequencyMHz, apron.Frequency.FrequencyMHz);
+            CollectionAssert.AreEqual(new[] { ground.Id }, apron.CombinedWithPositionIds);
+            CollectionAssert.AreEqual(new[] { apron.Id }, ground.CombinedWithPositionIds);
         }
 
+        Assert.AreEqual(1620, plan.Airports.Sum(airport => 6));
         Assert.AreEqual(1350, plan.Airports.Sum(airport => 5));
     }
 
     [TestMethod]
-    public void AirportFrequencies_AreUniqueWithinEachRegion()
+    public void AirportFrequencies_AreUniqueWithinEachRegionByCommunicationGroup()
     {
         var plan = LoadPlan();
         var cityRegion = plan.Cities.ToDictionary(city => city.Id, city => city.RegionId);
-        var positionsByRegion = plan.Cities
-            .SelectMany(city => city.AccSectors.Select(sector => (city.RegionId, sector.Id, sector.Frequency, sector.Enabled)))
-            .Select(item => (item.RegionId, item.Id, item.Frequency, item.Enabled))
+        var frequenciesByRegion = plan.Cities
+            .SelectMany(city => city.AccSectors
+                .Where(sector => sector.Enabled)
+                .Select(sector => (city.RegionId, sector.Frequency.FrequencyMHz)))
             .ToList();
 
         foreach (var airport in plan.Airports)
         {
             var region = cityRegion[airport.CityId];
-            foreach (var position in new[]
-                     {
-                         airport.Positions.ClearanceDelivery,
-                         airport.Positions.Ground,
-                         airport.Positions.Tower,
-                         airport.Positions.Departure,
-                         airport.Positions.Approach
-                     })
-            {
-                Assert.IsNotNull(position);
-                positionsByRegion.Add((region, position!.Id, position.Frequency, position.Enabled));
-            }
+            var airportFrequencies = new[]
+                {
+                    airport.Positions.ClearanceDelivery,
+                    airport.Positions.Ground,
+                    airport.Positions.Apron,
+                    airport.Positions.Tower,
+                    airport.Positions.Departure,
+                    airport.Positions.Approach
+                }
+                .Where(position => position is { Enabled: true })
+                .Select(position => position!.Frequency.FrequencyMHz)
+                .Distinct()
+                .ToArray();
+            Assert.AreEqual(5, airportFrequencies.Length, airport.Id);
+            foreach (var frequency in airportFrequencies)
+                frequenciesByRegion.Add((region, frequency));
         }
 
-        foreach (var group in positionsByRegion.GroupBy(item => item.RegionId))
+        foreach (var group in frequenciesByRegion.GroupBy(item => item.RegionId))
         {
-            var enabledFrequencies = group
-                .Where(item => item.Enabled)
-                .Select(item => item.Frequency.FrequencyMHz)
-                .ToArray();
+            var frequencies = group.Select(item => item.FrequencyMHz).ToArray();
             Assert.AreEqual(
-                enabledFrequencies.Length,
-                enabledFrequencies.Distinct().Count(),
-                $"duplicate enabled frequencies in {group.Key}");
+                frequencies.Length,
+                frequencies.Distinct().Count(),
+                $"duplicate enabled communication frequencies in {group.Key}");
         }
     }
 
@@ -106,18 +116,22 @@ public sealed class NationalAirportFrequencyPlanTests
             var acc = city.AccSectors.Single();
             var clearance = airport.Positions.ClearanceDelivery!;
             var ground = airport.Positions.Ground!;
+            var apron = airport.Positions.Apron!;
             var tower = airport.Positions.Tower!;
             var departure = airport.Positions.Departure!;
             var approach = airport.Positions.Approach!;
 
-            CollectionAssert.AreEqual(new[] { ground.Id }, clearance.HandoffTargetPositionIds);
-            CollectionAssert.AreEqual(new[] { tower.Id }, ground.HandoffTargetPositionIds);
+            CollectionAssert.AreEqual(new[] { apron.Id }, clearance.HandoffTargetPositionIds);
+            CollectionAssert.AreEqual(new[] { ground.Id }, apron.HandoffTargetPositionIds);
+            CollectionAssert.AreEqual(new[] { tower.Id, apron.Id }, ground.HandoffTargetPositionIds);
             CollectionAssert.AreEqual(new[] { departure.Id, ground.Id }, tower.HandoffTargetPositionIds);
             CollectionAssert.AreEqual(new[] { acc.Id }, departure.HandoffTargetPositionIds);
             CollectionAssert.AreEqual(new[] { tower.Id }, approach.HandoffTargetPositionIds);
 
-            Assert.IsTrue(routes.Contains((clearance.Id, ground.Id)));
+            Assert.IsTrue(routes.Contains((clearance.Id, apron.Id)));
+            Assert.IsTrue(routes.Contains((apron.Id, ground.Id)));
             Assert.IsTrue(routes.Contains((ground.Id, tower.Id)));
+            Assert.IsTrue(routes.Contains((ground.Id, apron.Id)));
             Assert.IsTrue(routes.Contains((tower.Id, departure.Id)));
             Assert.IsTrue(routes.Contains((tower.Id, ground.Id)));
             Assert.IsTrue(routes.Contains((departure.Id, acc.Id)));
@@ -129,6 +143,6 @@ public sealed class NationalAirportFrequencyPlanTests
         }
 
         Assert.IsTrue(plan.Cities.All(city => city.TerminalPositionIds.Count > 0));
-        Assert.AreEqual(2424, plan.HandoffRoutes.Count);
+        Assert.AreEqual(2964, plan.HandoffRoutes.Count);
     }
 }

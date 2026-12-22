@@ -22,9 +22,11 @@ public sealed class HostCoverageWorkspaceTests
         Assert.AreEqual(FrequencyPlanCoverageStage.Complete, frequency.CoverageStage);
         Assert.AreEqual(270, frequency.RegisteredAirportCount);
         Assert.AreEqual(1350, frequency.ConfiguredAirportPositionCount);
+        Assert.AreEqual(1620, frequency.ConfiguredAirportLogicalPositionCount);
+        Assert.AreEqual(1350, frequency.AirportCommunicationGroupCount);
         Assert.AreEqual(1617, frequency.AssignedFrequencyCount);
         Assert.AreEqual(267, frequency.AccSectorCount);
-        Assert.AreEqual(2424, frequency.HandoffRouteCount);
+        Assert.AreEqual(2964, frequency.HandoffRouteCount);
         Assert.AreEqual(0, frequency.MissingFrequencyCount);
 
         Assert.IsNotNull(workspace.AirportMappingCoverage);

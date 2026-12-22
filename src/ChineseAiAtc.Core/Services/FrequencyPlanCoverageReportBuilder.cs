@@ -37,14 +37,21 @@ public sealed class FrequencyPlanCoverageReportBuilder
         var configuredPositions = plan.Airports
             .SelectMany(airport => RequiredPositions(airport.Positions))
             .Count(position => position is not null);
+        var configuredLogicalPositions = plan.Airports
+            .SelectMany(airport => AllPositions(airport.Positions))
+            .Count(position => position is not null);
         var sectors = plan.Cities.SelectMany(city => city.AccSectors).ToList();
         var assignedAccFrequencies = sectors.Count(sector =>
             sector.Enabled
             && FrequencyPlanValidator.IsValidFrequencyAssignment(sector.Frequency, out _));
-        var assignedAirportFrequencies = plan.Airports
-            .SelectMany(airport => AllPositions(airport.Positions))
-            .Count(position => position is { Enabled: true }
-                && FrequencyPlanValidator.IsValidFrequencyAssignment(position.Frequency, out _));
+        // A merged position shares its communication group's frequency. Count
+        // each distinct enabled valid frequency per airport, not each logical seat.
+        var assignedAirportFrequencies = plan.Airports.Sum(airport => AllPositions(airport.Positions)
+            .Where(position => position is { Enabled: true }
+                && FrequencyPlanValidator.IsValidFrequencyAssignment(position.Frequency, out _))
+            .Select(position => position!.Frequency.FrequencyMHz)
+            .Distinct()
+            .Count());
         var missingFrequencies = CountMissingFrequencies(plan, sectors);
         var isComplete = targetAirports > 0
             && plan.Airports.Count >= targetAirports
@@ -73,6 +80,8 @@ public sealed class FrequencyPlanCoverageReportBuilder
             ConfiguredAirportPositionCount = configuredPositions,
             AirportCoveragePercent = Percentage(plan.Airports.Count, targetAirports),
             AirportPositionCoveragePercent = Percentage(configuredPositions, expectedPositions),
+            ConfiguredAirportLogicalPositionCount = configuredLogicalPositions,
+            AirportCommunicationGroupCount = assignedAirportFrequencies,
             CityOrServiceAreaNodeCount = plan.Cities.Count,
             AccSectorCount = sectors.Count,
             AssignedFrequencyCount = assignedAccFrequencies + assignedAirportFrequencies,
@@ -111,6 +120,7 @@ public sealed class FrequencyPlanCoverageReportBuilder
         builder.AppendLine();
         builder.AppendLine("## 城市/服务区、区调与交接");
         builder.AppendLine();
+        builder.AppendLine($"- 已配置机场逻辑席位：{report.ConfiguredAirportLogicalPositionCount}；机场通信组：{report.AirportCommunicationGroupCount}");
         builder.AppendLine($"- 已登记城市/服务区节点：{report.CityOrServiceAreaNodeCount}");
         builder.AppendLine($"- 已配置 ACC 区调扇区：{report.AccSectorCount}");
         builder.AppendLine($"- 已配置有效频率：{report.AssignedFrequencyCount}（机场 {report.AssignedFrequencyCount - report.AccFrequencyAssignedCount} + ACC {report.AccFrequencyAssignedCount}）");

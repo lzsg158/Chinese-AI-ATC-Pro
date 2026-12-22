@@ -186,6 +186,8 @@ public sealed class FrequencyPlanValidator
                     Add("UNKNOWN_COMBINED_POSITION", $"positions/{position.Id}/combinedWithPositionIds", $"找不到机场席位 '{combinedId}'。");
                 else if (!string.Equals(combinedPosition.CityId, position.CityId, StringComparison.OrdinalIgnoreCase))
                     Add("COMBINED_POSITION_CITY_MISMATCH", $"positions/{position.Id}/combinedWithPositionIds", $"合并席位 '{combinedId}' 不属于同一城市。");
+                else if (!string.Equals(combinedPosition.AirportId, position.AirportId, StringComparison.OrdinalIgnoreCase))
+                    Add("COMBINED_POSITION_AIRPORT_MISMATCH", $"positions/{position.Id}/combinedWithPositionIds", $"合并席位 '{combinedId}' 不属于同一机场。");
             }
 
             foreach (var targetId in source.HandoffTargetPositionIds)
@@ -207,6 +209,7 @@ public sealed class FrequencyPlanValidator
                 Add("UNKNOWN_HANDOFF_TARGET", $"handoffRoutes/{route.Id}/toPositionId", $"找不到目标席位 '{route.ToPositionId}'。");
         }
 
+        ValidateCombinedPositionGroups(plan, Add);
         ValidateFrequencyReuse(plan, catalog.Positions, Add);
 
         return new FrequencyPlanValidationResult(issues);
@@ -352,6 +355,108 @@ public sealed class FrequencyPlanValidator
         }.FirstOrDefault(position =>
             position is not null
             && string.Equals(position.Id, positionId, StringComparison.OrdinalIgnoreCase));
+    }
+
+
+    private static void ValidateCombinedPositionGroups(
+        FrequencyPlan plan,
+        Action<string, string, string, FrequencyPlanIssueSeverity> add)
+    {
+        var sourceById = new Dictionary<string, (FrequencyAirport Airport, FrequencyPosition Position)>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var airport in plan.Airports)
+        {
+            if (airport.Positions is null)
+                continue;
+            foreach (var position in new[]
+                     {
+                         airport.Positions.ClearanceDelivery,
+                         airport.Positions.Ground,
+                         airport.Positions.Apron,
+                         airport.Positions.Tower,
+                         airport.Positions.Departure,
+                         airport.Positions.Approach
+                     })
+            {
+                if (position is not null && !string.IsNullOrWhiteSpace(position.Id))
+                    sourceById.TryAdd(position.Id, (airport, position));
+            }
+        }
+
+        var adjacency = sourceById.Keys.ToDictionary(
+            id => id,
+            _ => new List<string>(),
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var (_, position) in sourceById.Values)
+        {
+            foreach (var combinedId in position.CombinedWithPositionIds)
+            {
+                if (!sourceById.ContainsKey(combinedId))
+                    continue;
+                adjacency[position.Id].Add(combinedId);
+                adjacency[combinedId].Add(position.Id);
+            }
+        }
+
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var startId in adjacency.Keys)
+        {
+            if (!visited.Add(startId))
+                continue;
+
+            var component = new List<string>();
+            var queue = new Queue<string>();
+            queue.Enqueue(startId);
+            while (queue.Count > 0)
+            {
+                var id = queue.Dequeue();
+                component.Add(id);
+                foreach (var next in adjacency[id])
+                    if (visited.Add(next))
+                        queue.Enqueue(next);
+            }
+
+            if (component.Count <= 1)
+                continue;
+
+            var first = sourceById[component[0]];
+            foreach (var id in component)
+            {
+                var current = sourceById[id];
+                if (!string.Equals(current.Airport.Id, first.Airport.Id, StringComparison.OrdinalIgnoreCase))
+                    add(
+                        "COMBINED_POSITION_AIRPORT_MISMATCH",
+                        $"positions/{id}/combinedWithPositionIds",
+                        $"合并席位 '{id}' 与组内其他席位不属于同一机场。",
+                        FrequencyPlanIssueSeverity.Error);
+                if (!current.Position.Enabled)
+                    add(
+                        "COMBINED_POSITION_DISABLED",
+                        $"positions/{id}/combinedWithPositionIds",
+                        $"合并席位 '{id}' 必须处于启用状态。",
+                        FrequencyPlanIssueSeverity.Error);
+                foreach (var otherId in component)
+                {
+                    if (string.Equals(id, otherId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!current.Position.CombinedWithPositionIds.Contains(otherId, StringComparer.OrdinalIgnoreCase))
+                        add(
+                            "COMBINED_POSITION_NOT_MUTUAL",
+                            $"positions/{id}/combinedWithPositionIds",
+                            $"合并席位 '{id}' 未与组内席位 '{otherId}' 互认。",
+                            FrequencyPlanIssueSeverity.Error);
+                }
+
+                if (current.Position.Frequency.FrequencyMHz != first.Position.Frequency.FrequencyMHz
+                    || current.Position.Frequency.SpacingKHz != first.Position.Frequency.SpacingKHz
+                    || current.Position.Frequency.RadioUnit != first.Position.Frequency.RadioUnit)
+                    add(
+                        "COMBINED_POSITION_FREQUENCY_MISMATCH",
+                        $"positions/{id}/frequency",
+                        $"合并席位 '{id}' 必须与组内其他席位使用相同的频率、间隔和 COM 设备。",
+                        FrequencyPlanIssueSeverity.Error);
+            }
+        }
     }
 
     private static void ValidateFrequencyReuse(

@@ -149,7 +149,7 @@ public sealed class NationalAccBackboneTests
         Assert.AreEqual(sectors.Count, visited.Count);
         Assert.AreEqual(534, plan.HandoffRoutes.Count(route =>
             sectors.ContainsKey(route.FromPositionId) && sectors.ContainsKey(route.ToPositionId)));
-        Assert.AreEqual(2424, plan.HandoffRoutes.Count);
+        Assert.AreEqual(2964, plan.HandoffRoutes.Count);
     }
 
     [TestMethod]

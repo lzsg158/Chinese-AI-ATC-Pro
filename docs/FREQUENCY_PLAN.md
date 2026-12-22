@@ -48,7 +48,7 @@
 - `handoffRoutes`：席位间允许的交接路线。
 - 每个频率赋值包含 `frequencyMHz`、`spacingKHz`、`enabled` 和 `radioUnit`。
 
-字段结构见正式 `data/frequency-plan.schema.json`（schema v2；旧 v1 保留在 `data/frequency-plan.v1.schema.json`）；示例见 `data/frequency-plan.sample.json`（v1 示例）。示例城市、机场和频率均为虚构测试资料。正式计划 0.3.0 已覆盖 270 机场、1350 个标准席位、267 个 ACC 和 2424 条交接路线；`simAirportIdent` 可为空，模拟器绑定由独立映射账本核验。
+字段结构见正式 `data/frequency-plan.schema.json`（schema v2；旧 v1 保留在 `data/frequency-plan.v1.schema.json`）；示例见 `data/frequency-plan.sample.json`（v1 示例）。示例城市、机场和频率均为虚构测试资料。正式计划 0.4.0 已覆盖 270 机场、1620 个逻辑席位、1350 个标准席位、1350 个机场通信组、267 个 ACC 和 2964 条交接路线；`simAirportIdent` 可为空，模拟器绑定由独立映射账本核验。
 
 ## 4. 自动/手动转频流程
 
@@ -96,7 +96,7 @@ Core 的 `IRadioController` 只定义接口：
 - 冲突数量
 - 最近一次频率目录校验结果
 
-当前 `data/airport-catalog.json` 包含 270 条候选机场记录；MSFS 2024 设施/场景匹配目前为 0/270 已验证，这一绑定由独立的映射账本负责，不阻塞频率计划。`data/frequency-plan.json` 的 `0.3.0` 计划已建立 7 个模拟管制大区、267 个城市/服务区和 267 个 ACC 区调扇区（85 个既有候选城市 + 182 个机场服务区）、270 个机场及 1350 个启用标准席位（每场 DEL/GND/TWR/DEP/APP）、1617 个原创启用频率和 2424 条交接路线。机场记录使用 `airportRecordId`，schema v2 不要求 `simAirportIdent`；城市和服务区节点不代表真实行政城市或真实扇区边界。Host 的“覆盖面板”现已分别显示该频率计划覆盖与机场设施映射覆盖，后者仍为 0/270 待实机核验。[频率网络设计](FREQUENCY_NETWORK_DESIGN.md)记录生成、验证和模拟器绑定分离规则。所有频率均不得从真实民航资料或 MSFS 内置机场频率字段导入。
+当前 `data/airport-catalog.json` 包含 270 条候选机场记录；MSFS 2024 设施/场景匹配目前为 0/270 已验证，这一绑定由独立的映射账本负责，不阻塞频率计划。`data/frequency-plan.json` 的 `0.4.0` 计划已建立 7 个模拟管制大区、267 个城市/服务区和 267 个 ACC 区调扇区（85 个既有候选城市 + 182 个机场服务区）、270 个机场、1620 个启用逻辑席位（每场 DEL/APRON/GND/TWR/DEP/APP）和 1350 个机场通信组（APRON 与 GND 合并）、1617 个原创启用频率和 2964 条交接路线。机场记录使用 `airportRecordId`，schema v2 不要求 `simAirportIdent`；城市和服务区节点不代表真实行政城市或真实扇区边界。Host 的“覆盖面板”现已分别显示该频率计划覆盖与机场设施映射覆盖，后者仍为 0/270 待实机核验。[频率网络设计](FREQUENCY_NETWORK_DESIGN.md)记录生成、验证和模拟器绑定分离规则。所有频率均不得从真实民航资料或 MSFS 内置机场频率字段导入。
 
 ## 8. 2026-12-16 用户确认的机场基础方案
 

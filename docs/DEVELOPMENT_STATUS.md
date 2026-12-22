@@ -9,10 +9,10 @@ Last updated: 2026-12-23
 - Legacy city evidence comprises 88 airport-to-city association rows and 85 unique city/service-area labels. The 85 labels are preserved as candidate-only seeds in `data/city-node-candidates.json`; they do not represent final ATC topology. Administrative-location research is archived and no longer an acceptance requirement.
 - Stop external city/administrative-location/scheduled-service research. No need to prove real-world city or administrative location for the airport mapping gate.
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
-- 2026-12-23: user explicitly required airport frequencies to be written without waiting for MSFS facility evidence. Frequency authoring uses the project `airportRecordId`; simulator binding remains a separate mapping-ledger step. The formal plan now contains 270 airports, 1350 standard airport positions, 267 ACC sectors and 2424 handoff routes.
+- 2026-12-23: user explicitly required airport frequencies to be written without waiting for MSFS facility evidence. Frequency authoring uses the project `airportRecordId`; simulator binding remains a separate mapping-ledger step. The formal plan now contains 270 airports, 1620 logical airport positions (1350 communication groups), 267 ACC sectors and 2964 handoff routes; APRON is merged with GND by default.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1350 标准席位、267 ACC、1617 个原创启用频率和 2424 条交接路线；频率计划不等待 MSFS 设施证据；Host 已接入频率计划和机场设施映射的覆盖面板；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0208-coverage-panel)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1620 个逻辑席位（1350 个通信组）、267 ACC、1617 个原创启用频率和 2964 条交接路线；频率计划不等待 MSFS 设施证据；Host 已接入频率计划和机场设施映射的覆盖面板；270 机场已实现 APRON/GND 机坪合并席位和 9 段交接链；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0203-seat-merge)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1749,3 +1749,14 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `FrequencyPlanCoverageReport` 增加总有效频率 `AssignedFrequencyCount`；Core/CLI/Markdown 同步更新。
 - 新增 3 项 Host.Core 覆盖工作区测试；Core 908/908、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40562d1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40562d11ed37bd32395d314c5c6123f63592e4a9) 的 [CircleCI](https://app.circleci.com/workflow/849a0525-34c8-4c59-8124-29d6009ff42a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。
 - R02.08 由 🔄 进入 ☑️（开发口径）；MOD-02 仍为 🔄；新增电脑验证任务 PC-19。开发统计变为模块 1/12/1/30、追踪项 6/42/1/91；电脑验证 0/19，5 项可开始；完整产品验收仍为 0/44。
+
+
+## 2026-12-23 · MOD-05 / R02.03 · APRON/GND 机坪合并席位
+
+- 270 个机场全部新增启用 APRON 逻辑席位，与 GND 同一通信组：同频、同 25 kHz/COM1、双向 `combinedWithPositionIds`；每场 6 个逻辑席位、5 个通信组。
+- 每场机场席位链更新为 DEL→APRON→GND→TWR→DEP→ACC 及 ACC→APP→TWR→GND→APRON，机场/终端路线 2430 条；总计 2964 条。
+- 正式频率计划升至 0.4.0；总有效频率仍为 1617（1350 个机场通信组 + 267 个 ACC）。
+- `FrequencyPlanValidator` 增加同一机场、全部启用、双向互认、同频率/间隔/COM 的合并组校验；3 项新测试覆盖单边合并、频率不一致和停用成员。
+- 覆盖报告增加逻辑席位 1620、机场通信组 1350；Host 覆盖面板同步显示。
+- 本地 Core 911/911、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CI 待补录。
+- R02.03 由 ☐ 进入 ☑️（开发口径），MOD-05 仍为 🔄；开发统计变为模块 1/12/1/30、追踪项 7/42/1/90；电脑验证仍 0/19（5 项可开始）；完整产品验收仍为 0/44。

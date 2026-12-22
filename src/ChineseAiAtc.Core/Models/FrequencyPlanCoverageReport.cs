@@ -22,6 +22,8 @@ public sealed record FrequencyPlanCoverageReport
     public int ConfiguredAirportPositionCount { get; init; }
     public double AirportCoveragePercent { get; init; }
     public double AirportPositionCoveragePercent { get; init; }
+    public int ConfiguredAirportLogicalPositionCount { get; init; }
+    public int AirportCommunicationGroupCount { get; init; }
     public int CityOrServiceAreaNodeCount { get; init; }
     public int AccSectorCount { get; init; }
     public int AssignedFrequencyCount { get; init; }

@@ -143,6 +143,35 @@ public sealed class FrequencyPlanJsonAndValidationTests
             Frequency = airport.Positions.Ground!.Frequency,
             CombinedWithPositionIds = ["POS-GND"]
         };
+        var combinedGround = airport.Positions.Ground! with
+        {
+            CombinedWithPositionIds = ["POS-TWR"]
+        };
+        var changedAirport = airport with
+        {
+            Positions = airport.Positions with
+            {
+                Tower = combinedTower,
+                Ground = combinedGround
+            }
+        };
+        var changedPlan = plan with { Airports = [changedAirport] };
+
+        var result = new FrequencyPlanValidator().Validate(changedPlan);
+
+        Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Issues));
+    }
+
+    [TestMethod]
+    public void Validator_RejectsOneWayCombinedPosition()
+    {
+        var plan = CreatePlan();
+        var airport = plan.Airports[0];
+        var combinedTower = airport.Positions.Tower! with
+        {
+            Frequency = airport.Positions.Ground!.Frequency,
+            CombinedWithPositionIds = ["POS-GND"]
+        };
         var changedAirport = airport with
         {
             Positions = airport.Positions with { Tower = combinedTower }
@@ -151,7 +180,63 @@ public sealed class FrequencyPlanJsonAndValidationTests
 
         var result = new FrequencyPlanValidator().Validate(changedPlan);
 
-        Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Issues));
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "COMBINED_POSITION_NOT_MUTUAL"));
+    }
+
+    [TestMethod]
+    public void Validator_RejectsCombinedGroupFrequencyMismatch()
+    {
+        var plan = CreatePlan();
+        var airport = plan.Airports[0];
+        var combinedGround = airport.Positions.Ground! with
+        {
+            CombinedWithPositionIds = ["POS-TWR"]
+        };
+        var combinedTower = airport.Positions.Tower! with
+        {
+            CombinedWithPositionIds = ["POS-GND"]
+        };
+        var changedAirport = airport with
+        {
+            Positions = airport.Positions with
+            {
+                Ground = combinedGround,
+                Tower = combinedTower
+            }
+        };
+        var changedPlan = plan with { Airports = [changedAirport] };
+
+        var result = new FrequencyPlanValidator().Validate(changedPlan);
+
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "COMBINED_POSITION_FREQUENCY_MISMATCH"));
+    }
+
+    [TestMethod]
+    public void Validator_RejectsCombinedGroupWithDisabledMember()
+    {
+        var plan = CreatePlan();
+        var airport = plan.Airports[0];
+        var combinedGround = airport.Positions.Ground! with
+        {
+            CombinedWithPositionIds = ["POS-APRON"]
+        };
+        var combinedApron = airport.Positions.Apron! with
+        {
+            CombinedWithPositionIds = ["POS-GND"]
+        };
+        var changedAirport = airport with
+        {
+            Positions = airport.Positions with
+            {
+                Ground = combinedGround,
+                Apron = combinedApron
+            }
+        };
+        var changedPlan = plan with { Airports = [changedAirport] };
+
+        var result = new FrequencyPlanValidator().Validate(changedPlan);
+
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "COMBINED_POSITION_DISABLED"));
     }
 
     [TestMethod]

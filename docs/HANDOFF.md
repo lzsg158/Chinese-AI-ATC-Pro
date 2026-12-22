@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r0208-coverage-panel) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0203-seat-merge) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -48,7 +48,7 @@ The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the ai
 - The existing 270 airport records are a candidate coverage index. The legacy city catalogue has 88 airport-city association rows / 85 unique candidate labels; they are retained only as planning seeds, not as active evidence-gathering work or final ATC topology.
 - Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
 - The legacy city-source work is archived. Current mapping work is based on MSFS 2024 SimConnect facility enumeration and per-airport geometry; Stage 1 remains open.
-- The production fictional frequency plan 0.3.0 now has 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors, 270 airports, 1350 standard airport positions (DEL/GND/TWR/DEP/APP), 1617 project-authored enabled frequencies and 2424 handoff routes. Frequency rows use project `airportRecordId`; MSFS binding remains separate. No real frequencies are copied or imported.
+- The production fictional frequency plan 0.4.0 now has 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors, 270 airports, 1620 logical airport positions (six roles per airport), 1350 communication groups, 1617 project-authored enabled frequencies and 2964 handoff routes. APRON is merged with GND by default; frequency rows use project `airportRecordId`; MSFS binding remains separate. No real frequencies are copied or imported.
 - Flight phase transitions are explicit Core events; they are not inferred from live MSFS telemetry.
 - The Core defines radio contracts and orchestration but does not read or tune actual COM radios.
 - Readback verification is text-level only. Automatic/manual UI controls, STT/TTS, key/PTT input and spoken correction are not implemented.
@@ -144,7 +144,7 @@ Phase 1 scope is the simulator-independent deterministic Core and logical contro
 - Accepted Core commit: `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`; exact Release CI run `49559389225`; 220 passed, 0 failed, 0 skipped; 0 build warnings and 0 build errors.
 - Phase 2 (nationwide airport/city/frequency network) has offline work under V2 Stage 3 but is not complete. Phase 1 acceptance did not by itself authorize live MSFS work.
 - Airport identity catalogue: 270/270 records registered; 88 city associations evidence-verified and 182 unverified; per-airport scheduled-service status individually verified: 0; MSFS scene identifiers verified: 0.
-- Production fictional frequency plan 0.3.0: 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors, 270 airports and 1350 standard airport positions, 534 ACC handoff routes and 1890 airport/terminal handoff routes. Frequency authoring uses project `airportRecordId` and does not wait for MSFS facility evidence; the simulator-binding ledger is still 0/270.
+- Production fictional frequency plan 0.4.0: 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors, 270 airports with 1620 logical positions and 1350 communication groups, 534 ACC handoff routes and 2430 airport/terminal handoff routes. APRON and GND are mutually merged per airport. Frequency authoring uses project `airportRecordId` and does not wait for MSFS facility evidence; the simulator-binding ledger is still 0/270.
 - The imported `sdk/` directory is application-side bridge source staged from `lzsg158/YUNJI-ATC-NEW` commit `00ba102ebc377d2edc125acdc6919ad27548fb49`. Portable offline tests passed 3/3, but the directory does not contain the official `SimConnect.h` or `SimConnect.lib`; the native Windows bridge and live MSFS 2024 integration remain unverified.
 
 ### V2 governance rules from the user
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 6、🔄 42、⚠️ 1、☐ 91。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0208-coverage-panel)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 7、🔄 42、⚠️ 1、☐ 90。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0203-seat-merge)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -631,7 +631,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> 🔄 R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑 |
-| MOD-05 | 🔄 七类席位 | 🔄 R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☐ R02.03 逐机场席位配置及合并 |
+| MOD-05 | 🔄 七类席位 | 🔄 R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☑️ R02.03 逐机场席位配置及合并 |
 | MOD-06 | ☐ 全程雷达与引导 | ☐ R04.01 自机目标和飞行条 <br> ☐ R04.04 飞行参数与航迹 <br> ☐ R04.05 航向高度速度引导 <br> ☐ R04.06 进近、复飞与交接 <br> ☐ R04.07 跑道占用及地空冲突 <br> ☐ V06 进近排序 |
 | MOD-07 | ☐ 语音引导联动 | ☐ R04.08 语音雷达引导 <br> ☐ V07 可选自动驾驶联动 |
 | MOD-08 | ☐ 飞行员优先 | ☐ R04.09 随时接管并解除联动 |
@@ -3242,3 +3242,31 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 开发统计：44 模块 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 追踪项 ☑️ 6、🔄 42、⚠️ 1、☐ 91。
 - 电脑验证：0/19，已验证 0；5 项可开始（PC-01 至 PC-04、PC-19）。
 - 完整产品验收仍为 0/44 模块；PC-19 的界面视觉核对仍待用户 Windows 操作。
+
+
+<a id="r0203-seat-merge"></a>
+## 2026-12-23 · MOD-05 / R02.03 · APRON/GND 机坪合并席位
+
+**R02.03 完成开发验收。** 270 个机场现在具备六个逻辑席位，并以项目默认策略把 APRON 合并到 GND 通信组。
+
+### 本轮实现
+
+- 每个机场新增启用 APRON 席位；APRON 与 GND 使用同一项目频率、25 kHz/COM1，并双向声明 `combinedWithPositionIds`。
+- 机场席位链更新为 DEL→APRON→GND→TWR→DEP→ACC 和 ACC→APP→TWR→GND→APRON；每个机场 9 条交接路线。
+- 数据基线：270 机场、1620 个机场逻辑席位、1350 个机场通信组、267 ACC、1617 个启用频率、2964 条路线；机场通信组频率仍为每地区唯一，跨地区复用；总有效频率保持不变，APRON 不额外消耗频率。
+- `FrequencyPlanValidator` 增加合并组校验：同一机场、全部启用、双向互认、同一频率/间隔/COM 设备；拒绝单边合并、频率不一致、跨机场或含停用席位的组合。
+- `FrequencyPlanCoverageReport` 增加逻辑席位与通信组计数；Host 覆盖面板同步显示 1620 个逻辑席位、1350 个通信组和 1617 个有效频率。
+- 频率计划版本升至 0.4.0；schemaVersion 仍为 2。生成器更新后不读取真实频率或 MSFS 频率字段。
+
+### 验证
+
+- 新增 3 项合并组校验测试：单边合并、频率不一致、合并组含停用成员。
+- 更新机场规划和路线测试：每场 6 个逻辑席位、5 个通信组、9 条路线，APRON/GND 双向互认。
+- 本地 Core **911/911**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。未运行 Windows Host/COM 实机或 MSFS 2024。
+
+### 状态
+
+- R02.03 由 ☐ 进入 ☑️（仅开发口径）；MOD-05 仍因 R01.02 进行中而保持 🔄。
+- 开发统计：44 模块 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 追踪项 ☑️ 7、🔄 42、⚠️ 1、☐ 90。
+- 电脑验证保持 0/19，5 项可开始；完整产品验收仍为 0/44 模块。
+- PC-06 已补充 APRON/GND 并席组不重复调谐、但保留逻辑交接的实机核对要求。

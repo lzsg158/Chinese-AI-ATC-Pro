@@ -40,6 +40,7 @@ public partial class CoverageWindow : Window
             text.AppendLine($"覆盖阶段：{StageLabel(frequency.CoverageStage)}（{(frequency.IsComplete ? "完整" : "未完整")}）");
             text.AppendLine($"机场：{frequency.RegisteredAirportCount}/{frequency.TargetAirportCount}（{FormatPercent(frequency.AirportCoveragePercent)}%）");
             text.AppendLine($"机场标准席位：{frequency.ConfiguredAirportPositionCount}/{frequency.ExpectedAirportPositionCount}（{FormatPercent(frequency.AirportPositionCoveragePercent)}%）");
+            text.AppendLine($"机场逻辑席位：{frequency.ConfiguredAirportLogicalPositionCount}；机场通信组：{frequency.AirportCommunicationGroupCount}");
             text.AppendLine($"城市/服务区节点：{frequency.CityOrServiceAreaNodeCount}");
             text.AppendLine($"ACC 区调扇区：{frequency.AccSectorCount}");
             text.AppendLine($"已配置有效频率：{frequency.AssignedFrequencyCount}（机场 {frequency.AssignedFrequencyCount - frequency.AccFrequencyAssignedCount} + ACC {frequency.AccFrequencyAssignedCount}）");

@@ -34,7 +34,7 @@ ACC_FREQUENCY_START_KHZ = 130_000  # 130.000 MHz
 AIRPORT_FREQUENCY_START_KHZ = 118_000  # 118.000 MHz
 FREQUENCY_STEP_KHZ = 25
 FREQUENCY_UNIT = "COM1"
-UPDATED_AT = "2026-12-22T18:30:00Z"
+UPDATED_AT = "2026-12-22T19:30:00Z"
 
 
 def load_json(path: Path) -> dict:
@@ -252,31 +252,47 @@ def main() -> None:
 
         clearance_id = f"{prefix}-DEL"
         ground_id = f"{prefix}-GND"
+        apron_id = f"{prefix}-APRON"
         tower_id = f"{prefix}-TWR"
         departure_id = f"{prefix}-DEP"
         approach_id = f"{prefix}-APP"
 
+        # Project seat policy: APRON is a logical role in every airport, merged
+        # into the GND communication group. The six logical positions therefore
+        # use five project-authored communication frequencies per airport.
+        clearance_frequency = allocate_airport_frequency(region_id)
+        ground_frequency = allocate_airport_frequency(region_id)
+        tower_frequency = allocate_airport_frequency(region_id)
+        departure_frequency = allocate_airport_frequency(region_id)
+        approach_frequency = allocate_airport_frequency(region_id)
+
         def position(
             position_id: str,
             display_suffix: str,
+            frequency_khz: int,
             target_position_ids: list[str],
+            combined_with_position_ids: list[str] | None = None,
         ) -> dict:
             nonlocal airport_positions
             airport_positions += 1
-            return {
+            value = {
                 "id": position_id,
                 "displayName": f"{airport['airportName']}{display_suffix}",
-                "frequency": frequency_object(allocate_airport_frequency(region_id)),
+                "frequency": frequency_object(frequency_khz),
                 "enabled": True,
                 "handoffTargetPositionIds": target_position_ids,
             }
+            if combined_with_position_ids:
+                value["combinedWithPositionIds"] = combined_with_position_ids
+            return value
 
         positions = {
-            "clearanceDelivery": position(clearance_id, "放行", [ground_id]),
-            "ground": position(ground_id, "地面", [tower_id]),
-            "tower": position(tower_id, "塔台", [departure_id, ground_id]),
-            "departure": position(departure_id, "离场", [acc_sector_id]),
-            "approach": position(approach_id, "进近", [tower_id]),
+            "clearanceDelivery": position(clearance_id, "放行", clearance_frequency, [apron_id]),
+            "ground": position(ground_id, "地面", ground_frequency, [tower_id, apron_id], [apron_id]),
+            "tower": position(tower_id, "塔台", tower_frequency, [departure_id, ground_id]),
+            "departure": position(departure_id, "离场", departure_frequency, [acc_sector_id]),
+            "approach": position(approach_id, "进近", approach_frequency, [tower_id]),
+            "apron": position(apron_id, "机坪", ground_frequency, [ground_id], [ground_id]),
         }
         airport_output.append({
             "id": airport_id,
@@ -288,16 +304,18 @@ def main() -> None:
         city["terminalPositionIds"].extend([departure_id, approach_id])
 
         suffix = airport_id.removeprefix("CN-APT-")
-        add_route(f"HO-APT-{suffix}-DEL-GND", clearance_id, ground_id)
+        add_route(f"HO-APT-{suffix}-DEL-APRON", clearance_id, apron_id)
+        add_route(f"HO-APT-{suffix}-APRON-GND", apron_id, ground_id)
         add_route(f"HO-APT-{suffix}-GND-TWR", ground_id, tower_id)
+        add_route(f"HO-APT-{suffix}-GND-APRON", ground_id, apron_id)
         add_route(f"HO-APT-{suffix}-TWR-DEP", tower_id, departure_id)
         add_route(f"HO-APT-{suffix}-TWR-GND", tower_id, ground_id)
         add_route(f"HO-APT-{suffix}-DEP-ACC", departure_id, acc_sector_id)
         add_route(f"HO-APT-{suffix}-ACC-APP", acc_sector_id, approach_id)
         add_route(f"HO-APT-{suffix}-APP-TWR", approach_id, tower_id)
 
-    if airport_positions != 1350:
-        raise SystemExit(f"expected 1350 airport positions, found {airport_positions}")
+    if airport_positions != 1620:
+        raise SystemExit(f"expected 1620 airport positions, found {airport_positions}")
     if set(airport_city_ids) != {airport["id"] for airport in airport_output}:
         raise SystemExit("airport output does not cover the catalogue")
     if any(not city["terminalPositionIds"] for city in cities):
@@ -306,7 +324,7 @@ def main() -> None:
     plan = {
         "schemaVersion": 2,
         "planId": "CN-SIM-FREQ-PLAN",
-        "planVersion": "0.3.0",
+        "planVersion": "0.4.0",
         "origin": "project-authored-fictional",
         "updatedAt": UPDATED_AT,
         "regions": regions,
