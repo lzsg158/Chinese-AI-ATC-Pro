@@ -2738,7 +2738,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 新增 4 项 Core 管理器测试：单活动防重叠与准确完成、错误 ID 不影响活动播报、优先级和过期跳过、失败/取消释放后可开始下一条、无待播报/非法 ID 处理。
 - Windows Core 回归过滤器新增 `GlobalAudioManagerTests`。
-- 本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+- 本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [fd06a8c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd06a8c68463f0405b8dfe1168c87c582820633e) 的 [CircleCI](https://app.circleci.com/workflow/00a6ff83-b922-4e2b-b8c4-f99b77ed90be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
 
 ### 边界与下一步
 

@@ -1255,4 +1255,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 无待播报开始返回 NoPendingRequest；空 playbackId 抛 ArgumentException；错误 ID 返回 PlaybackNotFound 且不改变活动状态。
 - Windows 核心回归过滤器新增 GlobalAudioManagerTests。
 
-本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [fd06a8c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd06a8c68463f0405b8dfe1168c87c582820633e) 的 [CircleCI](https://app.circleci.com/workflow/00a6ff83-b922-4e2b-b8c4-f99b77ed90be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。

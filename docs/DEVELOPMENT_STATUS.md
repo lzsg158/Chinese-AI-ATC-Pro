@@ -1595,4 +1595,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 当前为单一逻辑输出的全局串行，不是按通道并发；没有活动抢占、暂停/恢复、播放历史、分角色音色音量，Host/语音适配器尚未消费。
 - 新增 4 项管理测试，覆盖单活动防重叠、准确 ID 完成/失败/取消、优先级/过期跳过与非法操作；Windows 核心回归过滤器新增 GlobalAudioManagerTests。
 - 本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 产品统计：44 模块 0/11/1/32；140 追踪项 0/37/1/102（R13.03、R13.04 进入 🔄，R13.07 仍未开始）；产品完成数仍为 0。精确 CircleCI 结果待补录。
+- 产品统计：44 模块 0/11/1/32；140 追踪项 0/37/1/102（R13.03、R13.04 进入 🔄，R13.07 仍未开始）；产品完成数仍为 0。代码提交 [fd06a8c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd06a8c68463f0405b8dfe1168c87c582820633e) 的 [CircleCI](https://app.circleci.com/workflow/00a6ff83-b922-4e2b-b8c4-f99b77ed90be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
