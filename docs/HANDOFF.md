@@ -2840,7 +2840,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 新增 4 项 Host.Core 测试：缺失文件使用默认；保存后重开加载并保留角色配置；损坏 JSON 回退默认并告警；无效角色项跳过而有效项加载。
-- 本地 Core 818/818、Host.Core 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+- 本地 Core 818/818、Host.Core 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [284ed3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284ed3b62208e0fd1a8b03bfd53c43ddc1dfce75) 的 [CircleCI](https://app.circleci.com/workflow/373a7ac4-df6d-4459-87a8-d7d4b93bd444) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
 
 ### 边界与下一步
 

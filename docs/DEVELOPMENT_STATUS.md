@@ -1629,4 +1629,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 HostAudioSettingsWorkspace，默认文件 `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json`；带版本号 JSON、原子写入、读取/保存异常处理，缺失使用默认，损坏/超大/版本不支持/无效角色项告警并保留默认或有效项。
 - WPF 新增“音频设置...”窗口与 MainWindow 入口，支持八个角色的 VoiceId、音量、语速、风格编辑、应用保存和全部恢复默认；界面明确提示当前语音服务未接入、不能试听、Voice ID 不验证供应商授权。
 - 新增 4 项 Host.Core 测试，覆盖缺失文件默认值、保存/重开加载、损坏 JSON 回退和无效角色项跳过。Host.Core 34/34、Core 818/818、Python 11/11、WPF Host Release 构建 0 警告、0 错误。
-- 未实现实际 TTS、Provider 语音列表、通道映射、Host 播放控制/音频历史窗口或实机验证；R13.06 保持 🔄，产品完成仍为 0；产品统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。精确 CI 结果待补录。
+- 未实现实际 TTS、Provider 语音列表、通道映射、Host 播放控制/音频历史窗口或实机验证；R13.06 保持 🔄，产品完成仍为 0；产品统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。代码提交 [284ed3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284ed3b62208e0fd1a8b03bfd53c43ddc1dfce75) 的 [CircleCI](https://app.circleci.com/workflow/373a7ac4-df6d-4459-87a8-d7d4b93bd444) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
