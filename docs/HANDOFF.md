@@ -3262,7 +3262,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 新增 3 项合并组校验测试：单边合并、频率不一致、合并组含停用成员。
 - 更新机场规划和路线测试：每场 6 个逻辑席位、5 个通信组、9 条路线，APRON/GND 双向互认。
-- 本地 Core **911/911**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 本地 Core **911/911**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [23627c6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/23627c621eb412ee8fe488eebaa46551a99506ef) 的 [CircleCI](https://app.circleci.com/workflow/afd8069c-705a-444d-a66c-6609a1de01ec) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
 
 ### 状态
 

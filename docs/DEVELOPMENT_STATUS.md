@@ -1758,5 +1758,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 正式频率计划升至 0.4.0；总有效频率仍为 1617（1350 个机场通信组 + 267 个 ACC）。
 - `FrequencyPlanValidator` 增加同一机场、全部启用、双向互认、同频率/间隔/COM 的合并组校验；3 项新测试覆盖单边合并、频率不一致和停用成员。
 - 覆盖报告增加逻辑席位 1620、机场通信组 1350；Host 覆盖面板同步显示。
-- 本地 Core 911/911、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CI 待补录。
+- 本地 Core 911/911、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [23627c6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/23627c621eb412ee8fe488eebaa46551a99506ef) 的 [CircleCI](https://app.circleci.com/workflow/afd8069c-705a-444d-a66c-6609a1de01ec) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
 - R02.03 由 ☐ 进入 ☑️（开发口径），MOD-05 仍为 🔄；开发统计变为模块 1/12/1/30、追踪项 7/42/1/90；电脑验证仍 0/19（5 项可开始）；完整产品验收仍为 0/44。
