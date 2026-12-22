@@ -50,11 +50,28 @@ public sealed class ReadbackVerifierTests
     {
         var result = _verifier.Verify(
             CreateInstruction(),
-            "国航1234，跑道36号，保持高度3000英尺，航向270度，速度180节。");
+            "CES1234，跑道36号，保持高度3000英尺，航向270度，速度180节。");
 
         Assert.AreEqual(ReadbackStatus.Incorrect, result.Status);
         Assert.AreEqual(ReadbackField.Callsign, result.Mismatches.Single().Field);
         Assert.IsFalse(result.Mismatches.Single().IsMissing);
+    }
+
+    [TestMethod]
+    public void Verify_AirlineAliasCallsign_MatchesTheSameFlight()
+    {
+        var instruction = CreateInstruction();
+        var chinese = _verifier.Verify(
+            instruction,
+            "国航1234，跑道36号，保持高度3000英尺，航向270度，速度180节。");
+        var english = _verifier.Verify(
+            instruction,
+            "Air China 1234，跑道36号，保持高度3000英尺，航向270度，速度180节。");
+
+        Assert.AreEqual(ReadbackStatus.Correct, chinese.Status);
+        Assert.AreEqual(ReadbackStatus.Correct, english.Status);
+        Assert.AreEqual(0, chinese.Mismatches.Count);
+        Assert.AreEqual(0, english.Mismatches.Count);
     }
 
     [TestMethod]

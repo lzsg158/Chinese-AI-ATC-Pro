@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1003-readout) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1004-alias-matching) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 44、⚠️ 1、☐ 95。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1003-readout)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 44、⚠️ 1、☐ 95。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1004-alias-matching)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -3012,3 +3012,28 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - R10.03/R10.04 进入 🔄；产品完成勾选仍为 0。产品统计：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。
 - 下一步将规范化键接入会话匹配并同步许可/复诵/审计链路的呼号一致性校验，补齐尾字母读音、官方中文无线电呼号核实和实际 TTS。
+
+
+<a id="r1004-alias-matching"></a>
+## 2026-12-22 · MOD-20 / R10.04 · 会话与复诵的航司别名匹配（离线 Core）
+
+**本轮把上一轮呼号规范化键接入会话路由和复诵校验，使同一航班的已知中文/英文/ICAO 呼号可互通。**
+
+### 本轮实现
+
+- `AtcSessionManager` 与 `ReadbackVerifier` 使用 `AirlineCallsignCatalog.TryNormalizeCallsign` 比较呼号；未知格式回退到去空白、忽略大小写。IATA 二字码前缀仍不匹配 ICAO。
+- `AtcSession.ProcessPilotMessage` 在请求呼号与航空器呼号规范化后相同的情况下，把解析出的请求呼号改写为会话的航空器呼号。响应的 callsign、历史、复诵和许可上下文因此保持一致。
+- `ReadbackVerifier` 接受中文/英文/ICAO 别名回读；不同航空器或不同航班仍判错。`AtcSessionManager` 按航空器键和按呼号路由都支持已知别名。
+- 运营许可门 `OperationalClearanceGate` 仍保持精确呼号安全检查；调用方仍需用会话呼号构造 proposal/evidence，不在此轮放宽。
+
+### 验证
+
+- 新增 4 个测试：别名经航空器键/呼号路由并返回会话呼号；中文注册呼号被 ICAO 别名匹配；IATA 前缀不匹配；中文和英文别名复诵均判正确。旧测试中将“国航1234”视为 CCA1234 错误呼号的预期已更新为不同航司叫错。
+- Windows 核心回归过滤器新增 `ReadbackVerifierTests`、`ReadbackCorrectionTests`。
+- 本地 Core 870/870、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R10.04 继续 🔄；R10.03 仍需官方中文无线电呼号及尾字母读音核实。产品完成勾选仍为 0。
+- 产品统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。
+- 下一步处理实际 TTS/音频适配、呼号尾字母读音和官方 AL 数据核实，并继续 MOD-20 的完整航司库。

@@ -107,8 +107,13 @@ public sealed class ReadbackVerifier
             mismatches.Add(new ReadbackMismatch(field, expected.ToString(), actual.Value.ToString(), false));
     }
 
-    private static string NormalizeCallsign(string value) =>
-        NormalizeToken(value).ToUpperInvariant();
+    private static string NormalizeCallsign(string value)
+    {
+        if (AirlineCallsignCatalog.TryNormalizeCallsign(value, out var canonical))
+            return canonical;
+
+        return NormalizeToken(value).ToUpperInvariant();
+    }
 
     private static string NormalizeToken(string value) =>
         string.Concat(value.Where(character => !char.IsWhiteSpace(character)));

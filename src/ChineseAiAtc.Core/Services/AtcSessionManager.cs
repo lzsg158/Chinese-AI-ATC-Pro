@@ -10,8 +10,10 @@ namespace ChineseAiAtc.Core.Services;
 /// The manager serializes its own operations; callers must not mutate returned sessions
 /// concurrently outside the manager.
 /// Aircraft keys are trimmed and matched case-sensitively. Callsign matching ignores whitespace
-/// and case. Event-ID idempotency is in memory only, covers at most the most recent 4096 IDs,
-/// and does not survive a process restart.
+/// and case, and equates recognized Chinese/English/ICAO aliases for the same catalogued airline
+/// and flight number. IATA-only prefixes are not used as voice-callsign aliases. Event-ID
+/// idempotency is in memory only, covers at most the most recent 4096 IDs, and does not survive
+/// a process restart.
 /// </summary>
 public sealed class AtcSessionManager
 {
@@ -345,10 +347,15 @@ public sealed class AtcSessionManager
         string.IsNullOrWhiteSpace(callsign)
         || string.Equals(callsign.Trim(), "未知呼号", StringComparison.Ordinal);
 
-    private static string NormalizeCallsign(string? callsign) =>
-        string.Concat((callsign ?? string.Empty)
+    private static string NormalizeCallsign(string? callsign)
+    {
+        if (AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var canonical))
+            return canonical;
+
+        return string.Concat((callsign ?? string.Empty)
                 .Where(character => !char.IsWhiteSpace(character)))
             .ToUpperInvariant();
+    }
 
     private static AtcSessionRegistrationResult RegistrationResult(
         AtcSessionRegistrationStatus status,

@@ -717,6 +717,13 @@ public sealed class AtcSession
     {
         var request = _parser.Parse(message, Aircraft);
 
+        if (AirlineCallsignCatalog.TryNormalizeCallsign(request.Callsign, out var requestCallsignKey)
+            && AirlineCallsignCatalog.TryNormalizeCallsign(Aircraft.Callsign, out var aircraftCallsignKey)
+            && string.Equals(requestCallsignKey, aircraftCallsignKey, StringComparison.Ordinal))
+        {
+            request = request with { Callsign = Aircraft.Callsign };
+        }
+
         if (request.Station == AtcStation.Unknown && ActiveStation != AtcStation.Unknown)
             request = request with { Station = ActiveStation };
 

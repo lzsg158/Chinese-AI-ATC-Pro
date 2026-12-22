@@ -58,7 +58,7 @@ public sealed class ReadbackCorrectionBuilderTests
         var instruction = CreateInstruction();
         var verification = _verifier.Verify(
             instruction,
-            "国航1234，跑道36号，保持高度3000英尺，航向270度，速度180节。");
+            "CES1234，跑道36号，保持高度3000英尺，航向270度，速度180节。");
 
         var correction = _builder.Build(instruction, verification);
 

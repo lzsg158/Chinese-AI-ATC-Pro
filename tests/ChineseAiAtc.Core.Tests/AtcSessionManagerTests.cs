@@ -246,6 +246,55 @@ public sealed class AtcSessionManagerTests
     }
 
     [TestMethod]
+    public void ProcessPilotMessage_MatchesVerifiedAirlineAliasesForSameSession()
+    {
+        var manager = new AtcSessionManager();
+        var session = CreateSession("CCA1234", AtcStation.Approach);
+        manager.RegisterSession("aircraft-a", session);
+
+        var viaKey = manager.ProcessPilotMessage("aircraft-a", "国航1234，报告高度3000英尺。");
+        var viaCallsign = manager.ProcessPilotMessageByCallsign(
+            "Air China 1234，申请滑行。");
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, viaKey.Status);
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, viaCallsign.Status);
+        Assert.AreEqual("CCA1234", viaKey.Callsign);
+        Assert.AreEqual("CCA1234", viaCallsign.Callsign);
+        Assert.AreEqual(2, session.History.Count);
+    }
+
+    [TestMethod]
+    public void ProcessPilotMessage_AliasesMatchChineseRegisteredCallsign()
+    {
+        var manager = new AtcSessionManager();
+        var session = CreateSession("国航1234", AtcStation.Approach);
+        manager.RegisterSession("aircraft-a", session);
+
+        var result = manager.ProcessPilotMessageByCallsign("CCA1234，报告高度3000英尺。");
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, result.Status);
+        Assert.AreEqual("国航1234", result.Callsign);
+        Assert.AreEqual("aircraft-a", result.AircraftKey);
+        Assert.AreEqual(1, session.History.Count);
+    }
+
+    [TestMethod]
+    public void ProcessPilotMessage_DoesNotTreatIataPrefixAsIcaoAlias()
+    {
+        var manager = new AtcSessionManager();
+        var session = CreateSession("CCA1234", AtcStation.Approach);
+        manager.RegisterSession("aircraft-a", session);
+
+        var mismatch = manager.ProcessPilotMessage(
+            "aircraft-a", "CA1234，报告高度3000英尺。");
+        var noMatch = manager.ProcessPilotMessageByCallsign("CA1234，报告高度3000英尺。");
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.CallsignMismatch, mismatch.Status);
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.AircraftNotFound, noMatch.Status);
+        Assert.AreEqual(0, session.History.Count);
+    }
+
+    [TestMethod]
     public void ProcessPilotMessageByCallsign_MatchesCallsignIgnoringCaseAndWhitespace()
     {
         var manager = new AtcSessionManager();
