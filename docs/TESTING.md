@@ -1360,4 +1360,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - IATA 前缀 CA1234 不匹配 CCA1234；按键路由返回 CallsignMismatch，按呼号路由返回 AircraftNotFound。
 - 复诵别名“国航1234”/“Air China 1234”对 CCA1234 判正确；错误航司仍判呼号错误并生成正确呼号纠错。
 
-本地 Core 870/870、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 870/870、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [06fc93f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/06fc93f9283fd3d9ebbe9f8c591b419a6769c7bd) 的 [CircleCI](https://app.circleci.com/workflow/39f5a306-bd72-40fa-b1f6-68c7560a94fc) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 AtcSessionManagerTests、ReadbackVerifierTests、ReadbackCorrectionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。

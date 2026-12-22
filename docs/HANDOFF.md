@@ -3030,7 +3030,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 新增 4 个测试：别名经航空器键/呼号路由并返回会话呼号；中文注册呼号被 ICAO 别名匹配；IATA 前缀不匹配；中文和英文别名复诵均判正确。旧测试中将“国航1234”视为 CCA1234 错误呼号的预期已更新为不同航司叫错。
 - Windows 核心回归过滤器新增 `ReadbackVerifierTests`、`ReadbackCorrectionTests`。
-- 本地 Core 870/870、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+- 本地 Core 870/870、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [06fc93f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/06fc93f9283fd3d9ebbe9f8c591b419a6769c7bd) 的 [CircleCI](https://app.circleci.com/workflow/39f5a306-bd72-40fa-b1f6-68c7560a94fc) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 AtcSessionManagerTests、ReadbackVerifierTests、ReadbackCorrectionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。未运行 MSFS 2024。
 
 ### 边界与下一步
 

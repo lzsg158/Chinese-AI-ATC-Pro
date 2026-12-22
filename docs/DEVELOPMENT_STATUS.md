@@ -1686,4 +1686,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AtcSessionManager 和 ReadbackVerifier 使用目录规范化键匹配呼号；AtcSession 在响应/历史中将匹配别名规范为会话航空器呼号，保持复诵与许可上下文一致。IATA 前缀不匹配 ICAO；未知格式保留原去空白/大小写匹配。
 - 已更新旧的复诵错误预期（别名不再判错），并新增会话路由/会话呼号保持/IATA 不匹配/复诵别名测试；Windows 回归过滤器新增 ReadbackVerifierTests、ReadbackCorrectionTests。
 - 本地 Core 870/870、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- R10.04 继续 🔄；产品完成仍为 0；统计不变：44 模块 0/12/1/31，140 追踪项 0/44/1/95。精确 CI 结果待补录。
+- R10.04 继续 🔄；产品完成仍为 0；统计不变：44 模块 0/12/1/31，140 追踪项 0/44/1/95。代码提交 [06fc93f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/06fc93f9283fd3d9ebbe9f8c591b419a6769c7bd) 的 [CircleCI](https://app.circleci.com/workflow/39f5a306-bd72-40fa-b1f6-68c7560a94fc) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 AtcSessionManagerTests、ReadbackVerifierTests、ReadbackCorrectionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
