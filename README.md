@@ -148,7 +148,7 @@ dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj
 dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --configuration Release
 ```
 
-原 GitHub 仓库的 `main` 保存代码和文档。构建与测试使用 [CircleCI](.circleci/config.yml)，验收时按[测试说明](docs/TESTING.md)核对同一代码提交的 Linux 和 Windows 结果。
+原 GitHub 仓库的 `main` 保存代码和文档。构建与测试仅使用 [CircleCI](.circleci/config.yml)，旧 GitHub Actions 工作流已移除；验收时按[测试说明](docs/TESTING.md)核对同一代码提交的 Linux 和 Windows 结果。
 
 测试策略与完成验收规则见 [docs/TESTING.md](docs/TESTING.md)。
 

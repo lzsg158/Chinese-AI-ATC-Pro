@@ -5,7 +5,7 @@
 - Framework: MSTest on .NET 8.
 - 当前自动构建和测试使用 [CircleCI](../.circleci/config.yml) 的 `atc-main`。按代码提交 SHA 核对 `linux-dotnet` 和 `linux-sdk`；`linux-dotnet` 运行两个 .NET 测试项目。
 - Windows 验收在 `main` 提交标题含 `[windows-test]` 或启动参数 `run_windows_acceptance=true` 时运行，同时构建 `ChineseAiAtc.Host` WPF 项目并运行 Host 工作区测试。需要 Windows 验收的改动，须核对同一提交的 `windows-acceptance`。未触发的作业不能记为通过。
-- 原仓库仍有 GitHub Actions 工作流文件。下文有关 Actions 的运行和触发策略为历史记录，当前不使用 Actions 构建、测试或补验。
+- 原仓库的 GitHub Actions 工作流文件已移除，GitHub Actions 不再触发构建/测试；下文有关 Actions 的运行和触发记录仅作历史保留。当前自动构建和验收只使用 CircleCI。
 
 ### Historical engineering results
 - Engineering foundation commit 258d255ab780471f30566aa7d50894263dbe2441: 7 passed, 0 failed, 0 skipped.
