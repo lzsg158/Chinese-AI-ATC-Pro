@@ -46,6 +46,19 @@ public sealed class AtcIntentParser
         @"\b(?<callsign>(?<prefix>[A-Z]{2,3})\s?\d{1,4}[A-Z]?)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex EnglishAirlineCallsignRegex = BuildEnglishAirlineCallsignRegex();
+
+    private static Regex BuildEnglishAirlineCallsignRegex()
+    {
+        var names = AirlineCallsignCatalog.Entries
+            .Select(entry => Regex.Escape(entry.RadioCallsign).Replace(@"\ ", @"\s+"))
+            .OrderByDescending(name => name.Length)
+            .ToArray();
+        var pattern =
+            @"\b(?<callsign>(?<airline>" + string.Join("|", names) + @")\s*\d{1,4}[A-Z]?)\b";
+        return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    }
+
     private static readonly Regex RouteRegex = new(
         @"(?:航路|航线|经由|\bROUTE\b)\s*[:：]?\s*(?<value>.+?)(?=\s*[,;.]|\s*(?:报告高度|保持高度|高度|海拔|航向|磁航向|速度|空速|地速|跑道|申请|请求|首次联系|联系)|\s+\b(?:REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE|HEADING|SPEED|GROUND\s+SPEED|AIRSPEED|RUNWAY|REQUEST\s+(?:PUSHBACK|TAXI|TAKEOFF|TAKE-OFF|LANDING)|READY\s+FOR\s+(?:DEPARTURE|TAKEOFF|TAKE-OFF)|GO\s+AROUND|GO-AROUND|CHECKING\s+IN|CHECK\s+IN|INITIAL\s+CONTACT)\b|$)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -228,8 +241,21 @@ public sealed class AtcIntentParser
                 CanonicalAirline(match.Groups["airline"].Value)));
         }
 
+        var englishMatches = EnglishAirlineCallsignRegex.Matches(text)
+            .Cast<Match>()
+            .ToArray();
+        foreach (var match in englishMatches)
+        {
+            var airline = AirlineCallsignCatalog
+                .FindByRadioCallsign(match.Groups["airline"].Value)?.ChineseName;
+            candidates.Add((NormalizeCallsign(match.Groups["callsign"].Value), airline));
+        }
+
         foreach (Match match in LatinCallsignRegex.Matches(text))
         {
+            if (englishMatches.Any(english => Overlaps(english, match)))
+                continue;
+
             var prefix = match.Groups["prefix"].Value;
             var airline = prefix.Length == 3
                 ? AirlineCallsignCatalog.FindByIcaoCode(prefix)?.ChineseName
@@ -275,6 +301,13 @@ public sealed class AtcIntentParser
         "吉祥" or "吉祥航空" => "吉祥航空",
         _ => null
     };
+
+    private static bool Overlaps(Match first, Match second)
+    {
+        var firstEnd = first.Index + first.Length;
+        var secondEnd = second.Index + second.Length;
+        return first.Index < secondEnd && second.Index < firstEnd;
+    }
 
     private static string NormalizeCallsign(string value) =>
         Regex.Replace(value.Trim(), @"\s+", string.Empty).ToUpperInvariant();

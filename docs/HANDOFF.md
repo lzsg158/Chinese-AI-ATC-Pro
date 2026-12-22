@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1001-airline-catalog) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1005-english-callsigns) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 42、⚠️ 1、☐ 97。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1001-airline-catalog)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 42、⚠️ 1、☐ 97。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1005-english-callsigns)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -2965,3 +2965,26 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - MOD-20 从 ☐ 进入 🔄；R10.01/R10.02/R10.05 进入 🔄；R10.03/R10.04 仍未开始。产品完成勾选仍为 0。
 - 产品统计：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 42、⚠️ 1、☐ 97。
 - 下一步扩展完整国内航司数据、英文无线电名称与数字读法、语音呼号匹配和航司核实流程；音频真实 TTS 仍受外部服务阻塞。
+
+
+<a id="r1005-english-callsigns"></a>
+## 2026-12-22 · MOD-20 / R10.05 · 英文无线电呼号识别（离线 Core）
+
+**本轮继续 MOD-20，让已核对的英文无线电呼号进入解析器；尚未实现读法输出、航班号匹配或完整官方核实。**
+
+### 本轮实现
+
+- `AtcIntentParser` 从 `AirlineCallsignCatalog.RadioCallsign` 构建英文呼号识别，支持 `Air China 1234`、`China Eastern 2345`、`Xiamen Air 6789`、`Air Spring 9012` 等十家航司的英文口头呼号，并把 `ReportedAirline` 映射为规范中文名。
+- 英文名称匹配优先于其内部较短的拉丁呼号匹配，避免 `Xiamen Air 6789` / `Shenzhen Air 7890` 同时产生 `AIR6789` 候选而导致误判；仍只在唯一呼号对应唯一航司时报告，冲突时保持不可信。
+- `Callsign` 仍保留去掉空格的呼号表面形式（例如 `AIRCHINA1234`）；未做中英文读法输出、航班数字读音/匹配、别名到航空器会话呼号的规范化，也未完成十家航司全部官方核实。
+
+### 验证
+
+- 新增 10 个英文无线电呼号 DataRow 测试，并继续通过既有中文别名、ICAO、IATA 区分和冲突测试。
+- 本地 Core 844/844、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R10.02/R10.05 继续 🔄；R10.03/R10.04 仍未开始；R10.01 仍是十家初始子集。产品完成勾选仍为 0。
+- 产品统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 42、⚠️ 1、☐ 97。
+- 呼号来源仍以公开 IATA/CAAC/FAA 交叉核对为依据，最终产品须完成授权完整航司库与读音核实；同时应把别名规范化接入会话匹配。

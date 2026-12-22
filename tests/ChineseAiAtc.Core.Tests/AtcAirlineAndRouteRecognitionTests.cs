@@ -61,6 +61,27 @@ public sealed class AtcAirlineAndRouteRecognitionTests
         Assert.AreEqual(0, request.UntrustedFields.Count);
     }
 
+    [DataTestMethod]
+    [DataRow("Air China 1234", "AIRCHINA1234", "中国国际航空")]
+    [DataRow("China Eastern 2345", "CHINAEASTERN2345", "中国东方航空")]
+    [DataRow("China Southern 3456", "CHINASOUTHERN3456", "中国南方航空")]
+    [DataRow("Hainan 4567", "HAINAN4567", "海南航空")]
+    [DataRow("Si Chuan 5678", "SICHUAN5678", "四川航空")]
+    [DataRow("Xiamen Air 6789", "XIAMENAIR6789", "厦门航空")]
+    [DataRow("Shenzhen Air 7890", "SHENZHENAIR7890", "深圳航空")]
+    [DataRow("Shandong 8901", "SHANDONG8901", "山东航空")]
+    [DataRow("Air Spring 9012", "AIRSPRING9012", "春秋航空")]
+    [DataRow("Air Juneyao 0123", "AIRJUNEYAO0123", "吉祥航空")]
+    public void Parse_EnglishRadioAirlineCallsignExposesCanonicalAirline(
+        string callsign, string expectedCallsign, string expectedAirline)
+    {
+        var request = _parser.Parse($"Beijing Tower, {callsign}, request takeoff.");
+
+        Assert.AreEqual(expectedCallsign, request.Callsign);
+        Assert.AreEqual(expectedAirline, request.ReportedAirline);
+        Assert.AreEqual(0, request.UntrustedFields.Count);
+    }
+
     [TestMethod]
     public void Parse_UnknownIcaoAndIataCallsignsDoNotInventAirlineName()
     {
