@@ -1489,7 +1489,7 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 ## 2026-12-23 · MOD-32 / R15.08 · 本地记录检索、导出与保留测试
 
 - 新增 12 项 `FlightRecordArchiveTests`（合成数据）：按飞行 ID、呼号、UTC 时间范围、事件类型与阶段筛选；空结果与跨文件稳定排序且源日志不被修改；单飞行导出往返保持顺序并保留缺口/重复信息；飞行不存在不写文件、覆盖需显式允许且不能覆盖源日志、导出目标不得位于源记录目录；损坏与半行、缺失目录、跨文件重复均报告而不误读；保留策略覆盖最多文件数、最大年龄恰好到期边界、总字节上限、活动文件永不删除、删除失败保留原文件并报告、无效策略与缺失目录。
-- 仅本地部分：不接云备份、Host 界面、MSFS、COM 或真实飞行数据，不含 R15.02；云备份仍未实现，R15.08 继续 🔄。
+- 仅本地部分：不接云备份、Host 界面、MSFS、COM 或真实飞行数据；R15.02 副驾驶/客舱事件测试后续另行加入，云备份仍未实现，R15.08 继续 🔄。
 
 ## 2026-12-23 · R14.02/R14.03 与 R15.08 主控合并测试
 
@@ -1504,3 +1504,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Host.Core 新增 4 项 `HostAiIntentCandidateTests`：复选框/工作区异步路径、演示供应商只识别固定短语、呼号歧义不调用、候选不覆盖飞行参数或会话状态。
 - 本地 Core **1026/1026**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。
 - Windows 核心回归过滤器已包含 `AtcAiIntentCandidateTests`，Host.Core 在 Windows Acceptance 中运行全量测试。代码提交 [c0ec2f9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c0ec2f9bfe9f46c99493c761d7ee911b55f89de1) 的 [CircleCI](https://app.circleci.com/workflow/9723cf33-c102-457a-9bea-af72a0c0b6b2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未运行真实 AI/STT/TTS、Windows 桌面、COM 或 MSFS 2024；V01 仍为 🔄。
+
+## 2026-12-23 · R14.01 与 R15.02 主控合并测试
+
+- `SimulatorWeatherInputAdapterTests` 13 项：桥接环境样本字段/单位/来源/采样年龄、机场 METAR QNH/风/能见度/温度/露点/云况、只保留缺失字段、非法值、过期/异地/未来/无来源隔离、QNH 只来自机场观测、本机环境云况隔离、ATIS 快照兼容。
+- `FlightRecordCrewEventTests` 5 项：副驾驶/客舱角色和来源、UTC 时间戳与共享序号、缺失角色/来源/观测拒绝、非 UTC 时钟拒绝、JSONL 往返与旧记录加载。
+- 合并后本地 Core **1044/1044**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。Windows 核心回归过滤器已加入 `SimulatorWeatherInputAdapterTests`、`FlightRecordCrewEventTests`。代码提交和 CI 结果待记录。
+- 仅离线 Core：不连接 MSFS/COM、天气服务、Host、云端、TTS 或 ATIS 播报；R14.01、R15.02 仍为 🔄。

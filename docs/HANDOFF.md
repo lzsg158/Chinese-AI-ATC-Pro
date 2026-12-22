@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#v01-host-candidate-ui) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1401-r1502-weather-crew) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 13、⚠️ 1、☐ 27；140 个追踪项为 ☑️ 12、🔄 43、⚠️ 1、☐ 84。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v01-host-candidate-ui)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 14、⚠️ 1、☐ 26；140 个追踪项为 ☑️ 12、🔄 45、⚠️ 1、☐ 82。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1401-r1502-weather-crew)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -657,10 +657,10 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-26 | ☐ 目的地介绍 | ☐ R12.06 乘务长仅在进近前播报一次城市风光和地标 |
 | MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> 🔄 R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
-| MOD-29 | ☐ 模拟器实时气象 | ☐ R14.01 QNH、风、温度、露点、能见度和云况 <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
+| MOD-29 | 🔄 模拟器实时气象 | 🔄 R14.01 QNH、风、温度、露点、能见度和云况（离线输入适配已完成，MSFS/COM 接入待做） <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
 | MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> ☐ R14.04 自动、手动及语音请求播放 |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
-| MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> ☐ R15.02 副驾驶与客舱事件时间戳 <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留已实现，云备份与 Host 集成未实现） |
+| MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> 🔄 R15.02 副驾驶与客舱事件时间戳（Core 事件/时间戳与校验已实现，用户设置与接入待做） <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留已实现，云备份与 Host 集成未实现） |
 | MOD-33 | ☐ 回放 | ☐ R15.03 时间轴暂停、定位和变速 <br> ☐ R15.04 航迹、文字与日志同步 |
 | MOD-34 | ☐ 着陆分析 | ☐ R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> ☐ R15.06 按机型和跑道综合评分 <br> ☐ R15.07 缺测标注 |
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
@@ -3486,3 +3486,27 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 - 代码提交 [c0ec2f9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c0ec2f9bfe9f46c99493c761d7ee911b55f89de1) 的 [CircleCI](https://app.circleci.com/workflow/9723cf33-c102-457a-9bea-af72a0c0b6b2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - V01、MOD-01 保持 🔄；开发统计不变：44 模块 ☑️ 3、🔄 13、⚠️ 1、☐ 27；140 追踪项 ☑️ 12、🔄 43、⚠️ 1、☐ 84。电脑验证 0/19（5 项可开始）；完整产品验收 0/44。
+
+<a id="r1401-r1502-weather-crew"></a>
+## 2026-12-23 · MOD-29 / MOD-32 · 天气输入适配与副驾驶/客舱事件时间戳（离线 Core）
+
+**R14.01 与 R15.02 均只进入 🔄。** 本轮实现离线输入适配和机组事件记录/校验，没有接入 MSFS/COM 天气读取、真实气象服务、用户设置界面或 Host 机组事件入口。
+
+### 本轮实现
+
+- AI-A bundle `b6d8258`（cherry-pick `30e593b`）新增 `StructuredWeatherObservation`、`WeatherObservationKind`、`WeatherObservationStatus`、`WeatherObservationIssue` 和 `WeatherCloudLayer`：固定单位并区分本机环境、仪表设定和机场观测；QNH 只允许来自机场观测，缺失、过期、异地、不可用和未验证状态分别记录，不补造天气或跑道。
+- 新增 `SimulatorWeatherInputAdapter.FromBridgeAmbient` 和 `FromAirportMetar`，将调用方已经取得的桥接环境样本或已解析 METAR 转为带来源、观测时间、采样范围/位置和单位的观测；再经 `ToAtisWeatherInput` 交给既有 ATIS 快照，只接受状态可用的观测。默认输入策略为 30 分钟内、距机场不超过 10 公里；可注入策略并校验。
+- 主控补强本机环境路径：即使调用方手工给本机观测附加云层，`ToAtisWeatherInput` 也不会把云况送入 ATIS；本机环境永远不提供机场 QNH、露点或云况。
+- AI-B bundle `449fabb`（cherry-pick `ec742fa`）新增 `CopilotEvent`、`CabinEvent` 事件类型、`FlightRecordActorRole`、`FlightRecordEventSource`，以及 `FlightRecorder` 上的 `RecordCopilotEvent`/`RecordCabinEvent` 扩展入口。事件复用每飞行单调序号和注入 UTC 时钟；副驾驶/客舱角色、来源、事件代码或文本、时间戳均有校验，缺测不推断，旧 JSONL 记录仍可加载。
+- Windows 核心回归过滤器已加入 `SimulatorWeatherInputAdapterTests` 和 `FlightRecordCrewEventTests`。没有真实天气服务、MSFS/COM、云端、TTS、Host 机组事件界面或用户事件记录设置。
+
+### 验证
+
+- 新增 18 项测试：`SimulatorWeatherInputAdapterTests` 13 项（气象输入/输出、来源与时间、过期/异地/未验证、QNH 隔离、缺测、ATIS 快照兼容及本机云况隔离）；`FlightRecordCrewEventTests` 5 项（角色/来源/时间戳、共享序号、缺失字段拒绝、非法时钟拒绝、JSONL 往返与旧记录兼容）。
+- 合并后本地 Core **1044/1044**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。
+- 未运行 Windows 桌面人工操作、真实 COM、MSFS 2024、天气服务、ATIS 播报或云端；代码提交和 CI 结果待记录。
+
+### 状态
+
+- R14.01、R15.02 由 ☐ 调整为 🔄；MOD-29 由 ☐ 进入 🔄，MOD-32 保持 🔄。开发统计：44 模块 ☑️ 3、🔄 14、⚠️ 1、☐ 26；140 追踪项 ☑️ 12、🔄 45、⚠️ 1、☐ 82；电脑验证 0/19（5 项可开始）；完整产品验收 0/44。
+- R14.05/R14.06 继续保持 ☐，待天气读取、Host 展示和跨模块验收；R15.02 的用户设置、Host 入口和实际飞行采集仍待做。

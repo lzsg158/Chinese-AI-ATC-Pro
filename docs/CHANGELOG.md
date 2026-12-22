@@ -1115,3 +1115,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AtcSessionManager` 新增按航空器键/唯一呼号的异步 AI 候选路由：消息门内解析目标、门外调用供应商、回门内校验并处理；歧义/路由失败不调用供应商，失败/超时回退确定性路径，调用方取消继续传播。`AtcPilotMessageRoutingResult` 增加 AI 评估。
 - Host.Core `HostSessionWorkspace` 增加异步 AI 发送方法；`DemoAiIntentCandidateProvider` 只识别“挪一下/移个位/move over”并提议申请滑行，不是真实模型。WPF 主窗口增加“AI 候选（离线演示）”复选框、候选状态显示和异步发送禁用保护。
 - 新增 4 项 Core 管理器测试和 4 项 `HostAiIntentCandidateTests`；本地 Core 1026/1026、Host.Core 51/51、Python 11/11；WPF Host Release 构建 0 警告 0 错误。未运行真实 AI/STT/TTS、Windows 桌面、COM 或 MSFS 2024；V01 保持 🔄。代码提交 [c0ec2f9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c0ec2f9bfe9f46c99493c761d7ee911b55f89de1) 的 [CircleCI](https://app.circleci.com/workflow/9723cf33-c102-457a-9bea-af72a0c0b6b2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+## 2026-12-23 · MOD-29 / MOD-32 · 天气输入适配与副驾驶/客舱事件时间戳
+
+- 合入 AI-A `SimulatorWeatherInputAdapter`（bundle `b6d8258`，cherry-pick `30e593b`）：区分本机环境、仪表设定和机场观测，区分缺测/过期/异地/不可用/未验证；QNH 仅来自机场观测；缺失天气或跑道不补造；可转换为既有 ATIS 输入。主控补充本机环境云况隔离。
+- 合入 AI-B R15.02 机组事件（bundle `449fabb`，cherry-pick `ec742fa`）：`CopilotEvent`/`CabinEvent`、角色/来源、UTC 时间戳与共享序号、记录/校验入口、旧 JSONL 兼容；不含用户设置或 Host 接入。
+- 新增 18 项测试；本地 Core 1044/1044、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告 0 错误。Windows 核心回归过滤器加入 `SimulatorWeatherInputAdapterTests` 和 `FlightRecordCrewEventTests`。代码提交和 CI 结果待记录。
+- R14.01、R15.02 由 ☐ 调整为 🔄；MOD-29 进入 🔄、MOD-32 保持 🔄；开发统计模块 3/14/1/26、追踪项 12/45/1/82；电脑验证 0/19，完整产品验收 0/44。

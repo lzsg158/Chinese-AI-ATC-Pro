@@ -910,4 +910,20 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `ExportFlight` 导出单次飞行完整记录（JSON 文档，schema v1），保持事件顺序并保留缺口与重复/问题信息，缺测不补成正常事件；`LoadExport` 可读回校验。导出原子写入，默认拒绝覆盖且不能覆盖源日志；飞行不存在时不写文件。
 - `ApplyRetention` 按注入的保留策略（最多文件数、最大年龄、总字节上限）清理顶层 JSONL，边界为恰好到期保留；正在写入的活动文件永不删除或改动；删除失败保留原文件并在结果中报告。目录、时钟与策略均可注入。
 - 导出目标不能位于源记录目录内，也不能覆盖源日志；导出文档默认拒绝覆盖已有目标。
-- 边界：仅本地部分，不接云备份、Host 界面、MSFS、COM 或真实飞行数据，不含 R15.02 副驾驶/客舱事件；云备份仍未实现，R15.08 继续 🔄。
+- 边界：仅本地部分，不接云备份、Host 界面、MSFS、COM 或真实飞行数据；R15.02 副驾驶/客舱事件接口后续另行加入（见下节），云备份仍未实现，R15.08 继续 🔄。
+
+## MOD-29 / R14.01 · 模拟器气象输入适配（离线）
+
+- `StructuredWeatherObservation` 含 `Kind`（`LocalAmbient`、`InstrumentSetting`、`AirportObservation`）、`Status`（`Available`、`PartiallyMissing`、`Expired`、`RemoteLocation`、`Unavailable`、`Unverified`）、来源、观测时间、采样范围/位置、机场 ID/距离、机场 QNH、本机环境气压、仪表气压设定、风/阵风/能见度/温度/露点/云层/天气现象/降水及问题列表。单位由字段名固定，QNH 只允许机场观测；缺失保持 null。
+- `SimulatorWeatherInputPolicy(TimeSpan MaximumAge, double MaximumAirportDistanceMeters)` 默认 30 分钟、10 公里；`IsValid` 限制策略范围。
+- `SimulatorWeatherInputAdapter.FromBridgeAmbient(BridgeWeatherObservation?, receivedAt, now, source, policy?, airportLatitude?, airportLongitude?, airportId?)`：将调用方已取得的桥接环境样本转为观测，观测时间 = 接收时间 - 样本年龄；本机气压表示仪表设定，环境气压表示局部大气压，均不写成机场 QNH；露点/云况保持缺测。
+- `SimulatorWeatherInputAdapter.FromAirportMetar(MetarObservation?, observedAt, now, source, expectedAirportId?, policy?)`：转换已解析 METAR；站点与期望机场不符时为 `RemoteLocation` 且 QNH 不可用；过期/无来源/未来时间/无效策略不静默升级。
+- `SimulatorWeatherInputAdapter.ToAtisWeatherInput(StructuredWeatherObservation)` 返回 `WeatherAtisInputResult(Weather, Issues)`；只接受可用/部分缺失的观测；本机环境只贡献风、能见度、温度等，不贡献 QNH、露点或云况；`InstrumentSetting` 被拒绝。
+- 不连接 MSFS/COM/网络/天气服务，不猜测跑道，不调用 TTS。
+
+## MOD-32 / R15.02 · 副驾驶与客舱事件时间戳（离线）
+
+- `FlightRecordEventType` 追加 `CopilotEvent`、`CabinEvent`；`FlightRecordActorRole`（含 `PilotFlying`、`PilotMonitoring`、`Copilot`、`Captain`、`CabinCrew` 等）和 `FlightRecordEventSource`（手动、检查单、客舱内话、广播、系统、导入等）为新增枚举。
+- `FlightRecordEventDraft` / `FlightRecordEvent` 增加可选 `ActorRole`、`EventSource`、`CrewEventCode`、`EventText`；旧记录缺这些字段仍加载为 null。新增事件类型要求明确的副驾驶/监控飞行员或客舱角色、非 Unknown 来源，且事件代码或文本至少一项有值。
+- `FlightRecordCrewEvents.Copilot(...)` / `Cabin(...)` 生成草稿；`RecordCopilotEvent(...)` / `RecordCabinEvent(...)` 扩展 `IFlightRecorder` 记录并返回事件。复用飞行级单调序号和注入 UTC 时钟；非法时钟或缺失字段被拒绝，不补造时间戳。
+- 本轮不含按用户设置记录机组事件、Host 入口、真实机组语音、MSFS/COM、云端或回放。

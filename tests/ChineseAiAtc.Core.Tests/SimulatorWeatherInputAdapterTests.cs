@@ -254,6 +254,23 @@ public sealed class SimulatorWeatherInputAdapterTests
     }
 
     [TestMethod]
+    public void LocalAmbient_NeverContributesCloudToAtis_EvenIfLayersAdded()
+    {
+        var ambient = SimulatorWeatherInputAdapter.FromBridgeAmbient(
+            Bridge(), Now, Now, "bridge-ambient") with
+        {
+            CloudLayers = [new WeatherCloudLayer("FEW", 3000, null, false)]
+        };
+        var atis = SimulatorWeatherInputAdapter.ToAtisWeatherInput(ambient);
+
+        Assert.IsTrue(atis.Accepted);
+        Assert.IsNull(atis.Weather!.CloudDescriptionZh);
+        Assert.IsNull(atis.Weather.CloudDescriptionEn);
+        Assert.IsNull(atis.Weather.QnhHectopascals);
+        Assert.IsNull(atis.Weather.DewPointCelsius);
+    }
+
+    [TestMethod]
     public void AtisBehaviour_UnchangedWhenFedAdaptedAirportWeather()
     {
         var adapted = SimulatorWeatherInputAdapter.FromAirportMetar(

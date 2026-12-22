@@ -266,8 +266,12 @@ public static class SimulatorWeatherInputAdapter
             QnhHectopascals = observation.Kind
                 == WeatherObservationKind.AirportObservation
                 ? observation.QnhHectopascals : null,
-            CloudDescriptionZh = CloudTextZh(observation.CloudLayers),
-            CloudDescriptionEn = CloudTextEn(observation.CloudLayers)
+            CloudDescriptionZh = observation.Kind
+                == WeatherObservationKind.AirportObservation
+                ? CloudTextZh(observation.CloudLayers) : null,
+            CloudDescriptionEn = observation.Kind
+                == WeatherObservationKind.AirportObservation
+                ? CloudTextEn(observation.CloudLayers) : null
         };
         return new WeatherAtisInputResult(weather, issues);
     }
