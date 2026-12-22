@@ -1826,5 +1826,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `IAiIntentCandidateProvider`、候选/评估/处理结果模型和 `AiIntentCandidateGate`。供应商只能提交候选，不能修会话状态、签发许可或调谐电台；候选不会把高度、速度、航向、跑道或航路写回请求。
 - 候选只在确定性意图为 `Unknown` 且没有不可信字段时咨询；只允许补全意图，置信度门槛 0.8；呼号、报告值、字段冲突和非法值均需通过安全门。供应商默认超时 3 秒、最大 30 秒，失败/超时回退确定性路径，调用方取消继续传播。
 - `AtcSession.ProcessPilotMessageWithAiCandidateAsync` 在咨询供应商时记录 `AiIntentCandidateEvaluated` 审核事件，包含有界供应商 ID、状态、提议/最终意图和置信度；事件日志仍为 schema v3，旧日志兼容。审核事件结构由事件文件存储重新校验。
-- 新增 17 项 `AtcAiIntentCandidateTests`；本地 Core 989/989、Host.Core 47/47、Python 11/11；WPF Host Release 构建 0 警告 0 错误。Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`，提交后的 CI 结果待记录。
+- 新增 17 项 `AtcAiIntentCandidateTests`；本地 Core 989/989、Host.Core 47/47、Python 11/11；WPF Host Release 构建 0 警告 0 错误。Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`。代码提交 [d635289](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d6352899d67806dce2d80a97c5f9e62b5bef53f6) 的 [CircleCI](https://app.circleci.com/workflow/9779289d-679b-47a5-8ccd-b0e51229dc70) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 本轮未接入真实 AI 模型、语音输入、Host 界面、MSFS、COM 或云端凭据；V01 保持 🔄，MOD-01 保持 🔄。开发统计：模块 3/12/1/28，追踪项 10/42/1/87；电脑验证 0/19，完整产品验收 0/44。

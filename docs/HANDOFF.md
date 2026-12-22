@@ -3432,7 +3432,7 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 - 新增 17 项 `AtcAiIntentCandidateTests`，覆盖候选采用、字段不落地、已知意图不调用、非法意图、低置信度、非法字段、呼号不符、确定性字段冲突、缺少报告值、不可信输入、成功/失败/超时/取消的会话路径以及事件日志 round-trip。
 - 本地 Core **989/989**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告，不在本轮新增路径。
-- Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`；提交后的 Windows 验收结果待记录。
+- Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`。代码提交 [d635289](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d6352899d67806dce2d80a97c5f9e62b5bef53f6) 的 [CircleCI](https://app.circleci.com/workflow/9779289d-679b-47a5-8ccd-b0e51229dc70) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 未运行真实 AI 服务、语音输入/输出、Windows 桌面人工操作、真实 COM 或 MSFS 2024。
 
 ### 状态
