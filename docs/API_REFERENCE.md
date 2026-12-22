@@ -889,3 +889,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AtcSession.ProcessPilotMessageWithAiCandidateAsync(message, provider, providerTimeout?, cancellationToken?)` 返回 `AiIntentCandidateProcessingResult(Evaluation, EffectiveRequest, Response)`。供应商异常转 `ProviderFailed`，超时转 `ProviderTimedOut`，调用方取消继续传播；失败回退确定性请求。
 - 咨询供应商时记录 `AtcSessionEventType.AiIntentCandidateEvaluated`，其 `AiIntentCandidateEvaluation` 包含有界 ProviderId、状态、提议/最终意图和提议置信度；事件日志 schema v3，字段可选，旧日志兼容。`AtcSessionEventJournalFileStore` 拒绝结构非法的 AI 审核事件及其他事件夹带评估。
 - 当前没有真实 AI 模型、语音适配器、Host 操作界面或云端调用；这是 V01 的离线 Core 边界，不是完整 AI 候选对话功能。未连接 MSFS、COM、自动转频或许可签发。
+## R14.02/R14.03 · ATIS 信息版本与中英文文本（离线 Core）
+
+`AtisInformationManager` 管理单个机场的 ATIS 信息版次，输入为调用方提供的 `AtisSnapshot`（机场、气象、跑道/运行信息、观测与有效时间）；不连接 MSFS、网络或天气服务，不接真实播报/TTS，不使用真实机场 ATIS 频率或真实 ATIS 文本，模板为项目原创模拟内容。不改变会话、席位、COM、许可或飞行阶段状态。
+
+- 情报代码规则：版次序号从 1 单调递增、永不跳号，代码为序号映射到 A–Z 循环（1=A … 26=Z，27=A），序号区分复用的字母，全部版次保留在 `History` 可追溯。
+- 同一有效内容重复采样不换代码（内容哈希判定，含四舍五入后的规范值）；只有有效内容变化才推进下一版。上一版已过期后同内容重新采样按新版次发布并推进代码。有效期不同但内容相同不静默延长原版次有效期。
+- 中文 `TextZh` 与英文 `TextEn` 始终属于同一版次、同一代码。
+- 缺测、单位冲突（双单位换算不一致）、越界/矛盾字段、未知或未核实跑道均显式标为暂无数据/不可用/未知并记录 `AtisIssue`，不编造、不静默择一。跑道须格式合法且在调用方提供的已知跑道清单内才播报为确定跑道。
+- 已过期或尚未生效的快照被拒绝，不进入有效播报状态、不推进代码；`GetBroadcastable(now)` 只在有效期内返回当前版。时间源可注入（构造器时钟或 `Sample` 的 `now` 参数）。
+- 不做 R14.04 自动/手动/语音播放、实时天气接入、Host 界面与云端服务。R14.02/R14.03 不在本轮标为完成。
