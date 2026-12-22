@@ -24,7 +24,8 @@ public enum AtcSessionEventType
     ControllerHandoffCancelled,
     OperationalClearanceReviewRequested,
     OperationalClearanceReviewCompleted,
-    OperationalClearanceReviewCancelled
+    OperationalClearanceReviewCancelled,
+    AiIntentCandidateEvaluated
 }
 
 /// <summary>
@@ -58,4 +59,5 @@ public sealed record AtcSessionEvent
     public RadioUnit? RadioUnit { get; init; }
     public OperationalClearanceProposal? ClearanceProposal { get; init; }
     public ClearanceValidationResult? ClearanceValidation { get; init; }
+    public AiIntentCandidateEvaluation? AiIntentCandidateEvaluation { get; init; }
 }

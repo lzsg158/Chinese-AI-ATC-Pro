@@ -1,0 +1,281 @@
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// Deterministic safety gate for AI-proposed ATC intents. The AI may only fill an intent
+/// that the ordinary parser could not identify. Candidate fields are validated against
+/// the existing request but are never copied into it, and the gate never issues a clearance.
+/// </summary>
+public static class AiIntentCandidateGate
+{
+    public const double MinimumConfidence = 0.8;
+    public static readonly TimeSpan DefaultProviderTimeout = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan MaximumProviderTimeout = TimeSpan.FromSeconds(30);
+
+    private const int MaximumProviderIdLength = 64;
+    private const int MaximumCandidateCallsignLength = 64;
+    private const int MaximumCandidateRunwayLength = 16;
+    private const int MaximumCandidateRouteLength = 256;
+
+    /// <summary>
+    /// Tests a candidate and returns an auditable evaluation. A non-accepted evaluation
+    /// leaves the deterministic request untouched.
+    /// </summary>
+    public static AiIntentCandidateEvaluation Evaluate(
+        AtcRequest request,
+        AiIntentCandidate? candidate,
+        string? providerId = null)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var normalizedProviderId = NormalizeProviderId(providerId);
+
+        if (request.UntrustedFields.Count > 0)
+            return Evaluation(AiIntentCandidateStatus.RejectedUntrustedInput, AtcIntent.Unknown, normalizedProviderId);
+
+        if (request.Intent != AtcIntent.Unknown)
+            return Evaluation(AiIntentCandidateStatus.NotNeeded, request.Intent, normalizedProviderId);
+
+        if (candidate is null)
+            return Evaluation(AiIntentCandidateStatus.NoCandidate, AtcIntent.Unknown, normalizedProviderId);
+
+        var confidence = candidate.Confidence;
+        var validConfidence = double.IsFinite(confidence) && confidence is >= 0 and <= 1;
+        var proposedConfidence = validConfidence ? confidence : (double?)null;
+
+        var validIntent = Enum.IsDefined(candidate.Intent) && candidate.Intent != AtcIntent.Unknown;
+        var proposedIntent = validIntent ? candidate.Intent : AtcIntent.Unknown;
+        if (!validIntent)
+        {
+            return Evaluation(
+                AiIntentCandidateStatus.RejectedInvalidIntent,
+                AtcIntent.Unknown,
+                normalizedProviderId,
+                AtcIntent.Unknown,
+                proposedConfidence);
+        }
+
+        if (!validConfidence)
+        {
+            return Evaluation(
+                AiIntentCandidateStatus.RejectedInvalidValue,
+                AtcIntent.Unknown,
+                normalizedProviderId,
+                proposedIntent,
+                null);
+        }
+
+        if (confidence < MinimumConfidence)
+        {
+            return Evaluation(
+                AiIntentCandidateStatus.RejectedLowConfidence,
+                AtcIntent.Unknown,
+                normalizedProviderId,
+                proposedIntent,
+                proposedConfidence);
+        }
+
+        if (!HasValidValues(candidate, out var callsign, out var runway, out var route))
+        {
+            return Evaluation(
+                AiIntentCandidateStatus.RejectedInvalidValue,
+                AtcIntent.Unknown,
+                normalizedProviderId,
+                proposedIntent,
+                proposedConfidence);
+        }
+
+        if (callsign is not null
+            && !string.Equals(callsign, "未知呼号", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(callsign, "UNKNOWN", StringComparison.OrdinalIgnoreCase)
+            && !CallsignsMatch(callsign, request.Callsign))
+        {
+            return Evaluation(
+                AiIntentCandidateStatus.RejectedCallsignMismatch,
+                AtcIntent.Unknown,
+                normalizedProviderId,
+                proposedIntent,
+                proposedConfidence);
+        }
+
+        if (ConflictsWithDeterministicField(request, candidate, runway, route))
+        {
+            return Evaluation(
+                AiIntentCandidateStatus.RejectedConflictingField,
+                AtcIntent.Unknown,
+                normalizedProviderId,
+                proposedIntent,
+                proposedConfidence);
+        }
+
+        if (IsReportIntentWithoutDeterministicValue(proposedIntent, request))
+        {
+            return Evaluation(
+                AiIntentCandidateStatus.RejectedMissingReportedValue,
+                AtcIntent.Unknown,
+                normalizedProviderId,
+                proposedIntent,
+                proposedConfidence);
+        }
+
+        return Evaluation(
+            AiIntentCandidateStatus.Accepted,
+            proposedIntent,
+            normalizedProviderId,
+            proposedIntent,
+            proposedConfidence);
+    }
+
+    /// <summary>
+    /// Applies only an accepted intent. Candidate altitude, speed, heading, runway and route
+    /// are never copied; those values remain owned by the deterministic parser and aircraft state.
+    /// </summary>
+    public static AtcRequest Apply(AtcRequest request, AiIntentCandidateEvaluation evaluation)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(evaluation);
+
+        if (evaluation.Status != AiIntentCandidateStatus.Accepted)
+            return request;
+
+        return request with
+        {
+            Intent = evaluation.EffectiveIntent,
+            Confidence = evaluation.ProposedConfidence ?? request.Confidence
+        };
+    }
+
+    public static AiIntentCandidateEvaluation ProviderFailed(string? providerId) =>
+        Evaluation(AiIntentCandidateStatus.ProviderFailed, AtcIntent.Unknown, providerId);
+
+    public static AiIntentCandidateEvaluation ProviderTimedOut(string? providerId) =>
+        Evaluation(AiIntentCandidateStatus.ProviderTimedOut, AtcIntent.Unknown, providerId);
+
+    public static string NormalizeProviderId(string? providerId)
+    {
+        var value = providerId?.Trim();
+        if (string.IsNullOrWhiteSpace(value))
+            return "unknown";
+
+        return value.Length <= MaximumProviderIdLength
+            ? value
+            : value[..MaximumProviderIdLength];
+    }
+
+    public static string Describe(AiIntentCandidateEvaluation evaluation)
+    {
+        ArgumentNullException.ThrowIfNull(evaluation);
+        return evaluation.Status switch
+        {
+            AiIntentCandidateStatus.NotNeeded => "确定性解析已识别意图，未咨询 AI。",
+            AiIntentCandidateStatus.Accepted => $"AI 候选意图通过安全门并采用：{evaluation.EffectiveIntent}。",
+            AiIntentCandidateStatus.NoCandidate => "AI 未返回可用候选意图，保持确定性结果。",
+            AiIntentCandidateStatus.RejectedInvalidIntent => "AI 候选意图无效，已拒绝。",
+            AiIntentCandidateStatus.RejectedLowConfidence => "AI 候选置信度不足，已拒绝。",
+            AiIntentCandidateStatus.RejectedInvalidValue => "AI 候选字段值无效，已拒绝。",
+            AiIntentCandidateStatus.RejectedUntrustedInput => "确定性解析标记了不可信字段，未采用 AI。",
+            AiIntentCandidateStatus.RejectedCallsignMismatch => "AI 候选呼号与当前会话不一致，已拒绝。",
+            AiIntentCandidateStatus.RejectedConflictingField => "AI 候选字段与确定性解析冲突，已拒绝。",
+            AiIntentCandidateStatus.RejectedMissingReportedValue => "报告类意图缺少确定性报告值，已拒绝。",
+            AiIntentCandidateStatus.ProviderFailed => "AI 候选服务失败，已回退到确定性结果。",
+            AiIntentCandidateStatus.ProviderTimedOut => "AI 候选服务超时，已回退到确定性结果。",
+            _ => "AI 候选评估状态未知，已回退到确定性结果。"
+        };
+    }
+
+    private static AiIntentCandidateEvaluation Evaluation(
+        AiIntentCandidateStatus status,
+        AtcIntent effectiveIntent,
+        string? providerId,
+        AtcIntent proposedIntent = AtcIntent.Unknown,
+        double? proposedConfidence = null) =>
+        new()
+        {
+            Status = status,
+            EffectiveIntent = effectiveIntent,
+            ProposedIntent = proposedIntent,
+            ProposedConfidence = proposedConfidence,
+            ProviderId = NormalizeProviderId(providerId)
+        };
+
+    private static bool HasValidValues(
+        AiIntentCandidate candidate,
+        out string? callsign,
+        out string? runway,
+        out string? route)
+    {
+        callsign = NormalizeText(candidate.Callsign);
+        runway = NormalizeText(candidate.Runway);
+        route = NormalizeText(candidate.Route);
+
+        return (callsign is null || callsign.Length <= MaximumCandidateCallsignLength)
+            && (runway is null || runway.Length <= MaximumCandidateRunwayLength)
+            && (route is null || route.Length <= MaximumCandidateRouteLength)
+            && (candidate.AltitudeFeet is null or >= 0 and <= 100_000)
+            && (candidate.SpeedKnots is null or >= 0 and <= 999)
+            && (candidate.HeadingDegrees is null or >= 0 and <= 359);
+    }
+
+    private static bool ConflictsWithDeterministicField(
+        AtcRequest request,
+        AiIntentCandidate candidate,
+        string? runway,
+        string? route)
+    {
+        if (request.ReportedAltitudeFeet is { } altitude
+            && candidate.AltitudeFeet is { } candidateAltitude
+            && altitude != candidateAltitude)
+            return true;
+
+        if (request.ReportedSpeedKnots is { } speed
+            && candidate.SpeedKnots is { } candidateSpeed
+            && speed != candidateSpeed)
+            return true;
+
+        if (request.ReportedHeadingDegrees is { } heading
+            && candidate.HeadingDegrees is { } candidateHeading
+            && heading != candidateHeading)
+            return true;
+
+        var requestRunway = NormalizeText(request.ReportedRunway);
+        if (requestRunway is not null
+            && runway is not null
+            && !string.Equals(requestRunway, runway, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var requestRoute = NormalizeText(request.ReportedRoute);
+        return requestRoute is not null
+            && route is not null
+            && !string.Equals(requestRoute, route, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsReportIntentWithoutDeterministicValue(AtcIntent intent, AtcRequest request) =>
+        intent switch
+        {
+            AtcIntent.ReportAltitude => request.ReportedAltitudeFeet is null,
+            AtcIntent.ReportSpeed => request.ReportedSpeedKnots is null,
+            AtcIntent.ReportHeading => request.ReportedHeadingDegrees is null,
+            _ => false
+        };
+
+    private static bool CallsignsMatch(string left, string right)
+    {
+        if (AirlineCallsignCatalog.TryNormalizeCallsign(left, out var leftKey)
+            && AirlineCallsignCatalog.TryNormalizeCallsign(right, out var rightKey))
+            return string.Equals(leftKey, rightKey, StringComparison.Ordinal);
+
+        return string.Equals(
+            CompactCallsign(left),
+            CompactCallsign(right),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string CompactCallsign(string value) =>
+        string.Concat(value.Where(character => !char.IsWhiteSpace(character)));
+
+    private static string? NormalizeText(string? value)
+    {
+        var normalized = value?.Trim();
+        return string.IsNullOrWhiteSpace(normalized) ? null : normalized;
+    }
+}

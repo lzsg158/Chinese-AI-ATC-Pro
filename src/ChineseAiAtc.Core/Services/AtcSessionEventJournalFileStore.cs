@@ -498,7 +498,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && IsDefined(item.FromStation)
         && IsDefined(item.ToStation)
         && IsDefined(item.RadioUnit)
-        && IsValidClearanceAudit(item);
+        && IsValidClearanceAudit(item)
+        && IsValidAiIntentCandidateAudit(item);
 
     private static bool IsSupportedSchemaVersion(int? version) =>
         version is 1 or 2 or CurrentSchemaVersion;
@@ -537,6 +538,45 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
                 && IsValidAuditValidation(item.ClearanceValidation),
 
             _ => !hasProposal && !hasValidation
+        };
+    }
+
+    private static bool IsValidAiIntentCandidateAudit(AtcSessionEvent item)
+    {
+        var hasEvaluation = item.AiIntentCandidateEvaluation is not null;
+        return item.Type switch
+        {
+            AtcSessionEventType.AiIntentCandidateEvaluated =>
+                hasEvaluation && IsValidAiIntentCandidateEvaluation(item.AiIntentCandidateEvaluation),
+
+            _ => !hasEvaluation
+        };
+    }
+
+    private static bool IsValidAiIntentCandidateEvaluation(AiIntentCandidateEvaluation? evaluation)
+    {
+        if (evaluation is null
+            || !Enum.IsDefined(evaluation.Status)
+            || !Enum.IsDefined(evaluation.EffectiveIntent)
+            || !Enum.IsDefined(evaluation.ProposedIntent)
+            || !IsBounded(evaluation.ProviderId, 64)
+            || string.IsNullOrWhiteSpace(evaluation.ProviderId)
+            || evaluation.ProposedConfidence is { } confidence
+                && (!double.IsFinite(confidence) || confidence is < 0 or > 1))
+            return false;
+
+        return evaluation.Status switch
+        {
+            AiIntentCandidateStatus.NotNeeded =>
+                evaluation.EffectiveIntent != AtcIntent.Unknown
+                && evaluation.ProposedIntent == AtcIntent.Unknown,
+
+            AiIntentCandidateStatus.Accepted =>
+                evaluation.EffectiveIntent != AtcIntent.Unknown
+                && evaluation.EffectiveIntent == evaluation.ProposedIntent
+                && evaluation.ProposedConfidence is >= AiIntentCandidateGate.MinimumConfidence,
+
+            _ => evaluation.EffectiveIntent == AtcIntent.Unknown
         };
     }
 

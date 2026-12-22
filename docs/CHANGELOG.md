@@ -1096,3 +1096,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AI-B 通过 bundle 交付 commit `afc607b`，主控 cherry-pick 为 `20e5299`。新增 `FlightRecorder`、`JsonlFlightRecordStore`、严格事件校验、按飞行序号隔离、JSONL 恢复/去重/缺口报告；缺失观测不推断，写入失败不发布事件、不消耗序号。
 - 新增 9 项 FlightRecorderTests；合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF/Demo 0 警告 0 错误。仅离线 Core 基础，不接入 MSFS/Bridge/Host/云端，不含自动采集、回放、着陆分析或云备份。R15.01/MOD-32 调整为 🔄；开发统计变为模块 3/12/1/28、追踪项 10/41/1/88；电脑验证 0/19，完整产品验收 0/44。
 - 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+## 2026-12-23 · MOD-01 / V01 · AI 候选意图 Core 安全边界
+
+- 新增 `IAiIntentCandidateProvider`、候选模型、`AiIntentCandidateGate` 和 `AtcSession.ProcessPilotMessageWithAiCandidateAsync`；供应商只提交候选，安全门只允许补全未识别意图，候选飞行参数不写回，置信度/呼号/冲突/报告值均经受控检查，失败/超时回退确定性路径。
+- 新增 AI 审核事件与事件文件存储校验，保持 schema v3 兼容；默认供应商超时 3 秒、最大 30 秒，调用方取消继续传播。未接入真实 AI、语音、Host 界面、MSFS 或 COM。
+- 新增 17 项 `AtcAiIntentCandidateTests`；本地 Core 989/989、Host.Core 47/47、Python 11/11；WPF Host Release 0 警告 0 错误。Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`，CI 结果待记录。
+- V01 调整为 🔄，MOD-01 继续 🔄；开发统计模块 3/12/1/28、追踪项 10/42/1/87；电脑验证 0/19，完整产品验收 0/44。

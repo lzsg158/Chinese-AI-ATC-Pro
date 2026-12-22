@@ -715,18 +715,7 @@ public sealed class AtcSession
 
     public AtcResponse ProcessPilotMessage(string message)
     {
-        var request = _parser.Parse(message, Aircraft);
-
-        if (AirlineCallsignCatalog.TryNormalizeCallsign(request.Callsign, out var requestCallsignKey)
-            && AirlineCallsignCatalog.TryNormalizeCallsign(Aircraft.Callsign, out var aircraftCallsignKey)
-            && string.Equals(requestCallsignKey, aircraftCallsignKey, StringComparison.Ordinal))
-        {
-            request = request with { Callsign = Aircraft.Callsign };
-        }
-
-        if (request.Station == AtcStation.Unknown && ActiveStation != AtcStation.Unknown)
-            request = request with { Station = ActiveStation };
-
+        var request = PreparePilotRequest(message);
         var correlationId = Guid.NewGuid().ToString("N");
         RecordEvent(
             AtcSessionEventType.PilotMessageReceived,
@@ -742,6 +731,126 @@ public sealed class AtcSession
             text: response.Text,
             toStation: response.Station);
         return response;
+    }
+
+    /// <summary>
+    /// Processes a pilot message with an optional AI intent provider. AI is consulted only
+    /// when deterministic parsing cannot identify the intent and found no untrusted fields.
+    /// The provider is bounded by a timeout; failures fall back to deterministic processing,
+    /// and only a validated intent can reach the response engine. Candidate fields and
+    /// clearances are never applied by this method.
+    /// </summary>
+    public async Task<AiIntentCandidateProcessingResult> ProcessPilotMessageWithAiCandidateAsync(
+        string message,
+        IAiIntentCandidateProvider provider,
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(provider);
+
+        var timeout = providerTimeout ?? AiIntentCandidateGate.DefaultProviderTimeout;
+        if (timeout <= TimeSpan.Zero || timeout > AiIntentCandidateGate.MaximumProviderTimeout)
+            throw new ArgumentOutOfRangeException(
+                nameof(providerTimeout),
+                "AI candidate timeout must be greater than zero and at most 30 seconds.");
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var request = PreparePilotRequest(message);
+        var providerId = AiIntentCandidateGate.NormalizeProviderId(provider.ProviderId);
+        var correlationId = Guid.NewGuid().ToString("N");
+        RecordEvent(
+            AtcSessionEventType.PilotMessageReceived,
+            correlationId: correlationId,
+            callsign: request.Callsign,
+            text: message);
+
+        var aiConsulted = request.Intent == AtcIntent.Unknown
+            && request.UntrustedFields.Count == 0;
+        AiIntentCandidateEvaluation evaluation;
+
+        if (!aiConsulted)
+        {
+            evaluation = AiIntentCandidateGate.Evaluate(request, null, providerId);
+        }
+        else
+        {
+            var context = new AiIntentCandidateContext
+            {
+                PilotMessage = message,
+                AircraftCallsign = Aircraft.Callsign,
+                ActiveStation = ActiveStation,
+                CurrentFlightPhase = CurrentFlightPhase,
+                Language = PhraseologyLanguage
+            };
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(timeout);
+            try
+            {
+                var candidate = await provider
+                    .TryGetCandidateAsync(context, timeoutCts.Token)
+                    .WaitAsync(timeoutCts.Token)
+                    .ConfigureAwait(false);
+                evaluation = AiIntentCandidateGate.Evaluate(request, candidate, providerId);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                evaluation = AiIntentCandidateGate.ProviderTimedOut(providerId);
+            }
+            catch (Exception)
+            {
+                evaluation = AiIntentCandidateGate.ProviderFailed(providerId);
+            }
+        }
+
+        if (aiConsulted)
+        {
+            RecordEvent(
+                AtcSessionEventType.AiIntentCandidateEvaluated,
+                correlationId: correlationId,
+                callsign: request.Callsign,
+                text: AiIntentCandidateGate.Describe(evaluation),
+                aiIntentCandidateEvaluation: evaluation);
+        }
+
+        var effectiveRequest = AiIntentCandidateGate.Apply(request, evaluation);
+        var response = _engine.Generate(effectiveRequest, Aircraft, PhraseologyLanguage);
+        History.Add(response);
+        RecordEvent(
+            AtcSessionEventType.ControllerResponseGenerated,
+            correlationId: correlationId,
+            callsign: response.Callsign,
+            text: response.Text,
+            toStation: response.Station);
+
+        return new AiIntentCandidateProcessingResult
+        {
+            Evaluation = evaluation,
+            EffectiveRequest = effectiveRequest,
+            Response = response
+        };
+    }
+
+    private AtcRequest PreparePilotRequest(string message)
+    {
+        var request = _parser.Parse(message, Aircraft);
+
+        if (AirlineCallsignCatalog.TryNormalizeCallsign(request.Callsign, out var requestCallsignKey)
+            && AirlineCallsignCatalog.TryNormalizeCallsign(Aircraft.Callsign, out var aircraftCallsignKey)
+            && string.Equals(requestCallsignKey, aircraftCallsignKey, StringComparison.Ordinal))
+        {
+            request = request with { Callsign = Aircraft.Callsign };
+        }
+
+        if (request.Station == AtcStation.Unknown && ActiveStation != AtcStation.Unknown)
+            request = request with { Station = ActiveStation };
+
+        return request;
     }
 
     private static bool IsValidRunway(string runway)
@@ -1003,7 +1112,8 @@ public sealed class AtcSession
         decimal? frequencyMHz = null,
         RadioUnit? radioUnit = null,
         OperationalClearanceProposal? clearanceProposal = null,
-        ClearanceValidationResult? clearanceValidation = null)
+        ClearanceValidationResult? clearanceValidation = null,
+        AiIntentCandidateEvaluation? aiIntentCandidateEvaluation = null)
     {
         var timestamp = DateTimeOffset.UtcNow;
         if (timestamp < _lastEventTimestamp)
@@ -1035,7 +1145,8 @@ public sealed class AtcSession
             FrequencyMHz = frequencyMHz,
             RadioUnit = radioUnit,
             ClearanceProposal = clearanceProposal,
-            ClearanceValidation = clearanceValidation
+            ClearanceValidation = clearanceValidation,
+            AiIntentCandidateEvaluation = aiIntentCandidateEvaluation
         };
         _eventJournal.Add(item);
         PersistEvent(item);

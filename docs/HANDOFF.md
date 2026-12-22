@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1501-flight-recorder) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#v01-ai-candidate-boundary) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,13 +621,13 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 12、⚠️ 1、☐ 28；140 个追踪项为 ☑️ 10、🔄 41、⚠️ 1、☐ 88。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1501-flight-recorder)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 12、⚠️ 1、☐ 28；140 个追踪项为 ☑️ 10、🔄 42、⚠️ 1、☐ 87。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v01-ai-candidate-boundary)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别（报告航向/复合参数子范围已合入） <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
+| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别（报告航向/复合参数子范围已合入） <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界已实现，真实模型/界面待接入） |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析与 Host 预览子范围已合入） |
@@ -3413,3 +3413,29 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 - 新增 9 项 `FlightRecorderTests`；合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `FlightRecorderTests`。
 - 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 边界：仅离线 Core 基础，不接入 MSFS、Bridge、Host 或云端；不含自动采集、回放、着陆分析、云备份或实际飞行接入。R15.01 与 MOD-32 由 ☐ 调整为 🔄；开发统计变为模块 **☑️ 3、🔄 12、⚠️ 1、☐ 28**，追踪项 **☑️ 10、🔄 41、⚠️ 1、☐ 88**；电脑验证仍 0/19（5 项可开始），完整产品验收仍 0/44。
+
+<a id="v01-ai-candidate-boundary"></a>
+## 2026-12-23 · MOD-01 / V01 · AI 候选意图接入边界（离线）
+
+**V01 仍为 🔄。** 本轮只完成 Core 的 AI 候选意图接入边界、安全门和会话接线；没有接入真实 AI 服务、语音输入、Host 操作界面或云端模型，因此不能把“AI 候选意图”视为完整产品功能。
+
+### 本轮实现
+
+- 新增 `IAiIntentCandidateProvider` 供应商边界：实现只能返回 `AiIntentCandidate`，不能直接签发许可、写频率或修改会话状态；供应商 ID 有界并用于审核事件。没有厂商凭据依赖，离线测试使用确定性假实现。
+- 新增候选上下文、候选、评估和处理结果模型；`AiIntentCandidateStatus` 区分不调用、采用、无候选、非法意图/数值、低置信度、呼号不符、字段冲突、缺少确定性报告值、不可信输入和供应商失败/超时。
+- 新增 `AiIntentCandidateGate`：确定性意图已识别或输入含不可信字段时不调用 AI；只允许补全 `Unknown` 意图；置信度门槛为 0.8；候选呼号须与当前会话呼号规范匹配；候选报告字段必须与已识别的确定性字段一致且不得覆盖它们；高度/速度/航向报告须有确定性值；非法、越界、冲突或低置信度候选全部拒绝。
+- `AtcSession.ProcessPilotMessageWithAiCandidateAsync` 提供异步候选路径：默认供应商超时 3 秒（最大 30 秒），供应商失败或超时回退到确定性处理，调用方取消会继续传播；仅何时真正咨询了供应商才记录 `AiIntentCandidateEvaluated` 审核事件，原有确定性通话事件顺序和回复路径不变。
+- 审核事件保存供应商、状态、提议意图/置信度和最终意图；事件日志仍是 schema v3，新增字段为可选字段，旧日志仍可读取。事件存储重新校验 AI 审核结构，非法状态/枚举/置信度或非 AI 事件夹带评估会被拒绝。
+- 候选人字段只作为审核元数据，绝不写回 `AtcRequest`；被采用的候选仅贡献意图和置信度。没有新增真实 COM、MSFS、频率或自动转频能力。
+
+### 验证
+
+- 新增 17 项 `AtcAiIntentCandidateTests`，覆盖候选采用、字段不落地、已知意图不调用、非法意图、低置信度、非法字段、呼号不符、确定性字段冲突、缺少报告值、不可信输入、成功/失败/超时/取消的会话路径以及事件日志 round-trip。
+- 本地 Core **989/989**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告，不在本轮新增路径。
+- Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`；提交后的 Windows 验收结果待记录。
+- 未运行真实 AI 服务、语音输入/输出、Windows 桌面人工操作、真实 COM 或 MSFS 2024。
+
+### 状态
+
+- V01 由 ☐ 调整为 🔄；MOD-01 仍为 🔄。开发统计：44 模块 ☑️ 3、🔄 12、⚠️ 1、☐ 28；140 追踪项 ☑️ 10、🔄 42、⚠️ 1、☐ 87。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。真实模型/**STT/TTS**/Host 界面与运行验收仍待后续任务。

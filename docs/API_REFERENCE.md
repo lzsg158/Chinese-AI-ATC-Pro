@@ -880,3 +880,12 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `JsonlFlightRecordStore` 以本地 JSONL 追加持久化（逐行 flush）；写入失败时原始错误上抛，事件不发布、序号不消耗，不产生半条记录或伪事件。
 - `FlightRecordRecovery.Load` 重新加载 JSONL：按飞行+序号去重（保留首次）、明确报告序号缺口与损坏/无效行，不伪造缺失事件；`FlightRecorder.Restore` 可在恢复后继续记录。
 - 边界：本轮仅 Core 基础，不接入 MSFS、Bridge、Host 或云端，不含回放、着陆分析、云备份与实际飞行接入；R15.01 / MOD-32 仍为未完成。
+
+## MOD-01 / V01 · AI 候选意图接入边界
+
+- `IAiIntentCandidateProvider` 提供 `string ProviderId { get; }` 与 `Task<AiIntentCandidate?> TryGetCandidateAsync(AiIntentCandidateContext, CancellationToken = default)`。实现只能返回候选；接口不授予签发许可、写频率或改变会话状态的权限。
+- `AiIntentCandidateContext` 包含原始通话、当前会话呼号、活动席位、飞行阶段和通话语言；`AiIntentCandidate` 可提议呼号、意图、高度、速度、航向、跑道、航路和置信度。候选字段是审核元数据，不会覆盖确定性解析结果。
+- `AiIntentCandidateGate.Evaluate(request, candidate, providerId)` 对候选做确定性安全检查，返回 `AiIntentCandidateEvaluation`；`Apply` 仅在 Accepted 时把意图和置信度写入副本。默认门槛 0.8，默认供应商超时 3 秒，最大 30 秒。已知意图或存在不可信字段时返回不调用/拒绝，不调用供应商。
+- `AtcSession.ProcessPilotMessageWithAiCandidateAsync(message, provider, providerTimeout?, cancellationToken?)` 返回 `AiIntentCandidateProcessingResult(Evaluation, EffectiveRequest, Response)`。供应商异常转 `ProviderFailed`，超时转 `ProviderTimedOut`，调用方取消继续传播；失败回退确定性请求。
+- 咨询供应商时记录 `AtcSessionEventType.AiIntentCandidateEvaluated`，其 `AiIntentCandidateEvaluation` 包含有界 ProviderId、状态、提议/最终意图和提议置信度；事件日志 schema v3，字段可选，旧日志兼容。`AtcSessionEventJournalFileStore` 拒绝结构非法的 AI 审核事件及其他事件夹带评估。
+- 当前没有真实 AI 模型、语音适配器、Host 操作界面或云端调用；这是 V01 的离线 Core 边界，不是完整 AI 候选对话功能。未连接 MSFS、COM、自动转频或许可签发。
