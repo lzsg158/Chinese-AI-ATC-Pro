@@ -1369,4 +1369,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 前导零和尾字母组合 `国航0123Z` / `Air China 0123Z` 读法正确。
 - 中文/English 数字读法、IATA/未知呼号拒绝、无效语言拒绝仍通过；尾字母不再被当作不支持的输入。
 
-本地 Core 874/874、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024。
+本地 Core 874/874、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [41592a1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/41592a1e7e0081a34141b062f0261e68d00e5640) 的 [CircleCI](https://app.circleci.com/workflow/baf65b0b-6f69-40df-ab39-3d328957818c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。

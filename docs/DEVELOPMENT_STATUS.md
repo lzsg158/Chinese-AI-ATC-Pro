@@ -1694,4 +1694,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AirlineCallsignReadout 增加 ICAO 英语字母表尾字母读法；数字仍按中文/English 逐位读，前导零保留。
 - 中文呼号前缀仍使用现有产品别名，官方中文无线电呼号核实、完整航司库和实际 TTS 未完成；R10.03/R10.04 保持 🔄。
 - 新增 4 个读法 DataRow，并同步更新拒绝尾字母的旧断言；本地 Core 874/874、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 产品统计不变：44 模块 0/12/1/31，140 追踪项 0/44/1/95；产品完成 0。精确 CI 结果待补录。
+- 产品统计不变：44 模块 0/12/1/31，140 追踪项 0/44/1/95；产品完成 0。代码提交 [41592a1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/41592a1e7e0081a34141b062f0261e68d00e5640) 的 [CircleCI](https://app.circleci.com/workflow/baf65b0b-6f69-40df-ab39-3d328957818c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
