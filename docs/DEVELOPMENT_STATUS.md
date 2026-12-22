@@ -1747,5 +1747,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Host 新增 `HostCoverageWorkspace` 与 `CoverageWindow`，MainWindow 增加“覆盖面板...”入口；读取本地正式频率计划、机场目录和映射账本，独立显示频率计划与机场设施映射覆盖。
 - 频率计划页显示 270/270 机场、1350/1350 标准席位、267 城市/服务区、267 ACC、1617 个有效频率、2424 条路线、缺失/无效频率和校验问题；机场设施页显示设施/场景核验、待处理、匹配状态、五类几何计数和未解决机场列表。
 - `FrequencyPlanCoverageReport` 增加总有效频率 `AssignedFrequencyCount`；Core/CLI/Markdown 同步更新。
-- 新增 3 项 Host.Core 覆盖工作区测试；Core 908/908、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CI 待补录。
+- 新增 3 项 Host.Core 覆盖工作区测试；Core 908/908、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40562d1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40562d11ed37bd32395d314c5c6123f63592e4a9) 的 [CircleCI](https://app.circleci.com/workflow/849a0525-34c8-4c59-8124-29d6009ff42a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。
 - R02.08 由 🔄 进入 ☑️（开发口径）；MOD-02 仍为 🔄；新增电脑验证任务 PC-19。开发统计变为模块 1/12/1/30、追踪项 6/42/1/91；电脑验证 0/19，5 项可开始；完整产品验收仍为 0/44。

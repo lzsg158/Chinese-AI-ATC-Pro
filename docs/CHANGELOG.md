@@ -1040,4 +1040,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-23 · MOD-02 / R02.08 · Host 缺项与覆盖面板
 
 - Host 新增 HostCoverageWorkspace 与 CoverageWindow，主窗口增加“覆盖面板...”，展示频率计划覆盖（270/270 机场、1350/1350 席位、1617 频率、校验问题）和机场设施映射覆盖（0/270 已核验、270 待处理、未解决机场与几何计数）。
-- 覆盖报告增加 AssignedFrequencyCount；新增 3 项 Host.Core 测试，Host.Core 现 37/37；Core 908/908。R02.08 进入 ☑️（开发口径），MOD-02 仍 🔄；开发统计 6/42/1/91；电脑验证新增 PC-19，当前 0/19（5 项可开始）；完整产品验收仍 0/44。
+- 覆盖报告增加 AssignedFrequencyCount；新增 3 项 Host.Core 测试，Host.Core 现 37/37；Core 908/908。代码提交 [40562d1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40562d11ed37bd32395d314c5c6123f63592e4a9) 的 [CircleCI](https://app.circleci.com/workflow/849a0525-34c8-4c59-8124-29d6009ff42a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。R02.08 进入 ☑️（开发口径），MOD-02 仍 🔄；开发统计 6/42/1/91；电脑验证新增 PC-19，当前 0/19（5 项可开始）；完整产品验收仍 0/44。

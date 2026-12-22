@@ -1413,4 +1413,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - 新增 3 项 HostCoverageWorkspace 测试：读取本地正式频率计划与机场映射账本生成两报告；缺失数据目录报告警告且不抛出；频率计划 JSON 损坏时仍保留机场映射报告。
 - 本地正式数据断言：频率计划 270/270 机场、1350/1350 标准席位、267 ACC、1617 个有效频率、2424 条路线、0 缺失；机场映射 0/270 已核验、270 待处理、270 未解决机场。
-- Core 908/908、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+- Core 908/908、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40562d1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40562d11ed37bd32395d314c5c6123f63592e4a9) 的 [CircleCI](https://app.circleci.com/workflow/849a0525-34c8-4c59-8124-29d6009ff42a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

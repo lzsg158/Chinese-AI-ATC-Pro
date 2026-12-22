@@ -3234,7 +3234,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 新增 3 项 `HostCoverageWorkspace` 测试：本地正式频率计划与映射账本生成两报告；缺失目录警告但不抛出；频率计划 JSON 损坏时保留机场映射报告。
 - 更新 Core 覆盖报告测试，加入总有效频率 1617。
-- 本地 Core **908/908**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。未运行 Windows 桌面人工操作或 MSFS 2024。
+- 本地 Core **908/908**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40562d1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40562d11ed37bd32395d314c5c6123f63592e4a9) 的 [CircleCI](https://app.circleci.com/workflow/849a0525-34c8-4c59-8124-29d6009ff42a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows 桌面人工操作或 MSFS 2024。
 
 ### 状态
 
