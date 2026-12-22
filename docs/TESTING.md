@@ -1463,11 +1463,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - AI-A 交付 commit `42ca08c`，主控 cherry-pick 为 `1b9d7ad`。净增 27 个测试用例，覆盖中英文报告航向、0/359 度边界、360/720 越界、重复与冲突、高度/速度/航向复合字段、与其他意图的优先级以及中文/English 响应用语。
 - 断言报告航向只是观测：冲突/越界进入 UntrustedFields，不被选中，不替代许可或安全校验。R01.03 继续 🔄。
-- 合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `AtcIntentParserCoverageTests`、`AtcResponsePhraseologyCoverageTests`。未运行 Windows 桌面人工操作、COM 实机或 MSFS 2024。
+- 合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。Windows 核心回归过滤器已加入 `AtcIntentParserCoverageTests`、`AtcResponsePhraseologyCoverageTests`。未运行 Windows 桌面人工操作、COM 实机或 MSFS 2024。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未改变 Windows 桌面人工操作、COM 实机或 MSFS 2024 状态。
 
 
 ## 2026-12-23 · MOD-32 / R15.01 · 离线航班自动记录基础测试
 
 - 新增 9 项 `FlightRecorderTests`（合成数据）：事件严格校验且失败不消耗序号；每飞行单调序号与隔离、呼号不一致拒绝；状态/阶段/航线/管制/复诵/转频事件只记录已观测值、缺失字段在 JSON 中省略；JSONL 写入后重新加载并恢复续记；重复序号去重保留首次；序号缺口明确标记且不伪造；损坏/无效行报告并跳过；写入失败原始错误上抛、不发布事件且不消耗序号；注入时钟倒退拒绝。
-- 9 项 FlightRecorderTests 全部通过；合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `FlightRecorderTests`。未运行 Windows 桌面人工操作、COM 实机或 MSFS 2024。
+- 9 项 FlightRecorderTests 全部通过；合并后本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。Windows 核心回归过滤器已加入 `FlightRecorderTests`。未运行 Windows 桌面人工操作、COM 实机或 MSFS 2024。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未改变 Windows 桌面人工操作、COM 实机或 MSFS 2024 状态。
 - 本轮仅 Core 基础：不接入 MSFS、Bridge、Host 或云端，不含回放、着陆分析、云备份与实际飞行接入；R15.01 / MOD-32 继续 🔄。

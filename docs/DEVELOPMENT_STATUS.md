@@ -1810,11 +1810,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - AI-A 交付 commit `42ca08c`（cherry-pick 为 `1b9d7ad`）：新增 `AtcIntent.ReportHeading`，支持中英文报告航向、0–359 度边界、洞/幺读法，以及高度/速度/航向复合保真；冲突或越界航向标记为不可信，不静默取值。
 - 报告航向仅是观测；不替代许可、复诵或安全校验。中文/English 确定性回复均已增加保守用语；R01.03 继续 🔄。
-- 净增 27 个测试用例；本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF/Demo 0 警告 0 错误。Windows 核心回归过滤器在本次合并提交加入 `AtcIntentParserCoverageTests`、`AtcResponsePhraseologyCoverageTests`。
+- 净增 27 个测试用例；本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF/Demo 0 警告 0 错误。Windows 核心回归过滤器已加入 `AtcIntentParserCoverageTests`、`AtcResponsePhraseologyCoverageTests`。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 
 
 ## 2026-12-23 · MOD-32 / R15.01 · 离线航班自动记录 Core 基础
 
 - AI-B 交付 commit `afc607b`（cherry-pick 为 `20e5299`）：新增 FlightRecorder、JSONL 存储、严格事件校验、按飞行隔离的单调序号与恢复/去重/缺口报告；缺失字段不推断，失败不发布事件或消耗序号。
-- 9 项 `FlightRecorderTests` 全部通过；本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF/Demo 0 警告 0 错误。Windows 核心回归过滤器在本次合并提交加入 `FlightRecorderTests`。
+- 9 项 `FlightRecorderTests` 全部通过；本地 Core 972/972、Host.Core 47/47、Python 11/11；WPF/Demo 0 警告 0 错误。Windows 核心回归过滤器已加入 `FlightRecorderTests`。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 仅离线 Core 基础，不接入 MSFS/Bridge/Host/云端，不含自动采集、回放、着陆分析或云备份。R15.01 与 MOD-32 调整为 🔄；开发统计变为模块 3/12/1/28、追踪项 10/41/1/88；电脑验证 0/19，完整产品验收 0/44。

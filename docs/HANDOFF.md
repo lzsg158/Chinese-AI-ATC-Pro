@@ -3400,7 +3400,8 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 - AI-A 通过 bundle 交付 commit `42ca08c`，基于 `dbf5ee0`；主控审查后 cherry-pick 为 `1b9d7ad`。`AtcIntent` 追加 `ReportHeading`（保持既有枚举数值不移动），解析器支持中文“报告航向/报告磁航向/航向”和英文 `report heading/reporting heading/magnetic heading/heading`，0–359 度有效，接受中文逐位读法（含“洞”“幺”）。
 - 复合高度/速度/航向报告保留各已观测字段；越界或冲突航向进入 `UntrustedFields`，不静默选值；报告航向不替代许可或复诵。中文/English 确定性响应均增加保守回复。
-- 本地新增/扩展 27 个测试用例，覆盖中英文形式、0/359 边界、360/720 越界、重复/冲突、复合参数、与其他意图的优先级及响应用语。合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `AtcIntentParserCoverageTests` 与 `AtcResponsePhraseologyCoverageTests`。
+- 本地新增/扩展 27 个测试用例，覆盖中英文形式、0/359 边界、360/720 越界、重复/冲突、复合参数、与其他意图的优先级及响应用语。合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `AtcIntentParserCoverageTests` 与 `AtcResponsePhraseologyCoverageTests`。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - R01.03 继续 🔄：本轮只补充报告航向与复合参数子范围，未宣称全部意图/语言/参数覆盖完成；电脑验证仍 0/19，完整产品验收仍 0/44。
 
 
@@ -3409,5 +3410,6 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 - AI-B 通过 bundle 交付 commit `afc607b`，基于 `dbf5ee0`；主控审查后 cherry-pick 为 `20e5299`。Core 新增 `IFlightRecorder`/`FlightRecorder`、`IFlightRecordStore`/`JsonlFlightRecordStore`、`FlightRecordEventValidator`、`FlightRecordJson` 和 `FlightRecordRecovery`。
 - 记录器按飞行隔离维护单调事件序号与注入 UTC 时钟；支持状态、阶段、航线、管制、复诵和转频事件。调用方只提供已观测值，缺失字段保持缺失；写入失败不发布事件、不消耗序号；恢复时按飞行+序号去重保留首次、报告序号缺口与损坏/无效行，不伪造事件。
-- 新增 9 项 `FlightRecorderTests`；合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器在本次合并提交加入 `FlightRecorderTests`。
+- 新增 9 项 `FlightRecorderTests`；合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `FlightRecorderTests`。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 边界：仅离线 Core 基础，不接入 MSFS、Bridge、Host 或云端；不含自动采集、回放、着陆分析、云备份或实际飞行接入。R15.01 与 MOD-32 由 ☐ 调整为 🔄；开发统计变为模块 **☑️ 3、🔄 12、⚠️ 1、☐ 28**，追踪项 **☑️ 10、🔄 41、⚠️ 1、☐ 88**；电脑验证仍 0/19（5 项可开始），完整产品验收仍 0/44。
