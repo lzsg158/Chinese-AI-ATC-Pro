@@ -358,3 +358,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - 新增 GlobalAudioManager、AudioPlayback、AudioPlaybackResult 和 AudioPlaybackOperationStatus。管理器复用 GlobalAudioQueue，以单一逻辑输出运行：同一时刻仅一个活动播报，活动期间 TryStartNext 返回 PlaybackAlreadyActive；完成/失败/取消必须使用准确 playbackId，过期或错误 ID 不能影响当前活动播报。
 - 完成后释放活动槽但不会自动开始下一条；失败/取消同样释放活动槽。优先级/过期由队列决定；任何通道级并发、活动抢占、暂停/恢复、播放历史和分角色音色音量仍未实现。
 - R13.03 与 R13.04 进入 🔄（R13.04 仅有取消能力，缺少中断后恢复策略）；R13.07 仍未开始。产品完成勾选仍为 0。
+
+
+## 2026-12-22 · R13.02 / R13.04 / R13.08 音频抢占与停止确认（离线 Core）
+
+- AudioRequest 增加 AudioInterruptionPolicy（Cancel/Restart），AudioPlaybackOperationStatus 增加 InterruptionRequired、WaitingForStopConfirmation、Stopped、StopNotRequested；GlobalAudioQueue 增加 TryPeek。
+- GlobalAudioManager 在存在严格更高优先级待播请求时请求抢占当前活动播报，但不会直接开始新音频；宿主必须先停止活动播报并调用 ConfirmStopped 确认，随后显式 TryStartNext 才能开始下一条。Cancel 策略丢弃被中断请求，Restart 策略将整段请求重新排队；尚未实现从已播片段继续的 Resume。
+- 未实现通道并发、PTT 中断、物理停止验证、分角色音色音量、暂停/恢复、播放历史或实际 TTS；R13.02/R13.04/R13.08 继续 🔄，产品完成勾选仍为 0。

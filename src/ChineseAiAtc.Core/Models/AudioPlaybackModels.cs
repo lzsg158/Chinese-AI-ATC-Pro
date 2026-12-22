@@ -8,7 +8,11 @@ public enum AudioPlaybackOperationStatus
     Cancelled,
     PlaybackAlreadyActive,
     NoPendingRequest,
-    PlaybackNotFound
+    PlaybackNotFound,
+    InterruptionRequired,
+    WaitingForStopConfirmation,
+    Stopped,
+    StopNotRequested
 }
 
 /// <summary>The currently active playback handed to the host/TTS output adapter.</summary>
@@ -28,5 +32,6 @@ public sealed record AudioPlaybackResult
     public bool IsAccepted => Status is AudioPlaybackOperationStatus.Started
         or AudioPlaybackOperationStatus.Completed
         or AudioPlaybackOperationStatus.Failed
-        or AudioPlaybackOperationStatus.Cancelled;
+        or AudioPlaybackOperationStatus.Cancelled
+        or AudioPlaybackOperationStatus.Stopped;
 }

@@ -48,6 +48,9 @@ public sealed class GlobalAudioQueue
         if (!Enum.IsDefined(request.Priority))
             return Reject(AudioQueueEnqueueStatus.InvalidPriority, requestId, "音频优先级无效。");
 
+        if (!Enum.IsDefined(request.InterruptionPolicy))
+            return Reject(AudioQueueEnqueueStatus.InvalidInterruptionPolicy, requestId, "音频中断策略无效。");
+
         if (request.ExpiresAtUtc is { } expiry
             && (expiry == default || expiry.Offset != TimeSpan.Zero))
             return Reject(
@@ -102,6 +105,27 @@ public sealed class GlobalAudioQueue
             request = _pending[0];
             _pending.RemoveAt(0);
             _pendingIds.Remove(request.RequestId);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Prunes expired entries and returns a copy of the next scheduled request without removing it.
+    /// Returns false when no unexpired request is pending.
+    /// </summary>
+    public bool TryPeek(out AudioRequest? request, DateTimeOffset? nowUtc = null)
+    {
+        var now = nowUtc ?? DateTimeOffset.UtcNow;
+        lock (_gate)
+        {
+            PruneExpiredCore(now);
+            if (_pending.Count == 0)
+            {
+                request = null;
+                return false;
+            }
+
+            request = _pending[0];
             return true;
         }
     }

@@ -13,6 +13,17 @@ public enum AudioPriority
 }
 
 /// <summary>
+/// What to do with an active request when a higher-priority request must preempt it.
+/// Cancel drops it; Restart re-queues the whole request for a later full playback.
+/// Segment-level resume is not implemented yet.
+/// </summary>
+public enum AudioInterruptionPolicy
+{
+    Cancel,
+    Restart
+}
+
+/// <summary>
 /// Logical voice owner for the shared audio queue. The queue does not yet apply
 /// interruption, per-role voice settings or playback history; those remain later work.
 /// </summary>
@@ -39,6 +50,7 @@ public sealed record AudioRequest
     public string Text { get; init; } = string.Empty;
     public AtcPhraseologyLanguage Language { get; init; } = AtcPhraseologyLanguage.Chinese;
     public AudioPriority Priority { get; init; } = AudioPriority.Routine;
+    public AudioInterruptionPolicy InterruptionPolicy { get; init; } = AudioInterruptionPolicy.Cancel;
 
     /// <summary>
     /// Optional absolute UTC expiry. Expired requests are discarded on dequeue or
@@ -56,7 +68,8 @@ public enum AudioQueueEnqueueStatus
     InvalidText,
     InvalidLanguage,
     InvalidPriority,
-    InvalidExpiry
+    InvalidExpiry,
+    InvalidInterruptionPolicy
 }
 
 public sealed record AudioQueueEnqueueResult

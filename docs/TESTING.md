@@ -1256,3 +1256,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Windows 核心回归过滤器新增 GlobalAudioManagerTests。
 
 本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [fd06a8c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd06a8c68463f0405b8dfe1168c87c582820633e) 的 [CircleCI](https://app.circleci.com/workflow/00a6ff83-b922-4e2b-b8c4-f99b77ed90be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-28 / R13.02、R13.04、R13.08 · 音频抢占与停止确认回归
+
+- TryPeek 在过期清理后返回队列首项且不移除；过期安全提示不会阻塞有效请求。
+- 活动低优先级播报遇到严格更高优先级请求时返回 InterruptionRequired；重复请求返回 WaitingForStopConfirmation；同/低优先级不抢占。
+- ConfirmStopped 仅接受当前活动 ID；Cancel 丢弃、Restart 重新排队；确认后显式 TryStartNext 才可在高优先级播报结束后恢复重排队项；无抢占请求或错误 ID 的确认不改变状态。
+- 非法中断策略在入队时拒绝；活动请求 ID 不能再次入队。
+
+本地 Core 809/809、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确提交的 CircleCI 结果待补录；未运行 MSFS 2024。

@@ -98,6 +98,13 @@ public sealed class GlobalAudioQueueTests
                 "text",
                 expiresAtUtc: default(DateTimeOffset))).Status);
         Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidInterruptionPolicy,
+            queue.Enqueue(Request(
+                "bad-interruption",
+                AudioRole.Captain,
+                "text",
+                interruptionPolicy: (AudioInterruptionPolicy)99)).Status);
+        Assert.AreEqual(
             AudioQueueEnqueueStatus.InvalidLanguage,
             queue.Enqueue(Request("bad-language", AudioRole.Captain, "text") with
             {
@@ -218,12 +225,35 @@ public sealed class GlobalAudioQueueTests
         Assert.IsFalse(queue.TryDequeue(out _, now));
     }
 
+    [TestMethod]
+    public void TryPeek_PrunesExpiredRequestsAndDoesNotRemoveTheNext()
+    {
+        var queue = new GlobalAudioQueue();
+        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        queue.Enqueue(Request(
+            "expired", AudioRole.CabinCrew, "stale",
+            AudioPriority.SafetyCritical, now.AddSeconds(-1)));
+        queue.Enqueue(Request(
+            "valid", AudioRole.Captain, "fresh",
+            AudioPriority.Routine, now.AddMinutes(1)));
+
+        Assert.IsTrue(queue.TryPeek(out var peeked, now));
+        Assert.AreEqual("valid", peeked!.RequestId);
+        Assert.AreEqual(1, queue.Count);
+        Assert.IsTrue(queue.TryDequeue(out var dequeued, now));
+        Assert.AreEqual("valid", dequeued!.RequestId);
+        Assert.AreEqual(0, queue.Count);
+        Assert.IsFalse(queue.TryPeek(out var empty, now));
+        Assert.IsNull(empty);
+    }
+
     private static AudioRequest Request(
         string id,
         AudioRole role,
         string text,
         AudioPriority priority = AudioPriority.Routine,
-        DateTimeOffset? expiresAtUtc = null) =>
+        DateTimeOffset? expiresAtUtc = null,
+        AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel) =>
         new()
         {
             RequestId = id,
@@ -231,6 +261,7 @@ public sealed class GlobalAudioQueueTests
             Text = text,
             Language = AtcPhraseologyLanguage.Chinese,
             Priority = priority,
-            ExpiresAtUtc = expiresAtUtc
+            ExpiresAtUtc = expiresAtUtc,
+            InterruptionPolicy = interruptionPolicy
         };
 }

@@ -117,12 +117,121 @@ public sealed class GlobalAudioManagerTests
         Assert.AreEqual(0, manager.PendingCount);
     }
 
+    [TestMethod]
+    public void HigherPriorityPendingRequest_RequiresStopConfirmationBeforePreemption()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request("routine", AudioRole.CabinCrew, "routine announcement"));
+        var active = manager.TryStartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, active.Status);
+
+        var duplicate = manager.Enqueue(Request("routine", AudioRole.Captain, "duplicate active id"));
+        Assert.AreEqual(AudioQueueEnqueueStatus.DuplicateRequestId, duplicate.Status);
+        Assert.IsTrue(manager.Enqueue(Request(
+            "safety", AudioRole.SystemAlert, "safety callout",
+            AudioPriority.SafetyCritical)).IsEnqueued);
+
+        var interruption = manager.TryStartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.InterruptionRequired, interruption.Status);
+        Assert.IsFalse(interruption.IsAccepted);
+        Assert.AreEqual(active.PlaybackId, interruption.PlaybackId);
+        Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
+        Assert.IsTrue(manager.IsStopConfirmationPending);
+
+        var waiting = manager.TryStartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.WaitingForStopConfirmation, waiting.Status);
+        Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
+
+        var stopped = manager.ConfirmStopped(active.PlaybackId!);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Stopped, stopped.Status);
+        Assert.IsTrue(stopped.IsAccepted);
+        Assert.IsNull(manager.ActivePlayback);
+        Assert.IsFalse(manager.IsStopConfirmationPending);
+        Assert.AreEqual(1, manager.PendingCount);
+
+        var safety = manager.TryStartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, safety.Status);
+        Assert.AreEqual("safety", safety.Request!.RequestId);
+    }
+
+    [TestMethod]
+    public void ConfirmStopped_RestartPolicyRequeuesInterruptedRequestForLater()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request(
+            "routine", AudioRole.CabinCrew, "routine announcement",
+            interruptionPolicy: AudioInterruptionPolicy.Restart));
+        var active = manager.TryStartNext();
+        manager.Enqueue(Request(
+            "safety", AudioRole.SystemAlert, "safety callout",
+            AudioPriority.SafetyCritical));
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.InterruptionRequired,
+            manager.TryStartNext().Status);
+        var stopped = manager.ConfirmStopped(active.PlaybackId!);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Stopped, stopped.Status);
+        StringAssert.Contains(stopped.Message, "重新排队");
+        Assert.AreEqual(2, manager.PendingCount);
+
+        var safety = manager.TryStartNext();
+        Assert.AreEqual("safety", safety.Request!.RequestId);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed,
+            manager.CompletePlayback(safety.PlaybackId!).Status);
+        var restarted = manager.TryStartNext();
+        Assert.AreEqual("routine", restarted.Request!.RequestId);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed,
+            manager.CompletePlayback(restarted.PlaybackId!).Status);
+    }
+
+    [TestMethod]
+    public void EqualOrLowerPriorityPendingRequests_DoNotRequestInterruption()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request("active", AudioRole.Copilot, "active", AudioPriority.Normal));
+        var active = manager.TryStartNext();
+        manager.Enqueue(Request("equal", AudioRole.Captain, "equal", AudioPriority.Normal));
+        manager.Enqueue(Request("lower", AudioRole.CabinCrew, "lower", AudioPriority.Routine));
+
+        var result = manager.TryStartNext();
+
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackAlreadyActive, result.Status);
+        Assert.IsFalse(manager.IsStopConfirmationPending);
+        Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
+        Assert.AreEqual(2, manager.PendingCount);
+    }
+
+    [TestMethod]
+    public void ConfirmStopped_RejectsWhenNoInterruptionWasRequested()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request("active", AudioRole.Copilot, "active"));
+        var active = manager.TryStartNext();
+
+        var result = manager.ConfirmStopped(active.PlaybackId!);
+
+        Assert.AreEqual(AudioPlaybackOperationStatus.StopNotRequested, result.Status);
+        Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
+        Assert.IsFalse(manager.IsStopConfirmationPending);
+
+        manager.Enqueue(Request(
+            "safety", AudioRole.SystemAlert, "safety", AudioPriority.SafetyCritical));
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.InterruptionRequired,
+            manager.TryStartNext().Status);
+        var wrong = manager.ConfirmStopped("not-the-active-id");
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackNotFound, wrong.Status);
+        Assert.IsTrue(manager.IsStopConfirmationPending);
+        Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
+    }
+
     private static AudioRequest Request(
         string id,
         AudioRole role,
         string text,
         AudioPriority priority = AudioPriority.Routine,
-        DateTimeOffset? expiresAtUtc = null) =>
+        DateTimeOffset? expiresAtUtc = null,
+        AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel) =>
         new()
         {
             RequestId = id,
@@ -130,6 +239,7 @@ public sealed class GlobalAudioManagerTests
             Text = text,
             Language = AtcPhraseologyLanguage.Chinese,
             Priority = priority,
-            ExpiresAtUtc = expiresAtUtc
+            ExpiresAtUtc = expiresAtUtc,
+            InterruptionPolicy = interruptionPolicy
         };
 }

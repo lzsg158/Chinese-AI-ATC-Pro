@@ -935,3 +935,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 GlobalAudioManager/AudioPlayback/AudioPlaybackResult，基于共享队列实现单活动播报、准确 playbackId 完成/失败/取消和全局不重叠；无抢占、暂停/恢复、历史或实际音频。
 - 新增 4 项管理测试和 Windows 回归过滤器。Core 804/804。代码提交 [fd06a8c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd06a8c68463f0405b8dfe1168c87c582820633e) 的 [CircleCI](https://app.circleci.com/workflow/00a6ff83-b922-4e2b-b8c4-f99b77ed90be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。R13.03/R13.04 进入 🔄，产品完成仍为 0；统计更新为模块 0/11/1/32、追踪项 0/37/1/102。
+
+
+## 2026-12-22 · MOD-28 / R13.02、R13.04、R13.08 · 音频抢占与停止确认（离线 Core）
+
+- 新增中断策略、队列 TryPeek、严格更高优先级抢占请求和停止确认；Cancel 丢弃、Restart 整段重排队，确认前不允许下一条；无真实音频/通道/片段恢复。
+- 新增 5 项测试；Core 809/809。R13.02/R13.04/R13.08 继续 🔄，产品完成仍为 0；统计不变。
