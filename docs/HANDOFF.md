@@ -2864,7 +2864,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 新增 1 项 Core 测试（6 项设置测试）：语言覆盖优先、默认回退、未配置/无效角色返回 null；Host 往返测试覆盖默认/中文/English 三个 Voice ID。
-- 本地 Core 819/819、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CI 结果待补录。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+- 本地 Core 819/819、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [022d3bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/022d3bd52d98a47466f8ddffa7eaf6b533eeff0c) 的 [CircleCI](https://app.circleci.com/workflow/38fc0ccc-b341-43be-8768-2563a5acedd5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
 
 ### 边界与下一步
 

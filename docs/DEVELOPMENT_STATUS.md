@@ -1637,4 +1637,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AudioRoleProfile 增加 ChineseVoiceId/EnglishVoiceId 可选字段；GlobalAudioSettings.GetEffectiveVoiceId(role, language) 按语言覆盖回退到默认 VoiceId。UpdateProfile 校验并裁剪三个音色字段，空白归一为 null。
 - WPF 音频设置窗口增加中文/English Voice ID 输入，并与默认 VoiceId 一起保存到原有本地 JSON；缺失新增字段的旧文件仍可读取。
 - 新增 1 项 Core 测试，覆盖语言覆盖、默认回退和无效角色/未配置情况；Host 往返测试验证三个音色字段。Core 819/819、Host 34/34、Python 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- 仍未接入授权音色、Provider 状态、通道映射或实际 TTS；R13.06 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。精确 CI 结果待补录。
+- 仍未接入授权音色、Provider 状态、通道映射或实际 TTS；R13.06 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。代码提交 [022d3bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/022d3bd52d98a47466f8ddffa7eaf6b533eeff0c) 的 [CircleCI](https://app.circleci.com/workflow/38fc0ccc-b341-43be-8768-2563a5acedd5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

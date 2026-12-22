@@ -1303,4 +1303,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 三个 Voice ID 均裁剪、空白归一为 null；中文/English 超过 128 字符被拒绝且不修改现有配置。
 - Host 设置 JSON 保存/重新加载保留默认、中文和 English Voice ID；缺失新增字段的旧文件仍可读取。
 
-本地 Core 819/819、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+本地 Core 819/819、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [022d3bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/022d3bd52d98a47466f8ddffa7eaf6b533eeff0c) 的 [CircleCI](https://app.circleci.com/workflow/38fc0ccc-b341-43be-8768-2563a5acedd5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

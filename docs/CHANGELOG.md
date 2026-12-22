@@ -964,4 +964,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-27 / R13.06 · 中英文分支音色配置（离线 Host/Core）
 
 - 角色配置增加 ChineseVoiceId/EnglishVoiceId 与 GetEffectiveVoiceId 回退规则；Host 窗口和本地 JSON 支持三个 Voice ID，旧文件兼容；仍未接入授权音色或真实 TTS。
-- 新增 1 项 Core 测试；Core 819/819。R13.06 保持 🔄，产品完成仍为 0；统计不变。
+- 新增 1 项 Core 测试；Core 819/819。代码提交 [022d3bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/022d3bd52d98a47466f8ddffa7eaf6b533eeff0c) 的 [CircleCI](https://app.circleci.com/workflow/38fc0ccc-b341-43be-8768-2563a5acedd5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。R13.06 保持 🔄，产品完成仍为 0；统计不变。
