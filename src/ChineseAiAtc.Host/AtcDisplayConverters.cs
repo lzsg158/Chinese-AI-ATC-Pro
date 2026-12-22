@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 
 namespace ChineseAiAtc.Host;
 
@@ -100,6 +101,44 @@ public sealed class SessionEventTypeLabelConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is AtcSessionEventType type ? AtcLabels.EventType(type) : value?.ToString() ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+public static class RoutePreviewLabels
+{
+    public static string Kind(FormalRouteSegmentKind kind) => kind switch
+    {
+        FormalRouteSegmentKind.AirportDeparture => "机场离场链",
+        FormalRouteSegmentKind.Enroute => "区调航段",
+        FormalRouteSegmentKind.AirportArrival => "机场进场链",
+        _ => "未知"
+    };
+}
+
+public sealed class RouteSegmentKindLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is FormalRouteSegmentKind kind ? RoutePreviewLabels.Kind(kind) : value?.ToString() ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+public sealed class BooleanLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is true ? "是" : value is false ? "否" : string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+public sealed class JoinedLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is IEnumerable<string> items ? string.Join("、", items) : value?.ToString() ?? string.Empty;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         Binding.DoNothing;

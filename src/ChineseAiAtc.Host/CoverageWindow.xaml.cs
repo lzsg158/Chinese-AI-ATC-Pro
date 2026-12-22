@@ -20,6 +20,12 @@ public partial class CoverageWindow : Window
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e) => Refresh();
 
+    private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new RoutePreviewWindow(_workspace.DataDirectory) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
     private void Refresh()

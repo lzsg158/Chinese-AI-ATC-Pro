@@ -1451,3 +1451,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Demo `diagnostics` 入口实测 JSON 导出成功（正式数据总体警告、0 失败、7 未测），用法错误退出 64，数据目录缺失时报告仍导出且退出 2。WPF Host 增加“一键诊断...”入口并 Release 构建通过；未运行 Windows 桌面人工操作。
 - 主控合并后本地 Core 936/936、Host.Core 39/39、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `SystemDiagnosticsServiceTests`。代码提交 [b82f8d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b82f8d74dd2aed445ffe30d27154efde5a843aee) 的 [CircleCI](https://app.circleci.com/workflow/7badd74f-7b74-4b8c-b45c-4304f9a18ac5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 `SystemDiagnosticsServiceTests`，Host 构建与 Host.Core 回归通过。
 - 诊断不连接 MSFS、不读取遥测、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出和语音服务均记为未测，不改变电脑验证状态。
+
+
+## 2026-12-23 · MOD-04 / R17.04 · Host 航线区调预览测试
+
+- Host.Core 新增 8 项 `HostRoutePreviewWorkspaceTests`：正式计划 0.4.0 下完整 11 段/10 交接链、两个 APRON/GND 并席交接均不调谐；缺少责任席阻止并返回 `MISSING_SEGMENT`；未知席位保留解析器 `UNKNOWN_POSITION`；路线/责任席畸形 JSON 返回稳定输入码且不发布部分结果；拒绝未知属性和重复属性；正式计划缺失时给出警告并返回 `PLAN_REQUIRED`；有界文件读取可解析；超过 2 MiB 的路线文件返回 `ROUTE_FILE_READ`。
+- 本地 Core 936/936、Host.Core 47/47、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。新增窗口未在 Windows 桌面人工操作，未连接 MSFS 2024 或真实 COM。

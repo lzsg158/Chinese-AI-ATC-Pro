@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1611-diagnostics) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1704-host-route-preview) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 个追踪项为 ☑️ 10、🔄 40、⚠️ 1、☐ 89。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1611-diagnostics)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 个追踪项为 ☑️ 10、🔄 40、⚠️ 1、☐ 89。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1704-host-route-preview)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -630,7 +630,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
-| MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析子范围已合入） |
+| MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析与 Host 预览子范围已合入） |
 | MOD-05 | ☑️ 七类席位 | ☑️ R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☑️ R02.03 逐机场席位配置及合并 |
 | MOD-06 | ☐ 全程雷达与引导 | ☐ R04.01 自机目标和飞行条 <br> ☐ R04.04 飞行参数与航迹 <br> ☐ R04.05 航向高度速度引导 <br> ☐ R04.06 进近、复飞与交接 <br> ☐ R04.07 跑道占用及地空冲突 <br> ☐ V06 进近排序 |
 | MOD-07 | ☐ 语音引导联动 | ☐ R04.08 语音雷达引导 <br> ☐ V07 可选自动驾驶联动 |
@@ -3369,3 +3369,27 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 - 新增 4 项 `SystemDiagnosticsServiceTests` 和 2 项 `HostDiagnosticsWorkspaceTests`；`SystemDiagnosticsServiceTests` 已加入 Windows 核心回归过滤器。
 - 本地验证：Core **936/936**、Host.Core **39/39**、Python **11/11**；WPF Host Release 与 Demo 构建 0 警告、0 错误；Demo `diagnostics` 在本机正式数据上可导出 JSON/Markdown。未运行 Windows 桌面人工操作，PC-15 仍待完成。
 - 开发统计变为 44 模块 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 追踪项 ☑️ 10、🔄 40、⚠️ 1、☐ 89。电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+<a id="r1704-host-route-preview"></a>
+## 2026-12-23 · MOD-04 / R17.04 · Host 航线区调预览接入（离线子范围）
+
+主控把既有 `FormalFrequencyRouteResolver` 接入 Host，允许操作员在 Windows 桌面离线核对路线、逐段 ACC 责任席、原始频率和交接链。**该接入不把 R17.04 视为完成。**
+
+### 实现
+
+- Host.Core 新增 `HostRoutePreviewWorkspace`：读取本机正式 `frequency-plan.json`（schema v2 / plan 0.4.0），把路线 JSON 与逐段责任席声明交给 `FormalFrequencyRouteResolver`；结果包含航段、交接边、稳定问题码和路线键。
+- 路线与责任席 JSON 采用严格反序列化：拒绝未知字段、重复属性、无效 UTF-8、超过 2 MiB 的输入文件；输入错误统一返回 `ROUTE_JSON_INVALID` / `CLAIMS_JSON_INVALID` 或文件错误码，未就绪时不发布部分结果。
+- 责任席由操作员明确提供（`{"claims":[{"legIndex":0,"positionId":"ACC-..."}]}`），缺失、重复、未知或非 ACC 席位由解析器逐段报告，Host 不猜测、不自动补全。
+- WPF Host 新增“航线区调预览（离线模拟）”窗口，显示航段/频率、交接边和问题；入口位于主窗口“航线预览...”和覆盖面板“航线预览...”。
+- 该预览只读取正式计划，不导入飞行计划、不连接 MSFS 2024、不读取遥测、不调谐真实 COM、不签发许可或自动转频。
+
+### 验收边界
+
+- 没有恢复已取消的 B01 固定八条测试路线；本功能使用调用方提供的路线和逐段责任席声明。
+- 尚未实现航路点/航图到 ACC 扇区的自动解析、SID/STAR/导航版本比较、实际飞行计划导入或完整全国管制逻辑；R17.04 继续 🔄。
+- WPF 窗口仅完成构建和离线 Host.Core 测试，Windows 桌面人工操作、真实 COM 和 MSFS 2024 验证仍未进行。
+
+### 验证
+
+- 本地 Core **936/936**、Host.Core **47/47**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。新增 8 项 Host 路线预览回归测试。
+- 未运行 Windows 桌面人工操作或 MSFS 2024，未改变电脑验证和完整产品验收状态。开发统计不变：44 模块 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 追踪项 ☑️ 10、🔄 40、⚠️ 1、☐ 89；电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。

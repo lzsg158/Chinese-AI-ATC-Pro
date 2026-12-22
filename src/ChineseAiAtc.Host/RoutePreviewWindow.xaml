@@ -1,0 +1,130 @@
+<Window x:Class="ChineseAiAtc.Host.RoutePreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ChineseAiAtc.Host"
+        Title="航线区调预览（离线模拟）" Height="860" Width="1220"
+        MinHeight="680" MinWidth="1040" WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <local:StationLabelConverter x:Key="StationLabel" />
+        <local:RouteSegmentKindLabelConverter x:Key="RouteSegmentKindLabel" />
+        <local:BooleanLabelConverter x:Key="BooleanLabel" />
+        <local:JoinedLabelConverter x:Key="JoinedLabel" />
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+                   Text="本窗口读取本机 data/frequency-plan.json 的正式频率计划（schema v2 / plan 0.4.0），用操作员提供的路线 JSON 和逐段 ACC 责任席声明做离线解析。它不导入飞行计划、不猜测责任席、不执行放行或转频，也不连接 MSFS 2024 或真实 COM 电台。" />
+
+        <Grid Grid.Row="1" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="86" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="路线 JSON" VerticalAlignment="Center" />
+            <TextBox x:Name="RoutePathBox" Grid.Row="0" Grid.Column="1" Margin="6,0,8,0"
+                     VerticalContentAlignment="Center" />
+            <Button Grid.Row="0" Grid.Column="2" Padding="12,4" Content="选择路线..."
+                    Click="SelectRouteButton_Click" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,8,0,0" Text="责任席 JSON"
+                       VerticalAlignment="Center" />
+            <TextBox x:Name="ClaimsPathBox" Grid.Row="1" Grid.Column="1" Margin="6,8,8,0"
+                     VerticalContentAlignment="Center" />
+            <Button Grid.Row="1" Grid.Column="2" Margin="0,8,0,0" Padding="12,4"
+                    Content="选择责任席..." Click="SelectClaimsButton_Click" />
+            <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0" TextWrapping="Wrap"
+                       Foreground="#555"
+                       Text="路线文件使用 route-key 的 RoutePlan JSON（originAirportId、destinationAirportId、navigationVersion、legs）；责任席文件格式：{&quot;claims&quot;:[{&quot;legIndex&quot;:0,&quot;positionId&quot;:&quot;ACC-...&quot;}]}。每个航段必须由操作员明确给出一个 ACC 区调席位；缺失、重复、未知或非 ACC 席位会被逐段报告。" />
+        </Grid>
+
+        <TextBlock x:Name="PlanStatusText" Grid.Row="2" Margin="0,10,0,0"
+                   TextWrapping="Wrap" Foreground="#0B5394" />
+
+        <TextBlock x:Name="SummaryText" Grid.Row="3" Margin="0,8,0,0"
+                   TextWrapping="Wrap" FontSize="13" LineHeight="21" />
+
+        <TabControl Grid.Row="4" Margin="0,10,0,0">
+            <TabItem Header="航段与频率">
+                <DataGrid x:Name="SegmentsGrid" Margin="8" AutoGenerateColumns="False"
+                          IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                          SelectionMode="Single" SelectionUnit="FullRow"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="类型" Width="95"
+                                            Binding="{Binding Kind, Converter={StaticResource RouteSegmentKindLabel}}" />
+                        <DataGridTextColumn Header="航段" Width="55"
+                                            Binding="{Binding LegIndex, TargetNullValue=-}" />
+                        <DataGridTextColumn Header="席位 ID" Width="175" Binding="{Binding PositionId}" />
+                        <DataGridTextColumn Header="席位名称" Width="145" Binding="{Binding DisplayName}" />
+                        <DataGridTextColumn Header="席位类型" Width="80"
+                                            Binding="{Binding Station, Converter={StaticResource StationLabel}}" />
+                        <DataGridTextColumn Header="频率 MHz" Width="88"
+                                            Binding="{Binding FrequencyMHz, StringFormat={}{0:0.000}}" />
+                        <DataGridTextColumn Header="电台" Width="60" Binding="{Binding RadioUnit}" />
+                        <DataGridTextColumn Header="并席" Width="55"
+                                            Binding="{Binding IsCombinedPosition, Converter={StaticResource BooleanLabel}}" />
+                        <DataGridTextColumn Header="并席对象" Width="165"
+                                            Binding="{Binding CombinedWithPositionIds, Converter={StaticResource JoinedLabel}}" />
+                        <DataGridTextColumn Header="需调谐" Width="65"
+                                            Binding="{Binding RequiresRetuneFromPrevious, Converter={StaticResource BooleanLabel}}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="交接边">
+                <DataGrid x:Name="HandoffsGrid" Margin="8" AutoGenerateColumns="False"
+                          IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                          SelectionMode="Single" SelectionUnit="FullRow"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="交出席位" Width="190" Binding="{Binding FromPositionId}" />
+                        <DataGridTextColumn Header="接收席位" Width="190" Binding="{Binding ToPositionId}" />
+                        <DataGridTextColumn Header="交接路线 ID" Width="230" Binding="{Binding HandoffRouteId}" />
+                        <DataGridTextColumn Header="需调谐" Width="70"
+                                            Binding="{Binding RequiresRetune, Converter={StaticResource BooleanLabel}}" />
+                        <DataGridTextColumn Header="并席逻辑交接" Width="110"
+                                            Binding="{Binding IsCombinedApronGroundHandoff, Converter={StaticResource BooleanLabel}}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="问题">
+                <DataGrid x:Name="IssuesGrid" Margin="8" AutoGenerateColumns="False"
+                          IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                          SelectionMode="Single" SelectionUnit="FullRow"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="代码" Width="220" Binding="{Binding Code}" />
+                        <DataGridTextColumn Header="航段" Width="70"
+                                            Binding="{Binding LegIndex, TargetNullValue=-}" />
+                        <DataGridTextColumn Header="席位" Width="185" Binding="{Binding PositionId}" />
+                        <DataGridTextColumn Header="说明" Width="*" Binding="{Binding Reason}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+        </TabControl>
+
+        <TextBlock x:Name="StatusText" Grid.Row="5" Margin="0,8,0,0"
+                   TextWrapping="Wrap" Foreground="#0B5394" />
+
+        <StackPanel Grid.Row="6" Margin="0,10,0,0" Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button x:Name="ParseButton" Padding="14,5" Content="解析预览"
+                    Click="ParseButton_Click" />
+            <Button Margin="8,0,0,0" Padding="14,5" Content="关闭" IsCancel="True"
+                    Click="CloseButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

@@ -629,6 +629,16 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new RoutePreviewWindow(
+            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+    }
+
     private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
     {
         try

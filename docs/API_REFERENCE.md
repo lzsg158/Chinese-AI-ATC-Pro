@@ -861,3 +861,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Host.Core `HostDiagnosticsWorkspace` 绑定 Host 默认数据/存储/音频设置位置与用户所选 Bridge 路径；WPF Host 以“一键诊断...”按钮运行并经保存对话框导出。
 - Demo CLI：`diagnostics [--data-dir <目录>] [--storage-dir <目录>] [--audio-settings <文件>] [--bridge <YunjiSimConnect.exe>] [--output <报告.json|.md>] [--json|--markdown] [--overwrite]`；无失败退出 0，有失败/无权限退出 2，用法错误 64，导出错误 65。
 - 边界：不连接 MSFS、不读取遥测、不识别机模、不启动 Bridge、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；这些项目记为 NotTested，不改变电脑验证状态。
+
+
+## R17.04 · Host 航线区调预览 API
+
+- `HostRoutePreviewWorkspace(string dataDirectory)` 读取 `data/frequency-plan.json`；`Load()` 校验并保留正式 `FrequencyPlan`，失败时 `HadLoadWarning=true`、`Plan=null`，`LoadStatus` 给出中文说明。
+- `PreviewFiles(string? routePath, string? claimsPath)` 最多读取每个 2 MiB 的严格 UTF-8 JSON 文件，再调用 `Preview`。
+- `Preview(string? routeJson, string? claimsJson)` 使用严格 camelCase JSON 反序列化：拒绝未知属性、重复属性和超出深度限制的文档。路线格式遵循 `RoutePlan`；责任席格式为 `{"claims":[{"legIndex":0,"positionId":"ACC-..."}]}`。
+- 返回 `HostRoutePreviewResult(IsReady, PlanId, PlanVersion, RouteKey, OriginAirportId, DestinationAirportId, Segments, Handoffs, Issues)`。输入错误码包括 `ROUTE_FILE_REQUIRED`、`CLAIMS_FILE_REQUIRED`、`ROUTE_FILE_READ`、`CLAIMS_FILE_READ`、`ROUTE_JSON_INVALID`、`CLAIMS_JSON_INVALID`；缺失/未知/错误席位及交接问题沿用解析器问题码。
+- 解析器失败时 `Segments` 与 `Handoffs` 为空；路线键仅在路线文档成功解析并可用时返回。该 API 不连接 MSFS、不接收遥测、不调谐 COM、不生成许可。
+- WPF `RoutePreviewWindow` 由主窗口“航线预览...”和覆盖面板“航线预览...”打开；界面只做离线展示，Windows 桌面人工操作不属于本 API 单元测试范围。
