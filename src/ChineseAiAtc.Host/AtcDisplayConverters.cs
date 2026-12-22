@@ -76,6 +76,38 @@ public static class AtcLabels
         AtcPhraseologyLanguage.English => "English",
         _ => language.ToString()
     };
+
+    public static string Intent(AtcIntent intent) => intent switch
+    {
+        AtcIntent.CheckIn => "首次联系",
+        AtcIntent.RequestPushback => "申请推出",
+        AtcIntent.RequestTaxi => "申请滑行",
+        AtcIntent.ReadyForDeparture => "准备起飞",
+        AtcIntent.RequestTakeoff => "申请起飞",
+        AtcIntent.ReportAltitude => "报告高度",
+        AtcIntent.ReportSpeed => "报告速度",
+        AtcIntent.RequestLanding => "申请着陆",
+        AtcIntent.GoAround => "复飞",
+        AtcIntent.ReportHeading => "报告航向",
+        _ => "未知意图"
+    };
+
+    public static string AiCandidateStatus(AiIntentCandidateStatus status) => status switch
+    {
+        AiIntentCandidateStatus.NotNeeded => "无需 AI",
+        AiIntentCandidateStatus.Accepted => "采用",
+        AiIntentCandidateStatus.NoCandidate => "无候选",
+        AiIntentCandidateStatus.RejectedInvalidIntent => "意图非法",
+        AiIntentCandidateStatus.RejectedLowConfidence => "置信度不足",
+        AiIntentCandidateStatus.RejectedInvalidValue => "字段非法",
+        AiIntentCandidateStatus.RejectedUntrustedInput => "输入不可信",
+        AiIntentCandidateStatus.RejectedCallsignMismatch => "呼号不一致",
+        AiIntentCandidateStatus.RejectedConflictingField => "字段冲突",
+        AiIntentCandidateStatus.RejectedMissingReportedValue => "缺少报告值",
+        AiIntentCandidateStatus.ProviderFailed => "供应商失败",
+        AiIntentCandidateStatus.ProviderTimedOut => "供应商超时",
+        _ => status.ToString()
+    };
 }
 
 public sealed class StationLabelConverter : IValueConverter

@@ -808,6 +808,59 @@ public sealed class AtcSession
             }
         }
 
+        return CompletePilotMessage(request, message, correlationId, evaluation, aiConsulted);
+    }
+
+    /// <summary>
+    /// Processes a message with a provider outcome that was obtained outside the manager lock.
+    /// The outcome is still validated here; a provider failure or timeout falls back to the
+    /// deterministic request. The method never calls an external provider.
+    /// </summary>
+    internal AiIntentCandidateProcessingResult ProcessPilotMessageWithAiCandidate(
+        string message,
+        AiIntentCandidate? candidate,
+        string? providerId,
+        AiIntentCandidateStatus? providerFailureStatus = null)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (providerFailureStatus is { } status
+            && status is not (AiIntentCandidateStatus.ProviderFailed
+                or AiIntentCandidateStatus.ProviderTimedOut))
+            throw new ArgumentOutOfRangeException(
+                nameof(providerFailureStatus),
+                "Only provider failure or timeout can be supplied as a provider outcome.");
+
+        var request = PreparePilotRequest(message);
+        var correlationId = Guid.NewGuid().ToString("N");
+        RecordEvent(
+            AtcSessionEventType.PilotMessageReceived,
+            correlationId: correlationId,
+            callsign: request.Callsign,
+            text: message);
+
+        var aiConsulted = request.Intent == AtcIntent.Unknown
+            && request.UntrustedFields.Count == 0;
+        AiIntentCandidateEvaluation evaluation;
+
+        if (!aiConsulted)
+            evaluation = AiIntentCandidateGate.Evaluate(request, null, providerId);
+        else if (providerFailureStatus == AiIntentCandidateStatus.ProviderFailed)
+            evaluation = AiIntentCandidateGate.ProviderFailed(providerId);
+        else if (providerFailureStatus == AiIntentCandidateStatus.ProviderTimedOut)
+            evaluation = AiIntentCandidateGate.ProviderTimedOut(providerId);
+        else
+            evaluation = AiIntentCandidateGate.Evaluate(request, candidate, providerId);
+
+        return CompletePilotMessage(request, message, correlationId, evaluation, aiConsulted);
+    }
+
+    private AiIntentCandidateProcessingResult CompletePilotMessage(
+        AtcRequest request,
+        string message,
+        string correlationId,
+        AiIntentCandidateEvaluation evaluation,
+        bool aiConsulted)
+    {
         if (aiConsulted)
         {
             RecordEvent(

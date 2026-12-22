@@ -111,6 +111,53 @@ public sealed class HostSessionWorkspace
         return result;
     }
 
+    /// <summary>
+    /// Sends a message by stable aircraft key with an optional AI candidate provider.
+    /// The provider is consulted only for an otherwise unknown intent and never owns session state.
+    /// Call from the UI thread; Refresh resumes on the caller's context.
+    /// </summary>
+    public async Task<AtcPilotMessageRoutingResult> SendPilotMessageByAircraftKeyWithAiCandidateAsync(
+        string aircraftKey,
+        string message,
+        IAiIntentCandidateProvider provider,
+        string? eventId = null,
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        var result = await _manager.ProcessPilotMessageWithAiCandidateAsync(
+            aircraftKey,
+            message,
+            provider,
+            eventId,
+            providerTimeout,
+            cancellationToken);
+        Refresh();
+        return result;
+    }
+
+    /// <summary>
+    /// Sends a message by unique callsign with an optional AI candidate provider.
+    /// Ambiguous or unusable callsigns do not invoke the provider.
+    /// </summary>
+    public async Task<AtcPilotMessageRoutingResult> SendPilotMessageByCallsignWithAiCandidateAsync(
+        string message,
+        IAiIntentCandidateProvider provider,
+        string? eventId = null,
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        var result = await _manager.ProcessPilotMessageByCallsignWithAiCandidateAsync(
+            message,
+            provider,
+            eventId,
+            providerTimeout,
+            cancellationToken);
+        Refresh();
+        return result;
+    }
+
     public void Refresh()
     {
         var summaries = _manager.GetSessionSummaries();

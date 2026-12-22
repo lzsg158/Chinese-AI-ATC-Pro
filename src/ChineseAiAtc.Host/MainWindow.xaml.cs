@@ -39,8 +39,10 @@ public partial class MainWindow : Window
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
     private readonly HostCoverageWorkspace? _coverage;
+    private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
+    private bool _isSending;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
     private BridgeUserAircraftSessionTracker? _userTracker;
     private BridgeTrafficSessionTracker? _trafficTracker;
@@ -380,21 +382,29 @@ public partial class MainWindow : Window
             : $"SimConnect 已连接，遥测有效；本机呼号 {tracker.CurrentCallsign}。";
     }
 
-    private void SendByKeyButton_Click(object sender, RoutedEventArgs e)
+    private async void SendByKeyButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_isSending)
+            return;
+
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
             StatusText.Text = "请先选择目标会话。";
             return;
         }
 
-        SubmitMessage(selected.AircraftKey, byCallsign: false);
+        await SubmitMessageAsync(selected.AircraftKey, byCallsign: false);
     }
 
-    private void SendByCallsignButton_Click(object sender, RoutedEventArgs e) =>
-        SubmitMessage(null, byCallsign: true);
+    private async void SendByCallsignButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isSending)
+            return;
 
-    private void SubmitMessage(string? selectedAircraftKey, bool byCallsign)
+        await SubmitMessageAsync(null, byCallsign: true);
+    }
+
+    private async Task SubmitMessageAsync(string? selectedAircraftKey, bool byCallsign)
     {
         var message = MessageInput.Text;
         if (string.IsNullOrWhiteSpace(message))
@@ -404,21 +414,47 @@ public partial class MainWindow : Window
             return;
         }
 
+        var useAi = AiCandidateCheckBox.IsChecked == true;
+        _isSending = true;
+        UpdateSelectedSession();
+        AiCandidateStatusText.Text = useAi
+            ? "AI 候选：正在等待离线演示供应商..."
+            : "AI 候选：未启用。";
+
         AtcPilotMessageRoutingResult result;
         try
         {
-            result = byCallsign
-                ? _workspace.SendPilotMessageByCallsign(message)
-                : _workspace.SendPilotMessageByAircraftKey(selectedAircraftKey!, message);
+            result = useAi
+                ? byCallsign
+                    ? await _workspace.SendPilotMessageByCallsignWithAiCandidateAsync(
+                        message, _demoAiProvider)
+                    : await _workspace.SendPilotMessageByAircraftKeyWithAiCandidateAsync(
+                        selectedAircraftKey!, message, _demoAiProvider)
+                : byCallsign
+                    ? _workspace.SendPilotMessageByCallsign(message)
+                    : _workspace.SendPilotMessageByAircraftKey(selectedAircraftKey!, message);
         }
         catch (ArgumentException error)
         {
             StatusText.Text = $"无法发送：{error.Message}";
             return;
         }
+        finally
+        {
+            _isSending = false;
+            UpdateSelectedSession();
+        }
 
         var routeLabel = byCallsign ? "按呼号" : selectedAircraftKey ?? "未指定";
         AppendLog($"飞行员（{routeLabel}）：{message}");
+        if (useAi)
+        {
+            var evaluation = result.AiIntentCandidateEvaluation;
+            AppendLog(evaluation is null
+                ? "AI 候选：未调用（消息未进入会话处理）。"
+                : $"AI 候选：{AtcLabels.AiCandidateStatus(evaluation.Status)}（{evaluation.ProviderId}）。");
+        }
+
         if (result.IsProcessed)
         {
             AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
@@ -434,7 +470,28 @@ public partial class MainWindow : Window
             StatusText.Text = $"{result.Status}：{result.Message}{matches}";
         }
 
+        ShowAiEvaluation(result, useAi);
         SelectSession(result.AircraftKey ?? selectedAircraftKey);
+    }
+
+    private void ShowAiEvaluation(AtcPilotMessageRoutingResult result, bool useAi)
+    {
+        if (!useAi)
+        {
+            AiCandidateStatusText.Text = "AI 候选：未启用。";
+            return;
+        }
+
+        var evaluation = result.AiIntentCandidateEvaluation;
+        if (evaluation is null)
+        {
+            AiCandidateStatusText.Text = "AI 候选：未处理（消息未进入会话）。";
+            return;
+        }
+
+        AiCandidateStatusText.Text =
+            $"AI 候选：{AtcLabels.AiCandidateStatus(evaluation.Status)}｜供应商 {evaluation.ProviderId}｜" +
+            $"提议 {AtcLabels.Intent(evaluation.ProposedIntent)} → 最终 {AtcLabels.Intent(evaluation.EffectiveIntent)}。";
     }
 
     private void ClearLogButton_Click(object sender, RoutedEventArgs e) =>
@@ -457,6 +514,10 @@ public partial class MainWindow : Window
 
     private void UpdateSelectedSession()
     {
+        MessageInput.IsEnabled = !_isSending;
+        SendByCallsignButton.IsEnabled = !_isSending;
+        AiCandidateCheckBox.IsEnabled = !_isSending;
+
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
             SelectedSessionText.Text = "未选择会话。";
@@ -478,10 +539,10 @@ public partial class MainWindow : Window
             $" ｜ 通话次数 {selected.HistoryCount}" +
             $" ｜ 历史存储 {persistence}\n" +
             $"最近管制回复：{lastReply}";
-        SendByKeyButton.IsEnabled = true;
+        SendByKeyButton.IsEnabled = !_isSending;
         var isBridgeOwned = selected.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
             && _bridgeSupervisor is not null;
-        RemoveButton.IsEnabled = !isBridgeOwned;
+        RemoveButton.IsEnabled = !_isSending && !isBridgeOwned;
     }
 
     private void SetBridgeControls(bool connected)

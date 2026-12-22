@@ -1497,3 +1497,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 合并后本地 Core **1022/1022**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `AtisInformationManagerTests` 与 `FlightRecordArchiveTests`。
 - 仅离线 Core：不连接 MSFS、Bridge、Host、天气服务、TTS、COM 或云备份；R14.04 播放、R15.08 可选云备份与 Host 集成仍待完成。
 - 代码提交 [4b33b3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/4b33b3bb92de3b024195319cb5a1b2299c99c564) 的 [CircleCI](https://app.circleci.com/workflow/7dcd64e9-f7f4-487d-bf47-dc21286a522f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。R14.02/R14.03 进入 ☑️（开发口径），R15.08 继续 🔄。
+
+## 2026-12-23 · MOD-01 / V01 · Host 离线 AI 候选演示测试
+
+- Core `AtcAiIntentCandidateTests` 新增 4 项管理器路由测试：按航空器键/唯一呼号咨询供应商、候选补全未知意图、歧义呼号不咨询、供应商失败/超时回退及取消传播。
+- Host.Core 新增 4 项 `HostAiIntentCandidateTests`：复选框/工作区异步路径、演示供应商只识别固定短语、呼号歧义不调用、候选不覆盖飞行参数或会话状态。
+- 本地 Core **1026/1026**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。
+- Windows 核心回归过滤器已包含 `AtcAiIntentCandidateTests`，Host.Core 在 Windows Acceptance 中运行全量测试。未运行真实 AI/STT/TTS、Windows 桌面、COM 或 MSFS 2024；V01 仍为 🔄，代码提交和 CI 结果待记录。

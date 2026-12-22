@@ -64,6 +64,7 @@ public sealed record AtcPilotMessageRoutingResult
     public AtcResponse? Response { get; init; }
     public IReadOnlyList<string> MatchingAircraftKeys { get; init; } = Array.Empty<string>();
     public string Message { get; init; } = string.Empty;
+    public AiIntentCandidateEvaluation? AiIntentCandidateEvaluation { get; init; }
 
     public bool IsProcessed => Status == AtcPilotMessageRoutingStatus.Processed;
 }

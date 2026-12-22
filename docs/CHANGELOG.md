@@ -1109,3 +1109,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 合入 AI-A `AtisInformationManager`：情报版次和 A–Z 循环、同内容不换码、变更推进、过期/未生效拒绝、缺测和冲突不可用、未知跑道不编造、中英文同版；合入 AI-B `FlightRecordArchive`：本地检索、单飞行 JSON 导出、损坏/重复/缺口报告、活动文件保护和保留策略。
 - 主控修正 ATIS 内容哈希的字段分隔符/空值碰撞，禁止归档导出目标位于源记录目录；Windows 核心回归过滤器加入 `AtisInformationManagerTests` 与 `FlightRecordArchiveTests`。
 - 合并后本地 Core 1022/1022、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。仅离线 Core，不含 R14.04 播放、R15.08 云备份或 Host 集成；R14.02/R14.03 进入 ☑️（开发口径），R15.08 调整为 🔄。代码提交 [4b33b3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/4b33b3bb92de3b024195319cb5a1b2299c99c564) 的 [CircleCI](https://app.circleci.com/workflow/7dcd64e9-f7f4-487d-bf47-dc21286a522f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+## 2026-12-23 · MOD-01 / V01 · Host 离线 AI 候选演示入口
+
+- `AtcSessionManager` 新增按航空器键/唯一呼号的异步 AI 候选路由：消息门内解析目标、门外调用供应商、回门内校验并处理；歧义/路由失败不调用供应商，失败/超时回退确定性路径，调用方取消继续传播。`AtcPilotMessageRoutingResult` 增加 AI 评估。
+- Host.Core `HostSessionWorkspace` 增加异步 AI 发送方法；`DemoAiIntentCandidateProvider` 只识别“挪一下/移个位/move over”并提议申请滑行，不是真实模型。WPF 主窗口增加“AI 候选（离线演示）”复选框、候选状态显示和异步发送禁用保护。
+- 新增 4 项 Core 管理器测试和 4 项 `HostAiIntentCandidateTests`；本地 Core 1026/1026、Host.Core 51/51、Python 11/11；WPF Host Release 构建 0 警告 0 错误。未运行真实 AI/STT/TTS、Windows 桌面、COM 或 MSFS 2024；V01 保持 🔄，代码提交和 CI 结果待记录。

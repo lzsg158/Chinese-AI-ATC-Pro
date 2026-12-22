@@ -25,6 +25,7 @@ public sealed class AtcSessionManager
     private readonly Queue<string> _eventOrder = new();
     private readonly AtcIntentParser _parser = new();
     private readonly object _gate = new();
+    private readonly SemaphoreSlim _messageGate = new(1, 1);
 
     public int Count
     {
@@ -170,41 +171,174 @@ public sealed class AtcSessionManager
         var key = NormalizeAircraftKey(aircraftKey);
         var normalizedEventId = NormalizeEventId(eventId);
 
-        lock (_gate)
+        _messageGate.Wait();
+        try
         {
-            if (!_sessions.TryGetValue(key, out var session))
-                return RouteResult(
-                    AtcPilotMessageRoutingStatus.AircraftNotFound,
+            lock (_gate)
+            {
+                var failure = ResolveAircraftKeyTarget(
+                    key,
+                    message,
                     normalizedEventId,
-                    "未找到指定的航空器会话，未处理该通话。",
-                    aircraftKey: key);
+                    out var session,
+                    out _);
+                return failure ?? ProcessSessionMessage(session, key, message, normalizedEventId);
+            }
+        }
+        finally
+        {
+            _messageGate.Release();
+        }
+    }
 
-            var replay = CheckEventReplay(session, key, message, normalizedEventId);
-            if (replay is not null)
-                return replay;
+    /// <summary>
+    /// Routes by stable aircraft key and consults an AI intent provider only when the
+    /// deterministic parser cannot identify an intent. The provider is called outside the
+    /// manager state lock; validation and final session processing happen under that lock.
+    /// </summary>
+    public async Task<AtcPilotMessageRoutingResult> ProcessPilotMessageWithAiCandidateAsync(
+        string aircraftKey,
+        string message,
+        IAiIntentCandidateProvider provider,
+        string? eventId = null,
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(provider);
+        var key = NormalizeAircraftKey(aircraftKey);
+        var normalizedEventId = NormalizeEventId(eventId);
+        var timeout = NormalizeProviderTimeout(providerTimeout);
+        var providerId = AiIntentCandidateGate.NormalizeProviderId(provider.ProviderId);
 
-            var parsed = _parser.Parse(message, null);
-            if (parsed.UntrustedFields.Contains(AtcParsedField.Callsign))
-                return RouteResult(
-                    AtcPilotMessageRoutingStatus.CallsignNotUsable,
+        await _messageGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            AtcSession? session = null;
+            var needsAi = false;
+            AiIntentCandidateContext? context = null;
+
+            lock (_gate)
+            {
+                var failure = ResolveAircraftKeyTarget(
+                    key,
+                    message,
                     normalizedEventId,
-                    "通话中存在冲突或无法唯一识别的呼号，未处理该通话，请重新清晰报告。",
-                    aircraftKey: key,
-                    callsign: null);
+                    out var resolved,
+                    out var parsed);
+                if (failure is not null)
+                    return failure;
 
-            if (!IsUnknownCallsign(parsed.Callsign)
-                && !string.Equals(
-                    NormalizeCallsign(parsed.Callsign),
-                    NormalizeCallsign(session.Aircraft.Callsign),
-                    StringComparison.Ordinal))
-                return RouteResult(
-                    AtcPilotMessageRoutingStatus.CallsignMismatch,
+                session = resolved;
+                needsAi = parsed.Intent == AtcIntent.Unknown
+                    && parsed.UntrustedFields.Count == 0;
+                if (needsAi)
+                    context = CreateProviderContext(session, message);
+            }
+
+            var call = needsAi
+                ? await AskProviderAsync(provider, context!, timeout, cancellationToken).ConfigureAwait(false)
+                : ProviderCallResult.Empty;
+
+            cancellationToken.ThrowIfCancellationRequested();
+            lock (_gate)
+            {
+                if (!_sessions.TryGetValue(key, out var current)
+                    || !ReferenceEquals(current, session))
+                    return RouteResult(
+                        AtcPilotMessageRoutingStatus.AircraftNotFound,
+                        normalizedEventId,
+                        "AI 处理期间航空器会话已被移除，未处理该通话。",
+                        aircraftKey: key);
+
+                var processed = session!.ProcessPilotMessageWithAiCandidate(
+                    message,
+                    call.Candidate,
+                    providerId,
+                    call.FailureStatus);
+                if (normalizedEventId is not null)
+                    RememberEvent(normalizedEventId, session.SessionId, message);
+
+                return AiProcessedResult(session, key, message, normalizedEventId, processed);
+            }
+        }
+        finally
+        {
+            _messageGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Routes by spoken callsign and applies the same provider boundary and fallback rules
+    /// as the aircraft-key overload. Ambiguous or unusable callsigns never call the provider.
+    /// </summary>
+    public async Task<AtcPilotMessageRoutingResult> ProcessPilotMessageByCallsignWithAiCandidateAsync(
+        string message,
+        IAiIntentCandidateProvider provider,
+        string? eventId = null,
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(provider);
+        var normalizedEventId = NormalizeEventId(eventId);
+        var timeout = NormalizeProviderTimeout(providerTimeout);
+        var providerId = AiIntentCandidateGate.NormalizeProviderId(provider.ProviderId);
+
+        await _messageGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            AtcSession? session = null;
+            string targetKey = string.Empty;
+            var needsAi = false;
+            AiIntentCandidateContext? context = null;
+
+            lock (_gate)
+            {
+                var failure = ResolveCallsignTarget(
+                    message,
                     normalizedEventId,
-                    $"通话呼号 {parsed.Callsign} 与指定航空器会话的呼号 {session.Aircraft.Callsign} 不一致，未处理该通话。",
-                    aircraftKey: key,
-                    callsign: parsed.Callsign);
+                    out var resolved,
+                    out targetKey,
+                    out var parsed);
+                if (failure is not null)
+                    return failure;
 
-            return ProcessSessionMessage(session, key, message, normalizedEventId);
+                session = resolved;
+                needsAi = parsed.Intent == AtcIntent.Unknown
+                    && parsed.UntrustedFields.Count == 0;
+                if (needsAi)
+                    context = CreateProviderContext(session, message);
+            }
+
+            var call = needsAi
+                ? await AskProviderAsync(provider, context!, timeout, cancellationToken).ConfigureAwait(false)
+                : ProviderCallResult.Empty;
+
+            cancellationToken.ThrowIfCancellationRequested();
+            lock (_gate)
+            {
+                if (!_sessions.TryGetValue(targetKey, out var current)
+                    || !ReferenceEquals(current, session))
+                    return RouteResult(
+                        AtcPilotMessageRoutingStatus.AircraftNotFound,
+                        normalizedEventId,
+                        "AI 处理期间航空器会话已被移除，未处理该通话。");
+
+                var processed = session!.ProcessPilotMessageWithAiCandidate(
+                    message,
+                    call.Candidate,
+                    providerId,
+                    call.FailureStatus);
+                if (normalizedEventId is not null)
+                    RememberEvent(normalizedEventId, session.SessionId, message);
+
+                return AiProcessedResult(session, targetKey, message, normalizedEventId, processed);
+            }
+        }
+        finally
+        {
+            _messageGate.Release();
         }
     }
 
@@ -219,53 +353,193 @@ public sealed class AtcSessionManager
         ArgumentNullException.ThrowIfNull(message);
         var normalizedEventId = NormalizeEventId(eventId);
 
-        lock (_gate)
+        _messageGate.Wait();
+        try
         {
-            var parsed = _parser.Parse(message, null);
-            if (parsed.UntrustedFields.Contains(AtcParsedField.Callsign)
-                || IsUnknownCallsign(parsed.Callsign))
-                return RouteResult(
-                    AtcPilotMessageRoutingStatus.CallsignNotUsable,
+            lock (_gate)
+            {
+                var failure = ResolveCallsignTarget(
+                    message,
                     normalizedEventId,
-                    "通话中未能确定唯一呼号，未处理该通话，请重新清晰报告。",
-                    callsign: IsUnknownCallsign(parsed.Callsign) ? null : parsed.Callsign);
-
-            var normalizedCallsign = NormalizeCallsign(parsed.Callsign);
-            var matches = _sessions
-                .Where(pair => string.Equals(
-                    NormalizeCallsign(pair.Value.Aircraft.Callsign),
-                    normalizedCallsign,
-                    StringComparison.Ordinal))
-                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                .ToArray();
-
-            if (matches.Length == 0)
-                return RouteResult(
-                    AtcPilotMessageRoutingStatus.AircraftNotFound,
-                    normalizedEventId,
-                    $"未找到呼号为 {parsed.Callsign} 的已注册航空器会话。",
-                    callsign: parsed.Callsign);
-
-            if (matches.Length > 1)
-                return RouteResult(
-                    AtcPilotMessageRoutingStatus.AmbiguousCallsign,
-                    normalizedEventId,
-                    $"呼号 {parsed.Callsign} 对应多架航空器，无法确定通信对象，未处理该通话。",
-                    callsign: parsed.Callsign,
-                    matchingAircraftKeys: matches.Select(pair => pair.Key).ToArray());
-
-            var target = matches[0];
-            var replay = CheckEventReplay(target.Value, target.Key, message, normalizedEventId);
-            if (replay is not null)
-                return replay;
-
-            return ProcessSessionMessage(
-                target.Value,
-                target.Key,
-                message,
-                normalizedEventId);
+                    out var session,
+                    out var targetKey,
+                    out _);
+                return failure ?? ProcessSessionMessage(session, targetKey, message, normalizedEventId);
+            }
+        }
+        finally
+        {
+            _messageGate.Release();
         }
     }
+
+    private AtcPilotMessageRoutingResult? ResolveAircraftKeyTarget(
+        string key,
+        string message,
+        string? normalizedEventId,
+        out AtcSession session,
+        out AtcRequest parsed)
+    {
+        session = null!;
+        parsed = null!;
+
+        if (!_sessions.TryGetValue(key, out var found))
+            return RouteResult(
+                AtcPilotMessageRoutingStatus.AircraftNotFound,
+                normalizedEventId,
+                "未找到指定的航空器会话，未处理该通话。",
+                aircraftKey: key);
+
+        var replay = CheckEventReplay(found, key, message, normalizedEventId);
+        if (replay is not null)
+            return replay;
+
+        parsed = _parser.Parse(message, null);
+        if (parsed.UntrustedFields.Contains(AtcParsedField.Callsign))
+            return RouteResult(
+                AtcPilotMessageRoutingStatus.CallsignNotUsable,
+                normalizedEventId,
+                "通话中存在冲突或无法唯一识别的呼号，未处理该通话，请重新清晰报告。",
+                aircraftKey: key,
+                callsign: null);
+
+        if (!IsUnknownCallsign(parsed.Callsign)
+            && !string.Equals(
+                NormalizeCallsign(parsed.Callsign),
+                NormalizeCallsign(found.Aircraft.Callsign),
+                StringComparison.Ordinal))
+            return RouteResult(
+                AtcPilotMessageRoutingStatus.CallsignMismatch,
+                normalizedEventId,
+                $"通话呼号 {parsed.Callsign} 与指定航空器会话的呼号 {found.Aircraft.Callsign} 不一致，未处理该通话。",
+                aircraftKey: key,
+                callsign: parsed.Callsign);
+
+        session = found;
+        return null;
+    }
+
+    private AtcPilotMessageRoutingResult? ResolveCallsignTarget(
+        string message,
+        string? normalizedEventId,
+        out AtcSession session,
+        out string targetKey,
+        out AtcRequest parsed)
+    {
+        session = null!;
+        targetKey = string.Empty;
+        parsed = _parser.Parse(message, null);
+
+        if (parsed.UntrustedFields.Contains(AtcParsedField.Callsign)
+            || IsUnknownCallsign(parsed.Callsign))
+            return RouteResult(
+                AtcPilotMessageRoutingStatus.CallsignNotUsable,
+                normalizedEventId,
+                "通话中未能确定唯一呼号，未处理该通话，请重新清晰报告。",
+                callsign: IsUnknownCallsign(parsed.Callsign) ? null : parsed.Callsign);
+
+        var normalizedCallsign = NormalizeCallsign(parsed.Callsign);
+        var matches = _sessions
+            .Where(pair => string.Equals(
+                NormalizeCallsign(pair.Value.Aircraft.Callsign),
+                normalizedCallsign,
+                StringComparison.Ordinal))
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .ToArray();
+
+        if (matches.Length == 0)
+            return RouteResult(
+                AtcPilotMessageRoutingStatus.AircraftNotFound,
+                normalizedEventId,
+                $"未找到呼号为 {parsed.Callsign} 的已注册航空器会话。",
+                callsign: parsed.Callsign);
+
+        if (matches.Length > 1)
+            return RouteResult(
+                AtcPilotMessageRoutingStatus.AmbiguousCallsign,
+                normalizedEventId,
+                $"呼号 {parsed.Callsign} 对应多架航空器，无法确定通信对象，未处理该通话。",
+                callsign: parsed.Callsign,
+                matchingAircraftKeys: matches.Select(pair => pair.Key).ToArray());
+
+        var target = matches[0];
+        var replay = CheckEventReplay(target.Value, target.Key, message, normalizedEventId);
+        if (replay is not null)
+            return replay;
+
+        session = target.Value;
+        targetKey = target.Key;
+        return null;
+    }
+
+    private static AiIntentCandidateContext CreateProviderContext(
+        AtcSession session,
+        string message) =>
+        new()
+        {
+            PilotMessage = message,
+            AircraftCallsign = session.Aircraft.Callsign,
+            ActiveStation = session.ActiveStation,
+            CurrentFlightPhase = session.CurrentFlightPhase,
+            Language = session.PhraseologyLanguage
+        };
+
+    private static async Task<ProviderCallResult> AskProviderAsync(
+        IAiIntentCandidateProvider provider,
+        AiIntentCandidateContext context,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(timeout);
+        try
+        {
+            var candidate = await provider
+                .TryGetCandidateAsync(context, timeoutCts.Token)
+                .WaitAsync(timeoutCts.Token)
+                .ConfigureAwait(false);
+            return new ProviderCallResult(candidate, null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            return new ProviderCallResult(null, AiIntentCandidateStatus.ProviderTimedOut);
+        }
+        catch (Exception)
+        {
+            return new ProviderCallResult(null, AiIntentCandidateStatus.ProviderFailed);
+        }
+    }
+
+    private static TimeSpan NormalizeProviderTimeout(TimeSpan? providerTimeout)
+    {
+        var timeout = providerTimeout ?? AiIntentCandidateGate.DefaultProviderTimeout;
+        if (timeout <= TimeSpan.Zero || timeout > AiIntentCandidateGate.MaximumProviderTimeout)
+            throw new ArgumentOutOfRangeException(
+                nameof(providerTimeout),
+                "AI candidate timeout must be greater than zero and at most 30 seconds.");
+        return timeout;
+    }
+
+    private static AtcPilotMessageRoutingResult AiProcessedResult(
+        AtcSession session,
+        string aircraftKey,
+        string message,
+        string? eventId,
+        AiIntentCandidateProcessingResult processed) =>
+        new()
+        {
+            Status = AtcPilotMessageRoutingStatus.Processed,
+            EventId = eventId,
+            AircraftKey = aircraftKey,
+            Callsign = processed.Response.Callsign,
+            Response = processed.Response,
+            Message = processed.Response.Text,
+            AiIntentCandidateEvaluation = processed.Evaluation
+        };
 
     private AtcPilotMessageRoutingResult? CheckEventReplay(
         AtcSession session,
@@ -386,4 +660,10 @@ public sealed class AtcSessionManager
         };
 
     private sealed record ProcessedEvent(string SessionId, string Message);
+    private sealed record ProviderCallResult(
+        AiIntentCandidate? Candidate,
+        AiIntentCandidateStatus? FailureStatus)
+    {
+        public static ProviderCallResult Empty { get; } = new(null, null);
+    }
 }

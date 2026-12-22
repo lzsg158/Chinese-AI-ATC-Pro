@@ -357,6 +357,147 @@ public sealed class AtcAiIntentCandidateTests
         }
     }
 
+    [TestMethod]
+    public async Task Manager_ByAircraftKey_ConsultsProviderOnlyForUnknownIntent()
+    {
+        var manager = new AtcSessionManager();
+        var session = NewSession();
+        session.SetActiveStation(AtcStation.Ground);
+        manager.RegisterSession("aircraft-a", session);
+        var provider = new FakeProvider(new AiIntentCandidate
+        {
+            Callsign = "CCA1234",
+            Intent = AtcIntent.CheckIn,
+            Confidence = 0.92
+        });
+
+        var known = await manager.ProcessPilotMessageWithAiCandidateAsync(
+            "aircraft-a",
+            "CCA1234，申请滑行。",
+            provider);
+        Assert.AreEqual(0, provider.CallCount);
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, known.Status);
+        Assert.AreEqual(AiIntentCandidateStatus.NotNeeded,
+            known.AiIntentCandidateEvaluation?.Status);
+        Assert.AreEqual(0, session.EventJournal.Count(item =>
+            item.Type == AtcSessionEventType.AiIntentCandidateEvaluated));
+
+        var unknown = await manager.ProcessPilotMessageWithAiCandidateAsync(
+            "aircraft-a",
+            "CCA1234，今天天气不错。",
+            provider);
+        Assert.AreEqual(1, provider.CallCount);
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, unknown.Status);
+        Assert.AreEqual(AiIntentCandidateStatus.Accepted,
+            unknown.AiIntentCandidateEvaluation?.Status);
+        Assert.AreEqual(AtcIntent.CheckIn,
+            unknown.AiIntentCandidateEvaluation?.EffectiveIntent);
+        Assert.AreEqual(2, session.History.Count);
+        Assert.AreEqual(1, session.EventJournal.Count(item =>
+            item.Type == AtcSessionEventType.AiIntentCandidateEvaluated));
+    }
+
+    [TestMethod]
+    public async Task Manager_ByCallsign_UsesProviderForUniqueTargetOnly()
+    {
+        var manager = new AtcSessionManager();
+        var session = NewSession();
+        session.SetActiveStation(AtcStation.Ground);
+        manager.RegisterSession("aircraft-a", session);
+        var provider = new FakeProvider(new AiIntentCandidate
+        {
+            Intent = AtcIntent.CheckIn,
+            Confidence = 0.95
+        });
+
+        var result = await manager.ProcessPilotMessageByCallsignWithAiCandidateAsync(
+            "CCA1234，今天天气不错。",
+            provider);
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, result.Status);
+        Assert.AreEqual("aircraft-a", result.AircraftKey);
+        Assert.AreEqual(AiIntentCandidateStatus.Accepted,
+            result.AiIntentCandidateEvaluation?.Status);
+        Assert.AreEqual(AtcIntent.CheckIn,
+            result.AiIntentCandidateEvaluation?.EffectiveIntent);
+        Assert.AreEqual(1, provider.CallCount);
+        Assert.AreEqual("CCA1234", provider.LastContext?.AircraftCallsign);
+        Assert.AreEqual(1, session.History.Count);
+
+        var ambiguousManager = new AtcSessionManager();
+        var first = NewSession();
+        var second = NewSession();
+        ambiguousManager.RegisterSession("aircraft-a", first);
+        ambiguousManager.RegisterSession("aircraft-b", second);
+        var ambiguousProvider = new FakeProvider((AiIntentCandidate?)null);
+
+        var ambiguous = await ambiguousManager.ProcessPilotMessageByCallsignWithAiCandidateAsync(
+            "CCA1234，今天天气不错。",
+            ambiguousProvider);
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.AmbiguousCallsign, ambiguous.Status);
+        Assert.AreEqual(0, ambiguousProvider.CallCount);
+        Assert.AreEqual(0, first.History.Count);
+        Assert.AreEqual(0, second.History.Count);
+    }
+
+    [TestMethod]
+    public async Task Manager_ProviderFailureFallsBackToDeterministicPath()
+    {
+        var manager = new AtcSessionManager();
+        var session = NewSession();
+        session.SetActiveStation(AtcStation.Ground);
+        manager.RegisterSession("aircraft-a", session);
+        var provider = new FakeProvider((_, _) => throw new InvalidOperationException("provider down"));
+
+        var result = await manager.ProcessPilotMessageWithAiCandidateAsync(
+            "aircraft-a",
+            "CCA1234，今天天气不错。",
+            provider);
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, result.Status);
+        Assert.AreEqual(AiIntentCandidateStatus.ProviderFailed,
+            result.AiIntentCandidateEvaluation?.Status);
+        Assert.IsNotNull(result.Response);
+        Assert.AreEqual(1, session.History.Count);
+        Assert.AreEqual(AtcIntent.Unknown, session.History[0].RecognizedIntent);
+    }
+
+    [TestMethod]
+    public async Task Manager_SynchronousMessageWaitsForPendingProvider()
+    {
+        var manager = new AtcSessionManager();
+        var session = NewSession();
+        session.SetActiveStation(AtcStation.Ground);
+        manager.RegisterSession("aircraft-a", session);
+        var gate = new TaskCompletionSource<AiIntentCandidate?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var provider = new FakeProvider((_, _) => gate.Task);
+
+        var pending = manager.ProcessPilotMessageWithAiCandidateAsync(
+            "aircraft-a",
+            "CCA1234，今天天气不错。",
+            provider);
+        await Task.Delay(50);
+        var syncTask = Task.Run(() =>
+            manager.ProcessPilotMessage("aircraft-a", "CCA1234，报告高度3000英尺。"));
+        await Task.Delay(50);
+
+        Assert.IsFalse(syncTask.IsCompleted);
+        Assert.AreEqual(0, session.History.Count);
+
+        gate.SetResult(null);
+        var aiResult = await pending;
+        var syncResult = await syncTask;
+
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, aiResult.Status);
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, syncResult.Status);
+        Assert.AreEqual(2, session.History.Count);
+        var history = session.History.ToArray();
+        Assert.AreEqual(AtcIntent.Unknown, history[0].RecognizedIntent);
+        Assert.AreEqual(AtcIntent.ReportAltitude, history[1].RecognizedIntent);
+    }
+
     private static AtcSession NewSession() =>
         new(new AircraftSnapshot { Callsign = "CCA1234" });
 
