@@ -1793,5 +1793,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 只读离线检查覆盖运行环境/版本、数据目录、机场目录、频率计划、机场映射账本、音频设置、Bridge 文件和本地存储；报告区分通过/警告/失败/未测/无权限，并导出脱敏 JSON/Markdown 与处置建议。
 - 不连接 MSFS、不读取遥测、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出和语音/账号服务保持未测，不改变 PC 验证状态。
 - 新增 4 项 `SystemDiagnosticsServiceTests`、2 项 `HostDiagnosticsWorkspaceTests`；Windows 核心回归过滤器已加入 `SystemDiagnosticsServiceTests`。
-- 合并后 Core **936/936**、Host.Core **39/39**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确代码提交与 CircleCI 结果待补录。
+- 合并后 Core **936/936**、Host.Core **39/39**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [b82f8d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b82f8d74dd2aed445ffe30d27154efde5a843aee) 的 [CircleCI](https://app.circleci.com/workflow/7badd74f-7b74-4b8c-b45c-4304f9a18ac5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 `SystemDiagnosticsServiceTests`，Host 构建与 Host.Core 回归通过。
 - R16.11 由 ☐ 进入 ☑️（开发口径），MOD-31 进入 ☑️（开发口径）；开发统计变为模块 3/11/1/29、追踪项 10/40/1/89；电脑验证仍 0/19（5 项可开始）；完整产品验收仍为 0/44。PC-15 仍待 R16.05/V41 与 Windows 人工操作。

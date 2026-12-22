@@ -3362,7 +3362,7 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 ## MOD-31 / R16.11 · 一键系统诊断与脱敏导出（AI-B 交付）
 
-- AI-B 通过 bundle 交付（bundle HEAD `b70283c`，基于 `1613b4b`）；主控合入 `main` 后新增离线一键诊断与报告导出。精确代码提交与 CI 结果待补录。
+- AI-B 通过 bundle 交付（bundle HEAD `b70283c`，基于 `1613b4b`）；主控合入 `main` 后新增离线一键诊断与报告导出。代码提交 [b82f8d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b82f8d74dd2aed445ffe30d27154efde5a843aee) 的 [CircleCI](https://app.circleci.com/workflow/7badd74f-7b74-4b8c-b45c-4304f9a18ac5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 `SystemDiagnosticsServiceTests`，Host 构建与 Host.Core 回归通过。
 - 新增 `SystemDiagnosticsService`、`SystemDiagnosticsReportExporter`、`HostDiagnosticsWorkspace` 和 Demo `diagnostics` 入口；WPF Host 增加“一键诊断...”按钮。JSON/Markdown 报告包含环境/版本、本地数据文件校验与 SHA-256、运行/安装/数据/音频/存储检查、能力与限制、处置建议。
 - 诊断只读且离线：不连接 MSFS、不读取遥测、不访问或调谐 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出、语音服务/账号和云服务保持未测，不改变任何 PC 任务状态。
 - 报告脱敏：不导出绝对路径、用户名、机器名、Voice ID 或凭据；导出使用临时文件后移动，并拒绝覆盖受保护的输入文件。

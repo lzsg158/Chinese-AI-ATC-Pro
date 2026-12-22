@@ -1449,5 +1449,5 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Core 新增 4 项 `SystemDiagnosticsServiceTests`：正式数据报告记录环境/版本、三份数据文件版本/计数/SHA-256、校验状态、能力与限制，且 JSON 不含绝对路径/用户名/机器名；频率计划 JSON 损坏、音频无效角色和 Bridge 文件名错误被隔离并脱敏 Voice ID；语义损坏 JSON（null 记录/集合）不抛入调用方；导出原子写入并拒绝覆盖受保护输入。
 - Host.Core 新增 2 项 `HostDiagnosticsWorkspaceTests`：本地正式数据可运行并导出 JSON/Markdown；频率计划损坏时仍导出失败报告，且拒绝覆盖数据文件。
 - Demo `diagnostics` 入口实测 JSON 导出成功（正式数据总体警告、0 失败、7 未测），用法错误退出 64，数据目录缺失时报告仍导出且退出 2。WPF Host 增加“一键诊断...”入口并 Release 构建通过；未运行 Windows 桌面人工操作。
-- 主控合并后本地 Core 936/936、Host.Core 39/39、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `SystemDiagnosticsServiceTests`；精确 CircleCI 结果待补录。
+- 主控合并后本地 Core 936/936、Host.Core 39/39、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `SystemDiagnosticsServiceTests`。代码提交 [b82f8d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b82f8d74dd2aed445ffe30d27154efde5a843aee) 的 [CircleCI](https://app.circleci.com/workflow/7badd74f-7b74-4b8c-b45c-4304f9a18ac5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 `SystemDiagnosticsServiceTests`，Host 构建与 Host.Core 回归通过。
 - 诊断不连接 MSFS、不读取遥测、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出和语音服务均记为未测，不改变电脑验证状态。
