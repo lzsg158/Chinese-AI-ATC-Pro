@@ -5,6 +5,33 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 if (args.Length > 0 && args[0] == "bridge-monitor")
     return await ChineseAiAtc.Demo.BridgeMonitorCli.RunAsync(args[1..]);
 
+if (args.Length > 0 && args[0] == "frequency-coverage")
+{
+    if (args.Length > 2 || (args.Length == 2 && args[1] != "--markdown"))
+    {
+        Console.Error.WriteLine("用法：frequency-coverage [--markdown]");
+        return 64;
+    }
+
+    try
+    {
+        var planPath = Path.Combine(AppContext.BaseDirectory, "data", "frequency-plan.json");
+        var plan = FrequencyPlanJson.Deserialize(File.ReadAllText(planPath));
+        var builder = new FrequencyPlanCoverageReportBuilder();
+        var report = builder.Build(plan);
+        Console.WriteLine(args.Length == 2
+            ? builder.ToMarkdown(report)
+            : builder.ToJson(report));
+        return 0;
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException
+        or System.Text.Json.JsonException or ArgumentException or InvalidOperationException)
+    {
+        Console.Error.WriteLine($"无法读取或校验频率计划：{error.Message}");
+        return 65;
+    }
+}
+
 if (args.Length > 0 && args[0] == "route-manual")
 {
     const string reviewSeparator = "--review";

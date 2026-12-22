@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#acc-backbone-v1) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#frequency-coverage-report) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 13、⚠️ 1、☐ 30。140 个追踪项为 ☑️ 0、🔄 46、⚠️ 1、☐ 93。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#acc-backbone-v1)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 13、⚠️ 1、☐ 30。140 个追踪项为 ☑️ 0、🔄 46、⚠️ 1、☐ 93。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#frequency-coverage-report)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -3123,3 +3123,26 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - MOD-04 由 ☐ 进入 🔄；R02.04、R17.04 进入 🔄；R02.07 仍为 ☐（机场→终端→ACC 正式路线未建立）。产品完成勾选仍为 0。
 - 产品统计：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93。
 - 下一步验证 270 个模拟器机场标识并补机场/终端席位，再建立机场到区调的正式交接路线；当前枢纽和频率属于项目原创骨干，不是真实扇区或最终路由。
+
+
+<a id="frequency-coverage-report"></a>
+## 2026-12-22 · MOD-04 / R02.08 · 频率计划覆盖报告（离线 Core/CLI）
+
+**本轮补上正式频率计划的覆盖/缺项报告，避免把区调骨干误报成全国覆盖。**
+
+### 本轮实现
+
+- 新增 `FrequencyPlanCoverageReport`、`FrequencyPlanCoverageStage` 和 `FrequencyPlanCoverageReportBuilder`；报告覆盖阶段、目标/已登记机场、机场标准席位、城市/服务区节点、ACC 扇区、有效频率、未配置/无效频率、交接路线、校验问题。
+- Demo 新增 `frequency-coverage [--markdown]`，从应用输出目录读取 `data/frequency-plan.json` 并输出 JSON 或 Markdown。
+- 当前正式计划 0.2.0 报告为“仅区调骨干”：机场 0/270、机场标准席位 0/1350、城市/服务区节点 267、ACC 267、有效 ACC 频率 267、未配置/无效频率 0、区调交接路线 534、校验 0 错误/1 警告。
+- 报告明确写出“不表示 MSFS 2024 实机/Windows Host/真实 COM 可用”；`AccBackboneOnly` 不等于完整覆盖。
+
+### 验证
+
+- 新增 4 项测试：正式 ACC 骨干覆盖数字与部分阶段；样例计划完整时判 Complete；非法频率计数并阻断完整；Markdown 不冒充全国覆盖。
+- 本地 Core 902/902、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R02.08 继续 🔄；产品统计不变：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93；产品完成 0。
+- 下一步仍需验证 270 个模拟器机场标识并加入机场/终端席位，随后建立机场→终端→ACC 正式交接路线；当前覆盖报告只能诚实显示骨干层。

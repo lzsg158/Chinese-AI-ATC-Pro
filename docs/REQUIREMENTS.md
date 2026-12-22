@@ -458,3 +458,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - 182 个无已验证城市标签的机场先建立项目服务区节点；节点名称不代表真实行政城市或真实扇区边界。拓扑为七地区枢纽—辐射加七枢纽环。机场、终端席位和机场→终端→ACC 正式路线仍为 0。
 - 新增可复现生成器和 4 项数据验证测试；FrequencyPlanValidator 0 错误、仅机场未填充警告。R02.04/R17.04 进入 🔄，MOD-04 进入 🔄；R02.07 仍为 ☐。
 - 产品完成勾选仍为 0；44 模块统计变为 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项变为 ☑️ 0、🔄 46、⚠️ 1、☐ 93。
+
+
+## 2026-12-22 · MOD-04 / R02.08 频率计划覆盖报告（离线 Core/CLI）
+
+- 新增 FrequencyPlanCoverageReport、FrequencyPlanCoverageStage 和 FrequencyPlanCoverageReportBuilder；报告给出目标/已登记机场、机场标准席位、城市/服务区节点、ACC 扇区、有效 ACC 频率、未配置/无效频率、交接路线、校验错误/警告和覆盖阶段。
+- Demo 新增 frequency-coverage [--markdown] 命令，读取正式 data/frequency-plan.json 并输出 JSON/Markdown。当前结果为“仅区调骨干”：0/270 机场、0/1350 标准席位、267 个 ACC、267 个有效频率、0 个未配置频率、534 条区调交接路线、0 错误/1 个机场未填充警告。
+- 报告明确区分部分覆盖与完整覆盖；当前不改变产品完成勾选或模块统计。R02.08 继续 🔄。
