@@ -49,6 +49,13 @@ public sealed record AudioRequest
     public AudioRole Role { get; init; }
     public string Text { get; init; } = string.Empty;
     public AtcPhraseologyLanguage Language { get; init; } = AtcPhraseologyLanguage.Chinese;
+
+    /// <summary>
+    /// Optional logical output channel (trimmed, at most 64 characters). Null or blank means
+    /// the manager's default channel. Distinct channel IDs may play concurrently only when
+    /// they are backed by distinct physical outputs; the caller owns that mapping.
+    /// </summary>
+    public string? OutputChannel { get; init; }
     public AudioPriority Priority { get; init; } = AudioPriority.Routine;
     public AudioInterruptionPolicy InterruptionPolicy { get; init; } = AudioInterruptionPolicy.Cancel;
 
@@ -69,7 +76,8 @@ public enum AudioQueueEnqueueStatus
     InvalidLanguage,
     InvalidPriority,
     InvalidExpiry,
-    InvalidInterruptionPolicy
+    InvalidInterruptionPolicy,
+    InvalidOutputChannel
 }
 
 public sealed record AudioQueueEnqueueResult

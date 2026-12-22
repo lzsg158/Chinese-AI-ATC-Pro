@@ -13,6 +13,7 @@ public sealed class GlobalAudioQueue
 {
     public const int MaxRequestIdLength = 128;
     public const int MaxTextLength = 4096;
+    public const int MaxOutputChannelLength = 64;
 
     private readonly object _gate = new();
     private readonly List<AudioRequest> _pending = [];
@@ -51,6 +52,13 @@ public sealed class GlobalAudioQueue
         if (!Enum.IsDefined(request.InterruptionPolicy))
             return Reject(AudioQueueEnqueueStatus.InvalidInterruptionPolicy, requestId, "音频中断策略无效。");
 
+        var outputChannel = NormalizeChannel(request.OutputChannel);
+        if (outputChannel is { Length: > MaxOutputChannelLength })
+            return Reject(
+                AudioQueueEnqueueStatus.InvalidOutputChannel,
+                requestId,
+                $"音频输出通道长度不能超过 {MaxOutputChannelLength} 个字符。");
+
         if (request.ExpiresAtUtc is { } expiry
             && (expiry == default || expiry.Offset != TimeSpan.Zero))
             return Reject(
@@ -65,7 +73,12 @@ public sealed class GlobalAudioQueue
                 requestId,
                 $"音频文本长度必须在 1 至 {MaxTextLength} 之间。");
 
-        var normalized = request with { RequestId = requestId, Text = text };
+        var normalized = request with
+        {
+            RequestId = requestId,
+            Text = text,
+            OutputChannel = outputChannel
+        };
         lock (_gate)
         {
             if (!_pendingIds.Add(requestId))
@@ -84,6 +97,57 @@ public sealed class GlobalAudioQueue
             RequestId = requestId,
             Message = "音频请求已进入共享队列。"
         };
+    }
+
+    /// <summary>
+    /// Prunes expired entries and returns a copy of the highest-priority oldest request for
+    /// one logical output channel. Null/blank selects the default channel. Does not remove it.
+    /// </summary>
+    public bool TryPeekForChannel(
+        string? channel, out AudioRequest? request, DateTimeOffset? nowUtc = null)
+    {
+        var normalizedChannel = NormalizeChannel(channel);
+        var now = nowUtc ?? DateTimeOffset.UtcNow;
+        lock (_gate)
+        {
+            PruneExpiredCore(now);
+            var index = FindChannelIndex(normalizedChannel);
+            if (index < 0)
+            {
+                request = null;
+                return false;
+            }
+
+            request = _pending[index];
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Removes expired pending requests and then the highest-priority oldest request for one
+    /// logical output channel. Null/blank selects the default channel. Returns false when no
+    /// unexpired request for that channel remains.
+    /// </summary>
+    public bool TryDequeueForChannel(
+        string? channel, out AudioRequest? request, DateTimeOffset? nowUtc = null)
+    {
+        var normalizedChannel = NormalizeChannel(channel);
+        var now = nowUtc ?? DateTimeOffset.UtcNow;
+        lock (_gate)
+        {
+            PruneExpiredCore(now);
+            var index = FindChannelIndex(normalizedChannel);
+            if (index < 0)
+            {
+                request = null;
+                return false;
+            }
+
+            request = _pending[index];
+            _pending.RemoveAt(index);
+            _pendingIds.Remove(request.RequestId);
+            return true;
+        }
     }
 
     /// <summary>
@@ -160,6 +224,23 @@ public sealed class GlobalAudioQueue
             _pendingIds.Clear();
             return count;
         }
+    }
+
+    private int FindChannelIndex(string? normalizedChannel)
+    {
+        for (var index = 0; index < _pending.Count; index++)
+        {
+            if (string.Equals(_pending[index].OutputChannel, normalizedChannel, StringComparison.Ordinal))
+                return index;
+        }
+
+        return -1;
+    }
+
+    private static string? NormalizeChannel(string? channel)
+    {
+        var trimmed = channel?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
     private int PruneExpiredCore(DateTimeOffset nowUtc)

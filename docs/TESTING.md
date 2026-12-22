@@ -1304,3 +1304,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - Host 设置 JSON 保存/重新加载保留默认、中文和 English Voice ID；缺失新增字段的旧文件仍可读取。
 
 本地 Core 819/819、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [022d3bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/022d3bd52d98a47466f8ddffa7eaf6b533eeff0c) 的 [CircleCI](https://app.circleci.com/workflow/38fc0ccc-b341-43be-8768-2563a5acedd5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+
+
+## 2026-12-22 · MOD-28 / R13.03 · 逻辑输出通道回归
+
+- 通道名裁剪、空白归一为默认通道；每通道内优先级最高且最旧的请求先出队，其他通道不受影响；超长通道在入队时拒绝。
+- 两个通道可同时拥有活动播报且均不重叠；默认通道不消耗其他通道的请求；同通道再次开始被拒绝。
+- 一个通道的更高优先级请求不会抢占另一个通道；同通道抢占仍需要停止确认。
+- Restart 重新排队后仍保留原通道；完成/取消/暂停仍以 playbackId 定位且不影响其他通道。
+
+本地 Core 823/823、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024。

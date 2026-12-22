@@ -3,12 +3,14 @@ using ChineseAiAtc.Core.Models;
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
-/// Coordinates one active audio playback at a time over the shared GlobalAudioQueue.
-/// The manager enforces a single logical output: the host must report completion, failure
-/// or cancellation for the exact active playback ID before another request can start.
-/// A higher-priority pending request can request preemption, but the host must stop the
-/// active audio and confirm that stop before the higher-priority request may start. It does
-/// not synthesize or play audio, pause/resume, restore from a played segment or retain history.
+/// Coordinates active audio playback per logical output channel over the shared
+/// GlobalAudioQueue. Each channel has at most one active playback, while distinct channels
+/// may play concurrently only when the host maps them to distinct physical outputs. The
+/// default channel (null/blank) preserves the original single-output API. A higher-priority
+/// pending request on the same channel can request preemption, but the host must stop the
+/// active audio and confirm that stop before the higher-priority request may start. The
+/// manager does not synthesize or play audio, pause/resume physical audio, restore played
+/// segments or persist history.
 /// </summary>
 public sealed class GlobalAudioManager
 {
@@ -18,9 +20,7 @@ public sealed class GlobalAudioManager
     private readonly object _gate = new();
     private readonly GlobalAudioQueue _queue;
     private readonly List<AudioPlaybackHistoryEntry> _history = [];
-    private AudioPlayback? _activePlayback;
-    private bool _stopRequested;
-    private bool _paused;
+    private readonly Dictionary<string, ChannelState> _channels = new(StringComparer.Ordinal);
 
     public GlobalAudioManager(GlobalAudioQueue? queue = null)
     {
@@ -29,19 +29,48 @@ public sealed class GlobalAudioManager
 
     public int PendingCount => _queue.Count;
 
-    public AudioPlayback? ActivePlayback
+    /// <summary>Active playback on the default channel (compatibility convenience).</summary>
+    public AudioPlayback? ActivePlayback => ActivePlaybackForChannel(null);
+
+    public AudioPlayback? ActivePlaybackForChannel(string? channel)
     {
-        get { lock (_gate) return _activePlayback; }
+        var key = NormalizeChannel(channel) ?? string.Empty;
+        lock (_gate)
+            return _channels.TryGetValue(key, out var state) ? state.ActivePlayback : null;
     }
 
-    public bool IsStopConfirmationPending
+    /// <summary>Copies active playbacks across all channels, ordered by channel ID.</summary>
+    public IReadOnlyList<AudioPlayback> ActivePlaybacks
     {
-        get { lock (_gate) return _stopRequested; }
+        get
+        {
+            lock (_gate)
+                return _channels.Values
+                    .Where(state => state.ActivePlayback is not null)
+                    .OrderBy(state => state.Channel, StringComparer.Ordinal)
+                    .Select(state => state.ActivePlayback!)
+                    .ToArray();
+        }
     }
 
-    public bool IsActivePlaybackPaused
+    public bool IsStopConfirmationPending => IsStopConfirmationPendingForChannel(null);
+
+    public bool IsStopConfirmationPendingForChannel(string? channel)
     {
-        get { lock (_gate) return _activePlayback is not null && _paused; }
+        var key = NormalizeChannel(channel) ?? string.Empty;
+        lock (_gate)
+            return _channels.TryGetValue(key, out var state) && state.StopRequested;
+    }
+
+    public bool IsActivePlaybackPaused => IsActivePlaybackPausedForChannel(null);
+
+    public bool IsActivePlaybackPausedForChannel(string? channel)
+    {
+        var key = NormalizeChannel(channel) ?? string.Empty;
+        lock (_gate)
+            return _channels.TryGetValue(key, out var state)
+                && state.ActivePlayback is not null
+                && state.Paused;
     }
 
     /// <summary>Copies terminal playback attempts in chronological completion order (in-memory only).</summary>
@@ -61,8 +90,8 @@ public sealed class GlobalAudioManager
     }
 
     /// <summary>
-    /// Adds a request to the shared queue. The active playback's ID and pending IDs are both
-    /// treated as reserved until that playback leaves the active slot.
+    /// Adds a request to the shared queue. Any currently active request ID across channels and
+    /// any pending ID are reserved until that playback leaves its active slot.
     /// </summary>
     public AudioQueueEnqueueResult Enqueue(AudioRequest? request)
     {
@@ -71,8 +100,9 @@ public sealed class GlobalAudioManager
         lock (_gate)
         {
             if (requestId.Length > 0
-                && _activePlayback is { } active
-                && string.Equals(active.Request.RequestId, requestId, StringComparison.Ordinal))
+                && _channels.Values.Any(state =>
+                    state.ActivePlayback is { } active
+                    && string.Equals(active.Request.RequestId, requestId, StringComparison.Ordinal)))
                 return new AudioQueueEnqueueResult
                 {
                     Status = AudioQueueEnqueueStatus.DuplicateRequestId,
@@ -84,40 +114,48 @@ public sealed class GlobalAudioManager
         }
     }
 
+    /// <summary>Starts the next request on the default channel; other channels are untouched.</summary>
+    public AudioPlaybackResult TryStartNext(DateTimeOffset? nowUtc = null) =>
+        TryStartNextForChannel(null, nowUtc);
+
     /// <summary>
-    /// When idle, starts the highest-priority unexpired pending request. When a playback is
-    /// active, returns PlaybackAlreadyActive unless a strictly higher-priority request is
-    /// waiting; in that case it marks InterruptionRequired and waits for ConfirmStopped.
-    /// The host must acknowledge the stop before calling this again to start the next item.
+    /// On one channel, when idle starts the highest-priority unexpired pending request.
+    /// When a playback is active on that channel, returns PlaybackAlreadyActive unless a
+    /// strictly higher-priority request is waiting for the same channel; then it marks
+    /// InterruptionRequired and waits for ConfirmStopped. Null/blank selects the default
+    /// channel. Other channels may start and play concurrently if they use distinct channels.
     /// </summary>
-    public AudioPlaybackResult TryStartNext(DateTimeOffset? nowUtc = null)
+    public AudioPlaybackResult TryStartNextForChannel(
+        string? channel, DateTimeOffset? nowUtc = null)
     {
+        var normalizedChannel = NormalizeChannel(channel);
         var now = nowUtc ?? DateTimeOffset.UtcNow;
         lock (_gate)
         {
-            if (_activePlayback is { } active)
+            var state = GetOrCreateState(normalizedChannel);
+            if (state.ActivePlayback is { } active)
             {
-                if (_stopRequested)
+                if (state.StopRequested)
                     return Rejected(
                         AudioPlaybackOperationStatus.WaitingForStopConfirmation,
                         "已请求停止当前播报，等待宿主确认停止后才能开始下一条。",
                         active);
 
-                if (_queue.TryPeek(out var pending, now)
+                if (_queue.TryPeekForChannel(normalizedChannel, out var pending, now)
                     && pending is not null
                     && (int)pending.Priority > (int)active.Request.Priority)
                 {
-                    _stopRequested = true;
+                    state.StopRequested = true;
                     return new AudioPlaybackResult
                     {
                         PlaybackId = active.PlaybackId,
                         Request = active.Request,
                         Status = AudioPlaybackOperationStatus.InterruptionRequired,
-                        Message = "检测到更高优先级请求，请先停止当前播报并确认停止。"
+                        Message = "检测到同通道更高优先级请求，请先停止当前播报并确认停止。"
                     };
                 }
 
-                if (_paused)
+                if (state.Paused)
                     return Rejected(
                         AudioPlaybackOperationStatus.PlaybackPaused,
                         "当前音频播报已暂停，不能在同一输出上开始另一条。",
@@ -129,18 +167,19 @@ public sealed class GlobalAudioManager
                     active);
             }
 
-            if (!_queue.TryDequeue(out var request, now) || request is null)
+            if (!_queue.TryDequeueForChannel(normalizedChannel, out var request, now)
+                || request is null)
                 return Rejected(
                     AudioPlaybackOperationStatus.NoPendingRequest,
                     "没有待播报的音频请求。");
 
-            _stopRequested = false;
-            _paused = false;
+            state.StopRequested = false;
+            state.Paused = false;
             var playback = new AudioPlayback(
                 Guid.NewGuid().ToString("N"),
                 request,
                 now);
-            _activePlayback = playback;
+            state.ActivePlayback = playback;
             return new AudioPlaybackResult
             {
                 PlaybackId = playback.PlaybackId,
@@ -152,10 +191,10 @@ public sealed class GlobalAudioManager
     }
 
     /// <summary>
-    /// Confirms that the host has physically stopped the active playback after an
-    /// InterruptionRequired result. The active request is either dropped (Cancel policy)
+    /// Confirms that the host has physically stopped an active playback after an
+    /// InterruptionRequired result. The interrupted request is either dropped (Cancel policy)
     /// or re-queued for a full restart later (Restart policy). This method never starts the
-    /// next request; the host must call TryStartNext after the active slot is released.
+    /// next request; the host must call TryStartNextForChannel after the slot is released.
     /// </summary>
     public AudioPlaybackResult ConfirmStopped(string playbackId, DateTimeOffset? nowUtc = null)
     {
@@ -165,21 +204,18 @@ public sealed class GlobalAudioManager
         var normalizedId = playbackId.Trim();
         lock (_gate)
         {
-            if (_activePlayback is not { } active
-                || !string.Equals(active.PlaybackId, normalizedId, StringComparison.Ordinal))
+            if (!TryFindState(normalizedId, out var state, out var active))
                 return Rejected(
                     AudioPlaybackOperationStatus.PlaybackNotFound,
                     "未找到与该播报编号匹配的活动播报。");
 
-            if (!_stopRequested)
+            if (!state.StopRequested)
                 return Rejected(
                     AudioPlaybackOperationStatus.StopNotRequested,
                     "当前播报没有待确认的抢占停止请求。",
                     active);
 
-            _activePlayback = null;
-            _stopRequested = false;
-            _paused = false;
+            ClearActive(state);
 
             var message = "音频播报已停止并丢弃。";
             if (active.Request.InterruptionPolicy == AudioInterruptionPolicy.Restart)
@@ -202,8 +238,8 @@ public sealed class GlobalAudioManager
     }
 
     /// <summary>
-    /// Pauses the exact active playback. A paused attempt still owns the single active slot;
-    /// it must be resumed, completed, failed, cancelled or preempted after stop confirmation.
+    /// Pauses the exact active playback. A paused attempt still owns its channel slot; it
+    /// must be resumed, completed, failed, cancelled or preempted after stop confirmation.
     /// </summary>
     public AudioPlaybackResult PausePlayback(string playbackId)
     {
@@ -213,25 +249,24 @@ public sealed class GlobalAudioManager
         var normalized = playbackId.Trim();
         lock (_gate)
         {
-            if (_activePlayback is not { } active
-                || !string.Equals(active.PlaybackId, normalized, StringComparison.Ordinal))
+            if (!TryFindState(normalized, out var state, out var active))
                 return Rejected(
                     AudioPlaybackOperationStatus.PlaybackNotFound,
                     "未找到与该播报编号匹配的活动播报。");
 
-            if (_stopRequested)
+            if (state.StopRequested)
                 return Rejected(
                     AudioPlaybackOperationStatus.WaitingForStopConfirmation,
                     "已请求停止当前播报，等待宿主确认停止后才能操作暂停/恢复。",
                     active);
 
-            if (_paused)
+            if (state.Paused)
                 return Rejected(
                     AudioPlaybackOperationStatus.AlreadyPaused,
                     "音频播报已经处于暂停状态。",
                     active);
 
-            _paused = true;
+            state.Paused = true;
             return new AudioPlaybackResult
             {
                 PlaybackId = active.PlaybackId,
@@ -242,7 +277,7 @@ public sealed class GlobalAudioManager
         }
     }
 
-    /// <summary>Resumes the exact paused active playback without changing the active slot.</summary>
+    /// <summary>Resumes the exact paused active playback without changing its channel slot.</summary>
     public AudioPlaybackResult ResumePlayback(string playbackId)
     {
         if (string.IsNullOrWhiteSpace(playbackId))
@@ -251,25 +286,24 @@ public sealed class GlobalAudioManager
         var normalized = playbackId.Trim();
         lock (_gate)
         {
-            if (_activePlayback is not { } active
-                || !string.Equals(active.PlaybackId, normalized, StringComparison.Ordinal))
+            if (!TryFindState(normalized, out var state, out var active))
                 return Rejected(
                     AudioPlaybackOperationStatus.PlaybackNotFound,
                     "未找到与该播报编号匹配的活动播报。");
 
-            if (_stopRequested)
+            if (state.StopRequested)
                 return Rejected(
                     AudioPlaybackOperationStatus.WaitingForStopConfirmation,
                     "已请求停止当前播报，等待宿主确认停止后才能操作暂停/恢复。",
                     active);
 
-            if (!_paused)
+            if (!state.Paused)
                 return Rejected(
                     AudioPlaybackOperationStatus.NotPaused,
                     "音频播报当前未暂停。",
                     active);
 
-            _paused = false;
+            state.Paused = false;
             return new AudioPlaybackResult
             {
                 PlaybackId = active.PlaybackId,
@@ -319,15 +353,12 @@ public sealed class GlobalAudioManager
         var normalizedId = playbackId.Trim();
         lock (_gate)
         {
-            if (_activePlayback is not { } active
-                || !string.Equals(active.PlaybackId, normalizedId, StringComparison.Ordinal))
+            if (!TryFindState(normalizedId, out var state, out var active))
                 return Rejected(
                     AudioPlaybackOperationStatus.PlaybackNotFound,
                     "未找到与该播报编号匹配的活动播报。");
 
-            _activePlayback = null;
-            _stopRequested = false;
-            _paused = false;
+            ClearActive(state);
             var text = message(defaultMessage);
             RecordHistory(active, status, text, nowUtc ?? DateTimeOffset.UtcNow);
             return new AudioPlaybackResult
@@ -338,6 +369,46 @@ public sealed class GlobalAudioManager
                 Message = text
             };
         }
+    }
+
+    private ChannelState GetOrCreateState(string? normalizedChannel)
+    {
+        var key = normalizedChannel ?? string.Empty;
+        if (!_channels.TryGetValue(key, out var state))
+        {
+            state = new ChannelState(key);
+            _channels[key] = state;
+        }
+
+        return state;
+    }
+
+    private bool TryFindState(
+        string normalizedPlaybackId,
+        out ChannelState state,
+        out AudioPlayback active)
+    {
+        foreach (var candidate in _channels.Values)
+        {
+            if (candidate.ActivePlayback is { } playback
+                && string.Equals(playback.PlaybackId, normalizedPlaybackId, StringComparison.Ordinal))
+            {
+                state = candidate;
+                active = playback;
+                return true;
+            }
+        }
+
+        state = null!;
+        active = null!;
+        return false;
+    }
+
+    private static void ClearActive(ChannelState state)
+    {
+        state.ActivePlayback = null;
+        state.StopRequested = false;
+        state.Paused = false;
     }
 
     private void RecordHistory(
@@ -379,5 +450,24 @@ public sealed class GlobalAudioManager
             return fallback;
 
         return value.Length <= MaxReasonLength ? value : value[..MaxReasonLength];
+    }
+
+    private static string? NormalizeChannel(string? channel)
+    {
+        var trimmed = channel?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
+    private sealed class ChannelState
+    {
+        public ChannelState(string channel)
+        {
+            Channel = channel;
+        }
+
+        public string Channel { get; }
+        public AudioPlayback? ActivePlayback { get; set; }
+        public bool StopRequested { get; set; }
+        public bool Paused { get; set; }
     }
 }

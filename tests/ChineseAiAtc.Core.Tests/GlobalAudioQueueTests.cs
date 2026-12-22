@@ -105,6 +105,13 @@ public sealed class GlobalAudioQueueTests
                 "text",
                 interruptionPolicy: (AudioInterruptionPolicy)99)).Status);
         Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidOutputChannel,
+            queue.Enqueue(Request(
+                "bad-channel",
+                AudioRole.Captain,
+                "text",
+                outputChannel: new string('c', GlobalAudioQueue.MaxOutputChannelLength + 1))).Status);
+        Assert.AreEqual(
             AudioQueueEnqueueStatus.InvalidLanguage,
             queue.Enqueue(Request("bad-language", AudioRole.Captain, "text") with
             {
@@ -247,13 +254,47 @@ public sealed class GlobalAudioQueueTests
         Assert.IsNull(empty);
     }
 
+    [TestMethod]
+    public void ChannelSelection_UsesPerChannelPriorityAndNormalizesChannel()
+    {
+        var queue = new GlobalAudioQueue();
+        Assert.IsTrue(queue.Enqueue(Request(
+            "a-routine", AudioRole.Captain, "a routine",
+            outputChannel: " A ")).IsEnqueued);
+        Assert.IsTrue(queue.Enqueue(Request(
+            "b-routine", AudioRole.CabinCrew, "b routine",
+            outputChannel: "B")).IsEnqueued);
+        Assert.IsTrue(queue.Enqueue(Request(
+            "a-safety", AudioRole.SystemAlert, "a safety",
+            AudioPriority.SafetyCritical, outputChannel: "A")).IsEnqueued);
+        Assert.IsTrue(queue.Enqueue(Request(
+            "default", AudioRole.Copilot, "default")).IsEnqueued);
+
+        Assert.IsTrue(queue.TryPeekForChannel("A", out var peeked));
+        Assert.AreEqual("a-safety", peeked!.RequestId);
+        Assert.AreEqual("A", peeked.OutputChannel);
+        Assert.IsFalse(queue.TryPeekForChannel("missing", out _));
+
+        Assert.IsTrue(queue.TryDequeueForChannel("B", out var b));
+        Assert.AreEqual("b-routine", b!.RequestId);
+        Assert.IsTrue(queue.TryDequeueForChannel("A", out var aSafety));
+        Assert.AreEqual("a-safety", aSafety!.RequestId);
+        Assert.IsTrue(queue.TryDequeueForChannel(null, out var defaultRequest));
+        Assert.AreEqual("default", defaultRequest!.RequestId);
+        Assert.IsTrue(queue.TryDequeueForChannel("A", out var aRoutine));
+        Assert.AreEqual("a-routine", aRoutine!.RequestId);
+        Assert.AreEqual(0, queue.Count);
+        Assert.IsFalse(queue.TryDequeueForChannel("A", out _));
+    }
+
     private static AudioRequest Request(
         string id,
         AudioRole role,
         string text,
         AudioPriority priority = AudioPriority.Routine,
         DateTimeOffset? expiresAtUtc = null,
-        AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel) =>
+        AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel,
+        string? outputChannel = null) =>
         new()
         {
             RequestId = id,
@@ -262,6 +303,7 @@ public sealed class GlobalAudioQueueTests
             Language = AtcPhraseologyLanguage.Chinese,
             Priority = priority,
             ExpiresAtUtc = expiresAtUtc,
-            InterruptionPolicy = interruptionPolicy
+            InterruptionPolicy = interruptionPolicy,
+            OutputChannel = outputChannel
         };
 }

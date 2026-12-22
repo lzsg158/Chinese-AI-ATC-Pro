@@ -361,13 +361,110 @@ public sealed class GlobalAudioManagerTests
         Assert.AreEqual($"bounded-{total - 1}", history[^1].Request.RequestId);
     }
 
+    [TestMethod]
+    public void Channels_PlayConcurrentlyWithoutOverlapWithinOneChannel()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request("a", AudioRole.Captain, "a", outputChannel: "A"));
+        manager.Enqueue(Request("b", AudioRole.CabinCrew, "b", outputChannel: "B"));
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.NoPendingRequest,
+            manager.TryStartNext().Status);
+        var a = manager.TryStartNextForChannel("A");
+        var b = manager.TryStartNextForChannel("B");
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, a.Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, b.Status);
+        Assert.AreEqual(2, manager.ActivePlaybacks.Count);
+        Assert.IsNull(manager.ActivePlayback);
+        Assert.AreEqual(a.PlaybackId, manager.ActivePlaybackForChannel("A")!.PlaybackId);
+        Assert.AreEqual(b.PlaybackId, manager.ActivePlaybackForChannel("B")!.PlaybackId);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.PlaybackAlreadyActive,
+            manager.TryStartNextForChannel("A").Status);
+        Assert.AreEqual(0, manager.PendingCount);
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Completed,
+            manager.CompletePlayback(a.PlaybackId!).Status);
+        Assert.AreEqual(1, manager.ActivePlaybacks.Count);
+        Assert.AreEqual(b.PlaybackId, manager.ActivePlaybackForChannel("B")!.PlaybackId);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.NoPendingRequest,
+            manager.TryStartNextForChannel("A").Status);
+    }
+
+    [TestMethod]
+    public void ChannelPreemption_IsScopedToTheSameChannel()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request("a-active", AudioRole.Captain, "a active", outputChannel: "A"));
+        var a = manager.TryStartNextForChannel("A");
+        manager.Enqueue(Request(
+            "b-safety", AudioRole.SystemAlert, "b safety",
+            AudioPriority.SafetyCritical, outputChannel: "B"));
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.PlaybackAlreadyActive,
+            manager.TryStartNextForChannel("A").Status);
+        Assert.IsFalse(manager.IsStopConfirmationPendingForChannel("A"));
+        var b = manager.TryStartNextForChannel("B");
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, b.Status);
+        Assert.AreEqual(a.PlaybackId, manager.ActivePlaybackForChannel("A")!.PlaybackId);
+
+        manager.Enqueue(Request(
+            "a-safety", AudioRole.SystemAlert, "a safety",
+            AudioPriority.SafetyCritical, outputChannel: "A"));
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.InterruptionRequired,
+            manager.TryStartNextForChannel("A").Status);
+        Assert.IsTrue(manager.IsStopConfirmationPendingForChannel("A"));
+        Assert.AreEqual(a.PlaybackId, manager.ActivePlaybackForChannel("A")!.PlaybackId);
+        Assert.AreEqual(b.PlaybackId, manager.ActivePlaybackForChannel("B")!.PlaybackId);
+    }
+
+    [TestMethod]
+    public void RestartAfterPreemption_KeepsTheOriginalChannel()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request(
+            "a-routine", AudioRole.CabinCrew, "a routine",
+            interruptionPolicy: AudioInterruptionPolicy.Restart,
+            outputChannel: "A"));
+        var active = manager.TryStartNextForChannel("A");
+        manager.Enqueue(Request(
+            "a-safety", AudioRole.SystemAlert, "a safety",
+            AudioPriority.SafetyCritical, outputChannel: "A"));
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.InterruptionRequired,
+            manager.TryStartNextForChannel("A").Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Stopped,
+            manager.ConfirmStopped(active.PlaybackId!).Status);
+        Assert.AreEqual(2, manager.PendingCount);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.NoPendingRequest,
+            manager.TryStartNextForChannel("B").Status);
+        var safety = manager.TryStartNextForChannel("A");
+        Assert.AreEqual("a-safety", safety.Request!.RequestId);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed,
+            manager.CompletePlayback(safety.PlaybackId!).Status);
+        var restarted = manager.TryStartNextForChannel("A");
+        Assert.AreEqual("a-routine", restarted.Request!.RequestId);
+        Assert.AreEqual("A", restarted.Request.OutputChannel);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed,
+            manager.CompletePlayback(restarted.PlaybackId!).Status);
+    }
+
     private static AudioRequest Request(
         string id,
         AudioRole role,
         string text,
         AudioPriority priority = AudioPriority.Routine,
         DateTimeOffset? expiresAtUtc = null,
-        AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel) =>
+        AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel,
+        string? outputChannel = null) =>
         new()
         {
             RequestId = id,
@@ -376,6 +473,7 @@ public sealed class GlobalAudioManagerTests
             Language = AtcPhraseologyLanguage.Chinese,
             Priority = priority,
             ExpiresAtUtc = expiresAtUtc,
-            InterruptionPolicy = interruptionPolicy
+            InterruptionPolicy = interruptionPolicy,
+            OutputChannel = outputChannel
         };
 }

@@ -393,3 +393,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AudioRoleProfile 增加可选 ChineseVoiceId/EnglishVoiceId；默认 VoiceId 仍可作为回退。GlobalAudioSettings.GetEffectiveVoiceId(role, language) 优先使用对应语言覆盖，否则使用默认 VoiceId；空值归一为 null，长度上限仍为 128。
 - Host 音频设置窗口增加中文/English Voice ID 输入并在本地 JSON 保存；旧版本已保存文件缺少新增字段时仍可加载（字段为空）。不会验证供应商授权、模型、额度或实际音色是否存在。
 - R13.06 保持 🔄，产品完成勾选仍为 0；没有实际 TTS 或试听。
+
+
+## 2026-12-22 · R13.03 逻辑输出通道与按通道播放（离线 Core）
+
+- AudioRequest 增加可选 OutputChannel（裁剪、最长 64，空值表示默认通道）；GlobalAudioQueue 增加 TryPeekForChannel/TryDequeueForChannel，在每个通道内按优先级与入队顺序选择并清理过期项。
+- GlobalAudioManager 改为按通道持有活动播报；默认通道保留原 TryStartNext/ActivePlayback 兼容 API，新增 TryStartNextForChannel、ActivePlaybackForChannel、ActivePlaybacks、IsStopConfirmationPendingForChannel、IsActivePlaybackPausedForChannel。同通道不允许重叠，不同通道可并行；抢占、停止确认、暂停/恢复和终态操作仍以准确 playbackId 定位。
+- 通道只是逻辑标识，调用方必须把不同通道映射到不同物理输出；角色到通道设置、Host/TTS 物理输出版定、PTT/片段恢复仍未实现。R13.03 继续 🔄，产品完成勾选仍为 0。
