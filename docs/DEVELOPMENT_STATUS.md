@@ -1621,4 +1621,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - UpdateProfile 校验角色、音量、有限语速、音色 ID（<=128）和样式（<=64）；裁剪文本、空白归一为 null；非法输入不改变已有配置。支持 GetProfile、Snapshot、Reset。
 - 未实现授权音色列表、供应商支持/额度状态、语言分支音色、通道映射、Host 设置界面、持久化或 TTS 消费；设置中的 VoiceId 只是调用方提供的字符串，不代表已授权或可用。
 - 新增 5 项 Core 测试，覆盖默认值、文本归一、边界值、非法值不修改和 Reset。本地 Core 818/818、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
-- R13.06 从 ☐ 进入 🔄；产品完成数仍为 0；44 模块 0/11/1/32，140 追踪项 0/39/1/100。精确 CI 结果待补录。
+- R13.06 从 ☐ 进入 🔄；产品完成数仍为 0；44 模块 0/11/1/32，140 追踪项 0/39/1/100。代码提交 [f974596](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f974596fc09e47d251183d97e2e1e648289c24ea) 的 [CircleCI](https://app.circleci.com/workflow/a40b602d-8b2c-448a-8190-aa171914899f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioSettingsTests 并构建 Host。未运行 MSFS 2024。

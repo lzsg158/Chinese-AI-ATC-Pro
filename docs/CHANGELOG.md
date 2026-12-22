@@ -952,4 +952,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-27 / R13.06 · 分角色音频设置（离线 Core）
 
 - 新增 GlobalAudioSettings/AudioRoleProfile 与校验结果：八角色可配置可选 VoiceId、音量、语速、Style，非法值不修改、可 Reset；未实现授权/通道/TTS/持久化。
-- 新增 5 项测试；Core 818/818。R13.06 进入 🔄，产品完成仍为 0；统计更新为模块 0/11/1/32、追踪项 0/39/1/100。
+- 新增 5 项测试；Core 818/818。代码提交 [f974596](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f974596fc09e47d251183d97e2e1e648289c24ea) 的 [CircleCI](https://app.circleci.com/workflow/a40b602d-8b2c-448a-8190-aa171914899f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioSettingsTests 并构建 Host。R13.06 进入 🔄，产品完成仍为 0；统计更新为模块 0/11/1/32、追踪项 0/39/1/100。

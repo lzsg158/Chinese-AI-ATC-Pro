@@ -2816,7 +2816,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 新增 5 项 Core 测试：八角色默认值；文本归一与角色隔离；边界值；非法角色/音量/语速/长度不修改现有配置；Reset 恢复默认。
-- 本地 Core 818/818、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+- 本地 Core 818/818、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [f974596](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f974596fc09e47d251183d97e2e1e648289c24ea) 的 [CircleCI](https://app.circleci.com/workflow/a40b602d-8b2c-448a-8190-aa171914899f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioSettingsTests 并构建 Host。未运行 MSFS 2024。
 
 ### 边界与下一步
 
