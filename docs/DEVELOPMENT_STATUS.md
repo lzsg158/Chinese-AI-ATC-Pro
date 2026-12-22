@@ -11,7 +11,7 @@ Last updated: 2026-12-22
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、单输出活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1306-role-settings)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、单输出活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口与本地保存；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1306-host-audio-settings)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1622,3 +1622,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 未实现授权音色列表、供应商支持/额度状态、语言分支音色、通道映射、Host 设置界面、持久化或 TTS 消费；设置中的 VoiceId 只是调用方提供的字符串，不代表已授权或可用。
 - 新增 5 项 Core 测试，覆盖默认值、文本归一、边界值、非法值不修改和 Reset。本地 Core 818/818、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
 - R13.06 从 ☐ 进入 🔄；产品完成数仍为 0；44 模块 0/11/1/32，140 追踪项 0/39/1/100。代码提交 [f974596](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f974596fc09e47d251183d97e2e1e648289c24ea) 的 [CircleCI](https://app.circleci.com/workflow/a40b602d-8b2c-448a-8190-aa171914899f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioSettingsTests 并构建 Host。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-27 / R13.06 · 分角色音频设置的 Host 界面与本地保存（离线 Host）
+
+- 新增 HostAudioSettingsWorkspace，默认文件 `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json`；带版本号 JSON、原子写入、读取/保存异常处理，缺失使用默认，损坏/超大/版本不支持/无效角色项告警并保留默认或有效项。
+- WPF 新增“音频设置...”窗口与 MainWindow 入口，支持八个角色的 VoiceId、音量、语速、风格编辑、应用保存和全部恢复默认；界面明确提示当前语音服务未接入、不能试听、Voice ID 不验证供应商授权。
+- 新增 4 项 Host.Core 测试，覆盖缺失文件默认值、保存/重开加载、损坏 JSON 回退和无效角色项跳过。Host.Core 34/34、Core 818/818、Python 11/11、WPF Host Release 构建 0 警告、0 错误。
+- 未实现实际 TTS、Provider 语音列表、通道映射、Host 播放控制/音频历史窗口或实机验证；R13.06 保持 🔄，产品完成仍为 0；产品统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。精确 CI 结果待补录。

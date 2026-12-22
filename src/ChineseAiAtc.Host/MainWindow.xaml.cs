@@ -37,6 +37,7 @@ public partial class MainWindow : Window
 
     private readonly HostSessionWorkspace _workspace;
     private readonly HostHistoryWorkspace? _history;
+    private readonly HostAudioSettingsWorkspace? _audioSettings;
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
@@ -70,6 +71,24 @@ public partial class MainWindow : Window
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
 
+        string audioSettingsStartupMessage;
+        try
+        {
+            var audioSettings = new HostAudioSettingsWorkspace(
+                HostAudioSettingsWorkspace.DefaultFilePath);
+            audioSettings.Load();
+            _audioSettings = audioSettings;
+            audioSettingsStartupMessage =
+                $"分角色音频配置已加载：{audioSettings.FilePath}（{audioSettings.LoadStatus}）";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            _audioSettings = null;
+            audioSettingsStartupMessage = $"分角色音频配置不可用：{error.Message}";
+        }
+
         StationCombo.ItemsSource = StationLabels;
         StationCombo.SelectedIndex = 0;
         BridgeStationCombo.ItemsSource = StationLabels;
@@ -79,6 +98,7 @@ public partial class MainWindow : Window
         SessionGrid.ItemsSource = _workspace.Sessions;
         TrafficGrid.ItemsSource = _trafficTargets;
         HistoryButton.IsEnabled = _history is not null;
+        AudioSettingsButton.IsEnabled = _audioSettings is not null;
 
         _loadingPhraseologyLanguage = true;
         PhraseologyLanguageCombo.ItemsSource = new[] { "中文", "English" };
@@ -92,6 +112,7 @@ public partial class MainWindow : Window
         AppendLog("Host 开发预览已启动；当前未连接 MSFS 2024。");
         AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
         AppendLog(historyStartupMessage);
+        AppendLog(audioSettingsStartupMessage);
     }
 
     private void AddAircraftButton_Click(object sender, RoutedEventArgs e)
@@ -564,6 +585,18 @@ public partial class MainWindow : Window
 
         AppendLog($"通话语言已切换为 {AtcLabels.Language(language)}；仅影响后续管制回复和复诵/纠错文本。");
         StatusText.Text = $"通话语言：{AtcLabels.Language(language)}。";
+    }
+
+    private void AudioSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_audioSettings is null)
+        {
+            StatusText.Text = "分角色音频配置不可用：无法确定本地设置文件位置。";
+            return;
+        }
+
+        var window = new AudioSettingsWindow(_audioSettings) { Owner = this };
+        window.ShowDialog();
     }
 
     private void HistoryButton_Click(object sender, RoutedEventArgs e)

@@ -169,6 +169,9 @@
                             <Button x:Name="HistoryButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="通话历史..." IsEnabled="False"
                                     Click="HistoryButton_Click" />
+                            <Button x:Name="AudioSettingsButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="音频设置..." IsEnabled="False"
+                                    Click="AudioSettingsButton_Click" />
                         </StackPanel>
                     </Grid>
                 </GroupBox>

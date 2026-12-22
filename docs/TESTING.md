@@ -1286,3 +1286,12 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 音色 ID 仅为输入字符串，不验证供应商授权、支持或额度。
 
 本地 Core 818/818、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [f974596](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f974596fc09e47d251183d97e2e1e648289c24ea) 的 [CircleCI](https://app.circleci.com/workflow/a40b602d-8b2c-448a-8190-aa171914899f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioSettingsTests 并构建 Host。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-27 / R13.06 · 分角色设置的 Host 持久化回归
+
+- Host.Core：缺失设置文件保持默认且无告警；保存后由新工作区重新加载并保留 ATC/客舱角色配置；损坏 JSON 回退默认并告警；无效角色项（音量 200）被跳过、有效项仍加载。
+- WPF Host 新增音频设置窗口及入口；仅验证 Release 构建，不包含 Windows 桌面人工操作。
+- 设置窗口和 Host.Core 不验证 Provider 音色授权、模型、额度，也不产生真实语音。
+
+本地 Core 818/818、Host.Core 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

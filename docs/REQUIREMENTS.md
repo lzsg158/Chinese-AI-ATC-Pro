@@ -379,3 +379,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - 新增 AudioRoleProfile、AudioSettingsUpdateStatus/Result 和 GlobalAudioSettings。八个角色各有内存配置：VoiceId 可选、音量 0–100、语速 0.5–2.0（仅本地输入范围）、样式可选；默认音色/样式未分配、音量 80、语速 1.0。
 - UpdateProfile 校验角色、音量、有限语速、音色 ID（<=128）和样式（<=64），裁剪可选文本并将空白归一为 null；非法更新不修改现有配置。Snapshot/GetProfile/Reset 支持读取和恢复默认。
 - 当前没有授权音色列表、供应商支持或额度验证、通道映射、语言分支音色、Host 设置界面或 TTS 消费；设置不持久化。R13.06 进入 🔄，产品完成勾选仍为 0。
+
+
+## 2026-12-22 · R13.06 分角色设置的 Host 界面与本地保存（离线 Host）
+
+- 新增 HostAudioSettingsWorkspace：从 %LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json 读取/保存带版本号的角色配置；原子写入，缺失文件使用默认值，损坏、超大、版本不支持或无效角色项给出告警并保留默认/有效项，不让 UI 崩溃。
+- WPF Host 新增“音频设置...”窗口，可查看/编辑八个角色的 VoiceId、音量、语速、风格，应用保存及全部恢复默认；MainWindow 启动时加载配置并记录状态。
+- 窗口明确提示语音服务未接入、无法试听、Voice ID 不验证授权；没有实际 TTS、Provider 语音列表、通道映射或播放控制接入。R13.06 保持 🔄，产品完成勾选仍为 0。

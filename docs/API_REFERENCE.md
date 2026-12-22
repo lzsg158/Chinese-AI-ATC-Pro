@@ -25,6 +25,7 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AtcSessionSummary: immutable, key-ordered session snapshot for host/UI display; copied values do not expose mutable session collections. It includes event count, event-journal persistence status and persistence error code.
 - HostSessionWorkspace: UI-facing workspace over AtcSessionManager, with session summaries, offline preview registration, message routing and an optional event-journal sink for newly created sessions.
 - HostHistoryWorkspace: host-facing access to one local ATC history directory for listing sessions, searching calls, reading readback events and exporting validated JSONL.
+- HostAudioSettingsWorkspace: host-facing local persistence for GlobalAudioSettings, with schema versioning, atomic save and warning-based fallback for invalid/corrupt files.
 - BridgeTelemetryIdentity: bounded parser for the optional Bridge user callsign.
 - BridgeUserAircraftSessionTracker: creates/replaces the reserved `sim:user` session from Bridge telemetry callsigns without taking over a foreign reserved session.
 - BridgeTrafficSessionTracker: promotes targets from complete Bridge traffic snapshots into sessions and reconciles absent targets only from complete snapshots.
@@ -181,6 +182,7 @@ Currently supported protected fields: callsign, runway, altitude in feet, headin
 - `GetProfile(role)` returns the stored immutable profile or null for an undefined role. `Snapshot()` returns all roles ordered by enum value. `Reset()` restores all defaults.
 - Settings are thread-safe, in memory and not persisted. They are not yet consumed by `GlobalAudioManager`, a Host settings UI or any TTS adapter; channel mapping, language-specific voice assignment, authorized voice listing, provider availability/quota, actual synthesis and preview remain unimplemented. R13.06 is in progress and does not establish any usable voice ID.
 - R13.06 does not add channel concurrency or change the manager's single logical output. Those remain R13.03/R13.06 follow-up work.
+- Host exposure (2026-12-22): `HostAudioSettingsWorkspace` stores versioned JSON at `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json`, validates through `GlobalAudioSettings`, applies valid entries and reports invalid/corrupt/oversized files without throwing into the UI. `AudioSettingsWindow` exposes role selection, VoiceId, volume, speed and style with save/reset. Voice availability, provider support, channel mapping and actual TTS remain unverified/not implemented; the window is configuration-only.
 
 ## Planned internal boundaries
 These are design targets, not implemented public APIs yet.
