@@ -172,6 +172,17 @@ public sealed class FlightRecordArchiveTests
     }
 
     [TestMethod]
+    public void ExportFlight_RejectsDestinationInsideSourceDirectory()
+    {
+        SeedTwoFlights();
+        var destination = Path.Combine(_records, "export.jsonl");
+
+        Assert.ThrowsException<ArgumentException>(() =>
+            Archive().ExportFlight("flight-1", destination));
+        Assert.IsFalse(File.Exists(destination));
+    }
+
+    [TestMethod]
     public void Search_CorruptHalfLineMissingDirectoryAndDuplicatesAreReported()
     {
         var path = WriteFile("a.jsonl", Event("flight-1", 1, 0));

@@ -1103,3 +1103,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 AI 审核事件与事件文件存储校验，保持 schema v3 兼容；默认供应商超时 3 秒、最大 30 秒，调用方取消继续传播。未接入真实 AI、语音、Host 界面、MSFS 或 COM。
 - 新增 17 项 `AtcAiIntentCandidateTests`；本地 Core 989/989、Host.Core 47/47、Python 11/11；WPF Host Release 0 警告 0 错误。Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`。代码提交 [d635289](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d6352899d67806dce2d80a97c5f9e62b5bef53f6) 的 [CircleCI](https://app.circleci.com/workflow/9779289d-679b-47a5-8ccd-b0e51229dc70) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - V01 调整为 🔄，MOD-01 继续 🔄；开发统计模块 3/12/1/28、追踪项 10/42/1/87；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-23 · MOD-30 / MOD-32 · ATIS 文本与本地记录归档（离线 Core）
+
+- 合入 AI-A `AtisInformationManager`：情报版次和 A–Z 循环、同内容不换码、变更推进、过期/未生效拒绝、缺测和冲突不可用、未知跑道不编造、中英文同版；合入 AI-B `FlightRecordArchive`：本地检索、单飞行 JSON 导出、损坏/重复/缺口报告、活动文件保护和保留策略。
+- 主控修正 ATIS 内容哈希的字段分隔符/空值碰撞，禁止归档导出目标位于源记录目录；Windows 核心回归过滤器加入 `AtisInformationManagerTests` 与 `FlightRecordArchiveTests`。
+- 合并后本地 Core 1022/1022、Host.Core 47/47、Python 11/11；WPF Host Release 与 Demo 0 警告、0 错误。仅离线 Core，不含 R14.04 播放、R15.08 云备份或 Host 集成；R14.02/R14.03 待 CI 后进入开发完成口径，R15.08 调整为 🔄。代码提交和 CI 结果待记录。

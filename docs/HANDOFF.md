@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#v01-ai-candidate-boundary) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1402-r1508-core) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 12、⚠️ 1、☐ 28；140 个追踪项为 ☑️ 10、🔄 42、⚠️ 1、☐ 87。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#v01-ai-candidate-boundary)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 13、⚠️ 1、☐ 27；140 个追踪项为 ☑️ 10、🔄 45、⚠️ 1、☐ 84。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1402-r1508-core)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -656,9 +656,9 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> 🔄 R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
 | MOD-29 | ☐ 模拟器实时气象 | ☐ R14.01 QNH、风、温度、露点、能见度和云况 <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
-| MOD-30 | ☐ ATIS | ☐ R14.02 情报代码与修订 <br> ☐ R14.03 中英文文本 <br> ☐ R14.04 自动、手动及语音请求播放 |
+| MOD-30 | 🔄 ATIS | 🔄 R14.02 情报代码与修订（离线 Core 已实现，待 CI 完成口径） <br> 🔄 R14.03 中英文文本（离线 Core 已实现，待 CI 完成口径） <br> ☐ R14.04 自动、手动及语音请求播放 |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
-| MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> ☐ R15.02 副驾驶与客舱事件时间戳 <br> ☐ R15.08 本地存储、检索、导出、保留及可选云备份 |
+| MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> ☐ R15.02 副驾驶与客舱事件时间戳 <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留已实现，云备份与 Host 集成未实现） |
 | MOD-33 | ☐ 回放 | ☐ R15.03 时间轴暂停、定位和变速 <br> ☐ R15.04 航迹、文字与日志同步 |
 | MOD-34 | ☐ 着陆分析 | ☐ R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> ☐ R15.06 按机型和跑道综合评分 <br> ☐ R15.07 缺测标注 |
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
@@ -3439,3 +3439,25 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 - V01 由 ☐ 调整为 🔄；MOD-01 仍为 🔄。开发统计：44 模块 ☑️ 3、🔄 12、⚠️ 1、☐ 28；140 追踪项 ☑️ 10、🔄 42、⚠️ 1、☐ 87。
 - 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。真实模型/**STT/TTS**/Host 界面与运行验收仍待后续任务。
+
+<a id="r1402-r1508-core"></a>
+## 2026-12-23 · MOD-30 / MOD-32 · ATIS 文本与本地记录归档（离线 Core）
+
+### 本轮实现
+
+- AI-A bundle `2f44ce5`（cherry-pick `85a9d98`）新增 `AtisInformationManager`：单机场情报版次，序号从 1 单调递增、情报代码 A–Z 循环；相同有效内容不换代码，内容变化才推进；过期或未生效快照拒绝，缺测、单位冲突、越界字段和未核实跑道显式标注，中英文文本使用同一版次。不连接天气、MSFS 或 TTS，不含 R14.04 播放。
+- 主控修正 ATIS 内容哈希：每个字段采用长度前缀，空值使用独立标记，避免调用方文本中的分隔符或字面量“-”造成哈希碰撞、从而漏掉应推进的版次。
+- AI-B bundle `4c8cff6`（cherry-pick `10b958b`）新增 `FlightRecordArchive`：对 R15.01 JSONL 做只读检索、单飞行 JSON 导出、查询校验与保留策略；损坏、半行、缺失目录和重复序列显式报告，不伪造事件；活动文件不删除，删除失败保留并报告。
+- 主控收紧导出边界：导出目标不能位于源记录目录内，防止导出文件被后续扫描当作日志；源日志不可覆盖。Windows 核心回归过滤器已加入 `AtisInformationManagerTests` 与 `FlightRecordArchiveTests`。
+- 本轮均为离线 Core，不连接 MSFS、Bridge、Host、云备份或真实飞行数据；R15.08 的可选云备份、Host 集成和 R14.04 播放入口仍未实现。
+
+### 验证
+
+- 合并后本地 Core **1022/1022**（ATIS 21 个执行、归档 12 项）、Host.Core **47/47**、Python **11/11**；WPF Host Release 与 Demo 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告。
+- 代码提交及 CircleCI 验收结果待记录；本轮先以本地结果更新工作状态。
+- 未运行 Windows 桌面人工操作、真实 COM、MSFS 2024、真实天气/ATIS 播报或云备份。
+
+### 状态
+
+- R14.02、R14.03 先登记为进行中，待代码提交后的 Windows CI 通过再进入开发完成口径；R15.08 调整为 🔄（本地检索/导出/保留已实现，云备份与 Host 集成未实现），MOD-30、MOD-32 继续 🔄。
+- 当前开发统计：44 模块 ☑️ 3、🔄 13、⚠️ 1、☐ 27；140 追踪项 ☑️ 10、🔄 45、⚠️ 1、☐ 84。电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。

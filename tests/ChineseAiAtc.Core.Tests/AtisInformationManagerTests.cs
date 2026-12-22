@@ -108,6 +108,31 @@ public sealed class AtisInformationManagerTests
     }
 
     [TestMethod]
+    public void ContentWithDelimiterCharacters_StillChangesEdition()
+    {
+        var manager = new AtisInformationManager(() => T0);
+        var first = Snapshot() with
+        {
+            AirportNameZh = "A|B",
+            AirportNameEn = "C"
+        };
+        var second = Snapshot() with
+        {
+            AirportNameZh = "A",
+            AirportNameEn = "B|C"
+        };
+
+        var before = manager.Sample(first);
+        var after = manager.Sample(second);
+
+        Assert.AreEqual(1, before.Edition!.Sequence);
+        Assert.AreEqual(AtisSampleOutcome.IssuedNewEdition, after.Outcome);
+        Assert.AreEqual(2, after.Edition!.Sequence);
+        Assert.AreEqual('B', after.Edition.Code);
+        Assert.AreNotEqual(before.Edition.ContentHash, after.Edition.ContentHash);
+    }
+
+    [TestMethod]
     public void EffectiveContentChange_AdvancesCodeWithoutSkipping()
     {
         var manager = new AtisInformationManager(() => T0);

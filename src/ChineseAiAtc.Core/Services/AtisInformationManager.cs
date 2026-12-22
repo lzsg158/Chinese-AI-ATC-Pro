@@ -351,21 +351,35 @@ public sealed class AtisInformationManager
 
     private static string ComputeHash(Content c)
     {
-        var canonical = string.Join("|",
-            c.AirportId, c.NameZh, c.NameEn,
-            c.ArrivalRunway ?? "-", c.DepartureRunway ?? "-",
-            c.WindDirection?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            c.WindSpeedKnots?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            c.GustKnots?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            c.VisibilityMeters?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            c.PhenomenaZh ?? "-", c.PhenomenaEn ?? "-",
-            c.CloudZh ?? "-", c.CloudEn ?? "-",
-            c.TemperatureC?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            c.DewPointC?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            c.QnhHpa?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            c.NotesZh ?? "-", c.NotesEn ?? "-");
+        var fields = new string?[]
+        {
+            c.AirportId,
+            c.NameZh,
+            c.NameEn,
+            c.ArrivalRunway,
+            c.DepartureRunway,
+            c.WindDirection?.ToString(CultureInfo.InvariantCulture),
+            c.WindSpeedKnots?.ToString(CultureInfo.InvariantCulture),
+            c.GustKnots?.ToString(CultureInfo.InvariantCulture),
+            c.VisibilityMeters?.ToString(CultureInfo.InvariantCulture),
+            c.PhenomenaZh,
+            c.PhenomenaEn,
+            c.CloudZh,
+            c.CloudEn,
+            c.TemperatureC?.ToString(CultureInfo.InvariantCulture),
+            c.DewPointC?.ToString(CultureInfo.InvariantCulture),
+            c.QnhHpa?.ToString(CultureInfo.InvariantCulture),
+            c.NotesZh,
+            c.NotesEn
+        };
+        // Length-prefixed fields with an explicit null marker keep delimiters
+        // inside caller text from colliding with field boundaries or a literal "-".
+        var canonical = string.Join("|", fields.Select(Field));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
+
+    private static string Field(string? value) =>
+        value is null ? "N" : $"V{value.Length}:{value}";
 
     // ---- Project-authored simulation templates, same edition both languages ----
 

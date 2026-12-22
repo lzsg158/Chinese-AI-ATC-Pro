@@ -78,6 +78,16 @@ public sealed class FlightRecordArchive
             throw new ArgumentException(
                 "导出目标不能覆盖源日志文件。", nameof(destinationPath));
         }
+        var relativeToRecords = Path.GetRelativePath(DirectoryPath, destination);
+        if (!Path.IsPathRooted(relativeToRecords)
+            && relativeToRecords != ".."
+            && !relativeToRecords.StartsWith(".." + Path.DirectorySeparatorChar,
+                StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                "导出目标不能位于航班记录目录内，以免被当作新的记录文件。",
+                nameof(destinationPath));
+        }
 
         var events = load.Events
             .Where(recordEvent => string.Equals(

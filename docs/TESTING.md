@@ -1480,6 +1480,7 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 采用路径只改变意图和置信度，中文通话与事件顺序保持原有确定性路径；`AiIntentCandidateEvaluated` 只在供应商被咨询时记录，事件文件存储重新校验候选评估结构。事件 schema 仍为 v3。
 - 测试使用确定性假供应商，不访问网络、不调用真实 AI、不包含厂商凭据；真实模型/**STT/TTS**/Host 界面与 Windows 桌面验收不在本轮范围。
 - 本地 Core 989/989、Host.Core 47/47、Python 报告 11/11；WPF Host Release 构建 0 警告 0 错误。Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`。代码提交 [d635289](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d6352899d67806dce2d80a97c5f9e62b5bef53f6) 的 [CircleCI](https://app.circleci.com/workflow/9779289d-679b-47a5-8ccd-b0e51229dc70) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
 ## R14.02/R14.03 · ATIS 信息版本与中英文文本测试（离线）
 
 - 新增 `AtisInformationManagerTests`：首版 A 代码与中英文同版、同内容重复采样不换版、微小抖动四舍五入不换版、内容变更 B/C 推进不跳号、27 版代码 A–Z 循环与序号单调、缺测显式不可用、未知/未核实跑道不播报为确定跑道、双单位冲突字段不可用而一致双单位接受、过期快照拒绝且不推进代码、版次随假时钟过期后同内容重发推进代码、未生效拒绝、无效输入（空快照/机场/时间窗/未来观测/机场混入）拒绝、越界与矛盾字段不可用、同内容不同有效期不静默延长、显式 now 覆盖时钟。
@@ -1487,5 +1488,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 ## 2026-12-23 · MOD-32 / R15.08 · 本地记录检索、导出与保留测试
 
-- 新增 11 项 `FlightRecordArchiveTests`（合成数据）：按飞行 ID、呼号、UTC 时间范围、事件类型与阶段筛选；空结果与跨文件稳定排序且源日志不被修改；单飞行导出往返保持顺序并保留缺口/重复信息；飞行不存在不写文件、覆盖需显式允许且不能覆盖源日志；损坏与半行、缺失目录、跨文件重复均报告而不误读；保留策略覆盖最多文件数、最大年龄恰好到期边界、总字节上限、活动文件永不删除、删除失败保留原文件并报告、无效策略与缺失目录。
-- 仅本地部分：不接云备份、Host 界面、MSFS、COM 或真实飞行数据，不含 R15.02；R15.08 不在此标记完成。
+- 新增 12 项 `FlightRecordArchiveTests`（合成数据）：按飞行 ID、呼号、UTC 时间范围、事件类型与阶段筛选；空结果与跨文件稳定排序且源日志不被修改；单飞行导出往返保持顺序并保留缺口/重复信息；飞行不存在不写文件、覆盖需显式允许且不能覆盖源日志、导出目标不得位于源记录目录；损坏与半行、缺失目录、跨文件重复均报告而不误读；保留策略覆盖最多文件数、最大年龄恰好到期边界、总字节上限、活动文件永不删除、删除失败保留原文件并报告、无效策略与缺失目录。
+- 仅本地部分：不接云备份、Host 界面、MSFS、COM 或真实飞行数据，不含 R15.02；云备份仍未实现，R15.08 继续 🔄。
+
+## 2026-12-23 · R14.02/R14.03 与 R15.08 主控合并测试
+
+- AI-A `AtisInformationManagerTests` 新增 1 项分隔符哈希回归，共 21 个测试执行；AI-B `FlightRecordArchiveTests` 新增 1 项导出目录拒绝测试，共 12 项。主控修正了 ATIS 内容哈希的字段分隔符/空值碰撞，并收紧导出目标目录限制。
+- 合并后本地 Core **1022/1022**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `AtisInformationManagerTests` 与 `FlightRecordArchiveTests`。
+- 仅离线 Core：不连接 MSFS、Bridge、Host、天气服务、TTS、COM 或云备份；R14.04 播放、R15.08 可选云备份与 Host 集成仍待完成。代码提交和 CircleCI 结果待记录。
