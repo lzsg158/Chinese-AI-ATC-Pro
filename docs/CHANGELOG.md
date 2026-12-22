@@ -946,4 +946,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-22 · MOD-27 / R13.07 · 手动暂停/恢复与播放历史（离线 Core）
 
 - GlobalAudioManager 增加 PausePlayback/ResumePlayback、终态内存 PlaybackHistory（1024 条）与 ClearPlaybackHistory；暂停保留活动槽，抢占停止待确认时拒绝暂停/恢复。
-- 新增 4 项测试；Core 813/813。R13.07 进入 🔄，产品完成仍为 0；统计更新为模块 0/11/1/32、追踪项 0/38/1/101。
+- 新增 4 项测试；Core 813/813。代码提交 [f511e82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f511e8207d0e105bf281e2b84fd21a14798d649f) 的 [CircleCI](https://app.circleci.com/workflow/f052e67f-effa-4d22-9a40-5f7d618ceeb5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。R13.07 进入 🔄，产品完成仍为 0；统计更新为模块 0/11/1/32、追踪项 0/38/1/101。

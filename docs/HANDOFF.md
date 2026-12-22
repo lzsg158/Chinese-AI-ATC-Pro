@@ -2792,7 +2792,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 新增 4 项测试：暂停/恢复准确 ID 与单输出活动槽保持；暂停态也能进入抢占停止确认流程；完成/失败/取消/停止四类终态历史、时间戳、清理；历史上限 1024 条丢弃最旧条目。
-- 本地 Core 813/813、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+- 本地 Core 813/813、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [f511e82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f511e8207d0e105bf281e2b84fd21a14798d649f) 的 [CircleCI](https://app.circleci.com/workflow/f052e67f-effa-4d22-9a40-5f7d618ceeb5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
 
 ### 边界与下一步
 

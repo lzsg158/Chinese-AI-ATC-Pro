@@ -1612,4 +1612,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - GlobalAudioManager 新增 PausePlayback、ResumePlayback、IsActivePlaybackPaused、PlaybackHistory 和 ClearPlaybackHistory。暂停/恢复必须匹配当前活动 ID；暂停保留活动槽，TryStartNext 返回 PlaybackPaused；抢占停止确认待处理时拒绝暂停/恢复。
 - 完成、失败、取消和停止确认会清除暂停状态并把终态尝试写入内存历史；历史最多 1024 条，包含请求、开始/结束 UTC、状态和消息，按终态顺序返回副本。暂停/恢复不单独占历史条目；历史不持久化，不代表物理音频已播放。
 - 新增 4 项管理器测试：暂停/恢复准确 ID 与活动槽保持、暂停态抢占、终态历史与时间戳/清理、历史上限。本地 Core 813/813、Host 30/30、Python 报告 11/11 通过，WPF Host Release 构建 0 警告、0 错误。
-- R13.07 从 ☐ 进入 🔄；产品完成仍为 0；44 模块 0/11/1/32，140 追踪项 0/38/1/101。精确 CI 结果待补录。
+- R13.07 从 ☐ 进入 🔄；产品完成仍为 0；44 模块 0/11/1/32，140 追踪项 0/38/1/101。代码提交 [f511e82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f511e8207d0e105bf281e2b84fd21a14798d649f) 的 [CircleCI](https://app.circleci.com/workflow/f052e67f-effa-4d22-9a40-5f7d618ceeb5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
