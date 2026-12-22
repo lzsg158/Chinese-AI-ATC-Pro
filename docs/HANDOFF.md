@@ -3170,7 +3170,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 新增 6 项测试：3 项机场计划测试（项目键与五席位、地区频率唯一、机场/终端/ACC 路线与终端引用）和 3 项 schema 兼容测试（v2 无模拟器标识通过、v1 仍要求模拟器标识、v2 缺 `airportRecordId` 拒绝）。
-- 更新既有 ACC 骨干和覆盖报告测试。本地 Core **908/908**、Host **34/34**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 更新既有 ACC 骨干和覆盖报告测试。本地 Core **908/908**、Host **34/34**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误；代码提交 [9bd1167](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9bd1167934838e40b9713c27611aec188acceaf8) 的 [CircleCI](https://app.circleci.com/workflow/c688bff2-b1c0-4ef7-8403-7555a01cb931) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAirportFrequencyPlanTests，Host 构建与 Host.Core 回归通过。未运行 Windows Host/COM 实机或 MSFS 2024。
 - 未新增产品检查项、未改变产品勾选边界。
 
 ### 状态与边界

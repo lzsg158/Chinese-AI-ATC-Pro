@@ -1728,4 +1728,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 267 个城市/服务区的终端席位引用已绑定到所属机场 DEP/APP。
 - 新增 6 项测试；Core 908/908、Host 34/34、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。频率计划覆盖报告对自身范围显示 270/270 机场、1350/1350 席位、0 个未配置频率。
 - MSFS 设施/场景绑定账本仍为 0/270；频率计划完整不等于 Windows Host/COM 或 MSFS 实机验收。R02.05/R02.07 进入 🔄；R02.04/R17.04 继续 🔄；产品完成仍为 0。
-- 统计：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 48、⚠️ 1、☐ 91。精确 CI 结果待补录。
+- 统计：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 48、⚠️ 1、☐ 91。代码提交 [9bd1167](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9bd1167934838e40b9713c27611aec188acceaf8) 的 [CircleCI](https://app.circleci.com/workflow/c688bff2-b1c0-4ef7-8403-7555a01cb931) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAirportFrequencyPlanTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
