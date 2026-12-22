@@ -2915,7 +2915,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 ### 验证
 
 - 扩展 Core 设置测试：默认通道为 null、裁剪/空白归一、最大 64 字符、超长拒绝且不修改；Host 保存/重开测试验证角色通道往返。
-- 本地 Core 823/823、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+- 本地 Core 823/823、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [7955286](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/795528641a68134e75082462faab1fcce37b7eee) 的 [CircleCI](https://app.circleci.com/workflow/e70d41d5-fe2e-4282-bbf4-c15e7e07bd8c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
 
 ### 边界与下一步
 

@@ -1653,4 +1653,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AudioRoleProfile 增加 OutputChannel 可选字段；GlobalAudioSettings 验证长度/裁剪/空白归一，默认 null 表示管理器默认通道。WPF 音频设置窗口增加输出通道输入并保存到本地 JSON；旧文件兼容。
 - 区域仍是逻辑通道配置：GlobalAudioManager 不读取角色设置，Host/TTS 尚未把角色通道复制到请求或绑定到物理设备。没有实际音频、设备断线检测或 Provider 验证。
 - 扩展 Core 设置测试和 Host 持久化往返测试；Core 823/823、Host 34/34、Python 11/11、WPF 构建 0 警告、0 错误。
-- R13.06 继续 🔄，产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。精确 CI 结果待补录。
+- R13.06 继续 🔄，产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/39/1/100。代码提交 [7955286](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/795528641a68134e75082462faab1fcce37b7eee) 的 [CircleCI](https://app.circleci.com/workflow/e70d41d5-fe2e-4282-bbf4-c15e7e07bd8c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
