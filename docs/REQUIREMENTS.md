@@ -421,3 +421,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AtcIntentParser 使用 AirlineCallsignCatalog 的 RadioCallsign 识别英文无线电呼号（如 Air China 1234、Xiamen Air 6789、Air Spring 9012），并将 ReportedAirline 映射到规范中文名。
 - 英文名称匹配优先于其内部较短的拉丁呼号匹配，避免 Xiamen Air 6789 同时被误识别为 AIR6789 而产生冲突；仍只按唯一引用的呼号与航司报告，冲突时保持不可信。
 - 未实现中英文读法输出、航班数字读音/匹配、别名到航空器呼号的规范匹配或完整官方核实；R10.03/R10.04 仍未开始，R10.05 继续 🔄。
+
+
+## 2026-12-22 · MOD-20 / R10.03、R10.04 呼号称读与规范化（离线 Core）
+
+- AirlineCallsign 增加中文简称（沿用现有解析别名），AirlineCallsignCatalog 增加 TryResolveCallsign / TryNormalizeCallsign：识别 ICCAO、中文全称/简称和英文无线电呼号，拆分航司与确切航班号，保留前导零和可选尾字母；IATA 前缀不参与。
+- 新增 AirlineCallsignReadout.TryRead，生成中文（国航幺两三四）和 English（AIR CHINA one two three four）数字读法；只接受纯数字航班号，尾字母暂不支持，未接入 TTS。
+- 规范化键尚未接入 AtcSessionManager 呼号路由/会话匹配；R10.03/R10.04 进入 🔄，产品完成勾选仍为 0。

@@ -82,6 +82,65 @@ public sealed class AtcAirlineAndRouteRecognitionTests
         Assert.AreEqual(0, request.UntrustedFields.Count);
     }
 
+    [DataTestMethod]
+    [DataRow("国航1234", "CCA1234")]
+    [DataRow("中国国际航空1234", "CCA1234")]
+    [DataRow("CCA1234", "CCA1234")]
+    [DataRow("CCA 1234", "CCA1234")]
+    [DataRow("Air China 1234", "CCA1234")]
+    [DataRow("AIR CHINA 0123", "CCA0123")]
+    [DataRow("东航2345", "CES2345")]
+    [DataRow("China Eastern 2345", "CES2345")]
+    [DataRow("Xiamen Air 6789", "CXA6789")]
+    [DataRow("SI CHUAN 5678", "CSC5678")]
+    [DataRow("CCA1234A", "CCA1234A")]
+    public void Catalog_NormalizesKnownCallsignForms(string callsign, string expected)
+    {
+        Assert.IsTrue(AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var canonical));
+        Assert.AreEqual(expected, canonical);
+    }
+
+    [TestMethod]
+    public void Catalog_RejectsIataUnknownAndMissingNumbers()
+    {
+        Assert.IsFalse(AirlineCallsignCatalog.TryNormalizeCallsign("CA1234", out _));
+        Assert.IsFalse(AirlineCallsignCatalog.TryNormalizeCallsign("XYZ1234", out _));
+        Assert.IsFalse(AirlineCallsignCatalog.TryNormalizeCallsign("国航", out _));
+        Assert.IsFalse(AirlineCallsignCatalog.TryNormalizeCallsign("国航12345", out _));
+        Assert.IsFalse(AirlineCallsignCatalog.TryNormalizeCallsign(" ", out _));
+    }
+
+    [DataTestMethod]
+    [DataRow("CCA1234", AtcPhraseologyLanguage.Chinese, "国航幺两三四")]
+    [DataRow("国航1234", AtcPhraseologyLanguage.Chinese, "国航幺两三四")]
+    [DataRow("Air China 1234", AtcPhraseologyLanguage.Chinese, "国航幺两三四")]
+    [DataRow("国航0123", AtcPhraseologyLanguage.Chinese, "国航洞幺两三")]
+    [DataRow("春秋9012", AtcPhraseologyLanguage.Chinese, "春秋九洞幺两")]
+    [DataRow("CCA1234", AtcPhraseologyLanguage.English, "AIR CHINA one two three four")]
+    [DataRow("东航2345", AtcPhraseologyLanguage.English, "CHINA EASTERN two three four five")]
+    [DataRow("CQH9012", AtcPhraseologyLanguage.English, "AIR SPRING nine zero one two")]
+    [DataRow("China Southern 3456", AtcPhraseologyLanguage.English, "CHINA SOUTHERN three four five six")]
+    public void Readout_ProducesChineseAndEnglishDigitPronunciation(
+        string callsign, AtcPhraseologyLanguage language, string expected)
+    {
+        Assert.IsTrue(AirlineCallsignReadout.TryRead(callsign, language, out var readout));
+        Assert.AreEqual(expected, readout);
+    }
+
+    [TestMethod]
+    public void Readout_RejectsIataUnknownSuffixAndInvalidLanguage()
+    {
+        Assert.IsFalse(AirlineCallsignReadout.TryRead(
+            "CA1234", AtcPhraseologyLanguage.Chinese, out var iata));
+        Assert.AreEqual(string.Empty, iata);
+        Assert.IsFalse(AirlineCallsignReadout.TryRead(
+            "XYZ1234", AtcPhraseologyLanguage.English, out _));
+        Assert.IsFalse(AirlineCallsignReadout.TryRead(
+            "国航1234A", AtcPhraseologyLanguage.Chinese, out _));
+        Assert.IsFalse(AirlineCallsignReadout.TryRead(
+            "CCA1234", (AtcPhraseologyLanguage)999, out _));
+    }
+
     [TestMethod]
     public void Parse_UnknownIcaoAndIataCallsignsDoNotInventAirlineName()
     {

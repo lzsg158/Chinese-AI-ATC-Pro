@@ -1342,3 +1342,12 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 既有中文别名、冲突呼号、快照回退与英文航路测试继续通过。
 
 本地 Core 844/844、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [1be4a85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1be4a85ae5e2f2c99fb5a11a7c9538a422be1581) 的 [CircleCI](https://app.circleci.com/workflow/835676d4-8211-4a22-ad97-1f4ea5d86fc2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-20 / R10.03、R10.04 · 呼号称读与规范化回归
+
+- 国航/中国国际航空/Air China/CCA 等 11 种形式规范化为同一 CCA+航班号；IATA（CA）、未知三字码、缺航班号和五位航班号被拒绝。
+- 中文读法使用洞/幺/两等数字；English 读法使用 zero/one 等单词；前导零保留。
+- 尾字母、IATA、未知呼号与无效语言不产生读法；未集成会话匹配或 TTS。
+
+本地 Core 866/866、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 MSFS 2024。

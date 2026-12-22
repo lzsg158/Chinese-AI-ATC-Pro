@@ -989,3 +989,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 解析器支持十家航司的英文无线电呼号前缀并映射规范中文名；避免 Xiamen/Shenzhen Air 的 AIR 子串冲突；仍未实现读法、航班号匹配与完整官方核实。
 - 新增 10 个测试用例；Core 844/844。代码提交 [1be4a85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1be4a85ae5e2f2c99fb5a11a7c9538a422be1581) 的 [CircleCI](https://app.circleci.com/workflow/835676d4-8211-4a22-ad97-1f4ea5d86fc2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。R10.05 继续 🔄，产品完成仍为 0；统计不变。
+
+
+## 2026-12-22 · MOD-20 / R10.03、R10.04 · 呼号称读与规范化（离线 Core）
+
+- 增加中文简称、TryResolveCallsign/TryNormalizeCallsign 和中英文数字读法文本；不接入 TTS 或会话路由，尾字母读法未实现。
+- 新增 22 个测试用例；Core 866/866。R10.03/R10.04 进入 🔄，产品完成仍为 0；统计变为模块 0/12/1/31、追踪项 0/44/1/95。

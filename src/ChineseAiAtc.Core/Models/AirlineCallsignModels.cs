@@ -6,6 +6,7 @@ namespace ChineseAiAtc.Core.Models;
 /// </summary>
 public sealed record AirlineCallsign(
     string ChineseName,
+    string ChineseShortName,
     string EnglishName,
     string IcaoCode,
     string IataCode,
