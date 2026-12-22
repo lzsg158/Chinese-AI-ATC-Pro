@@ -1442,4 +1442,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - AI-A 交付 commit 51f4bc7，主控 fast-forward 合并。新增 9 项 FormalFrequencyRouteResolverTests，覆盖机场链、ACC 跨段同席、缺段、未知/错误席位类型/重复/越界声明、缺交接边、未知机场/终端不匹配、计划版本/结构异常、停用 ACC 和 APRON/GND 并席冲突。
 - 以正式计划 0.4.0 验证 11 个机场/ACC 段与 10 条交接的完整链；解析结果不接真实 COM、MSFS、许可或自动转频。
-- 合并后 Core 932/932、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。
+- 合并后 Core 932/932、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [284a8ea](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284a8ea313087b46ce1f63c320d23490d0ab8845)（包含 AI-A 交付 `51f4bc7`）的 [CircleCI](https://app.circleci.com/workflow/ba9f07ca-3a93-4215-b5c8-5d4b6d45dc66) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 FormalFrequencyRouteResolverTests，Host 构建与 Host.Core 回归通过。

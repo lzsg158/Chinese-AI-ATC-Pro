@@ -1783,5 +1783,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - AI-A 通过 bundle 交付 commit 51f4bc7；主控审查后 fast-forward 合入。新增 FormalFrequencyRouteResolver，将正式计划 0.4.0 的机场/终端/ACC/APRON-GND 并席和交接边接入逐段路线解析。
 - 解析器要求调用方为每条航段提供 ACC 责任席；逐段校验未知/错误类型/重复/越界、缺交接边/歧义边、停用席、频点冲突、APRON/GND 并席冲突和计划版本/结构；未就绪时不返回部分结果。
-- 新增 9 项 FormalFrequencyRouteResolverTests；合并后 Core 932/932、Host.Core 37/37、Python 11/11，WPF/Demo 0 警告 0 错误。精确 CI 待补录。
+- 新增 9 项 FormalFrequencyRouteResolverTests；合并后 Core 932/932、Host.Core 37/37、Python 11/11，WPF/Demo 0 警告 0 错误。代码提交 [284a8ea](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284a8ea313087b46ce1f63c320d23490d0ab8845)（包含 AI-A 交付 `51f4bc7`）的 [CircleCI](https://app.circleci.com/workflow/ba9f07ca-3a93-4215-b5c8-5d4b6d45dc66) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 FormalFrequencyRouteResolverTests，Host 构建与 Host.Core 回归通过。
 - R17.04 仍为 🔄：尚未实现航路点/扇区自动解析、SID/STAR/导航版本、实际计划导入、自动转频或 MSFS/COM；开发统计不变（9/40/1/90），电脑验证 0/19，完整产品验收 0/44。

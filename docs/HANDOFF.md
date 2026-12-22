@@ -3356,5 +3356,5 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 ### 验证
 
 - 主控合并后本地 Core **932/932**、Host.Core **37/37**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。
-- Windows 核心回归过滤器已加入 `FormalFrequencyRouteResolverTests`。精确 CircleCI 结果待补录。
+- Windows 核心回归过滤器已加入 `FormalFrequencyRouteResolverTests`。代码提交 [284a8ea](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284a8ea313087b46ce1f63c320d23490d0ab8845)（包含 AI-A 交付 `51f4bc7`）的 [CircleCI](https://app.circleci.com/workflow/ba9f07ca-3a93-4215-b5c8-5d4b6d45dc66) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 FormalFrequencyRouteResolverTests，Host 构建与 Host.Core 回归通过。
 - 开发统计不变：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 9、🔄 40、⚠️ 1、☐ 90。电脑验证 0/19，5 项可开始；完整产品验收 0/44。
