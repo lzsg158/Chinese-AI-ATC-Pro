@@ -1435,4 +1435,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - 新增 4 项 AirportCatalogTests：拒绝非法省区/民航地区/机场状态；拒绝非法定期航班/模拟器匹配状态；verified-match 缺模拟器标识必须拒绝；单条验证记录可接受且不会填充其他机场。
 - 270 条目录记录继续通过既有机场目录校验；当前模拟器标识 0/270，逐机场定期航班状态未逐项核验，城市关联 88/182；测试不把未知值当已验证。
-- Core 923/923、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows Host/COM 实机或 MSFS 2024。
+- Core 923/923、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40531a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40531a072aad4053ec7a2a6e41219fc1f4087aac) 的 [CircleCI](https://app.circleci.com/workflow/56ee7fff-1149-4a8d-854a-e1038fdd547c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已加入 AirportCatalogTests，Host 构建与 Host.Core 回归通过。未运行 Windows Host/COM 实机或 MSFS 2024。

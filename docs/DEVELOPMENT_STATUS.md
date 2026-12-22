@@ -1775,5 +1775,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 审计确认 AirportCatalogRecord 和 AirportCatalogValidator 已覆盖稳定 ID、机场名称、省区、民航地区、机场状态、定期航班状态、模拟器标识和匹配状态；270 条目录记录通过现有校验。
 - 当前模拟器标识 0/270、逐机场定期航班状态全部未核验是诚实待验数据；实际 MSFS 绑定仍由 PC-01 处理，未编造值。
 - 新增 4 项测试：省区/民航地区/机场状态非法、定期航班/模拟器状态非法、verified-match 缺标识、单条验证记录可接受且不填其他机场。
-- 本地 Core 923/923、Host.Core 37/37、Python 11/11；WPF/Demo 0 警告 0 错误。精确 CI 待补录。
+- 本地 Core 923/923、Host.Core 37/37、Python 11/11；WPF/Demo 0 警告 0 错误。代码提交 [40531a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40531a072aad4053ec7a2a6e41219fc1f4087aac) 的 [CircleCI](https://app.circleci.com/workflow/56ee7fff-1149-4a8d-854a-e1038fdd547c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已加入 AirportCatalogTests，Host 构建与 Host.Core 回归通过。
 - R02.02 由 🔄 进入 ☑️（开发口径）；MOD-02 仍 🔄；开发统计变为模块 2/11/1/30、追踪项 9/40/1/90；电脑验证仍 0/19，5 项可开始；完整产品验收仍 0/44。

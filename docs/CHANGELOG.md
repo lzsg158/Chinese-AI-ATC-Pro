@@ -1059,4 +1059,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-23 · MOD-02 / R02.02 · 机场身份、省区与状态审计
 
 - 审计确认 AirportCatalogRecord/Validator 已覆盖身份、省区、民航地区、机场状态、定期航班状态、模拟器标识和匹配状态；真实 MSFS 绑定仍属于 PC-01。
-- 新增 4 项边界测试，Core 923/923、Host.Core 37/37。R02.02 进入 ☑️（开发口径），MOD-02 仍 🔄；开发统计 9/40/1/90（模块 2/11/1/30），电脑验证 0/19，完整产品验收 0/44。
+- 新增 4 项边界测试，Core 923/923、Host.Core 37/37。代码提交 [40531a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40531a072aad4053ec7a2a6e41219fc1f4087aac) 的 [CircleCI](https://app.circleci.com/workflow/56ee7fff-1149-4a8d-854a-e1038fdd547c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已加入 AirportCatalogTests，Host 构建与 Host.Core 回归通过。R02.02 进入 ☑️（开发口径），MOD-02 仍 🔄；开发统计 9/40/1/90（模块 2/11/1/30），电脑验证 0/19，完整产品验收 0/44。

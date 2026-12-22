@@ -3322,7 +3322,7 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 ### 验证
 
-- 本地 Core **923/923**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 本地 Core **923/923**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40531a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40531a072aad4053ec7a2a6e41219fc1f4087aac) 的 [CircleCI](https://app.circleci.com/workflow/56ee7fff-1149-4a8d-854a-e1038fdd547c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已加入 AirportCatalogTests，Host 构建与 Host.Core 回归通过。未运行 Windows Host/COM 实机或 MSFS 2024。
 - 未新增电脑验证任务；R02.02 的实际 MSFS 标识/状态绑定仍属于既有 PC-01。
 
 ### 状态
