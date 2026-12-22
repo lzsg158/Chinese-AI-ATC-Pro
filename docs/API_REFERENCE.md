@@ -19,7 +19,8 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AudioPlaybackHistoryEntry: in-memory terminal playback attempt with start/end timestamps, request, status and message.
 - AudioRoleProfile / AudioSettingsUpdateResult: per-role default and Chinese/English voice IDs, local volume/speed bounds, optional style and optional logical output channel; provider authorization and availability are not represented as available.
 - GlobalAudioSettings: thread-safe in-memory per-role settings with defaults, validation, snapshots and reset.
-- AtcResponseEngine: conservative response generation; defaults to Chinese and can generate English replies for every Core intent.
+- AtcResponseEngine: conservative response generation; defaults to Chinese and can generate English replies for every Core intent. Chinese CheckIn replies append the matching seat guidance from `SeatPhraseologyLibrary`.
+- SeatPhraseologyProfile / SeatPhraseologyExample / SeatPhraseologyLibrary: project-authored Chinese phraseology for DEL, APRON, GND, TWR, DEP, APP and ACC; each seat has initial-contact guidance and at least two pilot/controller examples with an explicit operational-validation flag. Examples are reference text, not a clearance or a live controller instruction.
 - AtcSession: single-aircraft session, active controller, flight phase, expected/pending handoff, response history and pending readback state.
 - AtcSessionManager: in-memory multi-aircraft session registry and radio message router. See [Multi-aircraft session management](#multi-aircraft-session-management-r0104).
 - AtcSessionRegistrationResult / AtcSessionRegistrationStatus: registration outcome for the multi-aircraft registry.

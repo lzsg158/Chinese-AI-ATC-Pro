@@ -1047,3 +1047,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 270 机场新增 APRON 逻辑席位并与 GND 合并为同一通信组；每场 6 个逻辑席位、5 个通信组、9 条交接路线；计划升至 0.4.0，总路线 2964，有效频率仍 1617。
 - 校验器增加合并组同机场、启用、双向互认和同频/同间隔/同 COM 校验；新增 3 项测试。Core 911/911、Host.Core 37/37。代码提交 [23627c6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/23627c621eb412ee8fe488eebaa46551a99506ef) 的 [CircleCI](https://app.circleci.com/workflow/afd8069c-705a-444d-a66c-6609a1de01ec) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。R02.03 进入 ☑️（开发口径），MOD-05 仍 🔄；开发统计 7/42/1/90，电脑验证 0/19（5 项可开始）；完整产品验收 0/44。
+
+
+## 2026-12-23 · MOD-05 / R01.02 · 七类席位中文专业用语库
+
+- 新增 SeatPhraseologyLibrary：DEL/APRON/GND/TWR/DEP/APP/ACC 七席，每席首次联系提示及至少两条中文飞行员/管制员用语示例；安全门控标记保留。
+- AtcResponseEngine CheckIn 按席位追加对应提示，英文模式与现有九类意图安全短语保持兼容。新增 8 项测试；Core 919/919、Host.Core 37/37。
+- R01.02 进入 ☑️（开发口径），MOD-05 达成 ☑️（开发口径）；开发统计 8/41/1/90（模块 2/11/1/30），电脑验证 0/19，完整产品验收 0/44。

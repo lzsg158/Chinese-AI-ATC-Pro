@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r0203-seat-merge) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0102-seat-phraseology) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 7、🔄 42、⚠️ 1、☐ 90。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0203-seat-merge)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 8、🔄 41、⚠️ 1、☐ 90。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0102-seat-phraseology)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -631,7 +631,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> 🔄 R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑 |
-| MOD-05 | 🔄 七类席位 | 🔄 R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☑️ R02.03 逐机场席位配置及合并 |
+| MOD-05 | ☑️ 七类席位 | ☑️ R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☑️ R02.03 逐机场席位配置及合并 |
 | MOD-06 | ☐ 全程雷达与引导 | ☐ R04.01 自机目标和飞行条 <br> ☐ R04.04 飞行参数与航迹 <br> ☐ R04.05 航向高度速度引导 <br> ☐ R04.06 进近、复飞与交接 <br> ☐ R04.07 跑道占用及地空冲突 <br> ☐ V06 进近排序 |
 | MOD-07 | ☐ 语音引导联动 | ☐ R04.08 语音雷达引导 <br> ☐ V07 可选自动驾驶联动 |
 | MOD-08 | ☐ 飞行员优先 | ☐ R04.09 随时接管并解除联动 |
@@ -3270,3 +3270,32 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 开发统计：44 模块 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 追踪项 ☑️ 7、🔄 42、⚠️ 1、☐ 90。
 - 电脑验证保持 0/19，5 项可开始；完整产品验收仍为 0/44 模块。
 - PC-06 已补充 APRON/GND 并席组不重复调谐、但保留逻辑交接的实机核对要求。
+
+
+<a id="r0102-seat-phraseology"></a>
+## 2026-12-23 · MOD-05 / R01.02 · 七类席位中文专业用语库
+
+**R01.02 完成开发验收。** 七个管制席位现在有明确的项目原创中文专业用语库，并接入 Core 首次联系回复。
+
+### 本轮实现
+
+- 新增 `SeatPhraseologyProfile`、`SeatPhraseologyExample` 和 `SeatPhraseologyLibrary`：
+  - DEL 放行、APRON 机坪、GND 地面、TWR 塔台、DEP 离场、APP 进近、ACC 区域管制；
+  - 每个席位有中文名、英文名、首次联系提示和至少两条飞行员/管制员标准用语示例；
+  - 示例全部为项目原创中文模拟通话，保留安全门控标记，不包含未经验证的起飞、着陆、推出或滑行许可。
+- `AtcResponseEngine` 的 CheckIn 回复按席位追加首次联系提示；原有“报告当前高度、位置及飞行意图”和英文模式保持兼容。
+- 用语库中的示例覆盖首次联系、离场许可申请、推出开车、滑行、准备起飞、复飞、离场/进近/区调联系和高度/速度报告。
+- 未新增虚构的 OPERATIONAL 许可、真实频率或第三方语音；实际 TTS 播放仍属后续电脑验证。
+- MOD-05 的两个子项 R01.02、R02.03 均完成，模块转为开发完成。
+
+### 验证
+
+- 新增 8 项 `SeatPhraseologyLibraryTests`：七席均由同一库覆盖、每席至少两条中文示例、控制员示例不伪造起飞/着陆许可、CheckIn 对七席分别追加对应提示。
+- 本地 Core **919/919**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 未新增电脑验证任务；七席实际语音播放仍由既有 PC 任务覆盖。
+
+### 状态
+
+- R01.02 由 🔄 进入 ☑️（仅开发口径）；MOD-05 由 🔄 进入 ☑️（开发口径）。
+- 开发统计：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 8、🔄 41、⚠️ 1、☐ 90。
+- 电脑验证保持 0/19，5 项可开始；完整产品验收仍为 0/44 模块。

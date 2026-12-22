@@ -43,7 +43,7 @@ public sealed class AtcResponseEngine
         var (text, requiresValidation, note) = request.Intent switch
         {
             AtcIntent.CheckIn => (
-                $"{callsign}，{stationName}收到，请报告当前高度、位置及飞行意图。",
+                BuildChineseCheckIn(request, callsign, stationName),
                 false,
                 null),
 
@@ -98,6 +98,13 @@ public sealed class AtcResponseEngine
             RequiresOperationalValidation = requiresValidation,
             SafetyNote = note
         };
+    }
+
+    private static string BuildChineseCheckIn(AtcRequest request, string callsign, string stationName)
+    {
+        var text = $"{callsign}，{stationName}收到，请报告当前高度、位置及飞行意图。";
+        var guidance = SeatPhraseologyLibrary.Find(request.Station)?.InitialContactInstruction;
+        return string.IsNullOrWhiteSpace(guidance) ? text : text + guidance;
     }
 
     private static AtcResponse GenerateEnglish(AtcRequest request, AircraftSnapshot? aircraft)

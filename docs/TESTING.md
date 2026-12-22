@@ -1422,3 +1422,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - APRON/GND 均为启用、同频、同 COM/间隔，双向 `combinedWithPositionIds`；DEL→APRON→GND 与 GND→APRON 逻辑交接均存在。
 - 合并组校验收紧：单边合并报 `COMBINED_POSITION_NOT_MUTUAL`，频率不一致报 `COMBINED_POSITION_FREQUENCY_MISMATCH`，停用成员报 `COMBINED_POSITION_DISABLED`；同一机场约束同步检查。
 - Core 911/911、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [23627c6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/23627c621eb412ee8fe488eebaa46551a99506ef) 的 [CircleCI](https://app.circleci.com/workflow/afd8069c-705a-444d-a66c-6609a1de01ec) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
+
+
+## 2026-12-23 · MOD-05 / R01.02 · 七类席位专业用语测试
+
+- SeatPhraseologyLibraryTests 共 8 项：七席均存在、示例数量与字段完整、控制员示例不含“可以起飞/可以着陆”未验证许可、CheckIn 对七席分别追加对应的首次联系提示。
+- 既有 AtcResponsePhraseologyCoverageTests 和 AtcPhraseologyLanguageTests 继续通过，英文模式不受影响。
+- Core 919/919、Host.Core 37/37、Python 11/11；WPF Host Release 与 Demo 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows Host/COM 实机或 MSFS 2024。

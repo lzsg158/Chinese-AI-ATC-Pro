@@ -12,7 +12,7 @@ Last updated: 2026-12-23
 - 2026-12-23: user explicitly required airport frequencies to be written without waiting for MSFS facility evidence. Frequency authoring uses the project `airportRecordId`; simulator binding remains a separate mapping-ledger step. The formal plan now contains 270 airports, 1620 logical airport positions (1350 communication groups), 267 ACC sectors and 2964 handoff routes; APRON is merged with GND by default.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1620 个逻辑席位（1350 个通信组）、267 ACC、1617 个原创启用频率和 2964 条交接路线；频率计划不等待 MSFS 设施证据；Host 已接入频率计划和机场设施映射的覆盖面板；270 机场已实现 APRON/GND 机坪合并席位和 9 段交接链；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0203-seat-merge)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-05 已建立七类席位项目原创中文专业用语库并完成开发验收；MOD-04/MOD-03 已建立 7 地区、267 城市节点、270 机场、1620 个逻辑席位（1350 个通信组）、267 ACC、1617 个原创启用频率和 2964 条交接路线；频率计划不等待 MSFS 设施证据；Host 已接入频率计划和机场设施映射的覆盖面板；270 机场已实现 APRON/GND 机坪合并席位和 9 段交接链；清单分为开发完成与电脑验证两轨，电脑验证任务见 PC_VERIFICATION.md；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r0102-seat-phraseology)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1760,3 +1760,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 覆盖报告增加逻辑席位 1620、机场通信组 1350；Host 覆盖面板同步显示。
 - 本地 Core 911/911、Host.Core 37/37、Python 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [23627c6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/23627c621eb412ee8fe488eebaa46551a99506ef) 的 [CircleCI](https://app.circleci.com/workflow/afd8069c-705a-444d-a66c-6609a1de01ec) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
 - R02.03 由 ☐ 进入 ☑️（开发口径），MOD-05 仍为 🔄；开发统计变为模块 1/12/1/30、追踪项 7/42/1/90；电脑验证仍 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+
+## 2026-12-23 · MOD-05 / R01.02 · 七类席位中文专业用语库
+
+- 新增 SeatPhraseologyLibrary，覆盖 DEL、APRON、GND、TWR、DEP、APP、ACC 七个席位；每席含首次联系提示和至少两条中文标准用语示例，带安全门控标记。
+- AtcResponseEngine 的 CheckIn 回复按席位追加对应首次联系提示；保留原有安全短语和英文模式。
+- 新增 8 项 SeatPhraseologyLibraryTests；Core 919/919、Host.Core 37/37、Python 11/11；WPF/Demo 0 警告 0 错误。精确 CI 待补录。
+- R01.02 由 🔄 进入 ☑️（开发口径）；MOD-05 两个子项均完成，模块进入 ☑️（开发口径）。开发统计变为模块 2/11/1/30、追踪项 8/41/1/90；电脑验证仍 0/19，5 项可开始；完整产品验收仍 0/44。
