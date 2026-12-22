@@ -1323,3 +1323,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 管理器仍以请求中的 OutputChannel 为准，不读取角色设置；无物理设备绑定或音频验证。
 
 本地 Core 823/823、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [7955286](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/795528641a68134e75082462faab1fcce37b7eee) 的 [CircleCI](https://app.circleci.com/workflow/e70d41d5-fe2e-4282-bbf4-c15e7e07bd8c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+
+
+## 2026-12-22 · MOD-20 / R10.01、R10.02、R10.05 · 初始航司呼号目录回归
+
+- 十家已知 ICAO 三字码（CCA、CES、CSN、CHH、CSC、CXA、CSZ、CDG、CQH、DKH）解析为对应规范中文航司名。
+- 未知 ICAO 三字码（XYZ）不报告航司；IATA 二字码前缀（CA）不作为语音呼号映射。
+- 目录按 ICAO/IATA/中文/英文/无线电呼号大小写不敏感查询；IATA 与 ICAO 保持独立。
+- 既有中文别名、冲突呼号、航空器快照回退和英文航路测试保持通过。
+
+本地 Core 834/834、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

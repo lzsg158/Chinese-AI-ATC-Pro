@@ -40,13 +40,56 @@ public sealed class AtcAirlineAndRouteRecognitionTests
         Assert.AreEqual(0, request.UntrustedFields.Count);
     }
 
-    [TestMethod]
-    public void Parse_LatinCallsignDoesNotInventAirlineName()
+    [DataTestMethod]
+    [DataRow("CCA1234", "中国国际航空")]
+    [DataRow("CES2345", "中国东方航空")]
+    [DataRow("CSN3456", "中国南方航空")]
+    [DataRow("CHH4567", "海南航空")]
+    [DataRow("CSC5678", "四川航空")]
+    [DataRow("CXA6789", "厦门航空")]
+    [DataRow("CSZ7890", "深圳航空")]
+    [DataRow("CDG8901", "山东航空")]
+    [DataRow("CQH9012", "春秋航空")]
+    [DataRow("DKH0123", "吉祥航空")]
+    public void Parse_KnownIcaoAirlineCallsignExposesCanonicalAirline(
+        string callsign, string expectedAirline)
     {
-        var request = _parser.Parse("Beijing Tower, CCA1234, request takeoff.");
+        var request = _parser.Parse($"Beijing Tower, {callsign}, request takeoff.");
 
-        Assert.AreEqual("CCA1234", request.Callsign);
-        Assert.IsNull(request.ReportedAirline);
+        Assert.AreEqual(callsign, request.Callsign);
+        Assert.AreEqual(expectedAirline, request.ReportedAirline);
+        Assert.AreEqual(0, request.UntrustedFields.Count);
+    }
+
+    [TestMethod]
+    public void Parse_UnknownIcaoAndIataCallsignsDoNotInventAirlineName()
+    {
+        var unknownIcao = _parser.Parse("Beijing Tower, XYZ1234, request takeoff.");
+        var iata = _parser.Parse("Beijing Tower, CA1234, request takeoff.");
+
+        Assert.AreEqual("XYZ1234", unknownIcao.Callsign);
+        Assert.IsNull(unknownIcao.ReportedAirline);
+        Assert.AreEqual("CA1234", iata.Callsign);
+        Assert.IsNull(iata.ReportedAirline);
+    }
+
+    [TestMethod]
+    public void AirlineCatalog_SeparatesIcaoAndIataDesignators()
+    {
+        var entries = AirlineCallsignCatalog.Entries;
+
+        Assert.AreEqual(10, entries.Count);
+        Assert.AreEqual(entries.Count, entries.Select(entry => entry.IcaoCode)
+            .Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(entries.Count, entries.Select(entry => entry.IataCode)
+            .Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual("CCA", AirlineCallsignCatalog.FindByIataCode("ca")!.IcaoCode);
+        Assert.IsNull(AirlineCallsignCatalog.FindByIcaoCode("CA"));
+        Assert.AreEqual("SI CHUAN",
+            AirlineCallsignCatalog.FindByIcaoCode("csc")!.RadioCallsign);
+        Assert.AreEqual("中国国际航空",
+            AirlineCallsignCatalog.FindByRadioCallsign("air china")!.ChineseName);
+        Assert.IsNull(AirlineCallsignCatalog.FindByIcaoCode("XYZ"));
     }
 
     [TestMethod]

@@ -977,3 +977,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - AudioRoleProfile 增加 OutputChannel 与 InvalidOutputChannel 校验；Host 设置窗口和本地 JSON 支持角色输出通道；管理器仍未消费设置或绑定物理输出。
 - 扩展设置/持久化测试；Core 823/823。代码提交 [7955286](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/795528641a68134e75082462faab1fcce37b7eee) 的 [CircleCI](https://app.circleci.com/workflow/e70d41d5-fe2e-4282-bbf4-c15e7e07bd8c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。R13.06 保持 🔄，产品完成仍为 0；统计不变。
+
+
+## 2026-12-22 · MOD-20 / R10.01、R10.02、R10.05 · 初始航司呼号目录（离线 Core）
+
+- 新增十家国内航司的 AirlineCallsignCatalog 和 AirlineCallsign；已知 ICAO 前缀拉丁呼号回填规范中文航司名，IATA 二字码不冒充语音呼号，未知三字码不猜测。
+- 新增 11 个测试用例；Core 834/834。MOD-20 与 R10.01/R10.02/R10.05 进入 🔄，产品完成仍为 0；统计更新为模块 0/12/1/31、追踪项 0/42/1/97。

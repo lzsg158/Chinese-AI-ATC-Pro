@@ -8,8 +8,9 @@ This file distinguishes implemented Core contracts from planned integration boun
 - AircraftSnapshot: current simulator/demo aircraft state.
 - AtcRequest: parsed pilot request, including callsign, recognized Chinese airline name, station, intent, altitude, speed, heading, runway, route and untrusted-field markers.
 - AtcResponse: deterministic Core response, safety-validation metadata and selected phraseology language.
-- AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted.
+- AtcIntentParser: deterministic Chinese/English intent and field parser. Recognizes DEL/GND/APRON/TWR/DEP/APP/ACC station names/codes, nine Core intents, Chinese spoken numbers, grouped numeric values, metric altitude, flight levels, runways and route text. Conflicting/out-of-range fields are marked untrusted. Known three-letter ICAO airline designators are resolved to a canonical Chinese airline name.
 - AtcPhraseologyLanguage: deterministic output language selector (`Chinese` or `English`) for Core controller replies and readback/correction phraseology.
+- AirlineCallsign / AirlineCallsignCatalog: seeded Chinese-carrier identity (Chinese/English name, ICAO, IATA, English radio callsign) used to resolve known ICAO callsigns without treating IATA codes as voice callsigns.
 - AudioPriority / AudioInterruptionPolicy / AudioRole / AudioRequest: priority, interruption policy, voice owner, text, language, optional output channel and optional UTC expiry accepted by the shared Global Audio Manager queue.
 - GlobalAudioQueue: one thread-safe priority queue for all voice roles; it does not synthesize or play audio yet and cannot interrupt an active playback.
 - GlobalAudioManager: host-driven per-channel active playback manager over the shared queue; enforces one active playback per channel, requires the exact playback ID for completion/failure/cancellation, and supports same-channel higher-priority preemption only after explicit stop confirmation.
@@ -132,6 +133,15 @@ ReadbackStatus values:
 - Incomplete: one or more protected fields were omitted and none of the reported fields were wrong; the instruction remains pending.
 
 Currently supported protected fields: callsign, runway, altitude in feet, heading in degrees and speed in knots. This is a text-level Core capability. The Core also provides automatic/manual-click/push-to-talk text dispatch and deterministic Chinese/English correction phrase generation. UI controls, STT/TTS audio playback, actual radio I/O and operational clearance issuance remain outside this Core implementation.
+
+## Airline callsign catalog (R10.01/R10.02/R10.05 partial)
+
+`AirlineCallsignCatalog` is a read-only seeded catalog for the ten Chinese carriers already covered by Chinese alias parsing:
+
+- Each `AirlineCallsign` stores Chinese and English names, three-letter ICAO code, two-letter IATA code and the English radio-telephony callsign. Examples: `中国国际航空 / Air China / CCA / CA / AIR CHINA`; `四川航空 / Sichuan Airlines / CSC / 3U / SI CHUAN`; `春秋航空 / Spring Airlines / CQH / 9C / AIR SPRING`.
+- `FindByIcaoCode`, `FindByIataCode`, `FindByChineseName`, `FindByEnglishName` and `FindByRadioCallsign` use ordinal case-insensitive lookup; blank input returns null.
+- `AtcIntentParser` resolves a Latin callsign's three-letter prefix through the ICAO lookup and sets `AtcRequest.ReportedAirline` to the canonical Chinese name. Two-letter IATA-prefixed callsigns are intentionally not treated as voice callsigns; unknown three-letter prefixes stay unresolved.
+- The catalog is a partial ten-carrier subset, not the complete domestic airline library. English telephony-name grammar, Chinese/English flight-number reading, IATA/flight-number matching, pronunciation/audio and final carrier verification remain unimplemented. R10.01/R10.02/R10.05 remain in progress.
 
 ## Readback playback lifecycle (V18 / offline Core)
 

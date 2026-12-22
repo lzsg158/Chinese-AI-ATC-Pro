@@ -407,3 +407,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AudioRoleProfile 增加可选 OutputChannel（逻辑输出通道，裁剪、最长 64，空白归一为 null/默认通道）；UpdateProfile 新增 InvalidOutputChannel 校验。默认值保持 null，不改变 R13.06 的现有音色、音量、语速和风格规则。
 - Host 音频设置窗口增加“输出通道”输入并保存到本地 JSON；旧文件缺少该字段时使用默认通道。通道只是逻辑标识，仍需 Host/TTS 将该值复制到 AudioRequest.OutputChannel，并保证不同通道对应不同物理输出。
 - GlobalAudioManager 仍未读取角色设置；物理设备映射、Host/TTS 接入与实际音频未实现。R13.06 保持 🔄，产品完成勾选仍为 0。
+
+
+## 2026-12-22 · MOD-20 / R10.01、R10.02、R10.05 初始航司呼号目录（离线 Core）
+
+- 新增 AirlineCallsign 和 AirlineCallsignCatalog，为解析器已有的十家国内航司提供中文名、英文名、ICAO 三字码、IATA 二字码和英文无线电呼号。AtcIntentParser 将已知 ICAO 前缀的拉丁呼号映射到规范中文航司名；未知三字码和 IATA 前缀不虚构航司。
+- 这是十家航司的初始子集，不是完整全国航司库；未实现英文无线电名称识别、中英文读法、航班数字读法/匹配、发音和最终完整核实。R10.01/R10.02/R10.05 进入 🔄，R10.03/R10.04 仍未开始。
+- MOD-20 从 ☐ 进入 🔄；产品完成勾选仍为 0；44 模块统计变为 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项变为 ☑️ 0、🔄 42、⚠️ 1、☐ 97。

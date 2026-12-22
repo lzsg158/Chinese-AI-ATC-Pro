@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1306-role-channel) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1001-airline-catalog) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 11、⚠️ 1、☐ 32。140 个追踪项为 ☑️ 0、🔄 39、⚠️ 1、☐ 100。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1306-role-channel)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 42、⚠️ 1、☐ 97。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1001-airline-catalog)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -646,7 +646,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
 | MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动 <br> 🔄 R01.06 点击 <br> 🔄 R01.07 可配置按键或 PTT <br> 🔄 R01.08 核对及中文纠错 <br> 🔄 V18 同一许可文本的播报、失败及取消状态 |
 | MOD-19 | ⚠️ 自动及手动转频 | 🔄 R03.01 自动 <br> 🔄 R03.02 点击或快捷键 <br> ☐ R03.03 驾驶舱手调检测 <br> ⚠️ R03.04 活动与备用频率读回（COM1/2 只读遥测已扩展，待实测） <br> 🔄 R03.05 原频道复诵结束后调谐 <br> 🔄 R03.06 实际活动频率匹配后换席 <br> 🔄 R03.07 失败保留原席并降级 <br> ☐ V19 复诵和转频独立配置及六种组合 |
-| MOD-20 | ☐ 国内航司呼号 | ☐ R10.01 航司名称和标识 <br> ☐ R10.02 核实呼号及读音 <br> ☐ R10.03 中英文读法 <br> ☐ R10.04 航班数字读法与匹配 <br> ☐ R10.05 区分 IATA、ICAO 和口头呼号 |
+| MOD-20 | 🔄 国内航司呼号 | 🔄 R10.01 航司名称和标识 <br> 🔄 R10.02 核实呼号及读音 <br> ☐ R10.03 中英文读法 <br> ☐ R10.04 航班数字读法与匹配 <br> 🔄 R10.05 区分 IATA、ICAO 和口头呼号 |
 | MOD-21 | ☐ AI 副驾驶 | ☐ R09.01 各机型航前至关车全流程检查单 <br> ☐ R09.02 自动播报 <br> ☐ R09.03 手动操作及逐项确认 <br> ☐ R09.05 着陆构型提醒 |
 | MOD-22 | ☐ 性能与构型播报 | ☐ R09.04 V1、VR、V2、抬轮、正上升率、起落架及襟翼 <br> ☐ R09.06 核实机型性能数据或采用飞行员输入 |
 | MOD-23 | ☐ AI 机长广播 | ☐ R11.01 按阶段自动 <br> ☐ R11.02 手动播控和重播 <br> ☐ R11.03 中英双语 <br> ☐ R11.04 独立音色 <br> ☐ R11.05 延误、颠簸及备降等场景 |
@@ -2921,3 +2921,47 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - R13.06 继续 🔄；产品完成勾选仍为 0。产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
 - 下一步在 Host/TTS 适配器里把角色通道复制到请求并绑定真实物理输出，随后接入授权音色和实际播放；在设备就绪前不能把不同通道并行当作已验收音频。
+
+
+<a id="r1001-airline-catalog"></a>
+## 2026-12-22 · MOD-20 / R10.01、R10.02、R10.05 · 初始航司呼号目录（离线 Core）
+
+**本轮开始 MOD-20，为已有的十家中文别名建立统一的航司身份目录，并让已知 ICAO 前缀的拉丁呼号能够回填规范航司名。**
+
+### 本轮实现
+
+- 新增 `AirlineCallsignCatalog` 与 `AirlineCallsign`。初始十家航司提供中文名、英文名、ICAO 三字码、IATA 二字码和英文无线电呼号：
+  - 中国国际航空 / Air China / CCA / CA / AIR CHINA
+  - 中国东方航空 / China Eastern Airlines / CES / MU / CHINA EASTERN
+  - 中国南方航空 / China Southern Airlines / CSN / CZ / CHINA SOUTHERN
+  - 海南航空 / Hainan Airlines / CHH / HU / HAINAN
+  - 四川航空 / Sichuan Airlines / CSC / 3U / SI CHUAN
+  - 厦门航空 / Xiamen Airlines / CXA / MF / XIAMEN AIR
+  - 深圳航空 / Shenzhen Airlines / CSZ / ZH / SHENZHEN AIR
+  - 山东航空 / Shandong Airlines / CDG / SC / SHANDONG
+  - 春秋航空 / Spring Airlines / CQH / 9C / AIR SPRING
+  - 吉祥航空 / Juneyao Airlines / DKH / HO / AIR JUNEYAO
+- `AtcIntentParser` 对拉丁呼号提取三字母前缀并查询 ICAO 目录，命中时设置 `ReportedAirline` 为规范中文名；旧的中文别名解析保持不变。两字母 IATA 前缀（如 CA1234）不作为语音呼号映射；未知三字码不猜测航司。
+- 这是十家航司初始子集。未实现完整全国航司库、英文无线电名称识别、中英文读法、航班数字读法与匹配、发音、音频和最终核实。R10.01/R10.02/R10.05 进入 🔄，R10.03/R10.04 仍未开始。
+
+### 数据来源交叉核对
+
+初始目录的代码和英文无线电呼号依据公开来源交叉核对，最终产品仍须用授权的完整数据核实：
+
+- [IATA Current Airline Members](https://www.iata.org/en/about/members/airline-list/)（Air China、China Eastern、China Southern、Shandong、Juneyao 官方成员页）
+- [CAAC 东航云南无线电呼号公示](http://www.caac.gov.cn/XXGK/XXGK/TZTG/201511/t20151103_10703.html)（CES / CHINA EASTERN）
+- [FAA JO 7340.2 Chapter 3](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_1.html)（CHINA EASTERN、HAINAN、SHANDONG、SI CHUAN、XIAMEN AIR、SHENZHEN AIR、AIR SPRING、AIR JUNEYAO 等）
+- [Xiamen Airlines 官方条件](https://cargo.xiamenair.com/Cargo/upload/files/CommonFiles/GCOCE_Xiamen%20Airlines%20General%20Conditions%20of%20Carriage%20for%20Cargo_V1R13.pdf)（MF / CXA）
+- [日本国土交通省春秋航空公示](https://www.mlit.go.jp/report/press/kouku04_hh_000056.html)（9C / CQH）
+- [List of airlines of China](https://en.wikipedia.org/wiki/List_of_airlines_of_China)（AIR CHINA 等公开呼号交叉核对；非最终官方核验）
+
+### 验证
+
+- 新增 11 个测试用例：十家航司的 ICAO 呼号识别；未知三字码与 IATA 前缀不虚构航司；目录区分 IATA/ICAO、大小写查询和呼号查询。本地 Core 834/834、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。
+- 未运行 Windows 桌面或 MSFS 2024；R10.02 仍只是部分核实/目录层实现，不能声称为完整发音或语音验收。
+
+### 边界与下一步
+
+- MOD-20 从 ☐ 进入 🔄；R10.01/R10.02/R10.05 进入 🔄；R10.03/R10.04 仍未开始。产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 42、⚠️ 1、☐ 97。
+- 下一步扩展完整国内航司数据、英文无线电名称与数字读法、语音呼号匹配和航司核实流程；音频真实 TTS 仍受外部服务阻塞。

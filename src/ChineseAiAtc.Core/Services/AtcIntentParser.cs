@@ -43,7 +43,7 @@ public sealed class AtcIntentParser
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex LatinCallsignRegex = new(
-        @"\b(?<callsign>[A-Z]{2,3}\s?\d{1,4}[A-Z]?)\b",
+        @"\b(?<callsign>(?<prefix>[A-Z]{2,3})\s?\d{1,4}[A-Z]?)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex RouteRegex = new(
@@ -229,7 +229,13 @@ public sealed class AtcIntentParser
         }
 
         foreach (Match match in LatinCallsignRegex.Matches(text))
-            candidates.Add((NormalizeCallsign(match.Groups["callsign"].Value), null));
+        {
+            var prefix = match.Groups["prefix"].Value;
+            var airline = prefix.Length == 3
+                ? AirlineCallsignCatalog.FindByIcaoCode(prefix)?.ChineseName
+                : null;
+            candidates.Add((NormalizeCallsign(match.Groups["callsign"].Value), airline));
+        }
 
         var distinct = candidates
             .Select(candidate => candidate.Callsign)
