@@ -12,7 +12,12 @@ public enum AudioPlaybackOperationStatus
     InterruptionRequired,
     WaitingForStopConfirmation,
     Stopped,
-    StopNotRequested
+    StopNotRequested,
+    Paused,
+    Resumed,
+    PlaybackPaused,
+    AlreadyPaused,
+    NotPaused
 }
 
 /// <summary>The currently active playback handed to the host/TTS output adapter.</summary>
@@ -33,5 +38,20 @@ public sealed record AudioPlaybackResult
         or AudioPlaybackOperationStatus.Completed
         or AudioPlaybackOperationStatus.Failed
         or AudioPlaybackOperationStatus.Cancelled
-        or AudioPlaybackOperationStatus.Stopped;
+        or AudioPlaybackOperationStatus.Stopped
+        or AudioPlaybackOperationStatus.Paused
+        or AudioPlaybackOperationStatus.Resumed;
 }
+
+
+/// <summary>
+/// One terminal playback attempt retained in the manager's in-memory history.
+/// Pause/resume transitions are state changes of the active attempt, not separate entries.
+/// </summary>
+public sealed record AudioPlaybackHistoryEntry(
+    string PlaybackId,
+    AudioRequest Request,
+    DateTimeOffset StartedAtUtc,
+    DateTimeOffset EndedAtUtc,
+    AudioPlaybackOperationStatus Status,
+    string Message);

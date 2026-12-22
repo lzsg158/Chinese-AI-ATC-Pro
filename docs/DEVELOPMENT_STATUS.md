@@ -11,7 +11,7 @@ Last updated: 2026-12-22
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、单输出活动播报和停止确认式抢占；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1302-preemption)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、单输出活动播报、停止确认式抢占及手动暂停/内存历史；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1307-pause-history)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1603,5 +1603,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - AudioRequest 新增 AudioInterruptionPolicy（Cancel/Restart）；队列新增 TryPeek；管理器的活动 ID 与待播队列 ID 共同参与编号占用。
 - GlobalAudioManager 在当前活动播报存在严格更高优先级待播请求时返回 InterruptionRequired；宿主必须先物理停止当前播报并调用 ConfirmStopped，随后显式 TryStartNext 才能开始下一条。重复 TryStartNext 返回 WaitingForStopConfirmation；低/同优先级不抢占。
 - ConfirmStopped 只接受当前活动 ID，并按策略丢弃或重新排队整段请求；没有片段级恢复、PTT、物理停止验证、通道并发、分角色音色音量、暂停/恢复或播放历史。
-- 新增 5 项测试：队首 peek（含过期清理）、抢占前停止确认、Restart 重新排队、同/低优先级不抢占、无停止请求时拒绝确认。本地 Core 809/809、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建待复核。
+- 新增 5 项测试：队首 peek（含过期清理）、抢占前停止确认、Restart 重新排队、同/低优先级不抢占、无停止请求时拒绝确认。本地 Core 809/809、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
 - R13.02/R13.04/R13.08 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/11/1/32，140 追踪项 0/37/1/102。代码提交 [3dd505c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3dd505cc7105a10616ccc384b0a40730f0d41272) 的 [CircleCI](https://app.circleci.com/workflow/28cf3738-6019-4087-9105-8dc4e1696ad9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-27 / R13.07 · 手动暂停/恢复与播放历史（离线 Core）
+
+- GlobalAudioManager 新增 PausePlayback、ResumePlayback、IsActivePlaybackPaused、PlaybackHistory 和 ClearPlaybackHistory。暂停/恢复必须匹配当前活动 ID；暂停保留活动槽，TryStartNext 返回 PlaybackPaused；抢占停止确认待处理时拒绝暂停/恢复。
+- 完成、失败、取消和停止确认会清除暂停状态并把终态尝试写入内存历史；历史最多 1024 条，包含请求、开始/结束 UTC、状态和消息，按终态顺序返回副本。暂停/恢复不单独占历史条目；历史不持久化，不代表物理音频已播放。
+- 新增 4 项管理器测试：暂停/恢复准确 ID 与活动槽保持、暂停态抢占、终态历史与时间戳/清理、历史上限。本地 Core 813/813、Host 30/30、Python 报告 11/11 通过，WPF Host Release 构建 0 警告、0 错误。
+- R13.07 从 ☐ 进入 🔄；产品完成仍为 0；44 模块 0/11/1/32，140 追踪项 0/38/1/101。精确 CI 结果待补录。

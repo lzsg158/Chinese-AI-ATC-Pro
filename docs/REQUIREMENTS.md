@@ -365,3 +365,10 @@ HostSessionWorkspace 可接收本地事件日志 sink，新会话的每个事件
 - AudioRequest 增加 AudioInterruptionPolicy（Cancel/Restart），AudioPlaybackOperationStatus 增加 InterruptionRequired、WaitingForStopConfirmation、Stopped、StopNotRequested；GlobalAudioQueue 增加 TryPeek。
 - GlobalAudioManager 在存在严格更高优先级待播请求时请求抢占当前活动播报，但不会直接开始新音频；宿主必须先停止活动播报并调用 ConfirmStopped 确认，随后显式 TryStartNext 才能开始下一条。Cancel 策略丢弃被中断请求，Restart 策略将整段请求重新排队；尚未实现从已播片段继续的 Resume。
 - 未实现通道并发、PTT 中断、物理停止验证、分角色音色音量、暂停/恢复、播放历史或实际 TTS；R13.02/R13.04/R13.08 继续 🔄，产品完成勾选仍为 0。
+
+
+## 2026-12-22 · R13.07 手动暂停/恢复与播放历史（离线 Core）
+
+- GlobalAudioManager 增加 PausePlayback/ResumePlayback，必须使用准确的活动 playbackId；暂停期间活动槽仍被占用，TryStartNext 返回 PlaybackPaused；有抢占停止请求待确认时拒绝暂停/恢复。完成/失败/取消/确认停止清除暂停状态。
+- PlaybackHistory 保存终态尝试（Completed/Failed/Cancelled/Stopped）的请求、开始/结束时间、消息和状态，按终态时间排序，最多 1024 条，仅内存保存；ClearPlaybackHistory 清空。暂停/恢复不单独记录为历史条目。
+- 没有实际音频暂停/恢复、Host/TTS 接入或历史持久化；R13.07 进入 🔄，产品完成勾选仍为 0。

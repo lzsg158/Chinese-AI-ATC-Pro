@@ -941,3 +941,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增中断策略、队列 TryPeek、严格更高优先级抢占请求和停止确认；Cancel 丢弃、Restart 整段重排队，确认前不允许下一条；无真实音频/通道/片段恢复。
 - 新增 5 项测试；Core 809/809。代码提交 [3dd505c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3dd505cc7105a10616ccc384b0a40730f0d41272) 的 [CircleCI](https://app.circleci.com/workflow/28cf3738-6019-4087-9105-8dc4e1696ad9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests 并构建 Host。R13.02/R13.04/R13.08 继续 🔄，产品完成仍为 0；统计不变。
+
+
+## 2026-12-22 · MOD-27 / R13.07 · 手动暂停/恢复与播放历史（离线 Core）
+
+- GlobalAudioManager 增加 PausePlayback/ResumePlayback、终态内存 PlaybackHistory（1024 条）与 ClearPlaybackHistory；暂停保留活动槽，抢占停止待确认时拒绝暂停/恢复。
+- 新增 4 项测试；Core 813/813。R13.07 进入 🔄，产品完成仍为 0；统计更新为模块 0/11/1/32、追踪项 0/38/1/101。

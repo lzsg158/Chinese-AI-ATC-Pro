@@ -1266,3 +1266,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 非法中断策略在入队时拒绝；活动请求 ID 不能再次入队。
 
 本地 Core 809/809、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [3dd505c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3dd505cc7105a10616ccc384b0a40730f0d41272) 的 [CircleCI](https://app.circleci.com/workflow/28cf3738-6019-4087-9105-8dc4e1696ad9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-27 / R13.07 · 手动暂停/恢复与播放历史回归
+
+- 暂停/恢复准确活动 ID；暂停后活动槽仍被占用，TryStartNext 返回 PlaybackPaused；重复操作和错误 ID 被拒绝。
+- 暂停态遇到更高优先级请求仍进入 InterruptionRequired；待停止确认期间暂停/恢复返回 WaitingForStopConfirmation。
+- 完成/失败/取消/停止四类终态写入历史（带时间戳/消息），Clear 清空；历史最多 1024 条，超过时丢弃最旧。
+- 历史与暂停/恢复均为内存状态，不代表实际音频已播放，也未持久化。
+
+本地 Core 813/813、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建待复核后记录。精确 CircleCI 结果待补录；未运行 MSFS 2024。

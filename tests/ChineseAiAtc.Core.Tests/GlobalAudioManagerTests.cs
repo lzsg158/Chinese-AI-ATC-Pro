@@ -225,6 +225,142 @@ public sealed class GlobalAudioManagerTests
         Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
     }
 
+    [TestMethod]
+    public void PauseAndResume_RequireExactActiveIdAndPreserveSingleSlot()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request("first", AudioRole.Copilot, "first"));
+        manager.Enqueue(Request("second", AudioRole.Captain, "second"));
+        var active = manager.TryStartNext();
+
+        var paused = manager.PausePlayback(active.PlaybackId!);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Paused, paused.Status);
+        Assert.IsTrue(paused.IsAccepted);
+        Assert.IsTrue(manager.IsActivePlaybackPaused);
+        Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
+
+        var blocked = manager.TryStartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackPaused, blocked.Status);
+        Assert.AreEqual(active.PlaybackId, manager.ActivePlayback!.PlaybackId);
+        Assert.AreEqual(1, manager.PendingCount);
+        Assert.AreEqual(AudioPlaybackOperationStatus.AlreadyPaused,
+            manager.PausePlayback(active.PlaybackId!).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackNotFound,
+            manager.ResumePlayback("wrong-id").Status);
+
+        var resumed = manager.ResumePlayback(active.PlaybackId!);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Resumed, resumed.Status);
+        Assert.IsTrue(resumed.IsAccepted);
+        Assert.IsFalse(manager.IsActivePlaybackPaused);
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackAlreadyActive,
+            manager.TryStartNext().Status);
+        Assert.AreEqual(0, manager.PlaybackHistory.Count);
+
+        var completed = manager.CompletePlayback(active.PlaybackId!);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed, completed.Status);
+        Assert.AreEqual(1, manager.PlaybackHistory.Count);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed,
+            manager.PlaybackHistory[0].Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackNotFound,
+            manager.PausePlayback(active.PlaybackId!).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackNotFound,
+            manager.ResumePlayback(active.PlaybackId!).Status);
+    }
+
+    [TestMethod]
+    public void PausedPlayback_IsPreemptedOnlyAfterStopConfirmation()
+    {
+        var manager = new GlobalAudioManager();
+        manager.Enqueue(Request("routine", AudioRole.CabinCrew, "routine"));
+        var active = manager.TryStartNext();
+        manager.PausePlayback(active.PlaybackId!);
+        manager.Enqueue(Request(
+            "safety", AudioRole.SystemAlert, "safety", AudioPriority.SafetyCritical));
+
+        var interruption = manager.TryStartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.InterruptionRequired, interruption.Status);
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.WaitingForStopConfirmation,
+            manager.PausePlayback(active.PlaybackId!).Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.WaitingForStopConfirmation,
+            manager.ResumePlayback(active.PlaybackId!).Status);
+
+        var stopped = manager.ConfirmStopped(active.PlaybackId!);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Stopped, stopped.Status);
+        Assert.IsFalse(manager.IsActivePlaybackPaused);
+        Assert.AreEqual(1, manager.PlaybackHistory.Count);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Stopped,
+            manager.PlaybackHistory[0].Status);
+        Assert.AreEqual("safety", manager.TryStartNext().Request!.RequestId);
+    }
+
+    [TestMethod]
+    public void PlaybackHistory_RecordsTerminalOutcomesWithTimestampsAndCanBeCleared()
+    {
+        var manager = new GlobalAudioManager();
+        var t0 = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        manager.Enqueue(Request("completed", AudioRole.AtcController, "completed"));
+        var completed = manager.TryStartNext(t0);
+        manager.CompletePlayback(completed.PlaybackId!, t0.AddSeconds(1));
+
+        manager.Enqueue(Request("failed", AudioRole.Purser, "failed"));
+        var failed = manager.TryStartNext(t0.AddSeconds(2));
+        manager.FailPlayback(failed.PlaybackId!, "device lost", t0.AddSeconds(3));
+
+        manager.Enqueue(Request("cancelled", AudioRole.Captain, "cancelled"));
+        var cancelled = manager.TryStartNext(t0.AddSeconds(4));
+        manager.CancelPlayback(cancelled.PlaybackId!, "operator stopped", t0.AddSeconds(5));
+
+        manager.Enqueue(Request("stopped", AudioRole.CabinCrew, "stopped"));
+        var stopped = manager.TryStartNext(t0.AddSeconds(6));
+        manager.Enqueue(Request(
+            "safety", AudioRole.SystemAlert, "safety", AudioPriority.SafetyCritical));
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.InterruptionRequired,
+            manager.TryStartNext(t0.AddSeconds(6)).Status);
+        manager.ConfirmStopped(stopped.PlaybackId!, t0.AddSeconds(7));
+
+        var history = manager.PlaybackHistory;
+        Assert.AreEqual(4, history.Count);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                AudioPlaybackOperationStatus.Completed,
+                AudioPlaybackOperationStatus.Failed,
+                AudioPlaybackOperationStatus.Cancelled,
+                AudioPlaybackOperationStatus.Stopped
+            },
+            history.Select(item => item.Status).ToArray());
+        Assert.AreEqual(t0.AddSeconds(1), history[0].EndedAtUtc);
+        Assert.AreEqual("device lost", history[1].Message);
+        Assert.AreEqual(t0.AddSeconds(5), history[2].EndedAtUtc);
+        StringAssert.Contains(history[3].Message, "丢弃");
+
+        Assert.AreEqual(4, manager.ClearPlaybackHistory());
+        Assert.AreEqual(0, manager.PlaybackHistory.Count);
+    }
+
+    [TestMethod]
+    public void PlaybackHistory_IsBoundedToNewestEntries()
+    {
+        var manager = new GlobalAudioManager();
+        var total = GlobalAudioManager.MaxPlaybackHistoryEntries + 2;
+        for (var index = 0; index < total; index++)
+        {
+            manager.Enqueue(Request($"bounded-{index}", AudioRole.Copilot, "text"));
+            var started = manager.TryStartNext();
+            Assert.AreEqual(AudioPlaybackOperationStatus.Completed,
+                manager.CompletePlayback(started.PlaybackId!).Status);
+        }
+
+        var history = manager.PlaybackHistory;
+        Assert.AreEqual(GlobalAudioManager.MaxPlaybackHistoryEntries, history.Count);
+        Assert.AreEqual("bounded-2", history[0].Request.RequestId);
+        Assert.AreEqual($"bounded-{total - 1}", history[^1].Request.RequestId);
+    }
+
     private static AudioRequest Request(
         string id,
         AudioRole role,

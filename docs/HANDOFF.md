@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1302-preemption) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1307-pause-history) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 11、⚠️ 1、☐ 32。140 个追踪项为 ☑️ 0、🔄 37、⚠️ 1、☐ 102。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1302-preemption)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 11、⚠️ 1、☐ 32。140 个追踪项为 ☑️ 0、🔄 38、⚠️ 1、☐ 101。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1307-pause-history)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -653,7 +653,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-24 | ☐ AI 客舱广播 | ☐ R12.01 双语安全及服务广播 <br> ☐ R12.05 乘务长与乘务员音色 <br> ☐ V24 自动及手动播控 |
 | MOD-25 | ☐ 送餐广播 | ☐ R12.02 自动与手动 <br> ☐ R12.03 餐饮、特殊餐、暂停、恢复与结束 <br> ☐ R12.04 颠簸及安全暂停 |
 | MOD-26 | ☐ 目的地介绍 | ☐ R12.06 乘务长仅在进近前播报一次城市风光和地标 |
-| MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> ☐ R13.06 分角色音量、声音和播放设置 <br> ☐ R13.07 手动暂停恢复与历史 |
+| MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> ☐ R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
 | MOD-29 | ☐ 模拟器实时气象 | ☐ R14.01 QNH、风、温度、露点、能见度和云况 <br> ☐ R14.05 禁止虚构气象或跑道 <br> ☐ R14.06 标明过期或不可用 |
 | MOD-30 | ☐ ATIS | ☐ R14.02 情报代码与修订 <br> ☐ R14.03 中英文文本 <br> ☐ R14.04 自动、手动及语音请求播放 |
@@ -2774,3 +2774,28 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 - 当前实现的是“Host 驱动抢占请求 + 停止确认”的 Core 状态，不证明真实音频已被停止或实际播放已完成；`TryStartNext` 必须由宿主调用才能发现抢占需求。
 - R13.02/R13.04/R13.08 继续 🔄，因为缺少真实音频、通道模型、片段恢复、PTT 和恢复/取消策略的完整实现；R13.07 仍未开始。
 - 产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 37、⚠️ 1、☐ 102。下一步继续通道模型和角色音频设置/历史，或把 Core 播报状态接入未来语音适配器。
+
+
+<a id="r1307-pause-history"></a>
+## 2026-12-22 · MOD-27 / R13.07 · 手动暂停/恢复与播放历史（离线 Core）
+
+**本轮继续 R13，在活动播报管理器中加入手动暂停/恢复和终态播放历史。没有真实音频或 Host 接入。**
+
+### 本轮实现
+
+- `PausePlayback(playbackId)` / `ResumePlayback(playbackId)` 只接受当前活动 ID。暂停后仍占用单输出活动槽，`TryStartNext` 返回 `PlaybackPaused`；重复暂停/恢复分别返回 `AlreadyPaused`/`NotPaused`。
+- 抢占停止确认待处理时，暂停/恢复返回 `WaitingForStopConfirmation`，不能绕过停止确认。完成、失败、取消或确认停止会清除暂停状态。
+- `PlaybackHistory` 保存终态尝试（Completed、Failed、Cancelled、Stopped），包含请求、播放 ID、开始/结束 UTC、状态和消息，按终态顺序返回副本，最多 1024 条。`ClearPlaybackHistory` 清空历史。
+- 暂停/恢复是活动尝试的状态变化，不单独占历史条目；历史仅在内存中，不证明物理音频已播放。
+- 仍未实现实际音频暂停/恢复、片段级恢复、通道并发、角色音色/音量、Host 或 TTS 接入；历史也不持久化。
+
+### 验证
+
+- 新增 4 项测试：暂停/恢复准确 ID 与单输出活动槽保持；暂停态也能进入抢占停止确认流程；完成/失败/取消/停止四类终态历史、时间戳、清理；历史上限 1024 条丢弃最旧条目。
+- 本地 Core 813/813、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R13.07 进入 🔄（手动暂停/恢复与历史已具备 Core 状态/内存记录，但无实际音频与 Host 集成）；产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 38、⚠️ 1、☐ 101。
+- 下一步继续 R13 的通道模型、角色音色/音量与 Host/TTS 接入；R13.06 仍未开始。

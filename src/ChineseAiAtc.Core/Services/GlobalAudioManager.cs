@@ -12,12 +12,15 @@ namespace ChineseAiAtc.Core.Services;
 /// </summary>
 public sealed class GlobalAudioManager
 {
+    public const int MaxPlaybackHistoryEntries = 1024;
     private const int MaxReasonLength = 256;
 
     private readonly object _gate = new();
     private readonly GlobalAudioQueue _queue;
+    private readonly List<AudioPlaybackHistoryEntry> _history = [];
     private AudioPlayback? _activePlayback;
     private bool _stopRequested;
+    private bool _paused;
 
     public GlobalAudioManager(GlobalAudioQueue? queue = null)
     {
@@ -34,6 +37,27 @@ public sealed class GlobalAudioManager
     public bool IsStopConfirmationPending
     {
         get { lock (_gate) return _stopRequested; }
+    }
+
+    public bool IsActivePlaybackPaused
+    {
+        get { lock (_gate) return _activePlayback is not null && _paused; }
+    }
+
+    /// <summary>Copies terminal playback attempts in chronological completion order (in-memory only).</summary>
+    public IReadOnlyList<AudioPlaybackHistoryEntry> PlaybackHistory
+    {
+        get { lock (_gate) return _history.ToArray(); }
+    }
+
+    public int ClearPlaybackHistory()
+    {
+        lock (_gate)
+        {
+            var count = _history.Count;
+            _history.Clear();
+            return count;
+        }
     }
 
     /// <summary>
@@ -93,6 +117,12 @@ public sealed class GlobalAudioManager
                     };
                 }
 
+                if (_paused)
+                    return Rejected(
+                        AudioPlaybackOperationStatus.PlaybackPaused,
+                        "当前音频播报已暂停，不能在同一输出上开始另一条。",
+                        active);
+
                 return Rejected(
                     AudioPlaybackOperationStatus.PlaybackAlreadyActive,
                     "已有音频播报正在进行，不能在同一输出上重叠播放。",
@@ -105,6 +135,7 @@ public sealed class GlobalAudioManager
                     "没有待播报的音频请求。");
 
             _stopRequested = false;
+            _paused = false;
             var playback = new AudioPlayback(
                 Guid.NewGuid().ToString("N"),
                 request,
@@ -126,7 +157,7 @@ public sealed class GlobalAudioManager
     /// or re-queued for a full restart later (Restart policy). This method never starts the
     /// next request; the host must call TryStartNext after the active slot is released.
     /// </summary>
-    public AudioPlaybackResult ConfirmStopped(string playbackId)
+    public AudioPlaybackResult ConfirmStopped(string playbackId, DateTimeOffset? nowUtc = null)
     {
         if (string.IsNullOrWhiteSpace(playbackId))
             throw new ArgumentException("A playback ID is required.", nameof(playbackId));
@@ -148,6 +179,7 @@ public sealed class GlobalAudioManager
 
             _activePlayback = null;
             _stopRequested = false;
+            _paused = false;
 
             var message = "音频播报已停止并丢弃。";
             if (active.Request.InterruptionPolicy == AudioInterruptionPolicy.Restart)
@@ -158,6 +190,7 @@ public sealed class GlobalAudioManager
                     : $"音频播报已停止，但重新排队失败：{requeued.Message}";
             }
 
+            RecordHistory(active, AudioPlaybackOperationStatus.Stopped, message, nowUtc ?? DateTimeOffset.UtcNow);
             return new AudioPlaybackResult
             {
                 PlaybackId = active.PlaybackId,
@@ -168,32 +201,117 @@ public sealed class GlobalAudioManager
         }
     }
 
-    public AudioPlaybackResult CompletePlayback(string playbackId) =>
+    /// <summary>
+    /// Pauses the exact active playback. A paused attempt still owns the single active slot;
+    /// it must be resumed, completed, failed, cancelled or preempted after stop confirmation.
+    /// </summary>
+    public AudioPlaybackResult PausePlayback(string playbackId)
+    {
+        if (string.IsNullOrWhiteSpace(playbackId))
+            throw new ArgumentException("A playback ID is required.", nameof(playbackId));
+
+        var normalized = playbackId.Trim();
+        lock (_gate)
+        {
+            if (_activePlayback is not { } active
+                || !string.Equals(active.PlaybackId, normalized, StringComparison.Ordinal))
+                return Rejected(
+                    AudioPlaybackOperationStatus.PlaybackNotFound,
+                    "未找到与该播报编号匹配的活动播报。");
+
+            if (_stopRequested)
+                return Rejected(
+                    AudioPlaybackOperationStatus.WaitingForStopConfirmation,
+                    "已请求停止当前播报，等待宿主确认停止后才能操作暂停/恢复。",
+                    active);
+
+            if (_paused)
+                return Rejected(
+                    AudioPlaybackOperationStatus.AlreadyPaused,
+                    "音频播报已经处于暂停状态。",
+                    active);
+
+            _paused = true;
+            return new AudioPlaybackResult
+            {
+                PlaybackId = active.PlaybackId,
+                Request = active.Request,
+                Status = AudioPlaybackOperationStatus.Paused,
+                Message = "音频播报已暂停。"
+            };
+        }
+    }
+
+    /// <summary>Resumes the exact paused active playback without changing the active slot.</summary>
+    public AudioPlaybackResult ResumePlayback(string playbackId)
+    {
+        if (string.IsNullOrWhiteSpace(playbackId))
+            throw new ArgumentException("A playback ID is required.", nameof(playbackId));
+
+        var normalized = playbackId.Trim();
+        lock (_gate)
+        {
+            if (_activePlayback is not { } active
+                || !string.Equals(active.PlaybackId, normalized, StringComparison.Ordinal))
+                return Rejected(
+                    AudioPlaybackOperationStatus.PlaybackNotFound,
+                    "未找到与该播报编号匹配的活动播报。");
+
+            if (_stopRequested)
+                return Rejected(
+                    AudioPlaybackOperationStatus.WaitingForStopConfirmation,
+                    "已请求停止当前播报，等待宿主确认停止后才能操作暂停/恢复。",
+                    active);
+
+            if (!_paused)
+                return Rejected(
+                    AudioPlaybackOperationStatus.NotPaused,
+                    "音频播报当前未暂停。",
+                    active);
+
+            _paused = false;
+            return new AudioPlaybackResult
+            {
+                PlaybackId = active.PlaybackId,
+                Request = active.Request,
+                Status = AudioPlaybackOperationStatus.Resumed,
+                Message = "音频播报已恢复。"
+            };
+        }
+    }
+
+    public AudioPlaybackResult CompletePlayback(string playbackId, DateTimeOffset? nowUtc = null) =>
         FinishPlayback(
             playbackId,
             AudioPlaybackOperationStatus.Completed,
             "音频播报已完成。",
-            _ => "音频播报已完成。");
+            _ => "音频播报已完成。",
+            nowUtc);
 
-    public AudioPlaybackResult FailPlayback(string playbackId, string? reason = null) =>
+    public AudioPlaybackResult FailPlayback(
+        string playbackId, string? reason = null, DateTimeOffset? nowUtc = null) =>
         FinishPlayback(
             playbackId,
             AudioPlaybackOperationStatus.Failed,
             "音频播报失败。",
-            fallback => NormalizeReason(reason, fallback));
+            fallback => NormalizeReason(reason, fallback),
+            nowUtc);
 
-    public AudioPlaybackResult CancelPlayback(string playbackId, string? reason = null) =>
+    public AudioPlaybackResult CancelPlayback(
+        string playbackId, string? reason = null, DateTimeOffset? nowUtc = null) =>
         FinishPlayback(
             playbackId,
             AudioPlaybackOperationStatus.Cancelled,
             "音频播报已取消。",
-            fallback => NormalizeReason(reason, fallback));
+            fallback => NormalizeReason(reason, fallback),
+            nowUtc);
 
     private AudioPlaybackResult FinishPlayback(
         string playbackId,
         AudioPlaybackOperationStatus status,
         string defaultMessage,
-        Func<string, string> message)
+        Func<string, string> message,
+        DateTimeOffset? nowUtc)
     {
         if (string.IsNullOrWhiteSpace(playbackId))
             throw new ArgumentException("A playback ID is required.", nameof(playbackId));
@@ -209,7 +327,9 @@ public sealed class GlobalAudioManager
 
             _activePlayback = null;
             _stopRequested = false;
+            _paused = false;
             var text = message(defaultMessage);
+            RecordHistory(active, status, text, nowUtc ?? DateTimeOffset.UtcNow);
             return new AudioPlaybackResult
             {
                 PlaybackId = active.PlaybackId,
@@ -218,6 +338,26 @@ public sealed class GlobalAudioManager
                 Message = text
             };
         }
+    }
+
+    private void RecordHistory(
+        AudioPlayback active,
+        AudioPlaybackOperationStatus status,
+        string message,
+        DateTimeOffset endedAtUtc)
+    {
+        if (endedAtUtc < active.StartedAtUtc)
+            endedAtUtc = active.StartedAtUtc;
+
+        _history.Add(new AudioPlaybackHistoryEntry(
+            active.PlaybackId,
+            active.Request,
+            active.StartedAtUtc,
+            endedAtUtc,
+            status,
+            message));
+        if (_history.Count > MaxPlaybackHistoryEntries)
+            _history.RemoveAt(0);
     }
 
     private static AudioPlaybackResult Rejected(
