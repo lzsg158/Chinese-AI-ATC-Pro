@@ -1012,3 +1012,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 增加 ChineseRadioCallsign 与中文别名查询；解析器接受全称/常用简称/电台呼号；中文读法使用电台呼号（东方/南方/白鹭/吉航等）；英文及匹配规则保持。公开资料存在差异，最终官方核实未完成。
 - 新增 20 个测试用例；Core 894/894。代码提交 [9d21674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d21674e3c9d8066b530b99400e93a0a487f2d55) 的 [CircleCI](https://app.circleci.com/workflow/f0b11504-2f41-4098-bd19-0214214f5713) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。R10.02/R10.03 保持 🔄，产品完成仍为 0；统计不变。
+
+
+## 2026-12-22 · MOD-04 / R02.04、R17.04 · 全国原创区调骨干第一批（离线数据）
+
+- 正式 frequency-plan 0.2.0 新增 7 个模拟大区、267 个城市/服务区节点、267 个 ACC 扇区与原创频率、534 条 ACC 交接边；机场与终端仍为空。新增生成器和 4 项数据测试；MOD-04、R02.04/R17.04 进入 🔄，产品完成仍为 0；统计更新为模块 0/13/1/30、追踪项 0/46/1/93。

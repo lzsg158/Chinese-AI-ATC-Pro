@@ -235,7 +235,7 @@ jobs:
               'FullyQualifiedName~AtcSessionEventJournalPersistenceTests',
               'FullyQualifiedName~OperationalClearanceGateTests',
               'FullyQualifiedName~AtcSessionClearanceReviewTests',
-              'FullyQualifiedName~AtcPhraseologyLanguageTests|FullyQualifiedName~AtcAirlineAndRouteRecognitionTests|FullyQualifiedName~ReadbackPlaybackLifecycleTests|FullyQualifiedName~GlobalAudioQueueTests|FullyQualifiedName~GlobalAudioManagerTests|FullyQualifiedName~GlobalAudioSettingsTests|FullyQualifiedName~ReadbackVerifierTests|FullyQualifiedName~ReadbackCorrectionTests'
+              'FullyQualifiedName~AtcPhraseologyLanguageTests|FullyQualifiedName~AtcAirlineAndRouteRecognitionTests|FullyQualifiedName~ReadbackPlaybackLifecycleTests|FullyQualifiedName~GlobalAudioQueueTests|FullyQualifiedName~GlobalAudioManagerTests|FullyQualifiedName~GlobalAudioSettingsTests|FullyQualifiedName~ReadbackVerifierTests|FullyQualifiedName~ReadbackCorrectionTests|FullyQualifiedName~NationalAccBackboneTests'
             )
             for ($i = 0; $i -lt $filters.Count; $i++) {
               $args = @('test', $project, '--configuration', 'Release')

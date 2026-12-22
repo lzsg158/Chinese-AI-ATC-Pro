@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-22
 
-> [最新交接与下一项任务](#r1002-chinese-callsigns) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#acc-backbone-v1) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -48,7 +48,7 @@ The user confirmed **Option A**: use airports/scenery inside MSFS 2024 as the ai
 - The existing 270 airport records are a candidate coverage index. The legacy city catalogue has 88 airport-city association rows / 85 unique candidate labels; they are retained only as planning seeds, not as active evidence-gathering work or final ATC topology.
 - Per-airport scheduled-service status and MSFS scene identifiers remain unverified.
 - The legacy city-source work is archived. Current mapping work is based on MSFS 2024 SimConnect facility enumeration and per-airport geometry; Stage 1 remains open.
-- The production fictional frequency plan still has empty regions, cities, airports and handoff routes. No real frequencies are copied or imported.
+- The production fictional frequency plan now has an ACC backbone (plan 0.2.0): 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors and 534 ACC handoff routes. It still has no airport/terminal positions; no real frequencies are copied or imported.
 - Flight phase transitions are explicit Core events; they are not inferred from live MSFS telemetry.
 - The Core defines radio contracts and orchestration but does not read or tune actual COM radios.
 - Readback verification is text-level only. Automatic/manual UI controls, STT/TTS, key/PTT input and spoken correction are not implemented.
@@ -142,9 +142,9 @@ Phase 1 scope is the simulator-independent deterministic Core and logical contro
 ### Current accepted implementation and product state
 - Phase 1 (simulator-independent deterministic ATC Core and logical controller workflow) is accepted and closed.
 - Accepted Core commit: `dc2d62f34500bb74f6c67ddf6ff883f1f462330d`; exact Release CI run `49559389225`; 220 passed, 0 failed, 0 skipped; 0 build warnings and 0 build errors.
-- Phase 2 (nationwide airport/city/frequency network) remains locked and not started. Phase 1 acceptance does not automatically authorize Phase 2.
-- Airport identity catalogue: 270/270 records registered; 20 city mappings evidence-verified and 250 unverified; per-airport scheduled-service status individually verified: 0; MSFS scene identifiers verified: 0.
-- Production fictional frequency plan: 0 regions, 0 cities, 0 airports with positions, 0 handoff routes. Do not claim national frequency coverage.
+- Phase 2 (nationwide airport/city/frequency network) has offline work under V2 Stage 3 but is not complete. Phase 1 acceptance did not by itself authorize live MSFS work.
+- Airport identity catalogue: 270/270 records registered; 88 city associations evidence-verified and 182 unverified; per-airport scheduled-service status individually verified: 0; MSFS scene identifiers verified: 0.
+- Production fictional frequency plan 0.2.0: 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors, 0 airports with positions, 534 ACC handoff routes. Airports/terminal positions remain pending; do not claim complete national frequency coverage.
 - The imported `sdk/` directory is application-side bridge source staged from `lzsg158/YUNJI-ATC-NEW` commit `00ba102ebc377d2edc125acdc6919ad27548fb49`. Portable offline tests passed 3/3, but the directory does not contain the official `SimConnect.h` or `SimConnect.lib`; the native Windows bridge and live MSFS 2024 integration remain unverified.
 
 ### V2 governance rules from the user
@@ -621,7 +621,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-44 个模块为 ☑️ 0、🔄 12、⚠️ 1、☐ 31。140 个追踪项为 ☑️ 0、🔄 44、⚠️ 1、☐ 95。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1002-chinese-callsigns)核对，历史快照保留原数值。
+44 个模块为 ☑️ 0、🔄 13、⚠️ 1、☐ 30。140 个追踪项为 ☑️ 0、🔄 46、⚠️ 1、☐ 93。🔄 表示已有部分工作。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02。地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#acc-backbone-v1)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -630,7 +630,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> ☐ V01 AI 候选意图接入 |
 | MOD-02 | 🔄 全国运输机场数据库 | 🔄 R02.01 大陆运输机场目录 <br> 🔄 R02.02 身份、省区、模拟器标识及状态 <br> 🔄 R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | 🔄 全国原创机场频率 | ☐ R02.05 原创频率赋值 <br> 🔄 R02.06 版本、频率间隔和冲突校验 |
-| MOD-04 | ☐ 原创城市区调频率 | ☐ R02.04 终端及 ACC 扇区 <br> ☐ R02.07 机场至终端至区调的交接路线 <br> ☐ R17.04 全国原创席位、频率网络与管制逻辑 |
+| MOD-04 | 🔄 原创城市区调频率 | 🔄 R02.04 终端及 ACC 扇区 <br> ☐ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑 |
 | MOD-05 | 🔄 七类席位 | 🔄 R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☐ R02.03 逐机场席位配置及合并 |
 | MOD-06 | ☐ 全程雷达与引导 | ☐ R04.01 自机目标和飞行条 <br> ☐ R04.04 飞行参数与航迹 <br> ☐ R04.05 航向高度速度引导 <br> ☐ R04.06 进近、复飞与交接 <br> ☐ R04.07 跑道占用及地空冲突 <br> ☐ V06 进近排序 |
 | MOD-07 | ☐ 语音引导联动 | ☐ R04.08 语音雷达引导 <br> ☐ V07 可选自动驾驶联动 |
@@ -3092,3 +3092,34 @@ Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 
 
 - 产品统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。产品完成仍为 0。
 - 下一步完成官方中文/英文电台呼号最终核实、完整国内航司库，并接入 TTS/语音播放；当前仍为 Core 文本与匹配能力。
+
+
+<a id="acc-backbone-v1"></a>
+## 2026-12-22 · MOD-04 / R02.04、R17.04 · 全国原创区调骨干第一批（离线 Core 数据）
+
+**本轮开始 MOD-04。正式频率主数据第一次填充区调骨干层；机场和终端席位仍为空，不能视为全国区调完成。**
+
+### 本轮实现
+
+- `data/frequency-plan.json` 升级为 `planVersion=0.2.0`：
+  - 7 个模拟管制大区；
+  - 85 个既有候选城市 + 182 个机场服务区 = 267 个城市/服务区节点；
+  - 每个节点 1 个 ACC 区调扇区，共 267 个启用扇区；
+  - 267 个频率，130.000–136.650 MHz，25 kHz 步长，COM1，全局唯一；
+  - 534 条项目原创区调交接边；
+  - 机场和终端席位仍为 0，机场→终端→ACC 路线仍为 0。
+- 182 个未有城市标签的机场各建立项目定义的 `CN-CITY-SVC-*` 服务区节点；它不是真实行政城市或真实区调边界的认定。
+- 拓扑为七地区枢纽—辐射网络加七枢纽环：北京、沈阳、上海、广州、成都、西安、乌鲁木齐。详细规则、来源和限制见 [ACC_NETWORK_DESIGN.md](ACC_NETWORK_DESIGN.md)。
+- 新增可复现生成器 `tools/generate_national_acc_plan.py`，只读取项目机场目录和城市候选文件；不访问真实频率数据库。
+- 生成结果通过 `FrequencyPlanValidator` 的 0 错误校验；唯一警告是 `CATALOGUE_NOT_POPULATED`（尚无机场/终端条目）。
+
+### 验证
+
+- 新增 4 项 `NationalAccBackboneTests`：7 地区/267 节点并覆盖 270 机场；267 条频率合规且全局唯一；534 条交接边连通且每个目标都有路由；验证器仅有预期的机场空缺警告。
+- 本地 Core 898/898、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；精确 CircleCI 结果待补录。未运行 Windows/MSFS 2024。
+
+### 边界与下一步
+
+- MOD-04 由 ☐ 进入 🔄；R02.04、R17.04 进入 🔄；R02.07 仍为 ☐（机场→终端→ACC 正式路线未建立）。产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93。
+- 下一步验证 270 个模拟器机场标识并补机场/终端席位，再建立机场到区调的正式交接路线；当前枢纽和频率属于项目原创骨干，不是真实扇区或最终路由。

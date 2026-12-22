@@ -11,7 +11,7 @@ Last updated: 2026-12-22
 - All frequencies, controller positions, city terminal/ACC sectors, handoff routes, phraseology and ATC logic remain project-authored. Do not import real frequencies, procedures or handoff tables.
 - The initial Option A decision commit was documentation-only. Subsequent AIRMAP-001 commits now update the native bridge source, add city-node candidate JSON/schema and regression tests; live MSFS validation remains pending.
 - 2026-12-22：用户授权在 R01.10 等待实机报告期间推进 R01.04。Core 新增 `AtcSessionManager` 多机会话隔离、呼号歧义拒绝和可选事件 ID 内存去重；Windows Host 已有离线工作区和 WPF 开发预览，并增加实验性 Bridge 接入、可选本机呼号、`flightSequence` 与 `sim:user` 自动会话。Bridge 已提供带缺席清理规则的进程内交通 `trafficToken`，Host 现允许操作员从完整交通快照建立交通会话并按完整快照清理；自动准入、席位推断、跨进程飞行身份和完整实机验收仍未完成，R01.04 保持 🔄。详见[最新任务与状态](HANDOFF.md#r0104-traffic-sessions)。
-- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#r1002-chinese-callsigns)。
+- 用户确认 V2 阶段三继续按原清单推进，技术复杂性由项目后台处理。MOD-01 / R01.09 已有本地持久化、通话/复诵查询、通话搜索和 JSONL 导出 Core 能力，并已接入 WPF Host 的本地历史窗口；R01.01 已支持中文/English 确定性管制回复、复诵和纠错文本及 Host 全局语言切换；V18 已增加复诵播报开始/完成/失败/取消状态与独立事件；R01.03 已增加已知中文航司别名识别和英文航路边界；Global Audio Manager 已建立全角色共享音频队列，并增加按优先级排序、过期丢弃、按逻辑通道的活动播报、停止确认式抢占、手动暂停/内存历史和分角色音频配置；WPF Host 已有分角色音频设置窗口、本地保存及中英文分支音色配置；Core 音频管理器已支持按逻辑输出通道播放，Host 音频设置已可配置角色输出通道；MOD-20 已建立十家国内航司的 ICAO/IATA 初始呼号目录，支持英文无线电呼号识别、公开资料交叉核对的中文无线电台呼号、呼号称读文字（含 ICAO 尾字母）、规范化键以及会话/复诵别名匹配；MOD-04 已建立 7 地区/267 节点的原创区调骨干与频率层；MOD-01 / R01.10 已有确定性安全许可审核门、AtcSession 接线、持久化审核事件、决策时刻证据新鲜度校验，以及 Bridge 原始环境天气观测采集与 Host 接收。周边飞机交通、机场级气象解释、跑道占用、生产证据提供器和 Windows/MSFS 实机仍待完成。见[最新任务与状态](HANDOFF.md#acc-backbone-v1)。
 
 ## Repository state
 - Repository: lzsg158/Chinese-AI-ATC-Pro
@@ -1703,3 +1703,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 解析器中文航司识别改为目录驱动，接受中文全称、常用简称和中文电台呼号；中文读法使用电台呼号；英文/ICAO/英文无线电呼号规则保持。
 - 公开资料对个别航司（如吉祥航空的中文/英文呼号）存在差异，仍需最终授权核实；新增 20 个测试用例。本地 Core 894/894、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
 - R10.02/R10.03 保持 🔄，产品完成仍为 0；统计不变：44 模块 0/12/1/31，140 追踪项 0/44/1/95。代码提交 [9d21674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d21674e3c9d8066b530b99400e93a0a487f2d55) 的 [CircleCI](https://app.circleci.com/workflow/f0b11504-2f41-4098-bd19-0214214f5713) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-04 / R02.04、R17.04 · 全国原创区调骨干第一批（离线数据）
+
+- 新增 generation 工具和正式计划 0.2.0：7 个模拟管制大区、267 个城市/服务区节点（85 个候选城市 + 182 个机场服务区）、267 个 ACC 扇区/频率、534 条 ACC 交接边；机场、终端席位和机场→终端→ACC 路线为 0。数据全部 project-authored-fictional，不读取真实频率。
+- 新增 NationalAccBackboneTests 4 项，验证地区/覆盖、频率合规且唯一、交接图连通、验证器只有机场未填充警告。本地 Core 898/898、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- R02.04/R17.04 进入 🔄，MOD-04 进入 🔄，R02.07 仍为 ☐；产品完成仍为 0；统计变为模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93。精确 CI 结果待补录。

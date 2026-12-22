@@ -1379,3 +1379,12 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 规范化和英文读法规则保持不变。公开资料存在差异，最终官方核实未完成。
 
 本地 Core 894/894、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。代码提交 [9d21674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d21674e3c9d8066b530b99400e93a0a487f2d55) 的 [CircleCI](https://app.circleci.com/workflow/f0b11504-2f41-4098-bd19-0214214f5713) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
+
+
+## 2026-12-22 · MOD-04 / R02.04、R17.04 · 全国区调骨干数据回归
+
+- 计划包含 7 个模拟大区、267 个城市/服务区、267 个 ACC 扇区；85 个候选城市与 182 个机场服务区完整覆盖 270 个机场；机场/终端条目仍为 0。
+- 267 个频率均在 130.000–136.650 MHz、25 kHz 栅格、COM1、启用，且全局唯一。
+- 534 条交接路线构成连通图，每个 handoffTargetSectorId 都有对应路由；FrequencyPlanValidator 0 错误、仅 1 个预期 `CATALOGUE_NOT_POPULATED` 警告。
+
+本地 Core 898/898、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误。精确 CircleCI 结果待补录；未运行 Windows 桌面 UI 人工操作或 MSFS 2024。

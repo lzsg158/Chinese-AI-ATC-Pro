@@ -246,6 +246,7 @@ Never commit API keys, phone verification secrets, passwords, access tokens or p
 - FrequencyPlanJson: JSON serialization/deserialization for the project-owned catalogue.
 - FrequencyPlanCatalog: resolves a position ID, controller station, frequency assignment and configured handoff route.
 - FrequencyPlanValidator: validates IDs and relationships, channel bounds/raster, COM-unit assignment and regional duplicate use.
+- Production plan 0.2.0 now carries an ACC backbone: 7 simulation regions, 267 city/service-area nodes, 267 ACC sectors with project-authored frequencies (130.000–136.650 MHz, 25 kHz steps, COM1), and 534 ACC handoff routes. Airports and terminal positions remain empty; `FrequencyPlanValidator` therefore reports the expected `CATALOGUE_NOT_POPULATED` warning. See [ACC_NETWORK_DESIGN.md](ACC_NETWORK_DESIGN.md).
 
 ### Frequency validation policy
 - Supported COM assignment envelope: 118.000–136.990 MHz.
