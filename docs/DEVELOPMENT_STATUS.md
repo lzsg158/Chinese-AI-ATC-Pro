@@ -1858,4 +1858,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 指标包括 V/S、地速、接地高度、经纬度、姿态、构型（襟翼/起落架/扰流板）、跑道纵向距离与中线偏差；姿态/构型缺接地样本时回退最近前序样本，仍缺测则以 `Missing` 原因返回 null。中线坐标使用项目局部等距圆柱投影，几何缺失/非法/跑道不匹配时不计算，不补造默认跑道。
 - `LandingAnalysisIssue` 和 `LandingMetricMissingReason` 区分未观测、非法值、几何不可用/非法/不匹配等；气象仅接受匹配机场且状态可用的 `AirportObservation`，其他观测标为不可用；QNH 只来自机场观测，缺测保持 null。
 - 项目规则集要求明确的飞机型别、跑道、规则版本、每条规则的阈值和证据引用，并拒绝异机/异跑道、空证据、非法范围/单位。评分按 Safety/Trajectory/Touchdown 分层，整体取最低层；必需指标缺测时 `Incomplete`，不能宣称完整或合格；引擎不内置通用机型限值。
+- 新增 19 项测试；本地 Core 1063/1063、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告 0 错误。代码提交 [ee0496f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee0496f8814a69de1eb696ca47d4cce6c89b969d) 的 [CircleCI](https://app.circleci.com/workflow/00f216a7-fe55-423f-80e9-854deaeba015) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 不接 `FlightRecorder`/回放/遥测、Host、MSFS、COM、真实天气服务、云或真实机型/跑道规则数据；R15.05–R15.07、MOD-34 保持 🔄。

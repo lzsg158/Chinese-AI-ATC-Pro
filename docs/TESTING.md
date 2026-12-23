@@ -1517,4 +1517,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 19 项 `LandingAnalysisServiceTests`：正常/多次接地、弹跳与弹跳窗口、复飞与再次着陆、接地前后样本、V/S/姿态/构型/气象/跑道几何缺测、非法值保留、中线偏差符号与数值、规则集异机/异跑道/空证据/非法阈值、必需指标缺测的 `Incomplete`、逐层评分与安全层失败、无规则/无气象/非法请求的不可用或问题报告。
 - 本次先发现并修复 V/S 非法值仍保留数值的问题：`LandingAnalysisService` 现在仅在 `ValidateDouble` 通过时写入 V/S，否则保留 null；另补充 2 项规则校验测试并将表格型中线预期按 0.0001° 纬度对应的 11.12 m 修正。
 - 合并后本地 Core **1063/1063**、Host.Core **51/51**、Python 报告 **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
-- Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`；代码提交后的 CircleCI 结果待记录。未运行真实航电/回放数据、Windows 桌面人工操作、COM、MSFS 2024、真实天气服务、真实机型/跑道规则或真实着陆验收。
+- Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`。代码提交 [ee0496f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee0496f8814a69de1eb696ca47d4cce6c89b969d) 的 [CircleCI](https://app.circleci.com/workflow/00f216a7-fe55-423f-80e9-854deaeba015) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未运行真实航电/回放数据、Windows 桌面人工操作、COM、MSFS 2024、真实天气服务、真实机型/跑道规则或真实着陆验收。

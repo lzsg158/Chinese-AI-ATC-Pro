@@ -1127,4 +1127,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `LandingAnalysisService`：按时间排序识别每次接地，默认 5 秒转换上限；区分弹跳、复飞和再次着陆，保留每次接地前后样本；提取 V/S、地速、姿态、构型、位置和跑道中线偏差，缺失/非法/几何不匹配显式标注。
 - 新增项目机型/跑道评分规则模型，要求规则集、版本、证据引用和合法阈值/单位；按 Safety/Trajectory/Touchdown 分层评分、取最低层，缺测为 Incomplete，不内置通用机型限值。QNH 只接受匹配机场的机场观测。
-- 新增 19 项 `LandingAnalysisServiceTests`；本地 Core 1063/1063、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告/0 错误。R15.05–R15.07、MOD-34 由 ☐ 进入 🔄（离线 Core）；尚未接入回放、Host、MSFS、COM 或真实机型规则。Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`，代码提交后的 CI 待记录。
+- 新增 19 项 `LandingAnalysisServiceTests`；本地 Core 1063/1063、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告/0 错误。R15.05–R15.07、MOD-34 由 ☐ 进入 🔄（离线 Core）；尚未接入回放、Host、MSFS、COM 或真实机型规则。Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`。代码提交 [ee0496f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee0496f8814a69de1eb696ca47d4cce6c89b969d) 的 [CircleCI](https://app.circleci.com/workflow/00f216a7-fe55-423f-80e9-854deaeba015) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。

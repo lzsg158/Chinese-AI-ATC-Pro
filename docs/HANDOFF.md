@@ -3529,9 +3529,9 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 ### 验证
 
-- 新增 19 项 `LandingAnalysisServiceTests`，覆盖正常/多次接地、弹跳、复飞与再次着陆、接地前后样本、V/S/姿态/气象/几何缺测、非法值保留、预期中线偏差、规则集匹配/缺失/异机/异跑道、规则证据校验、缺测后的 `Incomplete` 与逐层评分及报告面。
+- 新增 19 项 `LandingAnalysisServiceTests`，覆盖正常/多次接地、弹跳、复飞与再次着陆、接地前后样本、V/S/姿态/气象/几何缺测、非法值保留、预期中线偏差、规则集匹配/缺失/异机/异跑道、规则证据校验、缺测后的 `Incomplete` 与逐层评分及报告中的问题。
 - 本地 Core **1063/1063**、Host.Core **51/51**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
-- Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`；代码提交后的 CircleCI 结果待记录。
+- Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`。代码提交 [ee0496f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee0496f8814a69de1eb696ca47d4cce6c89b969d) 的 [CircleCI](https://app.circleci.com/workflow/00f216a7-fe55-423f-80e9-854deaeba015) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 未运行真实航电数据回放、Windows 桌面人工操作、真实 COM、MSFS 2024、真实机型/跑道规则或真实着陆验收。
 
 ### 状态
