@@ -108,6 +108,16 @@ public partial class HistoryWindow : Window
 
     private void SearchButton_Click(object sender, RoutedEventArgs e) => SearchCalls();
 
+    private void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
+    {
+        CallsignFilterBox.Clear();
+        TextFilterBox.Clear();
+        FromUtcFilterBox.Clear();
+        ToUtcFilterBox.Clear();
+        StationFilterCombo.SelectedIndex = 0;
+        SearchCalls();
+    }
+
     private void SearchCalls()
     {
         try
@@ -123,14 +133,18 @@ public partial class HistoryWindow : Window
                 ? StationValues[StationFilterCombo.SelectedIndex - 1]
                 : null;
 
-            var results = _history.SearchCallHistory(new AtcCallHistorySearchQuery
+            if (!HostHistoryTimeFilter.TryBuildQuery(
+                    selectedSession, callsign, text, station,
+                    FromUtcFilterBox.Text, ToUtcFilterBox.Text,
+                    out var query, out var error))
             {
-                SessionId = selectedSession,
-                Callsign = callsign,
-                Text = text,
-                ControllerStation = station,
-                MaxResults = 500
-            });
+                // Invalid time input only prompts; history files are untouched
+                // and the previous results stay on screen.
+                HistoryStatusText.Text = error;
+                return;
+            }
+
+            var results = _history.SearchCallHistory(query!);
             CallGrid.ItemsSource = results;
             HistoryStatusText.Text = $"找到 {results.Count} 条通话记录。";
         }

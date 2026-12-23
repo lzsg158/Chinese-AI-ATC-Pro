@@ -13,6 +13,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -53,7 +54,28 @@
             <ComboBox x:Name="StationFilterCombo" Grid.Column="5" Margin="8,0,0,0" />
         </Grid>
 
-        <TabControl Grid.Row="3" Margin="0,10,0,0">
+        <Grid Grid.Row="3" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="190" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="190" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="开始时间 (UTC)" VerticalAlignment="Center" />
+            <TextBox x:Name="FromUtcFilterBox" Grid.Column="1" Margin="8,0,12,0"
+                     ToolTip="yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss (UTC)，留空表示不限" />
+            <TextBlock Grid.Column="2" Text="结束时间 (UTC)" VerticalAlignment="Center" />
+            <TextBox x:Name="ToUtcFilterBox" Grid.Column="3" Margin="8,0,12,0"
+                     ToolTip="yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss (UTC)，留空表示不限；只填日期表示整天" />
+            <TextBlock Grid.Column="4" VerticalAlignment="Center" Foreground="#555"
+                       Text="格式：yyyy-MM-dd [HH:mm:ss]，留空不限" />
+            <Button x:Name="ClearFiltersButton" Grid.Column="5" Padding="12,4"
+                    Content="清空条件" Click="ClearFiltersButton_Click" />
+        </Grid>
+
+        <TabControl Grid.Row="4" Margin="0,10,0,0">
             <TabItem Header="通话记录">
                 <DataGrid x:Name="CallGrid" AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserAddRows="False" CanUserDeleteRows="False"
@@ -97,7 +119,7 @@
             </TabItem>
         </TabControl>
 
-        <TextBlock x:Name="HistoryStatusText" Grid.Row="4" Margin="0,10,0,0"
+        <TextBlock x:Name="HistoryStatusText" Grid.Row="5" Margin="0,10,0,0"
                    TextWrapping="Wrap" Foreground="#0B5394" Text="准备读取本地历史。" />
     </Grid>
 </Window>
