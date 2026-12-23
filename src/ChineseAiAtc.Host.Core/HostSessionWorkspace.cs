@@ -13,6 +13,7 @@ namespace ChineseAiAtc.Host.Core;
 public sealed class HostSessionWorkspace
 {
     private readonly AtcSessionManager _manager;
+    private readonly AtcIntentParser _recognizedFieldParser = new();
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
     private AtcPhraseologyLanguage _phraseologyLanguage;
 
@@ -37,6 +38,37 @@ public sealed class HostSessionWorkspace
     }
 
     public AtcPhraseologyLanguage PhraseologyLanguage => _phraseologyLanguage;
+
+    /// <summary>
+    /// Read-only recognized fields from the most recent pilot message
+    /// (R01.03 display only; routing and session semantics are unchanged).
+    /// </summary>
+    public AtcRequest? LastRecognizedRequest { get; private set; }
+
+    /// <summary>One-line read-only summary of the last recognized fields.</summary>
+    public string LastRecognizedSummary =>
+        LastRecognizedRequest is { } request
+            ? FormatRecognizedRequest(request)
+            : "已识别：暂无最近请求。";
+
+    public static string FormatRecognizedRequest(AtcRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        string Value(object? value, string suffix = "") =>
+            value is null ? "未识别" : $"{value}{suffix}";
+        var untrusted = request.UntrustedFields.Count == 0
+            ? "无"
+            : string.Join("、", request.UntrustedFields);
+        return $"已识别：呼号 {request.Callsign}；航司 {Value(request.ReportedAirline)}；" +
+            $"意图 {request.Intent}；跑道 {Value(request.ReportedRunway)}；" +
+            $"航路 {Value(request.ReportedRoute)}；" +
+            $"高度 {Value(request.ReportedAltitudeFeet, " 英尺")}；" +
+            $"航向 {Value(request.ReportedHeadingDegrees, " 度")}；" +
+            $"速度 {Value(request.ReportedSpeedKnots, " 节")}；不可信字段：{untrusted}。";
+    }
+
+    private void CaptureRecognizedRequest(string message) =>
+        LastRecognizedRequest = _recognizedFieldParser.Parse(message);
 
     /// <summary>
     /// Switches every registered session to the selected deterministic phraseology language.
@@ -97,6 +129,7 @@ public sealed class HostSessionWorkspace
         string message,
         string? eventId = null)
     {
+        CaptureRecognizedRequest(message);
         var result = _manager.ProcessPilotMessage(aircraftKey, message, eventId);
         Refresh();
         return result;
@@ -106,6 +139,7 @@ public sealed class HostSessionWorkspace
         string message,
         string? eventId = null)
     {
+        CaptureRecognizedRequest(message);
         var result = _manager.ProcessPilotMessageByCallsign(message, eventId);
         Refresh();
         return result;
@@ -125,6 +159,7 @@ public sealed class HostSessionWorkspace
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(provider);
+        CaptureRecognizedRequest(message);
         var result = await _manager.ProcessPilotMessageWithAiCandidateAsync(
             aircraftKey,
             message,
@@ -148,6 +183,7 @@ public sealed class HostSessionWorkspace
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(provider);
+        CaptureRecognizedRequest(message);
         var result = await _manager.ProcessPilotMessageByCallsignWithAiCandidateAsync(
             message,
             provider,

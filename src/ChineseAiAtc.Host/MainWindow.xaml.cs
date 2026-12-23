@@ -442,6 +442,7 @@ public partial class MainWindow : Window
         finally
         {
             _isSending = false;
+            RecognizedFieldsText.Text = _workspace.LastRecognizedSummary;
             UpdateSelectedSession();
         }
 

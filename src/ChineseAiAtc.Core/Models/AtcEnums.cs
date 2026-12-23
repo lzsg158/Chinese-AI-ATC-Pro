@@ -41,7 +41,8 @@ public enum AtcParsedField
     Altitude,
     Heading,
     Speed,
-    Route
+    Route,
+    Intent
 }
 
 public enum FlightPhase

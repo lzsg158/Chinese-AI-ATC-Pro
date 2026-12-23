@@ -9,8 +9,12 @@ namespace ChineseAiAtc.Core.Services;
 /// </summary>
 public sealed class AtcIntentParser
 {
+    private const string EnglishNumberWord =
+        @"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)";
+
     private const string NumberToken =
-        @"(?:[0-9０-９]{1,3}(?:,[0-9０-９]{3})+|[0-9０-９]{1,6}|[零〇洞一幺二两三四五六七八九十百千万]{1,8})";
+        @"(?:[0-9０-９]{1,3}(?:,[0-9０-９]{3})+|[0-9０-９]{1,6}|[零〇洞一幺二两三四五六七八九十百千万]{1,8}|"
+        + EnglishNumberWord + @"(?:[ -]" + EnglishNumberWord + @"){0,5})";
 
     private static readonly Regex AltitudeRegex = new(
         @"(?:报告高度|保持高度|高度|海拔|REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE)\s*(?<value>" + NumberToken + @")\s*(?<unit>公尺|米|英尺|尺|feet|ft)?",
@@ -25,7 +29,7 @@ public sealed class AtcIntentParser
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex SpeedRegex = new(
-        @"(?:报告速度|地速|空速|速度|GROUND\s*SPEED|AIRSPEED|SPEED)\s*(?<value>" + NumberToken + @")\s*(?:节|KTS?|KNOTS?)?",
+        @"(?:报告速度|地速|空速|速度|GROUND\s*SPEED|AIRSPEED|SPEED)\s*(?<value>" + NumberToken + @")\s*(?<unit>公里每小时|公里/小时|千米每小时|KM/H|KPH|节|KTS?|KNOTS?)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex HeadingRegex = new(
@@ -55,7 +59,7 @@ public sealed class AtcIntentParser
             .ToArray();
         var pattern =
             @"(?<callsign>(?<airline>" + string.Join("|", names)
-            + @")\s*\d{3,4}[A-Z]?)(?![A-Z0-9])";
+            + @")\s*(?:\d{3,4}[A-Z]?|[零洞幺一二三四五六七八九]{3,4}))(?![A-Z0-9])";
         return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.Compiled);
     }
 
@@ -72,7 +76,8 @@ public sealed class AtcIntentParser
             .OrderByDescending(name => name.Length)
             .ToArray();
         var pattern =
-            @"\b(?<callsign>(?<airline>" + string.Join("|", names) + @")\s*\d{1,4}[A-Z]?)\b";
+            @"\b(?<callsign>(?<airline>" + string.Join("|", names)
+            + @")\s*(?:\d{1,4}[A-Z]?|(?:zero|one|two|three|four|five|six|seven|eight|nine)(?:[ -](?:zero|one|two|three|four|five|six|seven|eight|nine)){2,3}))\b";
         return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.Compiled);
     }
 
@@ -103,7 +108,9 @@ public sealed class AtcIntentParser
         var untrustedFields = new List<AtcParsedField>();
 
         var station = DetectStation(normalized);
-        var intent = DetectIntent(normalized, out var confidence);
+        var intent = DetectIntent(normalized, out var confidence, out var intentUntrusted);
+        if (intentUntrusted)
+            untrustedFields.Add(AtcParsedField.Intent);
 
         var messageCallsign = FindCallsign(normalized, out var callsignUntrusted, out var reportedAirline);
         if (callsignUntrusted)
@@ -122,7 +129,7 @@ public sealed class AtcIntentParser
         if (altitudeUntrusted)
             untrustedFields.Add(AtcParsedField.Altitude);
 
-        var speed = ParseUniqueNumber(SpeedRegex, normalized, 0, 999, out var speedUntrusted);
+        var speed = ParseSpeedKnots(normalized, out var speedUntrusted);
         if (speedUntrusted)
             untrustedFields.Add(AtcParsedField.Speed);
 
@@ -187,39 +194,52 @@ public sealed class AtcIntentParser
         return AtcStation.Unknown;
     }
 
-    private static AtcIntent DetectIntent(string text, out double confidence)
+    private static AtcIntent DetectIntent(
+        string text, out double confidence, out bool untrusted)
     {
+        // Conflicting action requests are not silently resolved by priority:
+        // they enter the untrusted/clarification path with Unknown intent.
+        var actions = new List<(AtcIntent Intent, double Confidence)>();
         if (ContainsAny(text, "复飞", "go around", "go-around"))
-            return Set(AtcIntent.GoAround, 0.98, out confidence);
-
+            actions.Add((AtcIntent.GoAround, 0.98));
         if (ContainsAny(
             text,
             "推出开车", "申请推出", "请求推出", "推出", "开车",
             "request pushback", "request push back", "pushback request",
             "request engine start"))
-            return Set(AtcIntent.RequestPushback, 0.95, out confidence);
-
+            actions.Add((AtcIntent.RequestPushback, 0.95));
         if (ContainsAny(text, "申请滑行", "请求滑行", "滑行申请", "滑行请求", "request taxi", "taxi request", "request taxiing")
             || (text.Contains("滑行", StringComparison.Ordinal) && !text.Contains("滑行道", StringComparison.Ordinal)))
-            return Set(AtcIntent.RequestTaxi, 0.93, out confidence);
-
+            actions.Add((AtcIntent.RequestTaxi, 0.93));
         if (ContainsAny(
             text,
             "申请着陆", "请求着陆", "申请落地", "请求落地", "着陆申请", "进近申请",
             "request landing", "request to land", "landing request"))
-            return Set(AtcIntent.RequestLanding, 0.94, out confidence);
-
+            actions.Add((AtcIntent.RequestLanding, 0.94));
         if (ContainsAny(
             text,
             "准备起飞", "准备好起飞", "起飞准备好", "ready for departure",
             "ready for takeoff", "ready for take-off"))
-            return Set(AtcIntent.ReadyForDeparture, 0.94, out confidence);
-
+            actions.Add((AtcIntent.ReadyForDeparture, 0.94));
         if (ContainsAny(
             text,
             "申请起飞", "请求起飞", "可以起飞吗", "起飞许可",
             "request takeoff", "request take-off", "request to take off", "takeoff request"))
-            return Set(AtcIntent.RequestTakeoff, 0.95, out confidence);
+            actions.Add((AtcIntent.RequestTakeoff, 0.95));
+
+        var distinctActions = actions
+            .GroupBy(action => action.Intent)
+            .Select(group => group.First())
+            .ToArray();
+        if (distinctActions.Length > 1)
+        {
+            untrusted = true;
+            confidence = 0.30;
+            return AtcIntent.Unknown;
+        }
+        untrusted = false;
+        if (distinctActions.Length == 1)
+            return Set(distinctActions[0].Intent, distinctActions[0].Confidence, out confidence);
 
         if (ContainsAny(text, "报告高度", "保持高度", "高度", "海拔", "report altitude", "altitude", "flight level"))
             return Set(AtcIntent.ReportAltitude, 0.88, out confidence);
@@ -317,8 +337,40 @@ public sealed class AtcIntentParser
         return first.Index < secondEnd && second.Index < firstEnd;
     }
 
-    private static string NormalizeCallsign(string value) =>
-        Regex.Replace(value.Trim(), @"\s+", string.Empty).ToUpperInvariant();
+    private static string NormalizeCallsign(string value)
+    {
+        var normalized = Regex.Replace(
+            value.Trim(), @"\s+", " ").ToUpperInvariant();
+        foreach (var (word, digit) in EnglishDigitWords)
+        {
+            normalized = Regex.Replace(
+                normalized, $@"\b{word}\b", digit,
+                RegexOptions.IgnoreCase);
+        }
+        var compact = normalized.Replace(" ", string.Empty, StringComparison.Ordinal);
+        // Only a trailing spoken-digit run is a flight number; airline names
+        // such as 四川 keep their characters.
+        var start = compact.Length;
+        while (start > 0 && compact[start - 1] > 127
+            && TryGetChineseDigit(compact[start - 1], out _))
+            start--;
+        if (compact.Length - start is < 3 or > 4)
+            return compact;
+        var builder = new System.Text.StringBuilder(compact[..start]);
+        foreach (var character in compact[start..])
+        {
+            TryGetChineseDigit(character, out var digit);
+            builder.Append((char)('0' + digit));
+        }
+        return builder.ToString();
+    }
+
+    private static readonly (string Word, string Digit)[] EnglishDigitWords =
+    [
+        ("ZERO", "0"), ("ONE", "1"), ("TWO", "2"), ("THREE", "3"),
+        ("FOUR", "4"), ("FIVE", "5"), ("SIX", "6"), ("SEVEN", "7"),
+        ("EIGHT", "8"), ("NINE", "9")
+    ];
 
     private static int? ParseUniqueNumber(
         Regex regex,
@@ -355,6 +407,40 @@ public sealed class AtcIntentParser
             return null;
 
         return distinct[0];
+    }
+
+    private static int? ParseSpeedKnots(string text, out bool untrusted)
+    {
+        var matches = SpeedRegex.Matches(text);
+        if (matches.Count == 0)
+        {
+            untrusted = false;
+            return null;
+        }
+        var values = new List<int>();
+        var hasInvalidValue = false;
+        foreach (Match match in matches)
+        {
+            if (!TryParseSpokenNumber(match.Groups["value"].Value, out var value))
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+            var unit = match.Groups["unit"].Value.ToUpperInvariant();
+            var knots = unit is "公里每小时" or "公里/小时" or "千米每小时"
+                    or "KM/H" or "KPH"
+                ? (int)Math.Round(value / 1.852)
+                : value;
+            if (knots is < 0 or > 999)
+            {
+                hasInvalidValue = true;
+                continue;
+            }
+            values.Add(knots);
+        }
+        var distinct = values.Distinct().ToArray();
+        untrusted = hasInvalidValue || distinct.Length > 1;
+        return untrusted || distinct.Length != 1 ? null : distinct[0];
     }
 
     private static int? ParseAltitudeFeet(string text, out bool untrusted)
@@ -495,6 +581,10 @@ public sealed class AtcIntentParser
         if (normalized.Length == 0)
             return false;
 
+        if (normalized.Any(character => character is >= 'a' and <= 'z'
+                or >= 'A' and <= 'Z'))
+            return TryParseEnglishSpokenNumber(normalized, out result);
+
         var characters = normalized.Select(character =>
         {
             if (character is >= '０' and <= '９')
@@ -557,6 +647,88 @@ public sealed class AtcIntentParser
         if (parsed > int.MaxValue)
             return false;
 
+        result = (int)parsed;
+        return true;
+    }
+
+    private static bool TryParseEnglishSpokenNumber(string value, out int result)
+    {
+        result = 0;
+        var words = value.ToLowerInvariant()
+            .Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0)
+            return false;
+
+        var digitWords = new Dictionary<string, int>
+        {
+            ["zero"] = 0, ["one"] = 1, ["two"] = 2, ["three"] = 3,
+            ["four"] = 4, ["five"] = 5, ["six"] = 6, ["seven"] = 7,
+            ["eight"] = 8, ["nine"] = 9
+        };
+        // Digit-by-digit reading, e.g. "two seven zero" -> 270.
+        if (words.Length > 1 && words.All(digitWords.ContainsKey))
+        {
+            long digits = 0;
+            foreach (var word in words)
+                digits = digits * 10 + digitWords[word];
+            if (digits > int.MaxValue)
+                return false;
+            result = (int)digits;
+            return true;
+        }
+
+        var small = new Dictionary<string, int>(digitWords)
+        {
+            ["ten"] = 10, ["eleven"] = 11, ["twelve"] = 12, ["thirteen"] = 13,
+            ["fourteen"] = 14, ["fifteen"] = 15, ["sixteen"] = 16,
+            ["seventeen"] = 17, ["eighteen"] = 18, ["nineteen"] = 19,
+            ["twenty"] = 20, ["thirty"] = 30, ["forty"] = 40, ["fifty"] = 50,
+            ["sixty"] = 60, ["seventy"] = 70, ["eighty"] = 80, ["ninety"] = 90
+        };
+        long total = 0;
+        long section = 0;
+        var digitRun = new List<int>();
+        long FlushDigitRun()
+        {
+            if (digitRun.Count == 0)
+                return section;
+            // "one zero thousand" is digit-by-digit before the scale word.
+            long value = digitRun.Count == 1
+                ? section + digitRun[0]
+                : digitRun.Aggregate(0L, (acc, digit) => acc * 10 + digit);
+            digitRun.Clear();
+            return value;
+        }
+        foreach (var word in words)
+        {
+            if (digitWords.TryGetValue(word, out var digit))
+            {
+                digitRun.Add(digit);
+                continue;
+            }
+            if (small.TryGetValue(word, out var number))
+            {
+                section = FlushDigitRun() + number;
+                continue;
+            }
+            switch (word)
+            {
+                case "hundred":
+                    section = FlushDigitRun();
+                    section = (section == 0 ? 1 : section) * 100;
+                    break;
+                case "thousand":
+                    section = FlushDigitRun();
+                    total += (section == 0 ? 1 : section) * 1000;
+                    section = 0;
+                    break;
+                default:
+                    return false;
+            }
+        }
+        var parsed = total + FlushDigitRun();
+        if (parsed > int.MaxValue)
+            return false;
         result = (int)parsed;
         return true;
     }
