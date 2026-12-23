@@ -381,6 +381,8 @@ jobs:
 
 workflows:
   atc-main:
+    # Retained for historical reproducibility; TeamCity is the sole active CI.
+    when: false
     jobs:
       - linux-dotnet:
           filters: pipeline.git.branch == "main"

@@ -93,3 +93,8 @@ A first locality/freshness qualification layer now binds ambient weather samples
 ## 2026-12-17 · R01.10 METAR/SPECI parser
 
 A source-independent METAR/SPECI parser now extracts wind, visibility, RVR, present weather, cloud layers/ceiling, temperature/dew point, altimeter and remarks while preserving unknown groups. It does not resolve report freshness or create operational weather status. MSFS Coherent METAR calls are a candidate source only; their listener documentation is WIP and runtime integration remains unverified. .NET CI passed on f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7: Core 669/669, Windows METAR parser 24/24, Host 20/20 and full Windows simulation-pilot job succeeded. SDK portable CI 49996203017 also passed on Linux and Windows/MSVC, including scanner recovery. R01.10 remains in progress.
+
+## 2026-12-24 · CI 平台统一
+
+- lin 确认 TeamCity 为唯一正式自动构建与验收平台。CircleCI 工作流在仓库配置中禁用（`when: false`），保留历史测试定义及共享 SDK 构建脚本，不删除测试、不降低 TeamCity 验收标准。历史 CircleCI 结果仅作历史记录。
+- CircleCI 服务端项目连接未解除，可能仍产生空流水线或旧任务通知；已启动的任务不受本提交影响。TeamCity 最新提交验收结果需独立核实，不提前标记通过。
