@@ -1550,4 +1550,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - 新增 5 项 `HostReplayWorkspaceTests`：按航班分组且新航班在前；载入后通过播放、4 倍速推进、定位到结尾验证事件数/地速/航迹同步且原 JSONL 字节不变；缺失航班返回未找到并清空旧播放器；损坏行报告且保留有效事件；未载入/空 ID/非法倍速/非 UTC 定位的错误处理。
 - 本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
-- 未运行 Windows 桌面人工操作、真实录制数据、COM 或 MSFS 2024；Windows 验收结果待记录。
+- 未运行 Windows 桌面人工操作、真实录制数据、COM 或 MSFS 2024；代码提交 [c502327](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c5023279350de3b01e788e7ce7c18ba650f421da) 的 [CircleCI](https://app.circleci.com/workflow/a2f16d0d-63d4-444e-9e83-266e80594393) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。

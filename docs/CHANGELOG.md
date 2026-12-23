@@ -1160,4 +1160,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `HostReplayWorkspace`：本地 JSONL 航班分组、只读载入时间轴和播放器；新增 5 项 Host.Core 测试。
 - WPF Host 新增“航班回放...”入口和 `ReplayWindow`：播放/暂停、回到起点/跳到结尾、倍速、位置滑块；同步显示重建状态、航迹图/坐标点、文字、事件日志和序列断点。只读，不写记录、不接 MSFS/COM、不发送指令。
-- 本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 0 警告/0 错误。R15.03、R15.04 与 MOD-33 进入 ☑️（开发口径）；真实录制接入、Windows 桌面人工验收仍待做。开发统计：44 模块 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 追踪项 ☑️ 16、🔄 49、⚠️ 1、☐ 74；电脑验证 0/19，完整产品验收 0/44。Windows 验收结果待记录。
+- 本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 0 警告/0 错误。R15.03、R15.04 与 MOD-33 进入 ☑️（开发口径）；真实录制接入、Windows 桌面人工验收仍待做。开发统计：44 模块 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 追踪项 ☑️ 16、🔄 49、⚠️ 1、☐ 74；电脑验证 0/19，完整产品验收 0/44；代码提交 [c502327](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c5023279350de3b01e788e7ce7c18ba650f421da) 的 [CircleCI](https://app.circleci.com/workflow/a2f16d0d-63d4-444e-9e83-266e80594393) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。

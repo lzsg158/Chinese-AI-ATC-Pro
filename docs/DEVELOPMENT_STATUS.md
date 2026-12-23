@@ -1900,6 +1900,6 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `HostReplayWorkspace` 与 `ReplayWindow`：扫描本地归档、按航班载入只读时间轴；播放/暂停、回到起点/跳到结尾、倍速和位置滑块；按回放位置同步重建飞行状态、航迹图/坐标点、文字消息、事件日志和序列断点。
 - 仅使用本地 JSONL；不写、不删、不改原始记录，不发送许可、频率、COM、MSFS 或自动驾驶指令；载入失败清空旧播放器；损坏行和非法回放数据显式报告。主窗口新增“航班回放...”入口，使用默认本地记录目录。
-- 新增 5 项 `HostReplayWorkspaceTests`；本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告；Windows 验收结果待记录。
+- 新增 5 项 `HostReplayWorkspaceTests`；本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告；代码提交 [c502327](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c5023279350de3b01e788e7ce7c18ba650f421da) 的 [CircleCI](https://app.circleci.com/workflow/a2f16d0d-63d4-444e-9e83-266e80594393) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - R15.03、R15.04 由 🔄 进入 ☑️；MOD-33 由 🔄 进入 ☑️。开发统计：44 模块 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 追踪项 ☑️ 16、🔄 49、⚠️ 1、☐ 74；电脑验证 0/19，完整产品验收 0/44。
 - 未接真实录制器到 Host 的写入、真实飞行数据回放、Windows 桌面人工操作、COM 或 MSFS 2024；着陆分析尚未接入回放界面。
