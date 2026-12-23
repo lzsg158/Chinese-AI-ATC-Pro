@@ -3815,3 +3815,5 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 合并本地 Core **1243 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **117/117**、Python **11/11**。TeamCity 验证通过前不打勾。
 - lin 更正：航路点冲突要全自动替代并明说（MOD-14 设计），开发派工必须先问 lin。
 - 统计不变：模块 4/16/1/23，追踪项 21/46/1/72；电脑验证 0/19，完整验收 0/44。
+
+- 2026-12-24 R01.04 真实入口接入提交 fb8129e，TeamCity Run #12 Success（Host.Core 127/127，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/25）。电脑验证仍 0/19。
