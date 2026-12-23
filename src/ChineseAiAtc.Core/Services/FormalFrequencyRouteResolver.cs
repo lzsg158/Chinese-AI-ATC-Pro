@@ -77,7 +77,8 @@ public static class FormalFrequencyRouteResolver
     public static FormalRouteResolution Resolve(
         FrequencyPlan? plan,
         RoutePlan? route,
-        IReadOnlyList<FormalRouteSegmentClaim?>? claims)
+        IReadOnlyList<FormalRouteSegmentClaim?>? claims,
+        IReadOnlySet<(string FromPositionId, string ToPositionId)>? routeDerivedAccHandoffs = null)
     {
         var issues = new List<FormalRouteIssue>();
         void Issue(string code, int? leg, string? positionId, string reason) =>
@@ -408,8 +409,22 @@ public static class FormalFrequencyRouteResolver
                             $"相邻责任席 '{previous.Id}' 与 '{entry.Id}' 使用同一频率 " +
                             $"{entry.Frequency.FrequencyMHz:0.000} MHz 却不是并席组，交接频道冲突。");
                     if (!edges.TryGetValue((previous.Id, entry.Id), out var matched))
-                        Issue("MISSING_HANDOFF_EDGE", legIndex, entry.Id,
-                            $"正式计划中缺少交接路线 '{previous.Id}' → '{entry.Id}'，该交接无依据，不猜测替代席位。");
+                    {
+                        // R17.04: ACC→ACC adjacency proven by the flight-plan
+                        // waypoint sequence itself (caller-validated) is a
+                        // route-derived handoff; the hub-spoke plan edges are
+                        // not the only lawful enroute chain. Airport/terminal
+                        // transitions never qualify.
+                        if (previous.Station == AtcStation.Center
+                            && entry.Station == AtcStation.Center
+                            && routeDerivedAccHandoffs is not null
+                            && routeDerivedAccHandoffs.Contains((previous.Id, entry.Id)))
+                            handoffs.Add(new FormalRouteHandoff(
+                                previous.Id, entry.Id, null, requiresRetune, false));
+                        else
+                            Issue("MISSING_HANDOFF_EDGE", legIndex, entry.Id,
+                                $"正式计划中缺少交接路线 '{previous.Id}' → '{entry.Id}'，该交接无依据，不猜测替代席位。");
+                    }
                     else if (matched.Count > 1)
                         Issue("AMBIGUOUS_HANDOFF_EDGE", legIndex, entry.Id,
                             $"正式计划中交接路线 '{previous.Id}' → '{entry.Id}' 有 {matched.Count} 条，交接冲突。");
