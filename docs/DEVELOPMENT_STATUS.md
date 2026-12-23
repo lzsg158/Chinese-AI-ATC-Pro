@@ -1848,5 +1848,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - AI-A cherry-pick `30e593b`：新增离线气象输入模型和 `SimulatorWeatherInputAdapter`，区分本机环境/仪表设定/机场观测，区分缺失、过期、异地、不可用和未验证，QNH 仅来自机场观测；可转换为既有 ATIS 输入。主控补充本机环境云况隔离。
 - AI-B cherry-pick `ec742fa`：新增 `CopilotEvent`/`CabinEvent`、角色和来源、`RecordCopilotEvent`/`RecordCabinEvent`，复用单调序号和 UTC 时间戳，并校验角色/来源/观测，兼容旧 JSONL。未实现按用户设置记录、Host 入口或真实采集。
-- 新增 18 项测试；本地 Core 1044/1044、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告 0 错误。Windows 核心回归过滤器加入 `SimulatorWeatherInputAdapterTests` 和 `FlightRecordCrewEventTests`。代码提交和 CI 结果待记录。
+- 新增 18 项测试；本地 Core 1044/1044、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告 0 错误。Windows 核心回归过滤器加入 `SimulatorWeatherInputAdapterTests` 和 `FlightRecordCrewEventTests`。代码提交 [29f623e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/29f623ed36c103ef099e66647286e92a6c56d4b1) 的 [CircleCI](https://app.circleci.com/workflow/b9f5471c-6e9e-477d-88ba-9da81ace4e45) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - R14.01、R15.02 调整为 🔄；MOD-29 进入 🔄、MOD-32 保持 🔄。开发统计：44 模块 ☑️ 3、🔄 14、⚠️ 1、☐ 26；140 追踪项 ☑️ 12、🔄 45、⚠️ 1、☐ 82；电脑验证 0/19，完整产品验收 0/44。

@@ -1509,5 +1509,5 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `SimulatorWeatherInputAdapterTests` 13 项：桥接环境样本字段/单位/来源/采样年龄、机场 METAR QNH/风/能见度/温度/露点/云况、只保留缺失字段、非法值、过期/异地/未来/无来源隔离、QNH 只来自机场观测、本机环境云况隔离、ATIS 快照兼容。
 - `FlightRecordCrewEventTests` 5 项：副驾驶/客舱角色和来源、UTC 时间戳与共享序号、缺失角色/来源/观测拒绝、非 UTC 时钟拒绝、JSONL 往返与旧记录加载。
-- 合并后本地 Core **1044/1044**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。Windows 核心回归过滤器已加入 `SimulatorWeatherInputAdapterTests`、`FlightRecordCrewEventTests`。代码提交和 CI 结果待记录。
+- 合并后本地 Core **1044/1044**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。Windows 核心回归过滤器已加入 `SimulatorWeatherInputAdapterTests`、`FlightRecordCrewEventTests`。代码提交 [29f623e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/29f623ed36c103ef099e66647286e92a6c56d4b1) 的 [CircleCI](https://app.circleci.com/workflow/b9f5471c-6e9e-477d-88ba-9da81ace4e45) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 仅离线 Core：不连接 MSFS/COM、天气服务、Host、云端、TTS 或 ATIS 播报；R14.01、R15.02 仍为 🔄。

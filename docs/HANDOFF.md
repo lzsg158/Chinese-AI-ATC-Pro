@@ -3504,7 +3504,7 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 - 新增 18 项测试：`SimulatorWeatherInputAdapterTests` 13 项（气象输入/输出、来源与时间、过期/异地/未验证、QNH 隔离、缺测、ATIS 快照兼容及本机云况隔离）；`FlightRecordCrewEventTests` 5 项（角色/来源/时间戳、共享序号、缺失字段拒绝、非法时钟拒绝、JSONL 往返与旧记录兼容）。
 - 合并后本地 Core **1044/1044**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。
-- 未运行 Windows 桌面人工操作、真实 COM、MSFS 2024、天气服务、ATIS 播报或云端；代码提交和 CI 结果待记录。
+- 未运行 Windows 桌面人工操作、真实 COM、MSFS 2024、天气服务、ATIS 播报或云端；代码提交 [29f623e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/29f623ed36c103ef099e66647286e92a6c56d4b1) 的 [CircleCI](https://app.circleci.com/workflow/b9f5471c-6e9e-477d-88ba-9da81ace4e45) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 
 ### 状态
 
