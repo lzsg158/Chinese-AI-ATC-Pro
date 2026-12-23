@@ -83,7 +83,8 @@ public enum FlightPhaseTransitionStatus
     StaleState,
     InvalidTransition,
     NoChange,
-    UnknownTarget
+    UnknownTarget,
+    AircraftNotFound
 }
 
 public enum ControllerHandoffStatus

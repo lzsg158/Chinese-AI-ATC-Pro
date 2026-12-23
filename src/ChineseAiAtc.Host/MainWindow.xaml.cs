@@ -35,6 +35,23 @@ public partial class MainWindow : Window
         "区域管制"
     ];
 
+    private static readonly FlightPhase[] PhaseValues =
+    [
+        FlightPhase.Parked,
+        FlightPhase.Pushback,
+        FlightPhase.Taxi,
+        FlightPhase.Takeoff,
+        FlightPhase.Climb,
+        FlightPhase.Cruise,
+        FlightPhase.Descent,
+        FlightPhase.Approach,
+        FlightPhase.Landing,
+        FlightPhase.GoAround
+    ];
+
+    private static readonly string[] PhaseLabels =
+        PhaseValues.Select(AtcLabels.Phase).ToArray();
+
     private readonly HostSessionWorkspace _workspace;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
@@ -43,6 +60,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private bool _isSending;
+    private string? _phaseComboAircraftKey;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
     private BridgeUserAircraftSessionTracker? _userTracker;
     private BridgeTrafficSessionTracker? _trafficTracker;
@@ -113,6 +131,8 @@ public partial class MainWindow : Window
         BridgeStationCombo.SelectedIndex = 2;
         TrafficStationCombo.ItemsSource = StationLabels;
         TrafficStationCombo.SelectedIndex = 0;
+        PhaseTargetCombo.ItemsSource = PhaseLabels;
+        PhaseTargetCombo.SelectedIndex = 0;
         SessionGrid.ItemsSource = _workspace.Sessions;
         TrafficGrid.ItemsSource = _trafficTargets;
         HistoryButton.IsEnabled = _history is not null;
@@ -498,6 +518,27 @@ public partial class MainWindow : Window
     private void ClearLogButton_Click(object sender, RoutedEventArgs e) =>
         LogBox.Clear();
 
+    private void ApplyPhaseButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is not AtcSessionSummary selected
+            || PhaseTargetCombo.SelectedIndex < 0
+            || PhaseTargetCombo.SelectedIndex >= PhaseValues.Length)
+        {
+            StatusText.Text = "请先选择会话和目标飞行阶段。";
+            return;
+        }
+
+        var targetPhase = PhaseValues[PhaseTargetCombo.SelectedIndex];
+        var result = _workspace.TransitionFlightPhase(
+            selected.AircraftKey,
+            selected.CurrentFlightPhase,
+            targetPhase);
+        StatusText.Text =
+            $"阶段操作（{AtcLabels.Phase(selected.CurrentFlightPhase)} → {AtcLabels.Phase(targetPhase)}）：{result.Message}";
+        AppendLog($"{selected.AircraftKey} 阶段操作：{result.Message}");
+        SelectSession(selected.AircraftKey);
+    }
+
     private void SessionGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
         UpdateSelectedSession();
 
@@ -518,12 +559,15 @@ public partial class MainWindow : Window
         MessageInput.IsEnabled = !_isSending;
         SendByCallsignButton.IsEnabled = !_isSending;
         AiCandidateCheckBox.IsEnabled = !_isSending;
+        PhaseTargetCombo.IsEnabled = false;
+        ApplyPhaseButton.IsEnabled = false;
 
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
             SelectedSessionText.Text = "未选择会话。";
             SendByKeyButton.IsEnabled = false;
             RemoveButton.IsEnabled = false;
+            _phaseComboAircraftKey = null;
             return;
         }
 
@@ -541,6 +585,14 @@ public partial class MainWindow : Window
             $" ｜ 历史存储 {persistence}\n" +
             $"最近管制回复：{lastReply}";
         SendByKeyButton.IsEnabled = !_isSending;
+        PhaseTargetCombo.IsEnabled = !_isSending;
+        ApplyPhaseButton.IsEnabled = !_isSending;
+        if (!string.Equals(_phaseComboAircraftKey, selected.AircraftKey, StringComparison.Ordinal))
+        {
+            var currentPhaseIndex = Array.IndexOf(PhaseValues, selected.CurrentFlightPhase);
+            PhaseTargetCombo.SelectedIndex = currentPhaseIndex >= 0 ? currentPhaseIndex : 0;
+            _phaseComboAircraftKey = selected.AircraftKey;
+        }
         var isBridgeOwned = selected.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
             && _bridgeSupervisor is not null;
         RemoveButton.IsEnabled = !_isSending && !isBridgeOwned;

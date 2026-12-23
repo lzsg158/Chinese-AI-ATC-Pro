@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-23 — MOD-01 / R01.04 multi-session phase controls
+- Added `AtcSessionManager.TryTransitionFlightPhase` and `HostSessionWorkspace.TransitionFlightPhase`, with guarded phase transitions, missing-aircraft diagnostics and manager serialization.
+- WPF MainWindow now has a phase selector and apply button; stale, invalid or missing sessions are rejected without changing state. The phase remains operator-driven and is not inferred from telemetry.
+- Added 5 Core tests and 2 Host tests. Local Core 1107/1107, Host.Core 87/87, Python 11/11, WPF Host Release build 0 warnings/0 errors. R01.04 remains in progress; CI evidence pending.
+
 ## 2026-12-23 — MOD-01 / R01.01 and R01.03 language closure and spoken parameters
 - AI-A added the missing English branches for deterministic session, manager, radio-handoff, phase, seat-guidance, response-engine and AI-candidate status text; language switches do not rewrite history.
 - AI-B extended `AtcIntentParser` for Chinese/English digit-by-digit and grouped callsigns, English number words, spoken parameters and km/h-to-knot conversion; conflicting known intents become untrusted fields. Host now shows read-only fields recognized from the latest pilot message.

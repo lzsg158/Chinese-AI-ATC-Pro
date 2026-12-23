@@ -999,3 +999,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AtcIntentParser` 接受中文/英文逐位数字、百/千分组的呼号与飞行参数，接受英文数字词；速度带 `km/h` 单位时换算为节。冲突的已知动作意图进入 `UntrustedFields`，不当作已确认意图。
 - `AtcParsedField` 新增 `Intent`；`AtcRequest` 保留识别结果。`HostSessionWorkspace` 新增只读 `LastRecognizedRequest` 与 `LastRecognizedSummary`，主窗口在每次发送后显示最近识别字段；该显示在路由前捕获，但绝不改变路由、许可或会话状态。
 - 新测试类：`AtcLanguageClosureTests`、`AtcParameterRecognitionCompletionTests`、`HostRecognizedFieldsTests`。真实 STT/TTS、云模型、MSFS 和完整 UI 本地化仍未接入。
+
+## R01.04 · 多会话飞行阶段 Host 接入
+
+- `AtcSessionManager.TryTransitionFlightPhase(string aircraftKey, FlightPhase expectedCurrentPhase, FlightPhase nextPhase)`：在消息门与状态门内调用单机 `AtcSession` 阶段状态机；调用方必须传入观察到的当前阶段，过期操作返回拒绝；不存在航空器返回 `FlightPhaseTransitionStatus.AircraftNotFound`，不改变任何会话。
+- `FlightPhaseTransitionStatus` 新增 `AircraftNotFound`；`HostSessionWorkspace.TransitionFlightPhase(...)` 经管理器执行并刷新 UI 摘要。
+- WPF 主窗口“变更阶段”下拉框包含十个已知阶段，“应用阶段”按钮提交所选会话当前的期望阶段；成功后重新选中同一航空器键。操作员是当前阶段来源，未接入 Bridge 自动遥测推断。

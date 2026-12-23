@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r0101-r0103-language-parameters) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-host-phase-control) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 19、🔄 48、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0101-r0103-language-parameters)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 19、🔄 48、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-host-phase-control)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -3684,4 +3684,26 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ### 状态
 
 - R01.01、R01.03 由 🔄 进入 ☑️；MOD-01 因 R01.04、R01.09、R01.10、V01 仍未完成继续保持 🔄。开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。
+
+<a id="r0104-host-phase-control"></a>
+## 2026-12-23 · MOD-01 / R01.04 · 多会话飞行阶段 Host 接入
+
+**R01.04 仍为 🔄。** 本轮补齐 Core/Host 的飞行阶段转换入口与 WPF 操作，未接真实 MSFS 遥测、自动交通准入、跨进程飞行身份或持久化事件去重。
+
+### 本轮实现
+
+- `FlightPhaseTransitionStatus` 增加 `AircraftNotFound`；`AtcSessionManager.TryTransitionFlightPhase(aircraftKey, expectedCurrentPhase, nextPhase)` 在消息门与状态锁内调用单机阶段状态机，缺失航空器按管理器语言返回拒绝且不改变其他会话；`HostSessionWorkspace.TransitionFlightPhase` 包装后刷新摘要。
+- WPF 主窗口发送区增加“变更阶段”下拉框（十个已知阶段）与“应用阶段”按钮；选择会话时显示当前阶段，提交时携带界面观察到的期望阶段，过期、非法或不存在会话拒绝且不改变状态。成功后刷新会话摘要并重新选中同一稳定键；发送中禁用阶段操作。
+- 新增 5 项 `AtcSessionManagerFlightPhaseTests` 与 2 项 `HostSessionWorkspaceTests` 阶段覆盖。
+
+### 验证
+
+- 本地 Core **1107/1107**、Host.Core **87/87**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。
+- Windows 核心回归过滤器已加入 `AtcSessionManagerFlightPhaseTests`；提交后的 CircleCI 结果待记录。
+- 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 边界
+
+- 阶段来源仍为操作员显式选择；不从 Bridge 遥测自动推断或推进阶段。自动交通准入、可信初始席位来源、跨进程恢复/飞行身份、持久化事件去重和实机多机验收仍未完成。R01.04 保持 🔄；开发统计不变（44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72）。
 - 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。

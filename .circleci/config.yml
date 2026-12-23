@@ -219,7 +219,7 @@ jobs:
           command: |
             $project = 'tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj'
             $filters = @(
-              'FullyQualifiedName~RadioWriteCoordinatorV2Tests|FullyQualifiedName~FallbackCandidateQualificationV2Tests|FullyQualifiedName~FallbackRuleOfficialVerificationGateV3Tests|FullyQualifiedName~AtcSessionManagerTests',
+              'FullyQualifiedName~RadioWriteCoordinatorV2Tests|FullyQualifiedName~FallbackCandidateQualificationV2Tests|FullyQualifiedName~FallbackRuleOfficialVerificationGateV3Tests|FullyQualifiedName~AtcSessionManagerTests|FullyQualifiedName~AtcSessionManagerFlightPhaseTests',
               'FullyQualifiedName~LiveAirportFacilityReceiverTests',
               'FullyQualifiedName~RunwayOccupancyEvaluatorTests',
               'FullyQualifiedName~LiveAirportBridgeHostTests',

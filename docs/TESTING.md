@@ -1566,3 +1566,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 `HostRecognizedFieldsTests` 2 项：主窗口最后识别字段摘要显示呼号/航司/意图等；冲突字段不被静默采用。
 - 本地 Core **1102/1102**、Host.Core **85/85**、Python **11/11** 通过；WPF Host Release 构建 0 警告 0 错误（Core 测试构建保留既有 CS1998 警告）。代码提交 [460afb0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/460afb04467fd6bd211bd3b00e12749163276824) 的 [CircleCI](https://app.circleci.com/workflow/9d5aa272-b9ce-457a-8c6f-fa8bcce9c13d) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归（含两个新测试类）。
 - 未运行真实 STT/TTS、语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+## 2026-12-23 · MOD-01 R01.04 · Host phase controls
+
+- 新增 `AtcSessionManagerFlightPhaseTests` 5 项：只更新指定会话、过期期望阶段拒绝、非法阶段转换拒绝、缺失航空器不改状态、缺失航空器英文诊断。
+- `HostSessionWorkspaceTests` 增加 2 项阶段测试：只更新目标摘要、过期操作拒绝；缺失航空器返回 `AircraftNotFound`。共 7 项新增覆盖。
+- 本地 Core **1107/1107**、Host.Core **87/87**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。Windows 核心回归过滤器已加入 `AtcSessionManagerFlightPhaseTests`；提交后的 CircleCI 结果待记录。未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。

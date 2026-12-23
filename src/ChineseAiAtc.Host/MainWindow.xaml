@@ -212,7 +212,7 @@
                     <TextBox x:Name="MessageInput" Grid.Row="2" MinHeight="78"
                              AcceptsReturn="True" TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto" />
-                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0">
+                    <WrapPanel Grid.Row="3" Margin="0,8,0,0">
                         <Button x:Name="SendByKeyButton" Padding="10,4"
                                 Content="按航空器键发送" IsEnabled="False"
                                 Click="SendByKeyButton_Click" />
@@ -224,7 +224,14 @@
                                   VerticalAlignment="Center"
                                   Content="AI 候选（离线演示）"
                                   ToolTip="仅对确定性解析无法识别的通话调用离线演示供应商；不代表真实 AI 服务。" />
-                    </StackPanel>
+                        <TextBlock Text="变更阶段" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        <ComboBox x:Name="PhaseTargetCombo" Width="95" Margin="4,0,0,0"
+                                  IsEnabled="False" />
+                        <Button x:Name="ApplyPhaseButton" Margin="8,0,0,0" Padding="10,4"
+                                Content="应用" IsEnabled="False"
+                                ToolTip="对所选离线会话执行受状态机约束的飞行阶段转换。"
+                                Click="ApplyPhaseButton_Click" />
+                    </WrapPanel>
                     <TextBlock x:Name="AiCandidateStatusText" Grid.Row="4" Margin="0,8,0,0"
                                TextWrapping="Wrap" Foreground="#6A1B9A"
                                Text="AI 候选：未启用。" />

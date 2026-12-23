@@ -117,6 +117,50 @@ public sealed class HostSessionWorkspaceTests
     }
 
     [TestMethod]
+    public void TransitionFlightPhase_UpdatesOnlyTargetSummaryAndRejectsStaleAction()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+        workspace.AddAircraft("aircraft-b", "CES5678", AtcStation.Ground);
+
+        var accepted = workspace.TransitionFlightPhase(
+            "aircraft-a",
+            FlightPhase.Unknown,
+            FlightPhase.Parked);
+
+        Assert.AreEqual(FlightPhaseTransitionStatus.Accepted, accepted.Status);
+        var first = workspace.Sessions.Single(summary => summary.AircraftKey == "aircraft-a");
+        var second = workspace.Sessions.Single(summary => summary.AircraftKey == "aircraft-b");
+        Assert.AreEqual(FlightPhase.Parked, first.CurrentFlightPhase);
+        Assert.AreEqual(FlightPhase.Unknown, second.CurrentFlightPhase);
+
+        var stale = workspace.TransitionFlightPhase(
+            "aircraft-a",
+            FlightPhase.Unknown,
+            FlightPhase.Taxi);
+
+        Assert.AreEqual(FlightPhaseTransitionStatus.StaleState, stale.Status);
+        Assert.AreEqual(
+            FlightPhase.Parked,
+            workspace.Sessions.Single(summary => summary.AircraftKey == "aircraft-a").CurrentFlightPhase);
+    }
+
+    [TestMethod]
+    public void TransitionFlightPhase_MissingAircraftReturnsAircraftNotFound()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+
+        var result = workspace.TransitionFlightPhase(
+            "missing-aircraft",
+            FlightPhase.Unknown,
+            FlightPhase.Parked);
+
+        Assert.AreEqual(FlightPhaseTransitionStatus.AircraftNotFound, result.Status);
+        Assert.AreEqual(FlightPhase.Unknown, workspace.Sessions.Single().CurrentFlightPhase);
+    }
+
+    [TestMethod]
     public void InvalidCallsignOrStation_IsRejectedWithoutAddingSession()
     {
         var workspace = new HostSessionWorkspace();

@@ -124,6 +124,24 @@ public sealed class HostSessionWorkspace
         return removed;
     }
 
+    /// <summary>
+    /// Applies an operator-driven flight-phase transition through the manager so it is
+    /// serialized with pilot messages. Use the selected summary's current phase as
+    /// <paramref name="expectedCurrentPhase"/> so a stale UI action is rejected.
+    /// </summary>
+    public FlightPhaseTransitionResult TransitionFlightPhase(
+        string aircraftKey,
+        FlightPhase expectedCurrentPhase,
+        FlightPhase nextPhase)
+    {
+        var result = _manager.TryTransitionFlightPhase(
+            aircraftKey,
+            expectedCurrentPhase,
+            nextPhase);
+        Refresh();
+        return result;
+    }
+
     public AtcPilotMessageRoutingResult SendPilotMessageByAircraftKey(
         string aircraftKey,
         string message,

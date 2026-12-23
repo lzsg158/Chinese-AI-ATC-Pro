@@ -108,6 +108,43 @@ public sealed class AtcSessionManager
     }
 
     /// <summary>
+    /// Transitions the phase of one registered aircraft while coordinating with message
+    /// processing. The caller must pass the phase it observed so stale Host/UI actions are
+    /// rejected instead of silently moving the session from an unexpected state.
+    /// A missing aircraft key is reported as <see cref="FlightPhaseTransitionStatus.AircraftNotFound"/>.
+    /// </summary>
+    public FlightPhaseTransitionResult TryTransitionFlightPhase(
+        string aircraftKey,
+        FlightPhase expectedCurrentPhase,
+        FlightPhase nextPhase)
+    {
+        var key = NormalizeAircraftKey(aircraftKey);
+        _messageGate.Wait();
+        try
+        {
+            lock (_gate)
+            {
+                if (!_sessions.TryGetValue(key, out var session))
+                    return new FlightPhaseTransitionResult
+                    {
+                        PreviousPhase = FlightPhase.Unknown,
+                        RequestedPhase = nextPhase,
+                        Status = FlightPhaseTransitionStatus.AircraftNotFound,
+                        Message = Msg(
+                            "未找到指定的航空器会话，未变更飞行阶段。",
+                            "The specified aircraft session was not found; flight phase was not changed.")
+                    };
+
+                return session.TryTransitionFlightPhase(expectedCurrentPhase, nextPhase);
+            }
+        }
+        finally
+        {
+            _messageGate.Release();
+        }
+    }
+
+    /// <summary>
     /// Switches every currently registered session to one deterministic phraseology language.
     /// Existing history is not rewritten. New sessions use the language configured on the
     /// session or workspace that creates them; this method does not persist a global setting.
