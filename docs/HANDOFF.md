@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r0104-multisession-acceptance-tests) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0104-durable-event-dedupe) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 19、🔄 48、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-multisession-acceptance-tests)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 19、🔄 48、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-durable-event-dedupe)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -3729,3 +3729,26 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - 本轮为测试合入，未改变产品行为；R01.04 仍为 🔄。自动遥测阶段、自动交通准入、可信初始席位、跨进程飞行身份、持久化事件去重和实机验收仍未完成。
 - 开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72；电脑验证 0/19，完整产品验收 0/44 模块。
+
+<a id="r0104-durable-event-dedupe"></a>
+## 2026-12-23 · MOD-01 / R01.04 · 多会话事件 ID 持久去重（Core/Host）
+
+**R01.04 仍为 🔄。** 本轮只增加管理器级事件 ID 的本地持久去重，未接入自动遥测阶段、自动交通准入、可信初始席位、跨进程飞行身份或 MSFS 2024 实机。
+
+### 本轮实现
+
+- 新增 `AtcProcessedEventRecord`、`IAtcProcessedEventStore` 和 `AtcProcessedEventJournalFileStore`：JSONL schema v1，按追加顺序保存事件 ID、会话 ID、消息 SHA-256 和记录时间；只保存消息哈希，不把飞行员通话正文再写一份。单条记录上限 2048 字节、文件上限 16 MiB；内存最近记录上限 4096，文件超过 8192 条时后台压缩为最近的 4096 条，压缩使用同目录临时文件后替换。
+- `AtcSessionManager` 新增可选 `IAtcProcessedEventStore` 构造函数参数和 `ProcessedEventPersistenceStatus`/`ProcessedEventPersistenceErrorCode`。启动时加载最多最近的 4096 条记录；新事件处理成功后追加；重复/冲突仍按会话 ID 与消息哈希拒绝并返回 `DuplicateEvent` 或 `EventConflict`。加载、追加或压缩失败时状态转为 `Degraded`，继续使用有界内存去重，不中断 ATC 路由。
+- WPF Host 在本地通话历史可用时，把去重文件放在 `%LOCALAPPDATA%\ChineseAiAtcPro\processed-events.jsonl`，与 `history` 子目录分离；管理器由该存储构造后交给 `HostSessionWorkspace`。历史初始化失败时保留无持久存储的内存管理器。
+- 新增 5 项 `AtcProcessedEventPersistenceTests`（哈希写入、重启后事件冲突、同会话 ID 重启后重复事件、损坏文件降级、非法记录拒绝）和 1 项 Host 工作区重启重启去重测试；Windows 核心回归过滤器加入 `AtcProcessedEventPersistenceTests`。
+
+### 验证
+
+- 本地 Core **1122/1122**、Host.Core **95/95**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- 代码提交后的 CircleCI 结果待记录。
+- 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 边界
+
+- 持久去重不等同于持久会话身份：重启后新会话使用新的会话 ID，因此同一事件 ID 重放通常得到 `EventConflict` 而非 `DuplicateEvent`；两种状态都不会重复处理或写入历史。会话恢复、跨进程飞行 ID、自动交通准入、可信初始席位和实机验收仍待完成。
+- R01.04 保持 🔄；开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72。电脑验证仍为 0/19，完整产品验收仍为 0/44 模块。

@@ -1579,3 +1579,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 `AtcMultiSessionIsolationAcceptanceTests` 10 项与 `HostMultiSessionIsolationTests` 7 项；覆盖同呼号独立键与歧义拒送、跨会话事件去重/冲突与重注册、阶段/复诵/交接/语言/许可审核隔离、并发和 AI 异步候选、会话移除，以及 Host 记录归属与识别字段展示。
 - 定向：Core 10/10、Host 7/7。合并后本地：Core 1117/1117、Host.Core 94/94、Python 11/11；WPF Host Release 0 警告 0 错误。代码提交 [cf5ff4d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cf5ff4d27bf4563441415319f8be764b6dd473f2) 的 [CircleCI](https://app.circleci.com/workflow/cd15a152-0bf2-4af6-9df0-eae9438e497c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
 - 测试运行仍需保持无真实 MSFS、COM、TTS 或 Windows 桌面人工验证；测试通过不等于实机验收。
+
+## 2026-12-23 · R01.04 durable event-ID dedupe
+
+- `AtcProcessedEventPersistenceTests`（5 项）：哈希写入且无正文、跨管理器冲突、同会话 ID 重启重复、损坏存储降级为内存、非法记录拒绝。`HostSessionWorkspaceTests` 增加 1 项重启后工作区去重测试。
+- 本地 Core **1122/1122**、Host.Core **95/95**、Python **11/11** 通过；WPF Host Release 构建 0 警告 0 错误（Core 测试构建保留既有 CS1998 警告）。
+- Windows 核心回归过滤器加入 `AtcProcessedEventPersistenceTests`。代码提交后的 CircleCI 结果待记录。

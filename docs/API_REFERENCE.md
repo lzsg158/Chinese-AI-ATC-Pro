@@ -1005,3 +1005,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AtcSessionManager.TryTransitionFlightPhase(string aircraftKey, FlightPhase expectedCurrentPhase, FlightPhase nextPhase)`：在消息门与状态门内调用单机 `AtcSession` 阶段状态机；调用方必须传入观察到的当前阶段，过期操作返回拒绝；不存在航空器返回 `FlightPhaseTransitionStatus.AircraftNotFound`，不改变任何会话。
 - `FlightPhaseTransitionStatus` 新增 `AircraftNotFound`；`HostSessionWorkspace.TransitionFlightPhase(...)` 经管理器执行并刷新 UI 摘要。
 - WPF 主窗口“变更阶段”下拉框包含十个已知阶段，“应用阶段”按钮提交所选会话当前的期望阶段；成功后重新选中同一航空器键。操作员是当前阶段来源，未接入 Bridge 自动遥测推断。
+
+## R01.04 · Processed event-ID persistence
+
+- `IAtcProcessedEventStore` (Core.Services): `TryLoad(out IReadOnlyList<AtcProcessedEventRecord>, out string errorCode)` and `TryAppend(AtcProcessedEventRecord, out string errorCode)`.
+- `AtcProcessedEventJournalFileStore(string filePath)` (Core.Services): versioned JSONL, caller-selected local path; message hash only; bounded entries with temp-and-move compaction; validates event ID, session ID and 64-hex hash. Constants: `MaxRememberedRecords=4096`, `CompactionThreshold=8192`, `MaxRecordBytes=2048`, `MaxFileBytes=16 MiB`.
+- `AtcSessionManager(IAtcProcessedEventStore? processedEventStore = null)` exposes `ProcessedEventPersistenceStatus` (`NotConfigured`/`Healthy`/`Degraded`) and `ProcessedEventPersistenceErrorCode`. Persistence failures do not stop routing; in-memory dedupe remains bounded.
+- `AtcProcessedEventRecord` (Models): `EventId`, `SessionId`, `MessageHash`, `RecordedAtUtc`.

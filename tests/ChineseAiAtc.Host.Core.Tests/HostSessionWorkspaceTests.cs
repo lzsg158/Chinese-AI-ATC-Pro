@@ -1,4 +1,6 @@
+using System.IO;
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -172,5 +174,39 @@ public sealed class HostSessionWorkspaceTests
         Assert.ThrowsException<ArgumentOutOfRangeException>(
             () => workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Unknown));
         Assert.AreEqual(0, workspace.Sessions.Count);
+    }
+
+    [TestMethod]
+    public void PersistentProcessedEventStore_RejectsDuplicateAfterWorkspaceRestart()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            "ChineseAiAtcHostDedupe-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "processed-events.jsonl");
+            var first = new HostSessionWorkspace(manager: new AtcSessionManager(
+                new AtcProcessedEventJournalFileStore(path)));
+            first.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+            const string message = "CCA1234，申请滑行。";
+            Assert.AreEqual(
+                AtcPilotMessageRoutingStatus.Processed,
+                first.SendPilotMessageByAircraftKey("aircraft-a", message, "event-1").Status);
+
+            var second = new HostSessionWorkspace(manager: new AtcSessionManager(
+                new AtcProcessedEventJournalFileStore(path)));
+            second.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+
+            var repeated = second.SendPilotMessageByAircraftKey("aircraft-a", message, "event-1");
+
+            Assert.AreEqual(AtcPilotMessageRoutingStatus.EventConflict, repeated.Status);
+            Assert.AreEqual(0, second.Sessions.Single().HistoryCount);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
     }
 }

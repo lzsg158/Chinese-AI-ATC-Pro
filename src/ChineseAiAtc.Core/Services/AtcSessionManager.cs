@@ -1,9 +1,11 @@
+using System.Security.Cryptography;
+using System.Text;
 using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
-/// In-memory owner of multiple independent aircraft ATC sessions.
+/// Owner of multiple independent aircraft ATC sessions.
 /// Routing by a caller-supplied stable aircraft key is authoritative. Callsign routing is
 /// allowed only when exactly one registered aircraft matches, so two aircraft with the same
 /// callsign can never receive each other's messages.
@@ -12,13 +14,20 @@ namespace ChineseAiAtc.Core.Services;
 /// Aircraft keys are trimmed and matched case-sensitively. Callsign matching ignores whitespace
 /// and case, and equates recognized Chinese/English/ICAO aliases for the same catalogued airline
 /// and flight number. IATA-only prefixes are not used as voice-callsign aliases. Event-ID
-/// idempotency is in memory only, covers at most the most recent 4096 IDs, and does not survive
-/// a process restart.
+/// idempotency always covers at most the most recent 4096 IDs in memory; when constructed with
+/// an optional durable store, recent IDs are loaded and new IDs are appended. Persistence
+/// failures degrade to in-memory idempotency rather than stopping message routing.
 /// </summary>
 public sealed class AtcSessionManager
 {
     private const int MaximumRememberedEvents = 4096;
     private const int MaximumEventIdLength = 128;
+    private const int MaximumSessionIdLength = 128;
+    private const int MessageHashLength = 64;
+
+    private readonly IAtcProcessedEventStore? _processedEventStore;
+    private AtcProcessedEventPersistenceStatus _processedEventPersistenceStatus;
+    private string? _processedEventPersistenceErrorCode;
 
     private readonly Dictionary<string, AtcSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ProcessedEvent> _processedEvents = new(StringComparer.Ordinal);
@@ -26,6 +35,34 @@ public sealed class AtcSessionManager
     private readonly AtcIntentParser _parser = new();
     private readonly object _gate = new();
     private readonly SemaphoreSlim _messageGate = new(1, 1);
+
+    public AtcSessionManager(IAtcProcessedEventStore? processedEventStore = null)
+    {
+        _processedEventStore = processedEventStore;
+        LoadProcessedEvents();
+    }
+
+    /// <summary>
+    /// Configured durable event-ID store's load/append health. Persistence errors never
+    /// stop routing; the manager continues with in-memory idempotency.
+    /// </summary>
+    public AtcProcessedEventPersistenceStatus ProcessedEventPersistenceStatus
+    {
+        get
+        {
+            lock (_gate)
+                return _processedEventPersistenceStatus;
+        }
+    }
+
+    public string? ProcessedEventPersistenceErrorCode
+    {
+        get
+        {
+            lock (_gate)
+                return _processedEventPersistenceErrorCode;
+        }
+    }
 
     /// <summary>
     /// Language for manager-level routing/registration diagnostics. Chinese
@@ -212,7 +249,8 @@ public sealed class AtcSessionManager
     /// Routes by stable flight/aircraft key. If the message contains a callsign, it must match
     /// the target session. A missing callsign may fall back to the session's own callsign.
     /// A supplied event ID makes the operation idempotent within this manager instance's
-    /// bounded in-memory event cache; it is not durable across restarts.
+    /// bounded in-memory event cache, extended with the optional durable store supplied
+    /// to the constructor. A persistence failure degrades to in-memory idempotency.
     /// </summary>
     public AtcPilotMessageRoutingResult ProcessPilotMessage(
         string aircraftKey,
@@ -603,7 +641,7 @@ public sealed class AtcSessionManager
             return null;
 
         if (string.Equals(processed.SessionId, session.SessionId, StringComparison.Ordinal)
-            && string.Equals(processed.Message, message, StringComparison.Ordinal))
+            && string.Equals(processed.MessageHash, ComputeMessageHash(message), StringComparison.Ordinal))
             return RouteResult(
                 AtcPilotMessageRoutingStatus.DuplicateEvent,
                 eventId,
@@ -642,11 +680,80 @@ public sealed class AtcSessionManager
 
     private void RememberEvent(string eventId, string sessionId, string message)
     {
-        _processedEvents.Add(eventId, new ProcessedEvent(sessionId, message));
+        var messageHash = ComputeMessageHash(message);
+        AddProcessedEventInMemory(eventId, sessionId, messageHash);
+        if (_processedEventStore is null || _processedEventPersistenceStatus != AtcProcessedEventPersistenceStatus.Healthy)
+            return;
+
+        var record = new AtcProcessedEventRecord
+        {
+            EventId = eventId,
+            SessionId = sessionId,
+            MessageHash = messageHash,
+            RecordedAtUtc = DateTimeOffset.UtcNow
+        };
+        if (!_processedEventStore.TryAppend(record, out var errorCode))
+        {
+            _processedEventPersistenceStatus = AtcProcessedEventPersistenceStatus.Degraded;
+            _processedEventPersistenceErrorCode = string.IsNullOrWhiteSpace(errorCode)
+                ? "APPEND_FAILED"
+                : errorCode;
+        }
+    }
+
+    private void AddProcessedEventInMemory(string eventId, string sessionId, string messageHash)
+    {
+        _processedEvents[eventId] = new ProcessedEvent(sessionId, messageHash);
         _eventOrder.Enqueue(eventId);
         while (_eventOrder.Count > MaximumRememberedEvents)
             _processedEvents.Remove(_eventOrder.Dequeue());
     }
+
+    private void LoadProcessedEvents()
+    {
+        if (_processedEventStore is null)
+        {
+            _processedEventPersistenceStatus = AtcProcessedEventPersistenceStatus.NotConfigured;
+            return;
+        }
+
+        if (!_processedEventStore.TryLoad(out var records, out var errorCode))
+        {
+            _processedEventPersistenceStatus = AtcProcessedEventPersistenceStatus.Degraded;
+            _processedEventPersistenceErrorCode = string.IsNullOrWhiteSpace(errorCode)
+                ? "LOAD_FAILED"
+                : errorCode;
+            return;
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var record in records)
+        {
+            if (!IsValidProcessedRecord(record) || !seen.Add(record.EventId))
+            {
+                _processedEventPersistenceStatus = AtcProcessedEventPersistenceStatus.Degraded;
+                _processedEventPersistenceErrorCode = "INVALID_STORE_RECORD";
+                return;
+            }
+        }
+
+        foreach (var record in records)
+            AddProcessedEventInMemory(record.EventId, record.SessionId, record.MessageHash);
+
+        _processedEventPersistenceStatus = AtcProcessedEventPersistenceStatus.Healthy;
+        _processedEventPersistenceErrorCode = null;
+    }
+
+    private static bool IsValidProcessedRecord(AtcProcessedEventRecord record) =>
+        !string.IsNullOrWhiteSpace(record.EventId)
+        && record.EventId.Length <= MaximumEventIdLength
+        && !string.IsNullOrWhiteSpace(record.SessionId)
+        && record.SessionId.Length <= MaximumSessionIdLength
+        && record.MessageHash.Length == MessageHashLength
+        && record.MessageHash.All(Uri.IsHexDigit);
+
+    private static string ComputeMessageHash(string message) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(message)));
 
     private static string NormalizeAircraftKey(string aircraftKey)
     {
@@ -711,7 +818,7 @@ public sealed class AtcSessionManager
             MatchingAircraftKeys = matchingAircraftKeys ?? Array.Empty<string>()
         };
 
-    private sealed record ProcessedEvent(string SessionId, string Message);
+    private sealed record ProcessedEvent(string SessionId, string MessageHash);
     private sealed record ProviderCallResult(
         AiIntentCandidate? Candidate,
         AiIntentCandidateStatus? FailureStatus)

@@ -80,7 +80,13 @@ public partial class MainWindow : Window
             var history = new HostHistoryWorkspace(HostHistoryWorkspace.DefaultDirectory);
             Directory.CreateDirectory(history.DirectoryPath);
             _history = history;
-            _workspace = new HostSessionWorkspace(eventJournalSink: history.Store);
+            var appDirectory = Path.GetDirectoryName(history.DirectoryPath)
+                ?? throw new InvalidOperationException("无法确定本地应用数据目录。");
+            var dedupeStore = new AtcProcessedEventJournalFileStore(
+                Path.Combine(appDirectory, "processed-events.jsonl"));
+            _workspace = new HostSessionWorkspace(
+                manager: new AtcSessionManager(dedupeStore),
+                eventJournalSink: history.Store);
             historyStartupMessage = $"本地通话历史已启用：{history.DirectoryPath}";
         }
         catch (Exception error) when (error is ArgumentException or IOException
