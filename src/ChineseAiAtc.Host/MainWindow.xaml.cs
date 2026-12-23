@@ -700,6 +700,16 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void ManualRouteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new ManualRouteWindow(
+            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+    }
+
     private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
     {
         try

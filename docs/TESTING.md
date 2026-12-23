@@ -1518,3 +1518,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 本次先发现并修复 V/S 非法值仍保留数值的问题：`LandingAnalysisService` 现在仅在 `ValidateDouble` 通过时写入 V/S，否则保留 null；另补充 2 项规则校验测试并将表格型中线预期按 0.0001° 纬度对应的 11.12 m 修正。
 - 合并后本地 Core **1063/1063**、Host.Core **51/51**、Python 报告 **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
 - Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`。代码提交 [ee0496f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee0496f8814a69de1eb696ca47d4cce6c89b969d) 的 [CircleCI](https://app.circleci.com/workflow/00f216a7-fe55-423f-80e9-854deaeba015) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未运行真实航电/回放数据、Windows 桌面人工操作、COM、MSFS 2024、真实天气服务、真实机型/跑道规则或真实着陆验收。
+
+## 2026-12-23 · MOD-13 / R06.02 · Host 手动计划草稿测试
+
+- 新增 6 项 `HostManualRouteWorkspaceTests`：真实目录 270 机场及展示名、未解析草稿的航点/出现序号/via token、整版预览和提交及旧审阅拒绝、非法预览/新草稿保留原稿、无草稿时预览拒绝、缺失目录拒绝建档。
+- 本地 Host.Core **57/57**、Core **1063/1063**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。Windows 桌面人工操作未运行。
+- 本轮只增加 Host 草稿窗口，不改变 Core 规则；不解析导航数据、不激活飞行计划、不连接 MSFS/COM。R06.02 保持 🔄。

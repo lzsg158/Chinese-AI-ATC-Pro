@@ -938,3 +938,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 评分按 `Safety`、`Trajectory`、`Touchdown` 分层，层 `Score = PassedRules / (PassedRules + FailedRules)`，`OverallScore` 取最低层；必需指标缺测时状态 `Incomplete`；`Passed` 仅在所有必需规则通过时为 true，安全层失败另标 `SafetyFailed`。
 - 气象上下文只接受匹配机场且 `IsUsableForAtis` 的 `AirportObservation`；QNH 只取机场观测的 `QnhHectopascals`，不把本机环境或仪表气压当作机场 QNH。不可用、缺测、非机场观测或机场不匹配时 `LandingWeatherContext.Usable=false`，保持 `Observation` 并给出原因。
 - 不读取 FlightRecorder、回放、MSFS、COM、Host 或云；不签发许可、不改变飞行状态、不补造缺失观测或跑道几何。
+
+## R06.02 · Host 手动计划草稿窗口
+
+- `HostManualAirportChoice` 暴露 `Id`、`AirportName`、`ProvinceOrMunicipality`、`SimulatorAirportIdent` 和用于下拉展示的 `DisplayName`。
+- `HostManualRouteWorkspace` 加载 `data/airport-catalog.json`，通过 `AirportCatalogJson.Deserialize` 和 `AirportCatalogValidator` 校验后提供 270 个机场选择。公开 `Catalog`、`Airports`、`LoadStatus`、`HadLoadWarning`、`CurrentRevision`、`CurrentDraft`、`HasDraft`。
+- `CreateInitialDraft(originId, destinationId, navigationVersion, tokenText)` 创建新的未解析草稿；`SplitTokens` 只按空白拆分输入并保留 `via:XXX` 片段；`PreviewEdit(...)` 调用 `ManualRouteDraftEditor` 返回整版差异审阅；`Commit(review)` 仅在审阅签名仍匹配当前草稿时替换。非法输入、取消、旧审阅和重复提交均不改变当前草稿。
+- `HostManualRouteWindow`（WPF）提供机场下拉、导航版本与 token 输入、新草稿/预览/替换/恢复操作，并在覆盖已有草稿或提交审阅前确认。窗口状态只在内存中；关闭窗口丢弃草稿，不写飞行计划文件。
+- 不解析导航数据库、不推断真实航路、不激活计划、不连接 MSFS/Bridge/COM/云；不自动生成 B01 路线。

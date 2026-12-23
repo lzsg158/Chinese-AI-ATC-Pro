@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1505-r1507-landing-analysis) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0602-host-window) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 个追踪项为 ☑️ 12、🔄 48、⚠️ 1、☐ 79。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1505-r1507-landing-analysis)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 个追踪项为 ☑️ 12、🔄 48、⚠️ 1、☐ 79。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0602-host-window)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -641,7 +641,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-10 | ☐ 游戏内滑行引导 | ☐ R05.06 绿色箭头 <br> ☐ R05.07 HUD <br> ☐ R05.08 滑行道名、转弯、等待点和偏航 |
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
 | MOD-12 | ☐ SimBrief | ☐ R06.01 授权读取计划 <br> ☐ R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR |
-| MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（离线草稿已接入，完整交互待验） |
+| MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
 | MOD-14 | ☐ AIRAC 兼容 | ☐ R06.05 FMS、MSFS、SimBrief 新旧周期 <br> ☐ R06.06 冲突提示和手动替代 <br> ☐ R06.07 缺失不伪造、不静默替换 |
 | MOD-15 | ☐ 机模兼容 | ☐ R07.01 默认 <br> ☐ R07.02 付费 <br> ☐ R07.03 可兼容修改版 <br> ☐ R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测 <br> ☐ R07.05 机型能力档案和降级 <br> ☐ R07.06 缺失隔离 |
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
@@ -3537,3 +3537,20 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 ### 状态
 
 - R15.05、R15.06、R15.07 由 ☐ 调整为 🔄；MOD-34 由 ☐ 进入 🔄。开发统计：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 12、🔄 48、⚠️ 1、☐ 79。电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+<a id="r0602-host-window"></a>
+## 2026-12-23 · MOD-13 / R06.02 · Host 手动计划草稿窗口（离线）
+
+R06.02 仍为 🔄。本轮只复用已有 Core 草稿和整版替换编辑器，新增 Host WPF 草稿窗口；不含导航数据库、真实航路解析、计划激活、飞行模拟器或其他桌面交互验收。
+
+### 本轮实现
+
+- 新增 `HostManualRouteWorkspace`：从 `data/airport-catalog.json` 读取 270 个机场供下拉选择；构造初始未解析草稿、按空白拆分航路/航点 token、调用 `ManualRouteDraftEditor` 生成整版差异审阅，再由显式确认提交。非法输入、取消和未提交的审阅不会改动已有的内存草稿；`Commit` 对已过期或重复使用的审阅直接拒绝。
+- 新增 `ManualRouteWindow` 及主窗口“手动计划...”入口：可填写起降机场、导航版本和 token 文本；新草稿覆盖草稿或替换前需要确认，确认时重新核对审阅签名。关闭窗口不会保存草稿，不读取或写入飞行计划文件。
+- 不解析导航数据，不激活计划，不推断真实航路，不连接 MSFS、Bridge、COM、云端或自动驾驶；没有 B01 固定路线或自动导入。
+- 新增 6 项 `HostManualRouteWorkspaceTests`，覆盖真实目录、未解析草稿/出现序号、整版预览与替换、过期审阅拒绝、非法输入保留、缺目录降级。本地 Host.Core **57/57**、Core **1063/1063**、Python **11/11** 通过；WPF Host Release 构建 0 警告/0 错误；Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作。
+- 代码提交后的 CircleCI 结果待记录。
+
+### 状态
+
+- R06.02 保持 🔄；开发统计不变：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 12、🔄 48、⚠️ 1、☐ 79。电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。

@@ -176,6 +176,8 @@
                                     Content="覆盖面板..." Click="CoverageButton_Click" />
                             <Button x:Name="RoutePreviewButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="航线预览..." Click="RoutePreviewButton_Click" />
+                            <Button x:Name="ManualRouteButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="手动计划..." Click="ManualRouteButton_Click" />
                             <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="一键诊断..." Click="DiagnosticsButton_Click" />
                         </StackPanel>
