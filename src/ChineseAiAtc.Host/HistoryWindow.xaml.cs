@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,13 +33,17 @@ public partial class HistoryWindow : Window
     ];
 
     private readonly HostHistoryWorkspace _history;
+    private readonly Func<IReadOnlyCollection<string>>? _activeSessionIdsProvider;
     private bool _loadingSessions;
 
-    public HistoryWindow(HostHistoryWorkspace history)
+    public HistoryWindow(
+        HostHistoryWorkspace history,
+        Func<IReadOnlyCollection<string>>? activeSessionIdsProvider = null)
     {
         ArgumentNullException.ThrowIfNull(history);
         InitializeComponent();
         _history = history;
+        _activeSessionIdsProvider = activeSessionIdsProvider;
         StationFilterCombo.ItemsSource = new[] { "全部席位" }.Concat(StationLabels).ToArray();
         StationFilterCombo.SelectedIndex = 0;
         LoadSessions();
@@ -153,6 +158,168 @@ public partial class HistoryWindow : Window
             CallGrid.ItemsSource = Array.Empty<AtcCallHistoryEntry>();
             HistoryStatusText.Text = $"查询通话历史失败：{error.Message}";
         }
+    }
+
+    private void PreviewRetentionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryBuildRetentionPolicy(out var policy, out var error)
+            || !TryGetActiveSessionIds(out var activeSessionIds, out error))
+        {
+            RetentionStatusText.Text = error;
+            return;
+        }
+
+        try
+        {
+            var report = _history.PreviewRetention(policy!, activeSessionIds);
+            RetentionGrid.ItemsSource = report.Items;
+            RetentionStatusText.Text = DescribeRetention(report);
+            HistoryStatusText.Text = report.DirectoryExists
+                ? "已生成保留清理预览；尚未删除任何文件。"
+                : "本地通话历史目录尚不存在，无需清理。";
+        }
+        catch (Exception exception) when (IsHistoryError(exception))
+        {
+            RetentionGrid.ItemsSource = Array.Empty<CallHistoryRetentionItem>();
+            RetentionStatusText.Text = $"预览保留清理失败：{exception.Message}";
+        }
+    }
+
+    private void ExecuteRetentionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryBuildRetentionPolicy(out var policy, out var error)
+            || !TryGetActiveSessionIds(out var activeSessionIds, out error))
+        {
+            RetentionStatusText.Text = error;
+            return;
+        }
+
+        try
+        {
+            var preview = _history.PreviewRetention(policy!, activeSessionIds);
+            RetentionGrid.ItemsSource = preview.Items;
+            if (preview.PlannedDeleteCount == 0)
+            {
+                RetentionStatusText.Text = DescribeRetention(preview) + " 没有可删除的会话文件。";
+                return;
+            }
+
+            var confirmation = MessageBox.Show(
+                this,
+                $"将删除 {preview.PlannedDeleteCount} 个会话文件，预计释放 {FormatBytes(preview.PlannedBytesFreed)}。\n" +
+                $"当前活动会话 {activeSessionIds.Count} 个将受到保护。此操作不能撤销，继续吗？",
+                "确认清理本地通话历史",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (confirmation != MessageBoxResult.Yes)
+                return;
+
+            var report = _history.ExecuteRetention(policy!, activeSessionIds);
+            RetentionGrid.ItemsSource = report.Items;
+            RetentionStatusText.Text = DescribeRetention(report);
+            LoadSessions();
+            SearchCalls();
+            HistoryStatusText.Text = "保留清理完成：" + DescribeRetention(report);
+        }
+        catch (Exception exception) when (IsHistoryError(exception))
+        {
+            RetentionStatusText.Text = $"执行保留清理失败：{exception.Message}";
+        }
+    }
+
+    private bool TryBuildRetentionPolicy(out CallHistoryRetentionPolicy? policy, out string error)
+    {
+        policy = null;
+        error = string.Empty;
+        if (!TryParseOptionalPositiveInt(RetentionMaxAgeBox.Text, out var maxAgeDays)
+            || !TryParseOptionalPositiveInt(RetentionMaxSessionsBox.Text, out var maxSessions)
+            || !TryParseOptionalPositiveMb(RetentionMaxSizeBox.Text, out var maxTotalBytes))
+        {
+            error = "保留规则必须填写正整数，或全部留空。";
+            return false;
+        }
+
+        policy = new CallHistoryRetentionPolicy
+        {
+            MaxAgeDays = maxAgeDays,
+            MaxSessions = maxSessions,
+            MaxTotalBytes = maxTotalBytes
+        };
+        try
+        {
+            policy.Validate();
+        }
+        catch (ArgumentException exception)
+        {
+            error = exception.Message;
+            policy = null;
+            return false;
+        }
+        return true;
+    }
+
+    private bool TryGetActiveSessionIds(
+        out IReadOnlyCollection<string> activeSessionIds,
+        out string error)
+    {
+        error = string.Empty;
+        try
+        {
+            activeSessionIds = _activeSessionIdsProvider?.Invoke() ?? Array.Empty<string>();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            activeSessionIds = Array.Empty<string>();
+            error = "无法读取当前活动会话，已取消清理：" + exception.Message;
+            return false;
+        }
+    }
+
+    private static bool TryParseOptionalPositiveInt(string? text, out int? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+        if (!int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
+            || parsed <= 0)
+            return false;
+        value = parsed;
+        return true;
+    }
+
+    private static bool TryParseOptionalPositiveMb(string? text, out long? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+        if (!long.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
+            || parsed <= 0
+            || parsed > long.MaxValue / (1024L * 1024L))
+            return false;
+        value = parsed * 1024L * 1024L;
+        return true;
+    }
+
+    private static string DescribeRetention(CallHistoryRetentionReport report)
+    {
+        var prefix = report.IsPreview ? "预览" : "执行";
+        if (!report.DirectoryExists)
+            return "本地通话历史目录不存在，未执行清理。";
+        return $"{prefix}：保留 {report.RetainedCount} 个，计划删除 {report.PlannedDeleteCount} 个，" +
+            $"实际删除 {report.DeletedCount} 个，跳过 {report.SkippedCount} 个，失败 {report.FailedCount} 个；" +
+            $"计划释放 {FormatBytes(report.PlannedBytesFreed)}，实际释放 {FormatBytes(report.BytesFreed)}。";
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes >= 1024L * 1024L * 1024L)
+            return $"{bytes / (1024d * 1024d * 1024d):0.##} GB";
+        if (bytes >= 1024L * 1024L)
+            return $"{bytes / (1024d * 1024d):0.##} MB";
+        if (bytes >= 1024L)
+            return $"{bytes / 1024d:0.##} KB";
+        return $"{bytes} 字节";
     }
 
     private void ExportButton_Click(object sender, RoutedEventArgs e)

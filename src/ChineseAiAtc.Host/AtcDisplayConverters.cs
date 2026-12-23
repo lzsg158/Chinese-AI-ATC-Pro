@@ -123,6 +123,28 @@ public static class AtcLabels
         AiIntentCandidateStatus.ProviderTimedOut => "供应商超时",
         _ => status.ToString()
     };
+
+    public static string RetentionAction(CallHistoryRetentionAction action) => action switch
+    {
+        CallHistoryRetentionAction.Keep => "保留",
+        CallHistoryRetentionAction.Delete => "计划删除",
+        CallHistoryRetentionAction.Skip => "跳过",
+        CallHistoryRetentionAction.Failed => "失败",
+        _ => action.ToString()
+    };
+
+    public static string RetentionReason(CallHistoryRetentionReason reason) => reason switch
+    {
+        CallHistoryRetentionReason.WithinPolicy => "符合策略",
+        CallHistoryRetentionReason.Expired => "超过保留期限",
+        CallHistoryRetentionReason.ExceedsSessionCount => "超过会话数量",
+        CallHistoryRetentionReason.ExceedsTotalBytes => "超过总大小",
+        CallHistoryRetentionReason.ActiveSession => "当前活动会话",
+        CallHistoryRetentionReason.CorruptOrIncomplete => "损坏或不完整",
+        CallHistoryRetentionReason.UnknownFile => "非会话文件",
+        CallHistoryRetentionReason.DeleteFailed => "删除失败",
+        _ => reason.ToString()
+    };
 }
 
 public sealed class StationLabelConverter : IValueConverter
@@ -177,6 +199,24 @@ public sealed class RouteSegmentKindLabelConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is FormalRouteSegmentKind kind ? RoutePreviewLabels.Kind(kind) : value?.ToString() ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+public sealed class RetentionActionLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is CallHistoryRetentionAction action ? AtcLabels.RetentionAction(action) : value?.ToString() ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+public sealed class RetentionReasonLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is CallHistoryRetentionReason reason ? AtcLabels.RetentionReason(reason) : value?.ToString() ?? string.Empty;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         Binding.DoNothing;

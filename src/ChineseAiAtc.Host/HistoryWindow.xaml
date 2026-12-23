@@ -7,6 +7,8 @@
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:SessionEventTypeLabelConverter x:Key="EventTypeLabel" />
+        <local:RetentionActionLabelConverter x:Key="RetentionActionLabel" />
+        <local:RetentionReasonLabelConverter x:Key="RetentionReasonLabel" />
     </Window.Resources>
     <Grid Margin="14">
         <Grid.RowDefinitions>
@@ -19,7 +21,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock TextWrapping="Wrap" Foreground="#555"
-                   Text="本窗口只读取本地持久化的 ATC 事件，不修改原始历史文件。查询与导出前会重新校验会话完整性；不完整或损坏的文件不会作为部分历史显示。" />
+                   Text="查询、复诵记录和导出只读取本地持久化的 ATC 事件；保留清理必须在“保留清理”页显式预览并确认。查询、导出和清理前都会重新校验会话完整性；不完整或损坏的文件不会作为部分历史显示，也不会被删除。" />
 
         <Grid Grid.Row="1" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
@@ -116,6 +118,50 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
+            </TabItem>
+            <TabItem Header="保留清理">
+                <Grid Margin="0,6,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock TextWrapping="Wrap" Foreground="#555"
+                               Text="按最老天数、会话数量或总大小清理经过校验的本地通话历史。至少填写一个规则；损坏、未知和链接文件不会删除；当前活动会话始终保留。执行前请先预览并确认。" />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="最老天数" VerticalAlignment="Center" />
+                        <TextBox x:Name="RetentionMaxAgeBox" Width="56" Margin="6,0,12,0" ToolTip="只清理较此天数更旧的会话" />
+                        <TextBlock Text="最多会话数" VerticalAlignment="Center" />
+                        <TextBox x:Name="RetentionMaxSessionsBox" Width="56" Margin="6,0,12,0" />
+                        <TextBlock Text="总大小上限 (MB)" VerticalAlignment="Center" />
+                        <TextBox x:Name="RetentionMaxSizeBox" Width="70" Margin="6,0,16,0" />
+                        <Button x:Name="PreviewRetentionButton" Padding="12,4"
+                                Content="预览清理" Click="PreviewRetentionButton_Click" />
+                        <Button x:Name="ExecuteRetentionButton" Margin="8,0,0,0" Padding="12,4"
+                                Content="执行清理" Click="ExecuteRetentionButton_Click" />
+                    </StackPanel>
+                    <DataGrid x:Name="RetentionGrid" Grid.Row="2" Margin="0,8,0,0"
+                              AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" CanUserDeleteRows="False"
+                              SelectionMode="Single" SelectionUnit="FullRow"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="文件" Binding="{Binding FileName}" Width="190" />
+                            <DataGridTextColumn Header="操作"
+                                                Binding="{Binding Action, Converter={StaticResource RetentionActionLabel}}" Width="85" />
+                            <DataGridTextColumn Header="原因"
+                                                Binding="{Binding Reason, Converter={StaticResource RetentionReasonLabel}}" Width="130" />
+                            <DataGridTextColumn Header="最后事件 (UTC)"
+                                                Binding="{Binding LastEventAt, StringFormat='yyyy-MM-dd HH:mm:ss'}" Width="145" />
+                            <DataGridTextColumn Header="大小 (字节)" Binding="{Binding SizeBytes}" Width="90" />
+                            <DataGridTextColumn Header="说明" Binding="{Binding Message}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="RetentionStatusText" Grid.Row="3" Margin="0,8,0,0"
+                               TextWrapping="Wrap" Foreground="#0B5394" Text="尚未预览保留清理。" />
+                </Grid>
             </TabItem>
         </TabControl>
 

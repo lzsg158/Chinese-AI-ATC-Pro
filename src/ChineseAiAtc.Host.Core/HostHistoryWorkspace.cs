@@ -47,6 +47,34 @@ public sealed class HostHistoryWorkspace
     public IReadOnlyList<AtcSessionEvent> ReadReadbackHistory(string sessionId) =>
         Store.ReadReadbackHistory(sessionId);
 
+    /// <summary>
+    /// Preview local call-history retention without deleting anything. Active session IDs
+    /// are protected; invalid and unreadable files remain untouched and are reported.
+    /// </summary>
+    public CallHistoryRetentionReport PreviewRetention(
+        CallHistoryRetentionPolicy policy,
+        IReadOnlyCollection<string>? activeSessionIds = null,
+        DateTimeOffset? nowUtc = null) =>
+        new CallHistoryRetentionService(
+            DirectoryPath,
+            nowUtc is { } clockNow ? () => clockNow : null).Preview(
+                policy,
+                activeSessionIds ?? Array.Empty<string>());
+
+    /// <summary>
+    /// Execute validated local call-history retention cleanup. The caller must confirm
+    /// the returned plan; active sessions and unreadable entries are never deleted.
+    /// </summary>
+    public CallHistoryRetentionReport ExecuteRetention(
+        CallHistoryRetentionPolicy policy,
+        IReadOnlyCollection<string>? activeSessionIds = null,
+        DateTimeOffset? nowUtc = null) =>
+        new CallHistoryRetentionService(
+            DirectoryPath,
+            nowUtc is { } clockNow ? () => clockNow : null).Execute(
+                policy,
+                activeSessionIds ?? Array.Empty<string>());
+
     public void ExportSession(string sessionId, Stream destination) =>
         Store.WriteSessionJsonLines(sessionId, destination);
 

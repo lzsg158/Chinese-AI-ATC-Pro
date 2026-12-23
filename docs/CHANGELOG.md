@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-23 — MOD-01 / R01.09 call-history date filter and retention cleanup
+- Merged AI-A retention service (`68ff47c` -> `221d92c`) and AI-B date-range filtering (`e13eda7` -> `514e1e2`). Core retention validates every journal, protects active session IDs, never deletes corrupt, unknown, invalid or linked files, and reports failed deletions honestly.
+- Host now filters call history by local date range (converted to UTC; end date inclusive), passes live session IDs as a protected set, and exposes a preview-then-confirm retention tab with age/session/size limits.
+- Added 10 Core retention tests, 6 Host date-filter tests and Host retention/active-session coverage; local Core 1132/1132, Host.Core 103/103, Python 11/11, WPF Host Release build 0 warnings/0 errors. R01.09 remains in progress (static encryption, cloud backup, history session restore, live/compatibility validation pending); code/CI evidence is recorded in HANDOFF after commit.
+
 ## 2026-12-23 — MOD-01 / R01.04 durable processed-event dedupe
 - Added optional `IAtcProcessedEventStore` and `AtcProcessedEventJournalFileStore`; manager now loads and appends bounded event-ID records using message SHA-256 only, degrading to in-memory dedupe on persistence failure.
 - Added 5 Core tests and 1 Host workspace test; local Core 1122/1122, Host.Core 95/95, Python 11/11, WPF Host Release build 0 warnings/0 errors. R01.04 remains in progress; session identity restoration, automatic telemetry, automatic traffic admission, cross-process identity and live MSFS verification remain open. Code commit [2bf37e2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2bf37e2799f792fa64f8b0809cf8a73d0ceef18f) passed the [CircleCI](https://app.circleci.com/workflow/cfe3c652-6568-4262-bb7f-752ef80db0e9) `linux-sdk`, `linux-dotnet` and `windows-acceptance` checks.

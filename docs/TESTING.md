@@ -1585,3 +1585,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `AtcProcessedEventPersistenceTests`（5 项）：哈希写入且无正文、跨管理器冲突、同会话 ID 重启重复、损坏存储降级为内存、非法记录拒绝。`HostSessionWorkspaceTests` 增加 1 项重启后工作区去重测试。
 - 本地 Core **1122/1122**、Host.Core **95/95**、Python **11/11** 通过；WPF Host Release 构建 0 警告 0 错误（Core 测试构建保留既有 CS1998 警告）。
 - Windows 核心回归过滤加入 `AtcProcessedEventPersistenceTests`。代码提交 [2bf37e2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2bf37e2799f792fa64f8b0809cf8a73d0ceef18f) 的 [CircleCI](https://app.circleci.com/workflow/cfe3c652-6568-4262-bb7f-752ef80db0e9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+## 2026-12-23 · R01.09 通话历史日期筛选与保留清理
+
+- 新增 `CallHistoryRetentionTests` 10 项：年龄/会话数/总大小规则、边界、活动会话保护、损坏/未知/链接/非法文件不删、删除失败不伪报、预览不删除、非法规则/活动 ID/非 UTC 时间拒绝。
+- 新增 `HostHistoryTimeFilterTests` 6 项：本地日期到 UTC 的边界、结束日期包含全天、非法日期拒绝、无日期筛选保持原查询。
+- Host.Core 新增保留清理/活动会话测试；`HistoryWindow` 日期筛选和保留清理页为 WPF 编译覆盖，未在 Windows 桌面人工操作。
+- 合并后本地：Core **1132/1132**、Host.Core **103/103**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。
+- Windows 核心回归过滤器包含 `CallHistoryRetentionTests`。提交后 CircleCI 结果待记录；未运行真实音频、COM 或 MSFS 2024。

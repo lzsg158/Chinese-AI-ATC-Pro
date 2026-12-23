@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r0104-durable-event-dedupe) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0109-retention-and-date-filter) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 19、🔄 48、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0104-durable-event-dedupe)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 19、🔄 48、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0109-retention-and-date-filter)核对，历史快照保留原数值。
 
 > 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证仍为 0/19，产品验收仍为 0/44。
 
@@ -631,7 +631,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br>  🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界与 Host 离线演示入口已实现，真实模型/语音待接入） |
+| MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br>  🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史（Core 保留清理与 Host 日期/保留清理界面已实现，静态加密、云备份和会话恢复待做） <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界与 Host 离线演示入口已实现，真实模型/语音待接入） |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析与 Host 预览子范围已合入） |
@@ -3754,3 +3754,27 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - 持久去重不等同于持久会话身份：重启后新会话使用新的会话 ID，因此同一事件 ID 重放通常得到 `EventConflict` 而非 `DuplicateEvent`；两种状态都不会重复处理或写入历史。会话恢复、跨进程飞行 ID、自动交通准入、可信初始席位和实机验收仍待完成。
 - R01.04 保持 🔄；开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72。电脑验证仍为 0/19，完整产品验收仍为 0/44 模块。
+
+<a id="r0109-retention-and-date-filter"></a>
+## 2026-12-23 · MOD-01 / R01.09 · 通话历史日期筛选与保留清理
+
+**R01.09 仍为 🔄。** 本轮仍在该追踪项内，保留清理、日期筛选和活动会话保护已接入，但不等于静态加密、云备份、历史会话恢复、Windows 桌面人工操作或 MSFS 2024 验收完成。
+
+### 本轮实现
+
+- 合入 AI-A 保留清理实现（bundle 提交 `68ff47c`，主控 `221d92c`）：新增 `CallHistoryRetentionPolicy`、`CallHistoryRetentionService` 和报告模型。按最老天数、最多会话数或总大小上限清理经过完整校验的本地会话 JSONL；至少一个规则；删除前先校验每个文件，损坏、不完整、未知、非法命名和链接文件跳过并报告；删除失败按实际结果记录，不伪报释放字节；活动会话 ID 永不删除。
+- 合入 AI-B 日期筛选实现（bundle 提交 `e13eda7`，主控 `514e1e2`）：Core 通话搜索支持 UTC 日期/时间范围；Host 历史窗口增加开始/结束本地时间筛选，转换为 UTC 日期边界，结束日期按整天包含；不合法日期显示校验错误，查询仍按会话、呼号、内容、席位和上限执行，不返回损坏或部分历史。
+- 主控接线：`AtcSessionManager.GetRegisteredSessionIds`、`HostSessionWorkspace.ActiveSessionIds` 把当前活动会话作为保留清理的保护集合；`HostHistoryWorkspace.PreviewRetention`/`ExecuteRetention` 封装预演与执行；WPF 历史窗口新增“保留清理”页，可填年龄/会话数/总大小（MB），先预览，再二次确认执行；活动会话、未知/损坏文件不会删除；主窗口传入本工作区的活动会话集合。
+- 保留清理只在本地历史目录内按已验证会话文件操作，不建立跨进程文件锁。退出及多实例并发写入时的清理保护仍需实机验证，不能把当前活动集合当成权威锁。
+
+### 验证
+
+- 新增 `CallHistoryRetentionTests` 10 项、`HostHistoryTimeFilterTests` 6 项、Host 历史保留清理和活动会话保护测试 2 项；`CallHistoryRetentionServiceTests` 的 5 项目标验证先完成于主控临时实现，未合并重复生产代码。
+- 合并 AI 代码后本地 Core **1132/1132**、Host.Core **103/103**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`），AI-A 测试的 Unix 权限用例已用平台告警 pragma 限定。
+- Windows 核心回归过滤器已加入 `CallHistoryRetentionTests`；提交后的 CircleCI 结果和 Windows 验收结果待记录。
+- 未运行 Windows 桌面人工操作、真实音频/COM、MSFS 2024、真实录音录制或静态加密验收。
+
+### 状态
+
+- R01.09 保持 🔄：静态加密、云备份、历史会话恢复、最终产品 UI、Windows 桌面操作和实机验证仍未完成。
+- 开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72。电脑验证 0/19（用户已决定暂缓到网吧统一处理）；完整产品验收 0/44 模块。

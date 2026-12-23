@@ -4,6 +4,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ChineseAiAtc.Core.Tests;
 
+#pragma warning disable CA1416 // The read-only directory test uses Unix file modes and is inconclusive elsewhere.
+
 // R01.09: local call-history retention cleanup (Core only).
 [TestClass]
 public sealed class CallHistoryRetentionTests
@@ -259,3 +261,5 @@ public sealed class CallHistoryRetentionTests
         }
     }
 }
+
+#pragma warning restore CA1416

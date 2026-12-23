@@ -1012,3 +1012,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AtcProcessedEventJournalFileStore(string filePath)` (Core.Services): versioned JSONL, caller-selected local path; message hash only; bounded entries with temp-and-move compaction; validates event ID, session ID and 64-hex hash. Constants: `MaxRememberedRecords=4096`, `CompactionThreshold=8192`, `MaxRecordBytes=2048`, `MaxFileBytes=16 MiB`.
 - `AtcSessionManager(IAtcProcessedEventStore? processedEventStore = null)` exposes `ProcessedEventPersistenceStatus` (`NotConfigured`/`Healthy`/`Degraded`) and `ProcessedEventPersistenceErrorCode`. Persistence failures do not stop routing; in-memory dedupe remains bounded.
 - `AtcProcessedEventRecord` (Models): `EventId`, `SessionId`, `MessageHash`, `RecordedAtUtc`.
+
+## R01.09 · 通话历史日期筛选、保留清理与活动会话保护
+
+- `CallHistoryRetentionPolicy` (Models): `MaxAgeDays`、`MaxSessions`、`MaxTotalBytes`，至少设置一个；`Validate()` 校验范围。
+- `CallHistoryRetentionService(string directoryPath, Func<DateTimeOffset>? clock = null)` (Services): `Preview(policy, activeSessionIds?)` 与 `Execute(policy, activeSessionIds?)`。只校验并处理目录内顶层 `.jsonl` 会话文件；活动会话、损坏/不完整、非法命名、未知和链接文件不会删除；`Execute` 报告实际删除/失败/释放字节。
+- `CallHistoryRetentionReport`：`IsPreview`、`DirectoryExists`、`Items`、`RetainedCount`、`PlannedDeleteCount`、`DeletedCount`、`SkippedCount`、`FailedCount`、`PlannedBytesFreed`、`BytesFreed`。
+- `AtcSessionManager.GetRegisteredSessionIds()` 返回当前注册会话 ID 的只读副本；`HostSessionWorkspace.ActiveSessionIds` 暴露它。`HostHistoryWorkspace.PreviewRetention`/`ExecuteRetention` 封装预演/执行。
+- `AtcSessionEventJournalFileStore.SearchCallHistory` 查询支持 `FromUtc`/`ToUtc` 时间范围；`HostHistoryTimeFilter` 将本地日期（结束日期含全天）转换为 UTC 边界。WPF `HistoryWindow` 增加本地日期筛选和“保留清理”页（预览、确认、结果）；主窗口传入活动会话集合。

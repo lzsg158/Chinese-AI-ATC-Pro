@@ -174,4 +174,45 @@ public sealed class HostHistoryWorkspaceTests
             DeleteDirectory(directory);
         }
     }
+
+    [TestMethod]
+    public void HostWorkspace_RetentionPreviewProtectsActiveSessionsAndExecuteDeletesInactive()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var history = new HostHistoryWorkspace(directory);
+            var older = new HostSessionWorkspace(eventJournalSink: history.Store);
+            older.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+            older.SendPilotMessageByAircraftKey("aircraft-a", "CCA1234，地面，申请滑行。");
+            var olderSessionId = older.Sessions.Single().SessionId;
+
+            Thread.Sleep(5);
+            var newer = new HostSessionWorkspace(eventJournalSink: history.Store);
+            newer.AddAircraft("aircraft-b", "CES5678", AtcStation.Ground);
+            newer.SendPilotMessageByAircraftKey("aircraft-b", "CES5678，地面，申请滑行。");
+            var activeSessionId = newer.Sessions.Single().SessionId;
+
+            var policy = new CallHistoryRetentionPolicy { MaxSessions = 1 };
+            var preview = history.PreviewRetention(policy, newer.ActiveSessionIds);
+            Assert.AreEqual(1, preview.PlannedDeleteCount);
+            Assert.AreEqual(0, preview.DeletedCount);
+            Assert.IsTrue(preview.Items.Any(item =>
+                item.SessionId == olderSessionId
+                && item.Action == CallHistoryRetentionAction.Delete));
+            Assert.IsTrue(preview.Items.Any(item =>
+                item.SessionId == activeSessionId
+                && item.Action == CallHistoryRetentionAction.Keep));
+            Assert.IsTrue(File.Exists(Path.Combine(directory, olderSessionId + ".jsonl")));
+
+            var applied = history.ExecuteRetention(policy, newer.ActiveSessionIds);
+            Assert.AreEqual(1, applied.DeletedCount);
+            Assert.IsFalse(File.Exists(Path.Combine(directory, olderSessionId + ".jsonl")));
+            Assert.IsTrue(File.Exists(Path.Combine(directory, activeSessionId + ".jsonl")));
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
 }

@@ -871,7 +871,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        var window = new HistoryWindow(_history) { Owner = this };
+        var window = new HistoryWindow(
+            _history,
+            () => _workspace.ActiveSessionIds) { Owner = this };
         window.ShowDialog();
     }
 

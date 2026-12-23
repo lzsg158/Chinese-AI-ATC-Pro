@@ -145,6 +145,23 @@ public sealed class AtcSessionManager
     }
 
     /// <summary>
+    /// Sessions currently registered with this manager. The Host uses these IDs as the
+    /// protected active set during local call-history retention cleanup; copying the IDs
+    /// does not expose or mutate the sessions.
+    /// </summary>
+    public IReadOnlyList<string> GetRegisteredSessionIds()
+    {
+        lock (_gate)
+        {
+            return _sessions.Values
+                .Select(session => session.SessionId)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(sessionId => sessionId, StringComparer.Ordinal)
+                .ToArray();
+        }
+    }
+
+    /// <summary>
     /// Transitions the phase of one registered aircraft while coordinating with message
     /// processing. The caller must pass the phase it observed so stale Host/UI actions are
     /// rejected instead of silently moving the session from an unexpected state.

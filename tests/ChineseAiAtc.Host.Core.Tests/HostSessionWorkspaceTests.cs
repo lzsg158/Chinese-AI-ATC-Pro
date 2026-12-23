@@ -119,6 +119,18 @@ public sealed class HostSessionWorkspaceTests
     }
 
     [TestMethod]
+    public void ActiveSessionIds_TrackRegisteredSessions()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Ground);
+        var sessionId = workspace.Sessions.Single().SessionId;
+
+        CollectionAssert.AreEqual(new[] { sessionId }, workspace.ActiveSessionIds.ToArray());
+        Assert.IsTrue(workspace.RemoveAircraft("aircraft-a"));
+        Assert.AreEqual(0, workspace.ActiveSessionIds.Count);
+    }
+
+    [TestMethod]
     public void TransitionFlightPhase_UpdatesOnlyTargetSummaryAndRejectsStaleAction()
     {
         var workspace = new HostSessionWorkspace();

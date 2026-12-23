@@ -40,6 +40,12 @@ public sealed class HostSessionWorkspace
     public AtcPhraseologyLanguage PhraseologyLanguage => _phraseologyLanguage;
 
     /// <summary>
+    /// Session IDs currently live in this workspace. The Host passes this set to history
+    /// retention so an active recording file is never selected for deletion.
+    /// </summary>
+    public IReadOnlyCollection<string> ActiveSessionIds => _manager.GetRegisteredSessionIds();
+
+    /// <summary>
     /// Read-only recognized fields from the most recent pilot message
     /// (R01.03 display only; routing and session semantics are unchanged).
     /// </summary>
