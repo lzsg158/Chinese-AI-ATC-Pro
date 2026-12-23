@@ -54,7 +54,7 @@ public sealed class SimBriefLatestPlanProvider
     }
 
     /// <summary>Parse OFP XML without claiming network acquisition. Route tokens
-    /// remain filed text; do not interpret airway or constraint tokens as fixes.</summary>
+    /// are structured by syntax only; navigation identity remains unvalidated.</summary>
     public static SimBriefPlanResult ParseDocument(XDocument doc)
     {
         var root = doc.Root;

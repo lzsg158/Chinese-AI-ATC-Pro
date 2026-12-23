@@ -148,6 +148,13 @@ public sealed class SimBriefPlanParser
             issues.Add(new("AIRAC_CYCLE_INVALID", "AIRAC 周期格式非法，不能判定导航兼容。"));
         }
 
+        SimBriefRouteParseResult? routeAnalysis = null;
+        if (!fatal && route.Count > 0)
+        {
+            routeAnalysis = new SimBriefRouteParser().Parse(route, sid, star);
+            issues.AddRange(routeAnalysis.Issues);
+        }
+
         if (fatal) return Reject(issues);
         var warnings = issues.Count > 0;
         return new SimBriefPlanResult
@@ -155,7 +162,7 @@ public sealed class SimBriefPlanParser
             Status = warnings ? SimBriefPlanStatus.ParsedWithWarnings : SimBriefPlanStatus.Parsed,
             Callsign = callsign, AircraftType = aircraft,
             OriginIcao = origin, DestinationIcao = destination, AlternateIcao = alternate,
-            CruiseAltitudeFeet = cruise, RouteTokens = route,
+            CruiseAltitudeFeet = cruise, RouteTokens = route, RouteAnalysis = routeAnalysis,
             Sid = sid, Star = star, AiracCycle = cycle,
             ActuallyFetchedFromSimBrief = false,
             Issues = issues,

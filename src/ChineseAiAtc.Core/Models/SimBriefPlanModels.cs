@@ -45,6 +45,8 @@ public sealed record SimBriefPlanResult
     public string? AlternateIcao { get; init; }
     public int? CruiseAltitudeFeet { get; init; }
     public IReadOnlyList<string> RouteTokens { get; init; } = [];
+    /// <summary>Structured OFP route syntax. Navigation identity is never validated here.</summary>
+    public SimBriefRouteParseResult? RouteAnalysis { get; init; }
     public string? Sid { get; init; }
     public string? Star { get; init; }
     public string? AiracCycle { get; init; }

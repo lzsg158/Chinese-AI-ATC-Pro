@@ -120,9 +120,15 @@ public sealed class HostFlightPlanCoordinator
         }
 
         var matches = SimBriefAirportMatcher.Match(plan, catalog, ledger);
-        var messageText = plan.Message + (matches.HasRequiredMatches
-            ? " 起降机场身份已匹配；仍须核验航路。"
-            : " 起降机场尚未全部匹配；仅保留预览，不启用计划。");
+        var routeText = plan.RouteAnalysis is { } route
+            ? route.IsSyntaxValid
+                ? $" 航路语法解析为 {route.Legs.Count} 段；导航身份未验证。"
+                : $" 航路存在 {route.Issues.Count} 项语法问题；原文已保留。"
+            : " 航路结构未解析。";
+        var matchText = matches.HasRequiredMatches
+            ? " 起降机场身份已匹配。"
+            : " 起降机场尚未全部匹配。";
+        var messageText = plan.Message + routeText + matchText + " 仅保留预览，计划未激活。";
         Audit(key, "SimBriefPreviewReviewed", messageText);
         return new() { Status = HostFlightPlanStatus.Accepted, AircraftKey = key,
             SessionId = sessionId, Plan = plan, AirportMatches = matches, Message = messageText };

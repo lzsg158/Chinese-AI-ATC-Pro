@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Host.Core;
 
 namespace ChineseAiAtc.Host;
@@ -31,6 +32,18 @@ public sealed class SimBriefImportWindow : Window
         Closed += (_, _) => { _cancel.Cancel(); _username.Clear(); };
     }
 
+    private static string FormatRoute(SimBriefRouteParseResult? route)
+    {
+        if (route is null) return "航路解析：未解析（不启用计划）。";
+        var status = route.IsSyntaxValid ? "语法通过" : $"存在 {route.Issues.Count} 项问题";
+        var legs = route.Legs.Count == 0
+            ? "无航段（单点或仅程序）"
+            : string.Join("；", route.Legs.Take(12).Select(leg =>
+                $"{leg.From.Identifier} → {(leg.IsDirect ? "直飞" : leg.Airway)} → {leg.To.Identifier}"));
+        if (route.Legs.Count > 12) legs += $"；…共 {route.Legs.Count} 段";
+        return $"航路解析：{status}；{route.Legs.Count} 段；导航身份未验证（未接入可信导航数据）\n航路分段：{legs}";
+    }
+
     private async void Fetch(object sender, RoutedEventArgs e)
     {
         _fetch.IsEnabled = false;
@@ -42,8 +55,9 @@ public sealed class SimBriefImportWindow : Window
             var p = r.Plan;
             var matches = r.AirportMatches;
             var airportText = matches is null ? string.Empty : $"\n机场身份匹配：\n起飞：{matches.Origin.AirportRecordId ?? matches.Origin.Message}\n到达：{matches.Destination.AirportRecordId ?? matches.Destination.Message}\n备降：{matches.Alternate.AirportRecordId ?? matches.Alternate.Message}";
+            var routeText = FormatRoute(p?.RouteAnalysis);
             _output.Text = r.IsAccepted && p?.IsAccepted == true
-                ? $"{r.Message}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
+                ? $"{r.Message}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{routeText}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
                 : r.Message;
         }
         finally { if (!_cancel.IsCancellationRequested) _fetch.IsEnabled = true; }

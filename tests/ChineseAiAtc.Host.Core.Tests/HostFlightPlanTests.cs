@@ -77,6 +77,40 @@ public sealed class HostFlightPlanTests
     }
 
     [TestMethod]
+    public void SimBriefRoutePreviewReportsSyntaxAndStaysInactive()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.RestoreAircraft(new FlightIdentityRecord
+        {
+            FlightId = "flight-1", AircraftKey = "sim:user", SessionId = "session-1",
+            Callsign = "国航1234", Phase = FlightPhase.Parked, Station = AtcStation.ClearanceDelivery,
+            AirportRecordId = "CN-APT-0001", UpdatedAt = Now
+        });
+        var coordinator = new HostFlightPlanCoordinator(workspace, clock: () => Now);
+
+        var result = coordinator.ImportSimBriefPlan("sim:user", new SimBriefAuthorization
+        {
+            State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "fixture",
+            ExpiresAtUtc = Now.AddHours(1)
+        }, new SimBriefPlanPayload
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA1234",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = ["WXI", "DCT", "SHA"]
+        });
+
+        Assert.AreEqual(HostFlightPlanStatus.Accepted, result.Status);
+        Assert.IsTrue(result.Plan!.RouteAnalysis!.IsSyntaxValid);
+        StringAssert.Contains(result.Message, "航路语法解析为 1 段");
+        StringAssert.Contains(result.Message, "导航身份未验证");
+        StringAssert.Contains(result.Message, "计划未激活");
+        var summary = workspace.GetSummary("sim:user")!;
+        Assert.AreEqual("session-1", summary.SessionId);
+        Assert.AreEqual(FlightPhase.Parked, summary.CurrentFlightPhase);
+        Assert.IsTrue(coordinator.AuditEvents.Any(e => e.Kind == "SimBriefPreviewReviewed"));
+    }
+
+    [TestMethod]
     public void DifferentCallsignDoesNotImportIntoExistingSession()
     {
         var c = Setup();

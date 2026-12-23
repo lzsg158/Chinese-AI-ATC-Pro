@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 > [最新交接与下一项任务](#r0109-retention-and-date-filter) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
@@ -642,7 +642,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-09 | 🔄 独立机场地图 | 🔄 R05.01 地图显示（离线图层组装+Host入口，WPF渲染未接） <br> 🔄 R05.02 默认及第三方地景识别（离线识别+Host入口） <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> 🔄 R05.05 滑行路线规划校验（离线实现，实机待验） <br> 🔄 R05.09 按可靠几何重算（离线重算+Host入口） |
 | MOD-10 | 🔄 游戏内滑行引导 | 🔄 R05.06 绿色箭头（离线模型+Host入口，游戏内渲染未接） <br> 🔄 R05.07 HUD（离线提示文本） <br> 🔄 R05.08 滑行道名、转弯、等待点和偏航（离线判定） |
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
-| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（离线授权模型+解析，真实网络未接） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析） |
+| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（离线授权模型+解析，真实网络未接） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化，导航身份待验） |
 | MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
 | MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选须确认） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
 | MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认 <br> 🔄 R07.02 付费（授权不绕过） <br> 🔄 R07.03 可兼容修改版（未核实降级） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型） <br> 🔄 R07.05 机型能力档案和降级 <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC） |
@@ -3845,3 +3845,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - lin 确认 TeamCity 为唯一正式自动构建与验收平台。CircleCI 工作流在仓库配置中禁用（`when: false`），保留历史测试定义及共享 SDK 构建脚本，不删除测试、不降低 TeamCity 验收标准。历史 CircleCI 结果仅作历史记录。
 - CircleCI 服务端项目连接未解除，可能仍产生空流水线或旧任务通知；已启动的任务不受本提交影响。TeamCity 最新提交验收结果需独立核实，不提前标记通过。
+
+## 2026-12-24 · MOD-12 / R06.03 航路语法解析（离线子范围）
+
+- 新增 `SimBriefRouteParser` 与结构化航路模型：`SimBriefRouteElementKind`、`SimBriefRoutePointKind`、`SimBriefProcedureKind`、`SimBriefRouteRestriction`、`SimBriefRoutePoint`、`SimBriefRouteElement`、`SimBriefRouteLeg`、`SimBriefProcedureReference`、`SimBriefRouteParseResult`；`SimBriefPlanResult` 增加 `RouteAnalysis`。
+- 航路 token 按语法区分为航点、坐标、航路、DCT、速度/高度限制、SID/STAR 程序与未知项；SID/STAR 只校验名称语法，不冒称程序有效；未知 token 保留原文并报告，不猜测为航点。
+- 不跨未知项或程序边界伪造直飞航段；无可用航段或末尾的限制/航路报告问题，不静默丢弃、不猜测归属。`NavigationValidated` 始终为 false，原始 tokens 保留；计划仍仅预览、不激活、不写电台。
+- Host `ReviewPreview` 增加航路语法摘要与审计；WPF SimBrief 窗口显示航路结构、问题与航段前 12 项。起降机场匹配、呼号绑定和未匹配保留预览的既有策略不变。
+- 新增 7 项 Core 测试与 1 项 Host 路由预览/不激活测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次全量 Core 运行命中既有 Bridge open-ack 超时（`LiveAirportBridgeHostTests`），重跑全量通过；本提交 TeamCity 结果待核实。
+- R06.03 保持 🔄：可信导航身份、真实航路数据、完整交互、真实 SimBrief 网络与实机均未做。开发统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整产品验收 0/44。

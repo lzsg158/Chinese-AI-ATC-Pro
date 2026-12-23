@@ -1032,3 +1032,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - Host SimBrief 网络/离线预览统一经 ReviewPreview：绑定当前航空器键、会话 ID，复用航司目录呼号标准化，呼号不一致拒绝导入预览，不覆盖原会话。读取既有机场目录及 MSFS 映射账本，复用两个验证器；仅唯一已审核设施 ICAO 可转换为项目机场 ID。WPF SimBrief 窗口显示起降及备降匹配结果。未匹配保留预览，不能激活；账本身份匹配不等于当前地景可用。
 - 新增跨呼号与未审核/异常账本回归，尚待对应 TeamCity 构建结果。现有映射 0/270，真实航路解析、AIRAC 适配、自动区调责任、机模探测及实机仍未完成；11 个追踪项继续 🔄，统计不变。未新增清单编号。
+
+## 2026-12-24 · MOD-12 / R06.03 航路语法解析
+
+- `SimBriefRouteParser.Parse(IReadOnlyList<string>? routeTokens, string? sid = null, string? star = null)`（Core.Services）返回 `SimBriefRouteParseResult`：`IsSyntaxValid`、始终为 false 的 `NavigationValidated`、`NavigationValidationMessage`、`Elements`、`Legs`、`Issues`、`Sid`、`Star`。
+- 模型（Core.Models）：`SimBriefRouteElementKind {Waypoint, Coordinate, Airway, Direct, Restriction, Procedure, Unknown}`、`SimBriefRoutePointKind {Fix, Coordinate}`、`SimBriefProcedureKind {Sid, Star}`、`SimBriefRouteRestriction`（`SpeedKnots`/`MachHundredths`/`FlightLevel`/`MetricLevelTensOfMeters` 可空）、`SimBriefRoutePoint`、`SimBriefRouteElement`、`SimBriefRouteLeg`、`SimBriefProcedureReference`、`SimBriefRouteParseResult`。`SimBriefPlanResult.RouteAnalysis` 可空；未解析时为 null。
+- 语法规则：DCT；N/M 速度-高度限制、F 高度限制、S 米制高度限制；两种纬经度坐标格式；1–2 字母+1–3 数字航路；3–5 字母+1–2 数字（可加尾字母）程序；1–5 大写字母航点。`ROUTE_TOKEN_UNRECOGNIZED`、`ROUTE_RESTRICTION_NO_LEG`、`ROUTE_TRAILING_RESTRICTION` 等显式报告，原文保留。
+- `HostFlightPlanCoordinator.ReviewPreview` 消息与 `SimBriefPreviewReviewed` 审计新增航路语法摘要；不激活计划、不改会话阶段/席位/电台。`SimBriefImportWindow` 显示 `RouteAnalysis` 的语法/问题、航段数量与最多 12 条航段。
+- 无导航数据适配器、无真实 SimBrief 网络调用、无真实 COM；所有导航身份与程序有效性均未验证。
