@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1404-r1503-replay-cores) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1503-host-replay) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 个追踪项为 ☑️ 14、🔄 51、⚠️ 1、☐ 74。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1404-r1503-replay-cores)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 个追踪项为 ☑️ 16、🔄 49、⚠️ 1、☐ 74。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1503-host-replay)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -661,7 +661,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> 🔄 R14.04 自动、手动及语音请求播放（离线 Core 编排已实现，真实音频/语音与 Host 入口待接入） |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
 | MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> 🔄 R15.02 副驾驶与客舱事件时间戳（Core 事件/时间戳与校验已实现，用户设置与接入待做） <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留及 Host 归档窗口已实现，可选云备份未实现） |
-| MOD-33 | 🔄 回放 | 🔄 R15.03 时间轴暂停、定位和变速（离线 Core 只读时间轴） <br> 🔄 R15.04 航迹、文字与日志同步（离线 Core，Host 回放界面待接入） |
+| MOD-33 | ☑️ 回放 | ☑️ R15.03 时间轴暂停、定位和变速（Core 与 Host 只读回放窗口） <br> ☑️ R15.04 航迹、文字与日志同步（Core 与 Host 只读回放窗口） |
 | MOD-34 | 🔄 着陆分析（离线 Core） | 🔄 R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> 🔄 R15.06 按机型和跑道综合评分 <br> 🔄 R15.07 缺测标注 |
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
 | MOD-36 | ☐ 模拟器交通 | ☐ R04.02 AI 及可读取对象 <br> ☐ R16.02 展示全部可靠可枚举交通 <br> ☐ R16.03 目标来源和时间戳 |
@@ -3612,3 +3612,28 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - R14.04、R15.03、R15.04 由 ☐ 进入 🔄；MOD-33 由 ☐ 进入 🔄。
 - 开发统计：44 模块 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 追踪项 ☑️ 14、🔄 51、⚠️ 1、☐ 74。
 - 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。
+
+<a id="r1503-host-replay"></a>
+## 2026-12-23 · MOD-33 R15.03–R15.04 · Host 只读回放窗口
+
+**R15.03、R15.04 与 MOD-33 进入 ☑️（开发口径）。** 本轮把上一轮合入的只读回放核心接入 Windows Host；真实录制器到 Host 的写入、真实飞行数据回放和 Windows 桌面人工验收仍不在本轮范围。
+
+### 本轮实现
+
+- 新增 `HostReplayWorkspace`：只读扫描本地 JSONL，按航班分组给出摘要，按 `flightId` 建立 `FlightPlaybackTimeline`/`FlightPlaybackPlayer`；空航班、损坏行和非法回放数据分别报告，载入失败时清空旧播放器。它不写、不删、不改原始记录。
+- 新增 `ReplayWindow`：候选航班载入、播放/暂停、回到起点/跳到结尾、0.1–16 倍速范围和位置滑块；100 ms 定时推进回放时钟，暂停、定位和变速只影响回放时钟。
+- 界面同步显示重建飞行状态、当前已重放航迹图与坐标点、文字消息、事件日志和序列断点；航迹只绘制到当前回放位置，缺口以断点表格和当前断点提示呈现，不插值或补造事件。
+- 主窗口新增“航班回放...”入口，默认使用 `%LOCALAPPDATA%\ChineseAiAtcPro\flights`；不连接 MSFS、Bridge、COM 或自动驾驶，不发送任何许可、频率或设备指令。
+- 新增 5 项 `HostReplayWorkspaceTests`：航班分组/排序、载入与回放控制且文件不变、缺失航班清理旧播放器、损坏行报告、控制参数校验。
+
+### 验证
+
+- 本轮本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- 提交后的 Windows 验收结果待记录。Windows 验收会构建 WPF Host 并运行全部 Host.Core 测试。
+- 未运行真实录制数据、Windows 桌面人工操作、COM、MSFS 2024 或真实回放数据。
+
+### 状态
+
+- R15.03、R15.04 由 🔄 进入 ☑️；MOD-33 由 🔄 进入 ☑️。
+- 开发统计：44 模块 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 追踪项 ☑️ 16、🔄 49、⚠️ 1、☐ 74。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。真实记录、着陆分析和真实数据回放仍待接入。

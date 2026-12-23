@@ -976,3 +976,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 重建状态覆盖阶段、高度、速度、航向、下降率、经纬度、地面状态、起降机场、航路、下一航点、当前管制席位/频率/电台、最近指令/复诵/机组事件；缺失值保持 null，不做默认填充。
 - 序列缺口以 `FlightPlaybackBreakpoint` 列出，`ActiveBreakpoint`/`InBreakpoint` 标明当前回放位置；已应用序列按时间/序号排序。所有操作只读，不发送许可、频率、COM、MSFS、自动驾驶或其他设备指令。
 - 未接 Host 回放界面、真实 FlightRecorder 实时流或 MSFS；用于回放核心和确定性测试。
+
+## MOD-33 / R15.03–R15.04 · Host 只读回放
+
+- `HostReplayWorkspace(HostFlightRecordWorkspace)`：`ListFlights()` 返回 `HostReplayFlightSummary`（航班 ID、呼号、事件数、起止 UTC）；`LoadFlight(string flightId)` 返回 `HostReplayLoadResult`（Found、Error、Timeline、Player、Issues）。载入先清空旧时间轴/播放器，缺失航班返回 `Found=false`，损坏行通过 `Issues` 报告，非法事件返回不可回放错误。
+- `HostReplayWorkspace` 暴露 `Play`、`Pause`、`Seek`、`SeekToStart`、`SeekToEnd`、`SetSpeed`、`Advance`、`Snapshot` 和 `Timeline`；未载入时调用播放控制抛出 `InvalidOperationException`。它只读取本地归档，不写、不删、不改记录。
+- `ReplayWindow(HostFlightRecordWorkspace)` 是 WPF Host 只读界面：选择并载入航班，播放/暂停/回到起点/跳到结尾、倍速列表、回放位置滑块；显示重建状态、航迹图与位置点、文字消息、事件日志、序列断点。XAML 命名控件由 `MainWindow` 的“航班回放...”入口打开；无 MSFS/COM 写入或自动广播。
+- `HostReplayWorkspace.Timeline` 是 `FlightPlaybackTimeline`；窗口每 100 ms 推进一次回放时钟，`PositionSlider` 定位使用时间轴起始时间加秒数，所有定位时间以 UTC 处理。

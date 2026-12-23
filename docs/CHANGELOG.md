@@ -1155,3 +1155,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 合入 AI-B R15.03/R15.04：`FlightPlaybackTimeline`/`FlightPlaybackPlayer` 只读回放，暂停/继续、定位、0.1–16 倍速；快照重建状态、航迹、文字与日志，序列缺口标断点并不填充。只影响回放时钟。
 - 新增 21 项 Core 测试；本地 Core 1084/1084、Host.Core 68/68、Python 11/11；WPF Host Release 0 警告/0 错误。Windows 核心回归过滤器加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。
 - R14.04、R15.03、R15.04 由 ☐ 进入 🔄；MOD-30 保持 🔄、MOD-33 进入 🔄。开发统计：44 模块 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 追踪项 ☑️ 14、🔄 51、⚠️ 1、☐ 74；电脑验证 0/19，完整产品验收 0/44。代码合并提交 9896dd6（R14.04）和 382296e（R15.03/R15.04）；提交 [9d4f766](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d4f766e3e9a649ed78a0ecea0d835a6deefa4e5) 的 [CircleCI](https://app.circleci.com/workflow/3db42aa2-cf3e-4a29-a6e1-cb3d0f90cf61) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归（含 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`）。
+
+## 2026-12-23 · MOD-33 / R15.03–R15.04 · Host 只读回放窗口
+
+- 新增 `HostReplayWorkspace`：本地 JSONL 航班分组、只读载入时间轴和播放器；新增 5 项 Host.Core 测试。
+- WPF Host 新增“航班回放...”入口和 `ReplayWindow`：播放/暂停、回到起点/跳到结尾、倍速、位置滑块；同步显示重建状态、航迹图/坐标点、文字、事件日志和序列断点。只读，不写记录、不接 MSFS/COM、不发送指令。
+- 本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 0 警告/0 错误。R15.03、R15.04 与 MOD-33 进入 ☑️（开发口径）；真实录制接入、Windows 桌面人工验收仍待做。开发统计：44 模块 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 追踪项 ☑️ 16、🔄 49、⚠️ 1、☐ 74；电脑验证 0/19，完整产品验收 0/44。Windows 验收结果待记录。

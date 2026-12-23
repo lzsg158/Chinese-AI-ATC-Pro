@@ -182,6 +182,8 @@
                                     Content="天气面板..." Click="WeatherButton_Click" />
                             <Button x:Name="FlightRecordsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="航班记录..." Click="FlightRecordsButton_Click" />
+                            <Button x:Name="FlightReplayButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="航班回放..." Click="FlightReplayButton_Click" />
                             <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="一键诊断..." Click="DiagnosticsButton_Click" />
                         </StackPanel>
