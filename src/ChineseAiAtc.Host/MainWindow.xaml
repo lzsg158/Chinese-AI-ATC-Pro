@@ -162,7 +162,7 @@
                                                     Binding="{Binding HistoryCount}" Width="45" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <WrapPanel Grid.Row="1" Margin="0,8,0,0">
                             <Button x:Name="RemoveButton" Padding="10,4"
                                     Content="移除所选会话" IsEnabled="False"
                                     Click="RemoveButton_Click" />
@@ -184,9 +184,11 @@
                                     Content="航班记录..." Click="FlightRecordsButton_Click" />
                             <Button x:Name="FlightReplayButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="航班回放..." Click="FlightReplayButton_Click" />
+                            <Button x:Name="ExternalTrafficButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="外部航班..." Click="ExternalTrafficButton_Click" />
                             <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="一键诊断..." Click="DiagnosticsButton_Click" />
-                        </StackPanel>
+                        </WrapPanel>
                     </Grid>
                 </GroupBox>
             </DockPanel>

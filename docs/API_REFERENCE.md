@@ -983,3 +983,12 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostReplayWorkspace` 暴露 `Play`、`Pause`、`Seek`、`SeekToStart`、`SeekToEnd`、`SetSpeed`、`Advance`、`Snapshot` 和 `Timeline`；未载入时调用播放控制抛出 `InvalidOperationException`。它只读取本地归档，不写、不删、不改记录。
 - `ReplayWindow(HostFlightRecordWorkspace)` 是 WPF Host 只读界面：选择并载入航班，播放/暂停/回到起点/跳到结尾、倍速列表、回放位置滑块；显示重建状态、航迹图与位置点、文字消息、事件日志、序列断点。XAML 命名控件由 `MainWindow` 的“航班回放...”入口打开；无 MSFS/COM 写入或自动广播。
 - `HostReplayWorkspace.Timeline` 是 `FlightPlaybackTimeline`；窗口每 100 ms 推进一次回放时钟，`PositionSlider` 定位使用时间轴起始时间加秒数，所有定位时间以 UTC 处理。
+
+
+## MOD-38 / R04.10 · 外部真实航班模型与 Host 车道
+
+- `ExternalFlightTarget`（`SourceId`、`TargetKey`、`ObservedAtUtc`、可空 `LatitudeDegrees`/`LongitudeDegrees`、`AltitudeFeet`、`GroundSpeedKnots`、`HeadingDegrees`、`Callsign`、`AircraftType`、`OriginAirportId`、`DestinationAirportId`）表示一个只读外部真实的目标观测。
+- `ExternalFlightTrafficSnapshot` 是来源快照（`SourceId`、`SourceLabel`、`ObservedAtUtc`、`Targets`、`IsComplete`、`StatusMessage`）；`IExternalFlightTrafficSource.GetSnapshotAsync(CancellationToken)` 是未来外部服务接入点，当前 Host 未注册实现。
+- `FlightTrafficLaneKeys.Simulator(Guid, ulong)` / `ExternalReal(string, string)` 提供 `sim:` / `external:` 前缀的独立显示身份，不用于 ATC 会话键。
+- `HostExternalFlightWorkspace` 提供 `View`、`Clear()`、`Apply(snapshot, now, maxObservationAge)` 和预留的 `RefreshAsync(source, now, maxObservationAge, cancellationToken)`。默认 `View` 无目标；不完整、过期、来源不匹配、位置/数值非法或重复的目标不显示；失败时清空。`HostExternalFlightView`/`HostExternalFlightTargetView` 提供状态、来源、观测时间、图例、目标列和计数。
+- `ExternalTrafficWindow`（WPF）绑定该视图并显示未接入空态；主窗口“外部航班...”入口打开它。窗口和车道不创建 ATC 会话、不写频率、不接 COM/MSFS 或真实服务。

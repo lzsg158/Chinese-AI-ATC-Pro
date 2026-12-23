@@ -716,6 +716,12 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void ExternalTrafficButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new ExternalTrafficWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private void FlightReplayButton_Click(object sender, RoutedEventArgs e)
     {
         try

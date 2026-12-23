@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1503-host-replay) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0410-external-lane) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 个追踪项为 ☑️ 16、🔄 49、⚠️ 1、☐ 74。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1503-host-replay)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 17、🔄 50、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0410-external-lane)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -666,7 +666,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
 | MOD-36 | ☐ 模拟器交通 | ☐ R04.02 AI 及可读取对象 <br> ☐ R16.02 展示全部可靠可枚举交通 <br> ☐ R16.03 目标来源和时间戳 |
 | MOD-37 | ☐ 多人联机 | ☐ R04.03 联机目标与能力限制提示 |
-| MOD-38 | ☐ 外部真实航班 | ☐ R04.10 接口预留 <br> ☐ R16.04 真实与模拟目标分开显示 |
+| MOD-38 | 🔄 外部真实航班 | ☑️ R04.10 接口预留（只读接口与独立车道） <br> 🔄 R16.04 真实与模拟目标分开显示（Host 独立窗口已做，真实来源未接） |
 | MOD-39 | ☐ 账号 | ☐ R16.09 手机及邮箱注册登录、验证与找回 |
 | MOD-40 | ☐ 国内云服务 | ☐ R16.10 国内免费额度及短信成本 <br> ☐ R16.12 云故障时保留本地基础管制 |
 | MOD-41 | ☐ 主界面与模块 UI | ☐ R16.05 仪表板与完整功能页 <br> ☐ V41 无线电面板、发射结果、快捷键冲突提示和电台选择 |
@@ -3637,3 +3637,28 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - R15.03、R15.04 由 🔄 进入 ☑️；MOD-33 由 🔄 进入 ☑️。
 - 开发统计：44 模块 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 追踪项 ☑️ 16、🔄 49、⚠️ 1、☐ 74。
 - 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。真实记录、着陆分析和真实数据回放仍待接入。
+
+
+<a id="r0410-external-lane"></a>
+## 2026-12-23 · MOD-38 / R04.10 · 外部真实航班接口与独立车道（离线）
+
+**R04.10 进入 ☑️（接口预留口径）。R16.04 与 MOD-38 保持 🔄。** 本轮完成只读外部真实航班输入接口、独立 Host 显示车道和空态/拒绝测试；没有接入真实外部航班服务或凭据，因此“真实与模拟目标分开显示”的实际真实数据路径仍未完成。
+
+### 本轮实现
+
+- 新增 `ExternalFlightTarget`、`ExternalFlightTrafficSnapshot` 和 `IExternalFlightTrafficSource`。外部目标记录来源、目标键、观测时间、呼号、机型、位置、高度、地速、航向和起降场；位置为可空字段，缺失时不会用 `(0,0)` 伪造位置。
+- 新增 `FlightTrafficLaneKeys`：模拟器稳定键与外部目标稳定键使用不同命名空间（`sim:` / `external:`），仅用于显示和追踪分离，不参与 ATC 会话路由。
+- 新增 `HostExternalFlightWorkspace`：默认空态、未接入状态、来源/快照完整性/观测龄校验、无效和重复目标计数、过期或未来数据不显示、隔离车道和只读快照应用；`RefreshAsync` 预留 provider 入口，失败时清空并显示读取失败，不抓取模拟器目标。
+- 新增 `ExternalTrafficWindow` 和主窗口“外部航班...”入口：显示图例、来源、观测时间、状态、外部目标列和独立车道说明；当前未安装 provider，因此始终显示未接入空态，不显示虚构航班。
+- 该车道不创建 ATC 会话、不修改频率或飞行状态、不调用 COM/MSFS，也不覆盖模拟器交通目标。
+
+### 验证
+
+- 新增 10 项 `HostExternalFlightWorkspaceTests`，覆盖默认空态、独立稳定键、来源/位置/范围校验、缺少位置拒绝、无效与重复目标、过期/边界观测龄、不完整快照、provider 成功与失败和清理。
+- 本地 Core **1084/1084**、Host.Core **83/83**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）；未运行 Windows 桌面人工操作。
+- 本轮代码提交后的 CircleCI 证据待记录。
+
+### 状态
+
+- R04.10 由 ☐ 进入 ☑️（接口预留）；R16.04 由 ☐ 进入 🔄；MOD-38 由 ☐ 进入 🔄。真实外部来源、显示真实数据与电脑验收仍待完成。
+- 开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 17、🔄 50、⚠️ 1、☐ 72；电脑验证仍 0/19（5 项可开始），完整产品验收仍 0/44。

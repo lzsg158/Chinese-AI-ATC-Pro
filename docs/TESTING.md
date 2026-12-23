@@ -1551,3 +1551,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 5 项 `HostReplayWorkspaceTests`：按航班分组且新航班在前；载入后通过播放、4 倍速推进、定位到结尾验证事件数/地速/航迹同步且原 JSONL 字节不变；缺失航班返回未找到并清空旧播放器；损坏行报告且保留有效事件；未载入/空 ID/非法倍速/非 UTC 定位的错误处理。
 - 本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
 - 未运行 Windows 桌面人工操作、真实录制数据、COM 或 MSFS 2024；代码提交 [c502327](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c5023279350de3b01e788e7ce7c18ba650f421da) 的 [CircleCI](https://app.circleci.com/workflow/a2f16d0d-63d4-444e-9e83-266e80594393) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+
+## 2026-12-23 · MOD-38 / R04.10 · Host 外部真实航班车道测试
+
+- 新增 10 项 `HostExternalFlightWorkspaceTests`：默认未接入空态、独立外部稳定键与模拟器键分离、来源/位置/范围校验、缺失位置拒绝、无效和重复目标计数、过期与边界观测龄、不完整快照、provider 成功/失败和空 provider 清理。
+- 本地 Core **1084/1084**、Host.Core **83/83**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实外部航班服务或 COM/MSFS。
+- R04.10 接口预留进入 ☑️；R16.04、MOD-38 仍为 🔄，因为真实来源未接入。代码提交后的 CI 证据待记录。

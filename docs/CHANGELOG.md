@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-23 — MOD-38 / R04.10 external real-flight lane
+- Added the reserved read-only external real-flight input models and `IExternalFlightTrafficSource`; targets cannot be filled from simulator traffic, position is nullable, and simulator/external stable keys are separate.
+- Added `HostExternalFlightWorkspace` and `ExternalTrafficWindow` plus the Host “外部航班...” entry. The default lane is explicitly unconnected; incomplete, stale, invalid, duplicate or source-mismatched targets are hidden; provider failures clear the lane.
+- Added 10 `HostExternalFlightWorkspaceTests`; local Core 1084/1084, Host.Core 83/83, Python 11/11, WPF Host Release build 0 warnings/0 errors. R04.10 interface reservation is development-complete; R16.04 and MOD-38 remain in progress because no real external provider is connected.
+
 ## 2026-12-17 — R01.10 clean Windows stage diagnostics
 - Rebuilt the native-build wrapper from the last known-good diagnostic version, separating VsDevCmd initialization (exit 11) from sdk/build.ps1 (exit 21). Added SDK stage markers and line-based log parsing in report schema version 2. Exact Windows CI validation is pending.
 
