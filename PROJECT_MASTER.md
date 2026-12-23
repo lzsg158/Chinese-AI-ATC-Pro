@@ -47,6 +47,7 @@ See docs/ARCHITECTURE.md for the architecture draft and docs/ROADMAP.md for the 
 - Provide one Windows installer for home and internet-cafe computers. Do not provide a second ZIP portable distribution.
 - User accounts support both phone and email registration/login. Cloud provider and free-tier limits remain subject to validation.
 - Development proceeds incrementally. A feature is complete only after implementation, tests, compatibility checks, documentation and a successful main-branch commit.
+- 2026-12-23 user decision: the user currently has no suitable Windows test computer. Work that requires PC, MSFS 2024, real COM or real device verification is deferred as pending; offline tasks that do not need those conditions continue. PC verification will be handled together when the user later uses an internet café. Deferral never counts as verification or product completion.
 
 ## Development constraints
 - Continue in this repository and on main only.
