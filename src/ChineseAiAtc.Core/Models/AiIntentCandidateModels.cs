@@ -59,6 +59,13 @@ public sealed record AiIntentCandidateEvaluation
     public AtcIntent ProposedIntent { get; init; } = AtcIntent.Unknown;
     public double? ProposedConfidence { get; init; }
     public string ProviderId { get; init; } = "unknown";
+
+    /// <summary>
+    /// Deterministic fields the candidate conflicted with (audit only).
+    /// Candidate values are never written back; the deterministic values
+    /// stay authoritative and the conflict is marked untrusted here.
+    /// </summary>
+    public IReadOnlyList<AtcParsedField> ConflictingFields { get; init; } = [];
 }
 
 /// <summary>

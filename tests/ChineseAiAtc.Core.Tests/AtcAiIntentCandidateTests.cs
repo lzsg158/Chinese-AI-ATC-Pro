@@ -233,8 +233,11 @@ public sealed class AtcAiIntentCandidateTests
         Assert.AreEqual(0, provider.CallCount);
         Assert.AreEqual(AiIntentCandidateStatus.NotNeeded, result.Evaluation.Status);
         Assert.AreEqual(AtcIntent.RequestTaxi, result.Response.RecognizedIntent);
-        Assert.IsFalse(session.EventJournal.Any(item =>
-            item.Type == AtcSessionEventType.AiIntentCandidateEvaluated));
+        // V01: audit event is recorded even when AI was not consulted.
+        Assert.IsTrue(session.EventJournal.Any(item =>
+            item.Type == AtcSessionEventType.AiIntentCandidateEvaluated
+            && item.AiIntentCandidateEvaluation!.Status
+                == AiIntentCandidateStatus.NotNeeded));
     }
 
     [TestMethod]
@@ -255,8 +258,10 @@ public sealed class AtcAiIntentCandidateTests
         Assert.AreEqual(0, provider.CallCount);
         Assert.AreEqual(AiIntentCandidateStatus.RejectedUntrustedInput, result.Evaluation.Status);
         Assert.AreEqual(AtcIntent.Unknown, result.Response.RecognizedIntent);
-        Assert.IsFalse(session.EventJournal.Any(item =>
-            item.Type == AtcSessionEventType.AiIntentCandidateEvaluated));
+        Assert.IsTrue(session.EventJournal.Any(item =>
+            item.Type == AtcSessionEventType.AiIntentCandidateEvaluated
+            && item.AiIntentCandidateEvaluation!.Status
+                == AiIntentCandidateStatus.RejectedUntrustedInput));
     }
 
     [TestMethod]
@@ -379,7 +384,7 @@ public sealed class AtcAiIntentCandidateTests
         Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, known.Status);
         Assert.AreEqual(AiIntentCandidateStatus.NotNeeded,
             known.AiIntentCandidateEvaluation?.Status);
-        Assert.AreEqual(0, session.EventJournal.Count(item =>
+        Assert.AreEqual(1, session.EventJournal.Count(item =>
             item.Type == AtcSessionEventType.AiIntentCandidateEvaluated));
 
         var unknown = await manager.ProcessPilotMessageWithAiCandidateAsync(
@@ -393,7 +398,7 @@ public sealed class AtcAiIntentCandidateTests
         Assert.AreEqual(AtcIntent.CheckIn,
             unknown.AiIntentCandidateEvaluation?.EffectiveIntent);
         Assert.AreEqual(2, session.History.Count);
-        Assert.AreEqual(1, session.EventJournal.Count(item =>
+        Assert.AreEqual(2, session.EventJournal.Count(item =>
             item.Type == AtcSessionEventType.AiIntentCandidateEvaluated));
     }
 

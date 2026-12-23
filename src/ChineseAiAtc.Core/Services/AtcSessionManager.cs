@@ -601,8 +601,9 @@ public sealed class AtcSessionManager
         timeoutCts.CancelAfter(timeout);
         try
         {
-            var candidate = await provider
-                .TryGetCandidateAsync(context, timeoutCts.Token)
+            var pending = provider.TryGetCandidateAsync(context, timeoutCts.Token);
+            AtcSession.ObserveAbandoned(pending);
+            var candidate = await pending
                 .WaitAsync(timeoutCts.Token)
                 .ConfigureAwait(false);
             return new ProviderCallResult(candidate, null);

@@ -98,14 +98,18 @@ public static class AiIntentCandidateGate
                 proposedConfidence);
         }
 
-        if (ConflictsWithDeterministicField(request, candidate, runway, route))
+        var conflictingFields = ConflictingFields(request, candidate, runway, route);
+        if (conflictingFields.Count > 0)
         {
             return Evaluation(
                 AiIntentCandidateStatus.RejectedConflictingField,
                 AtcIntent.Unknown,
                 normalizedProviderId,
                 proposedIntent,
-                proposedConfidence);
+                proposedConfidence) with
+            {
+                ConflictingFields = conflictingFields
+            };
         }
 
         if (IsReportIntentWithoutDeterministicValue(proposedIntent, request))
@@ -215,45 +219,68 @@ public static class AiIntentCandidateGate
         runway = NormalizeText(candidate.Runway);
         route = NormalizeText(candidate.Route);
 
-        return (callsign is null || callsign.Length <= MaximumCandidateCallsignLength)
-            && (runway is null || runway.Length <= MaximumCandidateRunwayLength)
-            && (route is null || route.Length <= MaximumCandidateRouteLength)
+        return (callsign is null
+                || (callsign.Length <= MaximumCandidateCallsignLength
+                    && callsign.All(character =>
+                        char.IsLetterOrDigit(character) || character is ' ' or '-')))
+            && (runway is null
+                || (runway.Length <= MaximumCandidateRunwayLength
+                    && IsValidRunwayDesignator(runway)))
+            && (route is null
+                || (route.Length <= MaximumCandidateRouteLength
+                    && route.All(character =>
+                        char.IsLetterOrDigit(character)
+                        || character is ' ' or '-' or '/' or '.')))
             && (candidate.AltitudeFeet is null or >= 0 and <= 100_000)
             && (candidate.SpeedKnots is null or >= 0 and <= 999)
             && (candidate.HeadingDegrees is null or >= 0 and <= 359);
     }
 
-    private static bool ConflictsWithDeterministicField(
+    private static IReadOnlyList<AtcParsedField> ConflictingFields(
         AtcRequest request,
         AiIntentCandidate candidate,
         string? runway,
         string? route)
     {
+        var fields = new List<AtcParsedField>();
         if (request.ReportedAltitudeFeet is { } altitude
             && candidate.AltitudeFeet is { } candidateAltitude
             && altitude != candidateAltitude)
-            return true;
+            fields.Add(AtcParsedField.Altitude);
 
         if (request.ReportedSpeedKnots is { } speed
             && candidate.SpeedKnots is { } candidateSpeed
             && speed != candidateSpeed)
-            return true;
+            fields.Add(AtcParsedField.Speed);
 
         if (request.ReportedHeadingDegrees is { } heading
             && candidate.HeadingDegrees is { } candidateHeading
             && heading != candidateHeading)
-            return true;
+            fields.Add(AtcParsedField.Heading);
 
         var requestRunway = NormalizeText(request.ReportedRunway);
         if (requestRunway is not null
             && runway is not null
             && !string.Equals(requestRunway, runway, StringComparison.OrdinalIgnoreCase))
-            return true;
+            fields.Add(AtcParsedField.Runway);
 
         var requestRoute = NormalizeText(request.ReportedRoute);
-        return requestRoute is not null
+        if (requestRoute is not null
             && route is not null
-            && !string.Equals(requestRoute, route, StringComparison.OrdinalIgnoreCase);
+            && !string.Equals(requestRoute, route, StringComparison.OrdinalIgnoreCase))
+            fields.Add(AtcParsedField.Route);
+
+        return fields;
+    }
+
+    private static bool IsValidRunwayDesignator(string runway)
+    {
+        var value = runway.Trim().ToUpperInvariant();
+        if (value.Length is not (2 or 3))
+            return false;
+        if (!int.TryParse(value[..2], out var number) || number is < 1 or > 36)
+            return false;
+        return value.Length == 2 || value[2] is 'L' or 'R' or 'C';
     }
 
     private static bool IsReportIntentWithoutDeterministicValue(AtcIntent intent, AtcRequest request) =>

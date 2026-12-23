@@ -792,8 +792,9 @@ public sealed class AtcSession
             timeoutCts.CancelAfter(timeout);
             try
             {
-                var candidate = await provider
-                    .TryGetCandidateAsync(context, timeoutCts.Token)
+                var pending = provider.TryGetCandidateAsync(context, timeoutCts.Token);
+                ObserveAbandoned(pending);
+                var candidate = await pending
                     .WaitAsync(timeoutCts.Token)
                     .ConfigureAwait(false);
                 evaluation = AiIntentCandidateGate.Evaluate(request, candidate, providerId);
@@ -858,6 +859,19 @@ public sealed class AtcSession
         return CompletePilotMessage(request, message, correlationId, evaluation, aiConsulted);
     }
 
+    /// <summary>
+    /// A provider that ignores cancellation may fault after the timeout;
+    /// observe that fault so it never surfaces as an unobserved exception
+    /// or leaks into a later message. The late result is discarded.
+    /// </summary>
+    internal static void ObserveAbandoned(Task<AiIntentCandidate?> pending) =>
+        _ = pending.ContinueWith(
+            static task => _ = task.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted
+                | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
     private AiIntentCandidateProcessingResult CompletePilotMessage(
         AtcRequest request,
         string message,
@@ -865,7 +879,8 @@ public sealed class AtcSession
         AiIntentCandidateEvaluation evaluation,
         bool aiConsulted)
     {
-        if (aiConsulted)
+        // Audit every AI-path outcome: accepted, rejected, timed out,
+        // degraded, not needed and untrusted-input alike (V01).
         {
             RecordEvent(
                 AtcSessionEventType.AiIntentCandidateEvaluated,
