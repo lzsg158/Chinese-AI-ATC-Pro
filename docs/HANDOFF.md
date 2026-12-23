@@ -3564,4 +3564,4 @@ R06.02 仍为 🔄。本轮只复用已有 Core 草稿和整版替换编辑器�
 - 新增 7 项 `HostWeatherWorkspaceTests`：本机单独不产生机场 QNH、有效机场 METAR、异地、过期、部分缺测、无法解析观测时间、无来源及不推断跑道。
 - 本地 Host.Core **64/64**、Core **1063/1063**（本轮未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告、0 错误；Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实 MSFS 天气读取、COM、TTS 或云。
 - R14.05、R14.06 由 ☐ 进入 ☑️（开发口径，依赖只读 Host 展示和边界测试）；R14.01 仍为 🔄。开发统计：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 14、🔄 48、⚠️ 1、☐ 77；电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。
-- 代码提交与 CircleCI 结果待在后续证据提交中记录。
+- 代码提交 [a42ebd9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a42ebd967ee37c23e2df8ee177421d3207c53b68) 的 [CircleCI](https://app.circleci.com/workflow/4ffc5d67-3cb5-4fbc-a55e-1d5d7d505232) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
