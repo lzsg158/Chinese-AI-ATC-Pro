@@ -30,6 +30,14 @@ public sealed record FrequencyPlanCoverageReport
     public int AccFrequencyAssignedCount { get; init; }
     public int MissingFrequencyCount { get; init; }
     public int HandoffRouteCount { get; init; }
+    // V02 apron seat records in the project-authored plan. These counts
+    // describe plan records only; they do not claim MSFS apron geometry
+    // or any live simulator source has been verified.
+    public int ApronPositionCount { get; init; }
+    public int ApronMergedWithGroundCount { get; init; }
+    public int ApronMergeConsistentCount { get; init; }
+    public int ApronIndependentCount { get; init; }
+    public int ApronMissingCount { get; init; }
     public int ValidationErrorCount { get; init; }
     public int ValidationWarningCount { get; init; }
     public List<FrequencyPlanIssue> ValidationIssues { get; init; } = [];

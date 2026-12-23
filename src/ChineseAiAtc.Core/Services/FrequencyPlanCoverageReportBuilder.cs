@@ -53,6 +53,7 @@ public sealed class FrequencyPlanCoverageReportBuilder
             .Distinct()
             .Count());
         var missingFrequencies = CountMissingFrequencies(plan, sectors);
+        var apronCounts = CountApronRecords(plan);
         var isComplete = targetAirports > 0
             && plan.Airports.Count >= targetAirports
             && configuredPositions >= expectedPositions
@@ -88,6 +89,11 @@ public sealed class FrequencyPlanCoverageReportBuilder
             AccFrequencyAssignedCount = assignedAccFrequencies,
             MissingFrequencyCount = missingFrequencies,
             HandoffRouteCount = plan.HandoffRoutes.Count,
+            ApronPositionCount = apronCounts.Present,
+            ApronMergedWithGroundCount = apronCounts.MergedWithGround,
+            ApronMergeConsistentCount = apronCounts.MergeConsistent,
+            ApronIndependentCount = apronCounts.Independent,
+            ApronMissingCount = apronCounts.Missing,
             ValidationErrorCount = validation.ErrorCount,
             ValidationWarningCount = validation.WarningCount,
             ValidationIssues = validation.Issues.ToList()
@@ -126,6 +132,7 @@ public sealed class FrequencyPlanCoverageReportBuilder
         builder.AppendLine($"- 已配置有效频率：{report.AssignedFrequencyCount}（机场 {report.AssignedFrequencyCount - report.AccFrequencyAssignedCount} + ACC {report.AccFrequencyAssignedCount}）");
         builder.AppendLine($"- 未配置或无效频率：{report.MissingFrequencyCount}");
         builder.AppendLine($"- 区调交接路线：{report.HandoffRouteCount}");
+        builder.AppendLine($"- 机坪席位记录：{report.ApronPositionCount}（已并入本机场 GND {report.ApronMergedWithGroundCount}，其中合并记录一致 {report.ApronMergeConsistentCount}；未与 GND 互认合并 {report.ApronIndependentCount}；缺失 {report.ApronMissingCount}）");
         builder.AppendLine();
         builder.AppendLine("## 校验结果");
         builder.AppendLine();
@@ -138,7 +145,48 @@ public sealed class FrequencyPlanCoverageReportBuilder
         builder.AppendLine();
         builder.AppendLine("- 该报告只描述 `data/frequency-plan.json` 的频率计划；机场使用项目目录 ID，MSFS 2024 设施/场景绑定由独立映射账本核验，不要求在本计划中填写 `simAirportIdent`。");
         builder.AppendLine("- 频率计划覆盖完整不等于 MSFS 2024 设施绑定、Windows Host、真实 COM 或实机验收完成。");
+        builder.AppendLine("- 机坪席位记录是项目原创频率计划记录，已并入 GND 只表示席位合并声明一致，不证明 MSFS 机坪几何或实机来源已核验；机坪几何覆盖由映射账本独立统计，未知时不推断。");
         return builder.ToString();
+    }
+
+    // V02: count apron seat records as declared in the plan. A merge is
+    // counted only on mutual declaration with the same airport's GND seat;
+    // consistency additionally requires the exact pair on both sides, both
+    // seats enabled and one shared frequency/spacing/radio channel.
+    private static (int Present, int MergedWithGround, int MergeConsistent, int Independent, int Missing)
+        CountApronRecords(FrequencyPlan plan)
+    {
+        var present = 0;
+        var merged = 0;
+        var consistent = 0;
+        var independent = 0;
+        foreach (var airport in plan.Airports)
+        {
+            var apron = airport.Positions?.Apron;
+            if (apron is null)
+                continue;
+            present++;
+            var ground = airport.Positions?.Ground;
+            var apronCombined = apron.CombinedWithPositionIds ?? [];
+            var groundCombined = ground?.CombinedWithPositionIds ?? [];
+            var mutual = ground is not null
+                && apronCombined.Contains(ground.Id, StringComparer.OrdinalIgnoreCase)
+                && groundCombined.Contains(apron.Id, StringComparer.OrdinalIgnoreCase);
+            if (!mutual)
+            {
+                independent++;
+                continue;
+            }
+            merged++;
+            var exactPair = apronCombined.Count == 1 && groundCombined.Count == 1;
+            var sharedChannel = apron.Frequency.FrequencyMHz == ground!.Frequency.FrequencyMHz
+                && apron.Frequency.SpacingKHz == ground.Frequency.SpacingKHz
+                && apron.Frequency.RadioUnit == ground.Frequency.RadioUnit
+                && apron.Frequency.Enabled && ground.Frequency.Enabled;
+            if (exactPair && apron.Enabled && ground.Enabled && sharedChannel)
+                consistent++;
+        }
+        return (present, merged, consistent, independent, plan.Airports.Count - present);
     }
 
     private static IEnumerable<FrequencyPosition?> RequiredPositions(AirportFrequencyPositions positions) =>

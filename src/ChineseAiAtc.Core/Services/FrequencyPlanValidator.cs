@@ -209,6 +209,7 @@ public sealed class FrequencyPlanValidator
                 Add("UNKNOWN_HANDOFF_TARGET", $"handoffRoutes/{route.Id}/toPositionId", $"找不到目标席位 '{route.ToPositionId}'。");
         }
 
+        ValidateApronGroundMerge(plan, Add);
         ValidateCombinedPositionGroups(plan, Add);
         ValidateFrequencyReuse(plan, catalog.Positions, Add);
 
@@ -357,6 +358,57 @@ public sealed class FrequencyPlanValidator
             && string.Equals(position.Id, positionId, StringComparison.OrdinalIgnoreCase));
     }
 
+
+    // V02: an APRON seat record that declares a merge must merge with the
+    // same airport's GND seat only, as an exact mutual pair. An APRON seat
+    // with no merge declaration stays an independent record; this check
+    // never invents a merge or a simulator source for it.
+    private static void ValidateApronGroundMerge(
+        FrequencyPlan plan,
+        Action<string, string, string, FrequencyPlanIssueSeverity> add)
+    {
+        foreach (var airport in plan.Airports)
+        {
+            if (airport.Positions?.Apron is not { } apron)
+                continue;
+
+            var apronPath = $"airports/{airport.Id}/positions/apron/combinedWithPositionIds";
+            var apronCombined = apron.CombinedWithPositionIds ?? [];
+            if (apronCombined.Distinct(StringComparer.OrdinalIgnoreCase).Count() != apronCombined.Count)
+                add("APRON_COMBINED_DUPLICATE", apronPath,
+                    $"机坪席位 '{apron.Id}' 的合并声明存在重复项。", FrequencyPlanIssueSeverity.Error);
+            if (apronCombined.Contains(apron.Id, StringComparer.OrdinalIgnoreCase))
+                add("APRON_COMBINED_WITH_SELF", apronPath,
+                    $"机坪席位 '{apron.Id}' 不能与自身合并。", FrequencyPlanIssueSeverity.Error);
+
+            var ground = airport.Positions.Ground;
+            if (ground is null)
+            {
+                if (apronCombined.Count != 0)
+                    add("APRON_MERGED_WITHOUT_GROUND", apronPath,
+                        $"机场 '{airport.Id}' 缺少地面席位，机坪席位 '{apron.Id}' 的合并声明无对应 GND 记录。",
+                        FrequencyPlanIssueSeverity.Error);
+                continue;
+            }
+
+            var groundCombined = ground.CombinedWithPositionIds ?? [];
+            var mergeDeclared = apronCombined.Contains(ground.Id, StringComparer.OrdinalIgnoreCase)
+                || groundCombined.Contains(apron.Id, StringComparer.OrdinalIgnoreCase);
+            if (apronCombined.Count != 0
+                && !(apronCombined.Count == 1
+                    && string.Equals(apronCombined[0], ground.Id, StringComparison.OrdinalIgnoreCase)))
+                add("APRON_MERGE_NOT_GROUND_ONLY", apronPath,
+                    $"机坪席位 '{apron.Id}' 声明合并时只能并入本机场地面席位 '{ground.Id}'，不能并入其他席位。",
+                    FrequencyPlanIssueSeverity.Error);
+            if (mergeDeclared
+                && !(groundCombined.Count == 1
+                    && string.Equals(groundCombined[0], apron.Id, StringComparison.OrdinalIgnoreCase)))
+                add("GROUND_MERGE_NOT_APRON_ONLY",
+                    $"airports/{airport.Id}/positions/ground/combinedWithPositionIds",
+                    $"地面席位 '{ground.Id}' 与机坪席位 '{apron.Id}' 合并时只能声明该机坪席位，不能同时并入其他席位或重复声明。",
+                    FrequencyPlanIssueSeverity.Error);
+        }
+    }
 
     private static void ValidateCombinedPositionGroups(
         FrequencyPlan plan,
