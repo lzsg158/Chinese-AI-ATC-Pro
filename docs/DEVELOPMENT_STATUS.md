@@ -1936,3 +1936,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 合入 AI-A `8c6d8cd`（主控 `fb195dc`）与 AI-B `f8514db`（主控 `ebdd7cd`），分别新增 10 项 Core 与 7 项 Host 多会话隔离验收测试；两个 bundle 均基于 `f721e36`，在 `51fde25` 之后顺序合入，无冲突。字段/测试覆盖包括同呼号独立路由与歧义拒送、跨会话事件去重与冲突、阶段/复诵/交接隔离、语言历史不改写、并发与 AI 异步候选、会话移除与重注册，以及 Host 记录/展示不串台。
 - 本轮只合入测试，未改变生产代码；Windows 核心回归过滤加入 `AtcMultiSessionIsolationAcceptanceTests`。定向 Core 10/10、Host 7/7；合并后本地 Core 1117/1117、Host.Core 94/94、Python 11/11；WPF Host Release 构建 0 警告 0 错误；Core 测试构建保留既有 CS1998 警告。R01.04 仍为 🔄；开发统计不变（模块 4/16/1/23、追踪项 19/48/1/72；电脑验证 0/19，完整产品验收 0/44）。
+- 代码提交 [cf5ff4d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cf5ff4d27bf4563441415319f8be764b6dd473f2) 的 [CircleCI](https://app.circleci.com/workflow/cd15a152-0bf2-4af6-9df0-eae9438e497c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。

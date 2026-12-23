@@ -1577,5 +1577,5 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 ## 2026-12-23 · R01.04 多会话隔离验收测试
 
 - 新增 `AtcMultiSessionIsolationAcceptanceTests` 10 项与 `HostMultiSessionIsolationTests` 7 项；覆盖同呼号独立键与歧义拒送、跨会话事件去重/冲突与重注册、阶段/复诵/交接/语言/许可审核隔离、并发和 AI 异步候选、会话移除，以及 Host 记录归属与识别字段展示。
-- 定向：Core 10/10、Host 7/7。合并后本地：Core 1117/1117、Host.Core 94/94、Python 11/11；WPF Host Release 0 警告 0 错误。提交后的 CircleCI 结果待记录。
+- 定向：Core 10/10、Host 7/7。合并后本地：Core 1117/1117、Host.Core 94/94、Python 11/11；WPF Host Release 0 警告 0 错误。代码提交 [cf5ff4d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cf5ff4d27bf4563441415319f8be764b6dd473f2) 的 [CircleCI](https://app.circleci.com/workflow/cd15a152-0bf2-4af6-9df0-eae9438e497c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
 - 测试运行仍需保持无真实 MSFS、COM、TTS 或 Windows 桌面人工验证；测试通过不等于实机验收。
