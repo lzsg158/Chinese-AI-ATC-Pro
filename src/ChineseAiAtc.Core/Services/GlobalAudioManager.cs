@@ -114,6 +114,12 @@ public sealed class GlobalAudioManager
         }
     }
 
+    /// <summary>Removes one still-pending request by ID; active playbacks are untouched.</summary>
+    public bool RemovePending(string? requestId) => _queue.RemovePending(requestId);
+
+    /// <summary>Discards pending requests expired at or before nowUtc; returns the count.</summary>
+    public int PruneExpiredPending(DateTimeOffset nowUtc) => _queue.PruneExpired(nowUtc);
+
     /// <summary>Starts the next request on the default channel; other channels are untouched.</summary>
     public AudioPlaybackResult TryStartNext(DateTimeOffset? nowUtc = null) =>
         TryStartNextForChannel(null, nowUtc);

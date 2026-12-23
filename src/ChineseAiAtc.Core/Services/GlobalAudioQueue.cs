@@ -214,6 +214,26 @@ public sealed class GlobalAudioQueue
             return _pending.ToArray();
     }
 
+    /// <summary>
+    /// Removes one pending request by ID (superseded or cancelled before it
+    /// started). Returns false when no such pending request exists; an
+    /// already-active playback is not affected.
+    /// </summary>
+    public bool RemovePending(string? requestId)
+    {
+        var id = requestId?.Trim();
+        if (string.IsNullOrEmpty(id)) return false;
+        lock (_gate)
+        {
+            var index = _pending.FindIndex(item =>
+                string.Equals(item.RequestId, id, StringComparison.Ordinal));
+            if (index < 0) return false;
+            _pending.RemoveAt(index);
+            _pendingIds.Remove(id);
+            return true;
+        }
+    }
+
     /// <summary>Removes all pending requests and returns how many were removed.</summary>
     public int Clear()
     {
