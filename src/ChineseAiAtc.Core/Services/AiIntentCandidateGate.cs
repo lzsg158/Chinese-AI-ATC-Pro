@@ -162,24 +162,31 @@ public static class AiIntentCandidateGate
             : value[..MaximumProviderIdLength];
     }
 
-    public static string Describe(AiIntentCandidateEvaluation evaluation)
+    public static string Describe(AiIntentCandidateEvaluation evaluation) =>
+        Describe(evaluation, AtcPhraseologyLanguage.Chinese);
+
+    public static string Describe(
+        AiIntentCandidateEvaluation evaluation,
+        AtcPhraseologyLanguage language)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
+        string Msg(string chinese, string english) =>
+            language == AtcPhraseologyLanguage.English ? english : chinese;
         return evaluation.Status switch
         {
-            AiIntentCandidateStatus.NotNeeded => "确定性解析已识别意图，未咨询 AI。",
-            AiIntentCandidateStatus.Accepted => $"AI 候选意图通过安全门并采用：{evaluation.EffectiveIntent}。",
-            AiIntentCandidateStatus.NoCandidate => "AI 未返回可用候选意图，保持确定性结果。",
-            AiIntentCandidateStatus.RejectedInvalidIntent => "AI 候选意图无效，已拒绝。",
-            AiIntentCandidateStatus.RejectedLowConfidence => "AI 候选置信度不足，已拒绝。",
-            AiIntentCandidateStatus.RejectedInvalidValue => "AI 候选字段值无效，已拒绝。",
-            AiIntentCandidateStatus.RejectedUntrustedInput => "确定性解析标记了不可信字段，未采用 AI。",
-            AiIntentCandidateStatus.RejectedCallsignMismatch => "AI 候选呼号与当前会话不一致，已拒绝。",
-            AiIntentCandidateStatus.RejectedConflictingField => "AI 候选字段与确定性解析冲突，已拒绝。",
-            AiIntentCandidateStatus.RejectedMissingReportedValue => "报告类意图缺少确定性报告值，已拒绝。",
-            AiIntentCandidateStatus.ProviderFailed => "AI 候选服务失败，已回退到确定性结果。",
-            AiIntentCandidateStatus.ProviderTimedOut => "AI 候选服务超时，已回退到确定性结果。",
-            _ => "AI 候选评估状态未知，已回退到确定性结果。"
+            AiIntentCandidateStatus.NotNeeded => Msg("确定性解析已识别意图，未咨询 AI。", "Deterministic parsing recognized the intent; AI was not consulted."),
+            AiIntentCandidateStatus.Accepted => Msg($"AI 候选意图通过安全门并采用：{evaluation.EffectiveIntent}。", $"AI candidate intent passed the safety gate and was accepted: {evaluation.EffectiveIntent}."),
+            AiIntentCandidateStatus.NoCandidate => Msg("AI 未返回可用候选意图，保持确定性结果。", "AI returned no usable candidate intent; deterministic result kept."),
+            AiIntentCandidateStatus.RejectedInvalidIntent => Msg("AI 候选意图无效，已拒绝。", "AI candidate intent is invalid and was rejected."),
+            AiIntentCandidateStatus.RejectedLowConfidence => Msg("AI 候选置信度不足，已拒绝。", "AI candidate confidence is too low and was rejected."),
+            AiIntentCandidateStatus.RejectedInvalidValue => Msg("AI 候选字段值无效，已拒绝。", "AI candidate field value is invalid and was rejected."),
+            AiIntentCandidateStatus.RejectedUntrustedInput => Msg("确定性解析标记了不可信字段，未采用 AI。", "Deterministic parsing flagged untrusted fields; AI was not used."),
+            AiIntentCandidateStatus.RejectedCallsignMismatch => Msg("AI 候选呼号与当前会话不一致，已拒绝。", "AI candidate callsign does not match this session and was rejected."),
+            AiIntentCandidateStatus.RejectedConflictingField => Msg("AI 候选字段与确定性解析冲突，已拒绝。", "AI candidate field conflicts with deterministic parsing and was rejected."),
+            AiIntentCandidateStatus.RejectedMissingReportedValue => Msg("报告类意图缺少确定性报告值，已拒绝。", "A report intent is missing its deterministic reported value and was rejected."),
+            AiIntentCandidateStatus.ProviderFailed => Msg("AI 候选服务失败，已回退到确定性结果。", "AI candidate service failed; fell back to the deterministic result."),
+            AiIntentCandidateStatus.ProviderTimedOut => Msg("AI 候选服务超时，已回退到确定性结果。", "AI candidate service timed out; fell back to the deterministic result."),
+            _ => Msg("AI 候选评估状态未知，已回退到确定性结果。", "AI candidate evaluation state is unknown; fell back to the deterministic result.")
         };
     }
 

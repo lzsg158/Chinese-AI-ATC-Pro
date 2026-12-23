@@ -11,6 +11,7 @@ public sealed record SeatPhraseologyProfile
     public string ChineseName { get; init; } = string.Empty;
     public string EnglishName { get; init; } = string.Empty;
     public string InitialContactInstruction { get; init; } = string.Empty;
+    public string EnglishInitialContactInstruction { get; init; } = string.Empty;
     public IReadOnlyList<SeatPhraseologyExample> Examples { get; init; } = [];
 }
 

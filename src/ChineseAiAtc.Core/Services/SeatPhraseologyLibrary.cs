@@ -16,6 +16,7 @@ public static class SeatPhraseologyLibrary
             ChineseName = "放行",
             EnglishName = "Clearance Delivery",
             InitialContactInstruction = "如申请离场许可，请同时报告目的地、停机位和执行航线。",
+            EnglishInitialContactInstruction = " For departure clearance, also report destination, stand and planned route.",
             Examples =
             [
                 new SeatPhraseologyExample
@@ -40,6 +41,7 @@ public static class SeatPhraseologyLibrary
             ChineseName = "机坪",
             EnglishName = "Apron",
             InitialContactInstruction = "如申请推出开车，请报告停机位、推出方向和机坪周围安全确认情况。",
+            EnglishInitialContactInstruction = " For pushback and start, report stand, pushback direction and apron area safety confirmation.",
             Examples =
             [
                 new SeatPhraseologyExample
@@ -64,6 +66,7 @@ public static class SeatPhraseologyLibrary
             ChineseName = "地面",
             EnglishName = "Ground",
             InitialContactInstruction = "如申请滑行，请报告停机位、目标跑道和滑行意图。",
+            EnglishInitialContactInstruction = " For taxi, report stand, target runway and taxi intentions.",
             Examples =
             [
                 new SeatPhraseologyExample
@@ -88,6 +91,7 @@ public static class SeatPhraseologyLibrary
             ChineseName = "塔台",
             EnglishName = "Tower",
             InitialContactInstruction = "如准备起飞或着陆，请报告跑道和当前飞行阶段。",
+            EnglishInitialContactInstruction = " If ready for departure or landing, report runway and current flight phase.",
             Examples =
             [
                 new SeatPhraseologyExample
@@ -112,6 +116,7 @@ public static class SeatPhraseologyLibrary
             ChineseName = "离场",
             EnglishName = "Departure",
             InitialContactInstruction = "请继续报告离场高度、航向和离场方式。",
+            EnglishInitialContactInstruction = " Continue reporting departure altitude, heading and departure method.",
             Examples =
             [
                 new SeatPhraseologyExample
@@ -136,6 +141,7 @@ public static class SeatPhraseologyLibrary
             ChineseName = "进近",
             EnglishName = "Approach",
             InitialContactInstruction = "请继续报告高度、速度和进近意图。",
+            EnglishInitialContactInstruction = " Continue reporting altitude, speed and approach intentions.",
             Examples =
             [
                 new SeatPhraseologyExample
@@ -160,6 +166,7 @@ public static class SeatPhraseologyLibrary
             ChineseName = "区域管制",
             EnglishName = "Center",
             InitialContactInstruction = "请继续报告高度、航向和航路。",
+            EnglishInitialContactInstruction = " Continue reporting altitude, heading and route.",
             Examples =
             [
                 new SeatPhraseologyExample

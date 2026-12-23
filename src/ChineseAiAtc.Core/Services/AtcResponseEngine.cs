@@ -109,6 +109,13 @@ public sealed class AtcResponseEngine
         return string.IsNullOrWhiteSpace(guidance) ? text : text + guidance;
     }
 
+    private static string BuildEnglishCheckIn(AtcRequest request, string callsign, string stationName)
+    {
+        var text = $"{callsign}, {stationName}, go ahead. Report current altitude, position and intentions.";
+        var guidance = SeatPhraseologyLibrary.Find(request.Station)?.EnglishInitialContactInstruction;
+        return string.IsNullOrWhiteSpace(guidance) ? text : text + guidance;
+    }
+
     private static AtcResponse GenerateEnglish(AtcRequest request, AircraftSnapshot? aircraft)
     {
         var callsign = request.Callsign;
@@ -134,7 +141,7 @@ public sealed class AtcResponseEngine
         var (text, requiresValidation, note) = request.Intent switch
         {
             AtcIntent.CheckIn => (
-                $"{spokenCallsign}, {stationName}, go ahead. Report current altitude, position and intentions.",
+                BuildEnglishCheckIn(request, spokenCallsign, stationName),
                 false,
                 (string?)null),
 

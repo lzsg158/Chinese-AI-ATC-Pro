@@ -27,6 +27,20 @@ public sealed class AtcSessionManager
     private readonly object _gate = new();
     private readonly SemaphoreSlim _messageGate = new(1, 1);
 
+    /// <summary>
+    /// Language for manager-level routing/registration diagnostics. Chinese
+    /// by default; switching affects only text generated afterwards.
+    /// </summary>
+    public AtcPhraseologyLanguage PhraseologyLanguage { get; private set; } =
+        AtcPhraseologyLanguage.Chinese;
+
+    private string Msg(string chinese, string english) =>
+        PhraseologyLanguage == AtcPhraseologyLanguage.English ? english : chinese;
+
+    private static string Msg(
+        AtcPhraseologyLanguage language, string chinese, string english) =>
+        language == AtcPhraseologyLanguage.English ? english : chinese;
+
     public int Count
     {
         get
@@ -105,6 +119,7 @@ public sealed class AtcSessionManager
 
         lock (_gate)
         {
+            PhraseologyLanguage = language;
             foreach (var session in _sessions.Values)
                 session.SetPhraseologyLanguage(language);
         }
@@ -121,19 +136,19 @@ public sealed class AtcSessionManager
                 return RegistrationResult(
                     AtcSessionRegistrationStatus.AircraftKeyAlreadyRegistered,
                     key,
-                    "该航空器标识已注册，原会话保持不变。");
+                    Msg("该航空器标识已注册，原会话保持不变。", "This aircraft key is already registered; the original session is unchanged."));
 
             if (_sessions.Values.Any(existing => ReferenceEquals(existing, session)))
                 return RegistrationResult(
                     AtcSessionRegistrationStatus.SessionAlreadyRegistered,
                     key,
-                    "该会话已注册到其他航空器标识，未重复注册。");
+                    Msg("该会话已注册到其他航空器标识，未重复注册。", "This session is already registered under another aircraft key; not registered again."));
 
             _sessions.Add(key, session);
             return RegistrationResult(
                 AtcSessionRegistrationStatus.Registered,
                 key,
-                "航空器会话已注册。");
+                Msg("航空器会话已注册。", "Aircraft session registered."));
         }
     }
 
@@ -248,7 +263,7 @@ public sealed class AtcSessionManager
                     return RouteResult(
                         AtcPilotMessageRoutingStatus.AircraftNotFound,
                         normalizedEventId,
-                        "AI 处理期间航空器会话已被移除，未处理该通话。",
+                        Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."),
                         aircraftKey: key);
 
                 var processed = session!.ProcessPilotMessageWithAiCandidate(
@@ -323,7 +338,7 @@ public sealed class AtcSessionManager
                     return RouteResult(
                         AtcPilotMessageRoutingStatus.AircraftNotFound,
                         normalizedEventId,
-                        "AI 处理期间航空器会话已被移除，未处理该通话。");
+                        Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."));
 
                 var processed = session!.ProcessPilotMessageWithAiCandidate(
                     message,
@@ -387,7 +402,7 @@ public sealed class AtcSessionManager
             return RouteResult(
                 AtcPilotMessageRoutingStatus.AircraftNotFound,
                 normalizedEventId,
-                "未找到指定的航空器会话，未处理该通话。",
+                Msg("未找到指定的航空器会话，未处理该通话。", "The specified aircraft session was not found; the call was not processed."),
                 aircraftKey: key);
 
         var replay = CheckEventReplay(found, key, message, normalizedEventId);
@@ -399,7 +414,7 @@ public sealed class AtcSessionManager
             return RouteResult(
                 AtcPilotMessageRoutingStatus.CallsignNotUsable,
                 normalizedEventId,
-                "通话中存在冲突或无法唯一识别的呼号，未处理该通话，请重新清晰报告。",
+                Msg("通话中存在冲突或无法唯一识别的呼号，未处理该通话，请重新清晰报告。", "The call contains a conflicting or ambiguous callsign; it was not processed. Report again clearly."),
                 aircraftKey: key,
                 callsign: null);
 
@@ -411,7 +426,7 @@ public sealed class AtcSessionManager
             return RouteResult(
                 AtcPilotMessageRoutingStatus.CallsignMismatch,
                 normalizedEventId,
-                $"通话呼号 {parsed.Callsign} 与指定航空器会话的呼号 {found.Aircraft.Callsign} 不一致，未处理该通话。",
+                Msg(found.PhraseologyLanguage, $"通话呼号 {parsed.Callsign} 与指定航空器会话的呼号 {found.Aircraft.Callsign} 不一致，未处理该通话。", $"Call callsign {parsed.Callsign} does not match the specified session callsign {found.Aircraft.Callsign}; the call was not processed."),
                 aircraftKey: key,
                 callsign: parsed.Callsign);
 
@@ -435,7 +450,7 @@ public sealed class AtcSessionManager
             return RouteResult(
                 AtcPilotMessageRoutingStatus.CallsignNotUsable,
                 normalizedEventId,
-                "通话中未能确定唯一呼号，未处理该通话，请重新清晰报告。",
+                Msg("通话中未能确定唯一呼号，未处理该通话，请重新清晰报告。", "No unique callsign could be determined from the call; it was not processed. Report again clearly."),
                 callsign: IsUnknownCallsign(parsed.Callsign) ? null : parsed.Callsign);
 
         var normalizedCallsign = NormalizeCallsign(parsed.Callsign);
@@ -451,14 +466,14 @@ public sealed class AtcSessionManager
             return RouteResult(
                 AtcPilotMessageRoutingStatus.AircraftNotFound,
                 normalizedEventId,
-                $"未找到呼号为 {parsed.Callsign} 的已注册航空器会话。",
+                Msg($"未找到呼号为 {parsed.Callsign} 的已注册航空器会话。", $"No registered aircraft session was found for callsign {parsed.Callsign}."),
                 callsign: parsed.Callsign);
 
         if (matches.Length > 1)
             return RouteResult(
                 AtcPilotMessageRoutingStatus.AmbiguousCallsign,
                 normalizedEventId,
-                $"呼号 {parsed.Callsign} 对应多架航空器，无法确定通信对象，未处理该通话。",
+                Msg($"呼号 {parsed.Callsign} 对应多架航空器，无法确定通信对象，未处理该通话。", $"Callsign {parsed.Callsign} matches multiple aircraft; the addressee cannot be determined and the call was not processed."),
                 callsign: parsed.Callsign,
                 matchingAircraftKeys: matches.Select(pair => pair.Key).ToArray());
 
@@ -555,14 +570,14 @@ public sealed class AtcSessionManager
             return RouteResult(
                 AtcPilotMessageRoutingStatus.DuplicateEvent,
                 eventId,
-                "检测到重复事件，未重复处理该通话。",
+                Msg(session.PhraseologyLanguage, "检测到重复事件，未重复处理该通话。", "Duplicate event detected; the call was not processed again."),
                 aircraftKey: aircraftKey,
                 callsign: session.Aircraft.Callsign);
 
         return RouteResult(
             AtcPilotMessageRoutingStatus.EventConflict,
             eventId,
-            "该事件标识已用于其他通话，未处理本次请求。",
+            Msg(session.PhraseologyLanguage, "该事件标识已用于其他通话，未处理本次请求。", "This event ID was already used for another call; this request was not processed."),
             aircraftKey: aircraftKey,
             callsign: session.Aircraft.Callsign);
     }

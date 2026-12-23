@@ -11,15 +11,19 @@ public sealed class FlightPhaseStateMachine
     public FlightPhaseTransitionResult TryTransition(
         FlightPhase currentPhase,
         FlightPhase expectedCurrentPhase,
-        FlightPhase nextPhase)
+        FlightPhase nextPhase,
+        AtcPhraseologyLanguage language = AtcPhraseologyLanguage.Chinese)
     {
+        string Msg(string chinese, string english) =>
+            language == AtcPhraseologyLanguage.English ? english : chinese;
+
         if (currentPhase != expectedCurrentPhase)
         {
             return Result(
                 currentPhase,
                 nextPhase,
                 FlightPhaseTransitionStatus.StaleState,
-                $"阶段状态已变化：当前为 {currentPhase}，请求基于 {expectedCurrentPhase}，已拒绝过期转换。");
+                Msg($"阶段状态已变化：当前为 {currentPhase}，请求基于 {expectedCurrentPhase}，已拒绝过期转换。", $"Phase state has changed: current is {currentPhase}, request was based on {expectedCurrentPhase}; stale transition rejected."));
         }
 
         if (!Enum.IsDefined(nextPhase) || nextPhase == FlightPhase.Unknown)
@@ -28,7 +32,7 @@ public sealed class FlightPhaseStateMachine
                 currentPhase,
                 nextPhase,
                 FlightPhaseTransitionStatus.UnknownTarget,
-                "目标飞行阶段无效。");
+                Msg("目标飞行阶段无效。", "The target flight phase is invalid."));
         }
 
         if (currentPhase == nextPhase)
@@ -37,7 +41,7 @@ public sealed class FlightPhaseStateMachine
                 currentPhase,
                 nextPhase,
                 FlightPhaseTransitionStatus.NoChange,
-                "飞机已经处于请求的飞行阶段。");
+                Msg("飞机已经处于请求的飞行阶段。", "The aircraft is already in the requested flight phase."));
         }
 
         if (!IsAllowedTransition(currentPhase, nextPhase))
@@ -46,14 +50,14 @@ public sealed class FlightPhaseStateMachine
                 currentPhase,
                 nextPhase,
                 FlightPhaseTransitionStatus.InvalidTransition,
-                $"不允许从 {currentPhase} 直接转换到 {nextPhase}。");
+                Msg($"不允许从 {currentPhase} 直接转换到 {nextPhase}。", $"Direct transition from {currentPhase} to {nextPhase} is not allowed."));
         }
 
         return Result(
             currentPhase,
             nextPhase,
             FlightPhaseTransitionStatus.Accepted,
-            $"飞行阶段已从 {currentPhase} 转换为 {nextPhase}。");
+            Msg($"飞行阶段已从 {currentPhase} 转换为 {nextPhase}。", $"Flight phase changed from {currentPhase} to {nextPhase}."));
     }
 
     /// <summary>

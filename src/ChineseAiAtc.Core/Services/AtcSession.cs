@@ -110,7 +110,7 @@ public sealed class AtcSession
                 AtcSessionEventType.InitialControllerAssigned,
                 callsign: Aircraft.Callsign,
                 toStation: station,
-                text: $"初始管制席位设为{station}。");
+                text: Msg($"初始管制席位设为{station}。", $"Initial controller station set to {station}."));
         }
 
         RefreshExpectedNextStation();
@@ -123,7 +123,8 @@ public sealed class AtcSession
         var result = _flightPhaseStateMachine.TryTransition(
             CurrentFlightPhase,
             expectedCurrentPhase,
-            nextPhase);
+            nextPhase,
+            PhraseologyLanguage);
 
         if (!result.IsAccepted)
         {
@@ -176,56 +177,56 @@ public sealed class AtcSession
     {
         ArgumentNullException.ThrowIfNull(targetFrequency);
         if (centerCrossing && !InCenterPhase)
-            return HandoffResult(ControllerHandoffStatus.WrongTarget, "当前席位或阶段不允许区调间交接。");
+            return HandoffResult(ControllerHandoffStatus.WrongTarget, Msg("当前席位或阶段不允许区调间交接。", "Center-to-center handoff is not allowed from the current station or phase."));
 
         if (targetStation == AtcStation.Unknown || !Enum.IsDefined(targetStation))
-            return HandoffResult(ControllerHandoffStatus.WrongTarget, "目标管制席位无效。");
+            return HandoffResult(ControllerHandoffStatus.WrongTarget, Msg("目标管制席位无效。", "The target controller station is invalid."));
 
         if (ActiveStation == AtcStation.Unknown)
             return HandoffResult(
                 ControllerHandoffStatus.NoExpectedHandoff,
-                "尚未设置初始活动管制席位，不能开始席位交接。");
+                Msg("尚未设置初始活动管制席位，不能开始席位交接。", "No initial active controller station is set; handoff cannot start."));
 
         if (PendingReadbackInstruction is not null)
             return HandoffResult(
                 ControllerHandoffStatus.ReadbackPending,
-                "仍有管制指令等待正确复诵，暂不能开始席位交接。");
+                Msg("仍有管制指令等待正确复诵，暂不能开始席位交接。", "A controller instruction still awaits a correct readback; handoff cannot start yet."));
 
         if (PendingHandoffStation is not null)
             return HandoffResult(
                 ControllerHandoffStatus.AlreadyPending,
-                $"正在等待无线电确认转至 {PendingHandoffStation}。");
+                Msg($"正在等待无线电确认转至 {PendingHandoffStation}。", $"Awaiting radio confirmation of the transfer to {PendingHandoffStation}."));
 
         if (!centerCrossing && targetStation == ActiveStation)
             return HandoffResult(
                 ControllerHandoffStatus.AlreadyActive,
-                "目标席位已经是当前活动席位。");
+                Msg("目标席位已经是当前活动席位。", "The target station is already the active station."));
 
         if (!centerCrossing && ExpectedNextStation is null)
             return HandoffResult(
                 ControllerHandoffStatus.NoExpectedHandoff,
-                "当前飞行阶段没有待交接的目标席位。");
+                Msg("当前飞行阶段没有待交接的目标席位。", "The current flight phase has no handoff target station."));
 
         if (!centerCrossing && targetStation != ExpectedNextStation)
             return HandoffResult(
                 ControllerHandoffStatus.WrongTarget,
-                $"当前阶段预期交接至 {ExpectedNextStation}，不能交接至 {targetStation}。");
+                Msg($"当前阶段预期交接至 {ExpectedNextStation}，不能交接至 {targetStation}。", $"This phase expects handoff to {ExpectedNextStation}; handoff to {targetStation} is not allowed."));
 
         if (!FrequencyPlanValidator.IsValidFrequencyAssignment(targetFrequency, out var validationError))
             return HandoffResult(
                 ControllerHandoffStatus.FrequencyNotConfigured,
-                $"目标席位没有可用的模拟频率：{validationError}");
+                Msg($"目标席位没有可用的模拟频率：{validationError}", "The target station has no usable simulated frequency."));
 
         if (!targetFrequency.Enabled)
             return HandoffResult(
                 ControllerHandoffStatus.FrequencyNotConfigured,
-                "目标席位频率已停用。");
+                Msg("目标席位频率已停用。", "The target station frequency is disabled."));
 
         var targetRadioUnit = targetFrequency.RadioUnit;
         if (targetRadioUnit is null)
             return HandoffResult(
                 ControllerHandoffStatus.FrequencyNotConfigured,
-                "目标席位未指定 COM 设备。");
+                Msg("目标席位未指定 COM 设备。", "No COM unit is assigned to the target station."));
 
         PendingHandoffStation = targetStation;
         PendingHandoffFrequency = targetFrequency;
@@ -242,7 +243,7 @@ public sealed class AtcSession
 
         return HandoffResult(
             ControllerHandoffStatus.PendingRadioVerification,
-            $"已建立至 {targetStation} 的待交接请求，目标频率 {targetFrequency.FrequencyMHz:0.000} MHz；等待活动 COM 频率核验。");
+            Msg($"已建立至 {targetStation} 的待交接请求，目标频率 {targetFrequency.FrequencyMHz:0.000} MHz；等待活动 COM 频率核验。", $"Pending handoff to {targetStation} created, target frequency {targetFrequency.FrequencyMHz:0.000} MHz; awaiting active COM frequency verification."));
     }
 
     /// <summary>
@@ -258,36 +259,36 @@ public sealed class AtcSession
         if (PendingHandoffStation is null)
             return HandoffResult(
                 ControllerHandoffStatus.NoPendingHandoff,
-                "当前没有等待确认的管制席位交接。");
+                Msg("当前没有等待确认的管制席位交接。", "No controller handoff is awaiting confirmation."));
 
         // A pending Center -> Center can only have been created by BeginCenterCrossing.
         if (targetStation != PendingHandoffStation ||
             (targetStation != ExpectedNextStation && !(targetStation == AtcStation.Center && InCenterPhase)))
             return HandoffResult(
                 ControllerHandoffStatus.StaleTarget,
-                "交接目标已过期或与待交接席位不一致。");
+                Msg("交接目标已过期或与待交接席位不一致。", "The handoff target is stale or does not match the pending station."));
 
         if (PendingReadbackInstruction is not null)
             return HandoffResult(
                 ControllerHandoffStatus.ReadbackPending,
-                "仍有管制指令等待正确复诵，不能完成席位交接。");
+                Msg("仍有管制指令等待正确复诵，不能完成席位交接。", "A controller instruction still awaits a correct readback; handoff cannot complete."));
 
         var pendingFrequency = PendingHandoffFrequency;
         var pendingRadioUnit = pendingFrequency?.RadioUnit;
         if (pendingFrequency is null || pendingRadioUnit is null)
             return HandoffResult(
                 ControllerHandoffStatus.FrequencyNotConfigured,
-                "待交接席位没有有效的目标频率或 COM 设备。");
+                Msg("待交接席位没有有效的目标频率或 COM 设备。", "The pending station has no valid target frequency or COM unit."));
 
         if (!radioState.IsAvailable)
             return HandoffResult(
                 ControllerHandoffStatus.RadioUnavailable,
-                "无法读取 COM 电台当前状态，不能确认席位交接。");
+                Msg("无法读取 COM 电台当前状态，不能确认席位交接。", "The COM radio state cannot be read; handoff cannot be confirmed."));
 
         if (radioState.RadioUnit != pendingRadioUnit.Value)
             return HandoffResult(
                 ControllerHandoffStatus.RadioUnitMismatch,
-                $"观测到的设备为 {radioState.RadioUnit}，目标设备为 {pendingRadioUnit.Value}。");
+                Msg($"观测到的设备为 {radioState.RadioUnit}，目标设备为 {pendingRadioUnit.Value}。", $"Observed unit is {radioState.RadioUnit}; target unit is {pendingRadioUnit.Value}."));
 
         var now = DateTimeOffset.UtcNow;
         if (PendingHandoffStartedAt is null
@@ -297,17 +298,17 @@ public sealed class AtcSession
             || now - radioState.ObservedAt > TimeSpan.FromSeconds(10))
             return HandoffResult(
                 ControllerHandoffStatus.StaleRadioState,
-                "无线电状态观测已过期或早于本次交接请求，必须重新读取 COM 状态。");
+                Msg("无线电状态观测已过期或早于本次交接请求，必须重新读取 COM 状态。", "The radio state observation is stale or predates this handoff; read the COM state again."));
 
         if (radioState.ActiveFrequencyMHz is null)
             return HandoffResult(
                 ControllerHandoffStatus.RadioNotVerified,
-                "COM 活动频率不可用，不能完成席位交接。");
+                Msg("COM 活动频率不可用，不能完成席位交接。", "The active COM frequency is unavailable; handoff cannot complete."));
 
         if (radioState.ActiveFrequencyMHz.Value != pendingFrequency.FrequencyMHz)
             return HandoffResult(
                 ControllerHandoffStatus.FrequencyMismatch,
-                $"COM 活动频率为 {radioState.ActiveFrequencyMHz.Value:0.000} MHz，与目标 {pendingFrequency.FrequencyMHz:0.000} MHz 不一致。");
+                Msg($"COM 活动频率为 {radioState.ActiveFrequencyMHz.Value:0.000} MHz，与目标 {pendingFrequency.FrequencyMHz:0.000} MHz 不一致。", $"Active COM frequency is {radioState.ActiveFrequencyMHz.Value:0.000} MHz, which does not match the target {pendingFrequency.FrequencyMHz:0.000} MHz."));
 
         var previousStation = ActiveStation;
         var completedFrequency = pendingFrequency;
@@ -333,7 +334,7 @@ public sealed class AtcSession
             handoffStatus: ControllerHandoffStatus.Completed,
             frequencyMHz: completedFrequency.FrequencyMHz,
             radioUnit: completedFrequency.RadioUnit,
-            text: $"已核验{completedFrequency.RadioUnit}活动频率{completedFrequency.FrequencyMHz:0.000} MHz。");
+            text: Msg($"已核验{completedFrequency.RadioUnit}活动频率{completedFrequency.FrequencyMHz:0.000} MHz。", $"Verified {completedFrequency.RadioUnit} active frequency {completedFrequency.FrequencyMHz:0.000} MHz."));
 
         RefreshExpectedNextStation();
 
@@ -345,17 +346,18 @@ public sealed class AtcSession
             PendingStation = PendingHandoffStation,
             TargetFrequencyMHz = completedFrequency.FrequencyMHz,
             RadioUnit = completedFrequency.RadioUnit,
-            Message = $"已核验 {completedFrequency.RadioUnit} 活动频率 {completedFrequency.FrequencyMHz:0.000} MHz，当前管制席位为 {ActiveStation}。"
+            Message = Msg($"已核验 {completedFrequency.RadioUnit} 活动频率 {completedFrequency.FrequencyMHz:0.000} MHz，当前管制席位为 {ActiveStation}。", $"Verified {completedFrequency.RadioUnit} active frequency {completedFrequency.FrequencyMHz:0.000} MHz; active controller station is {ActiveStation}.")
         };
     }
 
-    public ControllerHandoffResult CancelControllerHandoff(string reason = "操作员取消交接。")
+    public ControllerHandoffResult CancelControllerHandoff(string? reason = null)
     {
         if (PendingHandoffStation is null)
             return HandoffResult(
                 ControllerHandoffStatus.NoPendingHandoff,
-                "当前没有等待取消的管制席位交接。");
+                Msg("当前没有等待取消的管制席位交接。", "No controller handoff is awaiting cancellation."));
 
+        reason ??= Msg("操作员取消交接。", "Handoff cancelled by the operator.");
         var targetStation = PendingHandoffStation.Value;
         var frequency = PendingHandoffFrequency;
         var handoffId = PendingHandoffId;
@@ -396,7 +398,7 @@ public sealed class AtcSession
         RecordEvent(
             AtcSessionEventType.ReadbackModeChanged,
             readbackMode: mode,
-            text: $"复诵模式已设置为{mode}。");
+            text: Msg($"复诵模式已设置为{mode}。", $"Readback mode set to {mode}."));
         LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(ReadbackTrigger.Automatic);
         RecordReadbackDispatchResult(LastReadbackDispatch);
         return LastReadbackDispatch;
@@ -414,7 +416,7 @@ public sealed class AtcSession
         ArgumentNullException.ThrowIfNull(instruction);
 
         if (PendingHandoffStation is not null)
-            throw new InvalidOperationException("不能在席位交接等待无线电确认期间新增待复诵指令。");
+            throw new InvalidOperationException(Msg("不能在席位交接等待无线电确认期间新增待复诵指令。", "A pending readback instruction cannot be added while a handoff awaits radio confirmation."));
 
         if (string.IsNullOrWhiteSpace(instruction.Id))
             throw new ArgumentException("A stable instruction ID is required.", nameof(instruction));
@@ -451,7 +453,7 @@ public sealed class AtcSession
             correlationId: instruction.Id,
             callsign: instruction.Callsign,
             instructionId: instruction.Id,
-            text: "已建立待复诵指令。");
+            text: Msg("已建立待复诵指令。", "Pending readback instruction created."));
         LastReadbackDispatch = _readbackDispatchCoordinator.SetPendingInstruction(instruction);
         RecordReadbackDispatchResult(LastReadbackDispatch);
     }
@@ -644,7 +646,7 @@ public sealed class AtcSession
             AtcSessionEventType.OperationalClearanceReviewRequested,
             correlationId: correlationId,
             callsign: auditProposal.Callsign,
-            text: "已收到运行许可审核申请；尚未发出许可。",
+            text: Msg("已收到运行许可审核申请；尚未发出许可。", "Operational clearance review requested; no clearance has been issued."),
             clearanceProposal: auditProposal);
 
         var context = new OperationalClearanceContext(
@@ -669,7 +671,7 @@ public sealed class AtcSession
                 AtcSessionEventType.OperationalClearanceReviewCancelled,
                 correlationId: correlationId,
                 callsign: auditProposal.Callsign,
-                text: "运行许可审核已取消；未发出许可。",
+                text: Msg("运行许可审核已取消；未发出许可。", "Operational clearance review cancelled; no clearance was issued."),
                 clearanceProposal: auditProposal);
             throw;
         }
@@ -699,8 +701,10 @@ public sealed class AtcSession
         }
 
         var resultText = result.CanPresentForControllerReview
-            ? "安全审核通过，可提交管制员复核；尚未发出许可。"
-            : $"安全审核未通过：{string.Join("、", result.Failures)}；未发出许可。";
+            ? Msg("安全审核通过，可提交管制员复核；尚未发出许可。",
+                "Safety review passed and may be presented for controller review; no clearance has been issued.")
+            : Msg($"安全审核未通过：{string.Join("、", result.Failures)}；未发出许可。",
+                $"Safety review failed: {string.Join(", ", result.Failures)}; no clearance was issued.");
 
         RecordEvent(
             AtcSessionEventType.OperationalClearanceReviewCompleted,
@@ -867,7 +871,7 @@ public sealed class AtcSession
                 AtcSessionEventType.AiIntentCandidateEvaluated,
                 correlationId: correlationId,
                 callsign: request.Callsign,
-                text: AiIntentCandidateGate.Describe(evaluation),
+                text: AiIntentCandidateGate.Describe(evaluation, PhraseologyLanguage),
                 aiIntentCandidateEvaluation: evaluation);
         }
 
@@ -947,7 +951,7 @@ public sealed class AtcSession
                 handoffStatus: ControllerHandoffStatus.CancelledByPhaseChange,
                 frequencyMHz: cancelledFrequency?.FrequencyMHz,
                 radioUnit: cancelledFrequency?.RadioUnit,
-                text: "飞行阶段变化导致待交接目标过期，已取消交接。");
+                text: Msg("飞行阶段变化导致待交接目标过期，已取消交接。", "Flight phase change made the pending handoff target stale; handoff cancelled."));
 
             PendingHandoffStation = null;
             PendingHandoffFrequency = null;
@@ -1123,6 +1127,11 @@ public sealed class AtcSession
             cancellation,
             active);
     }
+
+    // Session-generated text follows the current phraseology language;
+    // switching language never rewrites earlier history or events.
+    private string Msg(string chinese, string english) =>
+        PhraseologyLanguage == AtcPhraseologyLanguage.English ? english : chinese;
 
     private static string PlaybackMessage(
         AtcPhraseologyLanguage language, string chinese, string english) =>
