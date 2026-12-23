@@ -38,6 +38,7 @@ $filters = @(
   'FullyQualifiedName~OwnshipFlightStripAssemblerTests',
   'FullyQualifiedName~RadarVectorInstructionValidatorTests',
   'FullyQualifiedName~ApproachGuidanceEvaluatorTests',
+  'FullyQualifiedName~ApproachSequenceEvaluatorTests',
   'FullyQualifiedName~AirportGeometryCapabilityValidatorTests',
   'FullyQualifiedName~MsfsAirportMappingLedgerImportValidatorTests',
   'FullyQualifiedName~AirportScenerySourceServiceTests',
