@@ -121,6 +121,86 @@ public sealed class HostSessionWorkspace
         return result;
     }
 
+    /// <summary>
+    /// Creates a session whose initial station may stay unassigned
+    /// (<see cref="AtcStation.Unknown"/>) when no trusted station evidence
+    /// exists yet (R01.04 automatic admission). The station can be assigned
+    /// later through <see cref="TryAssignInitialStation"/>; it is never guessed.
+    /// </summary>
+    public AtcSessionRegistrationResult AddAircraft(
+        string aircraftKey,
+        string callsign,
+        AtcStation? initialStation)
+    {
+        if (initialStation is { } station && station != AtcStation.Unknown)
+            return AddAircraft(aircraftKey, callsign, station);
+
+        if (string.IsNullOrWhiteSpace(callsign)
+            || string.Equals(callsign.Trim(), "未知呼号", StringComparison.Ordinal))
+            throw new ArgumentException("必须提供有效呼号。", nameof(callsign));
+
+        var session = new AtcSession(
+            new AircraftSnapshot { Callsign = callsign.Trim() },
+            eventJournalSink: _eventJournalSink,
+            phraseologyLanguage: _phraseologyLanguage);
+        var result = _manager.RegisterSession(aircraftKey, session);
+        if (result.IsRegistered)
+            Refresh();
+
+        return result;
+    }
+
+    /// <summary>
+    /// Assigns the initial controller station to a session that is still
+    /// unassigned. Returns false when the session is missing or already has
+    /// a station, so an existing assignment is never overwritten.
+    /// </summary>
+    public bool TryAssignInitialStation(string aircraftKey, AtcStation station)
+    {
+        if (station == AtcStation.Unknown || !Enum.IsDefined(station))
+            return false;
+
+        if (!_manager.TryGetSession(aircraftKey, out var session) || session is null)
+            return false;
+
+        if (session.ActiveStation != AtcStation.Unknown)
+            return false;
+
+        session.SetActiveStation(station);
+        Refresh();
+        return true;
+    }
+
+    /// <summary>
+    /// Recreates a session for the same flight after a restart, keeping the
+    /// persisted session id, phase and station (R01.04). The caller must
+    /// have validated the identity record; a duplicate key is rejected by
+    /// the manager without replacing the live session.
+    /// </summary>
+    public AtcSessionRegistrationResult RestoreAircraft(FlightIdentityRecord identity)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        var session = new AtcSession(
+            new AircraftSnapshot { Callsign = identity.Callsign.Trim() },
+            eventJournalSink: _eventJournalSink,
+            phraseologyLanguage: _phraseologyLanguage,
+            restoredSessionId: identity.SessionId);
+        if (!session.TryRestoreFlightState(identity.Phase, identity.Station))
+            throw new InvalidOperationException("恢复飞行状态失败，未注册会话。");
+
+        var result = _manager.RegisterSession(identity.AircraftKey, session);
+        if (result.IsRegistered)
+            Refresh();
+
+        return result;
+    }
+
+    /// <summary>Returns the summary for one aircraft key, or null when absent.</summary>
+    public AtcSessionSummary? GetSummary(string aircraftKey) =>
+        Sessions.FirstOrDefault(summary =>
+            string.Equals(summary.AircraftKey, aircraftKey?.Trim(), StringComparison.Ordinal));
+
     public bool RemoveAircraft(string aircraftKey)
     {
         var removed = _manager.TryUnregisterSession(aircraftKey);

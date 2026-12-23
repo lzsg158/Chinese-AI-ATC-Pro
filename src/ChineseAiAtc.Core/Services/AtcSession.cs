@@ -21,7 +21,7 @@ public sealed class AtcSession
     private DateTimeOffset _lastEventTimestamp = DateTimeOffset.MinValue;
     private ActiveReadbackPlayback? _activeReadbackPlayback;
 
-    public string SessionId { get; } = Guid.NewGuid().ToString("N");
+    public string SessionId { get; }
     public IReadOnlyList<AtcSessionEvent> EventJournal => _eventJournal.AsReadOnly();
     public AtcSessionEventJournalPersistenceStatus EventJournalPersistenceStatus { get; private set; }
     public string? EventJournalPersistenceErrorCode { get; private set; }
@@ -52,10 +52,20 @@ public sealed class AtcSession
         AircraftSnapshot? aircraft = null,
         IAtcSessionEventJournalSink? eventJournalSink = null,
         OperationalClearanceGate? operationalClearanceGate = null,
-        AtcPhraseologyLanguage phraseologyLanguage = AtcPhraseologyLanguage.Chinese)
+        AtcPhraseologyLanguage phraseologyLanguage = AtcPhraseologyLanguage.Chinese,
+        string? restoredSessionId = null)
     {
         if (!Enum.IsDefined(phraseologyLanguage))
             throw new ArgumentOutOfRangeException(nameof(phraseologyLanguage));
+
+        // A restored session keeps its previous id so durable event dedupe
+        // and history stay attached to the same flight (R01.04).
+        if (restoredSessionId is not null
+            && (string.IsNullOrWhiteSpace(restoredSessionId)
+                || restoredSessionId.Trim().Length > 128))
+            throw new ArgumentException("恢复的会话 ID 无效。", nameof(restoredSessionId));
+
+        SessionId = restoredSessionId?.Trim() ?? Guid.NewGuid().ToString("N");
 
         Aircraft = aircraft ?? new AircraftSnapshot();
         _eventJournalSink = eventJournalSink;
@@ -114,6 +124,37 @@ public sealed class AtcSession
         }
 
         RefreshExpectedNextStation();
+    }
+
+    /// <summary>
+    /// Restores the persisted phase and station of the same flight after a
+    /// process restart (R01.04). Only a fresh session (no phase, station or
+    /// history yet) can be restored; anything else is rejected so recovery
+    /// can never overwrite live state. An unknown station stays unassigned.
+    /// </summary>
+    public bool TryRestoreFlightState(FlightPhase phase, AtcStation station)
+    {
+        if (!Enum.IsDefined(phase) || !Enum.IsDefined(station))
+            return false;
+
+        if (CurrentFlightPhase != FlightPhase.Unknown
+            || ActiveStation != AtcStation.Unknown
+            || History.Count != 0
+            || FlightPhaseHistory.Count != 0)
+            return false;
+
+        CurrentFlightPhase = phase;
+        ActiveStation = station;
+        RecordEvent(
+            AtcSessionEventType.SessionRestored,
+            callsign: Aircraft.Callsign,
+            toStation: station == AtcStation.Unknown ? null : station,
+            text: Msg(
+                $"已恢复同一飞行会话：阶段 {phase}，席位 {station}。",
+                $"Restored the same flight session: phase {phase}, station {station}."),
+            currentFlightPhase: phase);
+        RefreshExpectedNextStation();
+        return true;
     }
 
     public FlightPhaseTransitionResult TryTransitionFlightPhase(

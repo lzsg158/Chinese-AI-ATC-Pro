@@ -3786,3 +3786,10 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - V01：合入芝芝（AI-B）AI 候选意图离线收紧（bundle 提交 `53e7498`），参数校验收紧、冲突标不可信、超时降级、审核事件全记录；新增 6 项测试。真实模型/语音/云未接入，V01 保持 🔄。
 - 合并后本地验证：Core **1169 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **103/103**、Python **11/11**。Windows 验证改用 TeamCity Cloud（`tools/ci/windows-acceptance.ps1`），CircleCI 额度将尽不再触发。
 - 开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 20、🔄 47、⚠️ 1、☐ 72。电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-23 · MOD-01 / R01.04 离线完成 + MOD-02 / R17.01 台账校验
+
+- R01.04 离线剩余四项完成：自动阶段应用接线（HostFlightAutomationCoordinator，手动优先暂停）、自动交通准入（仅可信来源、歧义/容量拒绝）、可信初始席位（InitialStationAssignmentService，无可信数据不猜）、跨进程飞行身份/会话恢复（FlightIdentityJournalFileStore，损坏 fail-closed）。新增 Core 24 项、Host.Core 14 项测试。
+- R17.01：合入芝芝台账导入冲突校验（bundle 提交 `51caf14`），新增 5 项测试；真实设施映射仍 0/270，R17.01 保持 🔄。
+- 合并后本地 Core **1198 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **117/117**、Python **11/11**。Windows 验证 TeamCity Cloud。
+- 实机边界：Bridge 真遥测管线接线、WPF 开关界面、MSFS 多机验收、真实重启场景未做。R01.04 是否打勾待用户决定；统计暂不变：模块 4/16/1/23，追踪项 20/47/1/72；电脑验证 0/19，完整验收 0/44。

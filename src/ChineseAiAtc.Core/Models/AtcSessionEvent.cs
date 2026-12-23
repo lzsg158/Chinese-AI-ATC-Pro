@@ -25,7 +25,9 @@ public enum AtcSessionEventType
     OperationalClearanceReviewRequested,
     OperationalClearanceReviewCompleted,
     OperationalClearanceReviewCancelled,
-    AiIntentCandidateEvaluated
+    AiIntentCandidateEvaluated,
+    // Appended last so existing numeric values do not shift.
+    SessionRestored
 }
 
 /// <summary>
