@@ -1205,5 +1205,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-24 · MOD-12 / R06.03 航路语法解析（离线子范围）
 
 - 新增 `SimBriefRouteParser`、结构化航路模型和 `SimBriefPlanResult.RouteAnalysis`；区分航点、坐标、航路、DCT、限制、SID/STAR 与未知项，原文保留、问题显式报告，程序/未知项处不伪造直飞段，导航身份始终未验证。
-- Host 预览与 WPF SimBrief 窗口接入语法摘要；计划仅预览，不激活、不写电台。新增 7 项 Core 测试与 1 项 Host 测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次 Core 运行命中既有 Bridge 超时，重跑通过；TeamCity 待核实。
+- Host 预览与 WPF SimBrief 窗口接入语法摘要；计划仅预览，不激活、不写电台。新增 7 项 Core 测试与 1 项 Host 测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次 Core 运行命中既有 Bridge 超时，重跑通过。代码提交 `6a9cfb5` 已推送；TeamCity 访问返回 401，本次 CI 结果未核实。
 - R06.03 保持 🔄（可信导航身份、真实网络、完整交互与实机未完成），不改变统计（模块 4/23/1/16，追踪项 21/72/1/46，电脑验证 0/19）。

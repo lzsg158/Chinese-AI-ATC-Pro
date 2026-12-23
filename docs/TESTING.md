@@ -1616,4 +1616,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `SimBriefPlanParserTests` 新增 7 项：结构化航点/航路/限制/程序、程序边界不伪造直飞段、无航段限制报告、坐标与 Mach 限制、未知 token 保留、显式语法错误、未识别航路使计划进入 ParsedWithWarnings 且保留原文。
 - `HostFlightPlanTests` 新增 1 项：经 Host 预览返回航路语法摘要，明确“导航身份未验证/计划未激活”，会话 ID 与阶段保持不变。
 - 本地结果：Core **1358/1358**、Host.Core **161/161**、Python **11/11**、WPF Host Release 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。首次全量 Core 运行出现既有 `LiveAirportBridgeHostTests.MissingOpenAcknowledgementExpiresWithoutAReadOrExternalCancellation` 超时；立即重跑全量通过，本改动不涉及 Bridge，仍需 TeamCity 复核稳定性。
-- 未运行真实 SimBrief 网络、可信导航数据、真实 COM/MSFS、Windows 桌面人工操作；离线语法通过不代表导航或实机验收。TeamCity 结果待核实。
+- 未运行真实 SimBrief 网络、可信导航数据、真实 COM/MSFS、Windows 桌面人工操作；离线语法通过不代表导航或实机验收。提交 `6a9cfb5` 已推送；GitHub 无状态项，TeamCity 页面与 guest REST 均返回 401，本次 TeamCity 结果未核实。

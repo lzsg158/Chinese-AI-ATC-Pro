@@ -3852,5 +3852,5 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 航路 token 按语法区分为航点、坐标、航路、DCT、速度/高度限制、SID/STAR 程序与未知项；SID/STAR 只校验名称语法，不冒称程序有效；未知 token 保留原文并报告，不猜测为航点。
 - 不跨未知项或程序边界伪造直飞航段；无可用航段或末尾的限制/航路报告问题，不静默丢弃、不猜测归属。`NavigationValidated` 始终为 false，原始 tokens 保留；计划仍仅预览、不激活、不写电台。
 - Host `ReviewPreview` 增加航路语法摘要与审计；WPF SimBrief 窗口显示航路结构、问题与航段前 12 项。起降机场匹配、呼号绑定和未匹配保留预览的既有策略不变。
-- 新增 7 项 Core 测试与 1 项 Host 路由预览/不激活测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次全量 Core 运行命中既有 Bridge open-ack 超时（`LiveAirportBridgeHostTests`），重跑全量通过；本提交 TeamCity 结果待核实。
+- 新增 7 项 Core 测试与 1 项 Host 路由预览/不激活测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次全量 Core 运行命中既有 Bridge open-ack 超时（`LiveAirportBridgeHostTests`），重跑全量通过。代码提交 `6a9cfb5` 已推送；GitHub 提交状态为 pending 且无状态项，TeamCity 项目页与 guest REST 均返回 401，本环境无 TeamCity 凭据，**本次 TeamCity 运行结果未核实**。
 - R06.03 保持 🔄：可信导航身份、真实航路数据、完整交互、真实 SimBrief 网络与实机均未做。开发统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整产品验收 0/44。

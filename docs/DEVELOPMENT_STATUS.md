@@ -2023,5 +2023,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 SimBrief 航路语法解析器与结构化模型，输出航点/坐标/航路/DCT/限制/程序/未知元素和航段；未知项、无航段限制、程序边界不猜测、不静默丢弃，不伪造直飞段。可信导航身份未接入，`NavigationValidated=false`，计划仍仅预览。
 - Host 预览与 WPF SimBrief 窗口显示语法问题和航段摘要；呼号/会话绑定与机场匹配策略不变。
-- 本地验证：Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Release 0 警告 0 错误；首次全量 Core 出现既有 Bridge open-ack 超时，重跑通过。TeamCity 结果待核实。
+- 本地验证：Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Release 0 警告 0 错误；首次全量 Core 出现既有 Bridge open-ack 超时，重跑通过。代码提交 `6a9cfb5` 已推送。GitHub 提交状态为 pending/0 状态项；TeamCity 页面与 guest REST 均返回 401，本环境无凭据，**TeamCity 结果未核实**。
 - R06.03 保持 🔄；统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
