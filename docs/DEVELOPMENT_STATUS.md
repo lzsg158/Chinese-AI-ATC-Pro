@@ -1992,4 +1992,6 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 2026-12-24 R01.04 补完真实入口接入：协调器接入 MainWindow（遥测准入/自动阶段/交通准入/手动经协调器/断开持久化重启恢复），身份日志跨进程锁，空速未知不填0不报假数字。Core 1277 通过/0 失败/1 既有 Inconclusive，Host.Core 127/127，Python 11/11。机场编号无可信来源、Bridge 无 IAS、实机未验，电脑验证仍 0/19。
 
+- 2026-12-24 R04.07 跑道占用及地空冲突离线判定+Host入口合入（占用一致性、受信来源白名单、同跑道占用/双进近间隔/地空冲突 fail-closed 拒绝，手动经协调器）。新增 Core 16 项、Host 入口集成 5 项，Host.Core 132/132，Python 11/11。Bridge 无真实占用数据、界面未调用、实机未验；双进近落地间隔 90 秒与地面操作进近保护窗 120 秒为 lin 已确认的项目设计值。R04.07 保持 🔄 不打勾，电脑验证仍 0/19。
+
 - 2026-12-24 R01.04 真实入口接入提交 fb8129e，TeamCity Run #12 Success（Host.Core 127/127，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/25）。电脑验证仍 0/19。
