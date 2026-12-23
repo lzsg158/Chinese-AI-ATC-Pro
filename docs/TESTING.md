@@ -1511,3 +1511,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `FlightRecordCrewEventTests` 5 项：副驾驶/客舱角色和来源、UTC 时间戳与共享序号、缺失角色/来源/观测拒绝、非 UTC 时钟拒绝、JSONL 往返与旧记录加载。
 - 合并后本地 Core **1044/1044**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。Windows 核心回归过滤器已加入 `SimulatorWeatherInputAdapterTests`、`FlightRecordCrewEventTests`。代码提交 [29f623e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/29f623ed36c103ef099e66647286e92a6c56d4b1) 的 [CircleCI](https://app.circleci.com/workflow/b9f5471c-6e9e-477d-88ba-9da81ace4e45) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 仅离线 Core：不连接 MSFS/COM、天气服务、Host、云端、TTS 或 ATIS 播报；R14.01、R15.02 仍为 🔄。
+
+## 2026-12-23 · MOD-34 / R15.05–R15.07 · 离线着陆分析测试
+
+- 新增 19 项 `LandingAnalysisServiceTests`：正常/多次接地、弹跳与弹跳窗口、复飞与再次着陆、接地前后样本、V/S/姿态/构型/气象/跑道几何缺测、非法值保留、中线偏差符号与数值、规则集异机/异跑道/空证据/非法阈值、必需指标缺测的 `Incomplete`、逐层评分与安全层失败、无规则/无气象/非法请求的不可用或问题报告。
+- 本次先发现并修复 V/S 非法值仍保留数值的问题：`LandingAnalysisService` 现在仅在 `ValidateDouble` 通过时写入 V/S，否则保留 null；另补充 2 项规则校验测试并将表格型中线预期按 0.0001° 纬度对应的 11.12 m 修正。
+- 合并后本地 Core **1063/1063**、Host.Core **51/51**、Python 报告 **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`；代码提交后的 CircleCI 结果待记录。未运行真实航电/回放数据、Windows 桌面人工操作、COM、MSFS 2024、真实天气服务、真实机型/跑道规则或真实着陆验收。

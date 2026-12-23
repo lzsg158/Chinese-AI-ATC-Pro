@@ -927,3 +927,14 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `FlightRecordEventDraft` / `FlightRecordEvent` 增加可选 `ActorRole`、`EventSource`、`CrewEventCode`、`EventText`；旧记录缺这些字段仍加载为 null。新增事件类型要求明确的副驾驶/监控飞行员或客舱角色、非 Unknown 来源，且事件代码或文本至少一项有值。
 - `FlightRecordCrewEvents.Copilot(...)` / `Cabin(...)` 生成草稿；`RecordCopilotEvent(...)` / `RecordCabinEvent(...)` 扩展 `IFlightRecorder` 记录并返回事件。复用飞行级单调序号和注入 UTC 时钟；非法时钟或缺失字段被拒绝，不补造时间戳。
 - 本轮不含按用户设置记录机组事件、Host 入口、真实机组语音、MSFS/COM、云端或回放。
+
+## MOD-34 / R15.05–R15.07 · 离线着陆分析 API
+
+- `LandingAnalysisService.Analyze(LandingAnalysisRequest)` 返回 `LandingAnalysisReport`。请求包含飞行/呼号/机型/机场/跑道、可选 `LandingRunwayGeometry`、可选 `StructuredWeatherObservation`、`IReadOnlyList<LandingAnalysisSample>`、`LandingAnalysisPolicy` 和可选 `LandingScoringRuleSet`。
+- `LandingAnalysisSample` 包含 UTC 时间、阶段、`IsOnGround`、高度、离地高度、V/S、地速、俯仰/滚转、经纬度、起落架/襟翼/扰流板状态。分析器按 UTC 升序排序；每次 airborne→on-ground 转换需有正时间间隔且不超过 `MaximumTransitionGapSeconds`（默认 5 秒）。`GoAround` 阶段每次单独报告；接地后 `BounceWindowSeconds`（默认 8 秒）内再次接地且无复飞为 `Bounce`，超过窗口为 `SubsequentLanding`。
+- `LandingTouchdownReport` 保留 `PreviousAirborneSample`、`TouchdownSample`、`EvidenceGapSeconds`、`GoAroundAfterTouchdown`，并给出 `LandingMetricReport` 列表。指标 `LandingMetricKind` 为 V/S、地速、俯仰、滚转、接地经纬度、跑道纵向距离、中线偏差、起落架、襟翼、扰流板；`LandingMetricAvailability`/`LandingMetricMissingReason` 区分可用、未观测、非法值及跑道几何不可用/非法/不匹配。中线偏差用局部等距圆柱投影相对跑道中心线计算，正值在进近方向右侧。
+- `LandingAnalysisPolicy` 有默认 5 秒转换上限和 8 秒弹跳窗口，并校验上限范围；`LandingRunwayGeometry` 必须含机场、跑道、阈值经纬度、真航向、长度和宽度，全部有效才计算坐标指标。
+- `LandingScoringRuleSet` 必须声明 `RuleSetId`、`RuleVersion`、`AircraftType`、`RunwayDesignator` 和带非空 `EvidenceReference`、合法阈值/单位的 `LandingScoringRule`。引擎不内置通用机型限值；异机/异跑道、空证据、空规则、非法范围或单位时 `LandingScoringStatus.Unavailable`，无规则时只返回指标和问题。
+- 评分按 `Safety`、`Trajectory`、`Touchdown` 分层，层 `Score = PassedRules / (PassedRules + FailedRules)`，`OverallScore` 取最低层；必需指标缺测时状态 `Incomplete`；`Passed` 仅在所有必需规则通过时为 true，安全层失败另标 `SafetyFailed`。
+- 气象上下文只接受匹配机场且 `IsUsableForAtis` 的 `AirportObservation`；QNH 只取机场观测的 `QnhHectopascals`，不把本机环境或仪表气压当作机场 QNH。不可用、缺测、非机场观测或机场不匹配时 `LandingWeatherContext.Usable=false`，保持 `Observation` 并给出原因。
+- 不读取 FlightRecorder、回放、MSFS、COM、Host 或云；不签发许可、不改变飞行状态、不补造缺失观测或跑道几何。

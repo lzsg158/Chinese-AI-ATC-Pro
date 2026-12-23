@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1401-r1502-weather-crew) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1505-r1507-landing-analysis) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 14、⚠️ 1、☐ 26；140 个追踪项为 ☑️ 12、🔄 45、⚠️ 1、☐ 82。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1401-r1502-weather-crew)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 个追踪项为 ☑️ 12、🔄 48、⚠️ 1、☐ 79。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1505-r1507-landing-analysis)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -662,7 +662,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
 | MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> 🔄 R15.02 副驾驶与客舱事件时间戳（Core 事件/时间戳与校验已实现，用户设置与接入待做） <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留已实现，云备份与 Host 集成未实现） |
 | MOD-33 | ☐ 回放 | ☐ R15.03 时间轴暂停、定位和变速 <br> ☐ R15.04 航迹、文字与日志同步 |
-| MOD-34 | ☐ 着陆分析 | ☐ R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> ☐ R15.06 按机型和跑道综合评分 <br> ☐ R15.07 缺测标注 |
+| MOD-34 | 🔄 着陆分析（离线 Core） | 🔄 R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> 🔄 R15.06 按机型和跑道综合评分 <br> 🔄 R15.07 缺测标注 |
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
 | MOD-36 | ☐ 模拟器交通 | ☐ R04.02 AI 及可读取对象 <br> ☐ R16.02 展示全部可靠可枚举交通 <br> ☐ R16.03 目标来源和时间戳 |
 | MOD-37 | ☐ 多人联机 | ☐ R04.03 联机目标与能力限制提示 |
@@ -3510,3 +3510,30 @@ AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并
 
 - R14.01、R15.02 由 ☐ 调整为 🔄；MOD-29 由 ☐ 进入 🔄，MOD-32 保持 🔄。开发统计：44 模块 ☑️ 3、🔄 14、⚠️ 1、☐ 26；140 追踪项 ☑️ 12、🔄 45、⚠️ 1、☐ 82；电脑验证 0/19（5 项可开始）；完整产品验收 0/44。
 - R14.05/R14.06 继续保持 ☐，待天气读取、Host 展示和跨模块验收；R15.02 的用户设置、Host 入口和实际飞行采集仍待做。
+
+<a id="r1505-r1507-landing-analysis"></a>
+## 2026-12-23 · MOD-34 / R15.05–R15.07 · 离线着陆分析核心
+
+**R15.05、R15.06、R15.07 均由 ☐ 调整为 🔄，MOD-34 由 ☐ 进入 🔄。** 本轮实现离线 Core 的接地识别、指标采集、缺测标注和按机型/跑道规则的分层评分；尚未接入飞行记录/回放、Host、MSFS、COM 或真实机型/跑道规则数据，不视为完整产品验收。
+
+### 本轮实现
+
+- 新增 `LandingAnalysisService.Analyze(LandingAnalysisRequest)`：输入按时间升序规范化的 `LandingAnalysisSample`、可选跑道几何、项目规则集与气象观测，输出 `LandingAnalysisReport`。接地识别只接受有正时间间隔且不超过策略上限的 airborne→on-ground 转换；默认单次转换上限 5 秒，可按策略调整；缺少间隔、零间隔、逆向或重复窗口不被推断为接地。
+- 每次 `FlightPhase.GoAround` 单独报告为复飞；接地后默认 8 秒内再次接地且中间无复飞标为弹跳（`Bounce`），没有复飞但超过窗口的再次接地标为再次着陆（`SubsequentLanding`）。报告保留每次接地的前后样本，不用后一次接地覆盖前一次。
+- 按接地样本提取接地高度、经纬度、地速、跑道和中线偏差；姿态和构型优先接地样本、缺失时回退最近前序样本，并记录来源时刻。V/S 优先前序 airborne 样本，不能读取时保持缺测。
+- 跑道中线偏差由项目坐标系（局部等距圆柱投影，固定地球半径）相对跑道中心线和真航向计算，正值在进近方向右侧；几何缺失、非法、跑道/机场不匹配时保持不可用并给出原因，不按默认跑道补造。
+- `LandingAnalysisIssue` 标注缺测、非法值、单位错误、无姿态/构型/无天气/无跑道几何/无评分规则等原因；`FlightPhase` 缺失时使用 `Unknown`，指标 `Value` 为 null，不用 0 或“正常”补齐。
+- 气象上下文只接受 `AirportObservation` 且机场匹配、状态可用的 `StructuredWeatherObservation`；报告 QNH 只来自机场观测，不可用或过期状态由调用方在观测状态中体现，缺失时 `QnhHectopascals` 保持 null，并记录原因。
+- 新增项目机型/跑道规则模型：规则集必须指定 `AircraftType`、`RunwayDesignator`、`RuleVersion` 和每条规则的阈值/证据引用；不符合当前飞机/跑道、证据为空、阈值非法或单位不匹配时评分整体不可用。没有内置通用机型或真实跑道评分数据。启用规则时按 `Safety`、`Trajectory`、`Touchdown` 分层计算通过比例，整体分数取最低层；必需观测缺测时 `Incomplete`，不能声称完整或合格。
+- 边界：本轮不接 `FlightRecorder`/回放/遥测、Host、MSFS、COM、真实天气服务或云；尚未实现机型/跑道规则数据、图传/雷达显示和真实接地验证。
+
+### 验证
+
+- 新增 19 项 `LandingAnalysisServiceTests`，覆盖正常/多次接地、弹跳、复飞与再次着陆、接地前后样本、V/S/姿态/气象/几何缺测、非法值保留、预期中线偏差、规则集匹配/缺失/异机/异跑道、规则证据校验、缺测后的 `Incomplete` 与逐层评分及报告面。
+- 本地 Core **1063/1063**、Host.Core **51/51**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`；代码提交后的 CircleCI 结果待记录。
+- 未运行真实航电数据回放、Windows 桌面人工操作、真实 COM、MSFS 2024、真实机型/跑道规则或真实着陆验收。
+
+### 状态
+
+- R15.05、R15.06、R15.07 由 ☐ 调整为 🔄；MOD-34 由 ☐ 进入 🔄。开发统计：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 12、🔄 48、⚠️ 1、☐ 79。电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。

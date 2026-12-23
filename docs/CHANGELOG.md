@@ -1122,3 +1122,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 合入 AI-B R15.02 机组事件（bundle `449fabb`，cherry-pick `ec742fa`）：`CopilotEvent`/`CabinEvent`、角色/来源、UTC 时间戳与共享序号、记录/校验入口、旧 JSONL 兼容；不含用户设置或 Host 接入。
 - 新增 18 项测试；本地 Core 1044/1044、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告 0 错误。Windows 核心回归过滤器加入 `SimulatorWeatherInputAdapterTests` 和 `FlightRecordCrewEventTests`。代码提交 [29f623e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/29f623ed36c103ef099e66647286e92a6c56d4b1) 的 [CircleCI](https://app.circleci.com/workflow/b9f5471c-6e9e-477d-88ba-9da81ace4e45) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - R14.01、R15.02 由 ☐ 调整为 🔄；MOD-29 进入 🔄、MOD-32 保持 🔄；开发统计模块 3/14/1/26、追踪项 12/45/1/82；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-23 · MOD-34 / R15.05–R15.07 · 离线着陆分析核心
+
+- 新增 `LandingAnalysisService`：按时间排序识别每次接地，默认 5 秒转换上限；区分弹跳、复飞和再次着陆，保留每次接地前后样本；提取 V/S、地速、姿态、构型、位置和跑道中线偏差，缺失/非法/几何不匹配显式标注。
+- 新增项目机型/跑道评分规则模型，要求规则集、版本、证据引用和合法阈值/单位；按 Safety/Trajectory/Touchdown 分层评分、取最低层，缺测为 Incomplete，不内置通用机型限值。QNH 只接受匹配机场的机场观测。
+- 新增 19 项 `LandingAnalysisServiceTests`；本地 Core 1063/1063、Host.Core 51/51、Python 11/11；WPF Host Release 0 警告/0 错误。R15.05–R15.07、MOD-34 由 ☐ 进入 🔄（离线 Core）；尚未接入回放、Host、MSFS、COM 或真实机型规则。Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`，代码提交后的 CI 待记录。
