@@ -623,13 +623,13 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 17、🔄 50、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0101-r0103-language-parameters)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 19、🔄 48、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0101-r0103-language-parameters)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式（英文输出闭包已合入，待 CI 证据） <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别（口语数字与参数识别收口已合入，待 CI 证据） <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界与 Host 离线演示入口已实现，真实模型/语音待接入） |
+| MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br>  🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界与 Host 离线演示入口已实现，真实模型/语音待接入） |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析与 Host 预览子范围已合入） |
@@ -3666,7 +3666,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 <a id="r0101-r0103-language-parameters"></a>
 ## 2026-12-23 · MOD-01 R01.01 / R01.03 · 英文输出闭包与口语参数识别（离线）
 
-**R01.01、R01.03 代码已合入；当前仍为 🔄，Windows CI 通过后再转 ☑️。** 本轮没有接入真实 STT/TTS、豆包、云服务、完整英文 UI 或 MSFS 2024；电脑验证仍为 0/19。
+**R01.01、R01.03 进入 ☑️（开发口径）。** 本轮没有接入真实 STT/TTS、豆包、云服务、完整英文 UI 或 MSFS 2024；电脑验证仍为 0/19。
 
 ### 本轮实现
 
@@ -3678,10 +3678,10 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - 新增 20 项测试：`AtcLanguageClosureTests` 11 项、`AtcParameterRecognitionCompletionTests` 7 项、`HostRecognizedFieldsTests` 2 项。
 - 合并后本地 Core **1102/1102**、Host.Core **85/85**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
-- Windows Core 回归过滤器已加入 `AtcLanguageClosureTests`、`AtcParameterRecognitionCompletionTests`；Host 验收运行全部 Host.Core 测试。CI 结果待记录。
+- Windows Core 回归过滤器已加入 `AtcLanguageClosureTests`、`AtcParameterRecognitionCompletionTests`；Host 验收运行全部 Host.Core 测试。代码提交 [460afb0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/460afb04467fd6bd211bd3b00e12749163276824) 的 [CircleCI](https://app.circleci.com/workflow/9d5aa272-b9ce-457a-8c6f-fa8bcce9c13d) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归（含两个新测试类）。
 - 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
 
 ### 状态
 
-- 代码已合入，R01.01、R01.03 暂保持 🔄；待 Windows 验收成功后转 ☑️。开发统计暂为 44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 17、🔄 50、⚠️ 1、☐ 72。
+- R01.01、R01.03 由 🔄 进入 ☑️；MOD-01 因 R01.04、R01.09、R01.10、V01 仍未完成继续保持 🔄。开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72。
 - 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。

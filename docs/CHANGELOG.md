@@ -8,7 +8,7 @@
 ## 2026-12-23 — MOD-01 / R01.01 and R01.03 language closure and spoken parameters
 - AI-A added the missing English branches for deterministic session, manager, radio-handoff, phase, seat-guidance, response-engine and AI-candidate status text; language switches do not rewrite history.
 - AI-B extended `AtcIntentParser` for Chinese/English digit-by-digit and grouped callsigns, English number words, spoken parameters and km/h-to-knot conversion; conflicting known intents become untrusted fields. Host now shows read-only fields recognized from the latest pilot message.
-- Added 20 tests (`AtcLanguageClosureTests` 11, `AtcParameterRecognitionCompletionTests` 7, `HostRecognizedFieldsTests` 2). Local Core 1102/1102, Host.Core 85/85, Python 11/11, WPF Host Release build 0 warnings/0 errors. R01.01/R01.03 remain in progress until the Windows CI result is recorded.
+- Added 20 tests (`AtcLanguageClosureTests` 11, `AtcParameterRecognitionCompletionTests` 7, `HostRecognizedFieldsTests` 2). Local Core 1102/1102, Host.Core 85/85, Python 11/11, WPF Host Release build 0 warnings/0 errors. Code commit [460afb0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/460afb04467fd6bd211bd3b00e12749163276824) passed the [CircleCI](https://app.circleci.com/workflow/9d5aa272-b9ce-457a-8c6f-fa8bcce9c13d) `linux-sdk`, `linux-dotnet` and `windows-acceptance` checks; R01.01 and R01.03 move to development-complete.
 
 ## 2026-12-23 — MOD-38 / R04.10 external real-flight lane
 - Added the reserved read-only external real-flight input models and `IExternalFlightTrafficSource`; targets cannot be filled from simulator traffic, position is nullable, and simulator/external stable keys are separate.

@@ -1564,5 +1564,5 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 `AtcLanguageClosureTests` 11 项：英文确定性通话/复诵/纠错、阶段与交接状态、英文席位引导、候选拒绝文本及切换语言不改写历史等覆盖。
 - 新增 `AtcParameterRecognitionCompletionTests` 7 项：英文/中文逐位与分组呼号、英文数字参数、km/h→节换算、速度单位、冲突意图进入不可信字段和报告参数等覆盖。
 - 新增 `HostRecognizedFieldsTests` 2 项：主窗口最后识别字段摘要显示呼号/航司/意图等；冲突字段不被静默采用。
-- 本地 Core **1102/1102**、Host.Core **85/85**、Python **11/11** 通过；WPF Host Release 构建 0 警告 0 错误（Core 测试构建保留既有 CS1998 警告）。Windows CI 结果待记录。
+- 本地 Core **1102/1102**、Host.Core **85/85**、Python **11/11** 通过；WPF Host Release 构建 0 警告 0 错误（Core 测试构建保留既有 CS1998 警告）。代码提交 [460afb0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/460afb04467fd6bd211bd3b00e12749163276824) 的 [CircleCI](https://app.circleci.com/workflow/9d5aa272-b9ce-457a-8c6f-fa8bcce9c13d) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归（含两个新测试类）。
 - 未运行真实 STT/TTS、语音、Windows 桌面人工操作、COM 或 MSFS 2024。
