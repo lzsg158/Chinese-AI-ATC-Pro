@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1508-host-archive) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1404-r1503-replay-cores) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 个追踪项为 ☑️ 14、🔄 48、⚠️ 1、☐ 77。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1508-host-archive)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 个追踪项为 ☑️ 14、🔄 51、⚠️ 1、☐ 74。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1404-r1503-replay-cores)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -658,10 +658,10 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> 🔄 R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
 | MOD-29 | 🔄 模拟器实时气象 | 🔄 R14.01 QNH、风、温度、露点、能见度和云况（离线输入适配已完成，MSFS/COM 接入待做） <br> ☑️ R14.05 禁止虚构气象或跑道（只读 Host 面板与边界测试） <br> ☑️ R14.06 标明过期或不可用（只读 Host 面板与边界测试） |
-| MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> ☐ R14.04 自动、手动及语音请求播放 |
+| MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> 🔄 R14.04 自动、手动及语音请求播放（离线 Core 编排已实现，真实音频/语音与 Host 入口待接入） |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
 | MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> 🔄 R15.02 副驾驶与客舱事件时间戳（Core 事件/时间戳与校验已实现，用户设置与接入待做） <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留及 Host 归档窗口已实现，可选云备份未实现） |
-| MOD-33 | ☐ 回放 | ☐ R15.03 时间轴暂停、定位和变速 <br> ☐ R15.04 航迹、文字与日志同步 |
+| MOD-33 | 🔄 回放 | 🔄 R15.03 时间轴暂停、定位和变速（离线 Core 只读时间轴） <br> 🔄 R15.04 航迹、文字与日志同步（离线 Core，Host 回放界面待接入） |
 | MOD-34 | 🔄 着陆分析（离线 Core） | 🔄 R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> 🔄 R15.06 按机型和跑道综合评分 <br> 🔄 R15.07 缺测标注 |
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
 | MOD-36 | ☐ 模拟器交通 | ☐ R04.02 AI 及可读取对象 <br> ☐ R16.02 展示全部可靠可枚举交通 <br> ☐ R16.03 目标来源和时间戳 |
@@ -3588,3 +3588,27 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ### 状态
 
 - 开发统计不变：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 14、🔄 48、⚠️ 1、☐ 77。电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。
+
+<a id="r1404-r1503-replay-cores"></a>
+## 2026-12-23 · MOD-30 R14.04 / MOD-33 R15.03–R15.04 · ATIS 播放编排与只读回放核心（离线）
+
+**R14.04、R15.03、R15.04 均保持 🔄。** 本轮只合入离线 Core 编排与只读回放核心，没有真实 TTS/STT、音频播放器、Host 播放入口、回放界面、真实记录接入或 Windows 桌面人工验收。MOD-30 继续 🔄；MOD-33 由 ☐ 进入 🔄。
+
+### 本轮实现
+
+- AI-A R14.04（bundle `92062ba`，主控 cherry-pick `9896dd6`）：新增 `AtisPlaybackCoordinator` 和播放模型。自动、手动、已识别语音请求统一生成稳定请求 ID，经现有 `GlobalAudioManager` 排队；同版次去重，旧版待播请求被新版本替换，过期/非播报版拒绝；ATIS 角色不抢占安全或更高优先级角色，也不抢占正在播放的内容。语音入口只接受调用方已识别好的文本/意图，不解析真实音频。真实音频合成/播放和语音识别不在本轮范围。
+- AI-B R15.03/R15.04（bundle `1137990`，主控 cherry-pick `382296e`）：新增 `FlightPlaybackTimeline` 和 `FlightPlaybackPlayer`。支持暂停/继续、定位、0.1–16 倍速；每次快照按回放时钟重新应用事件，生成重建状态、航迹点、文字消息和事件日志；序列缺口以断点列出且不补造，缺失区间不修改来源记录。暂停、定位、变速只影响回放时钟，不发送管制、频率、COM、自动驾驶或设备指令。
+- 这两个核心均未接入 Host 或 MSFS；回放界面、真实录制、语音请求入口和实机 COM 仍待接入。没有新增真实频率、许可签发或自动转频能力。
+
+### 验证
+
+- 新增 21 项测试：`AtisPlaybackCoordinatorTests` 11 项、`FlightPlaybackTests` 10 项；定向测试 21/21 通过。
+- 本地 Core **1084/1084**、Host.Core **68/68**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。提交后的 Windows 验收结果待记录。
+- 未运行真实 AI 服务、真实 TTS/STT、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 状态
+
+- R14.04、R15.03、R15.04 由 ☐ 进入 🔄；MOD-33 由 ☐ 进入 🔄。
+- 开发统计：44 模块 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 追踪项 ☑️ 14、🔄 51、⚠️ 1、☐ 74。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。

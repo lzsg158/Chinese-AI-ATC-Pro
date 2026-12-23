@@ -1148,3 +1148,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Host 新增“航班记录...”入口和 `FlightRecordWindow`：查询本地航班记录、显示文件问题、按航班导出 JSON；可按最大文件数/最老天数/总大小执行二次确认的保留清理。
 - 新增 `HostFlightRecordWorkspace` 与 4 项测试；本地 Host.Core 68/68、Core 1063/1063、Python 11/11；WPF Host Release 0 警告 0 错误。R15.08 保持 🔄，可选云备份仍缺；未接真实录制器、MSFS 或 COM。
 - 代码提交 [b13aec9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b13aec968235c88e7338ede71370a65cf1a49be5) 的 [CircleCI](https://app.circleci.com/workflow/92a53acb-8de5-411c-9621-e700982480af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+## 2026-12-23 · MOD-30 / MOD-33 · ATIS 播放编排与只读回放核心
+
+- 合入 AI-A R14.04：`AtisPlaybackCoordinator` 统一自动、手动和已识别语音请求，经 `GlobalAudioManager` 排队；同版次去重、新版替换待播旧版、过期/非播报版拒绝、ATIS 不抢占安全和更高优先级角色、取消/完成/失败状态。未接真实 TTS/STT 或 Host。
+- 合入 AI-B R15.03/R15.04：`FlightPlaybackTimeline`/`FlightPlaybackPlayer` 只读回放，暂停/继续、定位、0.1–16 倍速；快照重建状态、航迹、文字与日志，序列缺口标断点并不填充。只影响回放时钟。
+- 新增 21 项 Core 测试；本地 Core 1084/1084、Host.Core 68/68、Python 11/11；WPF Host Release 0 警告/0 错误。Windows 核心回归过滤器加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。
+- R14.04、R15.03、R15.04 由 ☐ 进入 🔄；MOD-30 保持 🔄、MOD-33 进入 🔄。开发统计：44 模块 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 追踪项 ☑️ 14、🔄 51、⚠️ 1、☐ 74；电脑验证 0/19，完整产品验收 0/44。代码合并提交 9896dd6（R14.04）和 382296e（R15.03/R15.04）；Windows CI 结果待记录。

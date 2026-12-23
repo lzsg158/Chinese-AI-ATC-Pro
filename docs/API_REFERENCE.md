@@ -961,3 +961,18 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `FlightRecordWindow`（WPF）提供航班 ID、呼号、事件类型筛选；事件页签显示时间/序号/航班/呼号/类型/阶段/高度/地速/内容摘要；问题页签显示 `FlightRecordFileIssue`；可按所选航班导出 JSON。保留规则支持 `MaxFiles`、`MaxAge`、`MaxTotalBytes` 中至少一项，执行前二次确认并报告删除/保留/失败；活动文件路径目前未传入，界面要求用户确认没有活动录制。
 - `FlightRecordEventTypeLabelConverter` 与 `AtcLabels.FlightEventType` 显示事件类型中文标签；`AtcDisplayConverters` 复用已有 `FlightPhaseLabelConverter` 和 `StationLabelConverter`。
 - 不连接 MSFS、Bridge、COM、云或录制器；不生成、补写、排序或改写 FlightRecordEvent，源 JSONL 只读，导出文档保留缺口和问题。云备份和真实录制写入未实现。
+
+## MOD-30 / R14.04 · ATIS 离线播放编排
+
+- `AtisPlaybackCoordinator` 包装 `AtisInformationManager` 和 `GlobalAudioManager`，提供 `RequestAutomatic`、`RequestManual`、`RequestFromRecognizedVoice`、`PruneExpired`、`Cancel`、`Fail`、`Complete`。
+- `AtisPlaybackRequest` 含稳定 `RequestId`、机场、版次序号/情报代码、语言、逻辑输出角色/通道、触发类型、请求和过期时间；结果为 `AtisPlaybackResult`，区分已排队、去重、被新版替换、过期、无版次、正在播放、已取消/完成/失败和不支持等状态。
+- 自动请求按版次去重且不重复已完成版本；手动可重播已完成版；新版待播请求替换旧待播请求。ATIS 角色不抢占安全/更高优先级角色，也不抢占正在播放内容；过期待播可被清理。语音入口只接收调用方已经识别好的意图/文本，不做 STT。
+- 未接真实 TTS、音频播放器、语音设备或 Host 入口；播放完成/失败需要调用方或 Host 回调，不能据此宣称实际播放成功。
+
+## MOD-33 / R15.03–R15.04 · 只读回放核心
+
+- `FlightPlaybackTimeline(IEnumerable<FlightRecordEvent>)` 与 `FromRecovered(RecoveredFlightRecord)`：验证事件、按 UTC 时间/序号稳定排序，暴露 `FlightId`、`Callsign`、`Events`、`StartUtc`、`EndUtc`、`Duration`、`IsEmpty`、`Breakpoints`。
+- `FlightPlaybackPlayer`：`Play`、`Pause`、`Seek`、`SeekToStart`、`SeekToEnd`、`SetSpeed`（0.1–16）、`Advance(TimeSpan)`、`Snapshot()`；`FlightPlaybackFrame` 含当前位置、状态、速度、`IsAtEnd`、已应用事件数、当前事件、重建状态、航迹点、文字消息和事件日志。
+- 重建状态覆盖阶段、高度、速度、航向、下降率、经纬度、地面状态、起降机场、航路、下一航点、当前管制席位/频率/电台、最近指令/复诵/机组事件；缺失值保持 null，不做默认填充。
+- 序列缺口以 `FlightPlaybackBreakpoint` 列出，`ActiveBreakpoint`/`InBreakpoint` 标明当前回放位置；已应用序列按时间/序号排序。所有操作只读，不发送许可、频率、COM、MSFS、自动驾驶或其他设备指令。
+- 未接 Host 回放界面、真实 FlightRecorder 实时流或 MSFS；用于回放核心和确定性测试。

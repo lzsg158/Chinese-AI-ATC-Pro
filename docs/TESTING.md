@@ -1538,3 +1538,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 4 项 `HostFlightRecordWorkspaceTests`：默认记录目录、损坏行检索与问题、导出目标不能写入记录目录且目录外可写、按文件年龄执行保留清理。
 - 本地 Host.Core **68/68**、Core **1063/1063**（本轮未改 Core）、Python 报告 **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实录制数据、MSFS 或 COM。
 - 代码提交 [b13aec9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b13aec968235c88e7338ede71370a65cf1a49be5) 的 [CircleCI](https://app.circleci.com/workflow/92a53acb-8de5-411c-9621-e700982480af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+## 2026-12-23 · MOD-30 R14.04 与 MOD-33 R15.03–R15.04 主控合并测试
+
+- 新增 `AtisPlaybackCoordinatorTests` 11 项：自动、手动和语音请求；同版次去重；自动不重复播放已完成版、手动可重播；新版本替换旧待播；过期和非播报版拒绝；空/非法输入；过期清理；ATIS 低于安全/高优先级角色；不抢占正在播放内容；取消/完成/失败。
+- 新增 `FlightPlaybackTests` 10 项：暂停/继续；定位过去与末尾后重建不保留旧帧；变速和范围校验；重复时间戳按序号顺序；快照的航迹/文字/日志同步；序列缺口断点且不填充；空记录；非法输入；只读无副作用；从末尾重新播放。
+- 两组合计 21/21 通过；合并后本地 Core **1084/1084**、Host.Core **68/68**、Python **11/11**；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`；未运行真实音频、语音、Windows 桌面人工、COM 或 MSFS 2024。
