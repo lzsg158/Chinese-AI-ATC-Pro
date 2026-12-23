@@ -10,7 +10,14 @@ public sealed record AircraftSnapshot
     public double Latitude { get; init; }
     public double Longitude { get; init; }
     public double AltitudeFeet { get; init; }
-    public double IndicatedAirspeedKnots { get; init; }
+
+    /// <summary>
+    /// Indicated airspeed in knots, or null when the source does not supply
+    /// it (the Bridge telemetry payload has no IAS field). Unknown must stay
+    /// unknown: never fill 0, never derive it from ground speed, and never
+    /// release a conclusion that depends on airspeed from a null value.
+    /// </summary>
+    public double? IndicatedAirspeedKnots { get; init; }
     public double GroundSpeedKnots { get; init; }
     public double HeadingDegrees { get; init; }
     public double VerticalSpeedFpm { get; init; }

@@ -377,6 +377,39 @@ public sealed class AtcResponsePhraseologyCoverageTests
     }
 
     [TestMethod]
+    public void Generate_UnknownIndicatedAirspeed_AsksToReportNeverZero()
+    {
+        // Missing IAS (null) must not be reported as 0 knots in either
+        // language; the pilot is asked to report speed instead.
+        var aircraft = new AircraftSnapshot
+        {
+            Callsign = "CCA1234",
+            IndicatedAirspeedKnots = null,
+            GroundSpeedKnots = 180
+        };
+        var chinese = _engine.Generate(new AtcRequest
+        {
+            Callsign = "CCA1234",
+            Station = AtcStation.Tower,
+            Intent = AtcIntent.ReportSpeed,
+            Confidence = 0.9
+        }, aircraft);
+        StringAssert.Contains(chinese.Text, "请重复报告速度");
+        Assert.IsFalse(chinese.Text.Contains("0节", StringComparison.Ordinal));
+        Assert.IsFalse(chinese.Text.Contains("180节", StringComparison.Ordinal));
+
+        var english = _engine.Generate(new AtcRequest
+        {
+            Callsign = "CCA1234",
+            Station = AtcStation.Tower,
+            Intent = AtcIntent.ReportSpeed,
+            Confidence = 0.9
+        }, aircraft, AtcPhraseologyLanguage.English);
+        StringAssert.Contains(english.Text, "report speed again");
+        Assert.IsFalse(english.Text.Contains("0 knots", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void Generate_UntrustedFieldRequestsClarificationInsteadOfUsingAircraftFallback()
     {
         var request = new AtcIntentParser().Parse(

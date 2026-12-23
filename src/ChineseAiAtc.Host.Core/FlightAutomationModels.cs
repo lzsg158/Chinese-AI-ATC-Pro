@@ -116,6 +116,32 @@ public sealed record TrafficAdmissionCandidate
 
     /// <summary>Trusted height above ground for inference context, when available.</summary>
     public double? HeightAboveGroundFeet { get; init; }
+
+    /// <summary>
+    /// Initial station explicitly confirmed by the operator in the Host UI.
+    /// Used only when trusted airport evidence cannot assign a station;
+    /// never inferred from telemetry.
+    /// </summary>
+    public AtcStation? OperatorInitialStation { get; init; }
+}
+
+/// <summary>Outcome of one user-aircraft Bridge telemetry observation.</summary>
+public sealed record HostUserTelemetryObservationResult
+{
+    public bool SessionActive { get; init; }
+    public bool SessionChanged { get; init; }
+    public string? Callsign { get; init; }
+    public AutomaticPhaseApplicationResult? PhaseResult { get; init; }
+    public string Message { get; init; } = string.Empty;
+}
+
+/// <summary>Outcome of one complete Bridge traffic snapshot observation.</summary>
+public sealed record HostTrafficObservationResult
+{
+    public int AdmittedCount { get; init; }
+    public int RemovedCount { get; init; }
+    public int RejectedCount { get; init; }
+    public string Message { get; init; } = string.Empty;
 }
 
 public enum TrafficAdmissionStatus

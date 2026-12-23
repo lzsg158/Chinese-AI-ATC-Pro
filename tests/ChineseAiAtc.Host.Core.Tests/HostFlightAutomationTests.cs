@@ -435,4 +435,149 @@ public sealed class HostFlightAutomationTests
             "sim:user", "CCA1234，报告高度3000英尺。", eventId: "evt-1");
         Assert.AreEqual(AtcPilotMessageRoutingStatus.DuplicateEvent, replay.Status);
     }
+
+    [TestMethod]
+    public void BridgeTelemetryParser_MissingIasStaysUnknownNeverZero()
+    {
+        var json = "{\"lat\":30,\"lon\":120,\"altitudeFt\":100," +
+            "\"groundSpeedKt\":180,\"verticalFpm\":0,\"onGround\":false," +
+            "\"aglFt\":5000,\"headingDeg\":90}";
+        Assert.IsTrue(BridgeTelemetrySnapshotParser.TryParse(
+            json, "CCA1234", _now, out var snapshot, out _));
+        Assert.IsNull(snapshot.IndicatedAirspeedKnots);
+        Assert.AreEqual(180, snapshot.GroundSpeedKnots);
+    }
+
+    private BridgeTelemetryObservation Telemetry(
+        string callsign = "CCA1234", double groundSpeed = 0, ulong sequence = 1,
+        Guid? process = null, bool paused = false) => new(
+        process ?? Guid.Parse("11111111-1111-1111-1111-111111111111"), 1, sequence,
+        "{\"flightSequence\":" + sequence + ",\"callsign\":\"" + callsign +
+        "\",\"lat\":30,\"lon\":120,\"altitudeFt\":100,\"groundSpeedKt\":" +
+        groundSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+        ",\"verticalFpm\":0,\"onGround\":true,\"aglFt\":0,\"headingDeg\":90" +
+        (paused ? ",\"paused\":true" : "") + "}");
+
+    [TestMethod]
+    public void ObserveUserTelemetry_EntryPathAdmitsAppliesPhaseAndRecovers()
+    {
+        var identityPath = Path.Combine(_directory, "identities.jsonl");
+        var workspace = new HostSessionWorkspace();
+        var coordinator = Coordinator(
+            workspace, catalog: Catalog(),
+            identityStore: new FlightIdentityJournalFileStore(identityPath),
+            options: new HostFlightAutomationOptions
+            {
+                InferenceOptions = new TelemetryFlightPhaseOptions
+                {
+                    RequiredConsecutiveSamples = 1
+                }
+            });
+
+        var first = coordinator.ObserveUserTelemetry(
+            Telemetry(), AtcStation.Ground, "REC-1");
+        Assert.IsTrue(first.SessionActive);
+        Assert.IsTrue(first.SessionChanged);
+        var summary = workspace.GetSummary("sim:user")!;
+        Assert.AreEqual(FlightPhase.Parked, summary.CurrentFlightPhase);
+        Assert.AreEqual(AtcStation.Ground, summary.ActiveStation);
+        var sessionId = summary.SessionId;
+
+        // First admission is not a recovery: no SessionRestored event.
+        var manager = new AtcSessionManager();
+        var probe = new HostSessionWorkspace(manager);
+        var probeCoordinator = Coordinator(probe, catalog: Catalog());
+        probeCoordinator.Admit(new TrafficAdmissionCandidate
+        {
+            AircraftKey = "sim:user",
+            Callsign = "CCA1234",
+            Trust = AircraftObservationTrust.TrustedSimulator,
+            Snapshot = Snapshot(),
+            TrustedPhase = FlightPhase.Taxi,
+            AirportRecordId = "REC-1"
+        });
+        Assert.IsTrue(manager.TryGetSession("sim:user", out var session));
+        Assert.IsFalse(session!.EventJournal.Any(
+            entry => entry.Type == AtcSessionEventType.SessionRestored));
+        Assert.IsTrue(session.EventJournal.Any(
+            entry => entry.Type == AtcSessionEventType.InitialFlightStateAssigned));
+        Assert.AreEqual(
+            FlightPhase.Taxi, probe.GetSummary("sim:user")!.CurrentFlightPhase);
+
+        // Telemetry through the entry drives automatic phase application.
+        var taxi = coordinator.ObserveUserTelemetry(
+            Telemetry(groundSpeed: 12), AtcStation.Ground, "REC-1");
+        Assert.AreEqual(
+            AutomaticPhaseApplicationStatus.Applied, taxi.PhaseResult!.Status);
+        Assert.AreEqual(
+            FlightPhase.Taxi, workspace.GetSummary("sim:user")!.CurrentFlightPhase);
+
+        // Manual change through the coordinator holds off automation.
+        var manual = coordinator.TransitionFlightPhaseManually(
+            "sim:user", FlightPhase.Taxi, FlightPhase.Takeoff);
+        Assert.IsTrue(manual.IsAccepted);
+        var held = coordinator.ObserveUserTelemetry(
+            Telemetry(groundSpeed: 0), AtcStation.Ground, "REC-1");
+        Assert.AreEqual(
+            AutomaticPhaseApplicationStatus.ManualOverrideHold,
+            held.PhaseResult!.Status);
+
+        // Disconnect + restart: same callsign recovers the same session id.
+        coordinator.ClearAutoAdmittedSessions();
+        Assert.AreEqual(0, workspace.Sessions.Count);
+        var workspace2 = new HostSessionWorkspace();
+        var coordinator2 = Coordinator(
+            workspace2, catalog: Catalog(),
+            identityStore: new FlightIdentityJournalFileStore(identityPath));
+        var recovered = coordinator2.ObserveUserTelemetry(
+            Telemetry(), AtcStation.Ground, "REC-1");
+        Assert.IsTrue(recovered.SessionActive);
+        Assert.AreEqual(sessionId, workspace2.GetSummary("sim:user")!.SessionId);
+        Assert.AreEqual(
+            FlightPhase.Takeoff,
+            workspace2.GetSummary("sim:user")!.CurrentFlightPhase);
+    }
+
+    [TestMethod]
+    public void ObserveUserTelemetry_PausedOrMalformedChangesNothing()
+    {
+        var workspace = new HostSessionWorkspace();
+        var coordinator = Coordinator(workspace);
+
+        Assert.IsFalse(coordinator.ObserveUserTelemetry(
+            Telemetry(paused: true)).SessionActive);
+        Assert.IsFalse(coordinator.ObserveUserTelemetry(
+            new BridgeTelemetryObservation(Guid.NewGuid(), 1, 1, "not json"))
+            .SessionActive);
+        Assert.AreEqual(0, workspace.Sessions.Count);
+    }
+
+    [TestMethod]
+    public void ObserveTraffic_CompleteSnapshotAdmitsAndRemovesAbsent()
+    {
+        var workspace = new HostSessionWorkspace();
+        var coordinator = Coordinator(workspace);
+        var process = Guid.NewGuid();
+        BridgeTrafficTarget Target(ulong token, string callsign) => new(
+            (uint)token, token, (uint)token, callsign, null, null, null,
+            30, 120, 100, 0, 0, true, 90, 90, 0, 0, 0);
+        BridgeTrafficObservation SnapshotOf(params BridgeTrafficTarget[] targets) => new(
+            process, 1, 1, 1, 1000, 0, 0, targets.Length, targets.Length,
+            targets.Length, 0, 0, 0, true, true, false, false, "complete",
+            targets, 0);
+
+        var first = coordinator.ObserveTraffic(
+            SnapshotOf(Target(7, "CCA1234"), Target(8, "CES5678")));
+        Assert.AreEqual(2, first.AdmittedCount);
+        Assert.AreEqual(2, workspace.Sessions.Count);
+
+        var incomplete = coordinator.ObserveTraffic(
+            SnapshotOf(Target(7, "CCA1234")) with { IsComplete = false });
+        Assert.AreEqual(0, incomplete.RemovedCount);
+        Assert.AreEqual(2, workspace.Sessions.Count);
+
+        var second = coordinator.ObserveTraffic(SnapshotOf(Target(7, "CCA1234")));
+        Assert.AreEqual(1, second.RemovedCount);
+        Assert.AreEqual(1, workspace.Sessions.Count);
+    }
 }

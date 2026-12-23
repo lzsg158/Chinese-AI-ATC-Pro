@@ -172,6 +172,45 @@ public sealed class HostSessionWorkspace
     }
 
     /// <summary>
+    /// Creates a first-admission session carrying a trusted initial phase
+    /// (R01.04). The initial-state result is checked before registration:
+    /// when it is rejected nothing is registered and the rejection is
+    /// returned instead of a half-created session. This never records a
+    /// SessionRestored event; recovery uses <see cref="RestoreAircraft"/>.
+    /// </summary>
+    public AtcSessionRegistrationResult AddAircraftWithInitialState(
+        string aircraftKey,
+        string callsign,
+        FlightPhase initialPhase,
+        AtcStation? initialStation)
+    {
+        if (string.IsNullOrWhiteSpace(callsign)
+            || string.Equals(callsign.Trim(), "未知呼号", StringComparison.Ordinal))
+            throw new ArgumentException("必须提供有效呼号。", nameof(callsign));
+
+        var station = initialStation ?? AtcStation.Unknown;
+        var session = new AtcSession(
+            new AircraftSnapshot { Callsign = callsign.Trim() },
+            eventJournalSink: _eventJournalSink,
+            phraseologyLanguage: _phraseologyLanguage);
+        if (!session.TrySetInitialFlightState(initialPhase, station))
+        {
+            return new AtcSessionRegistrationResult
+            {
+                Status = AtcSessionRegistrationStatus.AircraftKeyAlreadyRegistered,
+                AircraftKey = aircraftKey?.Trim() ?? string.Empty,
+                Message = "初始飞行状态无效或会话非全新，未注册会话。"
+            };
+        }
+
+        var result = _manager.RegisterSession(aircraftKey, session);
+        if (result.IsRegistered)
+            Refresh();
+
+        return result;
+    }
+
+    /// <summary>
     /// Recreates a session for the same flight after a restart, keeping the
     /// persisted session id, phase and station (R01.04). The caller must
     /// have validated the identity record; a duplicate key is rejected by

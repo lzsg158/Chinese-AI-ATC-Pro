@@ -149,4 +149,36 @@ public sealed class FlightIdentityPersistenceTests
         Assert.AreEqual(FlightPhase.Parked, session.CurrentFlightPhase);
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
     }
+
+    [TestMethod]
+    public void ConcurrentStores_ShareJournalWithoutLosingAppends()
+    {
+        // Two store instances stand in for two Host processes: appends run
+        // under the cross-process lock and re-read inside it, so neither
+        // side loses the other's records.
+        var first = new FlightIdentityJournalFileStore(_path);
+        var second = new FlightIdentityJournalFileStore(_path);
+        var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
+
+        Parallel.For(0, 40, index =>
+        {
+            var store = index % 2 == 0 ? first : second;
+            var record = Record(
+                flightId: $"flight-{index}",
+                aircraftKey: $"sim:traffic:{index}",
+                sessionId: $"session-{index}");
+            if (!store.TryAppend(record, out var error))
+                failures.Add(error);
+        });
+
+        Assert.AreEqual(0, failures.Count, string.Join(",", failures));
+        for (var index = 0; index < 40; index++)
+        {
+            var lookup = first.LookupByAircraftKey($"sim:traffic:{index}");
+            Assert.AreEqual(
+                FlightIdentityLookupStatus.Found, lookup.Status,
+                $"missing flight-{index}");
+            Assert.AreEqual($"flight-{index}", lookup.Record!.FlightId);
+        }
+    }
 }

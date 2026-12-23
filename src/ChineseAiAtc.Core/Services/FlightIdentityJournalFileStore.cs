@@ -16,6 +16,14 @@ namespace ChineseAiAtc.Core.Services;
 /// The latest record per aircraft key wins. If the latest records disagree
 /// about a flight id (different aircraft key or callsign), lookups report a
 /// conflict rather than silently choosing one side.
+///
+/// Cross-process boundary: every append, lookup and compaction runs under
+/// an exclusive lock file (<c>path + ".lock"</c>, FileShare.None, bounded
+/// retry) and re-reads the journal from disk inside the lock, so two Host
+/// processes sharing one journal cannot interleave writes, lose each
+/// other's appends during compaction, or act on a stale in-memory copy.
+/// A lock that cannot be acquired in time fails closed; nothing is
+/// written and no identity is invented.
 /// </summary>
 public sealed class FlightIdentityJournalFileStore
 {
@@ -40,7 +48,6 @@ public sealed class FlightIdentityJournalFileStore
     private readonly object _gate = new();
     private readonly List<FlightIdentityRecord> _records = [];
     private readonly string _filePath;
-    private bool _loaded;
 
     public FlightIdentityJournalFileStore(string filePath)
     {
@@ -63,7 +70,14 @@ public sealed class FlightIdentityJournalFileStore
 
         lock (_gate)
         {
-            if (!EnsureLoadedLocked(out errorCode))
+            using var crossProcess = AcquireCrossProcessLock();
+            if (crossProcess is null)
+            {
+                errorCode = "LOCK_TIMEOUT";
+                return false;
+            }
+
+            if (!ReloadLocked(out errorCode))
                 return false;
 
             byte[] line;
@@ -131,7 +145,19 @@ public sealed class FlightIdentityJournalFileStore
 
         lock (_gate)
         {
-            if (!EnsureLoadedLocked(out var errorCode))
+            using var crossProcess = AcquireCrossProcessLock();
+            if (crossProcess is null)
+            {
+                return new FlightIdentityLookupResult
+                {
+                    Status = FlightIdentityLookupStatus.Corrupt,
+                    ErrorCode = "LOCK_TIMEOUT",
+                    Message = Msg("飞行身份记录被其他进程占用，已拒绝恢复，不编造会话。",
+                        "The flight identity journal is held by another process; recovery is refused instead of inventing a session.")
+                };
+            }
+
+            if (!ReloadLocked(out var errorCode))
             {
                 return new FlightIdentityLookupResult
                 {
@@ -186,21 +212,40 @@ public sealed class FlightIdentityJournalFileStore
         return latest;
     }
 
-    private bool EnsureLoadedLocked(out string errorCode)
+    private bool ReloadLocked(out string errorCode)
     {
-        if (_loaded)
-        {
-            errorCode = string.Empty;
-            return true;
-        }
-
+        // Always re-read inside the cross-process lock: another process may
+        // have appended or compacted since this instance last looked.
         if (!ReadAllLocked(out var loaded, out errorCode))
             return false;
 
         _records.Clear();
         _records.AddRange(loaded);
-        _loaded = true;
         return true;
+    }
+
+    private FileStream? AcquireCrossProcessLock()
+    {
+        var lockPath = _filePath + ".lock";
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            try
+            {
+                var directory = Path.GetDirectoryName(lockPath);
+                if (!string.IsNullOrEmpty(directory))
+                    Directory.CreateDirectory(directory);
+
+                return new FileStream(
+                    lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite,
+                    FileShare.None);
+            }
+            catch (Exception error) when (IsExpectedIoError(error))
+            {
+                Thread.Sleep(20);
+            }
+        }
+
+        return null;
     }
 
     private bool ReadAllLocked(

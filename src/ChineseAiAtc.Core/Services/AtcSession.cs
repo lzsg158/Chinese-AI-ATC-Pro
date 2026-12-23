@@ -132,7 +132,20 @@ public sealed class AtcSession
     /// history yet) can be restored; anything else is rejected so recovery
     /// can never overwrite live state. An unknown station stays unassigned.
     /// </summary>
-    public bool TryRestoreFlightState(FlightPhase phase, AtcStation station)
+    public bool TryRestoreFlightState(FlightPhase phase, AtcStation station) =>
+        TrySetFreshFlightState(phase, station, restored: true);
+
+    /// <summary>
+    /// Sets the trusted initial phase and station on first admission
+    /// (R01.04). This is not a recovery: it records
+    /// <see cref="AtcSessionEventType.InitialFlightStateAssigned"/>, never
+    /// SessionRestored. Only a fresh session accepts it.
+    /// </summary>
+    public bool TrySetInitialFlightState(FlightPhase phase, AtcStation station) =>
+        phase != FlightPhase.Unknown
+        && TrySetFreshFlightState(phase, station, restored: false);
+
+    private bool TrySetFreshFlightState(FlightPhase phase, AtcStation station, bool restored)
     {
         if (!Enum.IsDefined(phase) || !Enum.IsDefined(station))
             return false;
@@ -146,12 +159,18 @@ public sealed class AtcSession
         CurrentFlightPhase = phase;
         ActiveStation = station;
         RecordEvent(
-            AtcSessionEventType.SessionRestored,
+            restored
+                ? AtcSessionEventType.SessionRestored
+                : AtcSessionEventType.InitialFlightStateAssigned,
             callsign: Aircraft.Callsign,
             toStation: station == AtcStation.Unknown ? null : station,
-            text: Msg(
-                $"已恢复同一飞行会话：阶段 {phase}，席位 {station}。",
-                $"Restored the same flight session: phase {phase}, station {station}."),
+            text: restored
+                ? Msg(
+                    $"已恢复同一飞行会话：阶段 {phase}，席位 {station}。",
+                    $"Restored the same flight session: phase {phase}, station {station}.")
+                : Msg(
+                    $"已按可信证据建立初始飞行状态：阶段 {phase}，席位 {station}。",
+                    $"Initial flight state established from trusted evidence: phase {phase}, station {station}."),
             currentFlightPhase: phase);
         RefreshExpectedNextStation();
         return true;

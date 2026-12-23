@@ -53,6 +53,7 @@ public partial class MainWindow : Window
         PhaseValues.Select(AtcLabels.Phase).ToArray();
 
     private readonly HostSessionWorkspace _workspace;
+    private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
     private readonly HostCoverageWorkspace? _coverage;
@@ -62,8 +63,7 @@ public partial class MainWindow : Window
     private bool _isSending;
     private string? _phaseComboAircraftKey;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
-    private BridgeUserAircraftSessionTracker? _userTracker;
-    private BridgeTrafficSessionTracker? _trafficTracker;
+    private AtcStation _bridgeOperatorStation = AtcStation.Ground;
     private BridgeTrafficObservation? _latestTraffic;
     private BridgeTrafficObservation? _lastSeenTraffic;
     private Guid? _lastBridgeProcess;
@@ -130,6 +130,42 @@ public partial class MainWindow : Window
             _coverage = null;
             coverageStartupMessage = $"覆盖面板数据不可用：{error.Message}";
         }
+
+        // R01.04: automatic phase, admission, initial station and identity
+        // recovery run through one coordinator on the real paths below.
+        FrequencyPlanCatalog? frequencyPlan = null;
+        try
+        {
+            var planPath = Path.Combine(
+                HostCoverageWorkspace.DefaultDataDirectory, "frequency-plan.json");
+            if (File.Exists(planPath))
+                frequencyPlan = new FrequencyPlanCatalog(
+                    FrequencyPlanJson.Deserialize(File.ReadAllText(planPath)));
+        }
+        catch (Exception error) when (error is IOException or JsonException
+            or ArgumentException or UnauthorizedAccessException)
+        {
+            frequencyPlan = null;
+        }
+
+        FlightIdentityJournalFileStore? identityStore = null;
+        try
+        {
+            var identityDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ChineseAiAtcPro");
+            Directory.CreateDirectory(identityDirectory);
+            identityStore = new FlightIdentityJournalFileStore(
+                Path.Combine(identityDirectory, "flight-identities.jsonl"));
+        }
+        catch (Exception error) when (error is IOException
+            or UnauthorizedAccessException or ArgumentException)
+        {
+            identityStore = null;
+        }
+
+        _automation = new HostFlightAutomationCoordinator(
+            _workspace, frequencyPlan: frequencyPlan, identityStore: identityStore);
 
         StationCombo.ItemsSource = StationLabels;
         StationCombo.SelectedIndex = 0;
@@ -216,6 +252,7 @@ public partial class MainWindow : Window
 
         if (_workspace.RemoveAircraft(selected.AircraftKey))
         {
+            _automation.ForgetSession(selected.AircraftKey);
             AppendLog($"已移除会话：{selected.AircraftKey} / {selected.Callsign}");
             StatusText.Text = $"已移除会话 {selected.AircraftKey}。";
             MessageInput.Clear();
@@ -278,12 +315,9 @@ public partial class MainWindow : Window
         var station = StationValues[BridgeStationCombo.SelectedIndex];
         try
         {
-            var tracker = new BridgeUserAircraftSessionTracker(_workspace, station);
-            var trafficTracker = new BridgeTrafficSessionTracker(_workspace);
+            _bridgeOperatorStation = station;
             var supervisor = new LiveAirportBridgeSupervisor(token =>
                 new LiveAirportBridgeHost(bridgePath, catalog, ledger, currentScene: null, cancellation: token));
-            _userTracker = tracker;
-            _trafficTracker = trafficTracker;
             _bridgeSupervisor = supervisor;
             _lastBridgeProcess = null;
             _lastFlightSequence = null;
@@ -297,8 +331,6 @@ public partial class MainWindow : Window
             or InvalidOperationException or UnauthorizedAccessException)
         {
             _bridgeSupervisor = null;
-            _userTracker = null;
-            _trafficTracker = null;
             BridgeStatusText.Text = $"无法启动 Bridge：{error.Message}";
         }
     }
@@ -309,10 +341,7 @@ public partial class MainWindow : Window
     private async Task DisconnectBridgeAsync()
     {
         _bridgeTimer.Stop();
-        _userTracker?.Clear();
-        _userTracker = null;
-        _trafficTracker?.Clear();
-        _trafficTracker = null;
+        _automation.ClearAutoAdmittedSessions();
         _latestTraffic = null;
         _lastSeenTraffic = null;
         _lastFlightSequence = null;
@@ -346,8 +375,7 @@ public partial class MainWindow : Window
     private void BridgeTimer_Tick(object? sender, EventArgs e)
     {
         var supervisor = _bridgeSupervisor;
-        var tracker = _userTracker;
-        if (supervisor is null || tracker is null)
+        if (supervisor is null)
             return;
 
         var currentSession = supervisor.CurrentSession;
@@ -355,8 +383,7 @@ public partial class MainWindow : Window
         if (process != _lastBridgeProcess)
         {
             _lastBridgeProcess = process;
-            tracker.Clear();
-            _trafficTracker?.Clear();
+            _automation.ClearAutoAdmittedSessions();
             _lastFlightSequence = null;
             ClearTrafficView();
         }
@@ -364,8 +391,7 @@ public partial class MainWindow : Window
         var isConnected = (currentSession as LiveAirportBridgeHost)?.IsConnected == true;
         if (!isConnected)
         {
-            tracker.Clear();
-            _trafficTracker?.Clear();
+            _automation.ClearAutoAdmittedSessions();
             ClearTrafficView();
             var failure = supervisor.LastFailure;
             BridgeStatusText.Text = $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
@@ -385,7 +411,7 @@ public partial class MainWindow : Window
         {
             if (_lastFlightSequence is { } previous && previous != flightSequence)
             {
-                _trafficTracker?.Clear();
+                _automation.ClearAutoAdmittedSessions();
                 ClearTrafficView();
                 flightChanged = true;
                 AppendLog("检测到飞行或机型变化，已清理交通会话。");
@@ -393,9 +419,11 @@ public partial class MainWindow : Window
             _lastFlightSequence = flightSequence;
         }
 
-        if (tracker.Observe(telemetry))
+        var observed = _automation.ObserveUserTelemetry(
+            telemetry, _bridgeOperatorStation);
+        if (observed.SessionChanged && observed.Callsign is not null)
         {
-            AppendLog($"本机呼号会话：{tracker.CurrentCallsign}。");
+            AppendLog($"本机呼号会话：{observed.Callsign}。");
             if (SessionGrid.SelectedItem is null)
                 SelectSession(BridgeUserAircraftSessionTracker.AircraftKey);
         }
@@ -403,9 +431,9 @@ public partial class MainWindow : Window
         if (!flightChanged)
             RefreshTrafficView(supervisor.LatestTraffic);
 
-        BridgeStatusText.Text = tracker.CurrentCallsign is null
+        BridgeStatusText.Text = observed.Callsign is null
             ? "SimConnect 已连接，遥测有效；尚未取得有效的本机呼号。"
-            : $"SimConnect 已连接，遥测有效；本机呼号 {tracker.CurrentCallsign}。";
+            : $"SimConnect 已连接，遥测有效；本机呼号 {observed.Callsign}。";
     }
 
     private async void SendByKeyButton_Click(object sender, RoutedEventArgs e)
@@ -535,7 +563,7 @@ public partial class MainWindow : Window
         }
 
         var targetPhase = PhaseValues[PhaseTargetCombo.SelectedIndex];
-        var result = _workspace.TransitionFlightPhase(
+        var result = _automation.TransitionFlightPhaseManually(
             selected.AircraftKey,
             selected.CurrentFlightPhase,
             targetPhase);
@@ -633,7 +661,7 @@ public partial class MainWindow : Window
 
         _lastSeenTraffic = traffic;
         _latestTraffic = traffic;
-        var removed = _trafficTracker?.Reconcile(traffic) ?? 0;
+        var removed = _automation.ObserveTraffic(traffic).RemovedCount;
         if (removed > 0)
             AppendLog($"完整交通快照缺少目标，已移除 {removed} 个交通会话。");
 
@@ -671,7 +699,7 @@ public partial class MainWindow : Window
     {
         if (TrafficGrid.SelectedItem is not BridgeTrafficTarget target
             || _latestTraffic is not { IsComplete: true } traffic
-            || _trafficTracker is null)
+            || _bridgeSupervisor is null)
         {
             StatusText.Text = "请选择完整交通快照中的交通目标。";
             return;
@@ -685,9 +713,9 @@ public partial class MainWindow : Window
 
         try
         {
-            var result = _trafficTracker.Promote(
-                traffic, target, StationValues[TrafficStationCombo.SelectedIndex]);
-            if (!result.IsRegistered)
+            var result = _automation.AdmitTrafficTarget(traffic, target);
+            if (result.Status is not (TrafficAdmissionStatus.Admitted
+                or TrafficAdmissionStatus.AlreadyAdmitted))
             {
                 StatusText.Text = result.Message;
                 AppendLog($"交通会话未建立：{result.Message}");
@@ -886,8 +914,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _bridgeTimer.Stop();
-        _userTracker?.Clear();
-        _trafficTracker?.Clear();
+        _automation.ClearAutoAdmittedSessions();
         if (_bridgeSupervisor is { } supervisor)
         {
             try

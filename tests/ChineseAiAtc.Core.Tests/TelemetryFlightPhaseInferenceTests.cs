@@ -229,6 +229,35 @@ public sealed class TelemetryFlightPhaseInferenceTests
     }
 
     [TestMethod]
+    public void Infer_UnknownIndicatedAirspeed_NeverTreatedAsZero()
+    {
+        // Bridge supplies no IAS: unknown must not be read as 0 kt, and no
+        // airspeed-dependent conclusion may be released. Phase rules use
+        // ground speed only, so a stopped aircraft still infers Parked and
+        // the basis states the IAS was unknown and unused.
+        var snapshot = Snapshot() with { IndicatedAirspeedKnots = null };
+        var result = Feed(CreateService(), FlightPhase.Unknown, snapshot);
+
+        Assert.AreEqual(TelemetryPhaseInferenceStatus.Inferred, result.Status);
+        Assert.AreEqual(FlightPhase.Parked, result.InferredPhase);
+        Assert.IsTrue(result.Basis.Any(line => line.Contains("指示空速未知")));
+    }
+
+    [TestMethod]
+    public void Infer_InvalidIndicatedAirspeed_Rejected()
+    {
+        foreach (var ias in new[] { double.NaN, double.PositiveInfinity, -1d })
+        {
+            var result = CreateService().Infer(
+                FlightPhase.Parked,
+                Snapshot() with { IndicatedAirspeedKnots = ias });
+            Assert.AreEqual(
+                TelemetryPhaseInferenceStatus.InvalidTelemetry, result.Status);
+            Assert.IsFalse(result.ShouldTransition);
+        }
+    }
+
+    [TestMethod]
     public void Infer_NegativeGroundSpeed_Rejected()
     {
         var result = CreateService().Infer(

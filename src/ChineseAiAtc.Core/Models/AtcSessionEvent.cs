@@ -27,7 +27,9 @@ public enum AtcSessionEventType
     OperationalClearanceReviewCancelled,
     AiIntentCandidateEvaluated,
     // Appended last so existing numeric values do not shift.
-    SessionRestored
+    SessionRestored,
+    // First admission with a trusted initial phase; distinct from recovery.
+    InitialFlightStateAssigned
 }
 
 /// <summary>

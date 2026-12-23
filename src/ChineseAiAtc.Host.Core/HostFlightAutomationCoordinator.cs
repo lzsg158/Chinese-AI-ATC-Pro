@@ -30,6 +30,8 @@ public sealed class HostFlightAutomationCoordinator
     private readonly Dictionary<string, AircraftAutomationState> _states =
         new(StringComparer.Ordinal);
     private readonly List<FlightAutomationAuditEvent> _audit = [];
+    private Guid? _userProcessInstance;
+    private ulong? _userFlightSequence;
 
     public HostFlightAutomationCoordinator(
         HostSessionWorkspace workspace,
@@ -274,25 +276,22 @@ public sealed class HostFlightAutomationCoordinator
             : DeriveConservativePhase(candidate.Snapshot);
         var assignment = _stationResolver.Resolve(
             phase, candidate.AirportRecordId, _workspace.PhraseologyLanguage);
+        var station = assignment.IsAssigned
+            ? assignment.Station
+            : candidate.OperatorInitialStation is { } operatorStation
+                && operatorStation != AtcStation.Unknown
+                && Enum.IsDefined(operatorStation)
+                    ? operatorStation
+                    : (AtcStation?)null;
 
-        var registration = _workspace.AddAircraft(
-            key,
-            callsign,
-            assignment.IsAssigned ? assignment.Station : (AtcStation?)null);
+        // First admission sets the trusted initial phase directly and the
+        // registration result is checked; a rejected initial state creates
+        // nothing. This is not a recovery and never records SessionRestored.
+        var registration = phase != FlightPhase.Unknown
+            ? _workspace.AddAircraftWithInitialState(key, callsign, phase, station)
+            : _workspace.AddAircraft(key, callsign, station);
         if (!registration.IsRegistered)
             return Reject(TrafficAdmissionStatus.RejectedDuplicateKey, registration.Message);
-
-        if (phase == FlightPhase.Parked)
-        {
-            // The only phase reachable from Unknown through the legal path.
-            _workspace.TransitionFlightPhase(key, FlightPhase.Unknown, FlightPhase.Parked);
-        }
-        else if (phase != FlightPhase.Unknown)
-        {
-            // A trusted non-Parked phase is restored as initial state, not
-            // forced through illegal transitions.
-            RestoreInitialPhase(key, phase, assignment);
-        }
 
         var state = StateFor(key);
         state.AutoAdmitted = true;
@@ -386,6 +385,226 @@ public sealed class HostFlightAutomationCoordinator
 
         return assignment;
     }
+
+    /// <summary>
+    /// Real product entry for user-aircraft Bridge telemetry (R01.04):
+    /// validates identity, recovers the persisted session after a restart
+    /// when the callsign matches, otherwise auto-admits, then feeds the
+    /// sample to automatic phase application. Identity changes replace the
+    /// session; malformed or paused telemetry changes nothing.
+    /// </summary>
+    public HostUserTelemetryObservationResult ObserveUserTelemetry(
+        BridgeTelemetryObservation? telemetry,
+        AtcStation? operatorInitialStation = null,
+        string? airportRecordId = null)
+    {
+        const string key = BridgeUserAircraftSessionTracker.AircraftKey;
+        if (telemetry is null
+            || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var sequence)
+            || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
+            || !BridgeTelemetrySnapshotParser.TryParse(
+                telemetry.Json, callsign, _clock(), out var snapshot, out var aglFeet))
+        {
+            return new HostUserTelemetryObservationResult
+            {
+                SessionActive = _workspace.GetSummary(key) is not null,
+                Callsign = _workspace.GetSummary(key)?.Callsign,
+                Message = "本机遥测无效或已暂停，未改变会话与阶段。"
+            };
+        }
+
+        var changed = false;
+        var identityChanged = _userProcessInstance is { } process
+            && (process != telemetry.ProcessInstance || _userFlightSequence != sequence);
+        var live = _workspace.GetSummary(key);
+        if (live is not null
+            && (identityChanged
+                || !string.Equals(
+                    NormalizeCallsign(live.Callsign), NormalizeCallsign(callsign),
+                    StringComparison.Ordinal)))
+        {
+            PersistIdentity(key);
+            _workspace.RemoveAircraft(key);
+            _states.Remove(key);
+            live = null;
+            changed = true;
+            Audit(key, "IdentityChanged", "本机飞行身份变化，已移除旧会话。");
+        }
+
+        _userProcessInstance = telemetry.ProcessInstance;
+        _userFlightSequence = sequence;
+
+        if (live is null)
+        {
+            // Restart recovery only when the persisted identity is the same
+            // callsign; a different callsign is a new flight, admitted fresh.
+            var recovered = false;
+            if (_identityStore is not null)
+            {
+                var lookup = _identityStore.LookupByAircraftKey(
+                    key, _workspace.PhraseologyLanguage);
+                if (lookup.Status == FlightIdentityLookupStatus.Found
+                    && string.Equals(
+                        NormalizeCallsign(lookup.Record!.Callsign),
+                        NormalizeCallsign(callsign), StringComparison.Ordinal))
+                {
+                    recovered = RecoverSession(key).IsRecovered;
+                    changed |= recovered;
+                }
+            }
+
+            if (!recovered)
+            {
+                var admission = Admit(new TrafficAdmissionCandidate
+                {
+                    AircraftKey = key,
+                    Callsign = callsign,
+                    Trust = AircraftObservationTrust.TrustedSimulator,
+                    Snapshot = snapshot,
+                    AirportRecordId = airportRecordId,
+                    HeightAboveGroundFeet = aglFeet,
+                    OperatorInitialStation = operatorInitialStation
+                });
+                if (admission.Status is not (TrafficAdmissionStatus.Admitted
+                    or TrafficAdmissionStatus.AlreadyAdmitted))
+                {
+                    return new HostUserTelemetryObservationResult
+                    {
+                        Message = admission.Message
+                    };
+                }
+
+                changed = true;
+            }
+        }
+
+        var phaseResult = ApplyTelemetryPhase(
+            key, snapshot, AircraftObservationTrust.TrustedSimulator,
+            new TelemetryFlightPhaseContext { HeightAboveGroundFeet = aglFeet });
+        return new HostUserTelemetryObservationResult
+        {
+            SessionActive = true,
+            SessionChanged = changed,
+            Callsign = callsign,
+            PhaseResult = phaseResult,
+            Message = phaseResult.Message
+        };
+    }
+
+    /// <summary>
+    /// Real product entry for a complete Bridge traffic snapshot (R01.04):
+    /// auto-admits every target, feeds each sample to automatic phase
+    /// application, and removes auto-admitted traffic sessions absent from
+    /// the complete snapshot. Incomplete snapshots change nothing.
+    /// </summary>
+    public HostTrafficObservationResult ObserveTraffic(
+        BridgeTrafficObservation? traffic,
+        string? airportRecordId = null)
+    {
+        if (traffic is null || !traffic.IsComplete)
+        {
+            return new HostTrafficObservationResult
+            {
+                Message = "交通快照不完整，未准入也未移除任何会话。"
+            };
+        }
+
+        var admitted = 0;
+        var rejected = 0;
+        var activeKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var target in traffic.Targets)
+        {
+            if (target.TrafficToken == 0)
+            {
+                rejected++;
+                continue;
+            }
+
+            var key = BridgeTrafficSessionTracker.CreateSessionKey(
+                traffic.ProcessInstance, target.TrafficToken);
+            activeKeys.Add(key);
+            var admission = AdmitTrafficTarget(traffic, target, airportRecordId);
+            if (admission.Status is TrafficAdmissionStatus.Admitted
+                or TrafficAdmissionStatus.AlreadyAdmitted)
+            {
+                admitted++;
+                ApplyTelemetryPhase(
+                    key,
+                    new AircraftSnapshot
+                    {
+                        Callsign = target.Callsign ?? string.Empty,
+                        Latitude = target.Latitude,
+                        Longitude = target.Longitude,
+                        AltitudeFeet = target.AltitudeFt,
+                        GroundSpeedKnots = target.GroundSpeedKnots,
+                        HeadingDegrees = target.HeadingDegreesTrue,
+                        VerticalSpeedFpm = target.VerticalSpeedFpm,
+                        IsOnGround = target.OnGround,
+                        Timestamp = _clock()
+                    },
+                    AircraftObservationTrust.TrustedSimulator,
+                    new TelemetryFlightPhaseContext
+                    {
+                        HeightAboveGroundFeet =
+                            double.IsFinite(target.AglFt) ? target.AglFt : null
+                    });
+            }
+            else
+            {
+                rejected++;
+            }
+        }
+
+        var removed = 0;
+        foreach (var pair in _states.ToArray())
+        {
+            if (!pair.Value.AutoAdmitted
+                || !pair.Key.StartsWith(
+                    BridgeTrafficSessionTracker.AircraftKeyPrefix, StringComparison.Ordinal)
+                || activeKeys.Contains(pair.Key))
+                continue;
+
+            if (_workspace.RemoveAircraft(pair.Key))
+                removed++;
+            _states.Remove(pair.Key);
+        }
+
+        return new HostTrafficObservationResult
+        {
+            AdmittedCount = admitted,
+            RemovedCount = removed,
+            RejectedCount = rejected,
+            Message = $"完整交通快照：准入 {admitted}，移除缺席 {removed}，拒绝 {rejected}。"
+        };
+    }
+
+    /// <summary>
+    /// Removes every auto-admitted session (Bridge disconnect or process
+    /// change), persisting identities first so a reconnect can recover the
+    /// same flight. Operator-created sessions are untouched.
+    /// </summary>
+    public int ClearAutoAdmittedSessions()
+    {
+        var removed = 0;
+        foreach (var pair in _states.ToArray())
+        {
+            if (!pair.Value.AutoAdmitted)
+                continue;
+
+            PersistIdentity(pair.Key);
+            if (_workspace.RemoveAircraft(pair.Key))
+                removed++;
+            _states.Remove(pair.Key);
+        }
+
+        _userProcessInstance = null;
+        _userFlightSequence = null;
+        return removed;
+    }
+
+    /// <summary>Drops automation state for a session the operator removed.</summary>
+    public void ForgetSession(string aircraftKey) =>
+        _states.Remove(aircraftKey.Trim());
 
     /// <summary>
     /// Persists the current identity (flight id, session id, callsign, phase,
@@ -502,29 +721,6 @@ public sealed class HostFlightAutomationCoordinator
             Identity = identity,
             Message = $"已恢复同一飞行会话 {identity.Callsign}，会话 ID 不变。"
         };
-    }
-
-    private void RestoreInitialPhase(
-        string key, FlightPhase phase, InitialStationAssignment assignment)
-    {
-        // The session was just created unassigned/Unknown by Admit; replace
-        // it with a restored-state session carrying the trusted phase.
-        var summary = _workspace.GetSummary(key);
-        if (summary is null)
-            return;
-
-        _workspace.RemoveAircraft(key);
-        _workspace.RestoreAircraft(new FlightIdentityRecord
-        {
-            FlightId = Guid.NewGuid().ToString("N"),
-            AircraftKey = key,
-            SessionId = summary.SessionId,
-            Callsign = summary.Callsign,
-            Phase = phase,
-            Station = assignment.IsAssigned ? assignment.Station : AtcStation.Unknown,
-            AirportRecordId = assignment.AirportRecordId,
-            UpdatedAt = _clock()
-        });
     }
 
     private static FlightPhase DeriveConservativePhase(AircraftSnapshot? snapshot)

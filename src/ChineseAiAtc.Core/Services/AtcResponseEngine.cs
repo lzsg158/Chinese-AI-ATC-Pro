@@ -214,8 +214,13 @@ public sealed class AtcResponseEngine
     private static (string Text, bool RequiresValidation, string? Note) BuildSpeedReplyEnglish(
         AtcRequest request, AircraftSnapshot? aircraft, string callsign)
     {
+        // Unknown/invalid indicated airspeed is never reported as a number
+        // (in particular never as 0): ask the pilot to report it instead.
         var speed = request.ReportedSpeedKnots
-            ?? (aircraft is not null ? (int)Math.Round(aircraft.IndicatedAirspeedKnots) : (int?)null);
+            ?? (aircraft?.IndicatedAirspeedKnots is { } ias
+                && double.IsFinite(ias) && ias >= 0
+                    ? (int)Math.Round(ias)
+                    : (int?)null);
 
         return speed is null
             ? ($"{callsign}, report speed again in knots.", false, null)
@@ -252,8 +257,13 @@ public sealed class AtcResponseEngine
     private static (string Text, bool RequiresValidation, string? Note) BuildSpeedReply(
         AtcRequest request, AircraftSnapshot? aircraft, string callsign)
     {
+        // Unknown/invalid indicated airspeed is never reported as a number
+        // (in particular never as 0): ask the pilot to report it instead.
         var speed = request.ReportedSpeedKnots
-            ?? (aircraft is not null ? (int)Math.Round(aircraft.IndicatedAirspeedKnots) : (int?)null);
+            ?? (aircraft?.IndicatedAirspeedKnots is { } ias
+                && double.IsFinite(ias) && ias >= 0
+                    ? (int)Math.Round(ias)
+                    : (int?)null);
 
         return speed is null
             ? ($"{callsign}，请重复报告速度，单位为节。", false, null)

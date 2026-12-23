@@ -66,11 +66,17 @@ public sealed class TelemetryFlightPhaseInferenceService
                     basis);
             }
 
+            // Indicated airspeed may be unknown (null): the Bridge does not
+            // supply it. Phase rules below use only ground speed, vertical
+            // speed, height above ground and on-ground state, so an unknown
+            // IAS blocks no phase conclusion -- but it is never treated as
+            // 0 and no airspeed-dependent conclusion is ever released from
+            // it. A present-but-invalid IAS is untrusted telemetry: reject.
             if (!IsFinite(snapshot.AltitudeFeet) ||
-                !IsFinite(snapshot.IndicatedAirspeedKnots) ||
+                (snapshot.IndicatedAirspeedKnots is { } ias &&
+                    (!IsFinite(ias) || ias < 0)) ||
                 !IsFinite(snapshot.GroundSpeedKnots) ||
                 !IsFinite(snapshot.VerticalSpeedFpm) ||
-                snapshot.IndicatedAirspeedKnots < 0 ||
                 snapshot.GroundSpeedKnots < 0)
             {
                 return Reject(
@@ -78,6 +84,13 @@ public sealed class TelemetryFlightPhaseInferenceService
                     TelemetryPhaseInferenceStatus.InvalidTelemetry,
                     Msg("遥测数值无效（非有限值或负速度），未做推断。", "Telemetry values are invalid (non-finite or negative speed); no inference was made."),
                     basis);
+            }
+
+            if (snapshot.IndicatedAirspeedKnots is null)
+            {
+                basis.Add(Msg(
+                    "指示空速未知，未用于推断（不按0节处理）。",
+                    "Indicated airspeed unknown; not used for inference (never treated as 0 kt)."));
             }
 
             var now = _clock();
