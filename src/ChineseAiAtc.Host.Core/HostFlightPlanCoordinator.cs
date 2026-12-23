@@ -48,7 +48,26 @@ public sealed class HostFlightPlanCoordinator
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
     }
 
-    public IReadOnlyList<HostFlightPlanAuditEvent> AuditEvents => _audit.ToArray();
+    private readonly object _auditGate = new();
+    public IReadOnlyList<HostFlightPlanAuditEvent> AuditEvents
+    { get { lock (_auditGate) return _audit.ToArray(); } }
+
+    /// <summary>Fetch for the selected session, rejecting stale session results.
+    /// Accepted means preview only, not active plan, clearance or COM change.</summary>
+    public async Task<HostFlightPlanResult> FetchSimBriefPlanAsync(string? aircraftKey,
+        string? username, bool consent, CancellationToken cancellationToken = default)
+    {
+        if (Gate(aircraftKey) is { } rejected) return rejected;
+        var key = aircraftKey!.Trim();
+        var session = _workspace.GetSummary(key)!;
+        var plan = await new SimBriefLatestPlanProvider().FetchAsync(username, consent, cancellationToken);
+        if (_workspace.GetSummary(key)?.SessionId != session.SessionId || cancellationToken.IsCancellationRequested)
+            return new() { Status = HostFlightPlanStatus.Rejected, AircraftKey = key,
+                Message = "航空器会话已改变或请求取消，未应用计划。" };
+        Audit(key, plan.IsAccepted ? "SimBriefPreviewFetched" : "SimBriefFetchRejected", plan.Message);
+        return new() { AircraftKey = key, Plan = plan, Message = plan.Message,
+            Status = plan.IsAccepted ? HostFlightPlanStatus.Accepted : HostFlightPlanStatus.Rejected };
+    }
 
     public HostFlightPlanResult ImportSimBriefPlan(string? aircraftKey,
         SimBriefAuthorization? authorization, SimBriefPlanPayload? payload)
@@ -115,7 +134,10 @@ public sealed class HostFlightPlanCoordinator
 
     private void Audit(string key, string kind, string message)
     {
-        _audit.Add(new() { Timestamp = _clock(), AircraftKey = key, Kind = kind, Message = message });
-        if (_audit.Count > MaxAuditEvents) _audit.RemoveRange(0, _audit.Count - MaxAuditEvents);
+        lock (_auditGate)
+        {
+            _audit.Add(new() { Timestamp = _clock(), AircraftKey = key, Kind = kind, Message = message });
+            if (_audit.Count > MaxAuditEvents) _audit.RemoveRange(0, _audit.Count - MaxAuditEvents);
+        }
     }
 }

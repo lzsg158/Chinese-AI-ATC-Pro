@@ -1,0 +1,49 @@
+using System.Windows;
+using System.Windows.Controls;
+using ChineseAiAtc.Host.Core;
+
+namespace ChineseAiAtc.Host;
+
+/// <summary>Explicit user action; no polling, no password or stored username.</summary>
+public sealed class SimBriefImportWindow : Window
+{
+    private readonly HostFlightPlanCoordinator _coordinator;
+    private readonly string _key;
+    private readonly TextBox _username = new() { MaxLength = 128 };
+    private readonly CheckBox _consent = new() { Content = "我授权读取自己的最新 SimBrief 飞行计划" };
+    private readonly Button _fetch = new() { Content = "读取最新计划", Margin = new Thickness(0, 8, 0, 8) };
+    private readonly TextBox _output = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+        AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 300 };
+    private readonly CancellationTokenSource _cancel = new();
+
+    public SimBriefImportWindow(HostFlightPlanCoordinator coordinator, string aircraftKey)
+    {
+        _coordinator = coordinator; _key = aircraftKey;
+        Title = "SimBrief 飞行计划预览"; Width = 640; Height = 540;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new TextBlock { Text = "SimBrief 用户名（不需要密码，关闭窗口后不保存）" });
+        panel.Children.Add(_username); panel.Children.Add(_consent); panel.Children.Add(_fetch);
+        panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。",
+            TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(_output); Content = panel;
+        _fetch.Click += Fetch;
+        Closed += (_, _) => { _cancel.Cancel(); _username.Clear(); };
+    }
+
+    private async void Fetch(object sender, RoutedEventArgs e)
+    {
+        _fetch.IsEnabled = false;
+        _output.Text = "正在读取...";
+        try
+        {
+            var r = await _coordinator.FetchSimBriefPlanAsync(_key, _username.Text, _consent.IsChecked == true, _cancel.Token);
+            if (_cancel.IsCancellationRequested) return;
+            var p = r.Plan;
+            _output.Text = p?.IsAccepted == true
+                ? $"{r.Message}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{string.Join("\n", p.Issues.Select(i => i.Message))}"
+                : r.Message;
+        }
+        finally { if (!_cancel.IsCancellationRequested) _fetch.IsEnabled = true; }
+    }
+}

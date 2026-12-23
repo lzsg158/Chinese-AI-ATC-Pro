@@ -61,8 +61,8 @@ public sealed class HostFlightPlanTests
             SubstituteCandidates = new Dictionary<string, IReadOnlyList<string?>>
             { ["OLDPT"] = ["NEWPT"] }
         });
-        Assert.AreEqual(HostFlightPlanStatus.Accepted, airac.Status);
-        StringAssert.Contains(airac.Message, "自动替代为 NEWPT");
+        Assert.AreEqual(HostFlightPlanStatus.Rejected, airac.Status);
+        CollectionAssert.AreEqual(new[] { "OLDPT" }, airac.Airac!.FinalWaypoints.ToArray());
 
         var aircraft = coordinator.CheckAircraft("sim:user", new AircraftCapabilityProfile
         {

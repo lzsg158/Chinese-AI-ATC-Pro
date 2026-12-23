@@ -8,77 +8,66 @@ namespace ChineseAiAtc.Core.Tests;
 public sealed class AiracCompatibilityEvaluatorTests
 {
     private readonly AiracCompatibilityEvaluator _evaluator = new();
-
-    private static AiracCompatibilityRequest Request() => new()
+    private static AiracCompatibilityRequest Request()
     {
-        Cycles =
-        [
-            new() { SourceName = "FMS", Cycle = "2413" },
-            new() { SourceName = "MSFS", Cycle = "2413" },
-            new() { SourceName = "SimBrief", Cycle = "2413" }
-        ],
-        CycleSetComplete = true,
-        RequestedWaypoints = ["WXI", "OLDPT", "AND"],
-        AvailableWaypoints = ["WXI", "NEWPT", "AND", "ALT1", "ALT2"],
-        AvailableSetComplete = true,
-        SubstituteCandidates = new Dictionary<string, IReadOnlyList<string?>>
+        var sources = new[] { "FMS", "MSFS", "SimBrief" };
+        var cycles = new[] { "2413", "2501", "2612" };
+        return new()
         {
-            ["OLDPT"] = ["NEWPT"]
-        }
-    };
+            Cycles = sources.Select((s,i) => new AiracCycleEvidence { SourceName = s, Cycle = cycles[i] }).ToArray(),
+            CycleSetComplete = true, AvailableSetComplete = true,
+            RequestedWaypoints = ["A", "OLDPT", "A"], AvailableWaypoints = ["A", "NEWPT"],
+            RouteEvidence = sources.Select((s,i) => new AiracSourceRouteEvidence
+            {
+                SourceName = s, Cycle = cycles[i], LegsVerified = true,
+                Occurrences = [new("A","A","id-a"), new("OLDPT", i == 0 ? "NEWPT" : "OLDPT","id-b"), new("A","A","id-a")]
+            }).ToArray()
+        };
+    }
 
     [TestMethod]
-    public void SingleSubstituteAutoAppliedAndAnnounced()
+    public void MixedCyclesAndRepeatedOccurrenceWithEvidenceAccepted()
     {
         var r = _evaluator.Evaluate(Request());
-        Assert.AreEqual(AiracCompatibilityStatus.Compatible, r.Status);
-        CollectionAssert.AreEqual(new[] { "WXI", "NEWPT", "AND" }, r.FinalWaypoints.ToArray());
-        StringAssert.Contains(r.Announcements[0], "自动替代为 NEWPT");
+        Assert.IsTrue(r.IsAccepted);
+        Assert.IsTrue(r.CyclesDiffer);
+        Assert.IsNull(r.AgreedCycle);
+        CollectionAssert.AreEqual(new[] { "A", "NEWPT", "A" }, r.FinalWaypoints.ToArray());
     }
 
     [TestMethod]
-    public void CycleConflictNotSilentlyResolved()
+    public void NamesAloneOrIncompleteSourcesNeverQualify()
     {
-        var req = Request() with
-        {
-            Cycles = [new() { SourceName = "FMS", Cycle = "2413" },
-                      new() { SourceName = "SimBrief", Cycle = "2412" }]
-        };
-        var r = _evaluator.Evaluate(req);
-        Assert.AreEqual(AiracCompatibilityStatus.CycleConflict, r.Status);
-        CollectionAssert.AreEqual(new[] { "WXI", "OLDPT", "AND" }, r.FinalWaypoints.ToArray());
+        var req = Request();
+        var r = _evaluator.Evaluate(req with { RouteEvidence = null });
+        Assert.IsFalse(r.IsAccepted);
+        CollectionAssert.AreEqual(req.RequestedWaypoints!.ToArray(), r.FinalWaypoints.ToArray());
+        Assert.IsFalse(_evaluator.Evaluate(req with { Cycles = [req.Cycles![0]] }).IsAccepted);
     }
 
     [TestMethod]
-    public void MultipleCandidatesNeedPilotConfirmation()
+    public void IdentityOrLegConflictPreservesEntireRoute()
     {
-        var req = Request() with
-        {
-            SubstituteCandidates = new Dictionary<string, IReadOnlyList<string?>>
-            { ["OLDPT"] = ["ALT1", "ALT2"] }
-        };
-        var r = _evaluator.Evaluate(req);
-        Assert.AreEqual(AiracCompatibilityStatus.WaypointConflict, r.Status);
-        StringAssert.Contains(r.Message, "须飞行员确认");
-        var confirmed = _evaluator.Evaluate(req with
-        {
-            PilotConfirmedSubstitutes = new Dictionary<string, string?> { ["OLDPT"] = "ALT2" }
-        });
-        Assert.AreEqual(AiracCompatibilityStatus.Compatible, confirmed.Status);
-        StringAssert.Contains(confirmed.Announcements[0], "飞行员确认替代为 ALT2");
+        var req = Request();
+        var evidence = req.RouteEvidence!.ToArray();
+        evidence[2] = evidence[2]! with { Occurrences =
+            [new("A","A","id-a"), new("OLDPT","OLDPT","wrong"), new("A","A","id-a")] };
+        var result = _evaluator.Evaluate(req with { RouteEvidence = evidence });
+        Assert.IsFalse(result.IsAccepted);
+        CollectionAssert.AreEqual(new[] { "A", "OLDPT", "A" }, result.FinalWaypoints.ToArray());
+        evidence[2] = req.RouteEvidence![2]! with { LegsVerified = false };
+        Assert.IsFalse(_evaluator.Evaluate(req with { RouteEvidence = evidence }).IsAccepted);
     }
 
     [TestMethod]
-    public void MissingNoCandidateAndIncompleteReject()
+    public void MultipleCandidatesRequireMatchingConfirmation()
     {
-        var noCandidate = _evaluator.Evaluate(Request() with { SubstituteCandidates = null });
-        Assert.AreEqual(AiracCompatibilityStatus.WaypointConflict, noCandidate.Status);
-        StringAssert.Contains(noCandidate.Message, "不伪造");
-        Assert.AreEqual(AiracCompatibilityStatus.Rejected,
-            _evaluator.Evaluate(Request() with { CycleSetComplete = false }).Status);
-        Assert.AreEqual(AiracCompatibilityStatus.Rejected,
-            _evaluator.Evaluate(null).Status);
-        Assert.AreEqual(AiracCompatibilityStatus.Rejected, _evaluator.Evaluate(
-            Request() with { Cycles = [new() { SourceName = "FMS", Cycle = "2499" }] }).Status);
+        var req = Request() with { SubstituteCandidates =
+            new Dictionary<string, IReadOnlyList<string?>> { ["OLDPT"] = ["NEWPT","OTHER"] } };
+        Assert.IsFalse(_evaluator.Evaluate(req).IsAccepted);
+        Assert.IsFalse(_evaluator.Evaluate(req with { PilotConfirmedSubstitutes =
+            new Dictionary<string,string?> { ["OLDPT"] = "OTHER" } }).IsAccepted);
+        Assert.IsTrue(_evaluator.Evaluate(req with { PilotConfirmedSubstitutes =
+            new Dictionary<string,string?> { ["OLDPT"] = "NEWPT" } }).IsAccepted);
     }
 }

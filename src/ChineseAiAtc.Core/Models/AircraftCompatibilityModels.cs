@@ -1,7 +1,7 @@
 namespace ChineseAiAtc.Core.Models;
 
 /// <summary>MOD-15 aircraft add-on category. Unknown is default and degrades.</summary>
-public enum AircraftAddonCategory { Unknown, Default, Paid, Modified }
+public enum AircraftAddonCategory { Unknown, Default, Paid, Modified, Freeware }
 
 public enum AircraftCapabilityState { Unknown, Available, Unavailable }
 
@@ -16,6 +16,8 @@ public sealed record AircraftCapabilityProfile
     /// <summary>Paid add-on licence confirmed by the user. Never bypassed or inferred.</summary>
     public bool PaidLicenceConfirmed { get; init; }
     public IReadOnlyDictionary<AircraftCapability, AircraftCapabilityState>? Capabilities { get; init; }
+    /// <summary>Separately verified capabilities through supported generic simulator interfaces, not protected add-on APIs.</summary>
+    public IReadOnlyDictionary<AircraftCapability, AircraftCapabilityState>? GenericCapabilities { get; init; }
 }
 
 public sealed record AircraftCompatibilityIssue(string Code, string Message);

@@ -2,87 +2,43 @@ using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
 
-/// <summary>
-/// MOD-15 aircraft add-on compatibility (R07.01-R07.06). Unknown capability
-/// counts as unavailable, a single missing capability degrades only that
-/// feature and never stops ATC, modified add-ons need verified
-/// compatibility, and paid licences are never bypassed or inferred.
-/// </summary>
+/// <summary>Capability isolation. A missing model or protected adapter is not
+/// a reason to stop unrelated ATC functions. No capability is invented.</summary>
 public sealed class AircraftCompatibilityEvaluator
 {
-    private static readonly AircraftCapability[] All =
-        Enum.GetValues<AircraftCapability>();
-
     public AircraftCompatibilityResult Evaluate(AircraftCapabilityProfile? profile)
     {
         var issues = new List<AircraftCompatibilityIssue>();
-        if (profile is null || string.IsNullOrWhiteSpace(profile.AircraftType))
-            return Reject([new("AIRCRAFT_PROFILE_MISSING", "机型能力档案缺失，已拒绝判定。")]);
-        if (!Enum.IsDefined(profile.Category)
-            || profile.Category == AircraftAddonCategory.Unknown)
-            return Reject([new("AIRCRAFT_CATEGORY_UNKNOWN",
-                "机模类别未知（默认/付费/修改版未确认），已拒绝判定，不猜测。")]);
-        if (profile.Capabilities is null)
-            return Reject([new("AIRCRAFT_CAPABILITIES_MISSING",
-                "机型能力数据缺失，已拒绝判定，不默认全部可用。")]);
-        foreach (var key in profile.Capabilities.Keys)
-            if (!Enum.IsDefined(key))
-                return Reject([new("AIRCRAFT_CAPABILITY_INVALID",
-                    "机型能力含非法能力项，已拒绝判定。")]);
-
-        var forceUnavailable = false;
-        if (profile.Category == AircraftAddonCategory.Modified
-            && !profile.ModifiedCompatibilityVerified)
-        {
-            forceUnavailable = true;
-            issues.Add(new("MODIFIED_NOT_VERIFIED",
-                "修改版机模兼容性未核实，全部能力按不可用降级，ATC 继续运行。"));
-        }
-        if (profile.Category == AircraftAddonCategory.Paid
-            && !profile.PaidLicenceConfirmed)
-        {
-            forceUnavailable = true;
-            issues.Add(new("PAID_LICENCE_UNCONFIRMED",
-                "付费机模授权未确认，不绕过授权，全部能力按不可用降级，ATC 继续运行。"));
-        }
-
+        var category = profile?.Category ?? AircraftAddonCategory.Unknown;
+        var modelKnown = profile != null && !string.IsNullOrWhiteSpace(profile.AircraftType)
+            && Enum.IsDefined(category) && category != AircraftAddonCategory.Unknown;
+        var adapterAllowed = modelKnown
+            && (category != AircraftAddonCategory.Paid || profile!.PaidLicenceConfirmed)
+            && (category != AircraftAddonCategory.Modified || profile!.ModifiedCompatibilityVerified);
+        if (!modelKnown) issues.Add(new("AIRCRAFT_PROFILE_UNKNOWN", "机模未识别，保留基础 ATC，仅使用已核验通用能力。"));
+        else if (!adapterAllowed) issues.Add(new("AIRCRAFT_ADAPTER_UNVERIFIED", "专用适配未获授权或未核实，不访问受保护接口。"));
+        if (profile?.Capabilities is null) issues.Add(new("AIRCRAFT_CAPABILITIES_MISSING", "专用能力档案缺失。"));
         var effective = new Dictionary<AircraftCapability, AircraftCapabilityState>();
-        var unavailable = new List<AircraftCapability>();
-        foreach (var capability in All)
+        var missing = new List<AircraftCapability>();
+        static bool Available(IReadOnlyDictionary<AircraftCapability, AircraftCapabilityState>? map,
+            AircraftCapability key) => map?.TryGetValue(key, out var value) == true
+                && value == AircraftCapabilityState.Available;
+        foreach (var capability in Enum.GetValues<AircraftCapability>())
         {
-            var state = profile.Capabilities.TryGetValue(capability, out var raw)
-                && Enum.IsDefined(raw) ? raw : AircraftCapabilityState.Unknown;
-            if (forceUnavailable || state != AircraftCapabilityState.Available)
+            var available = Available(profile?.GenericCapabilities, capability)
+                || (adapterAllowed && Available(profile?.Capabilities, capability));
+            effective[capability] = available ? AircraftCapabilityState.Available : AircraftCapabilityState.Unavailable;
+            if (!available)
             {
-                effective[capability] = AircraftCapabilityState.Unavailable;
-                unavailable.Add(capability);
-                if (!forceUnavailable)
-                    issues.Add(new("CAPABILITY_UNAVAILABLE",
-                        $"能力 {capability} {(state == AircraftCapabilityState.Unknown ? "未知，按不可用处理" : "不可用")}，仅该功能降级，ATC 不停。"));
+                missing.Add(capability);
+                issues.Add(new("CAPABILITY_UNAVAILABLE", $"能力 {capability} 未确认可用，仅降级相关功能。"));
             }
-            else effective[capability] = AircraftCapabilityState.Available;
         }
-
-        var degraded = unavailable.Count > 0;
-        return new AircraftCompatibilityResult
+        return new()
         {
-            Status = degraded
-                ? AircraftCompatibilityStatus.Degraded
-                : AircraftCompatibilityStatus.Compatible,
-            EffectiveCapabilities = effective,
-            UnavailableCapabilities = unavailable,
-            Issues = issues,
-            Message = degraded
-                ? $"机模部分能力不可用（{string.Join("、", unavailable)}），已隔离降级，ATC 继续运行。"
-                : "机模全部能力可用。"
+            Status = issues.Count == 0 ? AircraftCompatibilityStatus.Compatible : AircraftCompatibilityStatus.Degraded,
+            EffectiveCapabilities = effective, UnavailableCapabilities = missing.ToArray(), Issues = issues.ToArray(),
+            Message = issues.Count == 0 ? "机模全部能力可用。" : "未确认的机模能力已隔离，基础 ATC 继续运行。"
         };
     }
-
-    private static AircraftCompatibilityResult Reject(
-        List<AircraftCompatibilityIssue> issues) => new()
-    {
-        Status = AircraftCompatibilityStatus.Rejected,
-        Issues = issues,
-        Message = string.Join("；", issues.Select(i => i.Message))
-    };
 }

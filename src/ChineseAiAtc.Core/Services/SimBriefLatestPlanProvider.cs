@@ -1,0 +1,83 @@
+using System.Globalization;
+using System.Net.Http;
+using System.Xml;
+using System.Xml.Linq;
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>User-initiated latest OFP retrieval using the documented public
+/// SimBrief endpoint. No passwords, polling, or account-ownership claim.
+/// https://developers.navigraph.com/docs/simbrief/fetching-ofp-data</summary>
+public sealed class SimBriefLatestPlanProvider
+{
+    private static readonly HttpClient Shared = new(new HttpClientHandler { AllowAutoRedirect = false })
+        { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly HttpClient _client;
+    public SimBriefLatestPlanProvider(HttpClient? client = null) => _client = client ?? Shared;
+
+    public async Task<SimBriefPlanResult> FetchAsync(string? username, bool userConsent,
+        CancellationToken cancellationToken = default)
+    {
+        if (!userConsent || string.IsNullOrWhiteSpace(username) || username.Length > 128
+            || username.Any(char.IsControl))
+            return Failure("SIMBRIEF_CONSENT_REQUIRED", "请主动授权并填写自己的 SimBrief 用户名。");
+        try
+        {
+            var uri = new Uri("https://www.simbrief.com/api/xml.fetcher.php?username="
+                + Uri.EscapeDataString(username.Trim()));
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(20));
+            using var response = await _client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+            if (!response.IsSuccessStatusCode)
+                return Failure("SIMBRIEF_HTTP_ERROR", "SimBrief 未返回有效计划，请检查账号或稍后重试。");
+            await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token);
+            using var reader = XmlReader.Create(stream, new XmlReaderSettings
+            {
+                Async = true, DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
+                MaxCharactersInDocument = 8_000_000
+            });
+            var doc = await XDocument.LoadAsync(reader, LoadOptions.None, deadline.Token);
+            var result = ParseDocument(doc);
+            return result with { ActuallyFetchedFromSimBrief = result.IsAccepted,
+                Message = result.IsAccepted ? "已从 SimBrief 获取最新 OFP；仅预览，未激活航路。" : result.Message };
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or XmlException
+            or OperationCanceledException or InvalidOperationException)
+        {
+            return Failure("SIMBRIEF_FETCH_FAILED", "SimBrief 请求取消、超时或响应无效；原计划不变。");
+        }
+    }
+
+    /// <summary>Parse OFP XML without claiming network acquisition. Route tokens
+    /// remain filed text; do not interpret airway or constraint tokens as fixes.</summary>
+    public static SimBriefPlanResult ParseDocument(XDocument doc)
+    {
+        var root = doc.Root;
+        string? Read(string section, string field) => root?.Element(section)?.Element(field)?.Value.Trim();
+        if (root?.Name.LocalName != "OFP"
+            || !string.Equals(Read("fetch", "status"), "Success", StringComparison.OrdinalIgnoreCase))
+            return Failure("SIMBRIEF_OFP_INVALID", "SimBrief OFP 状态无效。");
+        var route = Read("general", "route");
+        var altitude = double.TryParse(Read("general", "initial_altitude"), NumberStyles.Float,
+            CultureInfo.InvariantCulture, out var feet) ? (double?)feet : null;
+        var payload = new SimBriefPlanPayload
+        {
+            Source = SimBriefPlanSource.OperatorProvided,
+            Callsign = Read("atc", "callsign"),
+            AircraftType = Read("aircraft", "icaocode") ?? Read("aircraft", "icao_code"),
+            OriginIcao = Read("origin", "icao_code"), DestinationIcao = Read("destination", "icao_code"),
+            AlternateIcao = Read("alternate", "icao_code"), CruiseAltitudeFeet = altitude,
+            RouteTokens = route?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries),
+            Sid = Read("general", "sid_ident"), Star = Read("general", "star_ident"),
+            AiracCycle = Read("params", "airac")
+        };
+        // Consent is handled by FetchAsync. This marker is not an OAuth credential.
+        return new SimBriefPlanParser().Parse(new SimBriefAuthorization
+        { State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "ofp-preview" },
+            payload, DateTimeOffset.UtcNow);
+    }
+
+    private static SimBriefPlanResult Failure(string code, string message) => new()
+    { Status = SimBriefPlanStatus.Rejected, Issues = [new(code, message)], Message = message };
+}

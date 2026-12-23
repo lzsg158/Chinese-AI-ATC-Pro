@@ -71,11 +71,7 @@ public sealed class SimBriefPlanParser
         var aircraft = Required(payload.AircraftType, "AIRCRAFT_TYPE_INVALID", "机型", Alnum);
         var origin = Required(payload.OriginIcao, "ORIGIN_INVALID", "起飞机场", Icao);
         var destination = Required(payload.DestinationIcao, "DESTINATION_INVALID", "目的机场", Icao);
-        if (origin is not null && origin == destination)
-        {
-            issues.Add(new("ORIGIN_EQUALS_DESTINATION", "起飞与目的机场相同，计划冲突，已拒绝。"));
-            fatal = true;
-        }
+        // Same-airport training/return flights are valid draft input; no automatic clearance.
 
         string? alternate = null;
         if (string.IsNullOrWhiteSpace(payload.AlternateIcao))
@@ -98,7 +94,7 @@ public sealed class SimBriefPlanParser
         else cruise = (int)altitude;
 
         var route = new List<string>();
-        if (payload.RouteTokens is null || payload.RouteTokens.Count == 0)
+        if (payload.RouteTokens is null || payload.RouteTokens.Count is 0 or > 512)
         {
             issues.Add(new("ROUTE_MISSING", "航路缺失，已拒绝解析。"));
             fatal = true;
@@ -108,7 +104,7 @@ public sealed class SimBriefPlanParser
             foreach (var token in payload.RouteTokens)
             {
                 var t = token?.Trim();
-                if (string.IsNullOrEmpty(t) || !Alnum(t))
+                if (string.IsNullOrEmpty(t) || t.Length > 64 || !t.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '/' or '.' or '+'))
                 {
                     issues.Add(new("ROUTE_TOKEN_INVALID", "航路含缺失或非法航点，已拒绝解析，不静默跳过。"));
                     fatal = true;
@@ -136,7 +132,17 @@ public sealed class SimBriefPlanParser
         }
         var sid = Optional(payload.Sid, "SID_MISSING", "SID");
         var star = Optional(payload.Star, "STAR_MISSING", "STAR");
-        var cycle = Optional(payload.AiracCycle, "AIRAC_CYCLE_MISSING", "AIRAC 周期");
+        var cycle = payload.AiracCycle?.Trim();
+        if (string.IsNullOrWhiteSpace(cycle))
+        {
+            cycle = null;
+            issues.Add(new("AIRAC_CYCLE_MISSING", "AIRAC 周期缺失，不能判定导航兼容。"));
+        }
+        else if (!AiracCompatibilityEvaluator.IsValidCycle(cycle))
+        {
+            cycle = null;
+            issues.Add(new("AIRAC_CYCLE_INVALID", "AIRAC 周期格式非法，不能判定导航兼容。"));
+        }
 
         if (fatal) return Reject(issues);
         var warnings = issues.Count > 0;

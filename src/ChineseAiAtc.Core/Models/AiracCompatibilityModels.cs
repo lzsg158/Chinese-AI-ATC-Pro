@@ -11,10 +11,25 @@ public sealed record AiracIssue(string Code, string Message);
 
 public enum AiracCompatibilityStatus { Rejected, Compatible, CycleConflict, WaypointConflict }
 
+/// <summary>One occurrence matched by a navigation-data adapter. IdentityKey must
+/// identify the same verified navigation entity across cycles, not merely its label.</summary>
+public sealed record AiracResolvedOccurrence(string OriginalLabel, string ResolvedLabel, string IdentityKey);
+
+/// <summary>Adapter-supplied, ordered route evidence, including validation of all legs.
+/// This offline evaluator cannot independently verify an adapter or database.</summary>
+public sealed record AiracSourceRouteEvidence
+{
+    public string? SourceName { get; init; }
+    public string? Cycle { get; init; }
+    public IReadOnlyList<AiracResolvedOccurrence?>? Occurrences { get; init; }
+    public bool LegsVerified { get; init; }
+}
+
 public sealed record AiracCompatibilityRequest
 {
     public IReadOnlyList<AiracCycleEvidence?>? Cycles { get; init; }
     public bool CycleSetComplete { get; init; }
+    public IReadOnlyList<AiracSourceRouteEvidence?>? RouteEvidence { get; init; }
     public IReadOnlyList<string?>? RequestedWaypoints { get; init; }
     /// <summary>Waypoints known to exist in the active navigation data.</summary>
     public IReadOnlyList<string?>? AvailableWaypoints { get; init; }
@@ -32,6 +47,7 @@ public sealed record AiracCompatibilityResult
     public AiracCompatibilityStatus Status { get; init; }
     public bool IsAccepted => Status == AiracCompatibilityStatus.Compatible;
     public string? AgreedCycle { get; init; }
+    public bool CyclesDiffer { get; init; }
     /// <summary>Final route after any announced substitution. Original kept on rejection.</summary>
     public IReadOnlyList<string> FinalWaypoints { get; init; } = [];
     public IReadOnlyList<string> Announcements { get; init; } = [];

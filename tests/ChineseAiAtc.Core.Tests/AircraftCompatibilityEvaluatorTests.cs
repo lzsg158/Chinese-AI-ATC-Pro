@@ -50,6 +50,10 @@ public sealed class AircraftCompatibilityEvaluatorTests
         Assert.AreEqual(AircraftCompatibilityStatus.Degraded, paid.Status);
         Assert.AreEqual(6, paid.UnavailableCapabilities.Count);
         StringAssert.Contains(paid.Message, "ATC 继续运行");
+        var generic = _evaluator.Evaluate(Profile() with { Category = AircraftAddonCategory.Paid,
+            GenericCapabilities = new Dictionary<AircraftCapability, AircraftCapabilityState>
+            { [AircraftCapability.Radio] = AircraftCapabilityState.Available } });
+        Assert.AreEqual(AircraftCapabilityState.Available, generic.EffectiveCapabilities[AircraftCapability.Radio]);
         var modified = _evaluator.Evaluate(Profile() with
         { Category = AircraftAddonCategory.Modified, ModifiedCompatibilityVerified = false });
         Assert.AreEqual(6, modified.UnavailableCapabilities.Count);
@@ -59,13 +63,15 @@ public sealed class AircraftCompatibilityEvaluatorTests
     }
 
     [TestMethod]
-    public void UnknownCategoryAndMissingProfileReject()
+    public void UnknownCategoryAndMissingProfileDegrade()
     {
-        Assert.AreEqual(AircraftCompatibilityStatus.Rejected,
-            _evaluator.Evaluate(null).Status);
-        Assert.AreEqual(AircraftCompatibilityStatus.Rejected, _evaluator.Evaluate(
-            Profile() with { Category = AircraftAddonCategory.Unknown }).Status);
-        Assert.AreEqual(AircraftCompatibilityStatus.Rejected, _evaluator.Evaluate(
-            Profile() with { Capabilities = null }).Status);
+        foreach (var p in new AircraftCapabilityProfile?[] { null,
+            Profile() with { Category = AircraftAddonCategory.Unknown },
+            Profile() with { Capabilities = null } })
+        {
+            var result = _evaluator.Evaluate(p);
+            Assert.AreEqual(AircraftCompatibilityStatus.Degraded, result.Status);
+            Assert.IsTrue(result.AtcContinues);
+        }
     }
 }

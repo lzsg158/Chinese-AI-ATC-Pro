@@ -2,158 +2,96 @@ using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
 
-/// <summary>
-/// MOD-14 AIRAC compatibility (R06.05-R06.07). Cycle disagreement is a
-/// conflict, never silently resolved. A missing waypoint is announced;
-/// a single unambiguous substitute for a waypoint conflict is applied
-/// automatically and explicitly announced (lin rule), multiple candidates
-/// need pilot confirmation, and no candidate keeps the original route.
-/// </summary>
+/// <summary>R06.05–07: version mismatch is diagnostic, not a reason to
+/// discard a valid route. No label-only equivalence or partial route commit.</summary>
 public sealed class AiracCompatibilityEvaluator
 {
+    private static readonly string[] Sources = ["FMS", "MSFS", "SimBrief"];
+
     public AiracCompatibilityResult Evaluate(AiracCompatibilityRequest? request)
     {
-        var issues = new List<AiracIssue>();
-        if (request is null)
-            return Reject([new("AIRAC_REQUEST_MISSING", "AIRAC 判定请求缺失，已拒绝。")], []);
-        if (!request.CycleSetComplete || request.Cycles is null || request.Cycles.Count == 0)
-            return Reject([new("AIRAC_CYCLES_INCOMPLETE", "AIRAC 周期集合未声明完整，已拒绝判定。")], []);
-        if (!request.AvailableSetComplete || request.AvailableWaypoints is null)
-            return Reject([new("AIRAC_WAYPOINT_SET_INCOMPLETE", "可用航点集合未声明完整，已拒绝判定。")], []);
-        if (request.RequestedWaypoints is null || request.RequestedWaypoints.Count == 0)
-            return Reject([new("AIRAC_ROUTE_MISSING", "航路缺失，已拒绝判定。")], []);
-
-        var requested = new List<string>();
-        foreach (var w in request.RequestedWaypoints)
+        var original = request?.RequestedWaypoints?.Select(x => x ?? string.Empty).ToArray()
+            ?? Array.Empty<string>();
+        AiracCompatibilityResult Fail(string code, string message,
+            AiracCompatibilityStatus status = AiracCompatibilityStatus.Rejected, bool different = false) => new()
         {
-            var v = w?.Trim();
-            if (string.IsNullOrEmpty(v))
-                return Reject([new("AIRAC_WAYPOINT_INVALID", "航路含缺失航点，已拒绝，不静默跳过。")], []);
-            requested.Add(v);
-        }
-        if (requested.Distinct(StringComparer.Ordinal).Count() != requested.Count)
-            return Reject([new("AIRAC_WAYPOINT_DUPLICATE", "航路含重复航点，已拒绝判定。")], requested);
-
-        var cycles = new List<string>();
-        foreach (var evidence in request.Cycles)
+            Status = status, FinalWaypoints = original, CyclesDiffer = different,
+            Issues = [new(code, message)], Message = message
+        };
+        if (request is null || original.Length is < 1 or > 256
+            || original.Any(string.IsNullOrWhiteSpace))
+            return Fail("AIRAC_ROUTE_INVALID", "航路缺失或含无效航点，保留原计划。");
+        if (original.Zip(original.Skip(1)).Any(p => p.First == p.Second))
+            return Fail("AIRAC_ADJACENT_DUPLICATE", "连续重复航点未消歧，保留原计划。");
+        if (!request.CycleSetComplete || request.Cycles is null || request.Cycles.Count != Sources.Length)
+            return Fail("AIRAC_CYCLES_INCOMPLETE", "缺少 FMS、MSFS 或 SimBrief 周期证据。");
+        var cycles = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var e in request.Cycles)
         {
-            var cycle = evidence?.Cycle?.Trim();
-            if (evidence is null || string.IsNullOrWhiteSpace(evidence.SourceName)
-                || cycle is null || !ValidCycle(cycle))
-                return Reject([new("AIRAC_CYCLE_INVALID",
-                    "AIRAC 周期证据缺失或格式非法（须 YYNN），已拒绝判定。")], requested);
-            cycles.Add(cycle);
+            if (e?.SourceName is not { } name || !Sources.Contains(name)
+                || e.Cycle is not { } cycle || !IsValidCycle(cycle)
+                || !cycles.TryAdd(name, cycle))
+                return Fail("AIRAC_CYCLE_INVALID", "周期来源重复、未知或格式非法。");
         }
-        var distinctCycles = cycles.Distinct(StringComparer.Ordinal).ToList();
-        if (distinctCycles.Count > 1)
-        {
-            issues.Add(new("AIRAC_CYCLE_CONFLICT",
-                $"AIRAC 周期不一致（{string.Join("、", distinctCycles)}），已提示冲突，不静默选新或选旧。"));
-            return new AiracCompatibilityResult
-            {
-                Status = AiracCompatibilityStatus.CycleConflict,
-                FinalWaypoints = requested,
-                Issues = issues,
-                Message = issues[0].Message
-            };
-        }
+        var different = cycles.Values.Distinct(StringComparer.Ordinal).Count() > 1;
+        var conflict = different ? AiracCompatibilityStatus.CycleConflict : AiracCompatibilityStatus.WaypointConflict;
+        AiracCompatibilityResult Unresolved(string code, string message) =>
+            Fail(code, message, conflict, different);
 
-        var available = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var w in request.AvailableWaypoints)
-        {
-            var v = w?.Trim();
-            if (string.IsNullOrEmpty(v))
-                return Reject([new("AIRAC_AVAILABLE_INVALID", "可用航点集合含缺失项，已拒绝判定。")], requested);
-            available.Add(v);
-        }
+        if (!request.AvailableSetComplete || request.AvailableWaypoints is null
+            || request.AvailableWaypoints.Any(string.IsNullOrWhiteSpace)
+            || request.RouteEvidence is null || request.RouteEvidence.Count != Sources.Length)
+            return Unresolved("AIRAC_ROUTE_EVIDENCE_MISSING",
+                "导航来源或航段核验不完整，保留原计划；不能仅凭航点名称自动替代。");
 
+        var evidence = new Dictionary<string, AiracSourceRouteEvidence>(StringComparer.Ordinal);
+        foreach (var e in request.RouteEvidence)
+        {
+            if (e?.SourceName is not { } name || !cycles.TryGetValue(name, out var cycle)
+                || e.Cycle != cycle || !e.LegsVerified || e.Occurrences?.Count != original.Length
+                || !evidence.TryAdd(name, e))
+                return Unresolved("AIRAC_ROUTE_EVIDENCE_INVALID", "来源、周期、航点位置或航段证据不匹配。");
+        }
         var final = new List<string>();
         var announcements = new List<string>();
-        var unresolved = false;
-        foreach (var waypoint in requested)
+        if (different) announcements.Add("AIRAC 周期不同，已按逐航点身份及航段证据兼容，不要求升级周期。");
+        var available = new HashSet<string>(request.AvailableWaypoints.Select(x => x!), StringComparer.Ordinal);
+        for (var i = 0; i < original.Length; i++)
         {
-            if (available.Contains(waypoint)) { final.Add(waypoint); continue; }
-
-            // Pilot-confirmed substitute wins and is announced.
-            if (request.PilotConfirmedSubstitutes is not null
-                && request.PilotConfirmedSubstitutes.TryGetValue(waypoint, out var confirmed)
-                && !string.IsNullOrWhiteSpace(confirmed)
-                && available.Contains(confirmed.Trim()))
+            var resolved = Sources.Select(s => evidence[s].Occurrences![i]).ToArray();
+            if (resolved.Any(p => p is null || p.OriginalLabel != original[i]
+                || string.IsNullOrWhiteSpace(p.ResolvedLabel) || string.IsNullOrWhiteSpace(p.IdentityKey))
+                || resolved.Select(p => p!.IdentityKey).Distinct(StringComparer.Ordinal).Count() != 1)
+                return Unresolved("AIRAC_WAYPOINT_IDENTITY_CONFLICT", $"第 {i + 1} 个航点身份未统一，整条原计划保留。");
+            var target = resolved[0]!.ResolvedLabel;
+            if (!available.Contains(target))
+                return Unresolved("AIRAC_TARGET_MISSING", $"第 {i + 1} 个 FMS 航点不可用，保留原计划。");
+            if (target != original[i])
             {
-                final.Add(confirmed.Trim());
-                announcements.Add($"航点 {waypoint} 不存在，已按飞行员确认替代为 {confirmed.Trim()}。");
-                continue;
-            }
-
-            var candidates = new List<string>();
-            if (request.SubstituteCandidates is not null
-                && request.SubstituteCandidates.TryGetValue(waypoint, out var raw)
-                && raw is not null)
-            {
-                foreach (var c in raw)
+                if (request.PilotConfirmedSubstitutes?.TryGetValue(original[i], out var choice) == true)
                 {
-                    var v = c?.Trim();
-                    if (!string.IsNullOrEmpty(v) && available.Contains(v)
-                        && !candidates.Contains(v))
-                        candidates.Add(v);
+                    if (!string.Equals(choice, target, StringComparison.Ordinal))
+                        return Unresolved("AIRAC_CONFIRMATION_MISMATCH", "确认的替代航点与已核验目标不一致。");
                 }
+                else if (request.SubstituteCandidates?.TryGetValue(original[i], out var candidates) == true
+                    && candidates is not null && candidates.Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Distinct(StringComparer.Ordinal).Count() > 1)
+                    return Unresolved("AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION", "存在多个替代候选，须确认已核验目标。");
+                announcements.Add($"第 {i + 1} 个航点 {original[i]} 已按核验证据替代为 {target}。");
             }
-            if (candidates.Count == 1)
-            {
-                // Waypoint conflict with one unambiguous substitute:
-                // automatic substitution, explicitly announced.
-                final.Add(candidates[0]);
-                announcements.Add($"航点 {waypoint} 不存在，已自动替代为 {candidates[0]}。");
-            }
-            else if (candidates.Count > 1)
-            {
-                unresolved = true;
-                final.Add(waypoint);
-                issues.Add(new("AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION",
-                    $"航点 {waypoint} 不存在，替代候选 {string.Join("、", candidates)} 须飞行员确认，未自动替换。"));
-            }
-            else
-            {
-                unresolved = true;
-                final.Add(waypoint);
-                issues.Add(new("AIRAC_WAYPOINT_MISSING",
-                    $"航点 {waypoint} 不存在且无可用替代，已保留原航点并明说，不伪造航点。"));
-            }
+            final.Add(target);
         }
-
-        if (unresolved)
-            return new AiracCompatibilityResult
-            {
-                Status = AiracCompatibilityStatus.WaypointConflict,
-                AgreedCycle = distinctCycles[0],
-                FinalWaypoints = final,
-                Announcements = announcements,
-                Issues = issues,
-                Message = string.Join("；", issues.Select(i => i.Message))
-            };
-        return new AiracCompatibilityResult
+        if (final.Zip(final.Skip(1)).Any(p => p.First == p.Second))
+            return Unresolved("AIRAC_RESOLVED_DUPLICATE", "替代产生连续重复航点，整条原计划保留。");
+        return new()
         {
             Status = AiracCompatibilityStatus.Compatible,
-            AgreedCycle = distinctCycles[0],
-            FinalWaypoints = final,
-            Announcements = announcements,
-            Issues = issues,
-            Message = announcements.Count > 0
-                ? string.Join("；", announcements)
-                : $"AIRAC 周期 {distinctCycles[0]} 一致，航点全部存在。"
+            AgreedCycle = different ? null : cycles["FMS"], CyclesDiffer = different,
+            FinalWaypoints = final.ToArray(), Announcements = announcements.ToArray(),
+            Message = announcements.Count == 0 ? "逐航点身份和航段证据一致。" : string.Join("；", announcements)
         };
     }
 
-    private static bool ValidCycle(string cycle) =>
-        cycle.Length == 4 && cycle.All(char.IsAsciiDigit)
-        && int.Parse(cycle[2..]) is >= 1 and <= 14;
-
-    private static AiracCompatibilityResult Reject(List<AiracIssue> issues,
-        IReadOnlyList<string> route) => new()
-    {
-        Status = AiracCompatibilityStatus.Rejected,
-        FinalWaypoints = route,
-        Issues = issues,
-        Message = string.Join("；", issues.Select(i => i.Message))
-    };
+    public static bool IsValidCycle(string? cycle) => cycle is { Length: 4 }
+        && cycle.All(char.IsAsciiDigit) && int.Parse(cycle[2..]) is >= 1 and <= 14;
 }
