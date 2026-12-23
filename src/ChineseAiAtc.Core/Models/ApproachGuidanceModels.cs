@@ -60,12 +60,17 @@ public sealed record RunwayOccupancyObservation
 
 /// <summary>
 /// Landing-clearance evidence bound to one aircraft, airport and runway.
-/// Missing, mismatched, revoked, unknown-revocation, non-tower, future or
-/// expired evidence is treated as no clearance.
+/// Missing, mismatched, revoked, unknown-revocation, non-tower, future,
+/// expired or untrusted-source evidence is treated as no clearance.
+/// Note: a tower handoff suggestion is NOT a landing clearance; only
+/// validated evidence of this type counts as one.
 /// </summary>
 public sealed record LandingClearanceEvidence
 {
     public string? ClearanceId { get; init; }
+
+    /// <summary>Claimed evidence source; only the RunwayEvidenceSources whitelist is trusted.</summary>
+    public string? Source { get; init; }
     public string? Callsign { get; init; }
     public string? AirportRecordId { get; init; }
     public string? RunwayDesignator { get; init; }

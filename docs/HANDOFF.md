@@ -660,7 +660,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> 🔄 R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
 | MOD-29 | 🔄 模拟器实时气象 | 🔄 R14.01 QNH、风、温度、露点、能见度和云况（离线输入适配已完成，MSFS/COM 接入待做） <br> ☑️ R14.05 禁止虚构气象或跑道（只读 Host 面板与边界测试） <br> ☑️ R14.06 标明过期或不可用（只读 Host 面板与边界测试） |
-| MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> 🔄 R14.04 自动、手动及语音请求播放（离线 Core 编排已实现，真实音频/语音与 Host 入口待接入） |
+| MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> 🔄 R14.04 自动、手动及语音请求播放（离线 Core 编排+Host 入口已合入，真实音频/语音待接入） |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
 | MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> 🔄 R15.02 副驾驶与客舱事件时间戳（Core 事件/时间戳与校验已实现，用户设置与接入待做） <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留及 Host 归档窗口已实现，可选云备份未实现） |
 | MOD-33 | ☑️ 回放 | ☑️ R15.03 时间轴暂停、定位和变速（Core 与 Host 只读回放窗口） <br> ☑️ R15.04 航迹、文字与日志同步（Core 与 Host 只读回放窗口） |
@@ -3817,3 +3817,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 统计不变：模块 4/16/1/23，追踪项 21/46/1/72；电脑验证 0/19，完整验收 0/44。
 
 - 2026-12-24 R01.04 真实入口接入提交 fb8129e，TeamCity Run #12 Success（Host.Core 127/127，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/25）。电脑验证仍 0/19。
+- 2026-12-24 R04.07 跑道占用及地空冲突提交 1f09da3，TeamCity Run #14 Success（Host.Core 132/132，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/29）。R04.07 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 R14.04 ATIS 播放 Host 入口离线提交 96bbed7，TeamCity Run #15 Success（Host.Core 136/136，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/31）。真实音频/语音未接，R14.04 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 R04.06 审核修复（芝芝只读对抗审核两条中等+四条低）：跑道与着陆许可证据来源改受信白名单（TrustedSimulator/OperatorConfirmed，随便填的来源按未知/无许可）；稳定门以上继续进近附带未稳定原因、话术降级明说不得着陆；跑道占用门上硬警告、门下及高度未知仍必复飞；复飞无高度时按公布复飞程序话术、不编造高度；协调器空航空器标识统一拒绝不抛空引用。交接塔台不等于落地许可。R04.06 保持 🔄 不打勾，电脑验证仍 0/19。

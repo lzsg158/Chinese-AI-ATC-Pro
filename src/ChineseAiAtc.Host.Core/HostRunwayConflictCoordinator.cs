@@ -143,7 +143,17 @@ public sealed class HostRunwayConflictCoordinator
         return new RunwayOccupancyObservation
         {
             State = state,
-            Source = "HostRunwayConflictCoordinator",
+            // Whitelist source mapped from the trust gate above, so the
+            // R04.06 evaluator accepts this trusted conclusion; an
+            // untrusted caller stays untrusted there too.
+            Source = trust switch
+            {
+                AircraftObservationTrust.TrustedSimulator =>
+                    RunwayEvidenceSources.TrustedSimulator,
+                AircraftObservationTrust.OperatorConfirmed =>
+                    RunwayEvidenceSources.OperatorConfirmed,
+                _ => "Untrusted"
+            },
             ObservedAtUtc = _clock(),
             AirportRecordId = update.AirportRecordId,
             RunwayDesignator = update.RunwayDesignator,

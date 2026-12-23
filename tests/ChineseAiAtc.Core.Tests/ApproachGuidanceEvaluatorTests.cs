@@ -18,7 +18,7 @@ public sealed class ApproachGuidanceEvaluatorTests
         RunwayOccupancyState state = RunwayOccupancyState.Clear) => new()
         {
             State = state,
-            Source = "离线测试观测",
+            Source = RunwayEvidenceSources.TrustedSimulator,
             ObservedAtUtc = Now.AddSeconds(-5),
             AirportRecordId = "CN-APT-0001",
             RunwayDesignator = "18L",
@@ -28,6 +28,7 @@ public sealed class ApproachGuidanceEvaluatorTests
     private static LandingClearanceEvidence ClearanceEvidence() => new()
     {
         ClearanceId = "CLR-1",
+        Source = RunwayEvidenceSources.TrustedSimulator,
         Callsign = "国航1234",
         AirportRecordId = "CN-APT-0001",
         RunwayDesignator = "18L",
@@ -171,11 +172,81 @@ public sealed class ApproachGuidanceEvaluatorTests
     }
 
     [TestMethod]
-    public void TrustedOccupiedRunway_GoesAroundAtAnyHeight()
+    public void TrustedOccupiedRunway_GradedByGate()
     {
-        var result = _evaluator.Evaluate(Stable(3000) with
+        // Above the gate: hard warning, continue only, no handoff/landing.
+        var above = _evaluator.Evaluate(Stable(3000) with
         { RunwayObservation = RunwayEvidence(RunwayOccupancyState.Occupied) });
-        AssertGoAround(result, "RUNWAY_OCCUPIED");
+        Assert.AreEqual(ApproachGuidanceAction.ContinueApproach, above.Action);
+        Assert.IsTrue(above.Issues.Any(i => i.Code == "RUNWAY_OCCUPIED"));
+        StringAssert.Contains(above.ChineseText, "禁止着陆");
+        // At the gate: mandatory go-around, unchanged.
+        AssertGoAround(_evaluator.Evaluate(Stable(1000) with
+        { RunwayObservation = RunwayEvidence(RunwayOccupancyState.Occupied) }),
+            "RUNWAY_OCCUPIED");
+        // Unknown altitude plus occupied: conservative go-around.
+        AssertGoAround(_evaluator.Evaluate(Stable() with
+        {
+            RadioAltitudeFeet = null,
+            RunwayObservation = RunwayEvidence(RunwayOccupancyState.Occupied)
+        }), "RUNWAY_OCCUPIED");
+    }
+
+    [TestMethod]
+    public void UntrustedSourceStrings_AreNotTrustedEvidence()
+    {
+        // Regression (audit): a merely non-empty invented source used to
+        // be trusted and could hand off to tower.
+        var runway = _evaluator.Evaluate(Stable(800) with
+        { RunwayObservation = RunwayEvidence() with { Source = "x" } });
+        Assert.AreEqual(RunwayOccupancyState.Unknown, runway.TrustedRunwayState);
+        Assert.AreNotEqual(ApproachGuidanceAction.HandoffToTower, runway.Action);
+        Assert.IsTrue(runway.EvidenceIssues.Any(i => i.Code == "RUNWAY_SOURCE_UNTRUSTED"));
+
+        var clearance = _evaluator.Evaluate(Stable(400) with
+        { LandingClearance = ClearanceEvidence() with { Source = "x" } });
+        Assert.IsFalse(clearance.HasTrustedLandingClearance);
+        Assert.IsTrue(clearance.EvidenceIssues.Any(i => i.Code == "CLEARANCE_SOURCE_UNTRUSTED"));
+        AssertGoAround(clearance, "NO_TRUSTED_LANDING_CLEARANCE");
+
+        var noSource = _evaluator.Evaluate(Stable(400) with
+        { LandingClearance = ClearanceEvidence() with { Source = null } });
+        Assert.IsFalse(noSource.HasTrustedLandingClearance);
+        Assert.IsTrue(noSource.EvidenceIssues.Any(i => i.Code == "CLEARANCE_SOURCE_MISSING"));
+
+        // Whitelist values (trimmed) remain trusted.
+        var ok = _evaluator.Evaluate(Stable(800) with
+        {
+            RunwayObservation = RunwayEvidence() with
+            { Source = " OperatorConfirmed " },
+            LandingClearance = ClearanceEvidence() with
+            { Source = RunwayEvidenceSources.OperatorConfirmed }
+        });
+        Assert.AreEqual(ApproachGuidanceAction.HandoffToTower, ok.Action);
+    }
+
+    [TestMethod]
+    public void AboveGate_Unstable_ContinueTextNamesEveryProblem()
+    {
+        // Regression (audit): above the gate used to return a bare
+        // accepted "continue approach" even when nothing was captured.
+        var result = _evaluator.Evaluate(Stable(5000) with
+        {
+            LocalizerState = ApproachCaptureState.NotCaptured,
+            GearState = ApproachGearState.Up,
+            RunwayObservation = null,
+            LandingClearance = null
+        });
+        Assert.AreEqual(ApproachGuidanceAction.ContinueApproach, result.Action);
+        var codes = result.Issues.Select(i => i.Code).ToArray();
+        CollectionAssert.Contains(codes, "LOCALIZER_NOT_CAPTURED");
+        CollectionAssert.Contains(codes, "GEAR_NOT_DOWN");
+        CollectionAssert.Contains(codes, "RUNWAY_NOT_TRUSTED_CLEAR");
+        StringAssert.Contains(result.ChineseText, "注意：");
+        StringAssert.Contains(result.ChineseText, "航向道未建立");
+        StringAssert.Contains(result.ChineseText, "起落架未确认放下");
+        StringAssert.Contains(result.ChineseText, "不得着陆");
+        Assert.AreNotEqual("国航1234，继续进近，跑道18L。", result.ChineseText);
     }
 
     [TestMethod]
@@ -264,7 +335,8 @@ public sealed class ApproachGuidanceEvaluatorTests
         { GearState = ApproachGearState.Up, GoAroundAltitudeMeters = 900 });
         Assert.AreEqual("国航1234，复飞，上升到900米。", withAltitude.ChineseText);
         var without = _evaluator.Evaluate(Stable() with { GearState = ApproachGearState.Up });
-        Assert.AreEqual("国航1234，复飞。", without.ChineseText);
+        Assert.AreEqual("国航1234，复飞，按公布复飞程序上升，等待进一步指令。",
+            without.ChineseText);
     }
 
     [TestMethod]

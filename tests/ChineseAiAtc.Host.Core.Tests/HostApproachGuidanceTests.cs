@@ -44,7 +44,7 @@ public sealed class HostApproachGuidanceTests
         RunwayObservation = new RunwayOccupancyObservation
         {
             State = RunwayOccupancyState.Clear,
-            Source = "离线测试观测",
+            Source = RunwayEvidenceSources.TrustedSimulator,
             ObservedAtUtc = Now.AddSeconds(-5),
             AirportRecordId = "CN-APT-0001",
             RunwayDesignator = "18L",
@@ -53,6 +53,7 @@ public sealed class HostApproachGuidanceTests
         LandingClearance = new LandingClearanceEvidence
         {
             ClearanceId = "CLR-1",
+            Source = RunwayEvidenceSources.TrustedSimulator,
             Callsign = "国航1234",
             AirportRecordId = "CN-APT-0001",
             RunwayDesignator = "18L",
@@ -128,6 +129,25 @@ public sealed class HostApproachGuidanceTests
         var wrongPhase = cruiseCoordinator.ApplyApproachUpdate("sim:user", StableUpdate());
         Assert.AreEqual(HostApproachApplicationStatus.Rejected, wrongPhase.Status);
         Assert.AreEqual(FlightPhase.Cruise, cruiseWorkspace.GetSummary("sim:user")!.CurrentFlightPhase);
+    }
+
+    [TestMethod]
+    public void NullOrEmptyAircraftKey_IsRejectedNotCrash()
+    {
+        var (workspace, coordinator) = Setup();
+        foreach (var key in new string?[] { null, "", "   " })
+        {
+            var applied = coordinator.ApplyApproachUpdate(key, StableUpdate());
+            Assert.AreEqual(HostApproachApplicationStatus.Rejected, applied.Status);
+            var manual = coordinator.RequestManualGoAround(key);
+            Assert.AreEqual(HostApproachApplicationStatus.Rejected, manual.Status);
+            Assert.ThrowsException<ArgumentException>(() =>
+                coordinator.SetPilotTakeover(key, true));
+            Assert.ThrowsException<ArgumentException>(() =>
+                coordinator.IsPilotTakeoverActive(key));
+        }
+        Assert.AreEqual(FlightPhase.Approach,
+            workspace.GetSummary("sim:user")!.CurrentFlightPhase);
     }
 
     [TestMethod]

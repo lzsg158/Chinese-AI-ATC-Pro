@@ -18,7 +18,8 @@ namespace ChineseAiAtc.Host.Core;
 /// automatic application stops entirely, but a manual go-around through
 /// this same coordinator always remains available. Tower handoff is only
 /// suggested, never applied as a station change, because a handoff is not
-/// complete until the actual COM frequency is verified (R03.04).
+/// complete until the actual COM frequency is verified (R03.04). A tower
+/// handoff suggestion is not a landing clearance.
 /// Use on the host UI thread, like <see cref="HostSessionWorkspace"/>.
 /// </summary>
 public sealed class HostApproachGuidanceCoordinator
@@ -49,9 +50,9 @@ public sealed class HostApproachGuidanceCoordinator
     /// Pilot takeover switch for one aircraft. While active, automatic
     /// approach application is fully stopped for that aircraft.
     /// </summary>
-    public void SetPilotTakeover(string aircraftKey, bool takeover)
+    public void SetPilotTakeover(string? aircraftKey, bool takeover)
     {
-        var key = aircraftKey.Trim();
+        var key = RequireKey(aircraftKey);
         if (takeover)
             _pilotTakeover.Add(key);
         else
@@ -60,20 +61,25 @@ public sealed class HostApproachGuidanceCoordinator
             takeover ? "飞行员已接管，自动进近引导停止。" : "飞行员接管解除，自动进近引导恢复。");
     }
 
-    public bool IsPilotTakeoverActive(string aircraftKey) =>
-        _pilotTakeover.Contains(aircraftKey.Trim());
+    public bool IsPilotTakeoverActive(string? aircraftKey) =>
+        _pilotTakeover.Contains(RequireKey(aircraftKey));
 
     /// <summary>
     /// Applies one approach update through the gates and the Core
     /// evaluator. Any gate or validation rejection changes no state.
     /// </summary>
     public HostApproachApplicationResult ApplyApproachUpdate(
-        string aircraftKey,
+        string? aircraftKey,
         HostApproachUpdate update,
         AircraftObservationTrust trust = AircraftObservationTrust.TrustedSimulator)
     {
         ArgumentNullException.ThrowIfNull(update);
-        var key = aircraftKey.Trim();
+        if (NormalizeKey(aircraftKey) is not { } key)
+        {
+            Audit(string.Empty, "ApproachRejected", "航空器标识缺失，进近引导未应用。");
+            return Reject(string.Empty, FlightPhase.Unknown,
+                "航空器标识缺失，进近引导未应用。");
+        }
         var summary = _workspace.GetSummary(key);
         if (summary is null)
             return Reject(key, FlightPhase.Unknown, "未找到航空器会话，进近引导未应用。");
@@ -152,9 +158,14 @@ public sealed class HostApproachGuidanceCoordinator
     /// Available during pilot takeover; requires an Approach or Landing
     /// session and goes through the normal phase transition path.
     /// </summary>
-    public HostApproachApplicationResult RequestManualGoAround(string aircraftKey)
+    public HostApproachApplicationResult RequestManualGoAround(string? aircraftKey)
     {
-        var key = aircraftKey.Trim();
+        if (NormalizeKey(aircraftKey) is not { } key)
+        {
+            Audit(string.Empty, "ManualGoAroundRejected", "航空器标识缺失，手动复飞未应用。");
+            return Reject(string.Empty, FlightPhase.Unknown,
+                "航空器标识缺失，手动复飞未应用。");
+        }
         var summary = _workspace.GetSummary(key);
         if (summary is null)
             return Reject(key, FlightPhase.Unknown, "未找到航空器会话，手动复飞未应用。");
@@ -173,11 +184,19 @@ public sealed class HostApproachGuidanceCoordinator
             return Reject(key, phase, transition.Message);
         }
 
-        var message = $"{summary.Callsign}，复飞。";
+        // No invented altitude: default to the published procedure.
+        var message = $"{summary.Callsign}，复飞，按公布复飞程序上升，等待进一步指令。";
         Audit(key, "ManualGoAroundApplied", message);
         return Result(HostApproachApplicationStatus.ManualGoAroundApplied, key,
             phase, FlightPhase.GoAround, null, message);
     }
+
+    private static string? NormalizeKey(string? aircraftKey) =>
+        string.IsNullOrWhiteSpace(aircraftKey) ? null : aircraftKey.Trim();
+
+    private static string RequireKey(string? aircraftKey) =>
+        NormalizeKey(aircraftKey)
+        ?? throw new ArgumentException("航空器标识不能为空。", nameof(aircraftKey));
 
     private static bool IsTrusted(AircraftObservationTrust trust) =>
         trust is AircraftObservationTrust.TrustedSimulator

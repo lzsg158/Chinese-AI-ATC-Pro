@@ -1,10 +1,9 @@
 namespace ChineseAiAtc.Core.Models;
 
 /// <summary>
-/// Trusted evidence sources for R04.07. Unlike R04.06, which only
-/// checks that a source string is non-empty, R04.07 accepts evidence
-/// only from this whitelist; any other source is unknown and the
-/// check fails closed. The whitelist classifies the claimed source,
+/// Trusted evidence sources shared by R04.06 and R04.07. Evidence is
+/// accepted only from this whitelist; any other source (including a
+/// merely non-empty invented string) is unknown and fails closed. The whitelist classifies the claimed source,
 /// it does not authenticate the caller: host entry points must still
 /// gate on session trust before feeding evidence in.
 /// </summary>

@@ -9,7 +9,10 @@ namespace ChineseAiAtc.Core.Services;
 /// conflicting or unbound evidence never becomes "runway clear" or
 /// "cleared to land"; unknown key data at or below the stabilized gate
 /// means go around; tower handoff is allowed only at or below the gate
-/// with the localizer captured and a trusted clear runway. No MSFS, ILS,
+/// with the localizer captured and a trusted clear runway. Handoff to
+/// tower is not a landing clearance and never substitutes for one.
+/// Evidence sources are accepted only from the RunwayEvidenceSources
+/// whitelist. No MSFS, ILS,
 /// COM, voice or autopilot is touched.
 /// </summary>
 public sealed partial class ApproachGuidanceEvaluator
@@ -81,23 +84,44 @@ public sealed partial class ApproachGuidanceEvaluator
                 HasTrustedLandingClearance = trustedClearance,
                 Issues = reasons,
                 EvidenceIssues = evidenceIssues,
-                ChineseText = BuildText(action, callsign!, runway!, request.GoAroundAltitudeMeters)
+                ChineseText = BuildText(action, callsign!, runway!,
+                    request.GoAroundAltitudeMeters, reasons)
             };
 
-        // Trusted occupied runway: go around at any height.
-        if (trustedRunway == RunwayOccupancyState.Occupied)
-            return Decide(ApproachGuidanceAction.GoAround,
-                [new("RUNWAY_OCCUPIED", "可信证据确认跑道占用，必须复飞。")]);
-
         // Without radio altitude the gate cannot be located; never guess.
+        // A trusted occupied runway still forces a go-around in that case.
         if (request.RadioAltitudeFeet is not { } altitude)
+        {
+            if (trustedRunway == RunwayOccupancyState.Occupied)
+                return Decide(ApproachGuidanceAction.GoAround,
+                    [new("RUNWAY_OCCUPIED", "可信证据确认跑道占用，必须复飞。")]);
             return Reject(
                 [new("MISSING_RADIO_ALTITUDE", "无线电高度缺失，无法判定进近门，已拒绝。")],
                 evidenceIssues);
+        }
 
-        // Above the stabilized gate: continue only, never hand off.
+        // Above the stabilized gate: continue only, never hand off, and
+        // never present an unstabilized approach as a plain continue:
+        // every not-yet-stable item is named in the reasons and text.
+        // A trusted occupied runway above the gate is a hard warning
+        // (no landing, no handoff); at or below the gate it is a
+        // mandatory go-around, unchanged.
         if (altitude > _options.StabilizedGateFeet)
-            return Decide(ApproachGuidanceAction.ContinueApproach, []);
+        {
+            var advisories = StabilityIssues(request, aboveGate: true);
+            if (trustedRunway == RunwayOccupancyState.Occupied)
+                advisories.Add(new("RUNWAY_OCCUPIED",
+                    "可信证据确认跑道占用，禁止着陆；稳定进近门前未清空必须复飞。"));
+            else if (trustedRunway != RunwayOccupancyState.Clear)
+                advisories.Add(new("RUNWAY_NOT_TRUSTED_CLEAR",
+                    "跑道未由可信证据确认空闲。"));
+            return Decide(ApproachGuidanceAction.ContinueApproach, advisories);
+        }
+
+        // At or below the gate a trusted occupied runway means go around.
+        if (trustedRunway == RunwayOccupancyState.Occupied)
+            return Decide(ApproachGuidanceAction.GoAround,
+                [new("RUNWAY_OCCUPIED", "可信证据确认跑道占用，必须复飞。")]);
 
         var unstable = StabilityIssues(request);
         if (altitude <= _options.LowAltitudeProtectionFeet)
@@ -123,29 +147,34 @@ public sealed partial class ApproachGuidanceEvaluator
                 "跑道未由可信证据确认空闲，继续进近但不交接塔台。")]);
     }
 
-    private List<ApproachGuidanceIssue> StabilityIssues(ApproachGuidanceRequest request)
+    private List<ApproachGuidanceIssue> StabilityIssues(
+        ApproachGuidanceRequest request, bool aboveGate = false)
     {
+        // Same codes either way; above the gate the wording is advisory
+        // ("not yet"), at/below it the approach is unstable.
+        var prefix = aboveGate ? "" : "稳定进近门下";
+        var suffix = aboveGate ? "，稳定进近门前须满足。" : "，进近不稳定。";
         var reasons = new List<ApproachGuidanceIssue>();
         if (request.LocalizerState != ApproachCaptureState.Captured)
-            reasons.Add(new("LOCALIZER_NOT_CAPTURED", "稳定进近门下航向道未建立，进近不稳定。"));
+            reasons.Add(new("LOCALIZER_NOT_CAPTURED", $"{prefix}航向道未建立{suffix}"));
         if (request.GlideslopeState != ApproachCaptureState.Captured)
-            reasons.Add(new("GLIDESLOPE_NOT_CAPTURED", "稳定进近门下下滑道未建立，进近不稳定。"));
+            reasons.Add(new("GLIDESLOPE_NOT_CAPTURED", $"{prefix}下滑道未建立{suffix}"));
         if (request.GearState != ApproachGearState.Down)
-            reasons.Add(new("GEAR_NOT_DOWN", "稳定进近门下起落架未确认放下，进近不稳定。"));
+            reasons.Add(new("GEAR_NOT_DOWN", $"{prefix}起落架未确认放下{suffix}"));
 
         if (request.AirspeedKnots is not { } speed || request.TargetSpeedKnots is not { } target)
-            reasons.Add(new("SPEED_UNKNOWN", "稳定进近门下速度或目标速度缺失，进近不稳定。"));
+            reasons.Add(new("SPEED_UNKNOWN", $"{prefix}速度或目标速度缺失{suffix}"));
         else if (speed > target + _options.MaxSpeedAboveTargetKnots)
-            reasons.Add(new("SPEED_TOO_HIGH", "速度高于目标速度过多，进近不稳定。"));
+            reasons.Add(new("SPEED_TOO_HIGH", $"速度高于目标速度过多{suffix}"));
         else if (speed < target - _options.MaxSpeedBelowTargetKnots)
-            reasons.Add(new("SPEED_TOO_LOW", "速度低于目标速度过多，进近不稳定。"));
+            reasons.Add(new("SPEED_TOO_LOW", $"速度低于目标速度过多{suffix}"));
 
         if (request.VerticalSpeedFpm is not { } verticalSpeed)
-            reasons.Add(new("VERTICAL_SPEED_UNKNOWN", "稳定进近门下下降率缺失，进近不稳定。"));
+            reasons.Add(new("VERTICAL_SPEED_UNKNOWN", $"{prefix}下降率缺失{suffix}"));
         else if (verticalSpeed < -_options.MaxDescentRateFpm)
-            reasons.Add(new("DESCENT_RATE_TOO_HIGH", "下降率过大，进近不稳定。"));
+            reasons.Add(new("DESCENT_RATE_TOO_HIGH", $"下降率过大{suffix}"));
         else if (verticalSpeed >= 0)
-            reasons.Add(new("NOT_DESCENDING", "已建立下滑道但未下降，状态矛盾，进近不稳定。"));
+            reasons.Add(new("NOT_DESCENDING", $"已建立下滑道但未下降，状态矛盾{suffix}"));
 
         return reasons;
     }
@@ -169,6 +198,12 @@ public sealed partial class ApproachGuidanceEvaluator
         if (string.IsNullOrWhiteSpace(observation.Source))
         {
             evidenceIssues.Add(new("RUNWAY_SOURCE_MISSING", "跑道证据缺少来源。"));
+            valid = false;
+        }
+        else if (!RunwayEvidenceSources.IsTrusted(observation.Source))
+        {
+            evidenceIssues.Add(new("RUNWAY_SOURCE_UNTRUSTED",
+                "跑道证据来源不在受信白名单内，按未知处理。"));
             valid = false;
         }
         if (!CheckEvidenceTime(observation.ObservedAtUtc, now, _options.RunwayObservationMaxAge,
@@ -207,6 +242,17 @@ public sealed partial class ApproachGuidanceEvaluator
         if (string.IsNullOrWhiteSpace(clearance.ClearanceId))
         {
             evidenceIssues.Add(new("CLEARANCE_ID_MISSING", "着陆许可缺少许可编号。"));
+            valid = false;
+        }
+        if (string.IsNullOrWhiteSpace(clearance.Source))
+        {
+            evidenceIssues.Add(new("CLEARANCE_SOURCE_MISSING", "着陆许可证据缺少来源。"));
+            valid = false;
+        }
+        else if (!RunwayEvidenceSources.IsTrusted(clearance.Source))
+        {
+            evidenceIssues.Add(new("CLEARANCE_SOURCE_UNTRUSTED",
+                "着陆许可证据来源不在受信白名单内，按无许可处理。"));
             valid = false;
         }
         if (!string.Equals(
@@ -275,15 +321,31 @@ public sealed partial class ApproachGuidanceEvaluator
 
     private static string BuildText(
         ApproachGuidanceAction action, string callsign, string runway,
-        double? goAroundAltitudeMeters) => action switch
+        double? goAroundAltitudeMeters, List<ApproachGuidanceIssue> reasons)
+    {
+        switch (action)
         {
-            ApproachGuidanceAction.ContinueApproach => $"{callsign}，继续进近，跑道{runway}。",
-            ApproachGuidanceAction.HandoffToTower => $"{callsign}，联系塔台，跑道{runway}。",
-            ApproachGuidanceAction.GoAround => goAroundAltitudeMeters is { } altitude
-                ? $"{callsign}，复飞，上升到{altitude:0}米。"
-                : $"{callsign}，复飞。",
-            _ => string.Empty
-        };
+            case ApproachGuidanceAction.ContinueApproach:
+                // Never a bare "continue" when something is not yet
+                // stable or the runway is not trusted clear: name it.
+                return reasons.Count == 0
+                    ? $"{callsign}，继续进近，跑道{runway}。"
+                    : $"{callsign}，继续进近，跑道{runway}。注意：" +
+                      string.Join("；", reasons.Select(r => r.Message.TrimEnd('。'))) +
+                      "。未满足稳定进近条件不得着陆。";
+            case ApproachGuidanceAction.HandoffToTower:
+                // Handoff only; this is not a landing clearance.
+                return $"{callsign}，联系塔台，跑道{runway}。";
+            case ApproachGuidanceAction.GoAround:
+                // No invented altitude or heading: without a supplied
+                // altitude, fall back to the published procedure.
+                return goAroundAltitudeMeters is { } altitude
+                    ? $"{callsign}，复飞，上升到{altitude:0}米。"
+                    : $"{callsign}，复飞，按公布复飞程序上升，等待进一步指令。";
+            default:
+                return string.Empty;
+        }
+    }
 
     private static ApproachGuidanceResult Reject(
         List<ApproachGuidanceIssue> issues,
