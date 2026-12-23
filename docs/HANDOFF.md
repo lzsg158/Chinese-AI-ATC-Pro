@@ -3771,7 +3771,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - 新增 `CallHistoryRetentionTests` 10 项、`HostHistoryTimeFilterTests` 6 项、Host 历史保留清理和活动会话保护测试 2 项；`CallHistoryRetentionServiceTests` 的 5 项目标验证先完成于主控临时实现，未合并重复生产代码。
 - 合并 AI 代码后本地 Core **1132/1132**、Host.Core **103/103**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`），AI-A 测试的 Unix 权限用例已用平台告警 pragma 限定。
-- Windows 核心回归过滤器已加入 `CallHistoryRetentionTests`；提交后的 CircleCI 结果和 Windows 验收结果待记录。
+- Windows 核心回归过滤器已加入 `CallHistoryRetentionTests`。代码提交 [f9e5e30](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f9e5e30b55fb40ea42b71a51a99ea8b8c7b6ab42) 的 [CircleCI](https://app.circleci.com/workflow/2ff311d3-cdbc-4e85-9a93-e30c65e28f47) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 未运行 Windows 桌面人工操作、真实音频/COM、MSFS 2024、真实录音录制或静态加密验收。
 
 ### 状态

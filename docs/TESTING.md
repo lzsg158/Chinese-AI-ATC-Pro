@@ -1592,4 +1592,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 `HostHistoryTimeFilterTests` 6 项：本地日期到 UTC 的边界、结束日期包含全天、非法日期拒绝、无日期筛选保持原查询。
 - Host.Core 新增保留清理/活动会话测试；`HistoryWindow` 日期筛选和保留清理页为 WPF 编译覆盖，未在 Windows 桌面人工操作。
 - 合并后本地：Core **1132/1132**、Host.Core **103/103**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。
-- Windows 核心回归过滤器包含 `CallHistoryRetentionTests`。提交后 CircleCI 结果待记录；未运行真实音频、COM 或 MSFS 2024。
+- Windows 核心回归过滤器包含 `CallHistoryRetentionTests`。代码提交 [f9e5e30](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f9e5e30b55fb40ea42b71a51a99ea8b8c7b6ab42) 的 [CircleCI](https://app.circleci.com/workflow/2ff311d3-cdbc-4e85-9a93-e30c65e28f47) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。 未运行真实音频、COM 或 MSFS 2024。

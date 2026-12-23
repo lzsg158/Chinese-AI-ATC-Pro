@@ -1956,5 +1956,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `CallHistoryRetentionPolicy`（MaxAgeDays/MaxSessions/MaxTotalBytes，至少一个规则）、`CallHistoryRetentionService`（Preview/Execute、可选活动会话 ID、时钟注入）和报告/条目模型；已完整校验的会话 JSONL 才进入清理，损坏/未知/链接/非法命名文件只报告不删除，活动会话不删除，删除失败不伪报成功。
 - AI-B 的 `HostHistoryTimeFilter` 将本地日期边界转换为 UTC（结束日期按整天包含）；历史窗口显示日期筛选错误。新增 `HostHistoryTimeFilterTests` 6 项和 `CallHistoryRetentionTests` 10 项。
 - 主控增加 `AtcSessionManager.GetRegisteredSessionIds`、`HostSessionWorkspace.ActiveSessionIds`、`HostHistoryWorkspace.PreviewRetention/ExecuteRetention`；`HistoryWindow` 新增“保留清理”页并执行预览、确认和结果展示；活动会话集合由主窗口传入；转换器增加保留动作/原因标签。Host 新增 2 项保留清理/活动会话测试。
-- 本地验证：Core 1132/1132、Host.Core 103/103、Python 11/11；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。代码提交、CI 和文档收口见最新 HANDOFF 与代码提交记录。
+- 本地验证：Core 1132/1132、Host.Core 103/103、Python 11/11；WPF Host Release 构建 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。代码提交 [f9e5e30](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f9e5e30b55fb40ea42b71a51a99ea8b8c7b6ab42) 的 [CircleCI](https://app.circleci.com/workflow/2ff311d3-cdbc-4e85-9a93-e30c65e28f47) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - R01.09 仍为 🔄；静态加密、云备份、历史会话恢复、最终产品 UI、Windows 桌面操作和 MSFS 2024 实机仍待完成。开发统计不变（模块 4/16/1/23，追踪项 19/48/1/72；电脑验证 0/19，完整产品验收 0/44）。
