@@ -10,6 +10,8 @@ public sealed record HostFlightPlanResult
     public HostFlightPlanStatus Status { get; init; }
     public string AircraftKey { get; init; } = string.Empty;
     public SimBriefPlanResult? Plan { get; init; }
+    public SimBriefAirportMatches? AirportMatches { get; init; }
+    public string? SessionId { get; init; }
     public AiracCompatibilityResult? Airac { get; init; }
     public AircraftCompatibilityResult? Aircraft { get; init; }
     public string Message { get; init; } = string.Empty;
@@ -55,7 +57,8 @@ public sealed class HostFlightPlanCoordinator
     /// <summary>Fetch for the selected session, rejecting stale session results.
     /// Accepted means preview only, not active plan, clearance or COM change.</summary>
     public async Task<HostFlightPlanResult> FetchSimBriefPlanAsync(string? aircraftKey,
-        string? username, bool consent, CancellationToken cancellationToken = default)
+        string? username, bool consent, CancellationToken cancellationToken = default,
+        string? dataDirectory = null)
     {
         if (Gate(aircraftKey) is { } rejected) return rejected;
         var key = aircraftKey!.Trim();
@@ -64,9 +67,7 @@ public sealed class HostFlightPlanCoordinator
         if (_workspace.GetSummary(key)?.SessionId != session.SessionId || cancellationToken.IsCancellationRequested)
             return new() { Status = HostFlightPlanStatus.Rejected, AircraftKey = key,
                 Message = "航空器会话已改变或请求取消，未应用计划。" };
-        Audit(key, plan.IsAccepted ? "SimBriefPreviewFetched" : "SimBriefFetchRejected", plan.Message);
-        return new() { AircraftKey = key, Plan = plan, Message = plan.Message,
-            Status = plan.IsAccepted ? HostFlightPlanStatus.Accepted : HostFlightPlanStatus.Rejected };
+        return ReviewPreview(key, session.SessionId, plan, dataDirectory);
     }
 
     public HostFlightPlanResult ImportSimBriefPlan(string? aircraftKey,
@@ -74,14 +75,57 @@ public sealed class HostFlightPlanCoordinator
     {
         if (Gate(aircraftKey) is { } rejected) return rejected;
         var key = aircraftKey!.Trim();
+        var session = _workspace.GetSummary(key)!;
         var plan = _parser.Parse(authorization, payload, _clock());
-        Audit(key, plan.IsAccepted ? "SimBriefPlanParsed" : "SimBriefPlanRejected",
-            plan.Message);
-        return new()
+        return ReviewPreview(key, session.SessionId, plan);
+    }
+
+    /// <summary>Preview only: verify exact session and callsign, then use the same
+    /// airport catalogue and reviewed mapping ledger as other Host features.
+    /// Never activate an unverified plan, mutate ATC state, or write COM.</summary>
+    private HostFlightPlanResult ReviewPreview(string key, string sessionId,
+        SimBriefPlanResult plan, string? dataDirectory = null)
+    {
+        var session = _workspace.GetSummary(key);
+        if (session is null || session.SessionId != sessionId)
+            return new() { AircraftKey = key, Message = "航空器会话已失效。" };
+        static string Normalize(string? callsign) =>
+            AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var canonical) ? canonical
+            : string.Concat((callsign ?? string.Empty).Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
+        if (!plan.IsAccepted)
         {
-            Status = plan.IsAccepted ? HostFlightPlanStatus.Accepted : HostFlightPlanStatus.Rejected,
-            AircraftKey = key, Plan = plan, Message = plan.Message
-        };
+            Audit(key, "SimBriefPlanRejected", plan.Message);
+            return new() { AircraftKey = key, SessionId = sessionId, Plan = plan, Message = plan.Message };
+        }
+        if (string.IsNullOrWhiteSpace(session.Callsign) || session.Callsign == "未知呼号"
+            || Normalize(session.Callsign) != Normalize(plan.Callsign))
+        {
+            const string message = "飞行计划呼号与当前航空器不一致，未导入当前会话。";
+            Audit(key, "SimBriefCallsignMismatch", message);
+            return new() { AircraftKey = key, SessionId = sessionId, Message = message };
+        }
+
+        AirportCatalog? catalog = null;
+        MsfsAirportMappingLedger? ledger = null;
+        try
+        {
+            var path = dataDirectory ?? HostManualRouteWorkspace.DefaultDataDirectory;
+            catalog = AirportCatalogJson.Deserialize(File.ReadAllText(Path.Combine(path, "airport-catalog.json")));
+            ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(Path.Combine(path, "msfs-airport-mapping.json")));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+            or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        {
+            catalog = null; ledger = null;
+        }
+
+        var matches = SimBriefAirportMatcher.Match(plan, catalog, ledger);
+        var messageText = plan.Message + (matches.HasRequiredMatches
+            ? " 起降机场身份已匹配；仍须核验航路。"
+            : " 起降机场尚未全部匹配；仅保留预览，不启用计划。");
+        Audit(key, "SimBriefPreviewReviewed", messageText);
+        return new() { Status = HostFlightPlanStatus.Accepted, AircraftKey = key,
+            SessionId = sessionId, Plan = plan, AirportMatches = matches, Message = messageText };
     }
 
     public HostFlightPlanResult CheckAirac(string? aircraftKey,

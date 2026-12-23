@@ -77,6 +77,25 @@ public sealed class HostFlightPlanTests
     }
 
     [TestMethod]
+    public void DifferentCallsignDoesNotImportIntoExistingSession()
+    {
+        var c = Setup();
+        var result = c.ImportSimBriefPlan("sim:user", new SimBriefAuthorization
+        {
+            State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "fixture"
+        }, new SimBriefPlanPayload
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA9999",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = ["WXI"]
+        });
+        Assert.IsFalse(result.IsAccepted);
+        Assert.IsNull(result.Plan);
+        Assert.IsNull(result.AirportMatches);
+        StringAssert.Contains(result.Message, "呼号");
+    }
+
+    [TestMethod]
     public void EmptyKeyAndUnknownSessionReject()
     {
         var coordinator = Setup();

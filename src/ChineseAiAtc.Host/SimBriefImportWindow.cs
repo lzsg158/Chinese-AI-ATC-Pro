@@ -40,8 +40,10 @@ public sealed class SimBriefImportWindow : Window
             var r = await _coordinator.FetchSimBriefPlanAsync(_key, _username.Text, _consent.IsChecked == true, _cancel.Token);
             if (_cancel.IsCancellationRequested) return;
             var p = r.Plan;
-            _output.Text = p?.IsAccepted == true
-                ? $"{r.Message}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{string.Join("\n", p.Issues.Select(i => i.Message))}"
+            var matches = r.AirportMatches;
+            var airportText = matches is null ? string.Empty : $"\n机场身份匹配：\n起飞：{matches.Origin.AirportRecordId ?? matches.Origin.Message}\n到达：{matches.Destination.AirportRecordId ?? matches.Destination.Message}\n备降：{matches.Alternate.AirportRecordId ?? matches.Alternate.Message}";
+            _output.Text = r.IsAccepted && p?.IsAccepted == true
+                ? $"{r.Message}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
                 : r.Message;
         }
         finally { if (!_cancel.IsCancellationRequested) _fetch.IsEnabled = true; }

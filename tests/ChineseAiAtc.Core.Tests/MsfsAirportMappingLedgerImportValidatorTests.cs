@@ -105,6 +105,24 @@ public sealed class MsfsAirportMappingLedgerImportValidatorTests
     }
 
     [TestMethod]
+    public void SimBriefAirportMatchingDoesNotGuessFromPendingOrInvalidLedger()
+    {
+        var catalog = LoadCatalog();
+        var plan = new SimBriefPlanResult
+        {
+            Status = SimBriefPlanStatus.Parsed, OriginIcao = "ZBAA", DestinationIcao = "ZSSS"
+        };
+        var pending = SimBriefAirportMatcher.Match(plan, catalog, Empty(catalog));
+        Assert.IsFalse(pending.HasRequiredMatches);
+        Assert.IsNull(pending.Origin.AirportRecordId);
+        Assert.IsNull(pending.Destination.AirportRecordId);
+        var broken = SimBriefAirportMatcher.Match(plan, catalog,
+            Empty(catalog) with { VerifiedMatchCount = 270 });
+        Assert.IsFalse(broken.HasRequiredMatches);
+        Assert.IsFalse(SimBriefAirportMatcher.Match(plan, null, null).HasRequiredMatches);
+    }
+
+    [TestMethod]
     public void CountsThatDisagreeWithRows_AreRejected()
     {
         var catalog = LoadCatalog();
