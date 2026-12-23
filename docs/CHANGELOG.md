@@ -8,7 +8,7 @@
 ## 2026-12-23 — MOD-01 / R01.04 multi-session phase controls
 - Added `AtcSessionManager.TryTransitionFlightPhase` and `HostSessionWorkspace.TransitionFlightPhase`, with guarded phase transitions, missing-aircraft diagnostics and manager serialization.
 - WPF MainWindow now has a phase selector and apply button; stale, invalid or missing sessions are rejected without changing state. The phase remains operator-driven and is not inferred from telemetry.
-- Added 5 Core tests and 2 Host tests. Local Core 1107/1107, Host.Core 87/87, Python 11/11, WPF Host Release build 0 warnings/0 errors. R01.04 remains in progress; CI evidence pending.
+- Added 5 Core tests and 2 Host tests. Local Core 1107/1107, Host.Core 87/87, Python 11/11, WPF Host Release build 0 warnings/0 errors. Code commit [51fde25](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/51fde25aa2b492863a1c0cd89f0e7d6e4cbfb948) passed the [CircleCI](https://app.circleci.com/workflow/43c459c7-9cf6-419e-be59-c34f690fcc42) `linux-sdk`, `linux-dotnet` and `windows-acceptance` checks. R01.04 remains in progress.
 
 ## 2026-12-23 — MOD-01 / R01.01 and R01.03 language closure and spoken parameters
 - AI-A added the missing English branches for deterministic session, manager, radio-handoff, phase, seat-guidance, response-engine and AI-candidate status text; language switches do not rewrite history.
