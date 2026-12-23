@@ -5,6 +5,10 @@
 
 # Changelog
 
+## 2026-12-23 — MOD-01 / R01.04 multi-session isolation acceptance tests
+- Merged AI-A `8c6d8cd` (10 Core tests) and AI-B `f8514db` (7 Host tests) after ordering them behind `51fde25`; no production behavior changed. Windows Core regression filter now includes `AtcMultiSessionIsolationAcceptanceTests`.
+- Targeted Core 10/10 and Host 7/7; local Core 1117/1117, Host.Core 94/94, Python 11/11; WPF Host Release build 0 warnings/0 errors. R01.04 remains in progress; live telemetry, auto traffic admission, cross-process identity, persistent dedupe and MSFS verification remain open; CI evidence pending.
+
 ## 2026-12-23 — MOD-01 / R01.04 multi-session phase controls
 - Added `AtcSessionManager.TryTransitionFlightPhase` and `HostSessionWorkspace.TransitionFlightPhase`, with guarded phase transitions, missing-aircraft diagnostics and manager serialization.
 - WPF MainWindow now has a phase selector and apply button; stale, invalid or missing sessions are rejected without changing state. The phase remains operator-driven and is not inferred from telemetry.
