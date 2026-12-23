@@ -1141,3 +1141,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Host 新增“天气面板...”与 `WeatherWindow`：只读显示本机和机场观测、风、能见度、温度/露点、云况、QNH 和问题，每秒刷新；仅可用/部分缺测的机场观测显示 QNH；过期、异地、未验证和不可用明确标注；不根据天气推断跑道。
 - 新增 7 项 `HostWeatherWorkspaceTests`；本地 Host.Core 64/64、Core 1063/1063（本轮未改 Core）、Python 11/11；WPF Host Release 0 警告/0 错误。R14.05/R14.06 进入 ☑️；R14.01 仍为 🔄；开发统计模块 3/15/1/25、追踪项 14/48/1/77；未运行真实 MSFS 天气读取、Windows 桌面、COM、TTS 或云。
 - 代码提交 [a42ebd9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a42ebd967ee37c23e2df8ee177421d3207c53b68) 的 [CircleCI](https://app.circleci.com/workflow/4ffc5d67-3cb5-4fbc-a55e-1d5d7d505232) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+
+## 2026-12-23 · MOD-32 / R15.08 · Host 航班记录归档窗口
+
+- Host 新增“航班记录...”入口和 `FlightRecordWindow`：查询本地航班记录、显示文件问题、按航班导出 JSON；可按最大文件数/最老天数/总大小执行二次确认的保留清理。
+- 新增 `HostFlightRecordWorkspace` 与 4 项测试；本地 Host.Core 68/68、Core 1063/1063、Python 11/11；WPF Host Release 0 警告 0 错误。R15.08 保持 🔄，可选云备份仍缺；未接真实录制器、MSFS 或 COM。

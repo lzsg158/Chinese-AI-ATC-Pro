@@ -62,6 +62,21 @@ public static class AtcLabels
         _ => type.ToString()
     };
 
+    public static string FlightEventType(FlightRecordEventType type) => type switch
+    {
+        FlightRecordEventType.FlightStarted => "飞行开始",
+        FlightRecordEventType.StatusObserved => "状态观测",
+        FlightRecordEventType.PhaseChanged => "阶段变化",
+        FlightRecordEventType.RouteObserved => "航线观测",
+        FlightRecordEventType.ControllerEvent => "管制指令",
+        FlightRecordEventType.ReadbackEvent => "复诵事件",
+        FlightRecordEventType.FrequencyChanged => "频率变化",
+        FlightRecordEventType.FlightEnded => "飞行结束",
+        FlightRecordEventType.CopilotEvent => "副驾驶事件",
+        FlightRecordEventType.CabinEvent => "客舱事件",
+        _ => type.ToString()
+    };
+
     public static string Persistence(AtcSessionEventJournalPersistenceStatus status) => status switch
     {
         AtcSessionEventJournalPersistenceStatus.Healthy => "正常",
@@ -133,6 +148,15 @@ public sealed class SessionEventTypeLabelConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is AtcSessionEventType type ? AtcLabels.EventType(type) : value?.ToString() ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+public sealed class FlightRecordEventTypeLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is FlightRecordEventType type ? AtcLabels.FlightEventType(type) : value?.ToString() ?? string.Empty;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         Binding.DoNothing;

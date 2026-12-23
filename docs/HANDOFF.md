@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r1405-r1406-host-weather) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r1508-host-archive) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 个追踪项为 ☑️ 14、🔄 48、⚠️ 1、☐ 77。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1405-r1406-host-weather)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 个追踪项为 ☑️ 14、🔄 48、⚠️ 1、☐ 77。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r1508-host-archive)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -660,7 +660,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-29 | 🔄 模拟器实时气象 | 🔄 R14.01 QNH、风、温度、露点、能见度和云况（离线输入适配已完成，MSFS/COM 接入待做） <br> ☑️ R14.05 禁止虚构气象或跑道（只读 Host 面板与边界测试） <br> ☑️ R14.06 标明过期或不可用（只读 Host 面板与边界测试） |
 | MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> ☐ R14.04 自动、手动及语音请求播放 |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
-| MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> 🔄 R15.02 副驾驶与客舱事件时间戳（Core 事件/时间戳与校验已实现，用户设置与接入待做） <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留已实现，云备份与 Host 集成未实现） |
+| MOD-32 | 🔄 航班自动记录 | 🔄 R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础） <br> 🔄 R15.02 副驾驶与客舱事件时间戳（Core 事件/时间戳与校验已实现，用户设置与接入待做） <br> 🔄 R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留及 Host 归档窗口已实现，可选云备份未实现） |
 | MOD-33 | ☐ 回放 | ☐ R15.03 时间轴暂停、定位和变速 <br> ☐ R15.04 航迹、文字与日志同步 |
 | MOD-34 | 🔄 着陆分析（离线 Core） | 🔄 R15.05 接地垂速、地速、姿态、位置、中线偏差、构型及气象 <br> 🔄 R15.06 按机型和跑道综合评分 <br> 🔄 R15.07 缺测标注 |
 | MOD-35 | ☐ 实时航线地图 | ☐ R06.04 航线与进度 <br> ☐ R16.01 自机、计划航线与实际轨迹 |
@@ -3565,3 +3565,26 @@ R06.02 仍为 🔄。本轮只复用已有 Core 草稿和整版替换编辑器�
 - 本地 Host.Core **64/64**、Core **1063/1063**（本轮未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告、0 错误；Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实 MSFS 天气读取、COM、TTS 或云。
 - R14.05、R14.06 由 ☐ 进入 ☑️（开发口径，依赖只读 Host 展示和边界测试）；R14.01 仍为 🔄。开发统计：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 14、🔄 48、⚠️ 1、☐ 77；电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。
 - 代码提交 [a42ebd9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a42ebd967ee37c23e2df8ee177421d3207c53b68) 的 [CircleCI](https://app.circleci.com/workflow/4ffc5d67-3cb5-4fbc-a55e-1d5d7d505232) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+
+<a id="r1508-host-archive"></a>
+## 2026-12-23 · MOD-32 / R15.08 · Host 航班记录归档窗口（离线）
+
+R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导出和保留策略接入 Host WPF 归档窗口；可选云备份、录制器到 Host 的实际写入和 Windows 桌面人工操作仍未完成。窗口只读取本地 JSONL，不连接 MSFS、Bridge 或 COM，也不补写事件。
+
+### 本轮实现
+
+- 新增 `HostFlightRecordWorkspace`，默认目录为 `%LOCALAPPDATA%\ChineseAiAtcPro\flights`；把 `FlightRecordArchive` 的查询、单航班导出和保留策略暴露给 Host，路径由工作区确定，非法目录不静默降级。
+- 新增 `FlightRecordWindow` 和主窗口“航班记录...”入口：可按航班 ID、呼号和事件类型查询，分页签显示事件与文件问题，显示时间、序号、航班、呼号、类型、阶段、高度、地速和内容摘要；按航班导出独立 JSON 文档，保留序列缺口和文件问题。导出目标仍由 Core 拒绝写入记录目录；源 JSONL 不会被修改。
+- 保留清理支持填入最大文件数、最老天数或总大小（MB），至少填写一个规则；执行前二次确认，结果报告删除、保留、跳过活动文件、释放字节和失败文件。当前窗口无法识别正在写入的活动记录文件，因此界面明确要求用户先停止录制或确认没有活动记录；不会自动清理。
+- 列表空结果、文件问题、转换错误和无目录/无权限情况均显示为界面状态，不构造替代记录。窗口不修改 `FlightRecordEvent`、序号、时间戳或源文件。
+- 没有接入真实录制器、云备份、MSFS、COM、自动采集、回放或着陆分析联动。
+
+### 验证
+
+- 新增 4 项 `HostFlightRecordWorkspaceTests`：默认目录、带损坏行的检索与问题、拒绝导出到记录目录并写出目录外文件、按年龄保留清理；本地 Host.Core **68/68**、Core **1063/1063**（本轮未改 Core）、Python **11/11** 通过；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作或真实录制数据。
+- 代码提交后的 CircleCI 结果待记录；R15.08 与 MOD-32 仍为 🔄。
+
+### 状态
+
+- 开发统计不变：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 14、🔄 48、⚠️ 1、☐ 77。电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。

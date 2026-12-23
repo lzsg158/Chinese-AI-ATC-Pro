@@ -953,3 +953,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 本机采样通过 receipt 年龄进入 `SimulatorWeatherInputAdapter.FromBridgeAmbient`；机场 METAR 通过 `MetarReportTimestampResolver.Resolve` 解析观测时间后进入 `FromAirportMetar`。时间无法解析时状态强制为 `Unverified`、`QnhHectopascals = null`，并追加 `OBSERVATION_TIME_UNRESOLVED` 问题。
 - `HostWeatherWorkspace.StatusText` 将 `WeatherObservationStatus` 映射为中文状态；面板始终显示 QNH/跑道提示。QNH 只来自可用或部分缺测的机场观测；本机气压/气压表设定不填机场 QNH。
 - WPF `WeatherWindow` 接收 `LiveAirportBridgeSupervisor?`，每秒读取 `LatestWeather`/`LatestMetar` 只读刷新；不写设备、不访问 MSFS/COM/网络、不调 TTS、不推断跑道。Bridge 未连接或读取异常时显示不可用，不使用替代观测。
+
+
+## MOD-32 / R15.08 · Host 航班记录归档窗口
+
+- `HostFlightRecordWorkspace` 包装 `FlightRecordArchive`，公开 `DirectoryPath`、`Archive`、`Search(FlightRecordQuery)`、`ExportFlight(flightId, destinationPath, overwrite = false)` 和 `ApplyRetention(FlightRecordRetentionPolicy, activeFilePath = null)`。`DefaultDirectory` 为 `%LOCALAPPDATA%\ChineseAiAtcPro\flights`；构造时验证并规范化路径。
+- `FlightRecordWindow`（WPF）提供航班 ID、呼号、事件类型筛选；事件页签显示时间/序号/航班/呼号/类型/阶段/高度/地速/内容摘要；问题页签显示 `FlightRecordFileIssue`；可按所选航班导出 JSON。保留规则支持 `MaxFiles`、`MaxAge`、`MaxTotalBytes` 中至少一项，执行前二次确认并报告删除/保留/失败；活动文件路径目前未传入，界面要求用户确认没有活动录制。
+- `FlightRecordEventTypeLabelConverter` 与 `AtcLabels.FlightEventType` 显示事件类型中文标签；`AtcDisplayConverters` 复用已有 `FlightPhaseLabelConverter` 和 `StationLabelConverter`。
+- 不连接 MSFS、Bridge、COM、云或录制器；不生成、补写、排序或改写 FlightRecordEvent，源 JSONL 只读，导出文档保留缺口和问题。云备份和真实录制写入未实现。

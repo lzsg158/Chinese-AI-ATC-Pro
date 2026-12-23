@@ -180,6 +180,8 @@
                                     Content="手动计划..." Click="ManualRouteButton_Click" />
                             <Button x:Name="WeatherButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="天气面板..." Click="WeatherButton_Click" />
+                            <Button x:Name="FlightRecordsButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="航班记录..." Click="FlightRecordsButton_Click" />
                             <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="一键诊断..." Click="DiagnosticsButton_Click" />
                         </StackPanel>

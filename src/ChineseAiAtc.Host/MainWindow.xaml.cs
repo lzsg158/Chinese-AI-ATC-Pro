@@ -716,6 +716,23 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void FlightRecordsButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var workspace = new HostFlightRecordWorkspace(HostFlightRecordWorkspace.DefaultDirectory);
+            var window = new FlightRecordWindow(workspace) { Owner = this };
+            window.ShowDialog();
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            StatusText.Text = $"航班记录归档不可用：{error.Message}";
+            AppendLog(StatusText.Text);
+        }
+    }
+
     private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
     {
         try

@@ -1531,3 +1531,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 7 项 `HostWeatherWorkspaceTests`：本机单独不产生机场 QNH、有效机场 METAR 显示 QNH、异地站、过期、部分缺测、无法解析的观测时间、无来源及不推断跑道。
 - 本地 Host.Core **64/64**、Core **1063/1063**（本轮未改 Core）、Python 报告 **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实 MSFS 天气读取、COM、TTS 或云。
 - 代码提交 [a42ebd9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a42ebd967ee37c23e2df8ee177421d3207c53b68) 的 [CircleCI](https://app.circleci.com/workflow/4ffc5d67-3cb5-4fbc-a55e-1d5d7d505232) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+
+## 2026-12-23 · MOD-32 / R15.08 · Host 航班记录归档测试
+
+- 新增 4 项 `HostFlightRecordWorkspaceTests`：默认记录目录、损坏行检索与问题、导出目标不能写入记录目录且目录外可写、按文件年龄执行保留清理。
+- 本地 Host.Core **68/68**、Core **1063/1063**（本轮未改 Core）、Python 报告 **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实录制数据、MSFS 或 COM。
+- 本轮代码提交的 CircleCI 结果待运行后记录。
