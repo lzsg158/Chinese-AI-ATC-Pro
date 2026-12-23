@@ -1523,4 +1523,5 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - 新增 6 项 `HostManualRouteWorkspaceTests`：真实目录 270 机场及展示名、未解析草稿的航点/出现序号/via token、整版预览和提交及旧审阅拒绝、非法预览/新草稿保留原稿、无草稿时预览拒绝、缺失目录拒绝建档。
 - 本地 Host.Core **57/57**、Core **1063/1063**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。Windows 桌面人工操作未运行。
+- 代码提交 [0298acd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0298acd92ed1c4bdc68e3c9a45da6d38e75ab9d3) 的 [CircleCI](https://app.circleci.com/workflow/5708470f-3a6e-45b4-8450-536e1d46f98f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 本轮只增加 Host 草稿窗口，不改变 Core 规则；不解析导航数据、不激活飞行计划、不连接 MSFS/COM。R06.02 保持 🔄。

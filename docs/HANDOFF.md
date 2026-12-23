@@ -3549,7 +3549,7 @@ R06.02 仍为 🔄。本轮只复用已有 Core 草稿和整版替换编辑器�
 - 新增 `ManualRouteWindow` 及主窗口“手动计划...”入口：可填写起降机场、导航版本和 token 文本；新草稿覆盖草稿或替换前需要确认，确认时重新核对审阅签名。关闭窗口不会保存草稿，不读取或写入飞行计划文件。
 - 不解析导航数据，不激活计划，不推断真实航路，不连接 MSFS、Bridge、COM、云端或自动驾驶；没有 B01 固定路线或自动导入。
 - 新增 6 项 `HostManualRouteWorkspaceTests`，覆盖真实目录、未解析草稿/出现序号、整版预览与替换、过期审阅拒绝、非法输入保留、缺目录降级。本地 Host.Core **57/57**、Core **1063/1063**、Python **11/11** 通过；WPF Host Release 构建 0 警告/0 错误；Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作。
-- 代码提交后的 CircleCI 结果待记录。
+- 代码提交 [0298acd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0298acd92ed1c4bdc68e3c9a45da6d38e75ab9d3) 的 [CircleCI](https://app.circleci.com/workflow/5708470f-3a6e-45b4-8450-536e1d46f98f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 
 ### 状态
 

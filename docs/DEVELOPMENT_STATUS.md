@@ -1867,4 +1867,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `HostManualRouteWorkspace`：读取项目机场目录 270 个机场；生成初始未解析草稿、按空白拆分 token、调用 `ManualRouteDraftEditor` 做整版差异审阅，显式确认后替换内存草稿。非法输入、取消、未提交或过期审阅不改动当前草稿，且不写入文件。
 - WPF Host 新增“手动计划...”窗口和主窗口入口；起降机场、导航版本、token 文本和审阅差异可见；确认新草稿覆盖或替换前需要用户确认，并在提交时重新核对审阅签名。没有导航解析、计划激活、MSFS/COM 或自动导入。
 - 新增 6 项 `HostManualRouteWorkspaceTests`；本地 Host.Core **57/57**、Core **1063/1063**、Python **11/11**；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告；未做 Windows 桌面人工操作。
+- 代码提交 [0298acd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0298acd92ed1c4bdc68e3c9a45da6d38e75ab9d3) 的 [CircleCI](https://app.circleci.com/workflow/5708470f-3a6e-45b4-8450-536e1d46f98f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - R06.02 保持 🔄；44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 12、🔄 48、⚠️ 1、☐ 79；电脑验证 0/19，完整产品验收 0/44。
