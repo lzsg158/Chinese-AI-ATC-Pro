@@ -39,8 +39,12 @@ public sealed class SimBriefLatestPlanProvider
             });
             var doc = await XDocument.LoadAsync(reader, LoadOptions.None, deadline.Token);
             var result = ParseDocument(doc);
-            return result with { ActuallyFetchedFromSimBrief = result.IsAccepted,
-                Message = result.IsAccepted ? "已从 SimBrief 获取最新 OFP；仅预览，未激活航路。" : result.Message };
+            // Injected transport is a test/adapter boundary, not proof of a live request.
+            var live = result.IsAccepted && ReferenceEquals(_client, Shared);
+            return result with { ActuallyFetchedFromSimBrief = live,
+                Message = !result.IsAccepted ? result.Message : live
+                    ? "已从 SimBrief 获取最新 OFP；仅预览，未激活航路。"
+                    : "已解析注入传输响应；不视为真实 SimBrief 网络验证。" };
         }
         catch (Exception e) when (e is HttpRequestException or IOException or XmlException
             or OperationCanceledException or InvalidOperationException)

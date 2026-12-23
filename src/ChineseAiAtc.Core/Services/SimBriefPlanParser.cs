@@ -71,7 +71,11 @@ public sealed class SimBriefPlanParser
         var aircraft = Required(payload.AircraftType, "AIRCRAFT_TYPE_INVALID", "机型", Alnum);
         var origin = Required(payload.OriginIcao, "ORIGIN_INVALID", "起飞机场", Icao);
         var destination = Required(payload.DestinationIcao, "DESTINATION_INVALID", "目的机场", Icao);
-        // Same-airport training/return flights are valid draft input; no automatic clearance.
+        if (origin is not null && origin == destination)
+        {
+            issues.Add(new("ORIGIN_EQUALS_DESTINATION", "起飞与目的机场相同，计划冲突，已拒绝。"));
+            fatal = true;
+        }
 
         string? alternate = null;
         if (string.IsNullOrWhiteSpace(payload.AlternateIcao))

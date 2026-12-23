@@ -3,7 +3,7 @@ namespace ChineseAiAtc.Core.Models;
 /// <summary>MOD-12 SimBrief authorization state. Unknown is default and rejects.</summary>
 public enum SimBriefAuthorizationState { Unknown, NotAuthorized, Authorized, Expired, Revoked }
 
-/// <summary>Where plan payload came from. No real network fetch is wired yet.</summary>
+/// <summary>Origin of parser input; a successful production fetch is reported separately by the provider.</summary>
 public enum SimBriefPlanSource { Unknown, SyntheticFixture, OperatorProvided }
 
 public sealed record SimBriefAuthorization
@@ -48,7 +48,7 @@ public sealed record SimBriefPlanResult
     public string? Sid { get; init; }
     public string? Star { get; init; }
     public string? AiracCycle { get; init; }
-    /// <summary>Always false until a real SimBrief network fetch is wired and verified.</summary>
+    /// <summary>True only for an accepted response retrieved by the production HTTP provider; not a product/live acceptance flag.</summary>
     public bool ActuallyFetchedFromSimBrief { get; init; }
     public IReadOnlyList<SimBriefPlanIssue> Issues { get; init; } = [];
     public string Message { get; init; } = "SimBrief 计划未解析。";

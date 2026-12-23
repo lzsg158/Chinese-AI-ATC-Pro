@@ -32,6 +32,7 @@ public sealed class SimBriefLatestPlanProviderTests
         var result = await provider.FetchAsync("fixture", true);
         Assert.IsTrue(result.IsAccepted);
         Assert.AreEqual(1, handler.Calls);
+        Assert.IsFalse(result.ActuallyFetchedFromSimBrief);
         Assert.AreEqual("AND/N0450F350", result.RouteTokens[2]);
     }
 
