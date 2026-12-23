@@ -3745,7 +3745,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ### 验证
 
 - 本地 Core **1122/1122**、Host.Core **95/95**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
-- 代码提交后的 CircleCI 结果待记录。
+- 代码提交 [2bf37e2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2bf37e2799f792fa64f8b0809cf8a73d0ceef18f) 的 [CircleCI](https://app.circleci.com/workflow/cfe3c652-6568-4262-bb7f-752ef80db0e9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
 
 ### 边界

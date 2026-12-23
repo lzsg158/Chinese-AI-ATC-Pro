@@ -7,7 +7,7 @@
 
 ## 2026-12-23 — MOD-01 / R01.04 durable processed-event dedupe
 - Added optional `IAtcProcessedEventStore` and `AtcProcessedEventJournalFileStore`; manager now loads and appends bounded event-ID records using message SHA-256 only, degrading to in-memory dedupe on persistence failure.
-- Added 5 Core tests and 1 Host workspace test; local Core 1122/1122, Host.Core 95/95, Python 11/11, WPF Host Release build 0 warnings/0 errors. R01.04 remains in progress; session identity restoration, automatic telemetry, automatic traffic admission, cross-process identity and live MSFS verification remain open. Code commit/CI evidence pending.
+- Added 5 Core tests and 1 Host workspace test; local Core 1122/1122, Host.Core 95/95, Python 11/11, WPF Host Release build 0 warnings/0 errors. R01.04 remains in progress; session identity restoration, automatic telemetry, automatic traffic admission, cross-process identity and live MSFS verification remain open. Code commit [2bf37e2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2bf37e2799f792fa64f8b0809cf8a73d0ceef18f) passed the [CircleCI](https://app.circleci.com/workflow/cfe3c652-6568-4262-bb7f-752ef80db0e9) `linux-sdk`, `linux-dotnet` and `windows-acceptance` checks.
 
 ## 2026-12-23 — MOD-01 / R01.04 multi-session isolation acceptance tests
 - Merged AI-A `8c6d8cd` (10 Core tests) and AI-B `f8514db` (7 Host tests) after ordering them behind `51fde25`; no production behavior changed. Windows Core regression filter now includes `AtcMultiSessionIsolationAcceptanceTests`.

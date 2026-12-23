@@ -1945,4 +1945,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `AtcProcessedEventRecord`、`IAtcProcessedEventStore` 与 `AtcProcessedEventJournalFileStore`（JSONL schema v1）。记录包括事件 ID、会话 ID、消息 SHA-256 和时间；不保存通话正文。内存保留最近 4096 条，文件超过 8192 条时压缩为最近 4096 条；单条/文件分别有 2048 字节/16 MiB 上限。
 - `AtcSessionManager` 可选接收去重存储并暴露 `ProcessedEventPersistenceStatus` 与错误码。启动加载、成功处理后追加；重复/冲突继续按会话 ID 与消息哈希判断；加载、追加或压缩失败时转为 `Degraded`，只使用内存去重，不停止路由。
 - Host 在本地历史可用时使用 `%LOCALAPPDATA%\ChineseAiAtcPro\processed-events.jsonl`；历史不可用时仍使用无持久存储的管理器。新增 5 项 `AtcProcessedEventPersistenceTests` 和 1 项 Host 工作区重启去重测试；Windows 核心回归过滤器加入新测试类。
-- 本地 Core 1122/1122、Host.Core 95/95、Python 11/11；WPF Host Release 0 警告 0 错误。R01.04 仍为 🔄：重启不恢复会话 ID，新会话重用旧事件 ID 得到 `EventConflict`；自动遥测、自动交通准入、可信初始席位、跨进程飞行身份和实机验收仍未完成。
+- 本地 Core 1122/1122、Host.Core 95/95、Python 11/11；WPF Host Release 0 警告 0 错误。代码提交 [2bf37e2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2bf37e2799f792fa64f8b0809cf8a73d0ceef18f) 的 [CircleCI](https://app.circleci.com/workflow/cfe3c652-6568-4262-bb7f-752ef80db0e9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- R01.04 仍为 🔄：重启不恢复会话 ID，新会话重用旧事件 ID 得到 `EventConflict`；自动遥测、自动交通准入、可信初始席位、跨进程飞行身份和实机验收仍未完成。
