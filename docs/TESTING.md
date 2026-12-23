@@ -1544,4 +1544,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 `AtisPlaybackCoordinatorTests` 11 项：自动、手动和语音请求；同版次去重；自动不重复播放已完成版、手动可重播；新版本替换旧待播；过期和非播报版拒绝；空/非法输入；过期清理；ATIS 低于安全/高优先级角色；不抢占正在播放内容；取消/完成/失败。
 - 新增 `FlightPlaybackTests` 10 项：暂停/继续；定位过去与末尾后重建不保留旧帧；变速和范围校验；重复时间戳按序号顺序；快照的航迹/文字/日志同步；序列缺口断点且不填充；空记录；非法输入；只读无副作用；从末尾重新播放。
 - 两组合计 21/21 通过；合并后本地 Core **1084/1084**、Host.Core **68/68**、Python **11/11**；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
-- Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`；未运行真实音频、语音、Windows 桌面人工、COM 或 MSFS 2024。
+- Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。提交 [9d4f766](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d4f766e3e9a649ed78a0ecea0d835a6deefa4e5) 的 [CircleCI](https://app.circleci.com/workflow/3db42aa2-cf3e-4a29-a6e1-cb3d0f90cf61) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归（含 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`）。 未运行真实音频、语音、Windows 桌面人工、COM 或 MSFS 2024。

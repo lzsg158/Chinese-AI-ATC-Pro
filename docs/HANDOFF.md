@@ -3604,7 +3604,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - 新增 21 项测试：`AtisPlaybackCoordinatorTests` 11 项、`FlightPlaybackTests` 10 项；定向测试 21/21 通过。
 - 本地 Core **1084/1084**、Host.Core **68/68**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
-- Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。提交后的 Windows 验收结果待记录。
+- Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。提交 [9d4f766](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d4f766e3e9a649ed78a0ecea0d835a6deefa4e5) 的 [CircleCI](https://app.circleci.com/workflow/3db42aa2-cf3e-4a29-a6e1-cb3d0f90cf61) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归（含 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`）。
 - 未运行真实 AI 服务、真实 TTS/STT、Windows 桌面人工操作、COM 或 MSFS 2024。
 
 ### 状态

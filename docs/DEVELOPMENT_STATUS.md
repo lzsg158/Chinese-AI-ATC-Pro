@@ -1893,4 +1893,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `FlightPlaybackTimeline` / `FlightPlaybackPlayer`：只读时间轴，暂停/继续、定位、0.1–16 倍速；每次快照重建状态、航迹、文字和事件日志，序列缺口以断点呈现且不补造。只影响回放时钟，不发送任何设备或会话指令；未接入 Host 回放界面或真实记录。
 - 新增 21 项测试（ATIS 11、回放 10）；本地 Core **1084/1084**、Host.Core **68/68**、Python **11/11**，WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告；Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。
 - R14.04、R15.03、R15.04 由 ☐ 进入 🔄；MOD-30 保持 🔄、MOD-33 进入 🔄。开发统计：44 模块 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 追踪项 ☑️ 14、🔄 51、⚠️ 1、☐ 74；电脑验证 0/19，完整产品验收 0/44。
+- 提交 [9d4f766](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d4f766e3e9a649ed78a0ecea0d835a6deefa4e5) 的 [CircleCI](https://app.circleci.com/workflow/3db42aa2-cf3e-4a29-a6e1-cb3d0f90cf61) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归（含 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`）。
 - 尚未真实运行 TTS/STT、Windows 桌面、COM/MSFS 2024、真实记录或真实回放数据；未新增许可签发、频率或自动转频能力。
