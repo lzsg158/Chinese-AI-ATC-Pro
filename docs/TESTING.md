@@ -1557,4 +1557,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - 新增 10 项 `HostExternalFlightWorkspaceTests`：默认未接入空态、独立外部稳定键与模拟器键分离、来源/位置/范围校验、缺失位置拒绝、无效和重复目标计数、过期与边界观测龄、不完整快照、provider 成功/失败和空 provider 清理。
 - 本地 Core **1084/1084**、Host.Core **83/83**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实外部航班服务或 COM/MSFS。
-- R04.10 接口预留进入 ☑️；R16.04、MOD-38 仍为 🔄，因为真实来源未接入。代码提交后的 CI 证据待记录。
+- R04.10 接口预留进入 ☑️；R16.04、MOD-38 仍为 🔄，因为真实来源未接入。代码提交 [62947d0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/62947d0386f49e2a8df2fef2e345c3a9ba5a8135) 的 [CircleCI](https://app.circleci.com/workflow/5bdc2131-a8d4-40a5-b5dc-dba8fe496320) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归。

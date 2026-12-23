@@ -1911,4 +1911,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `HostExternalFlightWorkspace`：空态默认不显示目标，校验来源、观测龄、完整性、目标来源一致性和数值范围；过期、不完整、无效或重复目标不显示；`RefreshAsync` 预留 provider，失败只清空，不借用模拟器交通。
 - 新增 Host `ExternalTrafficWindow` 与“外部航班...”入口；目前没有 provider，窗口显示未接入空态。该车道不创建 ATC 会话、不改频率或飞行状态、不接 COM/MSFS。
 - 新增 10 项 `HostExternalFlightWorkspaceTests`；本地 Core **1084/1084**、Host.Core **83/83**、Python **11/11**；WPF Host Release 构建 0 警告 0 错误。未运行 Windows 桌面人工操作或真实外部来源。
-- R04.10 进入 ☑️（接口预留）；R16.04、MOD-38 保持 🔄。开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 17、🔄 50、⚠️ 1、☐ 72。代码提交后的 CI 证据待记录。
+- R04.10 进入 ☑️（接口预留）；R16.04、MOD-38 保持 🔄。开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 17、🔄 50、⚠️ 1、☐ 72。代码提交 [62947d0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/62947d0386f49e2a8df2fef2e345c3a9ba5a8135) 的 [CircleCI](https://app.circleci.com/workflow/5bdc2131-a8d4-40a5-b5dc-dba8fe496320) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归。

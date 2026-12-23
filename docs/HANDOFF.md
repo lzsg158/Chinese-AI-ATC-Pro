@@ -3656,7 +3656,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - 新增 10 项 `HostExternalFlightWorkspaceTests`，覆盖默认空态、独立稳定键、来源/位置/范围校验、缺少位置拒绝、无效与重复目标、过期/边界观测龄、不完整快照、provider 成功与失败和清理。
 - 本地 Core **1084/1084**、Host.Core **83/83**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）；未运行 Windows 桌面人工操作。
-- 本轮代码提交后的 CircleCI 证据待记录。
+- 代码提交 [62947d0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/62947d0386f49e2a8df2fef2e345c3a9ba5a8135) 的 [CircleCI](https://app.circleci.com/workflow/5bdc2131-a8d4-40a5-b5dc-dba8fe496320) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归。
 
 ### 状态
 
