@@ -992,3 +992,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `FlightTrafficLaneKeys.Simulator(Guid, ulong)` / `ExternalReal(string, string)` 提供 `sim:` / `external:` 前缀的独立显示身份，不用于 ATC 会话键。
 - `HostExternalFlightWorkspace` 提供 `View`、`Clear()`、`Apply(snapshot, now, maxObservationAge)` 和预留的 `RefreshAsync(source, now, maxObservationAge, cancellationToken)`。默认 `View` 无目标；不完整、过期、来源不匹配、位置/数值非法或重复的目标不显示；失败时清空。`HostExternalFlightView`/`HostExternalFlightTargetView` 提供状态、来源、观测时间、图例、目标列和计数。
 - `ExternalTrafficWindow`（WPF）绑定该视图并显示未接入空态；主窗口“外部航班...”入口打开它。窗口和车道不创建 ATC 会话、不写频率、不接 COM/MSFS 或真实服务。
+
+## R01.01/R01.03 · 英文输出闭包与口语参数识别
+
+- `AtcSession`、`AtcSessionManager`、`RadioHandoffCoordinator`、`FlightPhaseStateMachine`、`SeatPhraseologyLibrary`、`AtcResponseEngine`、`AiIntentCandidateGate` 的确定性状态/诊断路径均支持中文或 English；语言切换只影响后续输出和事件，不改写历史。完整 Host UI 本地化不在本轮范围。
+- `AtcIntentParser` 接受中文/英文逐位数字、百/千分组的呼号与飞行参数，接受英文数字词；速度带 `km/h` 单位时换算为节。冲突的已知动作意图进入 `UntrustedFields`，不当作已确认意图。
+- `AtcParsedField` 新增 `Intent`；`AtcRequest` 保留识别结果。`HostSessionWorkspace` 新增只读 `LastRecognizedRequest` 与 `LastRecognizedSummary`，主窗口在每次发送后显示最近识别字段；该显示在路由前捕获，但绝不改变路由、许可或会话状态。
+- 新测试类：`AtcLanguageClosureTests`、`AtcParameterRecognitionCompletionTests`、`HostRecognizedFieldsTests`。真实 STT/TTS、云模型、MSFS 和完整 UI 本地化仍未接入。

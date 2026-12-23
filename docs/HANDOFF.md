@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> [最新交接与下一项任务](#r0410-external-lane) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#r0101-r0103-language-parameters) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -623,13 +623,13 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 17、🔄 50、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0410-external-lane)核对，历史快照保留原数值。
+开发口径（2026-12-23 起）：44 个模块为 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 个追踪项为 ☑️ 17、🔄 50、⚠️ 1、☐ 72。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#r0101-r0103-language-parameters)核对，历史快照保留原数值。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式 <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别（报告航向/复合参数子范围已合入） <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界与 Host 离线演示入口已实现，真实模型/语音待接入） |
+| MOD-01 | 🔄 中文 AI ATC | 🔄 R01.01 中文对话和英文模式（英文输出闭包已合入，待 CI 证据） <br> 🔄 R01.03 呼号、航司、意图及飞行参数识别（口语数字与参数识别收口已合入，待 CI 证据） <br> 🔄 R01.04 飞行阶段和多机会话 <br> 🔄 R01.09 通话与复诵历史 <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界与 Host 离线演示入口已实现，真实模型/语音待接入） |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析与 Host 预览子范围已合入） |
@@ -3662,3 +3662,26 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - R04.10 由 ☐ 进入 ☑️（接口预留）；R16.04 由 ☐ 进入 🔄；MOD-38 由 ☐ 进入 🔄。真实外部来源、显示真实数据与电脑验收仍待完成。
 - 开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 17、🔄 50、⚠️ 1、☐ 72；电脑验证仍 0/19（5 项可开始），完整产品验收仍 0/44。
+
+<a id="r0101-r0103-language-parameters"></a>
+## 2026-12-23 · MOD-01 R01.01 / R01.03 · 英文输出闭包与口语参数识别（离线）
+
+**R01.01、R01.03 代码已合入；当前仍为 🔄，Windows CI 通过后再转 ☑️。** 本轮没有接入真实 STT/TTS、豆包、云服务、完整英文 UI 或 MSFS 2024；电脑验证仍为 0/19。
+
+### 本轮实现
+
+- AI-A R01.01（bundle `63710fb`，主控 cherry-pick `a72b188`）：补全 Core 可配置英文输出，包括 AtcSession 状态、复诵、纠错、阶段、交接和播放状态，AtcSessionManager 通话路由诊断，RadioHandoffCoordinator 交接诊断，FlightPhaseStateMachine 拒绝原因，SeatPhraseologyLibrary 英文席位引导，AtcResponseEngine 英文回复和 AiIntentCandidateGate 候选拒绝文本。切换语言不改写既有历史事件。
+- AI-B R01.03（bundle `3a17d44`，主控 cherry-pick `690ddcb`）：AtcIntentParser 支持中文/英文逐位数字和百/千分组呼号、英文数字参数和 km/h→节换算；冲突的已知意图标记为不可信。新增 `AtcParsedField.Intent`。HostSessionWorkspace 新增只读 `LastRecognizedRequest` / `LastRecognizedSummary`，主窗口发送后显示呼号、航司、意图、跑道、航路、高度、航向、速度和不可信字段；该展示不改变路由、许可或会话状态。
+- 两个分支均未接入真实语音/云模型、最终英文 UI、MSFS 或 COM。
+
+### 验证
+
+- 新增 20 项测试：`AtcLanguageClosureTests` 11 项、`AtcParameterRecognitionCompletionTests` 7 项、`HostRecognizedFieldsTests` 2 项。
+- 合并后本地 Core **1102/1102**、Host.Core **85/85**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows Core 回归过滤器已加入 `AtcLanguageClosureTests`、`AtcParameterRecognitionCompletionTests`；Host 验收运行全部 Host.Core 测试。CI 结果待记录。
+- 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 状态
+
+- 代码已合入，R01.01、R01.03 暂保持 🔄；待 Windows 验收成功后转 ☑️。开发统计暂为 44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 17、🔄 50、⚠️ 1、☐ 72。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。
