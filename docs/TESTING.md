@@ -1525,3 +1525,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 本地 Host.Core **57/57**、Core **1063/1063**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。Windows 桌面人工操作未运行。
 - 代码提交 [0298acd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0298acd92ed1c4bdc68e3c9a45da6d38e75ab9d3) 的 [CircleCI](https://app.circleci.com/workflow/5708470f-3a6e-45b4-8450-536e1d46f98f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
 - 本轮只增加 Host 草稿窗口，不改变 Core 规则；不解析导航数据、不激活飞行计划、不连接 MSFS/COM。R06.02 保持 🔄。
+
+## 2026-12-23 · MOD-29 / R14.05–R14.06 · Host 天气面板测试
+
+- 新增 7 项 `HostWeatherWorkspaceTests`：本机单独不产生机场 QNH、有效机场 METAR 显示 QNH、异地站、过期、部分缺测、无法解析的观测时间、无来源及不推断跑道。
+- 本地 Host.Core **64/64**、Core **1063/1063**（本轮未改 Core）、Python 报告 **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实 MSFS 天气读取、COM、TTS 或云。
+- 代码提交与 CircleCI 结果待在后续证据提交中记录。

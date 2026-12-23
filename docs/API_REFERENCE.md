@@ -946,3 +946,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `CreateInitialDraft(originId, destinationId, navigationVersion, tokenText)` 创建新的未解析草稿；`SplitTokens` 只按空白拆分输入并保留 `via:XXX` 片段；`PreviewEdit(...)` 调用 `ManualRouteDraftEditor` 返回整版差异审阅；`Commit(review)` 仅在审阅签名仍匹配当前草稿时替换。非法输入、取消、旧审阅和重复提交均不改变当前草稿。
 - `HostManualRouteWindow`（WPF）提供机场下拉、导航版本与 token 输入、新草稿/预览/替换/恢复操作，并在覆盖已有草稿或提交审阅前确认。窗口状态只在内存中；关闭窗口丢弃草稿，不写飞行计划文件。
 - 不解析导航数据库、不推断真实航路、不激活计划、不连接 MSFS/Bridge/COM/云；不自动生成 B01 路线。
+
+## MOD-29 / R14.05–R14.06 · Host 只读天气观测面板
+
+- `HostWeatherWorkspace.Build(BridgeWeatherObservation? ambient, BridgeMetarObservation? metar, DateTimeOffset now, SimulatorWeatherInputPolicy? policy = null, string source = DefaultSource)` 返回 `HostWeatherSnapshot`。`HostWeatherSnapshot` 含本机与机场 `StructuredWeatherObservation`、来源、QNH/跑道提示，以及只读状态文本和 `HasUsableAirportQnh`。
+- 本机采样通过 receipt 年龄进入 `SimulatorWeatherInputAdapter.FromBridgeAmbient`；机场 METAR 通过 `MetarReportTimestampResolver.Resolve` 解析观测时间后进入 `FromAirportMetar`。时间无法解析时状态强制为 `Unverified`、`QnhHectopascals = null`，并追加 `OBSERVATION_TIME_UNRESOLVED` 问题。
+- `HostWeatherWorkspace.StatusText` 将 `WeatherObservationStatus` 映射为中文状态；面板始终显示 QNH/跑道提示。QNH 只来自可用或部分缺测的机场观测；本机气压/气压表设定不填机场 QNH。
+- WPF `WeatherWindow` 接收 `LiveAirportBridgeSupervisor?`，每秒读取 `LatestWeather`/`LatestMetar` 只读刷新；不写设备、不访问 MSFS/COM/网络、不调 TTS、不推断跑道。Bridge 未连接或读取异常时显示不可用，不使用替代观测。

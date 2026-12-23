@@ -1134,3 +1134,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Host 新增 `HostManualRouteWorkspace`、`ManualRouteWindow` 和主窗口“手动计划...”入口；读取项目机场目录，填写起降机场、导航版本和空白分隔航路/航点 token，先显示整版差异，再显式确认替换内存草稿。非法输入、取消、未提交或过期审阅不改动当前草稿；不写飞行计划文件。
 - 新增 6 项 `HostManualRouteWorkspaceTests`；本地 Host.Core 57/57、Core 1063/1063、Python 11/11；WPF Host Release 0 警告/0 错误。R06.02 保持 🔄；不解析导航数据、不激活计划、不连接 MSFS/COM。
 - 代码提交 [0298acd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0298acd92ed1c4bdc68e3c9a45da6d38e75ab9d3) 的 [CircleCI](https://app.circleci.com/workflow/5708470f-3a6e-45b4-8450-536e1d46f98f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+## 2026-12-23 · MOD-29 / R14.05–R14.06 · Host 只读天气观测面板
+
+- Host.Core 新增 `HostWeatherWorkspace`：把 Bridge 本机环境采样与机场 METAR 分开适配，保留来源、观测时间、年龄、状态和问题；机场 METAR 观测时间无法解析时标记 `Unverified`、清空可用 QNH 并记录 `OBSERVATION_TIME_UNRESOLVED`，不猜测月份/年份。
+- Host 新增“天气面板...”与 `WeatherWindow`：只读显示本机和机场观测、风、能见度、温度/露点、云况、QNH 和问题，每秒刷新；仅可用/部分缺测的机场观测显示 QNH；过期、异地、未验证和不可用明确标注；不根据天气推断跑道。
+- 新增 7 项 `HostWeatherWorkspaceTests`；本地 Host.Core 64/64、Core 1063/1063（本轮未改 Core）、Python 11/11；WPF Host Release 0 警告/0 错误。R14.05/R14.06 进入 ☑️；R14.01 仍为 🔄；开发统计模块 3/15/1/25、追踪项 14/48/1/77；未运行真实 MSFS 天气读取、Windows 桌面、COM、TTS 或云。
+- 代码提交与 CircleCI 结果待在后续证据提交中记录。

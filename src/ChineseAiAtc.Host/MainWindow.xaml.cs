@@ -710,6 +710,12 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void WeatherButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new WeatherWindow(_bridgeSupervisor) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
     {
         try
