@@ -1147,3 +1147,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - Host 新增“航班记录...”入口和 `FlightRecordWindow`：查询本地航班记录、显示文件问题、按航班导出 JSON；可按最大文件数/最老天数/总大小执行二次确认的保留清理。
 - 新增 `HostFlightRecordWorkspace` 与 4 项测试；本地 Host.Core 68/68、Core 1063/1063、Python 11/11；WPF Host Release 0 警告 0 错误。R15.08 保持 🔄，可选云备份仍缺；未接真实录制器、MSFS 或 COM。
+- 代码提交 [b13aec9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b13aec968235c88e7338ede71370a65cf1a49be5) 的 [CircleCI](https://app.circleci.com/workflow/92a53acb-8de5-411c-9621-e700982480af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。

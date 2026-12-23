@@ -1885,3 +1885,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 列表/导出仍只使用本地 JSONL；导出目标防误写入记录目录，源记录不修改或补写。当前无法识别正在写入的活动文件，界面要求用户先停止录制或确认没有活动记录。
 - 新增 4 项 `HostFlightRecordWorkspaceTests`；本地 Host.Core **68/68**、Core **1063/1063**、Python **11/11**，WPF Host Release 0 警告 0 错误；未做 Windows 桌面人工或真实录制数据验证。
 - R15.08、MOD-32 保持 🔄；可选云备份、真实录制器到 Host 的写入、自动采集和实机验证未完成。开发统计仍为模块 3/15/1/25、追踪项 14/48/1/77。
+- 代码提交 [b13aec9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b13aec968235c88e7338ede71370a65cf1a49be5) 的 [CircleCI](https://app.circleci.com/workflow/92a53acb-8de5-411c-9621-e700982480af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。

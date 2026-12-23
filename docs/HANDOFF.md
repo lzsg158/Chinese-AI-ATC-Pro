@@ -3583,7 +3583,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ### 验证
 
 - 新增 4 项 `HostFlightRecordWorkspaceTests`：默认目录、带损坏行的检索与问题、拒绝导出到记录目录并写出目录外文件、按年龄保留清理；本地 Host.Core **68/68**、Core **1063/1063**（本轮未改 Core）、Python **11/11** 通过；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作或真实录制数据。
-- 代码提交后的 CircleCI 结果待记录；R15.08 与 MOD-32 仍为 🔄。
+- 代码提交 [b13aec9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b13aec968235c88e7338ede71370a65cf1a49be5) 的 [CircleCI](https://app.circleci.com/workflow/92a53acb-8de5-411c-9621-e700982480af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。 R15.08 与 MOD-32 仍为 🔄。
 
 ### 状态
 
