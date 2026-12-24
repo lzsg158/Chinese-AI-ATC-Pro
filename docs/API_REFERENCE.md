@@ -1074,4 +1074,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `HostSimBriefSettingsWorkspace`：文件位于 `%LOCALAPPDATA%/ChineseAiAtcPro/simbrief-settings.json`，schema v1 仅保存 `version` 与可选 `username`。用户名为 1–128 个非控制字符（两端空白会去除）；不保存密码、令牌、OAuth 凭据或跨会话授权。`Load` 对缺失文件不告警，对损坏、超限、版本不支持或用户名无效的文件忽略并告警；`SaveUsername` 原子写入；`Clear` 删除保存值。
 - [SimBriefImportWindow](../src/ChineseAiAtc.Host/SimBriefImportWindow.cs) 增加“在本机记住 SimBrief 用户名”选项，加载已存用户名，取消勾选时清除；授权仍限定为本次读取，每次必须重新勾选。仍仅预览，不激活计划、不写电台/COM。
-- 新增 8 项 Host.Core 回归；本地 Core **1364/1364**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**。R06.01 保持 🔄，团队城市待核实；真实 SimBrief 网络、账号所有权验证及完整授权管理仍未完成。
+- 新增 8 项 Host.Core 回归；本地 Core **1364/1364**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `b71a0df` 的 TeamCity 主构建 #77 / Job 1 #78 均 success；R06.01 保持 🔄；真实 SimBrief 网络、账号所有权验证及完整授权管理仍未完成。

@@ -1237,4 +1237,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `HostSimBriefSettingsWorkspace`（schema v1）：只保存可选用户名，不保存密码、令牌或授权；损坏/超限/无效文件忽略并告警；支持原子保存与清除。
 - SimBrief 预览窗口增加“在本机记住 SimBrief 用户名”，每次读取仍需显式勾选授权；仍仅预览，不激活计划。
-- 新增 8 项 Host.Core 回归；本地 Core 1364/1364、Host.Core 173/173、Python 11/11、WPF Host Release 0 警告 0 错误。R06.01 保持 🔄，统计不变；TeamCity 待核实。
+- 新增 8 项 Host.Core 回归；本地 Core 1364/1364、Host.Core 173/173、Python 11/11、WPF Host Release 0 警告 0 错误。R06.01 保持 🔄，统计不变；提交 `b71a0df` 的 TeamCity 主构建 #77 / Job 1 #78 均 success。
