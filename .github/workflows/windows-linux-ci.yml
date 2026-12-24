@@ -1,0 +1,63 @@
+name: Acceptance CI
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux acceptance
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Linux tools
+        run: sudo apt-get update && sudo apt-get install -y jq g++
+      - name: Run Linux acceptance
+        run: bash tools/ci/linux-acceptance.sh
+      - name: Upload airport coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: airport-coverage-report
+          path: artifacts/nationwide-airport-coverage
+          if-no-files-found: warn
+
+  windows:
+    name: Windows acceptance
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Windows acceptance
+        shell: pwsh
+        run: |
+          $env:BUILD_VCS_NUMBER = $env:GITHUB_SHA
+          & .\tools\ci\windows-acceptance.ps1
+      - name: Upload Windows native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-native-evidence
+          path: sdk/out/ci-native
+          if-no-files-found: warn

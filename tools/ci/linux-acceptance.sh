@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux acceptance used by AppVeyor; mirrors the existing CircleCI Linux jobs.
+# Linux acceptance used by GitHub Actions; mirrors the existing CircleCI Linux jobs.
 # Generated from .circleci/config.yml; keep step names and commands aligned.
 set -euo pipefail
 
