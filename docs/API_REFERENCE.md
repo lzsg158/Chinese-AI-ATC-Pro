@@ -1101,3 +1101,15 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostAiracReviewWorkspace(HostFlightPlanCoordinator)`：`Review(string? aircraftKey, HostFlightPlanResult? preview, AiracCompatibilityRequest? request)` 启动复核并丢弃调用方预置确认；`Confirm(string? originalWaypoint, string? selectedWaypoint)` 只接受待确认列表中的已核验目标，`Reset()` 清空确认并重算；`Preview`、`Request`、`Result`、`Confirmed`、`PendingConfirmations` 为只读状态。`Result.Airac` 为空（预览或证据绑定失效）时清空旧确认与基线。
 - `HostAiracEvidenceFile.Load(string? filePath)` 返回 `HostAiracEvidenceFileResult`（`Request`、`Message`、`IsLoaded`）：上限 262,144 字节、`UnmappedMemberHandling.Disallow`、最大深度 32，拒绝 IO/JSON 问题；不证明证据来源真实性。
 - WPF `AiracReviewWindow` 将操作员证据 JSON 交给工作区复核，并支持按待确认项确认/重置；仍不激活计划、不写 COM、不修改会话阶段或席位。R06.05–R06.07 保持 🔄。
+
+## 2026-12-24 · MOD-15 / R07.05–06 机模能力声明本机档案（离线子范围）
+
+- `HostAircraftProfileWorkspace(string filePath)`：`Load()`、`Save(string? title, AircraftCapabilityProfile? profile)`、`Delete(string? title)`、`Find(string? title)`、`HasProfile(string? title)`、`ProfileCount`、`HadLoadWarning`、`LoadStatus`；默认路径 `%LOCALAPPDATA%/ChineseAiAtcPro/aircraft-profiles.json`。保存标题/类型/分类/六类能力；付费授权和修改版核实字段永不持久化，`Find` 返回时固定为 `false`。文件结构为 `{version, profiles:[{title, aircraftType, category, capabilities:[{capability, specific, generic}]}]}`，上限 100 条、256 KiB，严格 JSON 与原子写入。
+- `AircraftCompatibilityWindow` 增加保存/加载/删除档案按钮，加载后清空检查结果；身份或连接代次变化仍会清空旧声明。仅本地声明和降级检查，不探测接口、不激活计划、不写 COM。
+
+## 2026-12-24 · MOD-12 / R06.01 SimBrief 本机授权授予/撤销（离线子范围）
+
+- `SimBriefAuthorizationReference.TryBuild(string? username)` 返回 `simbrief-public:` + 小写 SHA-256，仅作本地用户名引用，不证明账号所有权；`IsValidReference` 校验格式。`SimBriefPlanParser.ValidateAuthorization(SimBriefAuthorization?, DateTimeOffset)` 校验授权状态、引用、UTC 到期时间、撤销与过期。
+- `SimBriefLatestPlanProvider.FetchAsync(string? username, bool userConsent, SimBriefAuthorization? authorization, CancellationToken)`：无授权、未同意、用户名无效、引用缺失/不匹配或过期/撤销时不发 HTTP；引用必须与当前用户名匹配（`SIMBRIEF_AUTHORIZATION_ACCOUNT_MISMATCH`）；网络结果仍回传 `ActuallyFetchedFromSimBrief`。`ParseDocument(XDocument)`/`ParseDocument(XDocument, SimBriefAuthorization?)` 支持本机预览；`SimBriefAuthorization` 是唯一授权记录格式，保存位置由 Host 工作区管理。
+- `HostSimBriefAuthorizationWorkspace(string filePath)`：`GetAuthorizationFor(username, evaluationTimeUtc)` 返回授权记录或明确未授权/过期/撤销状态；`Grant(username, grantedAtUtc, validity)` 有效期 1 分钟至 365 天；`Revoke(revokedAtUtc)` 写撤销时间；`Clear()` 删除记录。文件 `%LOCALAPPDATA%/ChineseAiAtcPro/simbrief-authorization.json` 仅存版本、引用、授予/到期/撤销时间，不含用户名、密码或令牌，上限 16 KiB、严格 JSON、原子写入。到期时间在授予时固定，不可通过修改记录延长。
+- `HostFlightPlanCoordinator.FetchSimBriefPlanAsync` 增加 `SimBriefAuthorization?` 参数；`SimBriefImportWindow` 显示授权状态并提供授予/撤销/清除与每次读取同意复选框。离线 OFP 导入仍使用 `local-ofp-preview` 合成标记，不标记为网络来源。

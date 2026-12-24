@@ -1681,3 +1681,13 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 4 项 `HostAiracReviewWorkspaceTests`：`PendingSubstituteRequiresExplicitConfirmationAndResetClearsIt`、`StalePreviewReviewClearsEvidenceBaselineAndBlocksConfirmations`、`EvidenceFileLoadsStrictJsonAndRejectsUnknownMembers`、`EvidenceFileRejectsOversizedFiles`。
 - 本地 Host.Core **179/179**、WPF Host Release **0 警告 0 错误**；未执行真实 FMS/MSFS 导航适配、真实证据来源核验、Windows 桌面点击或 MSFS 2024。R06.05–R06.07 保持 🔄，统计不变。
 - 代码提交 `e5947e7` 已推送；GitHub 状态为 success：TeamCity 主构建 #91、Job 1 #92 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-15 机模能力声明档案回归
+
+- 新增 `HostAircraftProfileWorkspaceTests` 5 项：保存后重载且不写入付费/修改版标志、无效/超限/未知成员记录按条忽略、拒绝无效输入与超过 100 条上限、删除后重载为空、严格 JSON 拒绝未知成员。所有测试只验证本地档案与拒绝路径，不验证真实机模分类或接口能力。
+- 本地更新：Host.Core **184/184**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）；提交 `22ea6b8` 的 TeamCity 状态为 failure（#95/#96，日志当前 401），需复核，未计为通过。
+
+## 2026-12-24 · MOD-12 SimBrief 本地授权管理回归
+
+- 更新 `SimBriefLatestPlanProviderTests` 4 项，新增 `HostSimBriefAuthorizationWorkspaceTests` 4 项：无同意/无授权/过期/撤销/引用不匹配时不发请求；授权绑定用户名；授予/撤销/持久化与状态；拒绝过长或不支持字段；授权文件不含用户名/密码/令牌。未验证真实 SimBrief 网络、账号所有权或实机。
+- 本地更新：Core **1372/1372**、Host.Core **188/188**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `5572dd8` 的 TeamCity 结果待核实（#97/#98 初始为 pending）。

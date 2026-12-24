@@ -642,10 +642,10 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-09 | 🔄 独立机场地图 | 🔄 R05.01 地图显示（离线图层组装+Host入口，WPF渲染未接） <br> 🔄 R05.02 默认及第三方地景识别（离线识别+Host入口） <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> 🔄 R05.05 滑行路线规划校验（离线实现，实机待验） <br> 🔄 R05.09 按可靠几何重算（离线重算+Host入口） |
 | MOD-10 | 🔄 游戏内滑行引导 | 🔄 R05.06 绿色箭头（离线模型+Host入口，游戏内渲染未接） <br> 🔄 R05.07 HUD（离线提示文本） <br> 🔄 R05.08 滑行道名、转弯、等待点和偏航（离线判定） |
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
-| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（官方 HTTPS 读取+解析+可选本机用户名保存，真实网络与账号归属未验，每次读取需显式授权） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化+OFP 导航日志原值，导航身份待验） |
+| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（官方 HTTPS 读取+解析+可选本机用户名保存+本机授权授予/撤销及账号引用绑定，真实账号归属与实机未验，每次读取仍需显式同意） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化+OFP 导航日志原值，导航身份待验） |
 | MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
 | MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选待确认结构化） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
-| MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认（已从 Bridge 遥测读取当前机模标题；分类/能力需人工声明） <br> 🔄 R07.02 付费（授权不绕过；人工声明与降级） <br> 🔄 R07.03 可兼容修改版（未核实降级；人工声明） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型+人工声明；真实接口控制未验） <br> 🔄 R07.05 机型能力档案和降级（标题读取+人工声明+身份/代次变化清旧声明；真实档案未验） <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC；Host 声明窗口接入） |
+| MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认（已从 Bridge 遥测读取当前机模标题；分类/能力需人工声明） <br> 🔄 R07.02 付费（授权不绕过；人工声明与降级） <br> 🔄 R07.03 可兼容修改版（未核实降级；人工声明） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型+人工声明；真实接口控制未验） <br> 🔄 R07.05 机型能力档案和降级（标题读取+人工声明+身份/代次变化清旧声明+本机档案持久化但不保存付费/修改版确认；真实档案未验） <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC；Host 声明窗口接入） |
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
 | MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动 <br> 🔄 R01.06 点击 <br> 🔄 R01.07 可配置按键或 PTT <br> 🔄 R01.08 核对及中文纠错 <br> 🔄 V18 同一许可文本的播报、失败及取消状态 |
@@ -3927,3 +3927,20 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 WPF `AiracReviewWindow`（Host），支持读取证据文件、展示待确认替代并确认/重置；仍仅预览，不激活计划、不写电台/COM。
 - 新增 4 项 Host.Core 回归（待确认确认与重置、过期预览清理基线、严格 JSON 拒绝未知成员、超大文件拒绝）；本地 Host.Core **179/179**、WPF Host Release **0 警告 0 错误**。真实 FMS/MSFS 导航适配器、可信映射与实机未接；R06.05–R06.07 保持 🔄，统计不变。
 - 代码提交 `e5947e7` 已推送；GitHub 状态为 success：TeamCity 主构建 [#91](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/91)、[Job 1 #92](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/92) 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-15 / R07.05–06 机模能力声明本机档案（离线子范围）
+
+- 新增 `HostAircraftProfileWorkspace`：`%LOCALAPPDATA%/ChineseAiAtcPro/aircraft-profiles.json`，schema v1，最多 100 条；严格 JSON（拒绝未知成员）、文件上限 256 KiB、原子写入。只保存机模标题、类型、分类和六类能力声明，**不保存付费授权或修改版核实**；加载时两项一律为未确认，找到档案后仍需操作员重新确认。损坏/超限/未知字段/无效记录按条忽略并告警；无合法档案时 fail-closed。
+- `AircraftCompatibilityWindow` 增加按当前机模标题保存、加载、删除能力档案的入口；加载后清空旧的检查结果及已确认标记，保留新的身份变化/连接代次清理逻辑。仍仅本地声明和降级检查，不探测接口、不激活计划、不写 COM。
+- 新增 5 项 `HostAircraftProfileWorkspaceTests`；本地 Host.Core **184/184**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。R07.01–R07.06 保持 🔄：真实机模探测、付费授权取得、修改版核实、接口能力探测、实际功能控制与实机验收未完成；统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
+- 提交 `22ea6b8` 已推送；GitHub 状态显示 TeamCity 主构建 [#95](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/95) 与 [Job 1 #96](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/96) 为 **failure**。TeamCity 日志需登录、当前环境 401，失败原因未确认；该子范围不能视为已通过 CI，需结合后续累计构建或重新触发构建复核。未改变模块/追踪项勾选。
+
+## 2026-12-24 · MOD-12 / R06.01 SimBrief 本机授权授予/撤销（离线子范围）
+
+- 新增 `HostSimBriefAuthorizationWorkspace`：`%LOCALAPPDATA%/ChineseAiAtcPro/simbrief-authorization.json`，schema v1，严格 JSON、上限 16 KiB、原子写入；仅保存用户名派生的授权引用、授予/到期/撤销时间，**不保存密码、令牌或用户名**。`Grant(username, grantedAtUtc, validity)` 有效期 1 分钟至 365 天；`Revoke` 记录撤销时间并保留撤销状态；`Clear` 删除；加载过期/撤销/无效记录时拒绝使用，`GetAuthorizationFor` 返回明确状态。有效期在授予时固定，后续修改 `ExpiresAtUtc` 不影响本机拒绝判定。
+- `SimBriefAuthorizationReference.TryBuild/IsValidReference`（Core）统一生成引用；网络 `FetchAsync` 现在必须收到非空 `SimBriefAuthorization`，先验证状态/UTC 到期/撤销，再验证引用与当前用户名匹配（`SIMBRIEF_AUTHORIZATION_ACCOUNT_MISMATCH`），失败不发送 HTTP 请求。授权引用只是公开用户名的本地校验值，不是账号所有权证明；真实 SimBrief 网络仍未验证。
+- 此前网络读取用无授权字段的合成标记，现已改为真实授权；离线 OFP 解析仍使用 `local-ofp-preview` 合成标记且不声称来自网络。`SimBriefImportWindow` 显示授权状态，支持授予 30 天、撤销、清除，并继续要求每次读取勾选同意。`HostFlightPlanCoordinator.FetchSimBriefPlanAsync` 增加 `SimBriefAuthorization?` 参数传递。
+- 新增/更新 4 项 `SimBriefLatestPlanProviderTests` 与 4 项 `HostSimBriefAuthorizationWorkspaceTests`；本地 Core **1372/1372**、Host.Core **188/188**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。R06.01 保持 🔄：真实账号归属、真实网络成功路径、真实界面人工操作与实机验收未完成；统计不变。
+- 提交 `5572dd8` 已推送；GitHub 状态为 **pending**：TeamCity 主构建 [#97](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/97)、[Job 1 #98](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/98)。结果待核实，不能提前标记通过。
+- 下一项：继续 MOD-12/14/15 可离线子范围；先补齐上述两个提交的 CI 结果、复核 `22ea6b8` failure，再继续真实网络/导航/机模之外的离线业务，不得用离线测试代替电脑验证。
+

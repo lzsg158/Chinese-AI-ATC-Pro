@@ -5,6 +5,16 @@
 
 # Changelog
 
+## 2026-12-24 — MOD-12 / R06.01 local SimBrief grant management
+- Added `SimBriefAuthorizationReference` and `HostSimBriefAuthorizationWorkspace`; network fetch now requires a non-expired, non-revoked grant whose username-derived reference matches the current username; failed checks send no HTTP request.
+- Added local grant/revoke/clear UI and 30-day grant; each fetch still requires explicit consent. Files store no username, password or token. Offline OFP preview keeps its synthetic marker.
+- Added Core/Host tests; local Core 1372/1372, Host.Core 188/188, Python 11/11, WPF Release 0 warnings/0 errors. R06.01 remains in progress; TeamCity #97/#98 pending at last check. Commit `5572dd8`.
+
+## 2026-12-24 — MOD-15 / R07.05–06 local aircraft capability profile persistence
+- Added `HostAircraftProfileWorkspace` to save/load/delete per-title capability declarations (strict JSON, 256 KiB, 100 profiles, atomic writes); paid-licence and modified-version confirmations are never persisted.
+- WPF compatibility window can save/load/delete profiles; loading clears old results. Identity/generation invalidation remains. No interface probing, plan activation or COM writes.
+- Added 5 Host.Core tests; local Host.Core 184/184, WPF Release 0 warnings/0 errors. R07 remains in progress; TeamCity #95/#96 reported failure (logs inaccessible), needs review. Commit `22ea6b8`.
+
 ## 2026-12-24 — MOD-15 / R07.05–06 aircraft identity changes invalidate declarations
 - `BridgeAircraftIdentity` now carries Bridge process instance and generation plus `SourceKey`; `BridgeAircraftIdentityReader.Read` attaches them and `FromJson` keeps its old call shape via optional parameters.
 - `AircraftCompatibilityWindow` refreshes identity every two seconds; a changed title/process/generation, or unavailable/stale telemetry, clears the old category, paid-licence, modified-verification, six capability declarations and result text. Same identity keeps operator declarations.
