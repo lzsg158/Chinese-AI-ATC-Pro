@@ -187,6 +187,7 @@
                     <Button Margin="8,0,0,0" Padding="10,4" Content="复诵控制..." Click="ReadbackButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="机长广播..." Click="CaptainAnnouncementButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="客舱广播..." Click="CabinAnnouncementButton_Click" />
+                    <Button Margin="8,0,0,0" Padding="10,4" Content="送餐广播..." Click="MealServiceButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="检查单..." Click="ChecklistButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="性能播报..." Click="TakeoffPerformanceButton_Click" />
                             <Button x:Name="WeatherButton" Margin="8,0,0,0" Padding="10,4"
