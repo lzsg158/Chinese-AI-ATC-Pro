@@ -1081,4 +1081,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `BridgeAircraftIdentityReader.Read(BridgeTelemetryObservation?)`（Core.Services）与 `FromJson(string?)` 仅读取当前 Bridge 遥测顶层 `aircraft` 字段（SimConnect `TITLE`）；只接受 6 秒内的遥测与 1–256 个非控制字符的标题，缺失、过期、非法 JSON 或格式非法时不猜测，返回 `BridgeAircraftIdentity.IsAvailable=false`。不推断默认/付费/修改版分类、授权或能力。
 - `BridgeAircraftIdentity`（Core.Models）只承载标题、可用性与提示，不保存许可/能力结论。
 - WPF `AircraftCompatibilityWindow` 增加“读取当前机模标题”、手动类型输入、分类/付费许可/修改版核实和专用/通用能力声明，调用 `HostFlightPlanCoordinator.CheckAircraft` 显示状态、`AtcContinues`、已确认/不可用能力和问题。主窗口增加“机模兼容...”按钮。该入口仅做本地声明和降级检查，不探测受保护接口、不激活计划、不写 COM/会话阶段。
-- 仍为离线子范围：没有真实机模探测、付费授权取得、修改版核实、接口能力探测、实际功能控制或实机验证；R07.01–R07.06 保持 🔄。提交待记录；TeamCity 结果待核实。
+- 仍为离线子范围：没有真实机模探测、付费授权取得、修改版核实、接口能力探测、实际功能控制或实机验证；R07.01–R07.06 保持 🔄。提交 `210e67e` 已推送；GitHub 状态为 success：TeamCity 主构建 #81、Job 1 #82 均成功（日志页面仍需 TeamCity 登录）。
