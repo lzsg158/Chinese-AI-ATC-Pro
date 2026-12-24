@@ -128,5 +128,8 @@ public partial class TtsSettingsWindow : Window
             ? "凭据状态：未配置环境变量名称。"
             : "凭据状态：" + string.Join("；", presence.Select(p =>
                 $"{p.EnvironmentVariable}：{(p.IsSet ? "已设置" : "未设置")}（值不显示）"));
+
+        var status = DoubaoTtsStatusEvaluator.Evaluate(settings, presence.Count > 0 && presence.All(p => p.IsSet));
+        ServiceStatusText.Text = "服务状态：" + status.Message;
     }
 }

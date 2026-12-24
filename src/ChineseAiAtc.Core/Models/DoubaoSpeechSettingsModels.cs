@@ -76,6 +76,22 @@ public sealed record TtsVoiceAssignment
     public string? Style { get; init; }
 }
 
+/// <summary>Snapshot of local TTS readiness. Cloud availability, voice authorization and
+/// quota are deliberately reported as unverified/unknown until a real provider adapter
+/// query succeeds; local configuration never turns those into a success.</summary>
+public sealed record DoubaoTtsServiceStatus
+{
+    public bool IsLocallyValid { get; init; }
+    public bool CredentialsPresent { get; init; }
+    public string ResourceId { get; init; } = string.Empty;
+    public int AuthorizedVoiceCount { get; init; }
+    public int AssignmentCount { get; init; }
+    public string ModelAvailability { get; init; } = "未验证";
+    public string VoiceAvailability { get; init; } = "未验证";
+    public string QuotaStatus { get; init; } = "未知";
+    public string Message { get; init; } = string.Empty;
+}
+
 public sealed record DoubaoTtsSettingsLoadResult
 {
     public bool IsLoaded { get; init; }

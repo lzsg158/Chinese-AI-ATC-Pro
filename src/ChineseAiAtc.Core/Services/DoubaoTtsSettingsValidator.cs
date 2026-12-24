@@ -142,3 +142,40 @@ public static class DoubaoTtsSettingsValidator
     public static bool IsVariableName(string? name) =>
         !string.IsNullOrEmpty(name) && VariableNamePattern.IsMatch(name);
 }
+
+
+/// <summary>Builds a local, non-fabricated status snapshot for Doubao TTS. It never reads
+/// credentials and always leaves cloud model/voice/quota checks unverified.</summary>
+public static class DoubaoTtsStatusEvaluator
+{
+    public static DoubaoTtsServiceStatus Evaluate(DoubaoTtsSettings? settings, bool credentialsPresent)
+    {
+        if (settings is null)
+            return new() { Message = "未配置豆包 TTS。" };
+
+        var issues = DoubaoTtsSettingsValidator.Validate(settings);
+        if (issues.Count > 0)
+            return new()
+            {
+                CredentialsPresent = credentialsPresent,
+                ResourceId = settings.ResourceId ?? string.Empty,
+                Message = "本地配置无效：" + string.Join("；", issues)
+            };
+
+        var voiceCount = (settings.AuthorizedVoiceTypes ?? Array.Empty<string>()).Length;
+        var assignmentCount = (settings.VoiceAssignments ?? Array.Empty<TtsVoiceAssignment>()).Length;
+        return new()
+        {
+            IsLocallyValid = true,
+            CredentialsPresent = credentialsPresent,
+            ResourceId = settings.ResourceId,
+            AuthorizedVoiceCount = voiceCount,
+            AssignmentCount = assignmentCount,
+            ModelAvailability = "未验证",
+            VoiceAvailability = "未验证",
+            QuotaStatus = "未知",
+            Message = $"模型/资源 ID：{settings.ResourceId}；本机登记音色 {voiceCount} 个，分角色/席位分配 {assignmentCount} 条；" +
+                      $"云端模型与音色可用性未验证，额度状态未知（凭据环境变量{(credentialsPresent ? "已设置" : "未设置")}）。"
+        };
+    }
+}

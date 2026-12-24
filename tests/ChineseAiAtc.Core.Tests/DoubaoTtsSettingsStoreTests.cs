@@ -190,6 +190,33 @@ public sealed class DoubaoTtsSettingsStoreTests
     }
 
     [TestMethod]
+    public void StatusNeverClaimsCloudAvailabilityFromLocalConfiguration()
+    {
+        var valid = ValidApiKey() with
+        {
+            AuthorizedVoiceTypes = new[] { "zh_female_test" },
+            VoiceAssignments = new[]
+            {
+                new TtsVoiceAssignment { Role = AudioRole.AtcController, Station = AtcStation.Tower, VoiceType = "zh_female_test" }
+            }
+        };
+        var status = DoubaoTtsStatusEvaluator.Evaluate(valid, credentialsPresent: true);
+        Assert.IsTrue(status.IsLocallyValid);
+        Assert.IsTrue(status.CredentialsPresent);
+        Assert.AreEqual(1, status.AuthorizedVoiceCount);
+        Assert.AreEqual(1, status.AssignmentCount);
+        Assert.AreEqual("未验证", status.ModelAvailability);
+        Assert.AreEqual("未验证", status.VoiceAvailability);
+        Assert.AreEqual("未知", status.QuotaStatus);
+        Assert.IsTrue(status.Message.Contains("未验证", StringComparison.Ordinal));
+
+        var invalid = valid with { Endpoint = "wss://evil.example/api/v3/tts/bidirection" };
+        var rejected = DoubaoTtsStatusEvaluator.Evaluate(invalid, credentialsPresent: false);
+        Assert.IsFalse(rejected.IsLocallyValid);
+        Assert.AreEqual("未知", rejected.QuotaStatus);
+    }
+
+    [TestMethod]
     public void RedactorRemovesKnownCredentialsHeadersAndQuerySecrets()
     {
         var text = "Authorization: Bearer abcdef123456 X-Api-Key=sk-live-123456 "
