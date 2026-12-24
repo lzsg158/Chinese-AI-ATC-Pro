@@ -33,7 +33,13 @@ public sealed class HostAiracReviewWorkspace
     {
         _key = aircraftKey;
         _preview = preview;
-        _request = request is null ? null : request with { PilotConfirmedSubstitutes = null };
+        _request = request is null ? null : request with
+        {
+            PilotConfirmedSubstitutes = null,
+            // Bind procedure checks to the selected preview, never to evidence-only names.
+            RequestedSid = preview?.Plan?.Sid,
+            RequestedStar = preview?.Plan?.Star
+        };
         _confirmed.Clear();
         return Recompute();
     }

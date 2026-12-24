@@ -99,6 +99,9 @@ public sealed class AiracCompatibilityEvaluator
         }
         if (final.Zip(final.Skip(1)).Any(p => p.First == p.Second))
             return Unresolved("AIRAC_RESOLVED_DUPLICATE", "替代产生连续重复航点，整条原计划保留。");
+        if (ValidateProcedures(request) is { } procedureIssue)
+            return Fail(procedureIssue.Code, procedureIssue.Message,
+                AiracCompatibilityStatus.ProcedureConflict, different);
         return new()
         {
             Status = AiracCompatibilityStatus.Compatible,
@@ -106,6 +109,48 @@ public sealed class AiracCompatibilityEvaluator
             FinalWaypoints = final.ToArray(), Announcements = announcements.ToArray(),
             Message = announcements.Count == 0 ? "逐航点身份和航段证据一致。" : string.Join("；", announcements)
         };
+    }
+
+    private static AiracIssue? ValidateProcedures(AiracCompatibilityRequest request)
+    {
+        var requested = new List<(string Kind, string Name)>();
+        if (!string.IsNullOrWhiteSpace(request.RequestedSid))
+            requested.Add(("SID", request.RequestedSid));
+        if (!string.IsNullOrWhiteSpace(request.RequestedStar))
+            requested.Add(("STAR", request.RequestedStar));
+        if (requested.Count == 0)
+            return null;
+        var procedures = request.Procedures;
+        if (procedures is null)
+            return new("AIRAC_PROCEDURE_EVIDENCE_MISSING",
+                "缺少 FMS、MSFS、SimBrief 程序证据，保留原计划；不凭名称自动接受 SID/STAR。");
+        foreach (var procedure in procedures)
+        {
+            if (procedure is null || procedure.SourceName is not { } source
+                || !Sources.Contains(source) || procedure.Kind is not ("SID" or "STAR")
+                || string.IsNullOrWhiteSpace(procedure.Name)
+                || procedure.LegIdentityKeys is not { Count: >= 1 and <= 128 }
+                || procedure.LegIdentityKeys.Any(string.IsNullOrWhiteSpace))
+                return new("AIRAC_PROCEDURE_EVIDENCE_INVALID",
+                    "SID/STAR 证据来源、类型、名称或航段序列非法，保留原计划。");
+        }
+        foreach (var (kind, name) in requested)
+        {
+            var bodies = new List<string>();
+            foreach (var source in Sources)
+            {
+                var matches = procedures.Where(p => p!.SourceName == source
+                    && p.Kind == kind && string.Equals(p.Name, name, StringComparison.Ordinal)).ToArray();
+                if (matches.Length != 1)
+                    return new("AIRAC_PROCEDURE_EVIDENCE_MISSING",
+                        $"{kind} {name} 缺少 FMS、MSFS、SimBrief 的完整程序证据，禁止自动替换并保留原计划。");
+                bodies.Add(string.Join("\u001f", matches[0]!.LegIdentityKeys!.Select(x => x!)));
+            }
+            if (bodies.Distinct(StringComparer.Ordinal).Count() != 1)
+                return new("AIRAC_PROCEDURE_CONTENT_CONFLICT",
+                    $"{kind} {name} 名称相同但来源间航段内容不同，禁止自动替换并保留原计划。");
+        }
+        return null;
     }
 
     public static bool IsValidCycle(string? cycle) => cycle is { Length: 4 }

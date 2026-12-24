@@ -48,6 +48,46 @@ public sealed class HostAiracReviewWorkspaceTests
         finally { File.Delete(path); }
     }
 
+    private static HostFlightPlanResult PreviewWithProcedures(HostFlightPlanCoordinator coordinator)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "atc-airac-proc-" + Guid.NewGuid().ToString("N") + ".xml");
+        File.WriteAllText(path, """
+            <OFP>
+              <fetch><status>Success</status></fetch>
+              <general><route>WXI DCT SHA</route><initial_altitude>35000</initial_altitude><sid_ident>ALPHA1</sid_ident><star_ident>BRAVO2</star_ident></general>
+              <atc><callsign>CCA1234</callsign></atc>
+              <aircraft><icaocode>B738</icaocode></aircraft>
+              <origin><icao_code>ZBAA</icao_code></origin>
+              <destination><icao_code>ZSSS</icao_code></destination>
+              <params><airac>2413</airac></params>
+              <navlog>
+                <fix><ident>WXI</ident><type>WPT</type><pos_lat>40.0</pos_lat><pos_long>116.0</pos_long><via_airway>DCT</via_airway></fix>
+                <fix><ident>SHA</ident><type>WPT</type><pos_lat>31.0</pos_lat><pos_long>121.0</pos_long><via_airway>DCT</via_airway></fix>
+              </navlog>
+            </OFP>
+            """);
+        try
+        {
+            var result = coordinator.ImportOfflineOfpFile("sim:user", path, true);
+            Assert.AreEqual(HostFlightPlanStatus.Accepted, result.Status, result.Message);
+            Assert.AreEqual("ALPHA1", result.Plan!.Sid);
+            Assert.AreEqual("BRAVO2", result.Plan.Star);
+            return result;
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static AiracProcedureEvidence[] ProcedureEvidence(string kind, string name, string? fmsFirstExtra = null)
+    {
+        var legs = new[] { "id-wxi", "id-sha" };
+        return new[] { "FMS", "MSFS", "SimBrief" }.Select(source => new AiracProcedureEvidence
+        {
+            SourceName = source, Kind = kind, Name = name,
+            LegIdentityKeys = source == "FMS" && fmsFirstExtra is not null
+                ? new[] { fmsFirstExtra, "id-sha" } : legs
+        }).ToArray();
+    }
+
     private static AiracCompatibilityRequest PendingRequest()
     {
         static AiracSourceRouteEvidence Evidence(string source, string cycle) => new()
@@ -169,5 +209,46 @@ public sealed class HostAiracReviewWorkspaceTests
             StringAssert.Contains(loaded.Message, "大小限制");
         }
         finally { File.Delete(path); }
+    }
+
+    [TestMethod]
+    public void ReviewBindsProcedureNamesToPreviewAndRequiresEvidence()
+    {
+        var coordinator = Setup();
+        var workspace = new HostAiracReviewWorkspace(coordinator);
+        var preview = PreviewWithProcedures(coordinator);
+        var request = PendingRequest() with
+        {
+            RequestedSid = "EVIDENCEONLY",
+            RequestedStar = "EVIDENCEONLY",
+            Procedures = ProcedureEvidence("SID", "ALPHA1")
+                .Concat(ProcedureEvidence("STAR", "BRAVO2")).ToArray()
+        };
+
+        var pending = workspace.Review("sim:user", preview, request);
+        Assert.IsFalse(pending.IsAccepted);
+        var confirmed = workspace.Confirm("WXI", "WXIN");
+        Assert.IsTrue(confirmed.IsAccepted, confirmed.Message);
+        Assert.AreEqual("ALPHA1", workspace.Request!.RequestedSid);
+        Assert.AreEqual("BRAVO2", workspace.Request.RequestedStar);
+    }
+
+    [TestMethod]
+    public void SameSidNameWithDifferentBodyBlocksAirAcCompatibility()
+    {
+        var coordinator = Setup();
+        var workspace = new HostAiracReviewWorkspace(coordinator);
+        var preview = PreviewWithProcedures(coordinator);
+        var request = PendingRequest() with
+        {
+            Procedures = ProcedureEvidence("SID", "ALPHA1", "id-other")
+                .Concat(ProcedureEvidence("STAR", "BRAVO2")).ToArray()
+        };
+
+        Assert.IsFalse(workspace.Review("sim:user", preview, request).IsAccepted);
+        var result = workspace.Confirm("WXI", "WXIN");
+        Assert.IsFalse(result.IsAccepted);
+        Assert.AreEqual(AiracCompatibilityStatus.ProcedureConflict, result.Airac?.Status);
+        StringAssert.Contains(result.Message, "禁止自动替换");
     }
 }

@@ -9,7 +9,7 @@ public sealed record AiracCycleEvidence
 
 public sealed record AiracIssue(string Code, string Message);
 
-public enum AiracCompatibilityStatus { Rejected, Compatible, CycleConflict, WaypointConflict }
+public enum AiracCompatibilityStatus { Rejected, Compatible, CycleConflict, WaypointConflict, ProcedureConflict }
 
 /// <summary>One occurrence matched by a navigation-data adapter. IdentityKey must
 /// identify the same verified navigation entity across cycles, not merely its label.</summary>
@@ -25,11 +25,27 @@ public sealed record AiracSourceRouteEvidence
     public bool LegsVerified { get; init; }
 }
 
+/// <summary>Procedure evidence from one navigation source. Name and kind must
+/// match the filed plan; the ordered leg identity keys prove the body of the
+/// procedure corresponds to the same entity across sources, not merely a name.</summary>
+public sealed record AiracProcedureEvidence
+{
+    public string? SourceName { get; init; }
+    public string? Kind { get; init; }
+    public string? Name { get; init; }
+    public IReadOnlyList<string?>? LegIdentityKeys { get; init; }
+}
+
 public sealed record AiracCompatibilityRequest
 {
     public IReadOnlyList<AiracCycleEvidence?>? Cycles { get; init; }
     public bool CycleSetComplete { get; init; }
     public IReadOnlyList<AiracSourceRouteEvidence?>? RouteEvidence { get; init; }
+    /// <summary>Filed SID/STAR name (Host binds this from the OFP preview).</summary>
+    public string? RequestedSid { get; init; }
+    public string? RequestedStar { get; init; }
+    /// <summary>Adapter-supplied procedure evidence; required whenever a SID/STAR is filed.</summary>
+    public IReadOnlyList<AiracProcedureEvidence?>? Procedures { get; init; }
     public IReadOnlyList<string?>? RequestedWaypoints { get; init; }
     /// <summary>Waypoints known to exist in the active navigation data.</summary>
     public IReadOnlyList<string?>? AvailableWaypoints { get; init; }

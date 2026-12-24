@@ -107,4 +107,48 @@ public sealed class AiracCompatibilityEvaluatorTests
         Assert.AreEqual(0, confirmed.PendingConfirmations.Count);
         CollectionAssert.AreEqual(new[] { "A", "NEWPT", "A" }, confirmed.FinalWaypoints.ToArray());
     }
+
+    private static AiracProcedureEvidence[] ProcedureEvidence(string kind, string name, string extra = "")
+    {
+        var legs = new[] { "id-a", "id-b" + extra };
+        return new[] { "FMS", "MSFS", "SimBrief" }.Select(source => new AiracProcedureEvidence
+        {
+            SourceName = source, Kind = kind, Name = name, LegIdentityKeys = legs
+        }).ToArray();
+    }
+
+    [TestMethod]
+    public void MatchingProcedureBodyAcrossSourcesAccepted()
+    {
+        var req = Request() with
+        {
+            RequestedSid = "ALPHA1",
+            Procedures = ProcedureEvidence("SID", "ALPHA1")
+        };
+        var result = _evaluator.Evaluate(req);
+        Assert.IsTrue(result.IsAccepted, result.Message);
+    }
+
+    [TestMethod]
+    public void SameProcedureNameWithDifferentBodyIsRejected()
+    {
+        var procedures = ProcedureEvidence("SID", "ALPHA1");
+        procedures[0] = procedures[0] with { LegIdentityKeys = new[] { "id-a", "id-b-x" } };
+        var req = Request() with { RequestedSid = "ALPHA1", Procedures = procedures };
+        var result = _evaluator.Evaluate(req);
+        Assert.IsFalse(result.IsAccepted);
+        Assert.AreEqual(AiracCompatibilityStatus.ProcedureConflict, result.Status);
+        Assert.AreEqual("AIRAC_PROCEDURE_CONTENT_CONFLICT", result.Issues[0].Code);
+        StringAssert.Contains(result.Message, "禁止自动替换");
+        CollectionAssert.AreEqual(new[] { "A", "OLDPT", "A" }, result.FinalWaypoints.ToArray());
+    }
+
+    [TestMethod]
+    public void FiledProcedureWithoutCompleteEvidenceIsRejected()
+    {
+        var req = Request() with { RequestedStar = "BRAVO2" };
+        var result = _evaluator.Evaluate(req);
+        Assert.IsFalse(result.IsAccepted);
+        Assert.AreEqual("AIRAC_PROCEDURE_EVIDENCE_MISSING", result.Issues[0].Code);
+    }
 }
