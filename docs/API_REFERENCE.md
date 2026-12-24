@@ -1148,3 +1148,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `SpeechTranscriptUpdate` 返回 `SpeechTranscriptUpdateStatus`、可选部分/最终原文、最终规范化文本、是否需人工复核与消息；`FinalAccepted` 要求当前轮次、合法置信度与有效文本，低置信度转 `FinalRequiresManualReview`。
 - `MandarinAviationTextNormalizer` 保留 `RawText`，输出 `NormalizedText`、警告和 `RequiresManualReview`；支持洞/幺/两/拐、全角数字、多数字序列和小数读法，残留中文数字单位与空文本要求人工复核。
 - 未接入真实麦克风、PTT 事件、豆包音频流或真实识别服务；游戏内字幕和实机语音验收仍未完成。
+
+
+## 2026-12-25 · MOD-17 / R08.03 豆包 TTS 安全配置（离线子范围）
+
+- `DoubaoTtsSettings` 只保存端点、资源 ID、认证模式和 `DOUBAO_TTS_*` 环境变量引用名；默认端点为 `wss://openspeech.bytedance.com/api/v3/tts/bidirection`。
+- `DoubaoTtsSettingsValidator.Validate/IsOfficialEndpoint/IsVariableName` 校验官方 WSS 端点、端口、无 user-info/query/fragment、资源 ID 与变量名；`DoubaoTtsSettingsStore.Load/Save` 使用严格 JSON 文件和 16 KB 上限，拒绝原始密钥字段。
+- `HostDoubaoTtsSettingsWorkspace` 提供默认文件、加载/保存和凭据存在性检查；WPF `TtsSettingsWindow` 只提供离线配置界面。不会连接豆包或验证账号、音色、模型与额度。

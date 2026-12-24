@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-17 / R08.03 豆包 TTS 安全配置
+- 新增 TTS 非密钥设置模型、端点/变量校验器、本机 JSON 存储、Host 工作区与 WPF 设置窗口；通过 `DOUBAO_TTS_` 环境变量名称引用凭据，不保存或回显密钥。
+- 本地 Core **1399/1399**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `c4cafa1`；CI 仍 pending，真实豆包合成未验证。
+
 ## 2026-12-25 — MOD-16 / R08.01、R08.08 豆包 STT 安全配置与密钥保护
 - 新增非密钥设置模型、端点/环境变量校验器、本机 JSON 存储、脱敏器和 Host/WPF 设置窗口；密钥只通过 `DOUBAO_STT_` 环境变量名称引用，配置文件和界面不回显密钥。
 - 本地 Core **1392/1392**、Host.Core **195/195**、Python **11/11**、WPF Host Release **0 警告 0 错误**（含 R08.02 测试）。提交 `2c4925f`、`a862ea3`；真实豆包连接、账号权限与云端日志审计未验证。

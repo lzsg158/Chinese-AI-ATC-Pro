@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-17 R08.03 豆包 TTS 安全配置（离线子范围）
+
+- 新增 `DoubaoTtsSettings`、`DoubaoTtsSettingsValidator`、`DoubaoTtsSettingsStore`、`HostDoubaoTtsSettingsWorkspace` 与 WPF `TtsSettingsWindow`；主窗口增加“语音合成...”按钮。只保存官方端点、资源 ID、认证模式和环境变量引用名，不保存或读取密钥值；限制 `DOUBAO_TTS_` 前缀变量、官方 WSS 端点及严格 JSON 文件。
+- 本地：Core **1399/1399**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `c4cafa1` 已推送，CI 仍 pending；真实豆包 TTS 连接、音色授权与额度未验证，R08.03 保持 🔄。
+- 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄76/⚠️1/☐42；电脑验证 0/19；完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-16 R08.01/R08.08/R08.02 离线安全配置、密钥保护与转写闸门
 
 - **R08.01/R08.08**：新增 `DoubaoSpeechSettings`、`DoubaoSttSettingsValidator`、`DoubaoSttSettingsStore`、`SpeechSecretRedactor`、`HostDoubaoSttSettingsWorkspace` 与 WPF `SpeechSettingsWindow`。只保存端点、资源 ID、认证方式和**环境变量引用名**，不读取、也不把密钥写入配置文件；界面只显示环境变量是否存在，诊断文本可通过脱敏器处理。默认官方端点为 `wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async`；真实豆包连接、账号权限与云端日志审计未验证。
