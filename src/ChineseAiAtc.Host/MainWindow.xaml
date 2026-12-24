@@ -182,6 +182,7 @@
                                     Content="手动计划..." Click="ManualRouteButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="SimBrief 导入..." Click="SimBriefButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="机模兼容..." Click="AircraftCompatibilityButton_Click" />
+                    <Button Margin="8,0,0,0" Padding="10,4" Content="语音设置..." Click="SpeechSettingsButton_Click" />
                             <Button x:Name="WeatherButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="天气面板..." Click="WeatherButton_Click" />
                             <Button x:Name="FlightRecordsButton" Margin="8,0,0,0" Padding="10,4"
