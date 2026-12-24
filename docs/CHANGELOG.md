@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-18 / R01.05–R01.08、V18 Host 离线复诵控制台与 PTT 设置
+- 新增 Host 复诵工作区与 WPF 控制台，接入模式切换、点击/PTT 演示触发、文本核对/中文纠错和播报生命周期状态；新增本地复诵模式与 PTT 键设置。
+- 不接真实音频、COM 或许可发出；窗口内 PTT 不是全局键盘或摇杆 PTT。提交 `f95f545`；本地 Core **1402/1402**、Host.Core **214/214**、Python **11/11**、WPF 0 警告 0 错误，CI pending。
+
 ## 2026-12-25 — MOD-17 / R08.05-R08.07 分角色音色分配与未验证状态
 - TTS 设置新增按角色/管制席位的音色分配（音色、音量、语速、风格），校验授权清单与席位规则并持久化；新增 Host 分配窗口，试听明确未接入。
 - 新增本地 TTS 服务状态：模型/音色可用性“未验证”、额度“未知”，不从本地配置推断云端结果。提交 `b6331ff`、`b4ead9a`；本地 Core **1402/1402**、Host.Core **198/198**、WPF 0 警告 0 错误，CI pending。

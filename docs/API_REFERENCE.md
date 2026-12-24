@@ -1168,3 +1168,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `DoubaoTtsSettings.VoiceAssignments`：`TtsVoiceAssignment[]`，字段 `Role`、`Station`、`VoiceType`、`Volume`、`Speed`、`Style`。`DoubaoTtsSettingsValidator` 校验：最多 64 条、角色存在、`AtcController` 必须绑定有效席位（ClearanceDelivery/Ground/Apron/Tower/Departure/Approach/Center）、其他角色必须 `Station=Unknown`、音色必须在 `AuthorizedVoiceTypes` 内、音量 0–100、语速 0.5–2.0、风格 ≤64、角色/席位键唯一。`DoubaoTtsSettingsStore` 持久化该数组，不保存密钥。
 - `TtsVoiceAssignmentsWindow`（Host）提供 13 个固定槽位（7 个管制席位 + Copilot/Captain/Purser/CabinCrew/SystemAlert/Atis）的音色、音量、语速、风格编辑和保存；试听明确提示真实合成未接入。
 - `DoubaoTtsStatusEvaluator.Evaluate(DoubaoTtsSettings?, bool credentialsPresent)` → `DoubaoTtsServiceStatus`：本地校验、凭据环境变量存在性、资源 ID、授权音色与分配计数；`ModelAvailability`/`VoiceAvailability` 固定“未验证”，`QuotaStatus` 固定“未知”。不读取凭据、不查询云端。
+
+## 2026-12-25 · MOD-18 Host 离线复诵工作区与 PTT 设置
+
+- `HostReadbackWorkspace(HostSessionWorkspace)`：`GetSnapshot`、`SetPreviewInstruction`、`ConfigureMode`、`Dispatch`、`Verify`、`StartPlayback`、`CompletePlayback`、`FailPlayback`、`CancelPlayback`；`HostReadbackSnapshot` 暴露模式、待复诵指令、最近分发/核对/纠错/播报结果及历史计数。仅调用 Core 状态机，不播放音频、不写 COM、不发出许可；未知会话返回空快照或抛出明确异常。
+- `HostReadbackTriggerSettingsStore(string filePath)`：`EnsureLoaded`、`Load`、`Save`；默认路径 `%LOCALAPPDATA%/ChineseAiAtcPro/readback-trigger.json`，仅保存 `mode` 和演示 `pttKey`，严格 JSON、8 KiB 上限、原子写入，不保存凭据。
+- WPF `ReadbackWindow` 提供模式选择、演示 PTT 键、演示文本输入、核对、播报状态按钮；窗口获得焦点时可用演示键触发，**不是**全局键盘或摇杆 PTT。界面明确标注演示指令非许可，真实音频输出未接入。

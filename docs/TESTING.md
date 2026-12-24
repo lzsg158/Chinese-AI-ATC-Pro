@@ -1736,3 +1736,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `SeatAssignmentsRequireAllowedVoicesAndUniqueKeys`：角色/席位分配保存加载、未知音色/重复键/非管制角色绑定席位均被拒绝。
 - `StatusNeverClaimsCloudAvailabilityFromLocalConfiguration`：本地有效配置下模型/音色仍为“未验证”、额度为“未知”；无效配置不通过本地校验且不虚构额度。
 - 本地：Core **1402/1402**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `b6331ff`、`b4ead9a`；CI 仍 pending。未验证真实 TTS、试听、云端音色授权或额度。
+
+## 2026-12-25 · MOD-18 Host 复诵控制台与 PTT 设置回归
+
+- `HostReadbackWorkspaceTests`（10 项）：自动/点击/PTT 模式、重复触发阻断、错误触发器、自动模式分发、错误复诵生成中文纠错并保留待复诵、正确复诵清除待复诵、播报开始/完成/失败/取消与过期 ID 拒绝、缺失会话显式失败。
+- `HostReadbackTriggerSettingsStoreTests`（6 项）：默认自动/F8、保存加载往返、损坏/未知版本文件安全回退、非法命令式 PTT 键和不合法模式被拒绝。
+- 本地：Core **1402/1402**、Host.Core **214/214**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `f95f545`；CI 仍 pending。未验证真实音频、全局键盘/摇杆 PTT、Windows 窗口交互或 MSFS 内行为。
