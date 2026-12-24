@@ -1633,9 +1633,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 ## 2026-12-24 · MOD-14 / R06.07 候选证据必须包含已核验目标
 
-- 新增 1 项 Core 测试 `CandidateEvidenceMustContainResolvedTarget`：非空候选列表不含已核验目标时拒绝并保留原航路，确认目标也不能绕过。本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**；未接真实导航数据或实机，TeamCity 结果 pending（主构建 #63 / Job 1 #64）。
+- 新增 1 项 Core 测试 `CandidateEvidenceMustContainResolvedTarget`：非空候选列表不含已核验目标时拒绝并保留原航路，确认目标也不能绕过。本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**；未接真实导航数据或实机，TeamCity 结果 success（主构建 #63 / Job 1 #64 均成功）。
 
-- 提交 `68dc497`（`[windows-test] MOD-14 R06.07 reject candidates that omit resolved target`）已推送；GitHub 状态为 pending：TeamCity 主构建 #63、Job 1 #64 仍在排队/运行。
+- 提交 `68dc497`（`[windows-test] MOD-14 R06.07 reject candidates that omit resolved target`）已推送；GitHub 状态为 success：TeamCity 主构建 #63、Job 1 #64 均成功。
 
 
 ## 2026-12-24 · MOD-14 / R06.05–07 OFP 兼容预览绑定（离线子范围）

@@ -2045,9 +2045,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-24 · MOD-14 / R06.07 候选证据必须包含已核验目标
 
 - 替代时若调用方候选列表非空但不包含已核验目标，返回 `AIRAC_TARGET_NOT_CANDIDATE` 并保留原航路；飞行员确认该目标也不能绕过。未提供/空候选时维持单一证据目标自动并明说的既有规则。
-- 新增 1 项 Core 测试；本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**。R06.07 保持 🔄（真实导航数据待接），统计不变；TeamCity 结果 pending（主构建 #63 / Job 1 #64）。
+- 新增 1 项 Core 测试；本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**。R06.07 保持 🔄（真实导航数据待接），统计不变；TeamCity 结果 success（主构建 #63 / Job 1 #64 均成功）。
 
-- 提交 `68dc497`（`[windows-test] MOD-14 R06.07 reject candidates that omit resolved target`）已推送；GitHub 状态为 pending：TeamCity 主构建 #63、Job 1 #64 仍在排队/运行。
+- 提交 `68dc497`（`[windows-test] MOD-14 R06.07 reject candidates that omit resolved target`）已推送；GitHub 状态为 success：TeamCity 主构建 #63、Job 1 #64 均成功。
 
 
 ## 2026-12-24 · MOD-14 / R06.05–07 OFP 兼容预览绑定（离线子范围）
