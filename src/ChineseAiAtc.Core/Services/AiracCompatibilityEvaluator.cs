@@ -13,9 +13,11 @@ public sealed class AiracCompatibilityEvaluator
         var original = request?.RequestedWaypoints?.Select(x => x ?? string.Empty).ToArray()
             ?? Array.Empty<string>();
         AiracCompatibilityResult Fail(string code, string message,
-            AiracCompatibilityStatus status = AiracCompatibilityStatus.Rejected, bool different = false) => new()
+            AiracCompatibilityStatus status = AiracCompatibilityStatus.Rejected, bool different = false,
+            AiracPendingConfirmation? pending = null) => new()
         {
             Status = status, FinalWaypoints = original, CyclesDiffer = different,
+            PendingConfirmations = pending is null ? [] : [pending],
             Issues = [new(code, message)], Message = message
         };
         if (request is null || original.Length is < 1 or > 256
@@ -35,8 +37,9 @@ public sealed class AiracCompatibilityEvaluator
         }
         var different = cycles.Values.Distinct(StringComparer.Ordinal).Count() > 1;
         var conflict = different ? AiracCompatibilityStatus.CycleConflict : AiracCompatibilityStatus.WaypointConflict;
-        AiracCompatibilityResult Unresolved(string code, string message) =>
-            Fail(code, message, conflict, different);
+        AiracCompatibilityResult Unresolved(string code, string message,
+            AiracPendingConfirmation? pending = null) =>
+            Fail(code, message, conflict, different, pending);
 
         if (!request.AvailableSetComplete || request.AvailableWaypoints is null
             || request.AvailableWaypoints.Any(string.IsNullOrWhiteSpace)
@@ -73,10 +76,20 @@ public sealed class AiracCompatibilityEvaluator
                     if (!string.Equals(choice, target, StringComparison.Ordinal))
                         return Unresolved("AIRAC_CONFIRMATION_MISMATCH", "确认的替代航点与已核验目标不一致。");
                 }
-                else if (request.SubstituteCandidates?.TryGetValue(original[i], out var candidates) == true
-                    && candidates is not null && candidates.Where(x => !string.IsNullOrWhiteSpace(x))
-                        .Distinct(StringComparer.Ordinal).Count() > 1)
-                    return Unresolved("AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION", "存在多个替代候选，须确认已核验目标。");
+                else if (request.SubstituteCandidates?.TryGetValue(original[i], out var candidateValues) == true
+                    && candidateValues is not null)
+                {
+                    var candidates = candidateValues.Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Select(x => x!).Distinct(StringComparer.Ordinal).ToArray();
+                    if (candidates.Length > 1)
+                        return Unresolved("AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION", "存在多个替代候选，须确认已核验目标。",
+                            new AiracPendingConfirmation
+                            {
+                                OriginalWaypoint = original[i],
+                                ResolvedWaypoint = target,
+                                Candidates = candidates
+                            });
+                }
                 announcements.Add($"第 {i + 1} 个航点 {original[i]} 已按核验证据替代为 {target}。");
             }
             final.Add(target);

@@ -70,4 +70,24 @@ public sealed class AiracCompatibilityEvaluatorTests
         Assert.IsTrue(_evaluator.Evaluate(req with { PilotConfirmedSubstitutes =
             new Dictionary<string,string?> { ["OLDPT"] = "NEWPT" } }).IsAccepted);
     }
+
+    [TestMethod]
+    public void PendingConfirmationListsEvidenceAndClearsAfterConfirmation()
+    {
+        var req = Request() with { SubstituteCandidates =
+            new Dictionary<string, IReadOnlyList<string?>> { ["OLDPT"] = ["NEWPT", "OTHER", "NEWPT", " "] } };
+        var pending = _evaluator.Evaluate(req);
+        Assert.IsFalse(pending.IsAccepted);
+        Assert.AreEqual(1, pending.PendingConfirmations.Count);
+        var item = pending.PendingConfirmations[0];
+        Assert.AreEqual("OLDPT", item.OriginalWaypoint);
+        Assert.AreEqual("NEWPT", item.ResolvedWaypoint);
+        CollectionAssert.AreEqual(new[] { "NEWPT", "OTHER" }, item.Candidates.ToArray());
+
+        var confirmed = _evaluator.Evaluate(req with { PilotConfirmedSubstitutes =
+            new Dictionary<string, string?> { ["OLDPT"] = "NEWPT" } });
+        Assert.IsTrue(confirmed.IsAccepted);
+        Assert.AreEqual(0, confirmed.PendingConfirmations.Count);
+        CollectionAssert.AreEqual(new[] { "A", "NEWPT", "A" }, confirmed.FinalWaypoints.ToArray());
+    }
 }

@@ -1047,3 +1047,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 模型（Core.Models）：`SimBriefNavlogFix`（`Identifier`、`Name`、`PointType`、`LatitudeDegrees`、`LongitudeDegrees`、`ViaAirway`，坐标可空）和 `SimBriefPlanResult.Navlog`。坐标仅在解析时保留 OFP 原值，界面按不变文化显示；未与 FMS/MSFS 或任何导航数据库核对。
 - `SimBriefLatestPlanProvider.ParseDocument` 将导航日志问题并入既有解析问题；原计划若为 `Parsed`，出现导航日志问题后降为 `ParsedWithWarnings`；致命拒绝仍优先。`SimBriefImportWindow` 显示点数和前 6 个原值点，并明确“未与导航数据库核对”。
 - 该能力仍是离线预览数据解析：不激活计划、不修改会话/电台、不调用真实 SimBrief 网络；真实网络授权、导航身份校验、程序有效性和实机验证仍未完成。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 待确认替代结构化
+
+- 新增 `AiracPendingConfirmation`（`OriginalWaypoint`、`ResolvedWaypoint`、`Candidates`）与 `AiracCompatibilityResult.PendingConfirmations`。多候选且未经飞行员确认时，结果保留原计划并返回 `AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION`，同时给出原航点、证据确定的已核验目标和去重后的候选列表。
+- 飞行员通过 `PilotConfirmedSubstitutes` 确认了证据目标后，结果转为 `Compatible` 且待确认列表清空；确认值不匹配仍返回 `AIRAC_CONFIRMATION_MISMATCH`。单一明确候选仍按既有规则自动替代并明说，不新增自动选择或伪造候选。

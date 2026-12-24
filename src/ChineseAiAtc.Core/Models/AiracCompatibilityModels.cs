@@ -42,6 +42,16 @@ public sealed record AiracCompatibilityRequest
     public IReadOnlyDictionary<string, string?>? PilotConfirmedSubstitutes { get; init; }
 }
 
+/// <summary>A resolved substitute that needs the pilot's explicit confirmation.
+/// Candidates and resolved waypoint are evidence supplied by the caller; the
+/// evaluator never invents a replacement.</summary>
+public sealed record AiracPendingConfirmation
+{
+    public string OriginalWaypoint { get; init; } = string.Empty;
+    public string ResolvedWaypoint { get; init; } = string.Empty;
+    public IReadOnlyList<string> Candidates { get; init; } = [];
+}
+
 public sealed record AiracCompatibilityResult
 {
     public AiracCompatibilityStatus Status { get; init; }
@@ -51,6 +61,8 @@ public sealed record AiracCompatibilityResult
     /// <summary>Final route after any announced substitution. Original kept on rejection.</summary>
     public IReadOnlyList<string> FinalWaypoints { get; init; } = [];
     public IReadOnlyList<string> Announcements { get; init; } = [];
+    /// <summary>Substitutes awaiting pilot confirmation; empty once confirmed.</summary>
+    public IReadOnlyList<AiracPendingConfirmation> PendingConfirmations { get; init; } = [];
     public IReadOnlyList<AiracIssue> Issues { get; init; } = [];
     public string Message { get; init; } = "AIRAC 兼容性未判定。";
 }

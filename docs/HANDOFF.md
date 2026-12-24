@@ -644,7 +644,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
 | MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（离线授权模型+解析，真实网络未接） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化+OFP 导航日志原值，导航身份待验） |
 | MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
-| MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选须确认） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
+| MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选待确认结构化） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
 | MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认 <br> 🔄 R07.02 付费（授权不绕过） <br> 🔄 R07.03 可兼容修改版（未核实降级） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型） <br> 🔄 R07.05 机型能力档案和降级 <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC） |
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
@@ -3861,3 +3861,9 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - `SimBriefLatestPlanProvider.ParseDocument` 在既有解析后附加导航日志；导航日志问题把 `Parsed` 降为 `ParsedWithWarnings`，拒绝结果仍优先。`SimBriefImportWindow` 显示点数、前 6 个原值点和“未与导航数据库核对”提示。
 - 新增 4 项 `SimBriefNavlogParserTests`；本地验证：Core **1362/1362**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。未执行真实 SimBrief 网络、真实导航数据、真实 COM、Windows 桌面操作或 MSFS 2024；电脑验证仍 0/19。
 - R06.03 保持 🔄：可信导航身份、程序有效性、完整计划激活与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。代码提交 `3217544` 已推送；GitHub 提交状态为 `pending` 且 0 个状态项；TeamCity 项目页跳转登录、REST 返回 401，本环境无 TeamCity 凭据，**本次 TeamCity 运行结果未核实**。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 待确认替代结构化
+
+- 新增 `AiracPendingConfirmation`（`OriginalWaypoint`、`ResolvedWaypoint`、`Candidates`）与 `AiracCompatibilityResult.PendingConfirmations`。多候选择代且未经飞行员确认时保留原计划，返回结构化待确认信息（原航点、证据确定目标、去重非空候选）。
+- 通过 `PilotConfirmedSubstitutes` 确认证据目标后结果为 `Compatible` 且待确认清空；确认错误仍拒绝；单一明确候选自动替代并明说、无候选保留原航点等既有规则不变。
+- 新增 1 项 Core 测试；本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**。未接真实导航数据或实机；R06.06 保持 🔄，统计不变，TeamCity 结果未核实。提交待记录。
