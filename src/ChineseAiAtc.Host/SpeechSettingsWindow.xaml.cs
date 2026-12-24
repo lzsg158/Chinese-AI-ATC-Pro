@@ -13,7 +13,6 @@ public partial class SpeechSettingsWindow : Window
     public SpeechSettingsWindow()
         : this(new HostDoubaoSttSettingsWorkspace(HostDoubaoSttSettingsWorkspace.DefaultFilePath))
     {
-        InitializeComponent();
     }
 
     internal SpeechSettingsWindow(HostDoubaoSttSettingsWorkspace workspace)
