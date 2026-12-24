@@ -2039,3 +2039,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `AiracPendingConfirmation` 和 `AiracCompatibilityResult.PendingConfirmations`；多候选未经飞行员确认时保留原计划，并结构化返回原航点、证据已核验目标和去重候选。飞行员确认证据目标后结果兼容并清空待确认；错误确认仍拒绝；单一候选自动替代规则不变。
 - 新增 1 项 Core 测试；本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**。未接真实导航数据、真实机模探测或实机；TeamCity 结果未核实。
 - R06.06 保持 🔄：真实导航候选来源、界面确认交互与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整产品验收 0/44。
+
+- 提交 `956a41f`（`[windows-test] MOD-14 R06.06 expose structured AIRAC pending confirmations`）已推送；GitHub 提交状态 `pending` 且 0 个状态项；TeamCity REST 返回 401，本次 TeamCity 结果未核实。

@@ -1628,3 +1628,5 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `AiracCompatibilityEvaluatorTests` 新增 1 项：多候选时返回原航点、证据目标和去重候选，确认正确目标后状态转为兼容且待确认清空；既有错误确认仍拒绝。
 - 本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**；Core 构建仅保留既有 CS1998 警告。未接真实导航数据或实机；TeamCity 结果未核实。
+
+- 提交 `956a41f`（`[windows-test] MOD-14 R06.06 expose structured AIRAC pending confirmations`）已推送；GitHub 提交状态 `pending` 且 0 个状态项；TeamCity REST 返回 401，本次 TeamCity 结果未核实。

@@ -3866,4 +3866,4 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - 新增 `AiracPendingConfirmation`（`OriginalWaypoint`、`ResolvedWaypoint`、`Candidates`）与 `AiracCompatibilityResult.PendingConfirmations`。多候选择代且未经飞行员确认时保留原计划，返回结构化待确认信息（原航点、证据确定目标、去重非空候选）。
 - 通过 `PilotConfirmedSubstitutes` 确认证据目标后结果为 `Compatible` 且待确认清空；确认错误仍拒绝；单一明确候选自动替代并明说、无候选保留原航点等既有规则不变。
-- 新增 1 项 Core 测试；本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**。未接真实导航数据或实机；R06.06 保持 🔄，统计不变，TeamCity 结果未核实。提交待记录。
+- 新增 1 项 Core 测试；本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**。未接真实导航数据或实机；R06.06 保持 🔄，统计不变。代码提交 `956a41f` 已推送；GitHub 提交状态为 `pending` 且 0 个状态项；TeamCity REST 返回 401，本环境无 TeamCity 凭据，**本次 TeamCity 运行结果未核实**。
