@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-17 R08.05/R08.06/R08.07 分角色音色分配与未验证状态（离线子范围）
+
+- 新增 `TtsVoiceAssignment`：按角色与管制席位配置本机授权音色、音量、语速和风格；校验授权清单、唯一键、席位规则、范围和风格长度；随 TTS 设置持久化。
+- 新增 `TtsVoiceAssignmentsWindow` 并接入 `TtsSettingsWindow`；试听明确提示真实音频未接入。新增 `DoubaoTtsStatusEvaluator`/`DoubaoTtsServiceStatus`，模型/音色可用性与额度必须显示“未验证/未知”。
+- 本地：Core **1402/1402**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998）。提交 `b6331ff`、`b4ead9a` 已推送，CI 仍 pending；三项保持 🔄。
+- 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄80/⚠️1/☐38；电脑验证 0/19；完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-17 R08.04 授权音色 ID 允许清单（离线子范围）
 
 - `DoubaoTtsSettings` 增加 `AuthorizedVoiceTypes`；校验最多 128 项、ID 格式与重复项，并随 TTS 非密钥设置保存。`TtsSettingsWindow` 增加多行输入；仅表示操作员本机登记，不代表云端音色已授权。

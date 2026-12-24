@@ -1161,3 +1161,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `DoubaoTtsSettings.AuthorizedVoiceTypes` 是操作员登记的本机音色 ID 数组，默认空。`DoubaoTtsSettingsValidator` 限制 1–128 个条目、每项 `^[A-Za-z0-9._-]{1,128}$` 且不可重复；`DoubaoTtsSettingsStore` 将其作为非密钥设置持久化。
 - `TtsSettingsWindow` 提供多行输入并解析换行/逗号/分号分隔项。该清单只是本地允许列表，不验证豆包云端授权、音色存在性或额度。
+
+
+## 2026-12-25 · MOD-17 / R08.05-R08.07 分角色音色分配与状态
+
+- `DoubaoTtsSettings.VoiceAssignments`：`TtsVoiceAssignment[]`，字段 `Role`、`Station`、`VoiceType`、`Volume`、`Speed`、`Style`。`DoubaoTtsSettingsValidator` 校验：最多 64 条、角色存在、`AtcController` 必须绑定有效席位（ClearanceDelivery/Ground/Apron/Tower/Departure/Approach/Center）、其他角色必须 `Station=Unknown`、音色必须在 `AuthorizedVoiceTypes` 内、音量 0–100、语速 0.5–2.0、风格 ≤64、角色/席位键唯一。`DoubaoTtsSettingsStore` 持久化该数组，不保存密钥。
+- `TtsVoiceAssignmentsWindow`（Host）提供 13 个固定槽位（7 个管制席位 + Copilot/Captain/Purser/CabinCrew/SystemAlert/Atis）的音色、音量、语速、风格编辑和保存；试听明确提示真实合成未接入。
+- `DoubaoTtsStatusEvaluator.Evaluate(DoubaoTtsSettings?, bool credentialsPresent)` → `DoubaoTtsServiceStatus`：本地校验、凭据环境变量存在性、资源 ID、授权音色与分配计数；`ModelAvailability`/`VoiceAvailability` 固定“未验证”，`QuotaStatus` 固定“未知”。不读取凭据、不查询云端。

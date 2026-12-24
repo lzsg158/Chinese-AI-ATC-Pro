@@ -1729,3 +1729,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `AuthorizedVoiceTypesAreValidatedAndPersisted`：合法音色 ID 保存/加载一致；包含空格的非法 ID 被校验拒绝。
 - 本地结果：Core **1400/1400**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `3d092e3`；CI 仍 pending。未验证云端音色授权或试听。
+
+
+## 2026-12-25 · MOD-17 R08.05-R08.07 音色分配与状态回归
+
+- `SeatAssignmentsRequireAllowedVoicesAndUniqueKeys`：角色/席位分配保存加载、未知音色/重复键/非管制角色绑定席位均被拒绝。
+- `StatusNeverClaimsCloudAvailabilityFromLocalConfiguration`：本地有效配置下模型/音色仍为“未验证”、额度为“未知”；无效配置不通过本地校验且不虚构额度。
+- 本地：Core **1402/1402**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `b6331ff`、`b4ead9a`；CI 仍 pending。未验证真实 TTS、试听、云端音色授权或额度。

@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-17 / R08.05-R08.07 分角色音色分配与未验证状态
+- TTS 设置新增按角色/管制席位的音色分配（音色、音量、语速、风格），校验授权清单与席位规则并持久化；新增 Host 分配窗口，试听明确未接入。
+- 新增本地 TTS 服务状态：模型/音色可用性“未验证”、额度“未知”，不从本地配置推断云端结果。提交 `b6331ff`、`b4ead9a`；本地 Core **1402/1402**、Host.Core **198/198**、WPF 0 警告 0 错误，CI pending。
+
 ## 2026-12-25 — MOD-17 / R08.04 授权音色 ID 允许清单
 - TTS 设置新增操作员登记的音色 ID 允许清单，限制格式、数量与重复项并持久化；WPF 设置窗口增加多行输入。清单不代表云端授权。提交 `3d092e3`；本地 Core **1400/1400**、Host.Core **198/198**、WPF 0 警告 0 错误。
 
