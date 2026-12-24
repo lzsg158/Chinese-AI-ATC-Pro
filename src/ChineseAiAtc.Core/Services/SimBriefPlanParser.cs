@@ -10,35 +10,36 @@ namespace ChineseAiAtc.Core.Services;
 /// </summary>
 public sealed class SimBriefPlanParser
 {
+    /// <summary>Single authorization prerequisite check shared by offline parsing
+    /// and the network transport gate; a rejection must happen before any request.</summary>
+    public static SimBriefPlanIssue? ValidateAuthorization(SimBriefAuthorization? authorization,
+        DateTimeOffset evaluationTimeUtc)
+    {
+        if (authorization is null || !Enum.IsDefined(authorization.State)
+            || authorization.State != SimBriefAuthorizationState.Authorized)
+            return new("SIMBRIEF_NOT_AUTHORIZED",
+                "SimBrief 未授权或授权状态未知，已拒绝读取计划。");
+        if (string.IsNullOrWhiteSpace(authorization.CredentialReferenceId))
+            return new("SIMBRIEF_CREDENTIAL_REFERENCE_MISSING",
+                "SimBrief 授权缺少凭据引用，已拒绝读取计划。");
+        if (authorization.ExpiresAtUtc is { } expiry)
+        {
+            if (expiry.Offset != TimeSpan.Zero)
+                return new("SIMBRIEF_EXPIRY_NOT_UTC", "SimBrief 授权到期时间不是 UTC，已拒绝。");
+            if (expiry <= evaluationTimeUtc)
+                return new("SIMBRIEF_AUTHORIZATION_EXPIRED", "SimBrief 授权已过期，已拒绝读取计划。");
+        }
+        return null;
+    }
+
     public SimBriefPlanResult Parse(SimBriefAuthorization? authorization,
         SimBriefPlanPayload? payload, DateTimeOffset evaluationTimeUtc)
     {
         var issues = new List<SimBriefPlanIssue>();
-        if (authorization is null || !Enum.IsDefined(authorization.State)
-            || authorization.State != SimBriefAuthorizationState.Authorized)
+        if (ValidateAuthorization(authorization, evaluationTimeUtc) is { } authorizationIssue)
         {
-            issues.Add(new("SIMBRIEF_NOT_AUTHORIZED",
-                "SimBrief 未授权或授权状态未知，已拒绝读取计划。"));
+            issues.Add(authorizationIssue);
             return Reject(issues);
-        }
-        if (string.IsNullOrWhiteSpace(authorization.CredentialReferenceId))
-        {
-            issues.Add(new("SIMBRIEF_CREDENTIAL_REFERENCE_MISSING",
-                "SimBrief 授权缺少凭据引用，已拒绝读取计划。"));
-            return Reject(issues);
-        }
-        if (authorization.ExpiresAtUtc is { } expiry)
-        {
-            if (expiry.Offset != TimeSpan.Zero)
-            {
-                issues.Add(new("SIMBRIEF_EXPIRY_NOT_UTC", "SimBrief 授权到期时间不是 UTC，已拒绝。"));
-                return Reject(issues);
-            }
-            if (expiry <= evaluationTimeUtc)
-            {
-                issues.Add(new("SIMBRIEF_AUTHORIZATION_EXPIRED", "SimBrief 授权已过期，已拒绝读取计划。"));
-                return Reject(issues);
-            }
         }
         if (payload is null)
         {

@@ -10,16 +10,22 @@ using ChineseAiAtc.Host.Core;
 
 namespace ChineseAiAtc.Host;
 
-/// <summary>Explicit user action; no polling, no password or standing authorization.</summary>
+/// <summary>Explicit user action; no polling or password. A locally stored,
+/// revocable SimBrief grant is managed here, and each fetch still requires
+/// per-request confirmation.</summary>
 public sealed class SimBriefImportWindow : Window
 {
     private readonly HostFlightPlanCoordinator _coordinator;
     private readonly string _key;
     private readonly TextBox _username = new() { MaxLength = 128 };
     private readonly CheckBox _remember = new() { Content = "在本机记住 SimBrief 用户名（不保存密码或授权）" };
-    private readonly CheckBox _consent = new() { Content = "我授权读取自己的最新 SimBrief 飞行计划" };
+    private readonly CheckBox _consent = new() { Content = "我确认本次读取自己的最新 SimBrief 飞行计划（每次读取都需勾选）" };
     private readonly CheckBox _offlineConsent = new() { Content = "我确认选择的本机 OFP 文件属于本人" };
     private readonly HostSimBriefSettingsWorkspace? _settings;
+    private HostSimBriefAuthorizationWorkspace? _authorizations;
+    private readonly TextBlock _authorizationStatus = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Button _grantAuthorization = new() { Content = "授权当前用户名（30 天）", Margin = new Thickness(0, 6, 8, 6) };
+    private readonly Button _revokeAuthorization = new() { Content = "撤销本机授权", Margin = new Thickness(0, 6, 0, 6) };
     private readonly Button _fetch = new() { Content = "读取最新计划", Margin = new Thickness(0, 8, 0, 8) };
     private readonly Button _openOfp = new() { Content = "从本机 OFP XML 预览...", Margin = new Thickness(0, 0, 0, 8) };
     private readonly Button _airacReview = new() { Content = "AIRAC 兼容复核（操作员提供证据）...", Margin = new Thickness(0, 0, 0, 8), IsEnabled = false };
@@ -31,7 +37,7 @@ public sealed class SimBriefImportWindow : Window
     public SimBriefImportWindow(HostFlightPlanCoordinator coordinator, string aircraftKey)
     {
         _coordinator = coordinator; _key = aircraftKey;
-        Title = "SimBrief 飞行计划预览"; Width = 640; Height = 620;
+        Title = "SimBrief 飞行计划预览"; Width = 680; Height = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         try
         {
@@ -47,20 +53,43 @@ public sealed class SimBriefImportWindow : Window
             _settings = null;
             _output.Text = $"无法读取 SimBrief 账号设置：{error.Message}";
         }
+        try
+        {
+            _authorizations = new HostSimBriefAuthorizationWorkspace(
+                HostSimBriefAuthorizationWorkspace.DefaultFilePath);
+            _authorizations.Load();
+            _authorizationStatus.Text = _authorizations.LoadStatus;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or InvalidOperationException or SecurityException)
+        {
+            _authorizations = null;
+            _authorizationStatus.Text = $"无法读取 SimBrief 授权记录：{error.Message}";
+        }
+        if (_authorizations is not null) UpdateAuthorizationStatus();
+        var authorizationButtons = new StackPanel { Orientation = Orientation.Horizontal };
+        authorizationButtons.Children.Add(_grantAuthorization);
+        authorizationButtons.Children.Add(_revokeAuthorization);
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock { Text = "SimBrief 用户名（不需要密码；可勾选后仅在本机保存用户名）" });
-        panel.Children.Add(_username); panel.Children.Add(_remember); panel.Children.Add(_consent);
+        panel.Children.Add(_username);
+        panel.Children.Add(_authorizationStatus);
+        panel.Children.Add(authorizationButtons);
+        panel.Children.Add(_remember); panel.Children.Add(_consent);
         panel.Children.Add(_fetch);
         panel.Children.Add(new TextBlock { Text = "本机 OFP XML（不上传、不联网；仍需确认文件属于本人）", Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(_offlineConsent);
         panel.Children.Add(_openOfp);
         panel.Children.Add(_airacReview);
-        panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。授权仅本次读取有效。",
+        panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。授权记录保存在本机、最多 365 天，可随时撤销；每次读取仍需勾选确认；授权不代表验证账号所有权。",
             TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(_output); Content = panel;
         _fetch.Click += Fetch;
         _openOfp.Click += OpenOfflineOfp;
         _airacReview.Click += OpenAiracReview;
+        _grantAuthorization.Click += GrantAuthorization;
+        _revokeAuthorization.Click += RevokeAuthorization;
+        _username.TextChanged += (_, _) => UpdateAuthorizationStatus();
         _remember.Checked += (_, _) => ShowSettingsMessage();
         _remember.Unchecked += (_, _) => ShowSettingsMessage();
         Closed += (_, _) => { _cancel.Cancel(); PersistRememberedUsername(); _username.Clear(); };
@@ -121,6 +150,67 @@ public sealed class SimBriefImportWindow : Window
         if (message is not null) _output.Text = message;
     }
 
+    private void UpdateAuthorizationStatus()
+    {
+        if (_authorizations is null) return;
+        var authorization = _authorizations.GetAuthorizationFor(_username.Text, DateTimeOffset.UtcNow);
+        var state = authorization.State switch
+        {
+            SimBriefAuthorizationState.Authorized =>
+                $"已授权至 {authorization.ExpiresAtUtc:yyyy-MM-dd HH:mm} UTC",
+            SimBriefAuthorizationState.Expired =>
+                $"已过期（{authorization.ExpiresAtUtc:yyyy-MM-dd HH:mm} UTC），需重新授权",
+            SimBriefAuthorizationState.Revoked => "已撤销，需重新授权",
+            _ => "未授权"
+        };
+        var warning = _authorizations.HadLoadWarning ? " 授权文件校验未通过，当前按未授权处理。" : string.Empty;
+        _authorizationStatus.Text = $"本机 SimBrief 授权：{state}。授权不代表账号所有权认证。{warning}";
+    }
+
+    private void GrantAuthorization(object sender, RoutedEventArgs e)
+    {
+        if (_authorizations is null)
+        {
+            _output.Text = "SimBrief 授权文件不可用，未授权。";
+            return;
+        }
+        try
+        {
+            _authorizations.Grant(_username.Text, DateTimeOffset.UtcNow, TimeSpan.FromDays(30));
+            UpdateAuthorizationStatus();
+            _output.Text = "已授权当前 SimBrief 用户名 30 天；每次读取仍需勾选本次确认。";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException or SecurityException)
+        {
+            _output.Text = $"SimBrief 授权未保存：{error.Message}";
+            UpdateAuthorizationStatus();
+        }
+    }
+
+    private void RevokeAuthorization(object sender, RoutedEventArgs e)
+    {
+        if (_authorizations is null)
+        {
+            _output.Text = "SimBrief 授权文件不可用。";
+            return;
+        }
+        try
+        {
+            var revoked = _authorizations.Revoke(DateTimeOffset.UtcNow);
+            UpdateAuthorizationStatus();
+            _output.Text = revoked
+                ? "已撤销本机 SimBrief 授权；后续读取需重新授权。"
+                : "当前没有可撤销的 SimBrief 授权记录。";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException or SecurityException)
+        {
+            _output.Text = $"SimBrief 授权未撤销：{error.Message}";
+            UpdateAuthorizationStatus();
+        }
+    }
+
     private async void OpenOfflineOfp(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
@@ -167,9 +257,12 @@ public sealed class SimBriefImportWindow : Window
         _output.Text = "正在读取...";
         try
         {
-            var r = await _coordinator.FetchSimBriefPlanAsync(_key, _username.Text, _consent.IsChecked == true, _cancel.Token);
+            var authorization = _authorizations?.GetAuthorizationFor(_username.Text, DateTimeOffset.UtcNow);
+            var r = await _coordinator.FetchSimBriefPlanAsync(_key, _username.Text,
+                _consent.IsChecked == true, authorization, _cancel.Token);
             if (_cancel.IsCancellationRequested) return;
             ShowPreview(r);
+            UpdateAuthorizationStatus();
             var settingsMessage = PersistRememberedUsername();
             if (settingsMessage is not null) _output.Text += "\n" + settingsMessage;
         }

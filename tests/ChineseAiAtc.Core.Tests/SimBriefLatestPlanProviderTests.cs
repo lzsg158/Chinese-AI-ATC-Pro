@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http;
 using System.Xml.Linq;
+using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -21,15 +22,48 @@ public sealed class SimBriefLatestPlanProviderTests
         }
     }
 
+    private static SimBriefAuthorization Authorization(string username = "fixture") => new()
+    {
+        State = SimBriefAuthorizationState.Authorized,
+        CredentialReferenceId = SimBriefAuthorizationReference.TryBuild(username),
+        ExpiresAtUtc = DateTimeOffset.UtcNow.AddHours(1)
+    };
+
     [TestMethod]
-    public async Task ConsentGateAndTransportFixture()
+    public async Task ConsentGrantAndExpiryGateBeforeAnyNetworkRequest()
     {
         using var handler = new FixtureHandler();
         using var client = new HttpClient(handler);
         var provider = new SimBriefLatestPlanProvider(client);
-        Assert.IsFalse((await provider.FetchAsync("fixture", false)).IsAccepted);
+
+        var noConsent = await provider.FetchAsync("fixture", false, Authorization());
+        var noGrant = await provider.FetchAsync("fixture", true, null);
+        var expired = await provider.FetchAsync("fixture", true,
+            Authorization() with { ExpiresAtUtc = DateTimeOffset.UtcNow.AddSeconds(-1) });
+        var revoked = await provider.FetchAsync("fixture", true,
+            Authorization() with { State = SimBriefAuthorizationState.Revoked });
+        var missingReference = await provider.FetchAsync("fixture", true,
+            Authorization() with { CredentialReferenceId = " " });
+        var otherAccountGrant = await provider.FetchAsync("fixture", true, Authorization("other-pilot"));
+
+        Assert.IsFalse(noConsent.IsAccepted);
+        Assert.IsFalse(noGrant.IsAccepted);
+        Assert.IsFalse(expired.IsAccepted);
+        Assert.IsFalse(revoked.IsAccepted);
+        Assert.IsFalse(missingReference.IsAccepted);
+        Assert.IsFalse(otherAccountGrant.IsAccepted);
+        Assert.AreEqual("SIMBRIEF_AUTHORIZATION_ACCOUNT_MISMATCH",
+            otherAccountGrant.Issues[0].Code);
         Assert.AreEqual(0, handler.Calls);
-        var result = await provider.FetchAsync("fixture", true);
+    }
+
+    [TestMethod]
+    public async Task AuthorizedTransportFixtureNeverClaimsLiveNetwork()
+    {
+        using var handler = new FixtureHandler();
+        using var client = new HttpClient(handler);
+        var provider = new SimBriefLatestPlanProvider(client);
+        var result = await provider.FetchAsync("fixture", true, Authorization());
         Assert.IsTrue(result.IsAccepted);
         Assert.AreEqual(1, handler.Calls);
         Assert.IsFalse(result.ActuallyFetchedFromSimBrief);
@@ -44,5 +78,14 @@ public sealed class SimBriefLatestPlanProviderTests
         Assert.IsFalse(r.ActuallyFetchedFromSimBrief);
         Assert.IsNull(r.AiracCycle);
         Assert.IsFalse(SimBriefLatestPlanProvider.ParseDocument(XDocument.Parse("<error/>")).IsAccepted);
+    }
+
+    [TestMethod]
+    public void OfflineXmlWithExplicitRevokedAuthorizationRejects()
+    {
+        var result = SimBriefLatestPlanProvider.ParseDocument(XDocument.Parse(Ofp),
+            Authorization() with { State = SimBriefAuthorizationState.Revoked });
+        Assert.IsFalse(result.IsAccepted);
+        Assert.IsFalse(result.ActuallyFetchedFromSimBrief);
     }
 }

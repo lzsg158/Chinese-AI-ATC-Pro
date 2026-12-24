@@ -7,7 +7,9 @@ using ChineseAiAtc.Core.Models;
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>User-initiated latest OFP retrieval using the documented public
-/// SimBrief endpoint. No passwords, polling, or account-ownership claim.
+/// SimBrief endpoint. A valid local operator authorization and per-request
+/// consent are both required before any network request; no passwords, polling
+/// or account-ownership claim. Public username retrieval is not OAuth.
 /// https://developers.navigraph.com/docs/simbrief/fetching-ofp-data</summary>
 public sealed class SimBriefLatestPlanProvider
 {
@@ -17,11 +19,18 @@ public sealed class SimBriefLatestPlanProvider
     public SimBriefLatestPlanProvider(HttpClient? client = null) => _client = client ?? Shared;
 
     public async Task<SimBriefPlanResult> FetchAsync(string? username, bool userConsent,
-        CancellationToken cancellationToken = default)
+        SimBriefAuthorization? authorization, CancellationToken cancellationToken = default)
     {
         if (!userConsent || string.IsNullOrWhiteSpace(username) || username.Length > 128
             || username.Any(char.IsControl))
             return Failure("SIMBRIEF_CONSENT_REQUIRED", "请主动授权并填写自己的 SimBrief 用户名。");
+        if (SimBriefPlanParser.ValidateAuthorization(authorization, DateTimeOffset.UtcNow) is { } issue)
+            return Failure(issue.Code, issue.Message);
+        var expectedReference = SimBriefAuthorizationReference.TryBuild(username);
+        if (expectedReference is null
+            || !string.Equals(authorization!.CredentialReferenceId, expectedReference, StringComparison.Ordinal))
+            return Failure("SIMBRIEF_AUTHORIZATION_ACCOUNT_MISMATCH",
+                "本机 SimBrief 授权与当前用户名不匹配，已拒绝读取计划。");
         try
         {
             var uri = new Uri("https://www.simbrief.com/api/xml.fetcher.php?username="
@@ -38,7 +47,7 @@ public sealed class SimBriefLatestPlanProvider
                 MaxCharactersInDocument = 8_000_000
             });
             var doc = await XDocument.LoadAsync(reader, LoadOptions.None, deadline.Token);
-            var result = ParseDocument(doc);
+            var result = ParseDocument(doc, authorization);
             // Injected transport is a test/adapter boundary, not proof of a live request.
             var live = result.IsAccepted && ReferenceEquals(_client, Shared);
             return result with { ActuallyFetchedFromSimBrief = live,
@@ -53,9 +62,24 @@ public sealed class SimBriefLatestPlanProvider
         }
     }
 
-    /// <summary>Parse OFP XML without claiming network acquisition. Route tokens
-    /// are structured by syntax only; navigation identity remains unvalidated.</summary>
-    public static SimBriefPlanResult ParseDocument(XDocument doc)
+    /// <summary>Operator-selected local XML preview marker, not a network credential
+    /// and not proof of SimBrief account ownership.</summary>
+    private static SimBriefAuthorization LocalPreviewAuthorization() => new()
+    {
+        State = SimBriefAuthorizationState.Authorized,
+        CredentialReferenceId = "local-ofp-preview"
+    };
+
+    /// <summary>Parse an operator-selected local OFP XML file. No network acquisition
+    /// is claimed; callers must enforce the explicit file-ownership confirmation.</summary>
+    public static SimBriefPlanResult ParseDocument(XDocument doc) =>
+        ParseDocument(doc, LocalPreviewAuthorization());
+
+    /// <summary>Parse OFP XML with an explicit authorization. The network path
+    /// passes the locally granted authorization here; no network acquisition is
+    /// claimed by this method. Route tokens are structured by syntax only;
+    /// navigation identity remains unvalidated.</summary>
+    public static SimBriefPlanResult ParseDocument(XDocument doc, SimBriefAuthorization? authorization)
     {
         var root = doc.Root;
         string? Read(string section, string field) => root?.Element(section)?.Element(field)?.Value.Trim();
@@ -76,10 +100,7 @@ public sealed class SimBriefLatestPlanProvider
             Sid = Read("general", "sid_ident"), Star = Read("general", "star_ident"),
             AiracCycle = Read("params", "airac")
         };
-        // Consent is handled by FetchAsync. This marker is not an OAuth credential.
-        var parsed = new SimBriefPlanParser().Parse(new SimBriefAuthorization
-        { State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "ofp-preview" },
-            payload, DateTimeOffset.UtcNow);
+        var parsed = new SimBriefPlanParser().Parse(authorization, payload, DateTimeOffset.UtcNow);
         if (!parsed.IsAccepted) return parsed;
         var navlog = SimBriefNavlogParser.Parse(root?.Element("navlog"));
         if (navlog.Issues.Count == 0) return parsed with { Navlog = navlog.Fixes };

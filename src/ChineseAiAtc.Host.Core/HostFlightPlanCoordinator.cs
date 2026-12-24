@@ -64,15 +64,18 @@ public sealed class HostFlightPlanCoordinator
     { get { lock (_auditGate) return _audit.ToArray(); } }
 
     /// <summary>Fetch for the selected session, rejecting stale session results.
-    /// Accepted means preview only, not active plan, clearance or COM change.</summary>
+    /// Requires a locally granted, unrevoked authorization bound to the username;
+    /// consent alone is not enough. Accepted means preview only, not active plan,
+    /// clearance or COM change.</summary>
     public async Task<HostFlightPlanResult> FetchSimBriefPlanAsync(string? aircraftKey,
-        string? username, bool consent, CancellationToken cancellationToken = default,
-        string? dataDirectory = null)
+        string? username, bool consent, SimBriefAuthorization? authorization,
+        CancellationToken cancellationToken = default, string? dataDirectory = null)
     {
         if (Gate(aircraftKey) is { } rejected) return rejected;
         var key = aircraftKey!.Trim();
         var session = _workspace.GetSummary(key)!;
-        var plan = await new SimBriefLatestPlanProvider().FetchAsync(username, consent, cancellationToken);
+        var plan = await new SimBriefLatestPlanProvider().FetchAsync(
+            username, consent, authorization, cancellationToken);
         if (_workspace.GetSummary(key)?.SessionId != session.SessionId || cancellationToken.IsCancellationRequested)
             return new() { Status = HostFlightPlanStatus.Rejected, AircraftKey = key,
                 Message = "航空器会话已改变或请求取消，未应用计划。" };
