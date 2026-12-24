@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
@@ -29,6 +30,8 @@ public sealed class AircraftCompatibilityWindow : Window
     private readonly HostFlightPlanCoordinator _coordinator;
     private readonly string _key;
     private readonly LiveAirportBridgeSupervisor? _bridge;
+    private readonly DispatcherTimer _identityTimer;
+    private string? _identityKey;
     private readonly TextBox _aircraftType = new() { MaxLength = 128 };
     private readonly ComboBox _category = new() { SelectedIndex = 0 };
     private readonly CheckBox _paidLicence = new() { Content = "付费机模授权已由用户确认（不绕过保护）" };
@@ -114,6 +117,10 @@ public sealed class AircraftCompatibilityWindow : Window
         panel.Children.Add(_output);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         ReadIdentity();
+        _identityTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _identityTimer.Tick += (_, _) => ReadIdentity();
+        _identityTimer.Start();
+        Closed += (_, _) => _identityTimer.Stop();
     }
 
     private static TextBlock Cell(string text, int row, int column)
@@ -133,9 +140,30 @@ public sealed class AircraftCompatibilityWindow : Window
     private void ReadIdentity()
     {
         var identity = BridgeAircraftIdentityReader.Read(_bridge?.LatestTelemetry);
+        if (identity.SourceKey == _identityKey)
+        {
+            _identity.Text = identity.Message;
+            return;
+        }
+        var hadIdentity = _identityKey is not null;
+        _identityKey = identity.SourceKey;
         _identity.Text = identity.Message;
-        if (identity.IsAvailable && !string.IsNullOrWhiteSpace(identity.Title))
-            _aircraftType.Text = identity.Title;
+        _aircraftType.Text = identity.IsAvailable ? identity.Title ?? string.Empty : string.Empty;
+        if (!hadIdentity)
+            return;
+        ResetDeclarations(identity.IsAvailable
+            ? "机模身份或 Bridge 连接代次已变化；旧的分类、授权、能力声明和检查结果已清除，请重新确认。"
+            : "当前没有可用的机模身份（遥测缺失、过期或格式非法）；旧声明和检查结果已清除，不沿用。");
+    }
+
+    private void ResetDeclarations(string message)
+    {
+        _category.SelectedIndex = 0;
+        _paidLicence.IsChecked = false;
+        _modifiedVerified.IsChecked = false;
+        foreach (var combo in _specific.Values) combo.SelectedIndex = 0;
+        foreach (var combo in _generic.Values) combo.SelectedIndex = 0;
+        _output.Text = message;
     }
 
     private static Dictionary<AircraftCapability, AircraftCapabilityState> BuildStates(

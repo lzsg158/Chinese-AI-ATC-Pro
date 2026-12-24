@@ -58,10 +58,26 @@ public sealed class BridgeAircraftIdentityReaderTests
     [TestMethod]
     public void CurrentTelemetryIsRead()
     {
-        var current = new BridgeTelemetryObservation(Guid.Empty, 1, 1,
+        var process = Guid.NewGuid();
+        var current = new BridgeTelemetryObservation(process, 7, 1,
             "{\"type\":\"telemetry\",\"aircraft\":\"Fenix A320\"}");
         var result = BridgeAircraftIdentityReader.Read(current);
         Assert.IsTrue(result.IsAvailable);
         Assert.AreEqual("Fenix A320", result.Title);
+        Assert.AreEqual(process, result.ProcessInstance);
+        Assert.AreEqual(7UL, result.Generation);
+    }
+
+    [TestMethod]
+    public void SameTitleFromANewBridgeGenerationHasANewSourceKey()
+    {
+        var process = Guid.NewGuid();
+        var first = BridgeAircraftIdentityReader.Read(new BridgeTelemetryObservation(
+            process, 1, 1, "{\"aircraft\":\"Asobo A320neo\"}"));
+        var second = BridgeAircraftIdentityReader.Read(new BridgeTelemetryObservation(
+            process, 2, 1, "{\"aircraft\":\"Asobo A320neo\"}"));
+        Assert.IsTrue(first.IsAvailable);
+        Assert.IsTrue(second.IsAvailable);
+        Assert.AreNotEqual(first.SourceKey, second.SourceKey);
     }
 }

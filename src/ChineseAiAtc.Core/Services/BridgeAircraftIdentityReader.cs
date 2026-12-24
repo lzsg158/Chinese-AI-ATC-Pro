@@ -20,10 +20,11 @@ public static class BridgeAircraftIdentityReader
         var age = telemetry.CurrentAgeSeconds;
         if (!double.IsFinite(age) || age < 0 || age > MaximumTelemetryAgeSeconds)
             return new() { Message = "Bridge 遥测已过期或时间戳异常，未识别机模；不沿用旧标题。" };
-        return FromJson(telemetry.Json);
+        return FromJson(telemetry.Json, telemetry.ProcessInstance, telemetry.Generation);
     }
 
-    public static BridgeAircraftIdentity FromJson(string? telemetryJson)
+    public static BridgeAircraftIdentity FromJson(string? telemetryJson,
+        Guid processInstance = default, ulong generation = 0)
     {
         if (string.IsNullOrWhiteSpace(telemetryJson) || telemetryJson.Length > 65536)
             return new() { Message = "遥测中没有可读取的机模标题。" };
@@ -41,6 +42,8 @@ public static class BridgeAircraftIdentityReader
             return new()
             {
                 Title = title,
+                ProcessInstance = processInstance,
+                Generation = generation,
                 Message = "已从当前 Bridge 遥测读取机模标题；付费/修改版分类、授权和能力仍需独立确认。"
             };
         }
