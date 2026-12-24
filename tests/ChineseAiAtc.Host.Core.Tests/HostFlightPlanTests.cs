@@ -130,6 +130,26 @@ public sealed class HostFlightPlanTests
     }
 
     [TestMethod]
+    public void AiracPreviewRejectsDifferentSessionAndMissingNavlog()
+    {
+        var coordinator = Setup();
+        var preview = new HostFlightPlanResult
+        {
+            Status = HostFlightPlanStatus.Accepted, AircraftKey = "sim:user",
+            SessionId = "other-session", Plan = new SimBriefPlanResult
+            { Status = SimBriefPlanStatus.Parsed }
+        };
+        var request = new AiracCompatibilityRequest { RequestedWaypoints = ["WXI"] };
+        var wrong = coordinator.CheckPreviewAirac("sim:user", preview, request);
+        Assert.IsFalse(wrong.IsAccepted);
+        StringAssert.Contains(wrong.Message, "会话不一致");
+        var missing = coordinator.CheckPreviewAirac("sim:user",
+            preview with { SessionId = "session-1" }, request);
+        Assert.IsFalse(missing.IsAccepted);
+        StringAssert.Contains(missing.Message, "导航日志");
+    }
+
+    [TestMethod]
     public void EmptyKeyAndUnknownSessionReject()
     {
         var coordinator = Setup();

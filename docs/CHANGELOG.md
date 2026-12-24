@@ -1220,3 +1220,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `SimBriefRouteParser`、结构化航路模型和 `SimBriefPlanResult.RouteAnalysis`；区分航点、坐标、航路、DCT、限制、SID/STAR 与未知项，原文保留、问题显式报告，程序/未知项处不伪造直飞段，导航身份始终未验证。
 - Host 预览与 WPF SimBrief 窗口接入语法摘要；计划仅预览，不激活、不写电台。新增 7 项 Core 测试与 1 项 Host 测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次 Core 运行命中既有 Bridge 超时，重跑通过。代码提交 `6a9cfb5` 已推送；TeamCity 访问返回 401，本次 CI 结果未核实。
 - R06.03 保持 🔄（可信导航身份、真实网络、完整交互与实机未完成），不改变统计（模块 4/23/1/16，追踪项 21/72/1/46，电脑验证 0/19）。
+
+
+## 2026-12-24 · MOD-14 / R06.05–07 OFP 兼容预览绑定（离线子范围）
+
+- HostFlightPlanCoordinator.CheckPreviewAirac 新增会话、OFP 航路语法、导航日志顺序及 SimBrief 周期一致性校验，再复用 AiracCompatibilityEvaluator；保留既有 CheckAirac 接口。结果仅预览，不激活、不写 COM。新增 Host 拒绝路径回归测试。
+- 本次未运行本地测试，TeamCity 待核实；真实导航适配器、可信证据来源、界面调用及同会话预览版本管理仍待完成。R06.05–07 保持开发中，不改变统计。

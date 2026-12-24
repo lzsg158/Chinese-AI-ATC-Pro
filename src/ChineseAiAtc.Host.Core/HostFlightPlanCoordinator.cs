@@ -134,6 +134,42 @@ public sealed class HostFlightPlanCoordinator
             SessionId = sessionId, Plan = plan, AirportMatches = matches, Message = messageText };
     }
 
+    /// <summary>Checks evidence against a specific OFP preview, without activating it.
+    /// The caller must still obtain independent navigation evidence from real adapters.</summary>
+    public HostFlightPlanResult CheckPreviewAirac(string? aircraftKey,
+        HostFlightPlanResult? preview, AiracCompatibilityRequest? request)
+    {
+        if (Gate(aircraftKey) is { } rejected) return rejected;
+        var key = aircraftKey!.Trim();
+        var session = _workspace.GetSummary(key);
+        HostFlightPlanResult Reject(string message)
+        {
+            Audit(key, "AiracPreviewRejected", message);
+            return new() { AircraftKey = key, SessionId = session?.SessionId, Message = message };
+        }
+        if (session is null || preview is not { IsAccepted: true, Plan: { } plan }
+            || preview.AircraftKey != key || preview.SessionId != session.SessionId)
+            return Reject("飞行计划预览与当前航空器会话不一致。");
+        if (plan.RouteAnalysis?.IsSyntaxValid != true || plan.Navlog.Count == 0
+            || plan.Issues.Any(i => i.Code.StartsWith("SIMBRIEF_NAVLOG_", StringComparison.Ordinal)))
+            return Reject("缺少完整航路语法或导航日志，未进行兼容判定。");
+        if (request?.RequestedWaypoints is not { } requested
+            || !requested.SequenceEqual(plan.Navlog.Select(f => f.Identifier), StringComparer.Ordinal))
+            return Reject("导航证据的航点顺序与 OFP 导航日志不一致。");
+        if (!AiracCompatibilityEvaluator.IsValidCycle(plan.AiracCycle)
+            || request.Cycles?.Count(c => c?.SourceName == "SimBrief" && c.Cycle == plan.AiracCycle) != 1)
+            return Reject("SimBrief 周期证据与 OFP 不一致。");
+        var result = _airac.Evaluate(request);
+        if (_workspace.GetSummary(key)?.SessionId != session.SessionId)
+            return Reject("航空器会话已改变，兼容结果未应用。");
+        Audit(key, result.IsAccepted ? "AiracPreviewCompatible" : "AiracPreviewConflict", result.Message);
+        return preview with
+        {
+            Status = result.IsAccepted ? HostFlightPlanStatus.Accepted : HostFlightPlanStatus.Rejected,
+            Airac = result, Message = result.Message + " 仅兼容预览，计划未激活。"
+        };
+    }
+
     public HostFlightPlanResult CheckAirac(string? aircraftKey,
         AiracCompatibilityRequest? request)
     {
