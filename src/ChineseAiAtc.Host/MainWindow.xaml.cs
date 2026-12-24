@@ -833,6 +833,12 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void TakeoffPerformanceButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new TakeoffPerformanceWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private void SpeechSettingsButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new SpeechSettingsWindow { Owner = this };
