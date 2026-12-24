@@ -133,20 +133,96 @@ public sealed class HostFlightPlanTests
     public void AiracPreviewRejectsDifferentSessionAndMissingNavlog()
     {
         var coordinator = Setup();
+        var preview = coordinator.ImportSimBriefPlan("sim:user", new SimBriefAuthorization
+        {
+            State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "fixture",
+            ExpiresAtUtc = Now.AddHours(1)
+        }, new SimBriefPlanPayload
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA1234",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = ["WXI"]
+        });
+        Assert.IsTrue(preview.IsAccepted);
+        Assert.IsTrue(preview.PreviewVersion > 0);
+        var request = new AiracCompatibilityRequest { RequestedWaypoints = ["WXI"] };
+        var wrong = coordinator.CheckPreviewAirac("sim:user",
+            preview with { SessionId = "other-session" }, request);
+        Assert.IsFalse(wrong.IsAccepted);
+        StringAssert.Contains(wrong.Message, "会话不一致");
+        var missing = coordinator.CheckPreviewAirac("sim:user", preview, request);
+        Assert.IsFalse(missing.IsAccepted);
+        StringAssert.Contains(missing.Message, "导航日志");
+    }
+
+    [TestMethod]
+    public void NewPreviewInvalidatesOlderPreviewInSameSession()
+    {
+        var coordinator = Setup();
+        var auth = new SimBriefAuthorization
+        {
+            State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "fixture",
+            ExpiresAtUtc = Now.AddHours(1)
+        };
+        static SimBriefPlanPayload Payload(string waypoint) => new()
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA1234",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = [waypoint]
+        };
+        var first = coordinator.ImportSimBriefPlan("sim:user", auth, Payload("WXI"));
+        var second = coordinator.ImportSimBriefPlan("sim:user", auth, Payload("SHA"));
+        Assert.IsTrue(first.IsAccepted);
+        Assert.IsTrue(second.IsAccepted);
+        Assert.IsTrue(second.PreviewVersion > first.PreviewVersion);
+        var stale = coordinator.CheckPreviewAirac("sim:user", first,
+            new AiracCompatibilityRequest { RequestedWaypoints = ["WXI"] });
+        Assert.IsFalse(stale.IsAccepted);
+        StringAssert.Contains(stale.Message, "预览版本");
+    }
+
+    [TestMethod]
+    public void ManuallyConstructedPreviewWithoutVersionIsRejected()
+    {
+        var coordinator = Setup();
         var preview = new HostFlightPlanResult
         {
             Status = HostFlightPlanStatus.Accepted, AircraftKey = "sim:user",
-            SessionId = "other-session", Plan = new SimBriefPlanResult
+            SessionId = "session-1", Plan = new SimBriefPlanResult
             { Status = SimBriefPlanStatus.Parsed }
         };
-        var request = new AiracCompatibilityRequest { RequestedWaypoints = ["WXI"] };
-        var wrong = coordinator.CheckPreviewAirac("sim:user", preview, request);
-        Assert.IsFalse(wrong.IsAccepted);
-        StringAssert.Contains(wrong.Message, "会话不一致");
-        var missing = coordinator.CheckPreviewAirac("sim:user",
-            preview with { SessionId = "session-1" }, request);
-        Assert.IsFalse(missing.IsAccepted);
-        StringAssert.Contains(missing.Message, "导航日志");
+        var result = coordinator.CheckPreviewAirac("sim:user", preview,
+            new AiracCompatibilityRequest { RequestedWaypoints = ["WXI"] });
+        Assert.IsFalse(result.IsAccepted);
+        StringAssert.Contains(result.Message, "预览版本");
+    }
+
+    [TestMethod]
+    public void RejectedPreviewDoesNotInvalidateCurrentPreviewVersion()
+    {
+        var coordinator = Setup();
+        var auth = new SimBriefAuthorization
+        {
+            State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "fixture",
+            ExpiresAtUtc = Now.AddHours(1)
+        };
+        var current = coordinator.ImportSimBriefPlan("sim:user", auth, new SimBriefPlanPayload
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA1234",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = ["WXI"]
+        });
+        var rejected = coordinator.ImportSimBriefPlan("sim:user", auth, new SimBriefPlanPayload
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA9999",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = ["SHA"]
+        });
+        Assert.IsTrue(current.IsAccepted);
+        Assert.IsFalse(rejected.IsAccepted);
+        var result = coordinator.CheckPreviewAirac("sim:user", current,
+            new AiracCompatibilityRequest { RequestedWaypoints = ["WXI"] });
+        StringAssert.Contains(result.Message, "导航日志");
     }
 
     [TestMethod]

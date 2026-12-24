@@ -12,6 +12,9 @@ public sealed record HostFlightPlanResult
     public SimBriefPlanResult? Plan { get; init; }
     public SimBriefAirportMatches? AirportMatches { get; init; }
     public string? SessionId { get; init; }
+    /// <summary>Monotonic per-coordinator preview version; 0 means no accepted preview.
+    /// Only the latest accepted preview for a session may be used for AIRAC checks.</summary>
+    public long PreviewVersion { get; init; }
     public AiracCompatibilityResult? Airac { get; init; }
     public AircraftCompatibilityResult? Aircraft { get; init; }
     public string Message { get; init; } = string.Empty;
@@ -51,6 +54,10 @@ public sealed class HostFlightPlanCoordinator
     }
 
     private readonly object _auditGate = new();
+    private readonly object _previewGate = new();
+    private readonly Dictionary<string, (string SessionId, long Version)> _latestPreviews
+        = new(StringComparer.Ordinal);
+    private long _previewSequence;
     public IReadOnlyList<HostFlightPlanAuditEvent> AuditEvents
     { get { lock (_auditGate) return _audit.ToArray(); } }
 
@@ -128,10 +135,13 @@ public sealed class HostFlightPlanCoordinator
         var matchText = matches.HasRequiredMatches
             ? " 起降机场身份已匹配。"
             : " 起降机场尚未全部匹配。";
-        var messageText = plan.Message + routeText + matchText + " 仅保留预览，计划未激活。";
+        var previewVersion = NextPreviewVersion(key, sessionId);
+        var messageText = plan.Message + routeText + matchText
+            + $" 预览版本 #{previewVersion}，仅保留预览，计划未激活。";
         Audit(key, "SimBriefPreviewReviewed", messageText);
         return new() { Status = HostFlightPlanStatus.Accepted, AircraftKey = key,
-            SessionId = sessionId, Plan = plan, AirportMatches = matches, Message = messageText };
+            SessionId = sessionId, Plan = plan, AirportMatches = matches,
+            PreviewVersion = previewVersion, Message = messageText };
     }
 
     /// <summary>Checks evidence against a specific OFP preview, without activating it.
@@ -150,6 +160,8 @@ public sealed class HostFlightPlanCoordinator
         if (session is null || preview is not { IsAccepted: true, Plan: { } plan }
             || preview.AircraftKey != key || preview.SessionId != session.SessionId)
             return Reject("飞行计划预览与当前航空器会话不一致。");
+        if (!IsCurrentPreview(key, session.SessionId, preview.PreviewVersion))
+            return Reject("飞行计划预览版本已失效，请重新读取 OFP 预览。");
         if (plan.RouteAnalysis?.IsSyntaxValid != true || plan.Navlog.Count == 0
             || plan.Issues.Any(i => i.Code.StartsWith("SIMBRIEF_NAVLOG_", StringComparison.Ordinal)))
             return Reject("缺少完整航路语法或导航日志，未进行兼容判定。");
@@ -198,6 +210,24 @@ public sealed class HostFlightPlanCoordinator
             Status = result.AtcContinues ? HostFlightPlanStatus.Accepted : HostFlightPlanStatus.Rejected,
             AircraftKey = key, Aircraft = result, Message = result.Message
         };
+    }
+
+    private long NextPreviewVersion(string key, string sessionId)
+    {
+        lock (_previewGate)
+        {
+            _previewSequence++;
+            _latestPreviews[key] = (sessionId, _previewSequence);
+            return _previewSequence;
+        }
+    }
+
+    private bool IsCurrentPreview(string key, string sessionId, long version)
+    {
+        if (version <= 0) return false;
+        lock (_previewGate)
+            return _latestPreviews.TryGetValue(key, out var current)
+                && current.Version == version && current.SessionId == sessionId;
     }
 
     private HostFlightPlanResult? Gate(string? aircraftKey)

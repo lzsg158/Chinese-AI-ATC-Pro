@@ -3878,3 +3878,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - HostFlightPlanCoordinator.CheckPreviewAirac 新增会话、OFP 航路语法、导航日志顺序及 SimBrief 周期一致性校验，再复用 AiracCompatibilityEvaluator；保留既有 CheckAirac 接口。结果仅预览，不激活、不写 COM。新增 Host 拒绝路径回归测试。
 - 本次未运行本地测试，TeamCity 待核实；真实导航适配器、可信证据来源、界面调用及同会话预览版本管理仍待完成。R06.05–07 保持开发中，不改变统计。
+
+## 2026-12-24 · MOD-14 / R06.05–07 同会话预览版本与过期阻断（离线子范围）
+
+- `HostFlightPlanResult` 新增 `PreviewVersion`（0 表示无已接受预览）。`HostFlightPlanCoordinator` 在每次接受预览时分配单调递增版本并记录该航空器键当前会话的最新版本；`CheckPreviewAirac` 只接受当前会话最新版本，旧版本、跨会话版本及手工构造的无版本预览均被拒绝。被拒绝的 OFP 不覆盖或使当前已接受预览失效。
+- `SimBriefImportWindow` 显示预览版本号；仍仅预览，不激活计划、不写电台/COM、不改会话阶段或席位。
+- 新增/更新 4 项 Host.Core 测试；本地 Core **1364/1364**、Host.Core **165/165**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。
+- 补记：提交 `922f058` 的 TeamCity 主构建 #69 与 Job 1 #70 均 success；日志页面仍需 TeamCity 登录。本次新提交的 TeamCity 结果待核实后补录。
+- R06.05–R06.07 保持 🔄：真实导航适配器、可信周期证据、飞行员替代确认界面、真实 SimBrief 网络与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44；未新增清单编号。
+- 下一项：继续 MOD-12/14/15 中可离线推进的项，优先把同会话预览版本接入真实界面 AIRAC 检查/待确认替代流程；真实导航数据缺口保持待定，不得伪造证据。
