@@ -1121,3 +1121,15 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostFlightPlanCoordinator.ActivatePreview(string? aircraftKey, long previewVersion, bool pilotConfirmed)` requires the preview version and owner session to still be current, plus confirmation; `CheckPreviewAirac` stores the latest AIRAC result against that preview, and rejected/missing evidence blocks activation. `HostSessionWorkspace` exposes `ActivateFlightPlan`; session summaries include active-plan version, origin/destination and display label.
 - WPF `SimBriefImportWindow` adds a pilot-confirmation checkbox and activation button; a new preview resets confirmation, and successful activation disables repeat activation. Main window session table shows the active-plan label.
 - Offline-only: real SimBrief account ownership, FMS feeds, navigation identity/waypoints, plan-to-route activation, COM/ATC response integration and simulator verification remain open. R06.01 stays 🔄; commit `6789668`.
+
+## 2026-12-24 · MOD-14 / R06.05–07 SID/STAR 同名内容冲突
+
+- `AiracCompatibilityStatus` 增加 `ProcedureConflict`。
+- `AiracProcedureEvidence { SourceName, Kind, Name, LegIdentityKeys }` 表示某来源对 SID/STAR 的航段身份序列证据；`AiracCompatibilityRequest` 增加 `RequestedSid`、`RequestedStar` 和 `Procedures`。
+- `AiracCompatibilityEvaluator` 对已请求的 SID/STAR 要求 FMS、MSFS、SimBrief 三源各有且仅有一条同名同类型证据，且航段身份序列一致；缺失返回 `AIRAC_PROCEDURE_EVIDENCE_MISSING`，证据非法返回 `AIRAC_PROCEDURE_EVIDENCE_INVALID`，同名但内容不同返回 `AIRAC_PROCEDURE_CONTENT_CONFLICT` 和 `ProcedureConflict` 状态，均保留原计划，不自动替换或伪造 SID/STAR 内容。
+- `HostAiracReviewWorkspace.Review` 从会话绑定的 `SimBriefPlanResult` 取 `Sid`/`Star` 作为请求程序名，不接受证据文件自报的请求名称；结果仍只进入预览/复核，不激活计划、不写 COM。
+
+## 2026-12-24 · MOD-12 plan source disclosure
+
+- `SimBriefPlanResult` adds `Source` (`SimBriefPlanSource`), `AiInvolved`, `SourceDisclosure` and `AiInvolvementDisclosure`. `ActuallyFetchedFromSimBrief` remains the separate truth for whether an HTTPS fetch happened; `Source` records the input origin.
+- `SimBriefPlanParser.Parse` copies `payload.Source` into accepted results. WPF `SimBriefImportWindow` displays source and AI participation in the preview; commit `b6c51e7`.

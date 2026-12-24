@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-24
 
+## 2026-12-24 · MOD-12 / R06.01 计划来源与 AI 参与声明
+- `SimBriefPlanResult.Source`/`AiInvolved` and computed disclosure texts separate network fetch, synthetic fixture, operator OFP and unknown input; WPF preview displays source and AI participation before preview version. Parser fills source from payload.
+- Local: Core **1378/1378**, Host.Core **192/192**, WPF Host Release **0 warnings 0 errors**. Commit `b6c51e7`; TeamCity #107/#108 pending. R06.01 remains 🔄.
+
 ## 2026-12-24 · MOD-12 / R06.01 已确认预览计划接入（离线子范围）
 
 - `FlightPlanActivationRequest`/`ActiveFlightPlan`/`FlightPlanActivationResult` and `AtcSession.TryActivateFlightPlan` bind a pilot-confirmed, current, AIRAC-accepted and aircraft-compatible preview into session plan context; callsign change clears it. No navigation identity validation, COM/radio tuning, phase/station change or clearance generation.
@@ -2077,3 +2081,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 2026-12-24：MOD-15 / R07.05–06 离线子范围增加机模能力声明本机档案。`HostAircraftProfileWorkspace` 以 schema v1 保存标题、类型、分类和六类能力声明，最多 100 条、严格 JSON、256 KiB 上限、原子写入；不保存付费授权或修改版核实，加载后仍需操作员重新确认。WPF 窗口增加保存/加载/删除档案入口，加载会清空旧检查结果；身份/连接代次清理规则保持。新增 5 项 Host.Core 测试；本地 Host.Core 184/184、WPF Host Release 0 警告 0 错误。R07.01–R07.06 仍为 🔄，统计不变；提交 `22ea6b8` 已推送，但 TeamCity 主构建 #95 / Job 1 #96 为 failure，原因待查、不能视为通过。
 
 - 2026-12-24：MOD-12 / R06.01 离线子范围增加 SimBrief 本机授权授予/撤销。`HostSimBriefAuthorizationWorkspace` schema v1 仅保存用户名派生引用和授予/到期/撤销时间，不保存用户名/密码/令牌；严格 JSON、16 KiB 上限、原子写入；网络 `FetchAsync` 现在要求有效授权并校验用户名引用匹配，失败不发送 HTTP。WPF 增加授予 30 天/撤销/清除和状态显示，每次读取仍须勾选同意；离线 OFP 仍使用合成标记。新增/更新 Core 与 Host.Core 测试；本地 Core 1372/1372、Host.Core 188/188、Python 11/11、WPF Host Release 0 警告 0 错误。R06.01 仍为 🔄，统计不变；提交 `5572dd8` 已推送，TeamCity 主构建 #97 / Job 1 #98 待核实。
+- 2026-12-24：MOD-14 / R06.05–07 增加 SID/STAR 同名内容冲突检查。`AiracCompatibilityEvaluator` 要求 FMS/MSFS/SimBrief 三源对已请求 SID/STAR 的航段身份序列一致，缺证据/非法/同名不同内容均拒绝并保留原计划；Host 复核从绑定预览读取程序名。新增/更新 Core 与 Host.Core 回归；本地 Core 1377/1377、Host.Core 192/192、Python 11/11、WPF Host Release 0 警告 0 错误。R06.06 保持 🔄；统计不变（模块 4/23/1/16，追踪项 21/72/1/46，电脑验证 0/19）。提交 `47d1be2` 已推送，TeamCity 主构建 #105 / Job 1 #106 当前 pending。

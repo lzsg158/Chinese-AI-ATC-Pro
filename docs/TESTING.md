@@ -1697,3 +1697,14 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `FlightPlanActivationTests` (Core): confirmed plan binds to the session without changing active station; changing callsign clears the active plan, while re-sending the same callsign retains it.
 - `HostFlightPlanTests` (Host.Core): preview activation requires a current accepted preview and explicit pilot confirmation; owner-session binding is enforced; mismatched preview version is rejected; an AIRAC-rejected current preview blocks activation even if the earlier check was accepted; activation leaves phase/station unchanged; second activation with stale version is rejected.
 - Results: Core **1374/1374**, Host.Core **190/190**, Python **11/11**, WPF Host Release **0 warnings, 0 errors** (test project keeps the existing CS1998 warning). Code commit `6789668`; GitHub/TeamCity status success: master #101, Job 1 #102. These tests do not prove navigation identity, real SimBrief/FMS behavior, radio tuning or simulator acceptance.
+
+## 2026-12-24 · MOD-14 SID/STAR 同名内容冲突回归
+
+- `AiracCompatibilityEvaluatorTests` 新增 3 项：三源同名同内容程序通过、证据缺失/非法被拒、同名不同航段序列被拒合并保留原计划。
+- `HostAiracReviewWorkspaceTests` 新增 2 项：Host 从预览绑定 `Sid`/`Star` 而非证据自报名称；程序冲突阻断兼容结果。
+- 本地结果：Core **1377/1377**、Host.Core **192/192**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `47d1be2`；TeamCity #105/#106 当前 pending。以上测试只证明离线合同/复核逻辑，不代表真实 FMS/MSFS 导航内容已验证。
+
+## 2026-12-24 · MOD-12 plan source disclosure regression
+
+- `SourceDisclosureSeparatesOfflineAndNetworkFetch` checks operator/unknown/network/AI disclosure text; synthetic sample test now asserts source and AI participation defaults.
+- Local result: Core **1378/1378**, Host.Core **192/192**, WPF Host Release **0 warnings 0 errors** (test project retains existing CS1998 warning). Commit `b6c51e7`; TeamCity #107/#108 pending. This is offline contract evidence only; real SimBrief network and simulator UI acceptance are not covered.

@@ -642,9 +642,9 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-09 | 🔄 独立机场地图 | 🔄 R05.01 地图显示（离线图层组装+Host入口，WPF渲染未接） <br> 🔄 R05.02 默认及第三方地景识别（离线识别+Host入口） <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> 🔄 R05.05 滑行路线规划校验（离线实现，实机待验） <br> 🔄 R05.09 按可靠几何重算（离线重算+Host入口） |
 | MOD-10 | 🔄 游戏内滑行引导 | 🔄 R05.06 绿色箭头（离线模型+Host入口，游戏内渲染未接） <br> 🔄 R05.07 HUD（离线提示文本） <br> 🔄 R05.08 滑行道名、转弯、等待点和偏航（离线判定） |
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
-| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（官方 HTTPS 读取+解析+可选本机用户名保存+本机授权授予/撤销及账号引用绑定，真实账号归属与实机未验，每次读取仍需显式同意） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化+OFP 导航日志原值，导航身份待验） |
+| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（官方 HTTPS 读取+解析+可选本机用户名保存+本机授权授予/撤销及账号引用绑定，真实账号归属与实机未验，每次读取仍需显式同意，计划预览明示来源与 AI 参与声明） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化+OFP 导航日志原值，导航身份待验） |
 | MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
-| MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选待确认结构化） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
+| MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选待确认结构化，同名 SID/STAR 内容不同拒绝自动替换） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
 | MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认（已从 Bridge 遥测读取当前机模标题；分类/能力需人工声明） <br> 🔄 R07.02 付费（授权不绕过；人工声明与降级） <br> 🔄 R07.03 可兼容修改版（未核实降级；人工声明） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型+人工声明；真实接口控制未验） <br> 🔄 R07.05 机型能力档案和降级（标题读取+人工声明+身份/代次变化清旧声明+本机档案持久化但不保存付费/修改版确认；真实档案未验） <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC；Host 声明窗口接入） |
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
@@ -3951,3 +3951,17 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - `AtcSession.TryActivateFlightPlan(FlightPlanActivationRequest)` 只有在飞行员确认、预览版本大于当前版本、计划已接受、AIRAC 已接受、机模兼容结果继续、计划呼号与会话呼号一致时，才把计划作为会话计划上下文；不创建或替换 `RoutePlan`，不校验导航身份，不调频、不改席位/阶段、不发许可。`AtcSession.UpdateAircraft` 呼号变化时清空已激活计划；会话摘要增加计划版本、起降机场和计划标签。
 - `HostFlightPlanCoordinator` 保存预览的会话绑定和版本；`CheckPreviewAirac` 对当前预览写入 AIRAC 结果，缺失/非法证据按失败处理；`ActivatePreview(string? aircraftKey, long previewVersion, bool pilotConfirmed)` 必须完成人工确认且版本仍为当前值。WPF `SimBriefImportWindow` 增加确认复选框和激活按钮，新预览会清空确认，激活成功后禁用；主窗口会话表新增计划标签列。
 - 本地验证：Core **1374/1374**、Host.Core **190/190**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `6789668` 已推送；GitHub/TeamCity 状态为 **success**：主构建 [#101](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/101)、Job 1 [#102](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/102)。R06.01 保持 🔄；真实 SimBrief 账号验证、FMS 真实计划、导航身份核验、计划真实生效和实机验证仍未完成。
+
+## 2026-12-24 · MOD-14 / R06.05–07 SID/STAR 同名内容冲突拒绝（离线子范围）
+
+- `AiracCompatibilityStatus` 增加 `ProcedureConflict`；新增 `AiracProcedureEvidence`（来源、类型、名称和航段身份序列）；`AiracCompatibilityRequest` 增加 `RequestedSid`、`RequestedStar`、`Procedures`。`AiracCompatibilityEvaluator` 要求 FMS、MSFS、SimBrief 三源对每个已请求 SID/STAR 的航段身份序列一致；缺证据、来源/类型/名称/航段序列非法或同名不同内容均拒绝并保留原计划，不自动替换。
+- `HostAiracReviewWorkspace` 从绑定的计划预览读取 `Sid`/`Star` 作为核对对象，不信任证据文件里的请求名称；冲突或证据缺失时不会把整条计划标记为已兼容。
+- 新增/更新 Core 与 Host.Core 回归：同名同内容通过、缺失/非法证据拒绝、同名不同内容拒绝、Host 绑定预览程序名、冲突阻断。本地 Core **1377/1377**、Host.Core **192/192**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。R06.06 保持 🔄；统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
+- 提交 `47d1be2` 已推送；TeamCity 状态待核实：主构建 #105、Job 1 #106 当前 pending。
+- 下一项：继续 MOD-12/14/15 可离线子范围；真实导航数据缺口保持待定，不得伪造证据。
+
+## 2026-12-24 · MOD-12 / R06.01 计划来源与 AI 参与声明
+
+- `SimBriefPlanResult` 增加 `Source`、`AiInvolved`、`SourceDisclosure`、`AiInvolvementDisclosure`；网络读取、合成样本、操作员离线 OFP 与未知来源分别显示，AI 参与单独声明。`SimBriefPlanParser` 将输入来源写入结果；WPF 预览在预览版本前显示来源和 AI 参与声明。
+- 新增 `SourceDisclosureSeparatesOfflineAndNetworkFetch` 并扩展合成样本断言；本地 Core **1378/1378**、Host.Core **192/192**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- 提交 `b6c51e7` 已推送；TeamCity 状态待核实：主构建 #107、Job 1 #108 当前 pending。声明不证明真实 SimBrief 网络、AI 内容质量或实机验收；R06.01 保持 🔄，统计不变。

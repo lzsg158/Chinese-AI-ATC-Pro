@@ -5,6 +5,10 @@
 
 # Changelog
 
+## 2026-12-24 — MOD-12 / R06.01 plan source and AI participation disclosure
+- `SimBriefPlanResult` now exposes input source, AI involvement and explicit display text; preview UI shows them before the preview version. Network fetch truth remains separate from input origin. No AI is introduced by this change.
+- Local Core 1378/1378, Host.Core 192/192, WPF Release 0 warnings/0 errors. Commit `b6c51e7`; TeamCity #107/#108 pending at record time.
+
 ## 2026-12-24 — MOD-12 / R06.01 pilot-confirmed preview activation
 - Session plan context now accepts an operator-confirmed, current preview only when it matches the session callsign, is AIRAC-accepted and is aircraft-compatible; it does not validate navigation identity or change radio/phase/clearances. Callsign changes clear it.
 - Host preview versioning/owner binding and WPF confirmation/activation controls added; main session table shows the active-plan label.
@@ -1274,3 +1278,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `HostAiracReviewWorkspace`、`HostAiracEvidenceFile` 与 WPF `AiracReviewWindow`：复核时清空调用方预置确认，只允许对证据确定的待确认目标逐项确认或重置；证据 JSON 有大小/严格成员限制，不验证来源真实性、不冒充导航适配器。仍然只预览，不激活计划或写 COM。
 - 新增 4 项 Host.Core 测试；本地 Host.Core 179/179、WPF Host Release 0 警告 0 错误。R06.05–R06.07 保持 🔄；提交 `e5947e7` 的 TeamCity 主构建 #91、Job 1 #92 均 success。
+
+## 2026-12-24 · MOD-14 / R06.05–07 SID/STAR 同名内容冲突拒绝
+
+- `AiracCompatibilityStatus` 新增 `ProcedureConflict`，新增 `AiracProcedureEvidence`；评估器要求三源同名 SID/STAR 航段身份序列一致，缺失/非法证据与同名不同内容均拒绝并保留原计划，Host 复核绑定预览程序名。
+- 新增/更新 Core 与 Host.Core 回归；本地 Core 1377/1377、Host.Core 192/192、Python 11/11、WPF Host Release 0 警告 0 错误。R06.06 保持 🔄；提交 `47d1be2` 已推送，TeamCity #105/#106 当前 pending。
