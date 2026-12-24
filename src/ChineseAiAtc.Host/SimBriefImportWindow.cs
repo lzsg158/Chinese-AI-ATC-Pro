@@ -22,6 +22,8 @@ public sealed class SimBriefImportWindow : Window
     private readonly HostSimBriefSettingsWorkspace? _settings;
     private readonly Button _fetch = new() { Content = "读取最新计划", Margin = new Thickness(0, 8, 0, 8) };
     private readonly Button _openOfp = new() { Content = "从本机 OFP XML 预览...", Margin = new Thickness(0, 0, 0, 8) };
+    private readonly Button _airacReview = new() { Content = "AIRAC 兼容复核（操作员提供证据）...", Margin = new Thickness(0, 0, 0, 8), IsEnabled = false };
+    private HostFlightPlanResult? _lastPreview;
     private readonly TextBox _output = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
         AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 300 };
     private readonly CancellationTokenSource _cancel = new();
@@ -52,11 +54,13 @@ public sealed class SimBriefImportWindow : Window
         panel.Children.Add(new TextBlock { Text = "本机 OFP XML（不上传、不联网；仍需确认文件属于本人）", Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(_offlineConsent);
         panel.Children.Add(_openOfp);
+        panel.Children.Add(_airacReview);
         panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。授权仅本次读取有效。",
             TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(_output); Content = panel;
         _fetch.Click += Fetch;
         _openOfp.Click += OpenOfflineOfp;
+        _airacReview.Click += OpenAiracReview;
         _remember.Checked += (_, _) => ShowSettingsMessage();
         _remember.Unchecked += (_, _) => ShowSettingsMessage();
         Closed += (_, _) => { _cancel.Cancel(); PersistRememberedUsername(); _username.Clear(); };
@@ -139,6 +143,8 @@ public sealed class SimBriefImportWindow : Window
 
     private void ShowPreview(HostFlightPlanResult r)
     {
+        _lastPreview = r.IsAccepted ? r : null;
+        _airacReview.IsEnabled = r.IsAccepted;
         var p = r.Plan;
         var matches = r.AirportMatches;
         var airportText = matches is null ? string.Empty : $"\n机场身份匹配：\n起飞：{matches.Origin.AirportRecordId ?? matches.Origin.Message}\n到达：{matches.Destination.AirportRecordId ?? matches.Destination.Message}\n备降：{matches.Alternate.AirportRecordId ?? matches.Alternate.Message}";
@@ -147,6 +153,12 @@ public sealed class SimBriefImportWindow : Window
         _output.Text = r.IsAccepted && p?.IsAccepted == true
             ? $"{r.Message}\n预览版本：#{r.PreviewVersion}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{routeText}\n{navlogText}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
             : r.Message;
+    }
+
+    private void OpenAiracReview(object sender, RoutedEventArgs e)
+    {
+        if (_lastPreview is not { } preview) return;
+        new AiracReviewWindow(_coordinator, _key, preview) { Owner = this }.ShowDialog();
     }
 
     private async void Fetch(object sender, RoutedEventArgs e)
