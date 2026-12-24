@@ -1622,3 +1622,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - 新增 `SimBriefNavlogParserTests` 4 项：缺失导航日志报告、原始点解析与缺失标识/坐标报告、非法坐标保留空值并报告、Provider 附加导航日志并在缺失时降级为 `ParsedWithWarnings`。
 - 本地验证：Core **1362/1362**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**；Core 测试构建仅保留既有 `OperationalClearanceGateTests.cs` CS1998 警告。本次离线样本不含真实 SimBrief 网络、真实导航数据、真实 COM、Windows 桌面人工操作或 MSFS 2024；未据此改变电脑验证清单。
+- 提交 `3217544` 已推送；GitHub 提交状态为 `pending` 且 0 个状态项；TeamCity 项目页跳转登录、REST 返回 401，本次 TeamCity 结果未核实。

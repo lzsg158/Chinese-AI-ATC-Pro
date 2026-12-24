@@ -2032,3 +2032,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `SimBriefLatestPlanProvider.ParseDocument` 附加导航日志结果，出现导航日志问题时把已解析计划降为 `ParsedWithWarnings`；WPF SimBrief 预览显示点数、前 6 个原值点，并注明未与导航数据库核对。
 - 新增 4 项 Core 测试；本地 Core **1362/1362**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**。真实 SimBrief 网络、可信导航数据、真实 COM、Windows 与 MSFS 2024 均未验证。
 - R06.03 保持 🔄：导航身份校验、程序有效性、完整交互与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整产品验收 0/44。
+- 提交 `3217544` 已推送；GitHub 提交状态为 `pending` 且 0 个状态项；TeamCity 项目页跳转登录、REST 返回 401，本次 TeamCity 结果未核实。
