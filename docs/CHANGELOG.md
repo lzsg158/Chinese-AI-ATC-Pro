@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-21 R09.03/R09.05 Host 检查单窗口与手动确认
+- 新增 `HostCopilotChecklistWorkspace`、WPF `CopilotChecklistWindow` 和主窗口入口；支持读取、人工逐项确认、阶段切换/重置、复飞、进度与着陆构型提醒显示；无模拟器遥测、音频或自动确认。
+- 本地 Core **1430/1430**、Host.Core **223/223**、Python **11/11**、WPF 0 警告 0 错误。提交 `e08d5b4`；GitHub Actions #51672817089 成功；R09.03、R09.05 进入 ☑️，R09.01 仍 🔄，R09.02 仍 ☐。
 ## 2026-12-25 — MOD-21 R09.01/R09.03/R09.05 离线检查单引擎
 - 新增 4 类机型 × 10 阶段（160 项）原创通用检查单、逐项读取/手动确认状态、阶段回退重置、复飞重置、着陆构型提醒与换机型清空；仅 Core 离线逻辑，不接真实音频、机模、UI 或模拟器。
 - 本地 Core **1430/1430**、Host.Core **219/219**、Python **11/11**、WPF 0 警告 0 错误。提交 `ca17d19`；GitHub Actions #51671274498 成功（Linux/Windows acceptance）；R09.01/R09.03/R09.05 保持 🔄。

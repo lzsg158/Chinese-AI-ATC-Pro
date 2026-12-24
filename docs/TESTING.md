@@ -1766,3 +1766,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `CopilotChecklistTests`（9 项）：4 类机型 × 10 阶段共 160 个唯一检查项与进近/着陆构型标记；读取不确认且手动确认推进；可跳过读取直接手动确认；全部确认后阶段完成；前进阶段保留早前确认、回退阶段重置后续确认；复飞重置进近/着陆并回到进近；着陆构型提醒仅在全部相关项确认后消失；换机型类别清空确认；非法阶段/类别被拒且状态不变。
 - 仅验证离线状态机与原创模板；不证明真实机模、自动播报、音频输出、Windows 界面或模拟器行为。本地：Core **1430/1430**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `ca17d19`；GitHub Actions 运行 [#51671274498](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51671274498) 已成功。
+
+
+
+## 2026-12-25 · MOD-21 Host 检查单窗口回归
+
+- `HostCopilotChecklistWorkspaceTests`（4 项）：读取只改变当前项为已读取且不自动确认；人工确认推进当前项；换机型类别清除确认并回到航前；进近/着陆未确认项产生提醒、全部确认后提醒消失、复飞回到进近并重置进近/着陆；非法阶段被拒且状态不变。
+- 本地 Host.Core **223/223**、Core **1430/1430**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `e08d5b4`；GitHub Actions 运行 [#51672817089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51672817089) 已成功（Linux acceptance、Windows acceptance 均 success）。WPF 窗口为构建验证，不等同于人工桌面点击或实机验证。

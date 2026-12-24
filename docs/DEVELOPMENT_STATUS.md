@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-21 R09.03/R09.05 Host 检查单窗口与手动确认（离线子范围）
+
+- 新增 `HostCopilotChecklistWorkspace` 和 WPF `CopilotChecklistWindow`，主窗口增加“检查单...”入口；支持 4 类机型、10 阶段、读取/人工确认、重置阶段、报告复飞、阶段前后切换、逐项状态与着陆构型提醒显示。
+- 本地：Core **1430/1430**、Host.Core **223/223**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `e08d5b4` 已推送；GitHub Actions 运行 [#51672817089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51672817089) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- R09.03、R09.05 进入 ☑️；R09.01 仍 🔄、R09.02 仍 ☐。无模拟器遥测、真实音频/TTS、机模联动或实机验收。
+- 统计：44 模块 ☑️4/🔄26/⚠️1/☐13；140 追踪项 ☑️23/🔄82/⚠️1/☐34；电脑验证 0/19；完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-21 R09.01/R09.03/R09.05 离线检查单引擎（离线子范围）
 
 - 新增 `CopilotChecklistModels`、`CopilotChecklistLibrary`、`CopilotChecklistSession`：4 类机型 × 10 阶段原创通用检查单（160 项）；读取不自动确认，允许手动确认；阶段回退清空后续阶段；进近/着陆显示未确认的着陆构型提醒；复飞重置进近和着陆；换机型类别清空确认。

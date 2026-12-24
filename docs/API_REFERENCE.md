@@ -1187,3 +1187,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `ChecklistAircraftClass { SinglePiston, TwinPiston, Turboprop, Jet }` 与 `CopilotChecklistPhase` 覆盖 4 类机型 × 10 个阶段。`CopilotChecklistLibrary.Default` 为项目原创通用模板，每阶段 4 项；`Find(aircraftClass, phase)`、`GetAircraftClassLabel`、`GetPhaseLabel` 提供查询与中文显示名，不代表特定机模或厂商检查单。
 - `CopilotChecklistItemDefinition { Id, Prompt, ExpectedResponse, IsLandingConfiguration }`；`CopilotChecklistSnapshot` 包含当前阶段条目状态、当前项、着陆构型提醒、消息与 `IsPhaseComplete`。
 - `CopilotChecklistSession`：`SetAircraftClass`、`SetPhase`、`ReadCurrent`、`ConfirmCurrent`、`ResetCurrentPhase`、`ReportGoAround`、`Snapshot`。读取只把条目置为 `ReadOut`，不确认；手动确认可跳过读取；回退阶段或复飞会重置关联阶段；换机型类别清空全部确认。无音频、模拟器、界面或真实播报依赖。
+
+
+## 2026-12-25 · MOD-21 Host 检查单窗口
+
+- `HostCopilotChecklistWorkspace` 封装 `CopilotChecklistSession`：`SetAircraftClass`、`SetPhase`、`ReadCurrent`、`ConfirmCurrent`、`ResetCurrentPhase`、`ReportGoAround`、`Snapshot`。仅在 Host 内存中维护状态，不连接模拟器/音频。
+- WPF `CopilotChecklistWindow` 提供 4 类机型与 10 阶段选择、读取/确认当前项、重置阶段、复飞、上一/下一阶段、逐项状态、进度、期望回答与着陆构型提醒显示；窗口明确提示离线、非厂商检查单、不自动确认。
+- `MainWindow` 增加“检查单...”入口。该窗口是离线人工控制台，不是自动副驾驶或语音播报系统。
