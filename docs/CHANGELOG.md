@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-23 R11.01–R11.05 AI 机长广播（离线子范围）
+- 新增阶段驱动入队、手动播控/重播、中英双语、Captain 角色、延误/颠簸/备降场景；Host 工作区与 WPF“机长广播...”窗口接入主窗口；真实 TTS/音频、全局优先级中断和实机未验。
+- 本地 Core **1446/1446**、Host.Core **232/232**、Python **11/11**、WPF **0 警告 0 错误**；提交 `f59abbe`；GitHub Actions 运行 [#51677589674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51677589674) 成功（Linux/Windows acceptance）。
 ## 2026-12-25 — MOD-22 R09.04/R09.06 起飞性能与构型文字播报
 - 新增仅接受飞行员输入的 V 速度校验、起飞/构型文字播报引擎和格式化；缺 V 值跳过，按起飞尝试去重，支持 V1/VR/V2、抬轮、正上升率、起落架/襟翼变化，结束航班清除状态。
 - 新增 Host 工作区与 WPF“性能播报...”窗口；不读取 MSFS/COM、不推断性能、不播放音频。本地 Core **1436/1436**、Host.Core **228/228**、Python **11/11**、WPF **0 警告 0 错误**；提交 `99f93b6`；GitHub Actions 运行 [#51674376780](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51674376780) 成功（Linux/Windows acceptance）。

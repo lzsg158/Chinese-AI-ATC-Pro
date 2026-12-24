@@ -1203,3 +1203,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `TakeoffCalloutEngine(profile, language = Chinese)`：`ProfileValidation`、`IsAttemptActive`、`BeginTakeoffAttempt()`、`AbortTakeoff()`、`Process(snapshot)`。构造函数拒绝无效 profile；未开始尝试/中止后无播报；首次快照建立起落架/襟翼基线。空速 0–500、襟翼 0–50、VS ±10000；地面达到 V1/VR、地空转换且 VR 已填时 Rotate、离地达到 V2、起落架/襟翼变化与离地后 VS≥300 时生成事件；同一尝试内按类别与襟翼值去重。
 - `TakeoffCalloutFormatter.Format(kind, value, language)` 提供中文/英文文本，不播放音频。
 - `HostTakeoffPerformanceWorkspace`：`ApplyProfile`、`BeginTakeoffAttempt`、`AbortTakeoff`、`ProcessTelemetry`、`ClearFlight`、`Snapshot`；每窗口内存状态，不持久化性能数据，不连接模拟器/COM/音频。WPF `TakeoffPerformanceWindow` 及主窗口“性能播报...”入口只提供手动输入和文字历史；“已验证机型性能数据适配器”未实现。
+
+
+## 2026-12-25 · MOD-23 AI 机长广播（离线子范围）
+
+- `CaptainAnnouncementKind`、`CaptainAnnouncementLanguage`、`CaptainAnnouncementEnqueueStatus/Result`、`CaptainAnnouncementControlStatus/Result` 定义阶段/场景广播与队列控制结果；`CaptainAnnouncementText` 提供阶段映射、中英文文本和场景判定。
+- `CaptainAnnouncementService(GlobalAudioManager, clock?, outputChannel?)`：`AutoPhaseEnabled`、`NotifyPhase`、`QueueCurrentPhase`、`QueueManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`InvalidateScenario`；音频请求使用 `AudioRole.Captain`，只入统一队列，不合成/播放真实音频。阶段自动播报与手动请求去重；延误/颠簸/备降需要有效的核实输入，失效后不能恢复原内容。
+- `HostCaptainAnnouncementWorkspace(HostSessionWorkspace, GlobalAudioManager?, clock?)`：`SetAutoPhaseEnabled`、`NotifyPhase`、`QueueCurrentPhase`、`QueueManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`InvalidateScenario`、`GetSnapshot`、`Dispose`；订阅 `HostSessionWorkspace.FlightPhaseChanged` 自动入队，快照包含最近入队和播控结果。
+- WPF `CaptainAnnouncementWindow` 提供自动开关、手动当前阶段、场景输入、暂停/恢复/重播/停止、队列与活动计数；只显示/操作离线队列，不接真实语音。`MainWindow` 持有工作区并在关闭时释放。

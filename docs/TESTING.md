@@ -1779,3 +1779,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `HostCopilotChecklistWorkspaceTests`（4 项）：读取只改变当前项为已读取且不自动确认；人工确认推进当前项；换机型类别清除确认并回到航前；进近/着陆未确认项产生提醒、全部确认后提醒消失、复飞回到进近并重置进近/着陆；非法阶段被拒且状态不变。
 - 本地 Host.Core **223/223**、Core **1430/1430**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `e08d5b4`；GitHub Actions 运行 [#51672817089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51672817089) 已成功（Linux acceptance、Windows acceptance 均 success）。WPF 窗口为构建验证，不等同于人工桌面点击或实机验证。
+
+## 2026-12-25 · MOD-23 机长广播离线回归
+
+- `CaptainAnnouncementServiceTests`（10 项）：阶段自动播报中英双语且不重复；场景同事件不重复；自动关闭后仍保留手动去重；人工当前阶段在自动已入队时被抑制；复飞后同一阶段可再次播报；需要核实输入的延误/颠簸/备降；无效场景输入、过期/失效场景拒绝重播；暂停/恢复/停止/重播只操作 Captain 活动播报；英文单语请求。
+- `HostCaptainAnnouncementWorkspaceTests`（4 项）：初始会话及已接受阶段转换自动入队；被拒绝的阶段转换不入队；自动关闭仍允许手动但不重复；多飞机手动状态与自动播报状态隔离。
+- 本地：Core **1446/1446**、Host.Core **232/232**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `f59abbe`；GitHub Actions 运行 [#51677589674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51677589674) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线队列状态、文本、输入校验和 WPF 编译；不证明真实 TTS/音色、音频输出、全局优先级中断、Windows 人工交互或 MSFS 实机。

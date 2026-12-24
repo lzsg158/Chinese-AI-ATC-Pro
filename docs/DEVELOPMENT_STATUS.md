@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-23 R11.01–R11.05 AI 机长广播（离线子范围）
+
+- 新增 Core `CaptainAnnouncementModels`、`CaptainAnnouncementService`、`CaptainAnnouncementText`：阶段驱动自动入队、手动当前阶段/暂停/恢复/停止/重播、中英双语、Captain 角色，以及需要核实输入的延误/颠簸/备降场景；自动与手动去重，场景失效后清空旧内容；只向统一音频队列入队，不合成/播放真实音频。
+- 新增 `HostCaptainAnnouncementWorkspace`、WPF `CaptainAnnouncementWindow` 和主窗口“机长广播...”入口；主窗口持有工作区并在关闭时释放，因此工作区存在期间阶段广播自动入队。窗口显示队列/活动状态和手动控制，不接真实 TTS/音频。
+- 本地：Core **1446/1446**、Host.Core **232/232**、Python **11/11**、WPF Host Release **0 警告 0 错误**（C# 测试工程保留既有 CS1998 警告）。
+- R11.01–R11.05 进入 ☑️，MOD-23 转为 ☑️；真实 TTS/音色合成与音频输出、全局音频优先级/中断联动、Windows 人工交互和 MSFS 2024 实机验收仍待电脑验证，电脑验证 0/19。
+- 提交 `f59abbe` 已推送；GitHub Actions 运行 [#51677589674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51677589674) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️6/🔄26/⚠️1/☐11；140 追踪项 ☑️30/🔄82/⚠️1/☐27；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-22 R09.04/R09.06 起飞性能与构型文字播报（离线子范围）
 
 - 新增 Core `TakeoffPerformanceModels`、`TakeoffPerformanceValidator`、`TakeoffCalloutEngine`、`TakeoffCalloutFormatter`：只接受飞行员手动输入的性能数据，校验 V 速度范围/顺序、单位和飞行员确认；缺 V 值跳过对应播报；V1/VR 地面穿越、抬轮、V2、正上升率（≥300 英尺/分钟）、起落架/襟翼变化按起飞尝试去重；中止、新尝试和结束航班会清除旧状态。只有文字事件，不推断性能数据、不读取模拟器、不播放音频。
