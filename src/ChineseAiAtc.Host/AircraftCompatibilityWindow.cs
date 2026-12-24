@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -30,8 +31,10 @@ public sealed class AircraftCompatibilityWindow : Window
     private readonly HostFlightPlanCoordinator _coordinator;
     private readonly string _key;
     private readonly LiveAirportBridgeSupervisor? _bridge;
+    private readonly HostAircraftProfileWorkspace? _profiles;
     private readonly DispatcherTimer _identityTimer;
     private string? _identityKey;
+    private string? _aircraftTitle;
     private readonly TextBox _aircraftType = new() { MaxLength = 128 };
     private readonly ComboBox _category = new() { SelectedIndex = 0 };
     private readonly CheckBox _paidLicence = new() { Content = "付费机模授权已由用户确认（不绕过保护）" };
@@ -51,6 +54,17 @@ public sealed class AircraftCompatibilityWindow : Window
         _coordinator = coordinator;
         _key = aircraftKey;
         _bridge = bridgeSupervisor;
+        try
+        {
+            _profiles = new HostAircraftProfileWorkspace(HostAircraftProfileWorkspace.DefaultFilePath);
+            _profiles.Load();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or InvalidOperationException or System.Security.SecurityException or ArgumentException)
+        {
+            _profiles = null;
+            _output.Text = $"无法读取机模档案：{error.Message}";
+        }
         Title = "机模兼容检查（手动声明）";
         Width = 760;
         Height = 700;
@@ -106,6 +120,21 @@ public sealed class AircraftCompatibilityWindow : Window
         }
         panel.Children.Add(grid);
 
+        var saveProfile = new Button
+        {
+            Content = "保存当前机模档案（不含授权/修改版核实）",
+            Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(10, 4, 10, 4)
+        };
+        saveProfile.Click += (_, _) => SaveProfile();
+        panel.Children.Add(saveProfile);
+        var loadProfile = new Button
+        {
+            Content = "载入机模档案（需重新确认授权/修改版）",
+            Margin = new Thickness(0, 4, 0, 0), Padding = new Thickness(10, 4, 10, 4)
+        };
+        loadProfile.Click += (_, _) => LoadProfile();
+        panel.Children.Add(loadProfile);
+
         var check = new Button { Content = "检查兼容性", Margin = new Thickness(0, 10, 0, 8), Padding = new Thickness(10, 4, 10, 4) };
         check.Click += (_, _) => Check();
         panel.Children.Add(check);
@@ -147,13 +176,20 @@ public sealed class AircraftCompatibilityWindow : Window
         }
         var hadIdentity = _identityKey is not null;
         _identityKey = identity.SourceKey;
+        _aircraftTitle = identity.Title;
         _identity.Text = identity.Message;
         _aircraftType.Text = identity.IsAvailable ? identity.Title ?? string.Empty : string.Empty;
         if (!hadIdentity)
+        {
+            if (identity.IsAvailable && _profiles?.HasProfile(identity.Title) == true)
+                _output.Text = "发现该机模的已保存档案；不会自动套用，请点击“载入机模档案”并重新确认授权/修改版。";
             return;
+        }
         ResetDeclarations(identity.IsAvailable
             ? "机模身份或 Bridge 连接代次已变化；旧的分类、授权、能力声明和检查结果已清除，请重新确认。"
             : "当前没有可用的机模身份（遥测缺失、过期或格式非法）；旧声明和检查结果已清除，不沿用。");
+        if (identity.IsAvailable && _profiles?.HasProfile(identity.Title) == true)
+            _output.Text += "\n发现该机模的已保存档案；不会自动套用，请手动点击载入并重新确认授权/修改版。";
     }
 
     private void ResetDeclarations(string message)
@@ -180,7 +216,9 @@ public sealed class AircraftCompatibilityWindow : Window
         return states;
     }
 
-    private void Check()
+    private string ProfileKey => (_aircraftTitle ?? _aircraftType.Text).Trim();
+
+    private AircraftCapabilityProfile BuildProfile()
     {
         var category = _category.SelectedIndex switch
         {
@@ -190,7 +228,7 @@ public sealed class AircraftCompatibilityWindow : Window
             4 => AircraftAddonCategory.Freeware,
             _ => AircraftAddonCategory.Unknown
         };
-        var profile = new AircraftCapabilityProfile
+        return new AircraftCapabilityProfile
         {
             AircraftType = string.IsNullOrWhiteSpace(_aircraftType.Text) ? null : _aircraftType.Text.Trim(),
             Category = category,
@@ -199,6 +237,88 @@ public sealed class AircraftCompatibilityWindow : Window
             Capabilities = BuildStates(_specific),
             GenericCapabilities = BuildStates(_generic)
         };
+    }
+
+    private void SaveProfile()
+    {
+        if (_profiles is null)
+        {
+            _output.Text = "机模档案存储不可用，未保存。";
+            return;
+        }
+        var title = ProfileKey;
+        if (title.Length == 0)
+        {
+            _output.Text = "请先读取当前机模标题或填写机模类型，再保存档案。";
+            return;
+        }
+        try
+        {
+            _profiles.Save(title, BuildProfile());
+            _output.Text = $"已保存机模档案「{title}」：仅分类与能力声明；付费授权和修改版核实未保存、不会自动继承。";
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException
+            or IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _output.Text = $"保存机模档案失败：{error.Message}";
+        }
+    }
+
+    private void LoadProfile()
+    {
+        if (_profiles is null)
+        {
+            _output.Text = "机模档案存储不可用，未载入。";
+            return;
+        }
+        var title = ProfileKey;
+        var profile = _profiles.Find(title);
+        if (profile is null)
+        {
+            _output.Text = string.IsNullOrEmpty(title)
+                ? "请先读取当前机模标题或填写机模类型，再载入档案。"
+                : $"未找到「{title}」的机模档案。";
+            return;
+        }
+
+        _category.SelectedIndex = profile.Category switch
+        {
+            AircraftAddonCategory.Default => 1,
+            AircraftAddonCategory.Paid => 2,
+            AircraftAddonCategory.Modified => 3,
+            AircraftAddonCategory.Freeware => 4,
+            _ => 0
+        };
+        if (!string.IsNullOrWhiteSpace(profile.AircraftType))
+            _aircraftType.Text = profile.AircraftType;
+        ApplyStates(_specific, profile.Capabilities);
+        ApplyStates(_generic, profile.GenericCapabilities);
+        _paidLicence.IsChecked = false;
+        _modifiedVerified.IsChecked = false;
+        _output.Text = $"已载入机模档案「{title}」的分类与能力声明。\n"
+            + "付费授权确认和修改版核实没有保存，也不会自动继承；请按当前机模重新确认后再检查。";
+    }
+
+    private static void ApplyStates(IReadOnlyDictionary<AircraftCapability, ComboBox> combos,
+        IReadOnlyDictionary<AircraftCapability, AircraftCapabilityState>? states)
+    {
+        foreach (var (capability, combo) in combos)
+        {
+            var state = states is not null && states.TryGetValue(capability, out var saved)
+                ? saved
+                : AircraftCapabilityState.Unknown;
+            combo.SelectedIndex = state switch
+            {
+                AircraftCapabilityState.Available => 1,
+                AircraftCapabilityState.Unavailable => 2,
+                _ => 0
+            };
+        }
+    }
+
+    private void Check()
+    {
+        var profile = BuildProfile();
         var result = _coordinator.CheckAircraft(_key, profile);
         var aircraft = result.Aircraft;
         if (aircraft is null)
