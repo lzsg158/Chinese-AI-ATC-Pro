@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-17 / R08.04 授权音色 ID 允许清单
+- TTS 设置新增操作员登记的音色 ID 允许清单，限制格式、数量与重复项并持久化；WPF 设置窗口增加多行输入。清单不代表云端授权。提交 `3d092e3`；本地 Core **1400/1400**、Host.Core **198/198**、WPF 0 警告 0 错误。
+
 ## 2026-12-25 — MOD-17 / R08.03 豆包 TTS 安全配置
 - 新增 TTS 非密钥设置模型、端点/变量校验器、本机 JSON 存储、Host 工作区与 WPF 设置窗口；通过 `DOUBAO_TTS_` 环境变量名称引用凭据，不保存或回显密钥。
 - 本地 Core **1399/1399**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `c4cafa1`；CI 仍 pending，真实豆包合成未验证。

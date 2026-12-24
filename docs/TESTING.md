@@ -1723,3 +1723,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `DoubaoTtsSettingsStoreTests`（7 项）：认证模式校验、官方 TTS 端点白名单、拒绝原始密钥作为环境变量、保存/加载不含密钥、损坏/超大/未知字段文件安全拒绝、脱敏器行为。
 - `HostDoubaoTtsSettingsWorkspaceTests`（3 项）：默认路径、保存/加载与凭据存在性不回显密钥、混合认证模式变量校验。
 - 本地结果：Core **1399/1399**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `c4cafa1`；TeamCity CI 仍 pending。未验证真实豆包 TTS、账号权限、音色授权、额度或实机音频播放。
+
+
+## 2026-12-25 · MOD-17 R08.04 授权音色 ID 允许清单回归
+
+- `AuthorizedVoiceTypesAreValidatedAndPersisted`：合法音色 ID 保存/加载一致；包含空格的非法 ID 被校验拒绝。
+- 本地结果：Core **1400/1400**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `3d092e3`；CI 仍 pending。未验证云端音色授权或试听。

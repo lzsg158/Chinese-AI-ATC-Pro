@@ -1155,3 +1155,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `DoubaoTtsSettings` 只保存端点、资源 ID、认证模式和 `DOUBAO_TTS_*` 环境变量引用名；默认端点为 `wss://openspeech.bytedance.com/api/v3/tts/bidirection`。
 - `DoubaoTtsSettingsValidator.Validate/IsOfficialEndpoint/IsVariableName` 校验官方 WSS 端点、端口、无 user-info/query/fragment、资源 ID 与变量名；`DoubaoTtsSettingsStore.Load/Save` 使用严格 JSON 文件和 16 KB 上限，拒绝原始密钥字段。
 - `HostDoubaoTtsSettingsWorkspace` 提供默认文件、加载/保存和凭据存在性检查；WPF `TtsSettingsWindow` 只提供离线配置界面。不会连接豆包或验证账号、音色、模型与额度。
+
+
+## 2026-12-25 · MOD-17 / R08.04 授权音色 ID 允许清单（离线子范围）
+
+- `DoubaoTtsSettings.AuthorizedVoiceTypes` 是操作员登记的本机音色 ID 数组，默认空。`DoubaoTtsSettingsValidator` 限制 1–128 个条目、每项 `^[A-Za-z0-9._-]{1,128}$` 且不可重复；`DoubaoTtsSettingsStore` 将其作为非密钥设置持久化。
+- `TtsSettingsWindow` 提供多行输入并解析换行/逗号/分号分隔项。该清单只是本地允许列表，不验证豆包云端授权、音色存在性或额度。

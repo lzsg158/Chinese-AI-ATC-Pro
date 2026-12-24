@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-17 R08.04 授权音色 ID 允许清单（离线子范围）
+
+- `DoubaoTtsSettings` 增加 `AuthorizedVoiceTypes`；校验最多 128 项、ID 格式与重复项，并随 TTS 非密钥设置保存。`TtsSettingsWindow` 增加多行输入；仅表示操作员本机登记，不代表云端音色已授权。
+- 本地：Core **1400/1400**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `3d092e3` 已推送，CI 仍 pending；R08.04 保持 🔄。
+- 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄77/⚠️1/☐41；电脑验证 0/19；完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-17 R08.03 豆包 TTS 安全配置（离线子范围）
 
 - 新增 `DoubaoTtsSettings`、`DoubaoTtsSettingsValidator`、`DoubaoTtsSettingsStore`、`HostDoubaoTtsSettingsWorkspace` 与 WPF `TtsSettingsWindow`；主窗口增加“语音合成...”按钮。只保存官方端点、资源 ID、认证模式和环境变量引用名，不保存或读取密钥值；限制 `DOUBAO_TTS_` 前缀变量、官方 WSS 端点及严格 JSON 文件。
