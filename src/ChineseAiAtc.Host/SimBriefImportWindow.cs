@@ -29,6 +29,8 @@ public sealed class SimBriefImportWindow : Window
     private readonly Button _fetch = new() { Content = "读取最新计划", Margin = new Thickness(0, 8, 0, 8) };
     private readonly Button _openOfp = new() { Content = "从本机 OFP XML 预览...", Margin = new Thickness(0, 0, 0, 8) };
     private readonly Button _airacReview = new() { Content = "AIRAC 兼容复核（操作员提供证据）...", Margin = new Thickness(0, 0, 0, 8), IsEnabled = false };
+    private readonly CheckBox _activationConfirm = new() { Content = "我明确确认将当前预览作为本会话计划上下文（不是导航验证，不改变频率、席位或管制状态）", Margin = new Thickness(0, 4, 0, 4) };
+    private readonly Button _activate = new() { Content = "确认激活当前预览", Margin = new Thickness(0, 0, 0, 8), IsEnabled = false };
     private HostFlightPlanResult? _lastPreview;
     private readonly TextBox _output = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
         AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 300 };
@@ -81,12 +83,15 @@ public sealed class SimBriefImportWindow : Window
         panel.Children.Add(_offlineConsent);
         panel.Children.Add(_openOfp);
         panel.Children.Add(_airacReview);
-        panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。授权记录保存在本机、最多 365 天，可随时撤销；每次读取仍需勾选确认；授权不代表验证账号所有权。",
+        panel.Children.Add(_activationConfirm);
+        panel.Children.Add(_activate);
+        panel.Children.Add(new TextBlock { Text = "预览不改变会话。激活必须再次勾选确认，只把计划绑定为当前会话上下文；导航身份、机场映射和航段仍需另行核验，不改变频率、席位或管制状态。授权记录保存在本机、最多 365 天，可随时撤销；每次读取仍需勾选确认；授权不代表验证账号所有权。",
             TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(_output); Content = panel;
         _fetch.Click += Fetch;
         _openOfp.Click += OpenOfflineOfp;
         _airacReview.Click += OpenAiracReview;
+        _activate.Click += ActivatePreview;
         _grantAuthorization.Click += GrantAuthorization;
         _revokeAuthorization.Click += RevokeAuthorization;
         _username.TextChanged += (_, _) => UpdateAuthorizationStatus();
@@ -235,6 +240,8 @@ public sealed class SimBriefImportWindow : Window
     {
         _lastPreview = r.IsAccepted ? r : null;
         _airacReview.IsEnabled = r.IsAccepted;
+        _activate.IsEnabled = r.IsAccepted;
+        _activationConfirm.IsChecked = false;
         var p = r.Plan;
         var matches = r.AirportMatches;
         var airportText = matches is null ? string.Empty : $"\n机场身份匹配：\n起飞：{matches.Origin.AirportRecordId ?? matches.Origin.Message}\n到达：{matches.Destination.AirportRecordId ?? matches.Destination.Message}\n备降：{matches.Alternate.AirportRecordId ?? matches.Alternate.Message}";
@@ -249,6 +256,24 @@ public sealed class SimBriefImportWindow : Window
     {
         if (_lastPreview is not { } preview) return;
         new AiracReviewWindow(_coordinator, _key, preview) { Owner = this }.ShowDialog();
+    }
+
+    private void ActivatePreview(object sender, RoutedEventArgs e)
+    {
+        if (_lastPreview is not { IsAccepted: true } preview)
+        {
+            _output.Text = "没有可激活的飞行计划预览，请先读取或解析 OFP。";
+            return;
+        }
+        var result = _coordinator.ActivatePreview(_key, preview.PreviewVersion,
+            _activationConfirm.IsChecked == true);
+        _output.Text = result.Message;
+        if (result is { IsAccepted: true })
+        {
+            _lastPreview = result;
+            _activate.IsEnabled = false;
+            _activationConfirm.IsChecked = false;
+        }
     }
 
     private async void Fetch(object sender, RoutedEventArgs e)

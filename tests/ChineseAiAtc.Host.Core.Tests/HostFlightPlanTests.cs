@@ -300,4 +300,119 @@ public sealed class HostFlightPlanTests
         Assert.AreEqual(HostFlightPlanStatus.Rejected,
             coordinator.CheckAircraft("sim:other", null).Status);
     }
+
+    [TestMethod]
+    public void ActivationRequiresConfirmationCurrentVersionAndSessionCallsign()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.RestoreAircraft(new FlightIdentityRecord
+        {
+            FlightId = "flight-1", AircraftKey = "sim:user", SessionId = "session-1",
+            Callsign = "CCA1234", Phase = FlightPhase.Parked,
+            Station = AtcStation.ClearanceDelivery, AirportRecordId = "CN-APT-0001", UpdatedAt = Now
+        });
+        var coordinator = new HostFlightPlanCoordinator(workspace, clock: () => Now);
+        var auth = new SimBriefAuthorization
+        {
+            State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "fixture",
+            ExpiresAtUtc = Now.AddHours(1)
+        };
+        static SimBriefPlanPayload Payload(string waypoint) => new()
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA1234",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = [waypoint]
+        };
+        var first = coordinator.ImportSimBriefPlan("sim:user", auth, Payload("WXI"));
+        Assert.IsTrue(first.IsAccepted);
+
+        var unconfirmed = coordinator.ActivatePreview("sim:user", first.PreviewVersion, false);
+        Assert.IsFalse(unconfirmed.IsAccepted);
+        StringAssert.Contains(unconfirmed.Message, "确认");
+        Assert.AreEqual(0, workspace.GetSummary("sim:user")!.ActiveFlightPlanVersion);
+
+        var unknownVersion = coordinator.ActivatePreview("sim:user",
+            first.PreviewVersion + 99, true);
+        Assert.IsFalse(unknownVersion.IsAccepted);
+        Assert.AreEqual(0, workspace.GetSummary("sim:user")!.ActiveFlightPlanVersion);
+
+        var activated = coordinator.ActivatePreview("sim:user", first.PreviewVersion, true);
+        Assert.IsTrue(activated.IsAccepted);
+        StringAssert.Contains(activated.Message, "导航身份未验证");
+        Assert.AreEqual(first.PreviewVersion,
+            workspace.GetSummary("sim:user")!.ActiveFlightPlanVersion);
+        Assert.AreEqual("ZBAA", workspace.GetSummary("sim:user")!.ActiveFlightPlanOrigin);
+
+        var replay = coordinator.ActivatePreview("sim:user", first.PreviewVersion, true);
+        Assert.IsFalse(replay.IsAccepted);
+        StringAssert.Contains(replay.Message, "版本");
+
+        var second = coordinator.ImportSimBriefPlan("sim:user", auth, Payload("SHA"));
+        Assert.IsTrue(second.IsAccepted);
+        Assert.IsTrue(second.PreviewVersion > first.PreviewVersion);
+        var stale = coordinator.ActivatePreview("sim:user", first.PreviewVersion, true);
+        Assert.IsFalse(stale.IsAccepted);
+        var replaced = coordinator.ActivatePreview("sim:user", second.PreviewVersion, true);
+        Assert.IsTrue(replaced.IsAccepted);
+        Assert.AreEqual(second.PreviewVersion,
+            workspace.GetSummary("sim:user")!.ActiveFlightPlanVersion);
+    }
+
+    [TestMethod]
+    public void AiracConflictBlocksActivationAndCompatibleCheckIsStored()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.RestoreAircraft(new FlightIdentityRecord
+        {
+            FlightId = "flight-1", AircraftKey = "sim:user", SessionId = "session-1",
+            Callsign = "CCA1234", Phase = FlightPhase.Parked,
+            Station = AtcStation.ClearanceDelivery, AirportRecordId = "CN-APT-0001", UpdatedAt = Now
+        });
+        var coordinator = new HostFlightPlanCoordinator(workspace, clock: () => Now);
+        var path = Path.Combine(Path.GetTempPath(), "atc-activation-" + Guid.NewGuid().ToString("N") + ".xml");
+        File.WriteAllText(path, OfpXml());
+        try
+        {
+            var preview = coordinator.ImportOfflineOfpFile("sim:user", path, userConfirmed: true);
+            Assert.IsTrue(preview.IsAccepted);
+            var incomplete = coordinator.CheckPreviewAirac("sim:user", preview,
+                new AiracCompatibilityRequest
+                {
+                    Cycles = [new() { SourceName = "FMS", Cycle = "2413" }],
+                    CycleSetComplete = true,
+                    RequestedWaypoints = ["WXI", "SHA"]
+                });
+            Assert.IsFalse(incomplete.IsAccepted);
+            var blocked = coordinator.ActivatePreview("sim:user", preview.PreviewVersion, true);
+            Assert.IsFalse(blocked.IsAccepted);
+            Assert.AreEqual(0, workspace.GetSummary("sim:user")!.ActiveFlightPlanVersion);
+
+            AiracSourceRouteEvidence Evidence() => new() { LegsVerified = true,
+                Occurrences = [new("WXI", "WXI", "id-WXI"), new("SHA", "SHA", "id-SHA")] };
+            var compatible = coordinator.CheckPreviewAirac("sim:user", preview,
+                new AiracCompatibilityRequest
+                {
+                    Cycles = [new() { SourceName = "FMS", Cycle = "2413" },
+                        new() { SourceName = "MSFS", Cycle = "2413" },
+                        new() { SourceName = "SimBrief", Cycle = "2413" }],
+                    CycleSetComplete = true,
+                    RouteEvidence = [Evidence() with { SourceName = "FMS", Cycle = "2413" },
+                        Evidence() with { SourceName = "MSFS", Cycle = "2413" },
+                        Evidence() with { SourceName = "SimBrief", Cycle = "2413" }],
+                    RequestedWaypoints = ["WXI", "SHA"],
+                    AvailableWaypoints = ["WXI", "SHA"], AvailableSetComplete = true
+                });
+            Assert.IsTrue(compatible.IsAccepted, compatible.Message);
+            var activated = coordinator.ActivatePreview("sim:user", preview.PreviewVersion, true);
+            Assert.IsTrue(activated.IsAccepted, activated.Message);
+            Assert.AreEqual(preview.PreviewVersion,
+                workspace.GetSummary("sim:user")!.ActiveFlightPlanVersion);
+            Assert.AreEqual("session-1", workspace.GetSummary("sim:user")!.SessionId);
+            Assert.AreEqual(FlightPhase.Parked,
+                workspace.GetSummary("sim:user")!.CurrentFlightPhase);
+            Assert.AreEqual(AtcStation.ClearanceDelivery,
+                workspace.GetSummary("sim:user")!.ActiveStation);
+        }
+        finally { File.Delete(path); }
+    }
 }

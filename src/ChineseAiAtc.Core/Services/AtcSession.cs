@@ -20,6 +20,7 @@ public sealed class AtcSession
     private long _nextEventSequence = 1;
     private DateTimeOffset _lastEventTimestamp = DateTimeOffset.MinValue;
     private ActiveReadbackPlayback? _activeReadbackPlayback;
+    private ActiveFlightPlan? _activeFlightPlan;
 
     public string SessionId { get; }
     public IReadOnlyList<AtcSessionEvent> EventJournal => _eventJournal.AsReadOnly();
@@ -27,6 +28,7 @@ public sealed class AtcSession
     public string? EventJournalPersistenceErrorCode { get; private set; }
 
     public AircraftSnapshot Aircraft { get; private set; }
+    public ActiveFlightPlan? ActiveFlightPlan => _activeFlightPlan;
     public AtcPhraseologyLanguage PhraseologyLanguage { get; private set; } = AtcPhraseologyLanguage.Chinese;
     public AtcStation ActiveStation { get; private set; } = AtcStation.Unknown;
     public FlightPhase CurrentFlightPhase { get; private set; } = FlightPhase.Unknown;
@@ -94,7 +96,75 @@ public sealed class AtcSession
     public void UpdateAircraft(AircraftSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        var callsignChanged = !string.Equals(Aircraft.Callsign, snapshot.Callsign,
+            StringComparison.OrdinalIgnoreCase);
         Aircraft = snapshot;
+        // A plan is bound to the session callsign. A changed identity must not
+        // silently keep the previous pilot's plan active.
+        if (callsignChanged) _activeFlightPlan = null;
+    }
+
+    /// <summary>
+    /// Activates an already accepted, explicitly pilot-confirmed plan as this
+    /// session's plan context. It never validates navigation identity and never
+    /// changes frequency, clearance or controller state. A newer version replaces
+    /// the previous plan; replaying an old or already-active version is rejected.
+    /// </summary>
+    public FlightPlanActivationResult TryActivateFlightPlan(FlightPlanActivationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        FlightPlanActivationResult Reject(string message) => new() { Message = message };
+
+        if (!request.PilotConfirmed)
+            return Reject("飞行员未明确确认该计划，未激活。");
+        if (request.PreviewVersion <= 0)
+            return Reject("飞行计划预览版本无效，未激活。");
+        if (request.Plan is not { IsAccepted: true } plan)
+            return Reject("飞行计划预览无效，未激活。");
+        if (request.Airac is { IsAccepted: false })
+            return Reject("AIRAC 兼容性仍有冲突或待确认替代，未激活计划。");
+        if (request.Aircraft is { AtcContinues: false })
+            return Reject("机模兼容性判定拒绝，未激活计划。");
+        var planCallsign = NormalizeCallsign(request.Callsign);
+        if (planCallsign.Length == 0 || !string.Equals(planCallsign,
+                NormalizeCallsign(plan.Callsign), StringComparison.Ordinal))
+            return Reject("激活请求呼号与飞行计划呼号不一致，未激活。");
+        var sessionCallsign = NormalizeCallsign(Aircraft.Callsign);
+        if (sessionCallsign.Length == 0 || sessionCallsign == "未知呼号")
+            return Reject("当前会话呼号无效，未激活飞行计划。");
+        if (!string.Equals(sessionCallsign, planCallsign, StringComparison.Ordinal))
+            return Reject("飞行计划呼号与当前会话呼号不一致，未激活。");
+        if (_activeFlightPlan is { } current && request.PreviewVersion <= current.PreviewVersion)
+            return Reject("飞行计划版本不是更新的预览，未替换当前计划。");
+
+        var active = new ActiveFlightPlan
+        {
+            PreviewVersion = request.PreviewVersion,
+            Plan = plan,
+            Airac = request.Airac,
+            Aircraft = request.Aircraft,
+            ConfirmedAtUtc = DateTimeOffset.UtcNow,
+            NavigationIdentityValidated = false,
+            RouteSyntaxValid = plan.RouteAnalysis?.IsSyntaxValid == true
+        };
+        _activeFlightPlan = active;
+        var details = new List<string>
+        {
+            $"已激活飞行计划 #{request.PreviewVersion}（{plan.OriginIcao} → {plan.DestinationIcao}）。",
+            "导航身份未验证；本会话仅将其作为计划上下文，不用于导航或自动转频。"
+        };
+        if (request.Airac is null) details.Add("AIRAC 兼容性未核验。");
+        if (request.Aircraft is null) details.Add("机模能力未核验。");
+        if (!active.RouteSyntaxValid) details.Add("航路语法仍有问题，原计划文本已保留。");
+        return new() { IsAccepted = true, ActivePlan = active, Message = string.Join(" ", details) };
+    }
+
+    private static string NormalizeCallsign(string? callsign)
+    {
+        if (string.IsNullOrWhiteSpace(callsign)) return string.Empty;
+        return AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var canonical)
+            ? canonical
+            : string.Concat(callsign.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
     }
 
     /// <summary>

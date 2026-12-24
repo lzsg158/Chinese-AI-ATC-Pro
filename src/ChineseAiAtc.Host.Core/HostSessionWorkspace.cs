@@ -172,6 +172,22 @@ public sealed class HostSessionWorkspace
     }
 
     /// <summary>
+    /// Activates an accepted, explicitly pilot-confirmed flight plan in the
+    /// session under the stable aircraft key. No session is created implicitly.
+    /// </summary>
+    public FlightPlanActivationResult ActivateFlightPlan(string aircraftKey,
+        FlightPlanActivationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (string.IsNullOrWhiteSpace(aircraftKey)
+            || !_manager.TryGetSession(aircraftKey.Trim(), out var session) || session is null)
+            return new() { Message = "未找到航空器会话，飞行计划未激活。" };
+        var result = session.TryActivateFlightPlan(request);
+        if (result.IsAccepted) Refresh();
+        return result;
+    }
+
+    /// <summary>
     /// Creates a first-admission session carrying a trusted initial phase
     /// (R01.04). The initial-state result is checked before registration:
     /// when it is rejected nothing is registered and the rejection is

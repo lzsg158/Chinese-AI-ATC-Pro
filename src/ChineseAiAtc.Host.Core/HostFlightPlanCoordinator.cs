@@ -57,7 +57,8 @@ public sealed class HostFlightPlanCoordinator
 
     private readonly object _auditGate = new();
     private readonly object _previewGate = new();
-    private readonly Dictionary<string, (string SessionId, long Version)> _latestPreviews
+    private sealed record PreviewState(string SessionId, long Version, HostFlightPlanResult Result);
+    private readonly Dictionary<string, PreviewState> _latestPreviews
         = new(StringComparer.Ordinal);
     private long _previewSequence;
     public IReadOnlyList<HostFlightPlanAuditEvent> AuditEvents
@@ -193,13 +194,18 @@ public sealed class HostFlightPlanCoordinator
         var matchText = matches.HasRequiredMatches
             ? " 起降机场身份已匹配。"
             : " 起降机场尚未全部匹配。";
-        var previewVersion = NextPreviewVersion(key, sessionId);
+        var previewVersion = NextPreviewSequence();
         var messageText = plan.Message + routeText + matchText
             + $" 预览版本 #{previewVersion}，仅保留预览，计划未激活。";
         Audit(key, "SimBriefPreviewReviewed", messageText);
-        return new() { Status = HostFlightPlanStatus.Accepted, AircraftKey = key,
+        var result = new HostFlightPlanResult
+        {
+            Status = HostFlightPlanStatus.Accepted, AircraftKey = key,
             SessionId = sessionId, Plan = plan, AirportMatches = matches,
-            PreviewVersion = previewVersion, Message = messageText };
+            PreviewVersion = previewVersion, Message = messageText
+        };
+        StorePreview(key, sessionId, result);
+        return result;
     }
 
     /// <summary>Checks evidence against a specific OFP preview, without activating it.
@@ -220,24 +226,90 @@ public sealed class HostFlightPlanCoordinator
             return Reject("飞行计划预览与当前航空器会话不一致。");
         if (!IsCurrentPreview(key, session.SessionId, preview.PreviewVersion))
             return Reject("飞行计划预览版本已失效，请重新读取 OFP 预览。");
+        void MarkFailed(string message) => UpdatePreview(key, session.SessionId,
+            preview with
+            {
+                Airac = new AiracCompatibilityResult
+                {
+                    Status = AiracCompatibilityStatus.Rejected, Message = message
+                }
+            });
         if (plan.RouteAnalysis?.IsSyntaxValid != true || plan.Navlog.Count == 0
             || plan.Issues.Any(i => i.Code.StartsWith("SIMBRIEF_NAVLOG_", StringComparison.Ordinal)))
+        {
+            MarkFailed("缺少完整航路语法或导航日志，未进行兼容判定。");
             return Reject("缺少完整航路语法或导航日志，未进行兼容判定。");
+        }
         if (request?.RequestedWaypoints is not { } requested
             || !requested.SequenceEqual(plan.Navlog.Select(f => f.Identifier), StringComparer.Ordinal))
+        {
+            MarkFailed("导航证据的航点顺序与 OFP 导航日志不一致。");
             return Reject("导航证据的航点顺序与 OFP 导航日志不一致。");
+        }
         if (!AiracCompatibilityEvaluator.IsValidCycle(plan.AiracCycle)
             || request.Cycles?.Count(c => c?.SourceName == "SimBrief" && c.Cycle == plan.AiracCycle) != 1)
+        {
+            MarkFailed("SimBrief 周期证据与 OFP 不一致。");
             return Reject("SimBrief 周期证据与 OFP 不一致。");
+        }
         var result = _airac.Evaluate(request);
         if (_workspace.GetSummary(key)?.SessionId != session.SessionId)
             return Reject("航空器会话已改变，兼容结果未应用。");
-        Audit(key, result.IsAccepted ? "AiracPreviewCompatible" : "AiracPreviewConflict", result.Message);
-        return preview with
+        var updated = preview with
         {
             Status = result.IsAccepted ? HostFlightPlanStatus.Accepted : HostFlightPlanStatus.Rejected,
             Airac = result, Message = result.Message + " 仅兼容预览，计划未激活。"
         };
+        UpdatePreview(key, session.SessionId, updated);
+        Audit(key, result.IsAccepted ? "AiracPreviewCompatible" : "AiracPreviewConflict", result.Message);
+        return updated;
+    }
+
+    /// <summary>Explicit pilot confirmation of the current preview. Activation is
+    /// permitted in a live session only for the latest accepted preview version;
+    /// it binds plan context to the session and never claims navigation identity,
+    /// changes COM frequencies, or bypasses AIRAC/aircraft conflicts.</summary>
+    public HostFlightPlanResult ActivatePreview(string? aircraftKey,
+        long previewVersion, bool pilotConfirmed)
+    {
+        if (Gate(aircraftKey) is { } rejected) return rejected;
+        var key = aircraftKey!.Trim();
+        var session = _workspace.GetSummary(key)!;
+        HostFlightPlanResult Reject(string message)
+        {
+            Audit(key, "FlightPlanActivationRejected", message);
+            return new() { AircraftKey = key, SessionId = session.SessionId,
+                PreviewVersion = previewVersion, Message = message };
+        }
+        if (!pilotConfirmed)
+            return Reject("飞行员未明确确认该飞行计划，未激活。");
+        HostFlightPlanResult? stored;
+        lock (_previewGate)
+        {
+            stored = _latestPreviews.TryGetValue(key, out var current)
+                && current.Version == previewVersion && current.SessionId == session.SessionId
+                ? current.Result
+                : null;
+        }
+        if (stored is null)
+            return Reject("飞行计划预览版本已失效或不属于当前会话，未激活。");
+        if (stored.Status != HostFlightPlanStatus.Accepted)
+            return Reject("飞行计划预览未通过校验，未激活。");
+        var activation = _workspace.ActivateFlightPlan(key, new FlightPlanActivationRequest
+        {
+            PreviewVersion = previewVersion,
+            PilotConfirmed = pilotConfirmed,
+            Callsign = stored.Plan?.Callsign,
+            Plan = stored.Plan,
+            Airac = stored.Airac,
+            Aircraft = stored.Aircraft
+        });
+        if (!activation.IsAccepted)
+            return Reject(activation.Message);
+        var active = stored with { Status = HostFlightPlanStatus.Accepted, Message = activation.Message };
+        UpdatePreview(key, session.SessionId, active);
+        Audit(key, "FlightPlanActivated", activation.Message);
+        return active;
     }
 
     public HostFlightPlanResult CheckAirac(string? aircraftKey,
@@ -270,13 +342,25 @@ public sealed class HostFlightPlanCoordinator
         };
     }
 
-    private long NextPreviewVersion(string key, string sessionId)
+    private long NextPreviewSequence()
+    {
+        lock (_previewGate) return ++_previewSequence;
+    }
+
+    private void StorePreview(string key, string sessionId, HostFlightPlanResult result)
+    {
+        lock (_previewGate)
+            _latestPreviews[key] = new PreviewState(sessionId, result.PreviewVersion, result);
+    }
+
+    private void UpdatePreview(string key, string sessionId, HostFlightPlanResult result)
     {
         lock (_previewGate)
         {
-            _previewSequence++;
-            _latestPreviews[key] = (sessionId, _previewSequence);
-            return _previewSequence;
+            if (!_latestPreviews.TryGetValue(key, out var current)
+                || current.SessionId != sessionId || current.Version != result.PreviewVersion)
+                return;
+            _latestPreviews[key] = new PreviewState(sessionId, result.PreviewVersion, result);
         }
     }
 

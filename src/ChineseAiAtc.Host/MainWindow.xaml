@@ -160,6 +160,8 @@
                                                     Binding="{Binding CurrentFlightPhase, Converter={StaticResource PhaseLabel}}" Width="70" />
                                 <DataGridTextColumn Header="通话"
                                                     Binding="{Binding HistoryCount}" Width="45" />
+                                <DataGridTextColumn Header="已激活计划"
+                                                    Binding="{Binding ActiveFlightPlanLabel}" Width="120" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <WrapPanel Grid.Row="1" Margin="0,8,0,0">

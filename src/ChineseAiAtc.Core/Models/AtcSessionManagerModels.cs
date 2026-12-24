@@ -34,6 +34,12 @@ public sealed record AtcSessionSummary
     public AtcStation? ExpectedNextStation { get; init; }
     public AtcStation? PendingHandoffStation { get; init; }
     public bool HasPendingReadback { get; init; }
+    public long ActiveFlightPlanVersion { get; init; }
+    public string? ActiveFlightPlanOrigin { get; init; }
+    public string? ActiveFlightPlanDestination { get; init; }
+    public string ActiveFlightPlanLabel => ActiveFlightPlanVersion <= 0
+        ? "—"
+        : $"#{ActiveFlightPlanVersion} {ActiveFlightPlanOrigin}→{ActiveFlightPlanDestination}";
     public int HistoryCount { get; init; }
     public string? LastControllerResponse { get; init; }
     public int EventJournalCount { get; init; }
