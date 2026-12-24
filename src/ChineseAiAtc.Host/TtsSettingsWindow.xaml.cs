@@ -73,6 +73,32 @@ public partial class TtsSettingsWindow : Window
         UpdateCredentialText(settings);
     }
 
+    private void AssignmentsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = BuildSettings();
+        var issues = DoubaoTtsSettingsValidator.Validate(settings);
+        if (issues.Count > 0)
+        {
+            StatusText.Text = "请先修正当前设置：" + string.Join("；", issues);
+            return;
+        }
+        var saved = _workspace.Save(settings);
+        if (!saved.IsSaved)
+        {
+            StatusText.Text = saved.Message;
+            return;
+        }
+
+        var window = new TtsVoiceAssignmentsWindow(_workspace, settings) { Owner = this };
+        if (window.ShowDialog() != true)
+            return;
+
+        var loaded = _workspace.Load();
+        if (loaded.IsLoaded && loaded.Settings is not null)
+            ApplySettings(loaded.Settings);
+        StatusText.Text = "已保存分角色/席位音色分配；真实语音合成与试听仍未接入。";
+    }
+
     private DoubaoTtsSettings BuildSettings() => new()
     {
         Endpoint = EndpointBox.Text.Trim(),

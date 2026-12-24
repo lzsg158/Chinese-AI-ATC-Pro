@@ -7,8 +7,8 @@ namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
 /// Strict local storage for non-secret Doubao TTS settings. The file contains only
-/// endpoint, resource ID, auth mode and environment-variable names; no key is ever
-/// serialized. Missing files are normal; malformed or oversized files are rejected.
+/// endpoint, resource ID, auth mode, environment-variable names, local voice allowlist
+/// and voice assignments; no key is ever serialized. Missing files are normal; malformed or oversized files are rejected.
 /// </summary>
 public sealed class DoubaoTtsSettingsStore
 {
@@ -54,7 +54,8 @@ public sealed class DoubaoTtsSettingsStore
                 ApiKeyEnvironmentVariable = file.ApiKeyEnvironmentVariable ?? string.Empty,
                 AppKeyEnvironmentVariable = file.AppKeyEnvironmentVariable ?? string.Empty,
                 AccessKeyEnvironmentVariable = file.AccessKeyEnvironmentVariable ?? string.Empty,
-                AuthorizedVoiceTypes = file.AuthorizedVoiceTypes ?? Array.Empty<string>()
+                AuthorizedVoiceTypes = file.AuthorizedVoiceTypes ?? Array.Empty<string>(),
+                VoiceAssignments = file.VoiceAssignments ?? Array.Empty<TtsVoiceAssignment>()
             };
             var issues = DoubaoTtsSettingsValidator.Validate(settings);
             if (issues.Count > 0)
@@ -95,7 +96,8 @@ public sealed class DoubaoTtsSettingsStore
                 ApiKeyEnvironmentVariable = settings.ApiKeyEnvironmentVariable,
                 AppKeyEnvironmentVariable = settings.AppKeyEnvironmentVariable,
                 AccessKeyEnvironmentVariable = settings.AccessKeyEnvironmentVariable,
-                AuthorizedVoiceTypes = settings.AuthorizedVoiceTypes ?? Array.Empty<string>()
+                AuthorizedVoiceTypes = settings.AuthorizedVoiceTypes ?? Array.Empty<string>(),
+                VoiceAssignments = settings.VoiceAssignments ?? Array.Empty<TtsVoiceAssignment>()
             };
             var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(file, SerializerOptions));
             if (bytes.Length > MaxFileBytes)
@@ -126,5 +128,6 @@ public sealed class DoubaoTtsSettingsStore
         public string? AppKeyEnvironmentVariable { get; init; }
         public string? AccessKeyEnvironmentVariable { get; init; }
         public string[]? AuthorizedVoiceTypes { get; init; }
+        public TtsVoiceAssignment[]? VoiceAssignments { get; init; }
     }
 }

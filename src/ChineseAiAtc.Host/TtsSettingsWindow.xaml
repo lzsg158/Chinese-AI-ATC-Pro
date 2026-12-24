@@ -90,8 +90,10 @@
                      TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" />
         </Grid>
 
-        <Button Grid.Row="8" Margin="0,14,0,0" Padding="18,5" HorizontalAlignment="Left"
-                Content="保存非密钥设置" Click="SaveButton_Click" />
+        <StackPanel Grid.Row="8" Orientation="Horizontal" Margin="0,14,0,0">
+            <Button Padding="18,5" Content="保存非密钥设置" Click="SaveButton_Click" />
+            <Button Padding="14,5" Margin="10,0,0,0" Content="分角色/席位音色分配..." Click="AssignmentsButton_Click" />
+        </StackPanel>
 
         <TextBlock Grid.Row="9" x:Name="CredentialText" Margin="0,12,0,0"
                    TextWrapping="Wrap" Foreground="#555" />

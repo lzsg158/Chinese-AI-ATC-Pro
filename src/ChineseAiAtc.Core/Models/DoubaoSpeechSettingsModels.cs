@@ -57,6 +57,23 @@ public sealed record DoubaoTtsSettings
     /// <summary>Operator-supplied allowlist of authorized voice IDs. The Core only
     /// validates and persists this list; it never claims provider-side authorization.</summary>
     public string[] AuthorizedVoiceTypes { get; init; } = Array.Empty<string>();
+
+    /// <summary>Optional per-seat and per-role voice assignments. Each entry selects one
+    /// operator-allowlisted voice plus local volume/speed/style settings. This is local
+    /// configuration only and does not prove provider authorization or playback support.</summary>
+    public TtsVoiceAssignment[] VoiceAssignments { get; init; } = Array.Empty<TtsVoiceAssignment>();
+}
+
+/// <summary>One local TTS voice assignment. AtcController entries must name a controller
+/// seat; all other roles must leave Station as Unknown.</summary>
+public sealed record TtsVoiceAssignment
+{
+    public AudioRole Role { get; init; }
+    public AtcStation Station { get; init; } = AtcStation.Unknown;
+    public string VoiceType { get; init; } = string.Empty;
+    public int Volume { get; init; } = 80;
+    public double Speed { get; init; } = 1.0;
+    public string? Style { get; init; }
 }
 
 public sealed record DoubaoTtsSettingsLoadResult

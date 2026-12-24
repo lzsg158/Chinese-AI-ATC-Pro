@@ -148,6 +148,48 @@ public sealed class DoubaoTtsSettingsStoreTests
     }
 
     [TestMethod]
+    public void SeatAssignmentsRequireAllowedVoicesAndUniqueKeys()
+    {
+        var settings = ValidApiKey() with
+        {
+            AuthorizedVoiceTypes = new[] { "zh_female_test", "zh_male_test" },
+            VoiceAssignments = new[]
+            {
+                new TtsVoiceAssignment { Role = AudioRole.AtcController, Station = AtcStation.ClearanceDelivery, VoiceType = "zh_female_test", Volume = 85, Speed = 1.1, Style = "calm" },
+                new TtsVoiceAssignment { Role = AudioRole.AtcController, Station = AtcStation.Tower, VoiceType = "zh_male_test", Volume = 90, Speed = 1.0 },
+                new TtsVoiceAssignment { Role = AudioRole.Purser, Station = AtcStation.Unknown, VoiceType = "zh_female_test", Volume = 75, Speed = 1.0 }
+            }
+        };
+        CollectionAssert.AreEqual(Array.Empty<string>(), DoubaoTtsSettingsValidator.Validate(settings).ToArray());
+
+        var file = Path.Combine(_directory, "tts.json");
+        Assert.IsTrue(new DoubaoTtsSettingsStore().Save(file, settings).IsSaved);
+        var loaded = new DoubaoTtsSettingsStore().Load(file);
+        Assert.IsTrue(loaded.IsLoaded);
+        Assert.AreEqual(3, loaded.Settings!.VoiceAssignments.Length);
+        Assert.AreEqual(AtcStation.Tower, loaded.Settings.VoiceAssignments[1].Station);
+        Assert.AreEqual(1.1, loaded.Settings.VoiceAssignments[0].Speed);
+
+        var unknownVoice = settings with
+        {
+            VoiceAssignments = new[] { settings.VoiceAssignments[0] with { VoiceType = "not_allowed" } }
+        };
+        Assert.IsTrue(DoubaoTtsSettingsValidator.Validate(unknownVoice).Any(i => i.Contains("授权清单", StringComparison.Ordinal)));
+
+        var duplicate = settings with
+        {
+            VoiceAssignments = new[] { settings.VoiceAssignments[0], settings.VoiceAssignments[0] with { VoiceType = "zh_male_test" } }
+        };
+        Assert.IsTrue(DoubaoTtsSettingsValidator.Validate(duplicate).Any(i => i.Contains("重复", StringComparison.Ordinal)));
+
+        var stationOnCabin = settings with
+        {
+            VoiceAssignments = new[] { settings.VoiceAssignments[2] with { Station = AtcStation.Tower } }
+        };
+        Assert.IsTrue(DoubaoTtsSettingsValidator.Validate(stationOnCabin).Any(i => i.Contains("非管制角色", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public void RedactorRemovesKnownCredentialsHeadersAndQuerySecrets()
     {
         var text = "Authorization: Bearer abcdef123456 X-Api-Key=sk-live-123456 "

@@ -60,8 +60,69 @@ public static class DoubaoTtsSettingsValidator
                 issues.Add("授权音色 ID 不能重复。");
         }
 
+        ValidateAssignments(settings, seen, issues);
         return issues;
     }
+
+    private static void ValidateAssignments(
+        DoubaoTtsSettings settings,
+        HashSet<string> authorizedVoices,
+        List<string> issues)
+    {
+        var assignments = settings.VoiceAssignments ?? Array.Empty<TtsVoiceAssignment>();
+        if (assignments.Length > 64)
+            issues.Add("分角色/席位音色分配最多保存 64 条。");
+
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        for (var index = 0; index < assignments.Length; index++)
+        {
+            var item = assignments[index];
+            var label = $"第 {index + 1} 条音色分配";
+            if (item is null)
+            {
+                issues.Add(label + "为空。");
+                continue;
+            }
+
+            if (!Enum.IsDefined(item.Role))
+            {
+                issues.Add(label + "的角色无效。");
+            }
+            else if (item.Role == AudioRole.AtcController)
+            {
+                if (!IsControllerStation(item.Station))
+                    issues.Add(label + "必须选择有效的管制席位。");
+            }
+            else if (item.Station != AtcStation.Unknown)
+            {
+                issues.Add(label + "的非管制角色不能指定管制席位。");
+            }
+
+            if (string.IsNullOrWhiteSpace(item.VoiceType)
+                || !VoiceTypePattern.IsMatch(item.VoiceType))
+                issues.Add(label + "的音色 ID 格式无效。");
+            else if (!authorizedVoices.Contains(item.VoiceType))
+                issues.Add(label + "的音色 ID 不在本机授权清单中。");
+
+            if (item.Volume is < 0 or > 100)
+                issues.Add(label + "的音量必须在 0 至 100 之间。");
+
+            if (double.IsNaN(item.Speed) || double.IsInfinity(item.Speed)
+                || item.Speed < 0.5 || item.Speed > 2.0)
+                issues.Add(label + "的语速必须在 0.5 至 2.0 之间。");
+
+            if (item.Style is not null && item.Style.Length > 64)
+                issues.Add(label + "的风格不能超过 64 个字符。");
+
+            var key = $"{(int)item.Role}:{(int)item.Station}";
+            if (!keys.Add(key))
+                issues.Add(label + "与已有角色/席位重复。");
+        }
+    }
+
+    private static bool IsControllerStation(AtcStation station) => station is
+        AtcStation.ClearanceDelivery or AtcStation.Ground or AtcStation.Apron
+        or AtcStation.Tower or AtcStation.Departure or AtcStation.Approach or AtcStation.Center;
 
     /// <summary>Only the official WSS endpoint path is accepted; credentials must not be
     /// smuggled through user-info or query parameters.</summary>
