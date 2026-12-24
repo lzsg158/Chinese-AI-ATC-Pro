@@ -54,6 +54,7 @@ public partial class MainWindow : Window
 
     private readonly HostSessionWorkspace _workspace;
     private readonly HostCaptainAnnouncementWorkspace _captainAnnouncements;
+    private readonly HostCabinAnnouncementWorkspace _cabinAnnouncements;
     private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
@@ -100,6 +101,7 @@ public partial class MainWindow : Window
         }
 
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace);
+        _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, _captainAnnouncements.Audio);
 
         string audioSettingsStartupMessage;
         try
@@ -847,6 +849,22 @@ public partial class MainWindow : Window
         UpdateSelectedSession();
     }
 
+    private void CabinAnnouncementButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
+        {
+            StatusText.Text = "请先选择当前航空器会话。";
+            return;
+        }
+        var window = new CabinAnnouncementWindow(
+            _workspace,
+            _cabinAnnouncements,
+            selected.AircraftKey) { Owner = this };
+        window.ShowDialog();
+        _workspace.Refresh();
+        UpdateSelectedSession();
+    }
+
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new CopilotChecklistWindow { Owner = this };
@@ -999,6 +1017,7 @@ public partial class MainWindow : Window
     {
         _bridgeTimer.Stop();
         _captainAnnouncements.Dispose();
+        _cabinAnnouncements.Dispose();
         _automation.ClearAutoAdmittedSessions();
         if (_bridgeSupervisor is { } supervisor)
         {
