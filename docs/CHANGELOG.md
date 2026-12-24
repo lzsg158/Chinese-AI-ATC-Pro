@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-25 R12.02–R12.04 送餐广播（离线子范围）
+- 新增巡航自动/手动送餐、餐饮/饮料/特殊餐入队、手动暂停/恢复、颠簸/安全暂停与原因清除、结束终止、下一航班重置；安全暂停未清除前不可手动恢复，所有广播只入统一队列、使用乘务员角色。
+- 新增 Host 工作区、WPF“送餐广播...”窗口及主窗口入口；按飞机隔离并订阅已接受阶段。本地 Core **1461/1461**、Host.Core **245/245**、Python **11/11**、WPF **0 警告 0 错误**；提交 `8288cf5`；GitHub Actions 运行 [#51685348274](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51685348274) 成功。R12.02–R12.04 与 MOD-25 进入 ☑️；真实音频/事件源/实机待验。
 ## 2026-12-25 — MOD-24 AI 客舱广播（离线子范围）
 - 新增阶段驱动的中文/英文/双语欢迎、安全须知、空中服务与到达准备广播；双语由乘务长/乘务员 4 个片段组成，单片段活动；支持手动暂停/恢复/停止/重播/中断与恢复，自动手动共享状态并去重；音频请求只进入统一 Global Audio Manager，不合成或播放音频。
 - 新增 Host 工作区、WPF 客舱广播窗口及主窗口入口；与机长广播共享音频管理器。本地 Core **1453/1453**、Host.Core **238/238**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `80ae63a`；GitHub Actions 运行 [#51683164060](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51683164060) 成功（Linux/Windows acceptance）。R12.01、R12.05、V24 进入 ☑️，MOD-24 转为 ☑️；真实音频/实机仍待电脑验证。

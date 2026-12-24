@@ -1791,3 +1791,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `CabinAnnouncementServiceTests`（7 项）：双语 4 片段顺序与单活动请求；阶段映射去重并跳过未知阶段；关闭自动后仍可手动；忙碌/非法输入不额外入队；中断后从未完成片段恢复；暂停/恢复/停止/重播操作同一序列；英文单语 2 片段并支持手动中断。
 - `HostCabinAnnouncementWorkspaceTests`（6 项）：初始会话入队并按已接受阶段转换；被拒绝转换不入队；自动关闭后仍允许手动且按阶段去重；多飞机手动状态隔离；开始/完成只推进指定飞机；中断后恢复不重播已完成片段。
 - 本地：Core **1453/1453**、Host.Core **238/238**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `80ae63a`；GitHub Actions 运行 [#51683164060](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51683164060) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线队列、文本/片段状态和 WPF 编译；不证明真实 TTS/音色、音频输出、Windows 人工交互或 MSFS 2024 实机。
+
+## 2026-12-25 · MOD-25 送餐广播离线回归
+
+- `MealServiceSessionTests`（8 项）：巡航自动开始与手动状态共享；餐饮/饮料/特殊餐入队且不合成音频；暂停阻止内容并可手动恢复；颠簸/安全暂停阻止手动恢复，清除后恢复；结束终止与下一航班重置；无效输入不入队不改状态；关闭自动仍可手动并跟踪阶段；安全暂停使用安全优先级并替换未播内容。
+- `HostMealServiceWorkspaceTests`（7 项）：已接受巡航阶段自动开始并与手动共享状态；关闭自动不自动入队但允许手动；被拒绝阶段转换不自动开始；多飞机服务隔离；安全暂停清除前拒绝手动恢复；结束后重置允许下一航班且晚到自动不重启；队列模拟使用乘务员角色和共享音频管理器。
+- 本地：Core **1461/1461**、Host.Core **245/245**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `8288cf5`；GitHub Actions 运行 [#51685348274](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51685348274) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线状态机、队列文本和 WPF 编译；不证明真实音频、真实颠簸/安全数据源、Windows 人工交互或 MSFS 2024 实机。

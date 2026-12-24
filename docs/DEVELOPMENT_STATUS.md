@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-25 R12.02–R12.04 送餐广播（离线子范围）
+
+- 新增 `MealServiceModels`、`MealServiceSession`、`MealServiceText`：巡航自动/手动开始送餐，三类内容入队，手动/颠簸/安全暂停与原因清除，结束终止及下一航班重置；安全暂停未清除前禁止手动恢复，暂停/安全事件使用对应音频优先级并取消未播内容，全部经乘务员角色进入统一队列，仅入队不播放。
+- 新增 `HostMealServiceWorkspace`、WPF `MealServiceWindow` 和主窗口“送餐广播...”入口，按飞机隔离并订阅已接受阶段变化；不接真实 TTS/音频、真实颠簸/安全源或模拟器。
+- 本地 Core **1461/1461**、Host.Core **245/245**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- R12.02、R12.03、R12.04 进入 ☑️，MOD-25 转为 ☑️；真实 TTS/音频、真实事件源、Windows 人工交互和 MSFS 2024 实机仍待电脑验证。
+- 提交 `8288cf5` 已推送；GitHub Actions 运行 [#51685348274](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51685348274) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️8/🔄26/⚠️1/☐9；140 追踪项 ☑️36/🔄82/⚠️1/☐21；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-24 R12.01/R12.05/V24 AI 客舱广播（离线子范围）
 
 - 新增 `CabinAnnouncementModels`、`CabinAnnouncementText`、`CabinAnnouncementService`：阶段自动映射欢迎/安全须知/空中服务/到达准备，支持中文/英文/双语；双语按乘务长与乘务员角色生成 4 个片段，单片段活动。手动开始、暂停/恢复/停止/重播、中断/恢复；手动与自动共享状态并去重，阶段切换清除旧广播。只入统一 `GlobalAudioManager`，不合成或播放音频。
