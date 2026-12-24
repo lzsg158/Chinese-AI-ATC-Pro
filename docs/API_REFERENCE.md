@@ -1069,3 +1069,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 过期版本、跨会话版本及手工构造的无版本预览均被拒绝；被拒绝的 OFP 不会覆盖或失效当前已接受预览。`SimBriefImportWindow` 显示当前预览版本号。
 - 仍仅预览：不激活飞行计划，不写电台/COM，不改会话阶段或席位；真实导航适配器、可信映射和实机未接入。
 - 本地验证：Core **1364/1364**、Host.Core **165/165**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `f55b51f` 的 TeamCity 主构建 #73 / Job 1 #74 均 success。R06.05–R06.07 保持 🔄，统计不变。
+
+## 2026-12-24 · MOD-12 / R06.01 SimBrief 用户名可选本机保存（账号配置离线子范围）
+
+- 新增 `HostSimBriefSettingsWorkspace`：文件位于 `%LOCALAPPDATA%/ChineseAiAtcPro/simbrief-settings.json`，schema v1 仅保存 `version` 与可选 `username`。用户名为 1–128 个非控制字符（两端空白会去除）；不保存密码、令牌、OAuth 凭据或跨会话授权。`Load` 对缺失文件不告警，对损坏、超限、版本不支持或用户名无效的文件忽略并告警；`SaveUsername` 原子写入；`Clear` 删除保存值。
+- [SimBriefImportWindow](../src/ChineseAiAtc.Host/SimBriefImportWindow.cs) 增加“在本机记住 SimBrief 用户名”选项，加载已存用户名，取消勾选时清除；授权仍限定为本次读取，每次必须重新勾选。仍仅预览，不激活计划、不写电台/COM。
+- 新增 8 项 Host.Core 回归；本地 Core **1364/1364**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**。R06.01 保持 🔄，团队城市待核实；真实 SimBrief 网络、账号所有权验证及完整授权管理仍未完成。

@@ -1649,3 +1649,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 本地结果：Core **1364/1364**、Host.Core **165/165**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
 - 未执行真实 SimBrief 网络、真实导航数据、真实 COM、Windows 桌面人工操作或 MSFS 2024；不改变电脑验证 0/19。R06.05–R06.07 保持 🔄，统计不变。
 - 补记：提交 `922f058` 的 TeamCity 主构建 #69、Job 1 #70 均 success；本次提交 `f55b51f` 的 TeamCity 主构建 #73、Job 1 #74 均 success；日志页面仍需 TeamCity 登录。
+
+## 2026-12-24 · MOD-12 / R06.01 SimBrief 用户名可选保存回归
+
+- 新增 8 项 `HostSimBriefSettingsWorkspaceTests`：缺失文件、保存后重载、文件不含密码/授权/同意字段、拒绝空值/控制字符/超长用户名、清除、损坏 JSON、版本不支持、存储用户名无效。
+- 本地结果：Core **1364/1364**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 未执行真实 SimBrief 网络、真实账号授权、Windows 人工点击或 MSFS 2024；电脑验证仍为 0/19。R06.01 保持 🔄。TeamCity 待核实。

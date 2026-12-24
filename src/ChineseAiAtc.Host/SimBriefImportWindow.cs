@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.IO;
+using System.Security;
 using System.Windows;
 using System.Windows.Controls;
 using ChineseAiAtc.Core.Models;
@@ -6,13 +8,15 @@ using ChineseAiAtc.Host.Core;
 
 namespace ChineseAiAtc.Host;
 
-/// <summary>Explicit user action; no polling, no password or stored username.</summary>
+/// <summary>Explicit user action; no polling, no password or standing authorization.</summary>
 public sealed class SimBriefImportWindow : Window
 {
     private readonly HostFlightPlanCoordinator _coordinator;
     private readonly string _key;
     private readonly TextBox _username = new() { MaxLength = 128 };
+    private readonly CheckBox _remember = new() { Content = "在本机记住 SimBrief 用户名（不保存密码或授权）" };
     private readonly CheckBox _consent = new() { Content = "我授权读取自己的最新 SimBrief 飞行计划" };
+    private readonly HostSimBriefSettingsWorkspace? _settings;
     private readonly Button _fetch = new() { Content = "读取最新计划", Margin = new Thickness(0, 8, 0, 8) };
     private readonly TextBox _output = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
         AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 300 };
@@ -23,14 +27,31 @@ public sealed class SimBriefImportWindow : Window
         _coordinator = coordinator; _key = aircraftKey;
         Title = "SimBrief 飞行计划预览"; Width = 640; Height = 540;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        try
+        {
+            _settings = new HostSimBriefSettingsWorkspace(HostSimBriefSettingsWorkspace.DefaultFilePath);
+            _settings.Load();
+            _username.Text = _settings.Username;
+            _remember.IsChecked = _settings.HasStoredUsername;
+            _output.Text = _settings.LoadStatus;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or InvalidOperationException or SecurityException)
+        {
+            _settings = null;
+            _output.Text = $"无法读取 SimBrief 账号设置：{error.Message}";
+        }
         var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock { Text = "SimBrief 用户名（不需要密码，关闭窗口后不保存）" });
-        panel.Children.Add(_username); panel.Children.Add(_consent); panel.Children.Add(_fetch);
-        panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。",
+        panel.Children.Add(new TextBlock { Text = "SimBrief 用户名（不需要密码；可勾选后仅在本机保存用户名）" });
+        panel.Children.Add(_username); panel.Children.Add(_remember); panel.Children.Add(_consent);
+        panel.Children.Add(_fetch);
+        panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。授权仅本次读取有效。",
             TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(_output); Content = panel;
         _fetch.Click += Fetch;
-        Closed += (_, _) => { _cancel.Cancel(); _username.Clear(); };
+        _remember.Checked += (_, _) => ShowSettingsMessage();
+        _remember.Unchecked += (_, _) => ShowSettingsMessage();
+        Closed += (_, _) => { _cancel.Cancel(); PersistRememberedUsername(); _username.Clear(); };
     }
 
     private static string FormatRoute(SimBriefRouteParseResult? route)
@@ -59,6 +80,35 @@ public sealed class SimBriefImportWindow : Window
         return $"导航日志：{fixes.Count} 点（OFP 原值，未与导航数据库核对）\n{points}";
     }
 
+    private string? PersistRememberedUsername()
+    {
+        if (_settings is null) return null;
+        try
+        {
+            if (_remember.IsChecked == true)
+            {
+                if (!string.IsNullOrWhiteSpace(_username.Text))
+                    _settings.SaveUsername(_username.Text);
+            }
+            else
+            {
+                _settings.Clear();
+            }
+            return null;
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException or SecurityException)
+        {
+            return $"SimBrief 用户名设置未保存：{error.Message}";
+        }
+    }
+
+    private void ShowSettingsMessage()
+    {
+        var message = PersistRememberedUsername();
+        if (message is not null) _output.Text = message;
+    }
+
     private async void Fetch(object sender, RoutedEventArgs e)
     {
         _fetch.IsEnabled = false;
@@ -75,6 +125,8 @@ public sealed class SimBriefImportWindow : Window
             _output.Text = r.IsAccepted && p?.IsAccepted == true
                 ? $"{r.Message}\n预览版本：#{r.PreviewVersion}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{routeText}\n{navlogText}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
                 : r.Message;
+            var settingsMessage = PersistRememberedUsername();
+            if (settingsMessage is not null) _output.Text += "\n" + settingsMessage;
         }
         finally { if (!_cancel.IsCancellationRequested) _fetch.IsEnabled = true; }
     }

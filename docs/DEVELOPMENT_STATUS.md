@@ -2056,3 +2056,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 本次未运行本地测试，TeamCity 待核实；真实导航适配器、可信证据来源、界面调用及同会话预览版本管理仍待完成。R06.05–07 保持开发中，不改变统计。
 
 - 2026-12-24：MOD-14 / R06.05–07 离线子范围增加同会话 OFP 预览版本管理。`HostFlightPlanResult.PreviewVersion` 记录已接受预览版本；`HostFlightPlanCoordinator.CheckPreviewAirac` 仅允许当前会话最新版本，旧版本、跨会话或手工构造的无版本预览被拒绝，被拒绝的 OFP 不覆盖当前已接受预览。WPF SimBrief 预览显示版本号；仍不激活计划、不写 COM。新增 4 项 Host.Core 测试；本地 Core 1364/1364、Host.Core 165/165、Python 11/11、WPF Host Release 0 警告 0 错误。R06.05–R06.07 保持 🔄（真实导航适配器、可信周期证据、界面调用和实机验收未完成），统计不变；补记 `922f058` 的 TeamCity 主构建 #69 / Job 1 #70 均 success；本次提交 `f55b51f` 的 TeamCity 主构建 #73 / Job 1 #74 均 success。
+
+- 2026-12-24：MOD-12 / R06.01 增加 SimBrief 用户名可选本机保存（离线账号配置子范围）。`HostSimBriefSettingsWorkspace` 仅在用户勾选时保存用户名，schema v1 文件只含版本与用户名；不保存密码、令牌或授权。WPF SimBrief 预览窗口加载/清除用户名，但每次读取仍必须主动勾选授权。新增 8 项 Host.Core 测试；本地 Core 1364/1364、Host.Core 173/173、Python 11/11、WPF Host Release 0 警告 0 错误。真实 SimBrief 网络、账号所有权验证、完整授权管理与实机未完成；R06.01 保持 🔄，统计不变；TeamCity 待核实。
