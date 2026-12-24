@@ -1690,4 +1690,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 ## 2026-12-24 · MOD-12 SimBrief 本地授权管理回归
 
 - 更新 `SimBriefLatestPlanProviderTests` 4 项，新增 `HostSimBriefAuthorizationWorkspaceTests` 4 项：无同意/无授权/过期/撤销/引用不匹配时不发请求；授权绑定用户名；授予/撤销/持久化与状态；拒绝过长或不支持字段；授权文件不含用户名/密码/令牌。未验证真实 SimBrief 网络、账号所有权或实机。
-- 本地更新：Core **1372/1372**、Host.Core **188/188**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `5572dd8` 的 TeamCity 结果待核实（#97/#98 初始为 pending）。
+- 本地更新：Core **1372/1372**、Host.Core **188/188**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `5572dd8` 的 TeamCity 主构建 #97、Job 1 #98 状态为 **success**（通过本机已认证 `gh` 查询；日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-12 / R06.01 plan activation context tests (offline)
+
+- `FlightPlanActivationTests` (Core): confirmed plan binds to the session without changing active station; changing callsign clears the active plan, while re-sending the same callsign retains it.
+- `HostFlightPlanTests` (Host.Core): preview activation requires a current accepted preview and explicit pilot confirmation; owner-session binding is enforced; mismatched preview version is rejected; an AIRAC-rejected current preview blocks activation even if the earlier check was accepted; activation leaves phase/station unchanged; second activation with stale version is rejected.
+- Results: Core **1374/1374**, Host.Core **190/190**, Python **11/11**, WPF Host Release **0 warnings, 0 errors** (test project keeps the existing CS1998 warning). Code commit `6789668`; GitHub/TeamCity status success: master #101, Job 1 #102. These tests do not prove navigation identity, real SimBrief/FMS behavior, radio tuning or simulator acceptance.

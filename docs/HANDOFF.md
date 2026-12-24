@@ -3941,6 +3941,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - `SimBriefAuthorizationReference.TryBuild/IsValidReference`（Core）统一生成引用；网络 `FetchAsync` 现在必须收到非空 `SimBriefAuthorization`，先验证状态/UTC 到期/撤销，再验证引用与当前用户名匹配（`SIMBRIEF_AUTHORIZATION_ACCOUNT_MISMATCH`），失败不发送 HTTP 请求。授权引用只是公开用户名的本地校验值，不是账号所有权证明；真实 SimBrief 网络仍未验证。
 - 此前网络读取用无授权字段的合成标记，现已改为真实授权；离线 OFP 解析仍使用 `local-ofp-preview` 合成标记且不声称来自网络。`SimBriefImportWindow` 显示授权状态，支持授予 30 天、撤销、清除，并继续要求每次读取勾选同意。`HostFlightPlanCoordinator.FetchSimBriefPlanAsync` 增加 `SimBriefAuthorization?` 参数传递。
 - 新增/更新 4 项 `SimBriefLatestPlanProviderTests` 与 4 项 `HostSimBriefAuthorizationWorkspaceTests`；本地 Core **1372/1372**、Host.Core **188/188**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。R06.01 保持 🔄：真实账号归属、真实网络成功路径、真实界面人工操作与实机验收未完成；统计不变。
-- 提交 `5572dd8` 已推送；GitHub 状态为 **pending**：TeamCity 主构建 [#97](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/97)、[Job 1 #98](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/98)。结果待核实，不能提前标记通过。
+- 提交 `5572dd8` 已推送；GitHub 状态为 **success**：TeamCity 主构建 [#97](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/97)、[Job 1 #98](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/98) 均成功（日志页面仍需 TeamCity 登录）。`22ea6b8` 的 #95/#96 仍为失败，原因未取得，不写成通过。
 - 下一项：继续 MOD-12/14/15 可离线子范围；先补齐上述两个提交的 CI 结果、复核 `22ea6b8` failure，再继续真实网络/导航/机模之外的离线业务，不得用离线测试代替电脑验证。
 
+
+## 2026-12-24 · MOD-12 / R06.01 已预览计划的人工确认与接入（离线子范围）
+
+- `FlightPlanActivationRequest(PreviewVersion, PilotConfirmed, Callsign, Plan)` 与 `ActiveFlightPlan(PreviewVersion, Callsign, AircraftType, OriginIcao, DestinationIcao, RouteTokens, Sid, Star, AiracCycle, RouteSyntaxValid, NavigationIdentityValidated=false, Message, ActivatedAtUtc)`；`FlightPlanActivationResult` 明确表示接受/拒绝与原因。
+- `AtcSession.TryActivateFlightPlan(FlightPlanActivationRequest)` 只有在飞行员确认、预览版本大于当前版本、计划已接受、AIRAC 已接受、机模兼容结果继续、计划呼号与会话呼号一致时，才把计划作为会话计划上下文；不创建或替换 `RoutePlan`，不校验导航身份，不调频、不改席位/阶段、不发许可。`AtcSession.UpdateAircraft` 呼号变化时清空已激活计划；会话摘要增加计划版本、起降机场和计划标签。
+- `HostFlightPlanCoordinator` 保存预览的会话绑定和版本；`CheckPreviewAirac` 对当前预览写入 AIRAC 结果，缺失/非法证据按失败处理；`ActivatePreview(string? aircraftKey, long previewVersion, bool pilotConfirmed)` 必须完成人工确认且版本仍为当前值。WPF `SimBriefImportWindow` 增加确认复选框和激活按钮，新预览会清空确认，激活成功后禁用；主窗口会话表新增计划标签列。
+- 本地验证：Core **1374/1374**、Host.Core **190/190**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `6789668` 已推送；GitHub/TeamCity 状态为 **success**：主构建 [#101](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/101)、Job 1 [#102](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/102)。R06.01 保持 🔄；真实 SimBrief 账号验证、FMS 真实计划、导航身份核验、计划真实生效和实机验证仍未完成。

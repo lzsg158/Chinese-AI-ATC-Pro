@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-24
 
+## 2026-12-24 · MOD-12 / R06.01 已确认预览计划接入（离线子范围）
+
+- `FlightPlanActivationRequest`/`ActiveFlightPlan`/`FlightPlanActivationResult` and `AtcSession.TryActivateFlightPlan` bind a pilot-confirmed, current, AIRAC-accepted and aircraft-compatible preview into session plan context; callsign change clears it. No navigation identity validation, COM/radio tuning, phase/station change or clearance generation.
+- Host previews are versioned and owner-session bound; `HostFlightPlanCoordinator.ActivatePreview` requires explicit confirmation and a current preview; AIRAC rejection blocks activation. WPF `SimBriefImportWindow` adds confirmation/activation controls and the main session table shows the active-plan label.
+- Local: Core **1374/1374**, Host.Core **190/190**, Python **11/11**, WPF Host Release **0 warnings 0 errors**. Commit `6789668` pushed; TeamCity success: master #101 / Job 1 #102. Also recorded `5572dd8` success #97/#98. R06.01 remains 🔄 (real SimBrief/FMS, navigation identity, plan activation in routing/ATC and simulator verification remain open). Development counts unchanged: 44 modules ☑️4/🔄23/⚠️1/☐16; 140 tracking items ☑️21/🔄72/⚠️1/☐46; PC verification 0/19; full product acceptance 0/44.
+
 ## Current governing decision and status — 2026-12-17
 - User confirmed Option A: use MSFS 2024 default/installed supported third-party airports and scenery as the airport base; author the ATC system and ATC-specific data independently.
 - Revised V2 Stage 1 target: map the 270 candidate airport records to MSFS airport facility/scenery identifiers and record match/availability plus geometry capability where supported.

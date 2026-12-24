@@ -5,10 +5,15 @@
 
 # Changelog
 
+## 2026-12-24 — MOD-12 / R06.01 pilot-confirmed preview activation
+- Session plan context now accepts an operator-confirmed, current preview only when it matches the session callsign, is AIRAC-accepted and is aircraft-compatible; it does not validate navigation identity or change radio/phase/clearances. Callsign changes clear it.
+- Host preview versioning/owner binding and WPF confirmation/activation controls added; main session table shows the active-plan label.
+- Local Core 1374/1374, Host.Core 190/190, Python 11/11, WPF Release 0 warnings/0 errors. Commit `6789668`; TeamCity master #101 / Job 1 #102 success.
+
 ## 2026-12-24 — MOD-12 / R06.01 local SimBrief grant management
 - Added `SimBriefAuthorizationReference` and `HostSimBriefAuthorizationWorkspace`; network fetch now requires a non-expired, non-revoked grant whose username-derived reference matches the current username; failed checks send no HTTP request.
 - Added local grant/revoke/clear UI and 30-day grant; each fetch still requires explicit consent. Files store no username, password or token. Offline OFP preview keeps its synthetic marker.
-- Added Core/Host tests; local Core 1372/1372, Host.Core 188/188, Python 11/11, WPF Release 0 warnings/0 errors. R06.01 remains in progress; TeamCity #97/#98 pending at last check. Commit `5572dd8`.
+- Added Core/Host tests; local Core 1372/1372, Host.Core 188/188, Python 11/11, WPF Release 0 warnings/0 errors. R06.01 remains in progress; TeamCity #97/#98 confirmed success. Commit `5572dd8`.
 
 ## 2026-12-24 — MOD-15 / R07.05–06 local aircraft capability profile persistence
 - Added `HostAircraftProfileWorkspace` to save/load/delete per-title capability declarations (strict JSON, 256 KiB, 100 profiles, atomic writes); paid-licence and modified-version confirmations are never persisted.
