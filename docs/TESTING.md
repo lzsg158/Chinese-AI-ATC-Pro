@@ -1630,3 +1630,7 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**；Core 构建仅保留既有 CS1998 警告。未接真实导航数据或实机；TeamCity 结果未核实。
 
 - 提交 `956a41f`（`[windows-test] MOD-14 R06.06 expose structured AIRAC pending confirmations`）已推送；GitHub 提交状态 `pending` 且 0 个状态项；TeamCity REST 返回 401，本次 TeamCity 结果未核实。
+
+## 2026-12-24 · MOD-14 / R06.07 候选证据必须包含已核验目标
+
+- 新增 1 项 Core 测试 `CandidateEvidenceMustContainResolvedTarget`：非空候选列表不含已核验目标时拒绝并保留原航路，确认目标也不能绕过。本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**；未接真实导航数据或实机，TeamCity 结果未核实。

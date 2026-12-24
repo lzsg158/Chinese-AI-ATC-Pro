@@ -1052,3 +1052,7 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 新增 `AiracPendingConfirmation`（`OriginalWaypoint`、`ResolvedWaypoint`、`Candidates`）与 `AiracCompatibilityResult.PendingConfirmations`。多候选且未经飞行员确认时，结果保留原计划并返回 `AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION`，同时给出原航点、证据确定的已核验目标和去重后的候选列表。
 - 飞行员通过 `PilotConfirmedSubstitutes` 确认了证据目标后，结果转为 `Compatible` 且待确认列表清空；确认值不匹配仍返回 `AIRAC_CONFIRMATION_MISMATCH`。单一明确候选仍按既有规则自动替代并明说，不新增自动选择或伪造候选。
+
+## 2026-12-24 · MOD-14 / R06.07 候选证据必须包含已核验目标
+
+- `AiracCompatibilityEvaluator` 在替代发生时校验调用方提供的候选列表：若候选非空但不含证据确定的已核验目标，返回 `AIRAC_TARGET_NOT_CANDIDATE` 并保留原航路；即使 `PilotConfirmedSubstitutes` 给出该目标也不会绕过此校验。空列表或未提供候选列表保持既有“单一证据目标自动并明说”规则。

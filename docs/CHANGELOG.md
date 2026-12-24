@@ -5,6 +5,10 @@
 
 # Changelog
 
+## 2026-12-24 — MOD-14 / R06.07 candidate evidence must contain resolved target
+- `AiracCompatibilityEvaluator` rejects nonempty substitute candidate lists that omit the evidence-resolved target with `AIRAC_TARGET_NOT_CANDIDATE`, preserving the original route; pilot confirmation cannot override. Empty/absent candidate lists keep the existing single-evidence-target auto-substitution rule.
+- Added 1 Core test; local Core 1364/1364, Host.Core 161/161, WPF Host Release 0 warnings/0 errors. R06.07 remains in progress.
+
 ## 2026-12-24 — MOD-14 / R06.05–07 AIRAC pending confirmation structure
 - Added `AiracPendingConfirmation` and `AiracCompatibilityResult.PendingConfirmations`; multiple substitute candidates now return the original waypoint, evidence-resolved target and deduplicated nonblank candidates while preserving the original route. Confirming the evidence target makes the result compatible and clears pending confirmations; mismatched confirmations still fail; single-candidate auto-substitution and missing-candidate rules are unchanged.
 - Added 1 Core test; local Core 1363/1363, Host.Core 161/161, Python 11/11, WPF Host Release 0 warnings/0 errors. R06.06 remains in progress; development counts unchanged (modules 4/23/1/16, tracking 21/72/1/46, PC 0/19, full 0/44).

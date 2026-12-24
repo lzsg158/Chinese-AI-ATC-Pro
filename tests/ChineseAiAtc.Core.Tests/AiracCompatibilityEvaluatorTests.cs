@@ -72,6 +72,23 @@ public sealed class AiracCompatibilityEvaluatorTests
     }
 
     [TestMethod]
+    public void CandidateEvidenceMustContainResolvedTarget()
+    {
+        var req = Request() with { SubstituteCandidates =
+            new Dictionary<string, IReadOnlyList<string?>> { ["OLDPT"] = ["OTHER"] } };
+        var rejected = _evaluator.Evaluate(req);
+        Assert.IsFalse(rejected.IsAccepted);
+        Assert.AreEqual("AIRAC_TARGET_NOT_CANDIDATE", rejected.Issues[0].Code);
+        CollectionAssert.AreEqual(new[] { "A", "OLDPT", "A" }, rejected.FinalWaypoints.ToArray());
+
+        var confirmed = _evaluator.Evaluate(req with { PilotConfirmedSubstitutes =
+            new Dictionary<string, string?> { ["OLDPT"] = "NEWPT" } });
+        Assert.IsFalse(confirmed.IsAccepted);
+        Assert.AreEqual("AIRAC_TARGET_NOT_CANDIDATE", confirmed.Issues[0].Code);
+        CollectionAssert.AreEqual(new[] { "A", "OLDPT", "A" }, confirmed.FinalWaypoints.ToArray());
+    }
+
+    [TestMethod]
     public void PendingConfirmationListsEvidenceAndClearsAfterConfirmation()
     {
         var req = Request() with { SubstituteCandidates =

@@ -71,25 +71,28 @@ public sealed class AiracCompatibilityEvaluator
                 return Unresolved("AIRAC_TARGET_MISSING", $"第 {i + 1} 个 FMS 航点不可用，保留原计划。");
             if (target != original[i])
             {
+                var candidates = Array.Empty<string>();
+                if (request.SubstituteCandidates?.TryGetValue(original[i], out var candidateValues) == true
+                    && candidateValues is not null)
+                {
+                    candidates = candidateValues.Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Select(x => x!).Distinct(StringComparer.Ordinal).ToArray();
+                }
+                if (candidates.Length > 0 && !candidates.Contains(target, StringComparer.Ordinal))
+                    return Unresolved("AIRAC_TARGET_NOT_CANDIDATE", "替代候选证据不包含已核验目标，保留原计划。");
                 if (request.PilotConfirmedSubstitutes?.TryGetValue(original[i], out var choice) == true)
                 {
                     if (!string.Equals(choice, target, StringComparison.Ordinal))
                         return Unresolved("AIRAC_CONFIRMATION_MISMATCH", "确认的替代航点与已核验目标不一致。");
                 }
-                else if (request.SubstituteCandidates?.TryGetValue(original[i], out var candidateValues) == true
-                    && candidateValues is not null)
-                {
-                    var candidates = candidateValues.Where(x => !string.IsNullOrWhiteSpace(x))
-                        .Select(x => x!).Distinct(StringComparer.Ordinal).ToArray();
-                    if (candidates.Length > 1)
-                        return Unresolved("AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION", "存在多个替代候选，须确认已核验目标。",
-                            new AiracPendingConfirmation
-                            {
-                                OriginalWaypoint = original[i],
-                                ResolvedWaypoint = target,
-                                Candidates = candidates
-                            });
-                }
+                else if (candidates.Length > 1)
+                    return Unresolved("AIRAC_SUBSTITUTE_NEEDS_CONFIRMATION", "存在多个替代候选，须确认已核验目标。",
+                        new AiracPendingConfirmation
+                        {
+                            OriginalWaypoint = original[i],
+                            ResolvedWaypoint = target,
+                            Candidates = candidates
+                        });
                 announcements.Add($"第 {i + 1} 个航点 {original[i]} 已按核验证据替代为 {target}。");
             }
             final.Add(target);
