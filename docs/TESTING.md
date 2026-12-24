@@ -1616,23 +1616,23 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `SimBriefPlanParserTests` 新增 7 项：结构化航点/航路/限制/程序、程序边界不伪造直飞段、无航段限制报告、坐标与 Mach 限制、未知 token 保留、显式语法错误、未识别航路使计划进入 ParsedWithWarnings 且保留原文。
 - `HostFlightPlanTests` 新增 1 项：经 Host 预览返回航路语法摘要，明确“导航身份未验证/计划未激活”，会话 ID 与阶段保持不变。
 - 本地结果：Core **1358/1358**、Host.Core **161/161**、Python **11/11**、WPF Host Release 0 警告 0 错误。Core 测试构建保留既有 CS1998 警告。首次全量 Core 运行出现既有 `LiveAirportBridgeHostTests.MissingOpenAcknowledgementExpiresWithoutAReadOrExternalCancellation` 超时；立即重跑全量通过，本改动不涉及 Bridge，仍需 TeamCity 复核稳定性。
-- 未运行真实 SimBrief 网络、可信导航数据、真实 COM/MSFS、Windows 桌面人工操作；离线语法通过不代表导航或实机验收。提交 `6a9cfb5` 已推送；GitHub 无状态项，TeamCity 页面与 guest REST 均返回 401，本次 TeamCity 结果未核实。
+- 未运行真实 SimBrief 网络、可信导航数据、真实 COM/MSFS、Windows 桌面人工操作；离线语法通过不代表导航或实机验收。提交 `6a9cfb5` 已推送；GitHub 状态为 success：TeamCity 主构建 #51、Job 1 #52 均成功。
 
 ## 2026-12-24 · MOD-12 / R06.03 SimBrief OFP 导航日志解析（离线子范围）
 
 - 新增 `SimBriefNavlogParserTests` 4 项：缺失导航日志报告、原始点解析与缺失标识/坐标报告、非法坐标保留空值并报告、Provider 附加导航日志并在缺失时降级为 `ParsedWithWarnings`。
 - 本地验证：Core **1362/1362**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**；Core 测试构建仅保留既有 `OperationalClearanceGateTests.cs` CS1998 警告。本次离线样本不含真实 SimBrief 网络、真实导航数据、真实 COM、Windows 桌面人工操作或 MSFS 2024；未据此改变电脑验证清单。
-- 提交 `3217544` 已推送；GitHub 提交状态为 `pending` 且 0 个状态项；TeamCity 项目页跳转登录、REST 返回 401，本次 TeamCity 结果未核实。
+- 提交 `3217544` 已推送；GitHub 状态为 success：TeamCity 主构建 #55、Job 1 #56 均成功。
 
 ## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 待确认替代结构化
 
 - `AiracCompatibilityEvaluatorTests` 新增 1 项：多候选时返回原航点、证据目标和去重候选，确认正确目标后状态转为兼容且待确认清空；既有错误确认仍拒绝。
-- 本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**；Core 构建仅保留既有 CS1998 警告。未接真实导航数据或实机；TeamCity 结果未核实。
+- 本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**；Core 构建仅保留既有 CS1998 警告。未接真实导航数据或实机；TeamCity 主构建 #59 与 Job 1 #60 均成功。
 
-- 提交 `956a41f`（`[windows-test] MOD-14 R06.06 expose structured AIRAC pending confirmations`）已推送；GitHub 提交状态 `pending` 且 0 个状态项；TeamCity REST 返回 401，本次 TeamCity 结果未核实。
+- 提交 `956a41f`（`[windows-test] MOD-14 R06.06 expose structured AIRAC pending confirmations`）已推送；GitHub 状态为 success：TeamCity 主构建 #59、Job 1 #60 均成功。
 
 ## 2026-12-24 · MOD-14 / R06.07 候选证据必须包含已核验目标
 
-- 新增 1 项 Core 测试 `CandidateEvidenceMustContainResolvedTarget`：非空候选列表不含已核验目标时拒绝并保留原航路，确认目标也不能绕过。本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**；未接真实导航数据或实机，TeamCity 结果未核实。
+- 新增 1 项 Core 测试 `CandidateEvidenceMustContainResolvedTarget`：非空候选列表不含已核验目标时拒绝并保留原航路，确认目标也不能绕过。本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**；未接真实导航数据或实机，TeamCity 结果 pending（主构建 #63 / Job 1 #64）。
 
-- 提交 `68dc497`（`[windows-test] MOD-14 R06.07 reject candidates that omit resolved target`）已推送；CI 核对时 GitHub status API 提示匿名 API rate limit exceeded，TeamCity REST 返回 401，结果未核实。
+- 提交 `68dc497`（`[windows-test] MOD-14 R06.07 reject candidates that omit resolved target`）已推送；GitHub 状态为 pending：TeamCity 主构建 #63、Job 1 #64 仍在排队/运行。
