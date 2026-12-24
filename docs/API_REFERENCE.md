@@ -1075,3 +1075,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `HostSimBriefSettingsWorkspace`：文件位于 `%LOCALAPPDATA%/ChineseAiAtcPro/simbrief-settings.json`，schema v1 仅保存 `version` 与可选 `username`。用户名为 1–128 个非控制字符（两端空白会去除）；不保存密码、令牌、OAuth 凭据或跨会话授权。`Load` 对缺失文件不告警，对损坏、超限、版本不支持或用户名无效的文件忽略并告警；`SaveUsername` 原子写入；`Clear` 删除保存值。
 - [SimBriefImportWindow](../src/ChineseAiAtc.Host/SimBriefImportWindow.cs) 增加“在本机记住 SimBrief 用户名”选项，加载已存用户名，取消勾选时清除；授权仍限定为本次读取，每次必须重新勾选。仍仅预览，不激活计划、不写电台/COM。
 - 新增 8 项 Host.Core 回归；本地 Core **1364/1364**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `b71a0df` 的 TeamCity 主构建 #77 / Job 1 #78 均 success；R06.01 保持 🔄；真实 SimBrief 网络、账号所有权验证及完整授权管理仍未完成。
+
+## 2026-12-24 · MOD-15 / R07.01–06 机模标题自动读取与兼容声明入口（离线子范围）
+
+- `BridgeAircraftIdentityReader.Read(BridgeTelemetryObservation?)`（Core.Services）与 `FromJson(string?)` 仅读取当前 Bridge 遥测顶层 `aircraft` 字段（SimConnect `TITLE`）；只接受 6 秒内的遥测与 1–256 个非控制字符的标题，缺失、过期、非法 JSON 或格式非法时不猜测，返回 `BridgeAircraftIdentity.IsAvailable=false`。不推断默认/付费/修改版分类、授权或能力。
+- `BridgeAircraftIdentity`（Core.Models）只承载标题、可用性与提示，不保存许可/能力结论。
+- WPF `AircraftCompatibilityWindow` 增加“读取当前机模标题”、手动类型输入、分类/付费许可/修改版核实和专用/通用能力声明，调用 `HostFlightPlanCoordinator.CheckAircraft` 显示状态、`AtcContinues`、已确认/不可用能力和问题。主窗口增加“机模兼容...”按钮。该入口仅做本地声明和降级检查，不探测受保护接口、不激活计划、不写 COM/会话阶段。
+- 仍为离线子范围：没有真实机模探测、付费授权取得、修改版核实、接口能力探测、实际功能控制或实机验证；R07.01–R07.06 保持 🔄。提交待记录；TeamCity 结果待核实。

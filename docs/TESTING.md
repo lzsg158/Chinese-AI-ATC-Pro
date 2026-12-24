@@ -1655,3 +1655,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 8 项 `HostSimBriefSettingsWorkspaceTests`：缺失文件、保存后重载、文件不含密码/授权/同意字段、拒绝空值/控制字符/超长用户名、清除、损坏 JSON、版本不支持、存储用户名无效。
 - 本地结果：Core **1364/1364**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
 - 未执行真实 SimBrief 网络、真实账号授权、Windows 人工点击或 MSFS 2024；电脑验证仍为 0/19。R06.01 保持 🔄。提交 `b71a0df` 的 TeamCity 主构建 #77 / Job 1 #78 均 success。
+
+## 2026-12-24 · MOD-15 / R07.01–06 机模标题读取与兼容声明入口回归
+
+- 新增 5 项 `BridgeAircraftIdentityReaderTests`（Core）：当前遥测合法标题、缺失/非法 JSON、控制字符与超长标题、过期/未来时间戳、缺失遥测。测试只验证标题读取与拒绝，不验证机模分类或任何接口能力。
+- 本地结果：Core **1369/1369**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。全量 Core 曾两次出现既有 Bridge 时序测试间歇失败，两个失败单测均可单独通过；最终全量 1369/1369 通过。
+- 未执行真实 SimBrief/导航数据、真实机模探测、真实 COM/受保护接口、Windows 桌面人工点击或 MSFS 2024；电脑验证仍为 0/19。R07.01–R07.06 保持 🔄。提交待记录；TeamCity 结果待核实。

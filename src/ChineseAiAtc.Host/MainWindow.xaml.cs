@@ -799,6 +799,21 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void AircraftCompatibilityButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
+        {
+            StatusText.Text = "请先选择当前航空器会话。";
+            return;
+        }
+        var window = new AircraftCompatibilityWindow(
+            new HostFlightPlanCoordinator(_workspace), selected.AircraftKey, _bridgeSupervisor)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+    }
+
     private void ManualRouteButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new ManualRouteWindow(

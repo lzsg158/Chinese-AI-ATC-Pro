@@ -1238,3 +1238,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `HostSimBriefSettingsWorkspace`（schema v1）：只保存可选用户名，不保存密码、令牌或授权；损坏/超限/无效文件忽略并告警；支持原子保存与清除。
 - SimBrief 预览窗口增加“在本机记住 SimBrief 用户名”，每次读取仍需显式勾选授权；仍仅预览，不激活计划。
 - 新增 8 项 Host.Core 回归；本地 Core 1364/1364、Host.Core 173/173、Python 11/11、WPF Host Release 0 警告 0 错误。R06.01 保持 🔄，统计不变；提交 `b71a0df` 的 TeamCity 主构建 #77 / Job 1 #78 均 success。
+
+## 2026-12-24 · MOD-15 / R07.01–06 机模标题读取与兼容声明入口
+
+- 新增 `BridgeAircraftIdentityReader` / `BridgeAircraftIdentity`：只读取当前未过期的 Bridge 遥测 SimConnect `TITLE`，不沿用旧标题，不推断机模分类、授权或能力。
+- 新增 WPF“机模兼容...”窗口：操作员显式声明分类、付费许可、修改版核实及专用/通用能力，复用现有兼容性评估显示降级结果；只检查，不探测受保护接口、不激活计划。
+- 新增 5 项 Core 测试；本地 Core 1369/1369、Host.Core 173/173、Python 11/11、WPF Host Release 0 警告 0 错误（Core 构建保留既有 CS1998 警告）。R07.01–R07.06 保持 🔄，统计不变（模块 4/23/1/16，追踪项 21/72/1/46，电脑验证 0/19）；真实机模探测、授权取得、修改版核实、实际接口控制与实机验收仍未完成。提交与 TeamCity 结果待记录。
