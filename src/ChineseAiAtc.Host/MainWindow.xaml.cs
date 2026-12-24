@@ -53,6 +53,7 @@ public partial class MainWindow : Window
         PhaseValues.Select(AtcLabels.Phase).ToArray();
 
     private readonly HostSessionWorkspace _workspace;
+    private readonly HostCaptainAnnouncementWorkspace _captainAnnouncements;
     private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
@@ -97,6 +98,8 @@ public partial class MainWindow : Window
             _workspace = new HostSessionWorkspace();
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
+
+        _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace);
 
         string audioSettingsStartupMessage;
         try
@@ -341,6 +344,7 @@ public partial class MainWindow : Window
     private async Task DisconnectBridgeAsync()
     {
         _bridgeTimer.Stop();
+        _captainAnnouncements.Dispose();
         _automation.ClearAutoAdmittedSessions();
         _latestTraffic = null;
         _lastSeenTraffic = null;
@@ -827,6 +831,22 @@ public partial class MainWindow : Window
         UpdateSelectedSession();
     }
 
+    private void CaptainAnnouncementButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
+        {
+            StatusText.Text = "请先选择当前航空器会话。";
+            return;
+        }
+        var window = new CaptainAnnouncementWindow(
+            _workspace,
+            _captainAnnouncements,
+            selected.AircraftKey) { Owner = this };
+        window.ShowDialog();
+        _workspace.Refresh();
+        UpdateSelectedSession();
+    }
+
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new CopilotChecklistWindow { Owner = this };
@@ -978,6 +998,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _bridgeTimer.Stop();
+        _captainAnnouncements.Dispose();
         _automation.ClearAutoAdmittedSessions();
         if (_bridgeSupervisor is { } supervisor)
         {

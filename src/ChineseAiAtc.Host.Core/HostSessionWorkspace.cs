@@ -12,6 +12,14 @@ namespace ChineseAiAtc.Host.Core;
 /// </summary>
 public sealed class HostSessionWorkspace
 {
+    /// <summary>
+    /// Raised after a session is registered, restored, or accepted a phase transition.
+    /// Host-side announcement coordinators use this to follow flight phases without
+    /// reaching into the session manager. Subscribers should contain their own failures;
+    /// an exception here propagates to the operator action.
+    /// </summary>
+    public event Action<string, FlightPhase>? FlightPhaseChanged;
+
     private readonly AtcSessionManager _manager;
     private readonly AtcIntentParser _recognizedFieldParser = new();
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
@@ -221,7 +229,10 @@ public sealed class HostSessionWorkspace
 
         var result = _manager.RegisterSession(aircraftKey, session);
         if (result.IsRegistered)
+        {
             Refresh();
+            FlightPhaseChanged?.Invoke(aircraftKey.Trim(), initialPhase);
+        }
 
         return result;
     }
@@ -246,7 +257,10 @@ public sealed class HostSessionWorkspace
 
         var result = _manager.RegisterSession(identity.AircraftKey, session);
         if (result.IsRegistered)
+        {
             Refresh();
+            FlightPhaseChanged?.Invoke(identity.AircraftKey.Trim(), identity.Phase);
+        }
 
         return result;
     }
@@ -287,6 +301,8 @@ public sealed class HostSessionWorkspace
             expectedCurrentPhase,
             nextPhase);
         Refresh();
+        if (result.IsAccepted)
+            FlightPhaseChanged?.Invoke(aircraftKey.Trim(), nextPhase);
         return result;
     }
 
