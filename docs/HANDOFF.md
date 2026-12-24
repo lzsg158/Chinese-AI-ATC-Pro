@@ -645,7 +645,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（官方 HTTPS 读取+解析+可选本机用户名保存，真实网络与账号归属未验，每次读取需显式授权） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化+OFP 导航日志原值，导航身份待验） |
 | MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
 | MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选待确认结构化） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
-| MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认（已从 Bridge 遥测读取当前机模标题；分类/能力需人工声明） <br> 🔄 R07.02 付费（授权不绕过；人工声明与降级） <br> 🔄 R07.03 可兼容修改版（未核实降级；人工声明） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型+人工声明；真实接口控制未验） <br> 🔄 R07.05 机型能力档案和降级（标题读取+人工声明；真实档案未验） <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC；Host 声明窗口接入） |
+| MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认（已从 Bridge 遥测读取当前机模标题；分类/能力需人工声明） <br> 🔄 R07.02 付费（授权不绕过；人工声明与降级） <br> 🔄 R07.03 可兼容修改版（未核实降级；人工声明） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型+人工声明；真实接口控制未验） <br> 🔄 R07.05 机型能力档案和降级（标题读取+人工声明+身份/代次变化清旧声明；真实档案未验） <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC；Host 声明窗口接入） |
 | MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
 | MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动 <br> 🔄 R01.06 点击 <br> 🔄 R01.07 可配置按键或 PTT <br> 🔄 R01.08 核对及中文纠错 <br> 🔄 V18 同一许可文本的播报、失败及取消状态 |
@@ -3903,3 +3903,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 5 项 `BridgeAircraftIdentityReaderTests`（Core）：合法标题、缺失/非法 JSON、控制字符/超长、过期/未来时间戳、当前遥测。未新增任何真实机模探测、真实 COM/接口控制、真实 SimBrief/导航数据或实机验证。
 - 本地验证：Core **1369/1369**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。全量 Core 曾两次出现既有 Bridge 时序测试失败（单测通过），最终全量通过。
 - R07.01–R07.06 保持 🔄：真实机模分类、付费授权确认、修改版核实、能力探测、实际接口调用、真实界面人工点击及 Windows/MSFS 2024 实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。提交 `210e67e` 已推送；GitHub 状态为 success：TeamCity 主构建 #81、Job 1 #82 均成功（日志页面仍需 TeamCity 登录）。
+
+
+## 2026-12-24 · MOD-15 / R07.05–06 机模身份/连接代次变化清理旧声明（离线子范围）
+
+- `BridgeAircraftIdentity` 增加 `ProcessInstance`、`Generation` 与 `SourceKey`；`BridgeAircraftIdentityReader` 从当前 Bridge 遥测携带进程/代次。`AircraftCompatibilityWindow` 每 2 秒刷新当前身份：标题、Bridge 进程或连接代次变化，或遥测缺失/过期/格式非法时，清空旧的分类、付费许可、修改版核实、六类专用/通用能力声明和检查结果，并清空旧标题；相同身份保留操作员声明，避免旧机模/旧连接声明被继承。
+- 新增/更新 `BridgeAircraftIdentityReaderTests` 共 6 项；定向测试 **6/6** 通过；Core Release 与 WPF Host Release 均 **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。未执行真实 Windows 桌面点击、真实机模探测、受保护接口、真实 COM 或 MSFS 2024。
+- R07.01–R07.06 保持 🔄：真实机模分类、付费授权取得、修改版核实、接口能力探测、实际功能控制与实机验收未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
+- 提交 `e679870` 已推送；GitHub 状态为 success：TeamCity 主构建 [#85](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/85)、[Job 1 #86](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/86) 均成功（日志页面仍需 TeamCity 登录）。
+- 下一项：继续 MOD-12/14/15 中可离线推进的业务；当前机模声明的持久化跨版本/跨连接档案仍不得自动继承，真实适配器与实机项目保持待定。

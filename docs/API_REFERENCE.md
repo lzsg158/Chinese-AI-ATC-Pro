@@ -1082,3 +1082,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `BridgeAircraftIdentity`（Core.Models）只承载标题、可用性与提示，不保存许可/能力结论。
 - WPF `AircraftCompatibilityWindow` 增加“读取当前机模标题”、手动类型输入、分类/付费许可/修改版核实和专用/通用能力声明，调用 `HostFlightPlanCoordinator.CheckAircraft` 显示状态、`AtcContinues`、已确认/不可用能力和问题。主窗口增加“机模兼容...”按钮。该入口仅做本地声明和降级检查，不探测受保护接口、不激活计划、不写 COM/会话阶段。
 - 仍为离线子范围：没有真实机模探测、付费授权取得、修改版核实、接口能力探测、实际功能控制或实机验证；R07.01–R07.06 保持 🔄。提交 `210e67e` 已推送；GitHub 状态为 success：TeamCity 主构建 #81、Job 1 #82 均成功（日志页面仍需 TeamCity 登录）。
+
+
+## 2026-12-24 · MOD-15 / R07.05–06 机模身份/连接代次变化清理声明（离线子范围）
+
+- `BridgeAircraftIdentity` 增加 `ProcessInstance`、`Generation` 与 `SourceKey`；`SourceKey` 在标题、Bridge 进程实例或连接代次变化时不同，无可用标题时为 `unavailable`。`BridgeAircraftIdentityReader.FromJson(string?, Guid processInstance = default, ulong generation = 0)` 保留旧调用方式，并在当前遥测读取时携带进程/代次。
+- WPF `AircraftCompatibilityWindow` 每 2 秒刷新当前机模身份；身份键变化或遥测缺失/过期/格式非法时，清空旧的分类、付费许可、修改版核实、六类专用/通用能力声明及检查结果，同时清空旧标题，避免把上一机模或上一连接代次的声明继承给新机模。相同身份下保留操作员的声明。
+- 仍仅本地声明与降级检查：没有真实机模探测、付费授权取得、修改版核实、接口能力探测、COM/受保护接口控制，也不自动激活计划或改变会话。R07.01–R07.06 保持 🔄。

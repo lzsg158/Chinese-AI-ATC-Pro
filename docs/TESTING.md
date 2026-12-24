@@ -1661,3 +1661,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 5 项 `BridgeAircraftIdentityReaderTests`（Core）：当前遥测合法标题、缺失/非法 JSON、控制字符与超长标题、过期/未来时间戳、缺失遥测。测试只验证标题读取与拒绝，不验证机模分类或任何接口能力。
 - 本地结果：Core **1369/1369**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。全量 Core 曾两次出现既有 Bridge 时序测试间歇失败，两个失败单测均可单独通过；最终全量 1369/1369 通过。
 - 未执行真实 SimBrief/导航数据、真实机模探测、真实 COM/受保护接口、Windows 桌面人工点击或 MSFS 2024；电脑验证仍为 0/19。R07.01–R07.06 保持 🔄。提交 `210e67e` 已推送；GitHub 状态为 success：TeamCity 主构建 #81、Job 1 #82 均成功（日志页面仍需 TeamCity 登录）。
+
+
+## 2026-12-24 · MOD-15 / R07.05–06 机模身份变化清理声明回归
+
+- 新增/更新 `BridgeAircraftIdentityReaderTests` 共 6 项：当前遥测标题与进程/代次、同一标题在 Bridge 新连接代次下具有不同 `SourceKey`，以及既有缺失/非法 JSON、控制字符/超长、过期/未来、缺失遥测用例。只验证身份读取、来源键与拒绝，不验证真实机模分类或任何接口能力。
+- 定向执行 `BridgeAircraftIdentityReaderTests`：**6/6** 通过；Core Release 构建 0 警告 0 错误，WPF Host Release 构建 0 警告 0 错误（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。完整套件与 Windows/WPF 运行由 CI 覆盖，本次未执行真实 Windows 桌面点击。
+- 未执行真实机模探测、受保护接口、真实 COM、真实 SimBrief/导航数据或 MSFS 2024；电脑验证仍 0/19。R07.01–R07.06 保持 🔄，统计不变。
+- 代码提交 `e679870` 已推送；GitHub 状态为 success：TeamCity 主构建 #85、Job 1 #86 均成功（日志页面仍需 TeamCity 登录）。

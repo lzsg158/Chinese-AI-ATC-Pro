@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-24 — MOD-15 / R07.05–06 aircraft identity changes invalidate declarations
+- `BridgeAircraftIdentity` now carries Bridge process instance and generation plus `SourceKey`; `BridgeAircraftIdentityReader.Read` attaches them and `FromJson` keeps its old call shape via optional parameters.
+- `AircraftCompatibilityWindow` refreshes identity every two seconds; a changed title/process/generation, or unavailable/stale telemetry, clears the old category, paid-licence, modified-verification, six capability declarations and result text. Same identity keeps operator declarations.
+- Added/updated 6 `BridgeAircraftIdentityReaderTests`; targeted 6/6 pass; Core and WPF Release builds 0 warnings/0 errors. No real aircraft probing, protected API, COM or MSFS validation. R07 remains in progress; development counts unchanged. Code commit `e679870`; TeamCity builds #85/#86 success.
+
 ## 2026-12-24 — MOD-14 / R06.07 candidate evidence must contain resolved target
 - `AiracCompatibilityEvaluator` rejects nonempty substitute candidate lists that omit the evidence-resolved target with `AIRAC_TARGET_NOT_CANDIDATE`, preserving the original route; pilot confirmation cannot override. Empty/absent candidate lists keep the existing single-evidence-target auto-substitution rule.
 - Added 1 Core test; local Core 1364/1364, Host.Core 161/161, WPF Host Release 0 warnings/0 errors. R06.07 remains in progress.
