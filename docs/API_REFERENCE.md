@@ -1174,3 +1174,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostReadbackWorkspace(HostSessionWorkspace)`：`GetSnapshot`、`SetPreviewInstruction`、`ConfigureMode`、`Dispatch`、`Verify`、`StartPlayback`、`CompletePlayback`、`FailPlayback`、`CancelPlayback`；`HostReadbackSnapshot` 暴露模式、待复诵指令、最近分发/核对/纠错/播报结果及历史计数。仅调用 Core 状态机，不播放音频、不写 COM、不发出许可；未知会话返回空快照或抛出明确异常。
 - `HostReadbackTriggerSettingsStore(string filePath)`：`EnsureLoaded`、`Load`、`Save`；默认路径 `%LOCALAPPDATA%/ChineseAiAtcPro/readback-trigger.json`，仅保存 `mode` 和演示 `pttKey`，严格 JSON、8 KiB 上限、原子写入，不保存凭据。
 - WPF `ReadbackWindow` 提供模式选择、演示 PTT 键、演示文本输入、核对、播报状态按钮；窗口获得焦点时可用演示键触发，**不是**全局键盘或摇杆 PTT。界面明确标注演示指令非许可，真实音频输出未接入。
+
+
+## 2026-12-25 · MOD-19 / V19 复诵与转频独立配置（离线子范围）
+
+- `FrequencyTransferMode { Automatic, Manual }` 与 `HandoffTransferTrigger { Automatic, ManualClick, ManualShortcut, CockpitManualTune }` 定义独立转频模式及人工授权来源；`HandoffTransferAuthorizationStatus`、`HandoffTransferAuthorizationResult` 报告授权结果。`AtcSession.FrequencyTransferMode` 默认 `Automatic`；`ConfigureFrequencyTransferMode` 禁止在待交接期间切换模式并清除旧授权；`AuthorizeManualHandoffTransfer` 仅接受人工模式下对应的待交接触发，自动模式、无待交接、待复诵和旧代次返回明确的非授权状态。`ControllerHandoffStatus.AwaitingManualTransferAuthorization` 表示等待人工触发；确认转频前必须已授权。这些接口只改变本地会话状态，不调谐 COM、不发出许可。
+- `HostReadbackTriggerSettingsStore` schema v2 在原有复诵模式外保存 `FrequencyTransferMode`，v1 文件迁移为自动转频；`HostReadbackWorkspace` 暴露转频模式与人工授权入口，WPF `ReadbackWindow` 展示并保存两种独立配置。

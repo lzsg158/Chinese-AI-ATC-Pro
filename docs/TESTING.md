@@ -1742,3 +1742,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `HostReadbackWorkspaceTests`（10 项）：自动/点击/PTT 模式、重复触发阻断、错误触发器、自动模式分发、错误复诵生成中文纠错并保留待复诵、正确复诵清除待复诵、播报开始/完成/失败/取消与过期 ID 拒绝、缺失会话显式失败。
 - `HostReadbackTriggerSettingsStoreTests`（6 项）：默认自动/F8、保存加载往返、损坏/未知版本文件安全回退、非法命令式 PTT 键和不合法模式被拒绝。
 - 本地：Core **1402/1402**、Host.Core **214/214**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `f95f545`；CI 仍 pending。未验证真实音频、全局键盘/摇杆 PTT、Windows 窗口交互或 MSFS 内行为。
+
+
+## 2026-12-25 · MOD-19 / V19 复诵与转频独立配置回归
+
+- `HandoffTransferModeTests`（12 个测试方法、19 个数据行）：自动模式确认放行、人工模式待授权后点击授权、错误/重复/无待交接触发拒绝、模式切换重置授权、待交接期间禁止切换、取消和阶段变化清理、六种复诵/转频组合、三种人工触发入口。
+- `HostReadbackTriggerSettingsStoreTests` 增加 schema v2 往返、v1 迁移、非法模式和保存拒绝；`HostReadbackWorkspaceTests` 增加转频模式/授权入口；WPF 窗口构建通过。
+- 本地：Core **1421/1421**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `833a878`；TeamCity CI 待核实，不代表真实 COM 转频或实机通过。

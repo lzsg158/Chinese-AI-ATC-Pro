@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-19 / V19 复诵与转频独立配置及六种组合
+- 新增自动/人工转频模式、人工授权状态和待授权交接状态；人工模式支持点击/快捷键/驾驶舱手调授权，未授权不确认调谐；模式切换、取消、完成和阶段变化清理授权；设置 schema v2 兼容 v1；WPF 复诵窗口显示独立配置。
+- 这是离线状态机与配置，不执行真实 COM 自动调谐、全局快捷键、驾驶舱手调检测或实机验证。提交 `833a878` 已推送；本地 Core **1421/1421**、Host.Core **219/219**、Python **11/11**、WPF **0 警告 0 错误**；CI 待核实。
 ## 2026-12-25 — MOD-18 / R01.05–R01.08、V18 Host 离线复诵控制台与 PTT 设置
 - 新增 Host 复诵工作区与 WPF 控制台，接入模式切换、点击/PTT 演示触发、文本核对/中文纠错和播报生命周期状态；新增本地复诵模式与 PTT 键设置。
 - 不接真实音频、COM 或许可发出；窗口内 PTT 不是全局键盘或摇杆 PTT。提交 `f95f545`；本地 Core **1402/1402**、Host.Core **214/214**、Python **11/11**、WPF 0 警告 0 错误，CI pending。
