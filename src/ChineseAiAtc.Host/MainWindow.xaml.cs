@@ -827,6 +827,12 @@ public partial class MainWindow : Window
         UpdateSelectedSession();
     }
 
+    private void ChecklistButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new CopilotChecklistWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private void SpeechSettingsButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new SpeechSettingsWindow { Owner = this };
