@@ -2046,3 +2046,5 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 替代时若调用方候选列表非空但不包含已核验目标，返回 `AIRAC_TARGET_NOT_CANDIDATE` 并保留原航路；飞行员确认该目标也不能绕过。未提供/空候选时维持单一证据目标自动并明说的既有规则。
 - 新增 1 项 Core 测试；本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**。R06.07 保持 🔄（真实导航数据待接），统计不变；TeamCity 结果未核实。
+
+- 提交 `68dc497`（`[windows-test] MOD-14 R06.07 reject candidates that omit resolved target`）已推送；CI 核对时 GitHub status API 提示匿名 API rate limit exceeded，TeamCity REST 返回 401，结果未核实。

@@ -3871,4 +3871,4 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ## 2026-12-24 · MOD-14 / R06.07 候选证据必须包含已核验目标
 
 - 替代时若调用方候选列表非空但不含证据确定的已核验目标，返回 `AIRAC_TARGET_NOT_CANDIDATE` 并保留原航路；`PilotConfirmedSubstitutes` 确认该目标也不能绕过。未提供或空候选列表保持既有单一证据目标自动并明说规则。
-- 新增 1 项 Core 测试；本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**。未接真实导航数据或实机；R06.07 保持 🔄，统计不变。提交待记录。
+- 新增 1 项 Core 测试；本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**。未接真实导航数据或实机；R06.07 保持 🔄，统计不变。代码提交 `68dc497` 已推送；核对 CI 时 GitHub status API 返回 **API rate limit exceeded**（匿名额度耗尽），未取得状态项；TeamCity REST 返回 401，本环境无 TeamCity 凭据，**本次 CI 结果未核实**。
