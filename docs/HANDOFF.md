@@ -4020,6 +4020,8 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 ## 2026-12-25 · 自动构建平台迁移中（AppVeyor，未实测）
 
+> 后续：AppVeyor 账号不可用，此路径已放弃；请以最新 GitHub Actions 实测记录为准。
+
 - 用户报告 TeamCity 免费构建额度超限，并要求更换构建平台（m05925）。仓库新增 `.appveyor.yml` 与 `tools/ci/linux-acceptance.sh`：AppVeyor 的 `Ubuntu` 作业复现迁移前的 Linux 离线验收，`Visual Studio 2022` 作业复用 `tools/ci/windows-acceptance.ps1`，包含 WPF Host、Host.Core、Python、Core 回归、MSVC/SDK 测试、官方 MSFS 2024 SDK 原生编译和 Bridge 监控程序打包。
 - **仅配置就绪，尚未实测**：当前没有 AppVeyor 账号/API token，项目尚未在 AppVeyor 创建，也没有触发过任何 AppVeyor 构建。因此不得写成“AppVeyor 已验收”；CircleCI 历史配置和记录继续保留，TeamCity 仅按用户要求暂停新触发，不能写成已停用。
 - 需要用户在 AppVeyor 用 GitHub 登录后添加 `lzsg158/Chinese-AI-ATC-Pro`，再对 `main` 做一次非 `[skip ci]` 构建或手动 New build。首次构建必须同时核对 Ubuntu 与 Windows 两个作业；Windows 还需核对 `OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN` 以及原生编译日志/产物。任何一项未真实运行前，相关结果保持 pending。
@@ -4028,10 +4030,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 
 <a id="latest"></a>
-## 2026-12-25 · 自动构建平台迁移中（GitHub Actions，未实测）
+## 2026-12-25 · 自动构建平台迁移完成（GitHub Actions，已实测）
 
-- AppVeyor 账号不可用后，用户要求再次更换平台。由于仓库已在 GitHub、公开仓库标准 runner 无需新建账号，改用 GitHub Actions：新增 `.github/workflows/windows-linux-ci.yml`，移除 `.appveyor.yml`，保留 `tools/ci/linux-acceptance.sh` 作为 Linux 验收脚本。
-- 工作流包含 `ubuntu-22.04` 与 `windows-2022` 两个作业，固定 .NET 8、Python 3.11，Linux 额外固定 Node 22；Linux 跑离线 .NET/SDK 验收并上传机场覆盖报告，Windows 复用 `tools/ci/windows-acceptance.ps1`、上传 `sdk/out/ci-native` 原生证据。支持 `workflow_dispatch` 和 `main` push。
-- **尚未实测**：当前没有任何 GitHub Actions 运行记录，因此不得写已通过。`[skip ci]` 迁移提交不会自动触发；需用户打开仓库 Actions 页面手动 Run workflow（选择 `Acceptance CI` / `main`），或由后续非 skip 提交触发。首次运行前所有 CI 结果保持 pending。
-- TeamCity 按用户要求暂停；CircleCI 历史配置保留；AppVeyor 路径因账号不可用放弃。Windows 作业仍需核对 `OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN` 及原生日志/产物。
-- 统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。MOD-21 的离线检查单文件仍未提交，另行继续。
+- 用户报告 TeamCity 免费构建额度超限并要求更换平台（m05925）；AppVeyor 账号不可用后（m06046）改用 GitHub Actions。提交 `2e75c3d` 已推送：新增 `.github/workflows/windows-linux-ci.yml`，移除 `.appveyor.yml`，保留 `tools/ci/linux-acceptance.sh`。TeamCity 暂停新触发但未停用；CircleCI 历史配置保留；AppVeyor 路径因账号不可用放弃。
+- 首次实际运行：[Acceptance CI #51669480035](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51669480035)（提交 `2e75c3d`）：Linux 验收 success，Windows 验收 failure。失败发生在官方 MSFS 2024 SDK 1.8.3 已安装、`cl.exe` 编译链接成功之后：`sdk/build.ps1` 在 Windows PowerShell 子进程中调用 `Get-FileHash` 报 “not recognized”。这是构建脚本兼容性问题，不是 SDK 或 MSVC 失败。
+- 修复提交 `90f9903`（`[windows-test] Fix SDK build hash for Windows PowerShell`）：将 `sdk/build.ps1` 的哈希计算改为 .NET `SHA256`。复跑：[Acceptance CI #51670233358](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51670233358)（提交 `90f9903`）：**Linux acceptance success、Windows acceptance success**。
+- Windows 运行日志证据：`OFFICIAL_SDK_NATIVE_BUILD=PASS`、`BRIDGE_SHA256=64D678F4EC5239729EBE0221D67889B3F61F91B23A4CEDFAACF4A6A909906493`、`LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session.)`；生成并校验 `ChineseAiAtcPro-BridgeMonitor-win-x64.zip`（构建产物，不是第二安装程序），上传工件 `airport-coverage-report.zip` 与 `windows-native-evidence.zip`。
+- 结论：GitHub Actions 是当前可用且已实测通过的自动构建平台。该 CI 通过不等于 Windows 桌面人工验证、MSFS 2024 实机、真实 COM、真实音频或安装程序验收；电脑验证仍 0/19，完整产品验收 0/44。
+- 统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。MOD-21 离线检查单文件仍待提交，另行继续。

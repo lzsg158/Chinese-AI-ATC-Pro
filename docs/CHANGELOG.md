@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — 自动构建平台迁移到 GitHub Actions
+- 因 TeamCity 免费构建额度超限、AppVeyor 账号不可用，提交 `2e75c3d` 新增 `.github/workflows/windows-linux-ci.yml`（Linux + Windows 验收）并移除 `.appveyor.yml`。首次运行在 Windows 的 `sdk/build.ps1` 上因 `Get-FileHash` 不被子进程识别而失败；修复提交 `90f9903` 改用 .NET SHA-256 后复跑，两作业均成功。
+- 通过运行 `#51670233358` 的 Windows 证据：`OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN`，并生成 Bridge 监控程序 ZIP。TeamCity 暂停新触发，CircleCI 历史配置保留；电脑验证仍 0/19、完整产品验收 0/44。
 ## 2026-12-25 — MOD-19 / V19 复诵与转频独立配置及六种组合
 - 新增自动/人工转频模式、人工授权状态和待授权交接状态；人工模式支持点击/快捷键/驾驶舱手调授权，未授权不确认调谐；模式切换、取消、完成和阶段变化清理授权；设置 schema v2 兼容 v1；WPF 复诵窗口显示独立配置。
 - 这是离线状态机与配置，不执行真实 COM 自动调谐、全局快捷键、驾驶舱手调检测或实机验证。提交 `833a878` 已推送；本地 Core **1421/1421**、Host.Core **219/219**、Python **11/11**、WPF **0 警告 0 错误**；CI 待核实。

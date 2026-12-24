@@ -3,10 +3,11 @@
 ## Current automated test setup
 - Test projects: tests/ChineseAiAtc.Core.Tests and tests/ChineseAiAtc.Host.Core.Tests
 - Framework: MSTest on .NET 8.
-- **当前自动构建平台迁移中**：仓库已准备 GitHub Actions 工作流 [windows-linux-ci.yml](../.github/workflows/windows-linux-ci.yml) 和 `tools/ci/linux-acceptance.sh`，但尚未实际运行，不能记为通过。原 [CircleCI](../.circleci/config.yml) `atc-main` 工作流已禁用；按用户 2026-12-25 指示暂停触发 TeamCity。迁移前历史记录仅作对照保留。
-- GitHub Actions 工作流包含 `ubuntu-22.04` 和 `windows-2022` 两个作业：Linux 作业执行离线 .NET/SDK 验收并上传机场覆盖报告；Windows 作业复用 `tools/ci/windows-acceptance.ps1`，构建 WPF Host、运行 Host 工作区测试并执行官方 SDK 原生编译/打包，同时上传 `sdk/out/ci-native` 证据。两次真实作业都成功前，不把 Linux 或 Windows 验证写成通过。
-- 迁移前的历史规则：Windows 验收在 `main` 提交标题含 `[windows-test]` 或启动参数 `run_windows_acceptance=true` 时运行，同时构建 `ChineseAiAtc.Host` WPF 项目并运行 Host 工作区测试；需要 Windows 验收的改动，须核对同一提交的 `windows-acceptance`。未触发的作业不能记为通过。
-- 原仓库的 GitHub Actions 工作流在迁移前已移除；2026-12-25 因 AppVeyor 账号不可用新增上述工作流，但尚未运行。下文旧 Actions 记录仅作历史保留。
+- **当前自动构建平台（2026-12-25 已实测）**：GitHub Actions 工作流 [windows-linux-ci.yml](../.github/workflows/windows-linux-ci.yml) 已在提交 `90f9903` 上两个作业成功，运行 [Acceptance CI #51670233358](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51670233358)。`ubuntu-22.04` 执行 Linux 离线验收并上传机场覆盖报告；`windows-2022` 复用 `tools/ci/windows-acceptance.ps1`，构建 WPF Host、运行 Host 工作区测试并执行官方 SDK 原生编译/打包，同时上传 `sdk/out/ci-native` 证据。按用户要求暂停 TeamCity 新触发；CircleCI 仅保留历史配置和记录。
+- 首次 GitHub Actions 运行 [#51669480035](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51669480035)（提交 `2e75c3d`）：Linux success，Windows failure；失败原因是 Windows PowerShell 子进程不认识 `sdk/build.ps1` 中的 `Get-FileHash`，而官方 SDK 安装、MSVC 编译链接已经成功。修复提交 `90f9903` 将哈希计算改为 .NET `SHA256` 后复跑两作业成功。
+- 通过运行的 Windows 证据：`OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session.)`、`BRIDGE_SHA256=64D678F4EC5239729EBE0221D67889B3F61F91B23A4CEDFAACF4A6A909906493`；生成 `ChineseAiAtcPro-BridgeMonitor-win-x64.zip`（构建产物，不是第二安装程序），工件 `airport-coverage-report.zip` 与 `windows-native-evidence.zip`。
+- 当前工作流触发：`main` push 和 `workflow_dispatch`；纯文档提交使用 `[skip ci]`。历史 CircleCI 的 `[windows-test]` 规则仅作对照。该 CI 通过不代表 Windows 桌面人工验证、MSFS 2024 实机、真实 COM、真实音频或安装程序验收；电脑验证仍 0/19。
+- 下文旧 Actions/CircleCI/TeamCity 记录仅作历史保留。
 
 ### Historical engineering results
 - Engineering foundation commit 258d255ab780471f30566aa7d50894263dbe2441: 7 passed, 0 failed, 0 skipped.
@@ -1750,3 +1751,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `HandoffTransferModeTests`（12 个测试方法、19 个数据行）：自动模式确认放行、人工模式待授权后点击授权、错误/重复/无待交接触发拒绝、模式切换重置授权、待交接期间禁止切换、取消和阶段变化清理、六种复诵/转频组合、三种人工触发入口。
 - `HostReadbackTriggerSettingsStoreTests` 增加 schema v2 往返、v1 迁移、非法模式和保存拒绝；`HostReadbackWorkspaceTests` 增加转频模式/授权入口；WPF 窗口构建通过。
 - 本地：Core **1421/1421**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `833a878`；TeamCity CI 待核实，不代表真实 COM 转频或实机通过。
+
+
+## 2026-12-25 · 自动构建平台迁移到 GitHub Actions（已实测）
+
+- 迁移提交 `2e75c3d`（`[skip ci]`）因 TeamCity 免费额度超限、AppVeyor 账号不可用而新增 GitHub Actions 工作流并移除 AppVeyor 配置。
+- 首次运行 #51669480035：Linux success，Windows failure；Windows 在官方 SDK 构建脚本的 `Get-FileHash` 处失败。修复提交 `90f9903` 使用 .NET SHA-256。
+- 复跑 #51670233358（`90f9903`）：Linux success、Windows success；Windows 日志包含 `OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN`，并打包 Bridge 监控程序 ZIP。
+- 这仅说明自动构建/离线验收平台恢复；电脑验证仍 0/19、完整产品验收 0/44。TeamCity 暂停新触发，CircleCI 历史配置保留。
