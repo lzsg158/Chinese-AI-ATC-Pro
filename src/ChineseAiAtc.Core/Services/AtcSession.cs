@@ -21,6 +21,8 @@ public sealed class AtcSession
     private DateTimeOffset _lastEventTimestamp = DateTimeOffset.MinValue;
     private ActiveReadbackPlayback? _activeReadbackPlayback;
     private ActiveFlightPlan? _activeFlightPlan;
+    private FrequencyTransferMode _frequencyTransferMode = FrequencyTransferMode.Automatic;
+    private bool _handoffTransferAuthorized;
 
     public string SessionId { get; }
     public IReadOnlyList<AtcSessionEvent> EventJournal => _eventJournal.AsReadOnly();
@@ -41,6 +43,8 @@ public sealed class AtcSession
     public List<AtcResponse> History { get; } = [];
     public ReadbackInstruction? PendingReadbackInstruction { get; private set; }
     public ReadbackMode ReadbackMode => _readbackDispatchCoordinator.Mode;
+    public FrequencyTransferMode FrequencyTransferMode => _frequencyTransferMode;
+    public bool IsHandoffTransferAuthorized => _handoffTransferAuthorized;
     public ReadbackDispatchResult? LastReadbackDispatch { get; private set; }
     public ReadbackCorrectionResult? LastReadbackCorrection { get; private set; }
     public ReadbackPlaybackResult? LastReadbackPlayback { get; private set; }
@@ -362,6 +366,7 @@ public sealed class AtcSession
         PendingHandoffFrequency = targetFrequency;
         PendingHandoffStartedAt = DateTimeOffset.UtcNow;
         PendingHandoffId = Guid.NewGuid().ToString("N");
+        _handoffTransferAuthorized = _frequencyTransferMode == FrequencyTransferMode.Automatic;
 
         HandoffHistory.Add(new ControllerHandoffRecord(
             ActiveStation,
@@ -402,6 +407,11 @@ public sealed class AtcSession
             return HandoffResult(
                 ControllerHandoffStatus.ReadbackPending,
                 Msg("仍有管制指令等待正确复诵，不能完成席位交接。", "A controller instruction still awaits a correct readback; handoff cannot complete."));
+
+        if (!_handoffTransferAuthorized)
+            return HandoffResult(
+                ControllerHandoffStatus.AwaitingManualTransferAuthorization,
+                Msg("当前为手动转频模式，尚未通过点击、快捷键或驾驶舱手调授权转频。", "Manual transfer is selected and has not been authorized by click, shortcut or cockpit tuning."));
 
         var pendingFrequency = PendingHandoffFrequency;
         var pendingRadioUnit = pendingFrequency?.RadioUnit;
@@ -448,6 +458,7 @@ public sealed class AtcSession
         PendingHandoffFrequency = null;
         PendingHandoffStartedAt = null;
         PendingHandoffId = null;
+        _handoffTransferAuthorized = false;
 
         HandoffHistory.Add(new ControllerHandoffRecord(
             previousStation,
@@ -512,6 +523,7 @@ public sealed class AtcSession
         PendingHandoffFrequency = null;
         PendingHandoffStartedAt = null;
         PendingHandoffId = null;
+        _handoffTransferAuthorized = false;
 
         return new ControllerHandoffResult
         {
@@ -532,6 +544,92 @@ public sealed class AtcSession
         LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(ReadbackTrigger.Automatic);
         RecordReadbackDispatchResult(LastReadbackDispatch);
         return LastReadbackDispatch;
+    }
+
+    /// <summary>
+    /// Selects automatic or manual frequency transfer independently of the readback
+    /// trigger. The mode cannot be changed while a handoff is pending, so a manual
+    /// request cannot be silently converted into an automatic one mid-flight.
+    /// </summary>
+    public void ConfigureFrequencyTransferMode(FrequencyTransferMode mode)
+    {
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
+
+        if (PendingHandoffStation is not null)
+            throw new InvalidOperationException(Msg(
+                "有待确认的席位交接时不能更改转频模式；请先完成或取消交接。",
+                "The frequency-transfer mode cannot change while a handoff is pending; complete or cancel it first."));
+
+        if (_frequencyTransferMode == mode)
+            return;
+
+        _frequencyTransferMode = mode;
+        _handoffTransferAuthorized = false;
+    }
+
+    /// <summary>
+    /// Authorizes a pending manual frequency transfer after the configured trigger.
+    /// It does not tune a radio or change the active station; the existing
+    /// confirmation path still requires a fresh matching COM observation.
+    /// </summary>
+    public HandoffTransferAuthorizationResult AuthorizeManualHandoffTransfer(HandoffTransferTrigger trigger)
+    {
+        if (!Enum.IsDefined(trigger))
+            throw new ArgumentOutOfRangeException(nameof(trigger));
+
+        HandoffTransferAuthorizationResult Result(
+            HandoffTransferAuthorizationStatus status, string message) => new()
+            {
+                Mode = _frequencyTransferMode,
+                Trigger = trigger,
+                Status = status,
+                Message = message
+            };
+
+        if (PendingReadbackInstruction is not null)
+            return Result(
+                HandoffTransferAuthorizationStatus.ReadbackPending,
+                Msg("仍有管制指令等待正确复诵，不能授权转频。", "A controller instruction still awaits a correct readback; transfer cannot be authorized."));
+
+        if (PendingHandoffStation is null)
+            return Result(
+                HandoffTransferAuthorizationStatus.NoPendingHandoff,
+                Msg("当前没有等待转频确认的交接。", "No handoff is awaiting frequency-transfer confirmation."));
+
+        var manualTrigger = trigger is HandoffTransferTrigger.ManualClick
+            or HandoffTransferTrigger.ManualShortcut or HandoffTransferTrigger.CockpitManualTune;
+
+        if (_frequencyTransferMode == FrequencyTransferMode.Automatic)
+        {
+            if (trigger != HandoffTransferTrigger.Automatic)
+                return Result(
+                    HandoffTransferAuthorizationStatus.WrongTrigger,
+                    Msg("当前是自动转频模式，不需要也不接受手动转频触发。", "Automatic transfer is selected; manual transfer triggers are not accepted."));
+            if (_handoffTransferAuthorized)
+                return Result(
+                    HandoffTransferAuthorizationStatus.AlreadyAuthorized,
+                    Msg("当前自动转频已获授权。", "Automatic frequency transfer is already authorized."));
+            _handoffTransferAuthorized = true;
+            return Result(
+                HandoffTransferAuthorizationStatus.Authorized,
+                Msg("当前自动转频已获授权。", "Automatic frequency transfer is authorized."));
+        }
+
+        if (!manualTrigger)
+            return Result(
+                HandoffTransferAuthorizationStatus.WrongTrigger,
+                Msg("当前是手动转频模式，自动触发不能授权转频。", "Manual transfer is selected; automatic triggers cannot authorize it."));
+
+        if (_handoffTransferAuthorized)
+            return Result(
+                HandoffTransferAuthorizationStatus.AlreadyAuthorized,
+                Msg("等待中的转频已获得手动授权，防止重复写入。", "The pending transfer is already manually authorized; duplicate authorization is blocked."));
+
+        _handoffTransferAuthorized = true;
+        return Result(
+            HandoffTransferAuthorizationStatus.Authorized,
+            Msg("手动转频已授权；仍需等待匹配的 COM 活动频率核验后才能换席。", "Manual frequency transfer is authorized; a matching COM active-frequency observation is still required before changing station."));
     }
 
     public ReadbackDispatchResult TryDispatchPendingReadback(ReadbackTrigger trigger)
@@ -1102,6 +1200,7 @@ public sealed class AtcSession
             PendingHandoffFrequency = null;
             PendingHandoffStartedAt = null;
             PendingHandoffId = null;
+            _handoffTransferAuthorized = false;
         }
     }
 

@@ -166,6 +166,31 @@ public sealed class HostReadbackWorkspaceTests
     }
 
     [TestMethod]
+    public void TransferMode_IsConfigurableAndReportedInSnapshot()
+    {
+        var (readback, key) = Create();
+
+        readback.ConfigureTransferMode(key, FrequencyTransferMode.Manual);
+
+        var snapshot = readback.GetSnapshot(key)!;
+        Assert.AreEqual(FrequencyTransferMode.Manual, snapshot.FrequencyTransferMode);
+        Assert.IsFalse(snapshot.IsHandoffTransferAuthorized);
+        Assert.IsNull(snapshot.PendingHandoffStation);
+    }
+
+    [TestMethod]
+    public void ManualTransferAuthorization_WithoutPendingHandoff_IsRejected()
+    {
+        var (readback, key) = Create();
+        readback.ConfigureTransferMode(key, FrequencyTransferMode.Manual);
+
+        var result = readback.AuthorizeManualTransfer(key, HandoffTransferTrigger.ManualClick);
+
+        Assert.AreEqual(HandoffTransferAuthorizationStatus.NoPendingHandoff, result.Status);
+        Assert.IsFalse(result.IsAuthorized);
+    }
+
+    [TestMethod]
     public void MissingSession_MethodsFailLoudly()
     {
         var (readback, _) = Create();

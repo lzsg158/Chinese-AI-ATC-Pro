@@ -11,6 +11,9 @@ public sealed record HostReadbackSnapshot
 {
     public string AircraftKey { get; init; } = string.Empty;
     public ReadbackMode Mode { get; init; }
+    public FrequencyTransferMode FrequencyTransferMode { get; init; }
+    public bool IsHandoffTransferAuthorized { get; init; }
+    public AtcStation? PendingHandoffStation { get; init; }
     public ReadbackInstruction? PendingInstruction { get; init; }
     public ReadbackDispatchResult? LastDispatch { get; init; }
     public ReadbackVerificationResult? LastVerification { get; init; }
@@ -46,6 +49,9 @@ public sealed class HostReadbackWorkspace
         {
             AircraftKey = aircraftKey.Trim(),
             Mode = session!.ReadbackMode,
+            FrequencyTransferMode = session.FrequencyTransferMode,
+            IsHandoffTransferAuthorized = session.IsHandoffTransferAuthorized,
+            PendingHandoffStation = session.PendingHandoffStation,
             PendingInstruction = session.PendingReadbackInstruction,
             LastDispatch = session.LastReadbackDispatch,
             LastVerification = session.ReadbackHistory.Count == 0 ? null : session.ReadbackHistory[^1],
@@ -75,6 +81,21 @@ public sealed class HostReadbackWorkspace
         if (!Enum.IsDefined(mode))
             throw new ArgumentOutOfRangeException(nameof(mode));
         return RequireSession(aircraftKey).ConfigureReadbackMode(mode);
+    }
+
+    public void ConfigureTransferMode(string aircraftKey, FrequencyTransferMode mode)
+    {
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
+        RequireSession(aircraftKey).ConfigureFrequencyTransferMode(mode);
+    }
+
+    public HandoffTransferAuthorizationResult AuthorizeManualTransfer(
+        string aircraftKey, HandoffTransferTrigger trigger)
+    {
+        if (!Enum.IsDefined(trigger))
+            throw new ArgumentOutOfRangeException(nameof(trigger));
+        return RequireSession(aircraftKey).AuthorizeManualHandoffTransfer(trigger);
     }
 
     public ReadbackDispatchResult Dispatch(string aircraftKey, ReadbackTrigger trigger)

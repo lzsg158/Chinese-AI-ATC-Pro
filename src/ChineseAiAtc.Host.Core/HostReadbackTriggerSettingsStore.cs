@@ -12,6 +12,9 @@ public sealed record HostReadbackTriggerSettings
 
     public ReadbackMode Mode { get; init; } = ReadbackMode.Automatic;
 
+    /// <summary>Frequency transfer mode is independent of the readback trigger mode.</summary>
+    public FrequencyTransferMode FrequencyTransferMode { get; init; } = FrequencyTransferMode.Automatic;
+
     public string PttKey { get; init; } = DefaultPttKey;
 
     public static bool IsValidPttKey(string? key) =>
@@ -28,7 +31,8 @@ public sealed class HostReadbackTriggerSettingsStore
 {
     public const string ApplicationDirectoryName = "ChineseAiAtcPro";
     public const string FileName = "readback-trigger.json";
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
+    private const int LegacySchemaVersion = 1;
     private const long MaxFileBytes = 8 * 1024;
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -76,7 +80,7 @@ public sealed class HostReadbackTriggerSettingsStore
         {
             if (!File.Exists(FilePath))
             {
-                LoadStatus = "未发现复诵设置，使用默认自动模式与 F8 演示键。";
+                LoadStatus = "未发现复诵设置，使用默认自动复诵、自动转频与 F8 演示键。";
                 return;
             }
 
@@ -88,16 +92,24 @@ public sealed class HostReadbackTriggerSettingsStore
             }
 
             var file = JsonSerializer.Deserialize<StoredSettings>(File.ReadAllText(FilePath), SerializerOptions);
-            if (file is null || file.Version != CurrentSchemaVersion
-                || !Enum.IsDefined(file.Mode) || !HostReadbackTriggerSettings.IsValidPttKey(file.PttKey))
+            if (file is null
+                || (file.Version != CurrentSchemaVersion && file.Version != LegacySchemaVersion)
+                || !Enum.IsDefined(file.Mode)
+                || !Enum.IsDefined(file.FrequencyTransferMode)
+                || !HostReadbackTriggerSettings.IsValidPttKey(file.PttKey))
             {
                 HadLoadWarning = true;
                 LoadStatus = "复诵设置版本或字段无效，已忽略并使用默认值。";
                 return;
             }
 
-            Settings = new HostReadbackTriggerSettings { Mode = file.Mode, PttKey = file.PttKey };
-            LoadStatus = $"已读取复诵设置：{file.Mode} / {file.PttKey}。";
+            Settings = new HostReadbackTriggerSettings
+            {
+                Mode = file.Mode,
+                FrequencyTransferMode = file.FrequencyTransferMode,
+                PttKey = file.PttKey
+            };
+            LoadStatus = $"已读取复诵设置：{file.Mode} / {file.FrequencyTransferMode} / {file.PttKey}。";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or JsonException or NotSupportedException or SecurityException)
@@ -111,6 +123,8 @@ public sealed class HostReadbackTriggerSettingsStore
     {
         if (!Enum.IsDefined(settings.Mode))
             throw new ArgumentException("复诵模式无效。", nameof(settings));
+        if (!Enum.IsDefined(settings.FrequencyTransferMode))
+            throw new ArgumentException("转频模式无效。", nameof(settings));
         if (!HostReadbackTriggerSettings.IsValidPttKey(settings.PttKey))
             throw new ArgumentException("PTT 演示键名无效。", nameof(settings));
 
@@ -119,15 +133,23 @@ public sealed class HostReadbackTriggerSettingsStore
 
         var payload = JsonSerializer.Serialize(new StoredSettings
         {
-            Version = CurrentSchemaVersion, Mode = settings.Mode, PttKey = settings.PttKey
+            Version = CurrentSchemaVersion,
+            Mode = settings.Mode,
+            FrequencyTransferMode = settings.FrequencyTransferMode,
+            PttKey = settings.PttKey
         }, SerializerOptions);
         var temporary = FilePath + ".tmp";
         File.WriteAllText(temporary, payload);
         File.Move(temporary, FilePath, overwrite: true);
-        Settings = new HostReadbackTriggerSettings { Mode = settings.Mode, PttKey = settings.PttKey };
+        Settings = new HostReadbackTriggerSettings
+        {
+            Mode = settings.Mode,
+            FrequencyTransferMode = settings.FrequencyTransferMode,
+            PttKey = settings.PttKey
+        };
         _loaded = true;
         HadLoadWarning = false;
-        LoadStatus = $"已保存复诵设置：{settings.Mode} / {settings.PttKey}。";
+        LoadStatus = $"已保存复诵设置：{settings.Mode} / {settings.FrequencyTransferMode} / {settings.PttKey}。";
     }
 
     public HostReadbackTriggerSettings EnsureLoaded()
@@ -140,6 +162,7 @@ public sealed class HostReadbackTriggerSettingsStore
     {
         public int Version { get; set; }
         public ReadbackMode Mode { get; set; }
+        public FrequencyTransferMode FrequencyTransferMode { get; set; }
         public string PttKey { get; set; } = string.Empty;
     }
 }

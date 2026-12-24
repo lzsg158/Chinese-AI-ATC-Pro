@@ -106,7 +106,8 @@ public enum ControllerHandoffStatus
     FrequencyMismatch,
     StaleRadioState,
     RadioTuneFailed,
-    CancelledByOperator
+    CancelledByOperator,
+    AwaitingManualTransferAuthorization
 }
 
 public enum RadioUnit

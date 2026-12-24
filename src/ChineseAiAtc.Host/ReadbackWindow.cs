@@ -20,6 +20,7 @@ public sealed class ReadbackWindow : Window
     private readonly HostReadbackWorkspace _readback;
     private readonly string _key;
     private readonly ComboBox _mode = new() { SelectedIndex = 0 };
+    private readonly ComboBox _transferMode = new() { SelectedIndex = 0 };
     private readonly ComboBox _pttKey = new();
     private readonly HostReadbackTriggerSettingsStore _settingsStore;
     private HostReadbackTriggerSettings _settings = new();
@@ -48,6 +49,7 @@ public sealed class ReadbackWindow : Window
         Height = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         foreach (var label in new[] { "自动", "手动点击", "按键或 PTT" }) _mode.Items.Add(label);
+        foreach (var label in new[] { "自动转频", "手动转频" }) _transferMode.Items.Add(label);
         foreach (var key in new[] { "F8", "F9", "F10", "F11", "F12", "RightCtrl", "LeftCtrl" }) _pttKey.Items.Add(key);
         try
         {
@@ -59,6 +61,7 @@ public sealed class ReadbackWindow : Window
             _status.Text = "复诵设置不可用，将使用默认值：" + error.Message;
         }
         _mode.SelectedIndex = (int)_settings.Mode;
+        _transferMode.SelectedIndex = (int)_settings.FrequencyTransferMode;
         SelectPttKey(_settings.PttKey);
 
         var summary = _sessions.GetSummary(aircraftKey);
@@ -80,9 +83,11 @@ public sealed class ReadbackWindow : Window
 
         panel.Children.Add(Label("复诵模式"));
         panel.Children.Add(_mode);
+        panel.Children.Add(Label("转频模式（与复诵方式独立；手动模式需另行点击、快捷键或驾驶舱手调授权）"));
+        panel.Children.Add(_transferMode);
         panel.Children.Add(Label("演示 PTT 键（仅窗口聚焦时有效；全局键盘/摇杆 PTT 待电脑验证）"));
         panel.Children.Add(_pttKey);
-        var applyMode = MakeButton("应用复诵模式与 PTT 键");
+        var applyMode = MakeButton("应用复诵模式、转频模式与 PTT 键");
         applyMode.Click += (_, _) => ApplyModeAndSave();
         panel.Children.Add(applyMode);
 
@@ -149,13 +154,20 @@ public sealed class ReadbackWindow : Window
     private void ApplyModeAndSave()
     {
         var mode = (ReadbackMode)_mode.SelectedIndex;
+        var transferMode = (FrequencyTransferMode)_transferMode.SelectedIndex;
         var key = _pttKey.SelectedItem?.ToString() ?? _settings.PttKey;
         try
         {
+            _readback.ConfigureTransferMode(_key, transferMode);
             var result = _readback.ConfigureMode(_key, mode);
-            _settings = new HostReadbackTriggerSettings { Mode = mode, PttKey = key };
+            _settings = new HostReadbackTriggerSettings
+            {
+                Mode = mode,
+                FrequencyTransferMode = transferMode,
+                PttKey = key
+            };
             _settingsStore.Save(_settings);
-            _status.Text = result.Message + " 复诵模式与 PTT 键已保存（本地演示设置）。";
+            _status.Text = result.Message + " 复诵模式、转频模式与 PTT 键已保存（本地演示设置）。";
         }
         catch (Exception error) when (error is InvalidOperationException or ArgumentException
             or IOException or UnauthorizedAccessException)
@@ -316,6 +328,9 @@ public sealed class ReadbackWindow : Window
         _mode.SelectedIndex = (int)snapshot.Mode;
         var text = new StringBuilder();
         text.AppendLine("复诵模式：" + ModeLabel(snapshot.Mode));
+        text.AppendLine("转频模式：" + TransferModeLabel(snapshot.FrequencyTransferMode)
+            + "；待交接席位：" + (snapshot.PendingHandoffStation?.ToString() ?? "无")
+            + "；转频授权：" + (snapshot.IsHandoffTransferAuthorized ? "已授权" : "未授权"));
         text.AppendLine("待复诵指令：" + (snapshot.PendingInstruction is { } pending
             ? $"演示 {pending.Callsign} / 跑道 {pending.Runway ?? "未填"} / 高度 {pending.AltitudeFeet?.ToString() ?? "未填"} / 航向 {pending.HeadingDegrees?.ToString() ?? "未填"} / 速度 {pending.SpeedKnots?.ToString() ?? "未填"}"
             : "无"));
@@ -343,6 +358,13 @@ public sealed class ReadbackWindow : Window
         ReadbackMode.Automatic => "自动",
         ReadbackMode.ManualClick => "手动点击",
         ReadbackMode.PushToTalk => "按键或 PTT",
+        _ => "未知"
+    };
+
+    private static string TransferModeLabel(FrequencyTransferMode mode) => mode switch
+    {
+        FrequencyTransferMode.Automatic => "自动转频",
+        FrequencyTransferMode.Manual => "手动转频",
         _ => "未知"
     };
 
