@@ -53,7 +53,8 @@ public sealed class DoubaoTtsSettingsStore
                 AuthMode = file.AuthMode.Value,
                 ApiKeyEnvironmentVariable = file.ApiKeyEnvironmentVariable ?? string.Empty,
                 AppKeyEnvironmentVariable = file.AppKeyEnvironmentVariable ?? string.Empty,
-                AccessKeyEnvironmentVariable = file.AccessKeyEnvironmentVariable ?? string.Empty
+                AccessKeyEnvironmentVariable = file.AccessKeyEnvironmentVariable ?? string.Empty,
+                AuthorizedVoiceTypes = file.AuthorizedVoiceTypes ?? Array.Empty<string>()
             };
             var issues = DoubaoTtsSettingsValidator.Validate(settings);
             if (issues.Count > 0)
@@ -93,7 +94,8 @@ public sealed class DoubaoTtsSettingsStore
                 AuthMode = settings.AuthMode,
                 ApiKeyEnvironmentVariable = settings.ApiKeyEnvironmentVariable,
                 AppKeyEnvironmentVariable = settings.AppKeyEnvironmentVariable,
-                AccessKeyEnvironmentVariable = settings.AccessKeyEnvironmentVariable
+                AccessKeyEnvironmentVariable = settings.AccessKeyEnvironmentVariable,
+                AuthorizedVoiceTypes = settings.AuthorizedVoiceTypes ?? Array.Empty<string>()
             };
             var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(file, SerializerOptions));
             if (bytes.Length > MaxFileBytes)
@@ -123,5 +125,6 @@ public sealed class DoubaoTtsSettingsStore
         public string? ApiKeyEnvironmentVariable { get; init; }
         public string? AppKeyEnvironmentVariable { get; init; }
         public string? AccessKeyEnvironmentVariable { get; init; }
+        public string[]? AuthorizedVoiceTypes { get; init; }
     }
 }

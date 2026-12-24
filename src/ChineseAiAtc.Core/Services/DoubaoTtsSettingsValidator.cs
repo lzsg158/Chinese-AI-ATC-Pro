@@ -11,6 +11,8 @@ public static class DoubaoTtsSettingsValidator
         RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
     private static readonly Regex VariableNamePattern = new("^DOUBAO_TTS_[A-Z0-9_]{1,64}$",
         RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    private static readonly Regex VoiceTypePattern = new("^[A-Za-z0-9._-]{1,128}$",
+        RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     public static IReadOnlyList<string> Validate(DoubaoTtsSettings? settings)
     {
@@ -44,6 +46,18 @@ public static class DoubaoTtsSettingsValidator
             default:
                 issues.Add("认证方式无效。");
                 break;
+        }
+
+        var voices = settings.AuthorizedVoiceTypes ?? Array.Empty<string>();
+        if (voices.Length > 128)
+            issues.Add("授权音色 ID 最多保存 128 个。");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var voice in voices)
+        {
+            if (string.IsNullOrWhiteSpace(voice) || !VoiceTypePattern.IsMatch(voice))
+                issues.Add("授权音色 ID 只能包含字母、数字、点、短横线或下划线，长度 1 至 128。");
+            else if (!seen.Add(voice))
+                issues.Add("授权音色 ID 不能重复。");
         }
 
         return issues;

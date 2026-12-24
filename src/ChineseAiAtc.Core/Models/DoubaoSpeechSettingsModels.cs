@@ -53,6 +53,10 @@ public sealed record DoubaoTtsSettings
     public string ApiKeyEnvironmentVariable { get; init; } = DefaultApiKeyEnvironmentVariable;
     public string AppKeyEnvironmentVariable { get; init; } = string.Empty;
     public string AccessKeyEnvironmentVariable { get; init; } = string.Empty;
+
+    /// <summary>Operator-supplied allowlist of authorized voice IDs. The Core only
+    /// validates and persists this list; it never claims provider-side authorization.</summary>
+    public string[] AuthorizedVoiceTypes { get; init; } = Array.Empty<string>();
 }
 
 public sealed record DoubaoTtsSettingsLoadResult

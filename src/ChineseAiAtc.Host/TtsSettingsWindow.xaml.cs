@@ -33,6 +33,7 @@ public partial class TtsSettingsWindow : Window
         }
 
         EndpointBox.Text = DoubaoTtsSettings.DefaultEndpoint;
+        VoiceTypesBox.Text = string.Empty;
         ApiKeyEnvBox.Text = DoubaoTtsSettings.DefaultApiKeyEnvironmentVariable;
         AuthModeCombo.SelectedIndex = 0;
         UpdateCredentialText(null);
@@ -43,6 +44,7 @@ public partial class TtsSettingsWindow : Window
     {
         EndpointBox.Text = settings.Endpoint;
         ResourceIdBox.Text = settings.ResourceId;
+        VoiceTypesBox.Text = string.Join(Environment.NewLine, settings.AuthorizedVoiceTypes ?? Array.Empty<string>());
         ApiKeyEnvBox.Text = settings.ApiKeyEnvironmentVariable;
         AppKeyEnvBox.Text = settings.AppKeyEnvironmentVariable;
         AccessKeyEnvBox.Text = settings.AccessKeyEnvironmentVariable;
@@ -80,7 +82,11 @@ public partial class TtsSettingsWindow : Window
             : DoubaoTtsAuthMode.ApiKey,
         ApiKeyEnvironmentVariable = ApiKeyEnvBox.Text.Trim(),
         AppKeyEnvironmentVariable = AppKeyEnvBox.Text.Trim(),
-        AccessKeyEnvironmentVariable = AccessKeyEnvBox.Text.Trim()
+        AccessKeyEnvironmentVariable = AccessKeyEnvBox.Text.Trim(),
+        AuthorizedVoiceTypes = VoiceTypesBox.Text
+            .Split(new[] { '\r', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray()
     };
 
     private void UpdateCredentialText(DoubaoTtsSettings? settings)

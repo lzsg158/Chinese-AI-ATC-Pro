@@ -129,6 +129,25 @@ public sealed class DoubaoTtsSettingsStoreTests
     }
 
     [TestMethod]
+    public void AuthorizedVoiceTypesAreValidatedAndPersisted()
+    {
+        var settings = ValidApiKey() with
+        {
+            AuthorizedVoiceTypes = new[] { "zh_female_test", "zh_male_test" }
+        };
+        CollectionAssert.AreEqual(Array.Empty<string>(), DoubaoTtsSettingsValidator.Validate(settings).ToArray());
+
+        var file = Path.Combine(_directory, "tts.json");
+        Assert.IsTrue(new DoubaoTtsSettingsStore().Save(file, settings).IsSaved);
+        var loaded = new DoubaoTtsSettingsStore().Load(file);
+        Assert.IsTrue(loaded.IsLoaded);
+        CollectionAssert.AreEqual(settings.AuthorizedVoiceTypes, loaded.Settings!.AuthorizedVoiceTypes);
+
+        var invalid = settings with { AuthorizedVoiceTypes = new[] { "bad voice" } };
+        Assert.IsTrue(DoubaoTtsSettingsValidator.Validate(invalid).Any(i => i.Contains("音色 ID", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public void RedactorRemovesKnownCredentialsHeadersAndQuerySecrets()
     {
         var text = "Authorization: Bearer abcdef123456 X-Api-Key=sk-live-123456 "
