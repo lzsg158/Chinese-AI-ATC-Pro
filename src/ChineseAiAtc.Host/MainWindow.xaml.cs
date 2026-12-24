@@ -820,6 +820,12 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void TtsSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new TtsSettingsWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private void ManualRouteButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new ManualRouteWindow(
