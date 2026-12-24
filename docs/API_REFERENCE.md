@@ -1211,3 +1211,12 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `CaptainAnnouncementService(GlobalAudioManager, clock?, outputChannel?)`：`AutoPhaseEnabled`、`NotifyPhase`、`QueueCurrentPhase`、`QueueManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`InvalidateScenario`；音频请求使用 `AudioRole.Captain`，只入统一队列，不合成/播放真实音频。阶段自动播报与手动请求去重；延误/颠簸/备降需要有效的核实输入，失效后不能恢复原内容。
 - `HostCaptainAnnouncementWorkspace(HostSessionWorkspace, GlobalAudioManager?, clock?)`：`SetAutoPhaseEnabled`、`NotifyPhase`、`QueueCurrentPhase`、`QueueManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`InvalidateScenario`、`GetSnapshot`、`Dispose`；订阅 `HostSessionWorkspace.FlightPhaseChanged` 自动入队，快照包含最近入队和播控结果。
 - WPF `CaptainAnnouncementWindow` 提供自动开关、手动当前阶段、场景输入、暂停/恢复/重播/停止、队列与活动计数；只显示/操作离线队列，不接真实语音。`MainWindow` 持有工作区并在关闭时释放。
+
+
+## 2026-12-25 · MOD-24 AI 客舱广播（离线子范围）
+
+- `CabinAnnouncementKind { Welcome, SafetyBriefing, InFlightService, ArrivalPreparation }`；`CabinAnnouncementLanguage { Chinese, English, Both }`；`CabinAnnouncementSpeaker { Purser, CabinCrew }`；`CabinAnnouncementTriggerSource { Automatic, Manual }`；运行/片段/开始/控制状态枚举见 `CabinAnnouncementModels.cs`。
+- `CabinAnnouncementStartResult` 与 `CabinAnnouncementControlResult` 报告启动和控制结果；`CabinAnnouncementSnapshot` 包含 `BroadcastId`、`Kind`、`Language`、`TriggerSource`、`Status`、当前片段、暂停标志和片段列表；`CabinAnnouncementSegment` 记录角色、语言、文本、状态和请求 ID。
+- `CabinAnnouncementService(GlobalAudioManager, string? outputChannel = null)`：`AutoPhaseEnabled`、`NotifyPhase(phase, language = Both)`、`StartManual(kind, language = Both)`、`Refresh()`、`Pause()`、`Resume()`、`Stop()`、`Repeat()`、`Interrupt()`、`ResumeInterrupted()`、`Snapshot()`。自动阶段映射为 Parked→Welcome、Taxi→SafetyBriefing、Cruise→InFlightService、Descent→ArrivalPreparation；双语生成 4 个片段，只允许一个活动片段；只入队，不合成或播放。
+- `HostCabinAnnouncementWorkspace(HostSessionWorkspace, GlobalAudioManager?, clock?)`：`SetAutoPhaseEnabled`、`NotifyPhase`、`StartManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`Interrupt`、`ResumeInterrupted`、`Refresh`、`GetSnapshot`、`TryStartNextSegment`、`CompleteCurrentSegment`、`Dispose`；订阅已接受的阶段转换。`HostCabinAnnouncementSnapshot` 含当前阶段、最近开始/控制结果和广播快照。
+- WPF `CabinAnnouncementWindow` 提供自动开关、手动广播、暂停/恢复/停止/重播、队列演示开始/完成与状态显示；主窗口“客舱广播...”入口持有工作区并在关闭时释放。所有入口均为离线队列控制，不是真实 TTS、音频输出、COM 或模拟器控制。

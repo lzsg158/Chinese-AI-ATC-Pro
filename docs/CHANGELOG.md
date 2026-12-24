@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-24 AI 客舱广播（离线子范围）
+- 新增阶段驱动的中文/英文/双语欢迎、安全须知、空中服务与到达准备广播；双语由乘务长/乘务员 4 个片段组成，单片段活动；支持手动暂停/恢复/停止/重播/中断与恢复，自动手动共享状态并去重；音频请求只进入统一 Global Audio Manager，不合成或播放音频。
+- 新增 Host 工作区、WPF 客舱广播窗口及主窗口入口；与机长广播共享音频管理器。本地 Core **1453/1453**、Host.Core **238/238**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `80ae63a`；GitHub Actions 运行 [#51683164060](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51683164060) 成功（Linux/Windows acceptance）。R12.01、R12.05、V24 进入 ☑️，MOD-24 转为 ☑️；真实音频/实机仍待电脑验证。
 ## 2026-12-25 — MOD-23 R11.01–R11.05 AI 机长广播（离线子范围）
 - 新增阶段驱动入队、手动播控/重播、中英双语、Captain 角色、延误/颠簸/备降场景；Host 工作区与 WPF“机长广播...”窗口接入主窗口；真实 TTS/音频、全局优先级中断和实机未验。
 - 本地 Core **1446/1446**、Host.Core **232/232**、Python **11/11**、WPF **0 警告 0 错误**；提交 `f59abbe`；GitHub Actions 运行 [#51677589674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51677589674) 成功（Linux/Windows acceptance）。

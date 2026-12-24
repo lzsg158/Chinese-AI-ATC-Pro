@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-24 R12.01/R12.05/V24 AI 客舱广播（离线子范围）
+
+- 新增 `CabinAnnouncementModels`、`CabinAnnouncementText`、`CabinAnnouncementService`：阶段自动映射欢迎/安全须知/空中服务/到达准备，支持中文/英文/双语；双语按乘务长与乘务员角色生成 4 个片段，单片段活动。手动开始、暂停/恢复/停止/重播、中断/恢复；手动与自动共享状态并去重，阶段切换清除旧广播。只入统一 `GlobalAudioManager`，不合成或播放音频。
+- 新增 `HostCabinAnnouncementWorkspace`、WPF `CabinAnnouncementWindow` 和主窗口“客舱广播...”入口；与机长广播共享音频管理器；窗口可演示入队/播报状态，不接真实 TTS/音频或模拟器。
+- 本地：Core **1453/1453**、Host.Core **238/238**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- R12.01、R12.05、V24 进入 ☑️，MOD-24 转为 ☑️；真实 TTS/音色合成、真实音频输出、全局音频优先级/中断联动、Windows 人工交互与 MSFS 2024 实机验收仍待电脑验证，电脑验证 0/19。
+- 提交 `80ae63a` 已推送；GitHub Actions 运行 [#51683164060](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51683164060) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️7/🔄26/⚠️1/☐10；140 追踪项 ☑️33/🔄82/⚠️1/☐24；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-23 R11.01–R11.05 AI 机长广播（离线子范围）
 
 - 新增 Core `CaptainAnnouncementModels`、`CaptainAnnouncementService`、`CaptainAnnouncementText`：阶段驱动自动入队、手动当前阶段/暂停/恢复/停止/重播、中英双语、Captain 角色，以及需要核实输入的延误/颠簸/备降场景；自动与手动去重，场景失效后清空旧内容；只向统一音频队列入队，不合成/播放真实音频。

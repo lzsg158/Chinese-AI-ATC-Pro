@@ -1785,3 +1785,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `CaptainAnnouncementServiceTests`（10 项）：阶段自动播报中英双语且不重复；场景同事件不重复；自动关闭后仍保留手动去重；人工当前阶段在自动已入队时被抑制；复飞后同一阶段可再次播报；需要核实输入的延误/颠簸/备降；无效场景输入、过期/失效场景拒绝重播；暂停/恢复/停止/重播只操作 Captain 活动播报；英文单语请求。
 - `HostCaptainAnnouncementWorkspaceTests`（4 项）：初始会话及已接受阶段转换自动入队；被拒绝的阶段转换不入队；自动关闭仍允许手动但不重复；多飞机手动状态与自动播报状态隔离。
 - 本地：Core **1446/1446**、Host.Core **232/232**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `f59abbe`；GitHub Actions 运行 [#51677589674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51677589674) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线队列状态、文本、输入校验和 WPF 编译；不证明真实 TTS/音色、音频输出、全局优先级中断、Windows 人工交互或 MSFS 实机。
+
+## 2026-12-25 · MOD-24 客舱广播离线回归
+
+- `CabinAnnouncementServiceTests`（7 项）：双语 4 片段顺序与单活动请求；阶段映射去重并跳过未知阶段；关闭自动后仍可手动；忙碌/非法输入不额外入队；中断后从未完成片段恢复；暂停/恢复/停止/重播操作同一序列；英文单语 2 片段并支持手动中断。
+- `HostCabinAnnouncementWorkspaceTests`（6 项）：初始会话入队并按已接受阶段转换；被拒绝转换不入队；自动关闭后仍允许手动且按阶段去重；多飞机手动状态隔离；开始/完成只推进指定飞机；中断后恢复不重播已完成片段。
+- 本地：Core **1453/1453**、Host.Core **238/238**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `80ae63a`；GitHub Actions 运行 [#51683164060](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51683164060) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线队列、文本/片段状态和 WPF 编译；不证明真实 TTS/音色、音频输出、Windows 人工交互或 MSFS 2024 实机。
