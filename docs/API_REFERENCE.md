@@ -1068,4 +1068,4 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostFlightPlanResult` 新增 `PreviewVersion`（0 表示尚未接受任何预览）。`HostFlightPlanCoordinator` 每次接受预览时分配单调递增版本，并记录各航空器键当前会话的最新版本；`CheckPreviewAirac` 只接受与当前会话绑定且版本仍为最新的预览。
 - 过期版本、跨会话版本及手工构造的无版本预览均被拒绝；被拒绝的 OFP 不会覆盖或失效当前已接受预览。`SimBriefImportWindow` 显示当前预览版本号。
 - 仍仅预览：不激活飞行计划，不写电台/COM，不改会话阶段或席位；真实导航适配器、可信映射和实机未接入。
-- 本地验证：Core **1364/1364**、Host.Core **165/165**、Python **11/11**、WPF Host Release **0 警告 0 错误**。R06.05–R06.07 保持 🔄，统计不变。
+- 本地验证：Core **1364/1364**、Host.Core **165/165**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `f55b51f` 的 TeamCity 主构建 #73 / Job 1 #74 均 success。R06.05–R06.07 保持 🔄，统计不变。

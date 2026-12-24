@@ -1648,4 +1648,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增/更新 Host.Core 回归：`NewPreviewInvalidatesOlderPreviewInSameSession`、`ManuallyConstructedPreviewWithoutVersionIsRejected`、`RejectedPreviewDoesNotInvalidateCurrentPreviewVersion`，并更新 `AiracPreviewRejectsDifferentSessionAndMissingNavlog`。覆盖旧版本阻断、手工伪造版本拒绝、失败读取不覆盖当前预览、跨会话拒绝与原导航日志拦截。
 - 本地结果：Core **1364/1364**、Host.Core **165/165**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
 - 未执行真实 SimBrief 网络、真实导航数据、真实 COM、Windows 桌面人工操作或 MSFS 2024；不改变电脑验证 0/19。R06.05–R06.07 保持 🔄，统计不变。
-- 补记：提交 `922f058` 的 TeamCity 主构建 #69、Job 1 #70 均 success；日志页面仍需 TeamCity 登录。
+- 补记：提交 `922f058` 的 TeamCity 主构建 #69、Job 1 #70 均 success；本次提交 `f55b51f` 的 TeamCity 主构建 #73、Job 1 #74 均 success；日志页面仍需 TeamCity 登录。
