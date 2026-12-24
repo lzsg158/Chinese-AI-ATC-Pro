@@ -252,6 +252,13 @@ public sealed class HostSessionWorkspace
     }
 
     /// <summary>Returns the summary for one aircraft key, or null when absent.</summary>
+    /// <summary>
+    /// Host-internal access to the live session for tightly scoped readback
+    /// control. Callers must not retain the session reference across removal.
+    /// </summary>
+    internal bool TryGetSession(string aircraftKey, out AtcSession? session) =>
+        _manager.TryGetSession(aircraftKey, out session);
+
     public AtcSessionSummary? GetSummary(string aircraftKey) =>
         Sessions.FirstOrDefault(summary =>
             string.Equals(summary.AircraftKey, aircraftKey?.Trim(), StringComparison.Ordinal));
