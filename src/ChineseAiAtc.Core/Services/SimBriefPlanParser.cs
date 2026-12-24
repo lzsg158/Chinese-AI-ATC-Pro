@@ -161,6 +161,7 @@ public sealed class SimBriefPlanParser
         return new SimBriefPlanResult
         {
             Status = warnings ? SimBriefPlanStatus.ParsedWithWarnings : SimBriefPlanStatus.Parsed,
+            Source = payload.Source,
             Callsign = callsign, AircraftType = aircraft,
             OriginIcao = origin, DestinationIcao = destination, AlternateIcao = alternate,
             CruiseAltitudeFeet = cruise, RouteTokens = route, RouteAnalysis = routeAnalysis,

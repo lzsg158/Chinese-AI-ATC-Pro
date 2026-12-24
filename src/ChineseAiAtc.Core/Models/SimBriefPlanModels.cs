@@ -59,6 +59,10 @@ public enum SimBriefPlanStatus { Rejected, ParsedWithWarnings, Parsed }
 public sealed record SimBriefPlanResult
 {
     public SimBriefPlanStatus Status { get; init; }
+    /// <summary>Input origin; production fetch truth is carried separately by ActuallyFetchedFromSimBrief.</summary>
+    public SimBriefPlanSource Source { get; init; }
+    /// <summary>True only if an AI actually generated, selected or altered plan content.</summary>
+    public bool AiInvolved { get; init; }
     public bool IsAccepted => Status != SimBriefPlanStatus.Rejected;
     public string? Callsign { get; init; }
     public string? AircraftType { get; init; }
@@ -76,6 +80,17 @@ public sealed record SimBriefPlanResult
     public IReadOnlyList<SimBriefNavlogFix> Navlog { get; init; } = [];
     /// <summary>True only for an accepted response retrieved by the production HTTP provider; not a product/live acceptance flag.</summary>
     public bool ActuallyFetchedFromSimBrief { get; init; }
+    public string SourceDisclosure => ActuallyFetchedFromSimBrief
+        ? "SimBrief 官方网络读取"
+        : Source switch
+        {
+            SimBriefPlanSource.SyntheticFixture => "合成测试样本",
+            SimBriefPlanSource.OperatorProvided => "操作员提供的离线 OFP 文件",
+            _ => "未知来源"
+        };
+    public string AiInvolvementDisclosure => AiInvolved
+        ? "AI 参与了计划内容"
+        : "AI 未参与计划生成、修改或替换";
     public IReadOnlyList<SimBriefPlanIssue> Issues { get; init; } = [];
     public string Message { get; init; } = "SimBrief 计划未解析。";
 }

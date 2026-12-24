@@ -33,7 +33,22 @@ public sealed class SimBriefPlanParserTests
         var r = _parser.Parse(Auth(), Payload(), Now);
         Assert.AreEqual(SimBriefPlanStatus.Parsed, r.Status);
         Assert.IsFalse(r.ActuallyFetchedFromSimBrief);
+        Assert.AreEqual(SimBriefPlanSource.SyntheticFixture, r.Source);
+        Assert.IsFalse(r.AiInvolved);
+        Assert.AreEqual("合成测试样本", r.SourceDisclosure);
+        Assert.AreEqual("AI 未参与计划生成、修改或替换", r.AiInvolvementDisclosure);
         StringAssert.Contains(r.Message, "合成样本");
+    }
+
+    [TestMethod]
+    public void SourceDisclosureSeparatesOfflineAndNetworkFetch()
+    {
+        var offline = _parser.Parse(Auth(), Payload() with { Source = SimBriefPlanSource.OperatorProvided }, Now);
+        Assert.AreEqual("操作员提供的离线 OFP 文件", offline.SourceDisclosure);
+        Assert.AreEqual("未知来源", (offline with { Source = SimBriefPlanSource.Unknown }).SourceDisclosure);
+        var network = offline with { ActuallyFetchedFromSimBrief = true, AiInvolved = false };
+        Assert.AreEqual("SimBrief 官方网络读取", network.SourceDisclosure);
+        Assert.AreEqual("AI 参与了计划内容", (network with { AiInvolved = true }).AiInvolvementDisclosure);
     }
 
     [TestMethod]
