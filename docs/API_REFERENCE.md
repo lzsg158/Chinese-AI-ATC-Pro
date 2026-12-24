@@ -1194,3 +1194,12 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostCopilotChecklistWorkspace` 封装 `CopilotChecklistSession`：`SetAircraftClass`、`SetPhase`、`ReadCurrent`、`ConfirmCurrent`、`ResetCurrentPhase`、`ReportGoAround`、`Snapshot`。仅在 Host 内存中维护状态，不连接模拟器/音频。
 - WPF `CopilotChecklistWindow` 提供 4 类机型与 10 阶段选择、读取/确认当前项、重置阶段、复飞、上一/下一阶段、逐项状态、进度、期望回答与着陆构型提醒显示；窗口明确提示离线、非厂商检查单、不自动确认。
 - `MainWindow` 增加“检查单...”入口。该窗口是离线人工控制台，不是自动副驾驶或语音播报系统。
+
+## 2026-12-25 · MOD-22 / R09.04 R09.06 起飞性能与构型播报
+
+- `TakeoffSpeedUnit { Knots, KilometersPerHour }`；`TakeoffPerformanceSource { PilotInput }`；`TakeoffPerformanceProfile { Source, Unit, double? V1, Vr, V2, bool PilotConfirmed, string? AircraftLabel }`。只支持飞行员手动输入；`AircraftLabel` 仅显示，不用于推断性能。
+- `TakeoffPerformanceValidator.Validate(profile)` 返回 `TakeoffPerformanceValidation(IsValid, V1Knots, VrKnots, V2Knots, Issues)`：允许缺项；有限数值、40–250 节（km/h 除以 1.852 换算）、必须 `PilotConfirmed`、V1≤VR≤V2（容差 0.01 节）。
+- `TakeoffCalloutKind { V1, Vr, V2, Rotate, PositiveRate, GearUp, GearDown, Flaps }`；`TakeoffTelemetrySnapshot(AirspeedKnots, OnGround, GearDown, FlapsDegrees, VerticalSpeedFeetPerMinute)`；`TakeoffCalloutEvent(Kind, Value, Text)`。
+- `TakeoffCalloutEngine(profile, language = Chinese)`：`ProfileValidation`、`IsAttemptActive`、`BeginTakeoffAttempt()`、`AbortTakeoff()`、`Process(snapshot)`。构造函数拒绝无效 profile；未开始尝试/中止后无播报；首次快照建立起落架/襟翼基线。空速 0–500、襟翼 0–50、VS ±10000；地面达到 V1/VR、地空转换且 VR 已填时 Rotate、离地达到 V2、起落架/襟翼变化与离地后 VS≥300 时生成事件；同一尝试内按类别与襟翼值去重。
+- `TakeoffCalloutFormatter.Format(kind, value, language)` 提供中文/英文文本，不播放音频。
+- `HostTakeoffPerformanceWorkspace`：`ApplyProfile`、`BeginTakeoffAttempt`、`AbortTakeoff`、`ProcessTelemetry`、`ClearFlight`、`Snapshot`；每窗口内存状态，不持久化性能数据，不连接模拟器/COM/音频。WPF `TakeoffPerformanceWindow` 及主窗口“性能播报...”入口只提供手动输入和文字历史；“已验证机型性能数据适配器”未实现。

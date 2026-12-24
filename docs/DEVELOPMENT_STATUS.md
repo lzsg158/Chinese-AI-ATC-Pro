@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-22 R09.04/R09.06 起飞性能与构型文字播报（离线子范围）
+
+- 新增 Core `TakeoffPerformanceModels`、`TakeoffPerformanceValidator`、`TakeoffCalloutEngine`、`TakeoffCalloutFormatter`：只接受飞行员手动输入的性能数据，校验 V 速度范围/顺序、单位和飞行员确认；缺 V 值跳过对应播报；V1/VR 地面穿越、抬轮、V2、正上升率（≥300 英尺/分钟）、起落架/襟翼变化按起飞尝试去重；中止、新尝试和结束航班会清除旧状态。只有文字事件，不推断性能数据、不读取模拟器、不播放音频。
+- 新增 `HostTakeoffPerformanceWorkspace`、WPF `TakeoffPerformanceWindow` 和主窗口“性能播报...”入口；窗口手动输入性能/遥测并显示文字历史。已验证机型性能数据适配器未实现。
+- 本地：Core **1436/1436**、Host.Core **228/228**、Python **11/11**、WPF Host Release **0 警告 0 错误**（C# 测试工程保留既有 CS1998 警告）。提交 `99f93b6` 已推送；GitHub Actions 运行 [#51674376780](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51674376780) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- R09.04、R09.06 进入 ☑️，MOD-22 转为 ☑️；真实 MSFS/COM 遥测、真实音频、经验证的机型性能数据、Windows 人工交互和实机验收仍待电脑验证，电脑验证 0/19。
+- 统计：44 模块 ☑️5/🔄26/⚠️1/☐12；140 追踪项 ☑️25/🔄82/⚠️1/☐32；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-21 R09.03/R09.05 Host 检查单窗口与手动确认（离线子范围）
 
 - 新增 `HostCopilotChecklistWorkspace` 和 WPF `CopilotChecklistWindow`，主窗口增加“检查单...”入口；支持 4 类机型、10 阶段、读取/人工确认、重置阶段、报告复飞、阶段前后切换、逐项状态与着陆构型提醒显示。

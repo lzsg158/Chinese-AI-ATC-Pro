@@ -1769,6 +1769,12 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 
 
+## 2026-12-25 · MOD-22 起飞性能播报离线回归
+
+- `TakeoffPerformanceCalloutTests`（6 项）：速度单位换算与 40–250 节/顺序/确认校验；V1→VR→Rotate→V2→Gear→Flaps 顺序与重复/抖动去重；缺 V 值跳过但状态播报仍工作；未开始或中止后不播报；正上升率阈值及起落架/襟翼去重（英文文本）；非法性能数据不能创建引擎。
+- `HostTakeoffPerformanceWorkspaceTests`（5 项）：非法数据不应用且不能开始尝试；有效数据仅在显式开始尝试后生成事件；中止后清状态但可重试，必须重新开始；结束本次航班清除性能与事件并要求重新输入；缺 V 值提示中文并跳过相应播报。
+- 本地：Core **1436/1436**、Host.Core **228/228**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `99f93b6`；GitHub Actions 运行 [#51674376780](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51674376780) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线逻辑、数据校验和 WPF 编译；不证明 MSFS/COM 遥测、真实音频、已验证机型性能数据或 Windows 人工交互。
+
 ## 2026-12-25 · MOD-21 Host 检查单窗口回归
 
 - `HostCopilotChecklistWorkspaceTests`（4 项）：读取只改变当前项为已读取且不自动确认；人工确认推进当前项；换机型类别清除确认并回到航前；进近/着陆未确认项产生提醒、全部确认后提醒消失、复飞回到进近并重置进近/着陆；非法阶段被拒且状态不变。
