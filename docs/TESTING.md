@@ -1759,3 +1759,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 首次运行 #51669480035：Linux success，Windows failure；Windows 在官方 SDK 构建脚本的 `Get-FileHash` 处失败。修复提交 `90f9903` 使用 .NET SHA-256。
 - 复跑 #51670233358（`90f9903`）：Linux success、Windows success；Windows 日志包含 `OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN`，并打包 Bridge 监控程序 ZIP。
 - 这仅说明自动构建/离线验收平台恢复；电脑验证仍 0/19、完整产品验收 0/44。TeamCity 暂停新触发，CircleCI 历史配置保留。
+
+
+
+## 2026-12-25 · MOD-21 R09.01/R09.03/R09.05 离线检查单回归
+
+- `CopilotChecklistTests`（9 项）：4 类机型 × 10 阶段共 160 个唯一检查项与进近/着陆构型标记；读取不确认且手动确认推进；可跳过读取直接手动确认；全部确认后阶段完成；前进阶段保留早前确认、回退阶段重置后续确认；复飞重置进近/着陆并回到进近；着陆构型提醒仅在全部相关项确认后消失；换机型类别清空确认；非法阶段/类别被拒且状态不变。
+- 仅验证离线状态机与原创模板；不证明真实机模、自动播报、音频输出、Windows 界面或模拟器行为。本地：Core **1430/1430**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `ca17d19`；GitHub Actions 运行 [#51671274498](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51671274498) 已成功。

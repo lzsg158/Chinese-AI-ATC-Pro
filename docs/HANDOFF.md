@@ -651,7 +651,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动（Core 自动复诵+Host 离线控制台） <br> 🔄 R01.06 点击（Host 离线触发） <br> 🔄 R01.07 可配置按键或 PTT（本机模式/演示 PTT 键持久化；全局/摇杆待验） <br> 🔄 R01.08 核对及中文纠错（Core+Host 文本入口） <br> 🔄 V18 同一许可文本的播报、失败及取消状态（Core 状态机+Host 状态入口；真实音频待验） |
 | MOD-19 | ⚠️ 自动及手动转频 | 🔄 R03.01 自动 <br> 🔄 R03.02 点击或快捷键 <br> ☐ R03.03 驾驶舱手调检测 <br> ⚠️ R03.04 活动与备用频率读回（COM1/2 只读遥测已扩展，待实测） <br> 🔄 R03.05 原频道复诵结束后调谐 <br> 🔄 R03.06 实际活动频率匹配后换席 <br> 🔄 R03.07 失败保留原席并降级 <br> 🔄 V19 复诵和转频独立配置及六种组合 |
 | MOD-20 | 🔄 国内航司呼号 | 🔄 R10.01 航司名称和标识 <br> 🔄 R10.02 核实呼号及读音 <br> 🔄 R10.03 中英文读法 <br> 🔄 R10.04 航班数字读法与匹配 <br> 🔄 R10.05 区分 IATA、ICAO 和口头呼号 |
-| MOD-21 | ☐ AI 副驾驶 | ☐ R09.01 各机型航前至关车全流程检查单 <br> ☐ R09.02 自动播报 <br> ☐ R09.03 手动操作及逐项确认 <br> ☐ R09.05 着陆构型提醒 |
+| MOD-21 | 🔄 AI 副驾驶 | 🔄 R09.01 各机型航前至关车全流程检查单（4 类机型原创通用模板，界面/实机待接入） <br> ☐ R09.02 自动播报 <br> 🔄 R09.03 手动操作及逐项确认（Core 状态已实现，界面待接入） <br> 🔄 R09.05 着陆构型提醒（Core 提醒已实现，语音/界面待接入） |
 | MOD-22 | ☐ 性能与构型播报 | ☐ R09.04 V1、VR、V2、抬轮、正上升率、起落架及襟翼 <br> ☐ R09.06 核实机型性能数据或采用飞行员输入 |
 | MOD-23 | ☐ AI 机长广播 | ☐ R11.01 按阶段自动 <br> ☐ R11.02 手动播控和重播 <br> ☐ R11.03 中英双语 <br> ☐ R11.04 独立音色 <br> ☐ R11.05 延误、颠簸及备降等场景 |
 | MOD-24 | ☐ AI 客舱广播 | ☐ R12.01 双语安全及服务广播 <br> ☐ R12.05 乘务长与乘务员音色 <br> ☐ V24 自动及手动播控 |
@@ -4029,7 +4029,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。MOD-21 的离线检查单文件仍未提交，另行继续。
 
 
-<a id="latest"></a>
+<a id="ci-github-actions"></a>
 ## 2026-12-25 · 自动构建平台迁移完成（GitHub Actions，已实测）
 
 - 用户报告 TeamCity 免费构建额度超限并要求更换平台（m05925）；AppVeyor 账号不可用后（m06046）改用 GitHub Actions。提交 `2e75c3d` 已推送：新增 `.github/workflows/windows-linux-ci.yml`，移除 `.appveyor.yml`，保留 `tools/ci/linux-acceptance.sh`。TeamCity 暂停新触发但未停用；CircleCI 历史配置保留；AppVeyor 路径因账号不可用放弃。
@@ -4038,3 +4038,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - Windows 运行日志证据：`OFFICIAL_SDK_NATIVE_BUILD=PASS`、`BRIDGE_SHA256=64D678F4EC5239729EBE0221D67889B3F61F91B23A4CEDFAACF4A6A909906493`、`LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session.)`；生成并校验 `ChineseAiAtcPro-BridgeMonitor-win-x64.zip`（构建产物，不是第二安装程序），上传工件 `airport-coverage-report.zip` 与 `windows-native-evidence.zip`。
 - 结论：GitHub Actions 是当前可用且已实测通过的自动构建平台。该 CI 通过不等于 Windows 桌面人工验证、MSFS 2024 实机、真实 COM、真实音频或安装程序验收；电脑验证仍 0/19，完整产品验收 0/44。
 - 统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。MOD-21 离线检查单文件仍待提交，另行继续。
+
+<a id="latest"></a>
+## 2026-12-25 · MOD-21 R09.01/R09.03/R09.05 离线检查单引擎（离线子范围）
+
+- 新增 `CopilotChecklistModels`、`CopilotChecklistLibrary`、`CopilotChecklistSession`：4 类机型（单发活塞、双发活塞、涡桨、喷气）×10 个阶段（航前、启动、滑行、起飞、爬升、巡航、下降、进近、着陆、关车）的原创通用检查单，共 160 项；读取只进入 `ReadOut`，不会自动确认；允许手动逐项确认；阶段回退清除该阶段及后续阶段的确认；进近/着陆存在未确认项时显示着陆构型提醒；复飞重置进近和着陆；切换机型类别清空已有确认。
+- 本次只有 Core 内容与状态机，不接机模探测、真实音频/TTS、全局快捷键、Host/WPF 界面、模拟器数据或自动播报。R09.01/R09.03/R09.05 从 ☐ 进入 🔄，R09.02 保持 ☐；均未勾选 ☑️。
+- 本地：Core **1430/1430**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `ca17d19` 已推送；GitHub Actions 运行 [#51671274498](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51671274498) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️4/🔄26/⚠️1/☐13；140 追踪项 ☑️21/🔄84/⚠️1/☐34；电脑验证 0/19，完整产品验收 0/44。

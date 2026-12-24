@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-21 R09.01/R09.03/R09.05 离线检查单引擎
+- 新增 4 类机型 × 10 阶段（160 项）原创通用检查单、逐项读取/手动确认状态、阶段回退重置、复飞重置、着陆构型提醒与换机型清空；仅 Core 离线逻辑，不接真实音频、机模、UI 或模拟器。
+- 本地 Core **1430/1430**、Host.Core **219/219**、Python **11/11**、WPF 0 警告 0 错误。提交 `ca17d19`；GitHub Actions #51671274498 成功（Linux/Windows acceptance）；R09.01/R09.03/R09.05 保持 🔄。
 ## 2026-12-25 — 自动构建平台迁移到 GitHub Actions
 - 因 TeamCity 免费构建额度超限、AppVeyor 账号不可用，提交 `2e75c3d` 新增 `.github/workflows/windows-linux-ci.yml`（Linux + Windows 验收）并移除 `.appveyor.yml`。首次运行在 Windows 的 `sdk/build.ps1` 上因 `Get-FileHash` 不被子进程识别而失败；修复提交 `90f9903` 改用 .NET SHA-256 后复跑，两作业均成功。
 - 通过运行 `#51670233358` 的 Windows 证据：`OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN`，并生成 Bridge 监控程序 ZIP。TeamCity 暂停新触发，CircleCI 历史配置保留；电脑验证仍 0/19、完整产品验收 0/44。

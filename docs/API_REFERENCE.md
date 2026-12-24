@@ -1180,3 +1180,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `FrequencyTransferMode { Automatic, Manual }` 与 `HandoffTransferTrigger { Automatic, ManualClick, ManualShortcut, CockpitManualTune }` 定义独立转频模式及人工授权来源；`HandoffTransferAuthorizationStatus`、`HandoffTransferAuthorizationResult` 报告授权结果。`AtcSession.FrequencyTransferMode` 默认 `Automatic`；`ConfigureFrequencyTransferMode` 禁止在待交接期间切换模式并清除旧授权；`AuthorizeManualHandoffTransfer` 仅接受人工模式下对应的待交接触发，自动模式、无待交接、待复诵和旧代次返回明确的非授权状态。`ControllerHandoffStatus.AwaitingManualTransferAuthorization` 表示等待人工触发；确认转频前必须已授权。这些接口只改变本地会话状态，不调谐 COM、不发出许可。
 - `HostReadbackTriggerSettingsStore` schema v2 在原有复诵模式外保存 `FrequencyTransferMode`，v1 文件迁移为自动转频；`HostReadbackWorkspace` 暴露转频模式与人工授权入口，WPF `ReadbackWindow` 展示并保存两种独立配置。
+
+
+## 2026-12-25 · MOD-21 R09.01/R09.03/R09.05 离线检查单引擎
+
+- `ChecklistAircraftClass { SinglePiston, TwinPiston, Turboprop, Jet }` 与 `CopilotChecklistPhase` 覆盖 4 类机型 × 10 个阶段。`CopilotChecklistLibrary.Default` 为项目原创通用模板，每阶段 4 项；`Find(aircraftClass, phase)`、`GetAircraftClassLabel`、`GetPhaseLabel` 提供查询与中文显示名，不代表特定机模或厂商检查单。
+- `CopilotChecklistItemDefinition { Id, Prompt, ExpectedResponse, IsLandingConfiguration }`；`CopilotChecklistSnapshot` 包含当前阶段条目状态、当前项、着陆构型提醒、消息与 `IsPhaseComplete`。
+- `CopilotChecklistSession`：`SetAircraftClass`、`SetPhase`、`ReadCurrent`、`ConfirmCurrent`、`ResetCurrentPhase`、`ReportGoAround`、`Snapshot`。读取只把条目置为 `ReadOut`，不确认；手动确认可跳过读取；回退阶段或复飞会重置关联阶段；换机型类别清空全部确认。无音频、模拟器、界面或真实播报依赖。
