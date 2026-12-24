@@ -1708,3 +1708,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `SourceDisclosureSeparatesOfflineAndNetworkFetch` checks operator/unknown/network/AI disclosure text; synthetic sample test now asserts source and AI participation defaults.
 - Local result: Core **1378/1378**, Host.Core **192/192**, WPF Host Release **0 warnings 0 errors** (test project retains existing CS1998 warning). Commit `b6c51e7`; TeamCity #107/#108 pending. This is offline contract evidence only; real SimBrief network and simulator UI acceptance are not covered.
+
+
+## 2026-12-25 · MOD-16 R08.01/R08.08/R08.02 离线测试
+
+- `DoubaoSttSettingsStoreTests`（7 项）：两种认证模式的合法设置、官方端点白名单、环境变量字段拒绝原始密钥、保存/加载不产生密钥字段、缺失/损坏/超大/非法文件的安全拒绝、脱敏器处理已知密钥/认证头/查询参数并保留普通文本。
+- `HostDoubaoSttSettingsWorkspaceTests`（3 项）：默认路径、保存/加载与凭据存在性检查不回显密钥、混合认证模式只报告两个不同变量。
+- `SpeechTranscriptTurnGateTests`（7 项）：航空数字规范化并保留原文、残留中文数字与空文本需复核、部分字幕不冒充最终、取消后拒绝迟到结果、断开/新轮次拒绝旧代次、低置信度需人工复核、非法置信度/轮次不匹配被拒。
+- 本地结果：Core **1392/1392**、Host.Core **195/195**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `2c4925f`、`a862ea3`、`0d66cb8`；TeamCity CI 仍 pending。未验证真实豆包服务、真实音频输入、Windows 麦克风权限或 MSFS 内语音交互。

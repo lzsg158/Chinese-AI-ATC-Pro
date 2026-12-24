@@ -4,6 +4,14 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-16 / R08.01、R08.08 豆包 STT 安全配置与密钥保护
+- 新增非密钥设置模型、端点/环境变量校验器、本机 JSON 存储、脱敏器和 Host/WPF 设置窗口；密钥只通过 `DOUBAO_STT_` 环境变量名称引用，配置文件和界面不回显密钥。
+- 本地 Core **1392/1392**、Host.Core **195/195**、Python **11/11**、WPF Host Release **0 警告 0 错误**（含 R08.02 测试）。提交 `2c4925f`、`a862ea3`；真实豆包连接、账号权限与云端日志审计未验证。
+
+## 2026-12-25 — MOD-16 / R08.02 普通话转写闸门与航空文本规范化
+- 新增 PTT 单轮/代次闸门与普通话航空文本规范化器；部分字幕不作为最终文本，取消/断开/新轮次后拒绝迟到结果，低置信度和残留数字单位转人工复核。
+- 新增 7 项 Core 测试；提交 `0d66cb8` 已推送；本地 Core **1392/1392**、Host.Core **195/195**、WPF Host Release **0 警告 0 错误**；真实音频/识别与实机验收未完成。
+
 
 ## 2026-12-24 — MOD-12 / R06.01 plan source and AI participation disclosure
 - `SimBriefPlanResult` now exposes input source, AI involvement and explicit display text; preview UI shows them before the preview version. Network fetch truth remains separate from input origin. No AI is introduced by this change.

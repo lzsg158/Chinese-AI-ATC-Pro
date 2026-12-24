@@ -1133,3 +1133,18 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `SimBriefPlanResult` adds `Source` (`SimBriefPlanSource`), `AiInvolved`, `SourceDisclosure` and `AiInvolvementDisclosure`. `ActuallyFetchedFromSimBrief` remains the separate truth for whether an HTTPS fetch happened; `Source` records the input origin.
 - `SimBriefPlanParser.Parse` copies `payload.Source` into accepted results. WPF `SimBriefImportWindow` displays source and AI participation in the preview; commit `b6c51e7`.
+
+
+## 2026-12-25 · MOD-16 / R08.01、R08.08 豆包 STT 安全管理（离线子范围）
+
+- `DoubaoSttSettings` 只保存端点、资源 ID、认证模式和**环境变量引用名**；默认端点为 `wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async`，默认变量为 `DOUBAO_STT_API_KEY`、`DOUBAO_STT_APP_KEY`、`DOUBAO_STT_ACCESS_KEY`。不保存 API Key、Access Key 或原始凭据。
+- `DoubaoSttSettingsValidator.Validate(DoubaoSttSettings?)` 要求官方 WSS 端点、443 端口、无 user-info/query/fragment、资源 ID 与变量名格式；`IsOfficialEndpoint` 与 `IsVariableName` 可单独调用。
+- `DoubaoSttSettingsStore.Load/Save` 使用带 schema 版本的本机 JSON 文件（默认位于用户应用数据 `ChineseAiAtcPro/doubao-stt-settings.json`），拒绝未知成员、超大文件、损坏文件与密钥值；`SpeechSecretRedactor.Redact` 清理已知密钥、认证头和查询参数中的凭据。
+- `HostDoubaoSttSettingsWorkspace` 提供默认路径、加载/保存和 `CheckCredentialPresence`（只报告环境变量是否存在）；WPF `SpeechSettingsWindow` 提供相应配置界面。不会读取密钥值，也不会发起端点连接。真实豆包鉴权、音频接入和云端日志审计仍需电脑验证。
+
+## 2026-12-25 · MOD-16 / R08.02 普通话转写闸门与航空文本规范化（离线子范围）
+
+- `SpeechTranscriptTurnGate` 管理单个 PTT 轮次和单调递增代次：`BeginTurn`、`UpdatePartial`、`AcceptFinal`、`CancelTurn`、`Disconnect`；取消、断开或新轮次后，旧代次的最终结果被拒绝。部分字幕不会作为最终文本返回。
+- `SpeechTranscriptUpdate` 返回 `SpeechTranscriptUpdateStatus`、可选部分/最终原文、最终规范化文本、是否需人工复核与消息；`FinalAccepted` 要求当前轮次、合法置信度与有效文本，低置信度转 `FinalRequiresManualReview`。
+- `MandarinAviationTextNormalizer` 保留 `RawText`，输出 `NormalizedText`、警告和 `RequiresManualReview`；支持洞/幺/两/拐、全角数字、多数字序列和小数读法，残留中文数字单位与空文本要求人工复核。
+- 未接入真实麦克风、PTT 事件、豆包音频流或真实识别服务；游戏内字幕和实机语音验收仍未完成。

@@ -1,8 +1,8 @@
 # Project Handoff
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
-> [最新交接与下一项任务](#r0109-retention-and-date-filter) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
+> [最新交接与下一项任务](#latest) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
 > **Current handoff note:** Dated entries below include historical project states. The latest authoritative state is the final section of this file. Do not follow older instructions to continue external city, administrative-location or scheduled-service research; those were superseded by the user's Option A decision.
 
@@ -646,7 +646,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
 | MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选待确认结构化，同名 SID/STAR 内容不同拒绝自动替换） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
 | MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认（已从 Bridge 遥测读取当前机模标题；分类/能力需人工声明） <br> 🔄 R07.02 付费（授权不绕过；人工声明与降级） <br> 🔄 R07.03 可兼容修改版（未核实降级；人工声明） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型+人工声明；真实接口控制未验） <br> 🔄 R07.05 机型能力档案和降级（标题读取+人工声明+身份/代次变化清旧声明+本机档案持久化但不保存付费/修改版确认；真实档案未验） <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC；Host 声明窗口接入） |
-| MOD-16 | ☐ 豆包 STT | ☐ R08.01 安全配置 <br> ☐ R08.02 普通话识别和航空术语规范化 <br> ☐ R08.08 密钥与日志保护 |
+| MOD-16 | 🔄 豆包 STT | 🔄 R08.01 安全配置（本机设置+环境变量引用、官方端点/变量名校验、凭据不落盘；真实豆包连接待验） <br> 🔄 R08.02 普通话识别和航空术语规范化（离线 PTT 转写闸门+航空数字/术语规范化；真实音频与识别待接） <br> 🔄 R08.08 密钥与日志保护（密钥引用/脱敏、日志与设置文件不含密钥；真实云端日志审计待验） |
 | MOD-17 | ☐ 豆包 TTS | ☐ R08.03 安全配置 <br> ☐ R08.04 授权音色 ID 列表 <br> ☐ R08.05 分角色分席位配置与试听 <br> ☐ R08.06 语速音量风格 <br> ☐ R08.07 模型、音色和额度状态 |
 | MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动 <br> 🔄 R01.06 点击 <br> 🔄 R01.07 可配置按键或 PTT <br> 🔄 R01.08 核对及中文纠错 <br> 🔄 V18 同一许可文本的播报、失败及取消状态 |
 | MOD-19 | ⚠️ 自动及手动转频 | 🔄 R03.01 自动 <br> 🔄 R03.02 点击或快捷键 <br> ☐ R03.03 驾驶舱手调检测 <br> ⚠️ R03.04 活动与备用频率读回（COM1/2 只读遥测已扩展，待实测） <br> 🔄 R03.05 原频道复诵结束后调谐 <br> 🔄 R03.06 实际活动频率匹配后换席 <br> 🔄 R03.07 失败保留原席并降级 <br> ☐ V19 复诵和转频独立配置及六种组合 |
@@ -3965,3 +3965,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - `SimBriefPlanResult` 增加 `Source`、`AiInvolved`、`SourceDisclosure`、`AiInvolvementDisclosure`；网络读取、合成样本、操作员离线 OFP 与未知来源分别显示，AI 参与单独声明。`SimBriefPlanParser` 将输入来源写入结果；WPF 预览在预览版本前显示来源和 AI 参与声明。
 - 新增 `SourceDisclosureSeparatesOfflineAndNetworkFetch` 并扩展合成样本断言；本地 Core **1378/1378**、Host.Core **192/192**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
 - 提交 `b6c51e7` 已推送；TeamCity 状态待核实：主构建 #107、Job 1 #108 当前 pending。声明不证明真实 SimBrief 网络、AI 内容质量或实机验收；R06.01 保持 🔄，统计不变。
+
+
+<a id="latest"></a>
+## 2026-12-25 · MOD-16 R08.01/R08.08/R08.02 离线安全配置、密钥保护与普通话转写闸门
+
+- **R08.01 安全配置**：新增 `DoubaoSpeechSettings`、`DoubaoSttSettingsValidator`、`DoubaoSttSettingsStore`、`SpeechSecretRedactor`、`HostDoubaoSttSettingsWorkspace` 和 WPF `SpeechSettingsWindow`。仅保存端点、资源 ID、认证模式和**环境变量引用名**，不保存 API Key/Access Key；校验官方 WSS 端点与变量名，界面只显示环境变量是否存在；拒绝把密钥写入配置文件。真实豆包连接未发起。
+- **R08.08 密钥与日志保护**：配置文件无密钥；`SpeechSecretRedactor` 可清理已知密钥、认证头和查询参数中的凭据；未知或含密钥的敏感值不能通过设置校验进入持久化。真实云端日志与账号权限审计未验证。
+- **R08.02 普通话识别和航空术语规范化**：新增 PTT 单轮转写闸门与普通话航空文本规范化器，保留原文与规范化文本，部分字幕不冒充最终文本，过期/取消/断开/新轮次的迟到结果拒绝，低置信度与残留中文数字单位要求人工复核；不记录凭据或原始音频。
+- 代码提交：`2c4925f`、`a862ea3`、`0d66cb8`（均已推送 main）。本地 Core **1392/1392**、Host.Core **195/195**、Python **11/11**、WPF Host Release **0 警告 0 错误**（C# 测试工程保留既有 CS1998 警告）。TeamCity 上述提交状态仍为 pending；未取得通过证据前三项保持 🔄，不计开发完成。
+- 统计：44 模块 ☑️4/🔄24/⚠️1/☐15；140 追踪项 ☑️21/🔄75/⚠️1/☐43；电脑验证 0/19，完整产品验收 0/44。

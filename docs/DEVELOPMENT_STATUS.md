@@ -1,6 +1,14 @@
 # Development Status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
+
+## 2026-12-25 · MOD-16 R08.01/R08.08/R08.02 离线安全配置、密钥保护与转写闸门
+
+- **R08.01/R08.08**：新增 `DoubaoSpeechSettings`、`DoubaoSttSettingsValidator`、`DoubaoSttSettingsStore`、`SpeechSecretRedactor`、`HostDoubaoSttSettingsWorkspace` 与 WPF `SpeechSettingsWindow`。只保存端点、资源 ID、认证方式和**环境变量引用名**，不读取、也不把密钥写入配置文件；界面只显示环境变量是否存在，诊断文本可通过脱敏器处理。默认官方端点为 `wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async`；真实豆包连接、账号权限与云端日志审计未验证。
+- **R08.02**：新增 `SpeechTranscriptTurnGate` 与 `MandarinAviationTextNormalizer`。按 PTT 轮次和代次隔离部分字幕与最终字幕，取消/断开/新轮次后拒绝迟到结果，低置信度和残留中文数字单位要求人工复核；规范化映射洞/幺/两/拐及全角数字，处理多数字序列与小数读法并保留原文，不记录音频和凭据。
+- 本地：Core **1392/1392**、Host.Core **195/195**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留现有 CS1998 警告）。提交 `2c4925f`、`a862ea3`、`0d66cb8` 已推送 main；TeamCity CI 仍 pending，未取得通过证据前 R08.01/R08.02/R08.08 保持 🔄。
+- 统计更新：44 模块 ☑️4/🔄24/⚠️1/☐15；140 追踪项 ☑️21/🔄75/⚠️1/☐43；电脑验证 0/19；完整产品验收 0/44。真实豆包 STT/TTS、Windows 音频输入和人为操作未验证。
+
 
 ## 2026-12-24 · MOD-12 / R06.01 计划来源与 AI 参与声明
 - `SimBriefPlanResult.Source`/`AiInvolved` and computed disclosure texts separate network fetch, synthetic fixture, operator OFP and unknown input; WPF preview displays source and AI participation before preview version. Parser fills source from payload.
