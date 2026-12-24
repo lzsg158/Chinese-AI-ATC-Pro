@@ -2063,3 +2063,7 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 
 - 2026-12-24：MOD-15 / R07.05–06 增加机模身份变化清理（离线子范围）。`BridgeAircraftIdentity` 增加 `ProcessInstance`、`Generation`、`SourceKey`；`AircraftCompatibilityWindow` 每 2 秒刷新当前身份，标题、Bridge 进程或连接代次变化，或遥测过期/缺失/非法时，清空旧分类、授权、修改版核实、能力声明及检查结果，避免继承旧机模声明；同身份保留声明。定向 6 项 Core 测试通过；Core/WPF Release 均 0 警告 0 错误；真实机模探测、受保护接口、COM 和实机仍未验证。R07.01–R07.06 保持 🔄；统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。提交 `e679870` 已推送；GitHub 状态为 success：TeamCity 主构建 #85、Job 1 #86 均成功。
+
+- 2026-12-24：MOD-12 / R06.01 离线子范围增加本机 OFP XML 导入。`HostFlightPlanCoordinator.ImportOfflineOfpFile` 仅接受操作员显式确认的本机文件，执行 8 MB/8M 字符上限与 DTD 禁用，解析后仍进入现有预览流程；不发起网络请求、不激活计划、不写 COM。WPF SimBrief 窗口增加对应入口。新增 2 项 Host.Core 回归；本地 Host.Core 175/175、WPF Host Release 0 警告 0 错误；R06.01 保持 🔄（真实网络与账号归属未验证），统计不变。提交 `f4ba2f4` 已推送；GitHub 状态为 success：TeamCity 主构建 #89、Job 1 #90 均成功。
+
+- 2026-12-24：MOD-14 / R06.05–07 离线子范围增加 AIRAC 替代人工复核界面。`HostAiracReviewWorkspace` 丢弃调用方预置确认，只允许对证据确定的待确认目标逐项确认或重置，基线失效则清空旧确认；`HostAiracEvidenceFile` 以 256 KiB、严格成员和深度限制读取操作员证据 JSON，不验证来源真实性；WPF `AiracReviewWindow` 提供文件读取与确认/重置。仍不激活计划、不写 COM。新增 4 项 Host.Core 测试；本地 Host.Core 179/179、WPF Host Release 0 警告 0 错误；R06.05–R06.07 保持 🔄，统计不变。提交 `e5947e7` 已推送；GitHub 状态为 success：TeamCity 主构建 #91、Job 1 #92 均成功。

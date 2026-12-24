@@ -1669,3 +1669,15 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 定向执行 `BridgeAircraftIdentityReaderTests`：**6/6** 通过；Core Release 构建 0 警告 0 错误，WPF Host Release 构建 0 警告 0 错误（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。完整套件与 Windows/WPF 运行由 CI 覆盖，本次未执行真实 Windows 桌面点击。
 - 未执行真实机模探测、受保护接口、真实 COM、真实 SimBrief/导航数据或 MSFS 2024；电脑验证仍 0/19。R07.01–R07.06 保持 🔄，统计不变。
 - 代码提交 `e679870` 已推送；GitHub 状态为 success：TeamCity 主构建 #85、Job 1 #86 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-12 / R06.01 本机 OFP XML 离线导入回归
+
+- 新增 `OfflineOfpXmlFileParsesNavlogOnlyWithConsent`、`OfflineOfpFileRejectsMissingAndInvalidXml`（Host.Core）：验证需显式确认、缺少/非法 XML 被拒绝、合法 OFP 只进入预览并保留导航日志。未验证网络、账号归属或实机。
+- 本地 Host.Core **175/175**、WPF Host Release **0 警告 0 错误**；真实 SimBrief 网络、Windows 桌面点击与 MSFS 2024 未执行。R06.01 保持 🔄，统计不变。
+- 代码提交 `f4ba2f4` 已推送；GitHub 状态为 success：TeamCity 主构建 #89、Job 1 #90 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 替代人工复核回归
+
+- 新增 4 项 `HostAiracReviewWorkspaceTests`：`PendingSubstituteRequiresExplicitConfirmationAndResetClearsIt`、`StalePreviewReviewClearsEvidenceBaselineAndBlocksConfirmations`、`EvidenceFileLoadsStrictJsonAndRejectsUnknownMembers`、`EvidenceFileRejectsOversizedFiles`。
+- 本地 Host.Core **179/179**、WPF Host Release **0 警告 0 错误**；未执行真实 FMS/MSFS 导航适配、真实证据来源核验、Windows 桌面点击或 MSFS 2024。R06.05–R06.07 保持 🔄，统计不变。
+- 代码提交 `e5947e7` 已推送；GitHub 状态为 success：TeamCity 主构建 #91、Job 1 #92 均成功（日志页面仍需 TeamCity 登录）。

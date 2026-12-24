@@ -3912,3 +3912,18 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - R07.01–R07.06 保持 🔄：真实机模分类、付费授权取得、修改版核实、接口能力探测、实际功能控制与实机验收未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
 - 提交 `e679870` 已推送；GitHub 状态为 success：TeamCity 主构建 [#85](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/85)、[Job 1 #86](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/86) 均成功（日志页面仍需 TeamCity 登录）。
 - 下一项：继续 MOD-12/14/15 中可离线推进的业务；当前机模声明的持久化跨版本/跨连接档案仍不得自动继承，真实适配器与实机项目保持待定。
+
+## 2026-12-24 · MOD-12 / R06.01 本机 OFP XML 离线导入（离线子范围）
+
+- 新增 `HostFlightPlanCoordinator.ImportOfflineOfpFile(string? aircraftKey, string? filePath, bool userConfirmed)`：仅处理操作员本机保存的 SimBrief OFP XML，要求显式确认文件归属；文件上限 8,000,000 字节、禁用 DTD、响应字符上限 8,000,000，经 `SimBriefLatestPlanProvider.ParseDocument` 进入既有 `ReviewPreview`。不发起网络请求、不声称来自 SimBrief 网络，不激活计划、不写电台/COM。
+- WPF `SimBriefImportWindow` 增加离线 OFP 读取入口与本次文件授权勾选；解析结果仍显示导航日志、航路语法、AIRAC/机场匹配等既有预览信息。
+- 新增 2 项 Host.Core 回归 `OfflineOfpXmlFileParsesNavlogOnlyWithConsent`、`OfflineOfpFileRejectsMissingAndInvalidXml`；本地 Host.Core **175/175**、WPF Host Release **0 警告 0 错误**。未执行真实 SimBrief 网络、账号所有权验证、Windows 桌面点击或 MSFS 2024；R06.01 保持 🔄，统计不变。
+- 代码提交 `f4ba2f4` 已推送；GitHub 状态为 success：TeamCity 主构建 [#89](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/89)、[Job 1 #90](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/90) 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 替代人工复核界面（离线子范围）
+
+- 新增 `HostAiracReviewWorkspace`：复核始终丢弃调用方预置确认，由操作员通过 `Confirm(originalWaypoint, selectedWaypoint)` 逐个确认证据目标；只接受待确认列表中的原航点及其已核验目标，`Reset()` 清空确认并重新评估。预览/会话绑定失效时清空基线，避免沿用旧确认。
+- 新增 `HostAiracEvidenceFile.Load(string? filePath)`：读取操作员提供的 AIRAC 证据 JSON（上限 262,144 字节，拒绝未知成员）；只做内部一致性评估输入，不验证来源真实性、不作为真实导航适配器证据。
+- 新增 WPF `AiracReviewWindow`（Host），支持读取证据文件、展示待确认替代并确认/重置；仍仅预览，不激活计划、不写电台/COM。
+- 新增 4 项 Host.Core 回归（待确认确认与重置、过期预览清理基线、严格 JSON 拒绝未知成员、超大文件拒绝）；本地 Host.Core **179/179**、WPF Host Release **0 警告 0 错误**。真实 FMS/MSFS 导航适配器、可信映射与实机未接；R06.05–R06.07 保持 🔄，统计不变。
+- 代码提交 `e5947e7` 已推送；GitHub 状态为 success：TeamCity 主构建 [#91](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/91)、[Job 1 #92](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/92) 均成功（日志页面仍需 TeamCity 登录）。

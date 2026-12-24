@@ -1249,3 +1249,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `BridgeAircraftIdentityReader` / `BridgeAircraftIdentity`：只读取当前未过期的 Bridge 遥测 SimConnect `TITLE`，不沿用旧标题，不推断机模分类、授权或能力。
 - 新增 WPF“机模兼容...”窗口：操作员显式声明分类、付费许可、修改版核实及专用/通用能力，复用现有兼容性评估显示降级结果；只检查，不探测受保护接口、不激活计划。
 - 新增 5 项 Core 测试；本地 Core 1369/1369、Host.Core 173/173、Python 11/11、WPF Host Release 0 警告 0 错误（Core 构建保留既有 CS1998 警告）。R07.01–R07.06 保持 🔄，统计不变（模块 4/23/1/16，追踪项 21/72/1/46，电脑验证 0/19）；真实机模探测、授权取得、修改版核实、实际接口控制与实机验收仍未完成。提交 `210e67e` 已推送；GitHub 状态为 success：TeamCity 主构建 #81、Job 1 #82 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-12 / R06.01 本机 OFP XML 离线导入
+
+- 新增 `HostFlightPlanCoordinator.ImportOfflineOfpFile`，仅解析操作员本机 SimBrief OFP XML 并进入既有预览；要求本次文件授权、文件大小/字符上限与 DTD 禁用，不发起网络请求、不声称 SimBrief 网络来源、不激活计划或写 COM。WPF 预览窗口新增离线文件入口。
+- 新增 2 项 Host.Core 测试；本地 Host.Core 175/175、WPF Host Release 0 警告 0 错误。R06.01 保持 🔄（真实 SimBrief 网络/账号归属与实机未完成）；提交 `f4ba2f4` 的 TeamCity 主构建 #89、Job 1 #90 均 success。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 替代人工复核界面
+
+- 新增 `HostAiracReviewWorkspace`、`HostAiracEvidenceFile` 与 WPF `AiracReviewWindow`：复核时清空调用方预置确认，只允许对证据确定的待确认目标逐项确认或重置；证据 JSON 有大小/严格成员限制，不验证来源真实性、不冒充导航适配器。仍然只预览，不激活计划或写 COM。
+- 新增 4 项 Host.Core 测试；本地 Host.Core 179/179、WPF Host Release 0 警告 0 错误。R06.05–R06.07 保持 🔄；提交 `e5947e7` 的 TeamCity 主构建 #91、Job 1 #92 均 success。

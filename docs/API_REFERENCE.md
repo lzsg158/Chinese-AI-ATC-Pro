@@ -1089,3 +1089,15 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `BridgeAircraftIdentity` 增加 `ProcessInstance`、`Generation` 与 `SourceKey`；`SourceKey` 在标题、Bridge 进程实例或连接代次变化时不同，无可用标题时为 `unavailable`。`BridgeAircraftIdentityReader.FromJson(string?, Guid processInstance = default, ulong generation = 0)` 保留旧调用方式，并在当前遥测读取时携带进程/代次。
 - WPF `AircraftCompatibilityWindow` 每 2 秒刷新当前机模身份；身份键变化或遥测缺失/过期/格式非法时，清空旧的分类、付费许可、修改版核实、六类专用/通用能力声明及检查结果，同时清空旧标题，避免把上一机模或上一连接代次的声明继承给新机模。相同身份下保留操作员的声明。
 - 仍仅本地声明与降级检查：没有真实机模探测、付费授权取得、修改版核实、接口能力探测、COM/受保护接口控制，也不自动激活计划或改变会话。R07.01–R07.06 保持 🔄。
+
+## 2026-12-24 · MOD-12 / R06.01 本机 OFP XML 离线导入（离线子范围）
+
+- `HostFlightPlanCoordinator.ImportOfflineOfpFile(string? aircraftKey, string? filePath, bool userConfirmed)`：只解析操作员本机 SimBrief OFP XML，要求显式确认且文件存在/≤8,000,000 字节；使用 DTD 禁止、字符上限 8,000,000 的 `XmlReader`，委托 `SimBriefLatestPlanProvider.ParseDocument` 后进入 `ReviewPreview`。无网络请求，不标记为 SimBrief 网络来源，不激活计划、不写 COM。
+- WPF `SimBriefImportWindow` 暴露离线文件入口和本次文件授权勾选；预览仍显示导航日志、航路语法、AIRAC/机场匹配。
+- R06.01 保持 🔄：真实网络、账号所有权验证与实机未完成。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 替代人工复核工作区（离线子范围）
+
+- `HostAiracReviewWorkspace(HostFlightPlanCoordinator)`：`Review(string? aircraftKey, HostFlightPlanResult? preview, AiracCompatibilityRequest? request)` 启动复核并丢弃调用方预置确认；`Confirm(string? originalWaypoint, string? selectedWaypoint)` 只接受待确认列表中的已核验目标，`Reset()` 清空确认并重算；`Preview`、`Request`、`Result`、`Confirmed`、`PendingConfirmations` 为只读状态。`Result.Airac` 为空（预览或证据绑定失效）时清空旧确认与基线。
+- `HostAiracEvidenceFile.Load(string? filePath)` 返回 `HostAiracEvidenceFileResult`（`Request`、`Message`、`IsLoaded`）：上限 262,144 字节、`UnmappedMemberHandling.Disallow`、最大深度 32，拒绝 IO/JSON 问题；不证明证据来源真实性。
+- WPF `AiracReviewWindow` 将操作员证据 JSON 交给工作区复核，并支持按待确认项确认/重置；仍不激活计划、不写 COM、不修改会话阶段或席位。R06.05–R06.07 保持 🔄。
