@@ -3992,7 +3992,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄77/⚠️1/☐41；电脑验证 0/19，完整产品验收 0/44。
 
 
-<a id="latest"></a>
 ## 2026-12-25 · MOD-17 R08.05/R08.06/R08.07 分角色音色分配与未验证状态（离线子范围）
 
 - `TtsVoiceAssignment` 支持按 `AudioRole` 与 `AtcStation`（放行/地面/机坪/塔台/离场/进近/区调）配置音色 ID、音量 0–100、语速 0.5–2.0 和风格（最多 64 字符）；校验要求音色必须来自本机授权清单、角色/席位组合唯一、非管制角色不得绑定席位。分配随 TTS 非密钥设置持久化，不包含凭据。
@@ -4017,3 +4016,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 仅离线状态机、设置和界面；不执行真实 COM 自动调谐、系统级点击/快捷键绑定、驾驶舱手调检测、实际自动转频/席位切换或实机验证。R03.01–R03.07 原有边界不变；V19 从 ☐ 进入 🔄，因尚无对应 CI 证据不勾选 ☑️。
 - 本地：Core **1421/1421**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。完整 Core 一次出现既有时间敏感用例 `OperationalClearanceGateTests.ValidateAsync_EvidenceMustStillBeFreshWhenProviderReturns` 偶发失败，单独及整轮复跑均通过，未改其产品代码。提交 `833a878` 已推送；TeamCity CI 仍待核实。
 - 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。
+
+
+<a id="latest"></a>
+## 2026-12-25 · 自动构建平台迁移中（AppVeyor，未实测）
+
+- 用户报告 TeamCity 免费构建额度超限，并要求更换构建平台（m05925）。仓库新增 `.appveyor.yml` 与 `tools/ci/linux-acceptance.sh`：AppVeyor 的 `Ubuntu` 作业复现迁移前的 Linux 离线验收，`Visual Studio 2022` 作业复用 `tools/ci/windows-acceptance.ps1`，包含 WPF Host、Host.Core、Python、Core 回归、MSVC/SDK 测试、官方 MSFS 2024 SDK 原生编译和 Bridge 监控程序打包。
+- **仅配置就绪，尚未实测**：当前没有 AppVeyor 账号/API token，项目尚未在 AppVeyor 创建，也没有触发过任何 AppVeyor 构建。因此不得写成“AppVeyor 已验收”；CircleCI 历史配置和记录继续保留，TeamCity 仅按用户要求暂停新触发，不能写成已停用。
+- 需要用户在 AppVeyor 用 GitHub 登录后添加 `lzsg158/Chinese-AI-ATC-Pro`，再对 `main` 做一次非 `[skip ci]` 构建或手动 New build。首次构建必须同时核对 Ubuntu 与 Windows 两个作业；Windows 还需核对 `OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN` 以及原生编译日志/产物。任何一项未真实运行前，相关结果保持 pending。
+- 本次迁移提交按 AppVeyor 规则使用 `[skip ci]`，避免触发 TeamCity 额度；不修改模块/追踪项/电脑验证统计。
+- 统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。MOD-21 的离线检查单文件仍未提交，另行继续。

@@ -3,9 +3,10 @@
 ## Current automated test setup
 - Test projects: tests/ChineseAiAtc.Core.Tests and tests/ChineseAiAtc.Host.Core.Tests
 - Framework: MSTest on .NET 8.
-- 当前自动构建和测试使用 [CircleCI](../.circleci/config.yml) 的 `atc-main`。按代码提交 SHA 核对 `linux-dotnet` 和 `linux-sdk`；`linux-dotnet` 运行两个 .NET 测试项目。
-- Windows 验收在 `main` 提交标题含 `[windows-test]` 或启动参数 `run_windows_acceptance=true` 时运行，同时构建 `ChineseAiAtc.Host` WPF 项目并运行 Host 工作区测试。需要 Windows 验收的改动，须核对同一提交的 `windows-acceptance`。未触发的作业不能记为通过。
-- 原仓库的 GitHub Actions 工作流文件已移除，GitHub Actions 不再触发构建/测试；下文有关 Actions 的运行和触发记录仅作历史保留。当前自动构建和验收只使用 CircleCI。
+- **当前自动构建平台迁移中**：仓库已准备 [AppVeyor](../.appveyor.yml) 配置和 `tools/ci/linux-acceptance.sh`，但 AppVeyor 项目尚未连接、尚未实测，不能记为通过。原 [CircleCI](../.circleci/config.yml) `atc-main` 工作流已禁用；按用户 2026-12-25 指示暂停触发 TeamCity。迁移前历史记录仅作对照保留。
+- AppVeyor 计划在两个镜像运行：`Ubuntu` 执行离线 .NET/SDK 验收；`Visual Studio 2022` 复用 `tools/ci/windows-acceptance.ps1`，构建 WPF Host、运行 Host 工作区测试并执行官方 SDK 原生编译/打包。两次真实 AppVeyor 作业都成功前，不把 Linux 或 Windows 验证写成通过。
+- 迁移前的历史规则：Windows 验收在 `main` 提交标题含 `[windows-test]` 或启动参数 `run_windows_acceptance=true` 时运行，同时构建 `ChineseAiAtc.Host` WPF 项目并运行 Host 工作区测试；需要 Windows 验收的改动，须核对同一提交的 `windows-acceptance`。未触发的作业不能记为通过。
+- 原仓库的 GitHub Actions 工作流文件已移除，GitHub Actions 不再触发构建/测试；下文有关 Actions 的运行和触发记录仅作历史保留。
 
 ### Historical engineering results
 - Engineering foundation commit 258d255ab780471f30566aa7d50894263dbe2441: 7 passed, 0 failed, 0 skipped.
