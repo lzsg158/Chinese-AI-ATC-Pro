@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private readonly HostCaptainAnnouncementWorkspace _captainAnnouncements;
     private readonly HostCabinAnnouncementWorkspace _cabinAnnouncements;
     private readonly HostMealServiceWorkspace _mealService;
+    private readonly HostDestinationIntroductionWorkspace _destinationIntroductions;
     private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
@@ -104,6 +105,7 @@ public partial class MainWindow : Window
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace);
         _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, _captainAnnouncements.Audio);
         _mealService = new HostMealServiceWorkspace(_workspace, _captainAnnouncements.Audio);
+        _destinationIntroductions = new HostDestinationIntroductionWorkspace(_workspace, _captainAnnouncements.Audio);
 
         string audioSettingsStartupMessage;
         try
@@ -883,6 +885,22 @@ public partial class MainWindow : Window
         UpdateSelectedSession();
     }
 
+    private void DestinationIntroductionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
+        {
+            StatusText.Text = "请先选择当前航空器会话。";
+            return;
+        }
+        var window = new DestinationIntroductionWindow(
+            _workspace,
+            _destinationIntroductions,
+            selected.AircraftKey) { Owner = this };
+        window.ShowDialog();
+        _workspace.Refresh();
+        UpdateSelectedSession();
+    }
+
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new CopilotChecklistWindow { Owner = this };
@@ -1037,6 +1055,7 @@ public partial class MainWindow : Window
         _captainAnnouncements.Dispose();
         _cabinAnnouncements.Dispose();
         _mealService.Dispose();
+        _destinationIntroductions.Dispose();
         _automation.ClearAutoAdmittedSessions();
         if (_bridgeSupervisor is { } supervisor)
         {

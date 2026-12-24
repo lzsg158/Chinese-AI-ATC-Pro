@@ -20,6 +20,12 @@ public sealed class HostSessionWorkspace
     /// </summary>
     public event Action<string, FlightPhase>? FlightPhaseChanged;
 
+    /// <summary>
+    /// Raised after a flight plan activation is accepted, so dependent workspaces can
+    /// re-synchronize their destination and other plan-bound state.
+    /// </summary>
+    public event Action<string, string?>? FlightPlanChanged;
+
     private readonly AtcSessionManager _manager;
     private readonly AtcIntentParser _recognizedFieldParser = new();
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
@@ -191,7 +197,12 @@ public sealed class HostSessionWorkspace
             || !_manager.TryGetSession(aircraftKey.Trim(), out var session) || session is null)
             return new() { Message = "未找到航空器会话，飞行计划未激活。" };
         var result = session.TryActivateFlightPlan(request);
-        if (result.IsAccepted) Refresh();
+        if (result.IsAccepted)
+        {
+            Refresh();
+            FlightPlanChanged?.Invoke(
+                aircraftKey.Trim(), result.ActivePlan?.Plan.DestinationIcao);
+        }
         return result;
     }
 

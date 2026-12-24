@@ -22,6 +22,13 @@ public sealed class GlobalAudioManager
     private readonly List<AudioPlaybackHistoryEntry> _history = [];
     private readonly Dictionary<string, ChannelState> _channels = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Raised after a request transitions to Started on a channel. In the offline
+    /// model this is the first audio-frame signal; real audio output and first-frame
+    /// confirmation remain Windows/audio verification items.
+    /// </summary>
+    public event Action<AudioRequest>? PlaybackStarted;
+
     public GlobalAudioManager(GlobalAudioQueue? queue = null)
     {
         _queue = queue ?? new GlobalAudioQueue();
@@ -136,6 +143,8 @@ public sealed class GlobalAudioManager
     {
         var normalizedChannel = NormalizeChannel(channel);
         var now = nowUtc ?? DateTimeOffset.UtcNow;
+        AudioRequest? startedRequest = null;
+        AudioPlaybackResult result;
         lock (_gate)
         {
             var state = GetOrCreateState(normalizedChannel);
@@ -186,7 +195,8 @@ public sealed class GlobalAudioManager
                 request,
                 now);
             state.ActivePlayback = playback;
-            return new AudioPlaybackResult
+            startedRequest = request;
+            result = new AudioPlaybackResult
             {
                 PlaybackId = playback.PlaybackId,
                 Request = request,
@@ -194,6 +204,10 @@ public sealed class GlobalAudioManager
                 Message = "音频播报已开始。"
             };
         }
+
+        if (startedRequest is not null)
+            PlaybackStarted?.Invoke(startedRequest);
+        return result;
     }
 
     /// <summary>
