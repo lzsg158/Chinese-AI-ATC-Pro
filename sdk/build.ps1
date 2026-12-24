@@ -65,4 +65,15 @@ $object = Join-Path $OutDir 'bridge.obj'
 & cl.exe /nologo /std:c++20 /utf-8 /O2 /EHsc /MT /W4 "/I$headers" "/Fo$object" "/Fe$executable" $source /link /MACHINE:X64 $library shlwapi.lib user32.lib ws2_32.lib
 if ($LASTEXITCODE -ne 0) { throw "MSVC native bridge compile/link failed: $LASTEXITCODE" }
 Write-BuildStage 'completed' 'Official SDK native Bridge compile/link completed.'
-Get-FileHash -Algorithm SHA256 -LiteralPath $executable
+$sha = [System.Security.Cryptography.SHA256]::Create()
+try {
+    $stream = [System.IO.File]::OpenRead($executable)
+    try {
+        $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+    } finally {
+        $stream.Dispose()
+    }
+} finally {
+    $sha.Dispose()
+}
+Write-Output ("SHA256: " + $hash)
