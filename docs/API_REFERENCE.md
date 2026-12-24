@@ -1040,3 +1040,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 语法规则：DCT；N/M 速度-高度限制、F 高度限制、S 米制高度限制；两种纬经度坐标格式；1–2 字母+1–3 数字航路；3–5 字母+1–2 数字（可加尾字母）程序；1–5 大写字母航点。`ROUTE_TOKEN_UNRECOGNIZED`、`ROUTE_RESTRICTION_NO_LEG`、`ROUTE_TRAILING_RESTRICTION` 等显式报告，原文保留。
 - `HostFlightPlanCoordinator.ReviewPreview` 消息与 `SimBriefPreviewReviewed` 审计新增航路语法摘要；不激活计划、不改会话阶段/席位/电台。`SimBriefImportWindow` 显示 `RouteAnalysis` 的语法/问题、航段数量与最多 12 条航段。
 - 无导航数据适配器、无真实 SimBrief 网络调用、无真实 COM；所有导航身份与程序有效性均未验证。
+
+## 2026-12-24 · MOD-12 / R06.03 SimBrief OFP 导航日志解析（离线子范围）
+
+- `SimBriefNavlogParser.Parse(XElement? navlog)`（Core.Services）返回 `SimBriefNavlogParseResult`：`Fixes`、`Issues`、`IsAvailable`、始终为 false 的 `NavigationIdentityValidated`。最多解析 5000 个 `<fix>`；缺失导航日志、缺失标识、缺失/非法坐标、超限截断均报告 `SIMBRIEF_NAVLOG_*` 问题，不猜测、不补值。
+- 模型（Core.Models）：`SimBriefNavlogFix`（`Identifier`、`Name`、`PointType`、`LatitudeDegrees`、`LongitudeDegrees`、`ViaAirway`，坐标可空）和 `SimBriefPlanResult.Navlog`。坐标仅在解析时保留 OFP 原值，界面按不变文化显示；未与 FMS/MSFS 或任何导航数据库核对。
+- `SimBriefLatestPlanProvider.ParseDocument` 将导航日志问题并入既有解析问题；原计划若为 `Parsed`，出现导航日志问题后降为 `ParsedWithWarnings`；致命拒绝仍优先。`SimBriefImportWindow` 显示点数和前 6 个原值点，并明确“未与导航数据库核对”。
+- 该能力仍是离线预览数据解析：不激活计划、不修改会话/电台、不调用真实 SimBrief 网络；真实网络授权、导航身份校验、程序有效性和实机验证仍未完成。

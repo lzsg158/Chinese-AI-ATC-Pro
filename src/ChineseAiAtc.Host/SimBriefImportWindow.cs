@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using ChineseAiAtc.Core.Models;
@@ -44,6 +45,20 @@ public sealed class SimBriefImportWindow : Window
         return $"航路解析：{status}；{route.Legs.Count} 段；导航身份未验证（未接入可信导航数据）\n航路分段：{legs}";
     }
 
+    private static string FormatNavlog(IReadOnlyList<SimBriefNavlogFix> fixes)
+    {
+        if (fixes.Count == 0) return "导航日志：未提供可解析点；不推断航路点或坐标。";
+        var points = string.Join("；", fixes.Take(6).Select(fix =>
+        {
+            var coordinates = fix.LatitudeDegrees is { } latitude && fix.LongitudeDegrees is { } longitude
+                ? $"{latitude.ToString("0.0000", CultureInfo.InvariantCulture)},{longitude.ToString("0.0000", CultureInfo.InvariantCulture)}"
+                : "坐标缺失";
+            return $"{fix.Identifier} ({coordinates})";
+        }));
+        if (fixes.Count > 6) points += $"；…共 {fixes.Count} 点";
+        return $"导航日志：{fixes.Count} 点（OFP 原值，未与导航数据库核对）\n{points}";
+    }
+
     private async void Fetch(object sender, RoutedEventArgs e)
     {
         _fetch.IsEnabled = false;
@@ -56,8 +71,9 @@ public sealed class SimBriefImportWindow : Window
             var matches = r.AirportMatches;
             var airportText = matches is null ? string.Empty : $"\n机场身份匹配：\n起飞：{matches.Origin.AirportRecordId ?? matches.Origin.Message}\n到达：{matches.Destination.AirportRecordId ?? matches.Destination.Message}\n备降：{matches.Alternate.AirportRecordId ?? matches.Alternate.Message}";
             var routeText = FormatRoute(p?.RouteAnalysis);
+            var navlogText = FormatNavlog(p?.Navlog ?? []);
             _output.Text = r.IsAccepted && p?.IsAccepted == true
-                ? $"{r.Message}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{routeText}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
+                ? $"{r.Message}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{routeText}\n{navlogText}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
                 : r.Message;
         }
         finally { if (!_cancel.IsCancellationRequested) _fetch.IsEnabled = true; }

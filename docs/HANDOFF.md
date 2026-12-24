@@ -642,7 +642,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-09 | 🔄 独立机场地图 | 🔄 R05.01 地图显示（离线图层组装+Host入口，WPF渲染未接） <br> 🔄 R05.02 默认及第三方地景识别（离线识别+Host入口） <br> 🔄 R05.03 跑道、滑行道节点、机坪与机位数据（实时读取部分，待实测） <br> 🔄 R05.05 滑行路线规划校验（离线实现，实机待验） <br> 🔄 R05.09 按可靠几何重算（离线重算+Host入口） |
 | MOD-10 | 🔄 游戏内滑行引导 | 🔄 R05.06 绿色箭头（离线模型+Host入口，游戏内渲染未接） <br> 🔄 R05.07 HUD（离线提示文本） <br> 🔄 R05.08 滑行道名、转弯、等待点和偏航（离线判定） |
 | MOD-11 | 🔄 机位识别 | 🔄 R05.04 区分廊桥和远机位（已做离线核对，实机待验） |
-| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（离线授权模型+解析，真实网络未接） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化，导航身份待验） |
+| MOD-12 | 🔄 SimBrief | 🔄 R06.01 授权读取计划（离线授权模型+解析，真实网络未接） <br> 🔄 R06.03 呼号、机型、起降场、备降、巡航高度、航路及 SID/STAR（离线解析+航路语法结构化+OFP 导航日志原值，导航身份待验） |
 | MOD-13 | 🔄 手动计划 | 🔄 R06.02 输入航路和航点（Core 离线草稿与 Host 草稿窗口已接入，真实导航数据/完整交互待验） |
 | MOD-14 | 🔄 AIRAC 兼容 | 🔄 R06.05 FMS、MSFS、SimBrief 新旧周期（离线周期比较） <br> 🔄 R06.06 冲突提示和手动替代（单一替代自动并明说，多候选须确认） <br> 🔄 R06.07 缺失不伪造、不静默替换 |
 | MOD-15 | 🔄 机模兼容 | 🔄 R07.01 默认 <br> 🔄 R07.02 付费（授权不绕过） <br> 🔄 R07.03 可兼容修改版（未核实降级） <br> 🔄 R07.04 FMS、电台、自动驾驶、襟翼、起落架及状态检测（能力模型） <br> 🔄 R07.05 机型能力档案和降级 <br> 🔄 R07.06 缺失隔离（单项缺失不拖停 ATC） |
@@ -3854,3 +3854,10 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - Host `ReviewPreview` 增加航路语法摘要与审计；WPF SimBrief 窗口显示航路结构、问题与航段前 12 项。起降机场匹配、呼号绑定和未匹配保留预览的既有策略不变。
 - 新增 7 项 Core 测试与 1 项 Host 路由预览/不激活测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次全量 Core 运行命中既有 Bridge open-ack 超时（`LiveAirportBridgeHostTests`），重跑全量通过。代码提交 `6a9cfb5` 已推送；GitHub 提交状态为 pending 且无状态项，TeamCity 项目页与 guest REST 均返回 401，本环境无 TeamCity 凭据，**本次 TeamCity 运行结果未核实**。
 - R06.03 保持 🔄：可信导航身份、真实航路数据、完整交互、真实 SimBrief 网络与实机均未做。开发统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-24 · MOD-12 / R06.03 SimBrief OFP 导航日志解析（离线子范围）
+
+- 新增 `SimBriefNavlogParser` 与 `SimBriefNavlogFix`、`SimBriefNavlogParseResult`；解析 `<navlog><fix>` 的标识、名称、类型、OFP 坐标和入向航路。最多 5000 点；缺失导航日志、缺失标识、缺失/非法坐标和截断均报告 `SIMBRIEF_NAVLOG_*` 问题，不猜测、不补值。
+- `SimBriefLatestPlanProvider.ParseDocument` 在既有解析后附加导航日志；导航日志问题把 `Parsed` 降为 `ParsedWithWarnings`，拒绝结果仍优先。`SimBriefImportWindow` 显示点数、前 6 个原值点和“未与导航数据库核对”提示。
+- 新增 4 项 `SimBriefNavlogParserTests`；本地验证：Core **1362/1362**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。未执行真实 SimBrief 网络、真实导航数据、真实 COM、Windows 桌面操作或 MSFS 2024；电脑验证仍 0/19。
+- R06.03 保持 🔄：可信导航身份、程序有效性、完整计划激活与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。提交与 CI 结果待记录。

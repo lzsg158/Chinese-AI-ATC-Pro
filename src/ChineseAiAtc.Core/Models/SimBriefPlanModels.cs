@@ -32,6 +32,28 @@ public sealed record SimBriefPlanPayload
 
 public sealed record SimBriefPlanIssue(string Code, string Message);
 
+/// <summary>One OFP navlog fix exactly as supplied by the operator's file.
+/// Coordinates are not validated against any navigation database.</summary>
+public sealed record SimBriefNavlogFix
+{
+    public string Identifier { get; init; } = string.Empty;
+    public string? Name { get; init; }
+    public string? PointType { get; init; }
+    public double? LatitudeDegrees { get; init; }
+    public double? LongitudeDegrees { get; init; }
+    public string? ViaAirway { get; init; }
+}
+
+/// <summary>Navlog parsing never claims that fixes or coordinates were verified.</summary>
+public sealed record SimBriefNavlogParseResult
+{
+    public IReadOnlyList<SimBriefNavlogFix> Fixes { get; init; } = [];
+    public IReadOnlyList<SimBriefPlanIssue> Issues { get; init; } = [];
+    public bool IsAvailable => Fixes.Count > 0;
+    /// <summary>Always false: OFP coordinates are not cross-checked with FMS/MSFS data.</summary>
+    public bool NavigationIdentityValidated => false;
+}
+
 public enum SimBriefPlanStatus { Rejected, ParsedWithWarnings, Parsed }
 
 public sealed record SimBriefPlanResult
@@ -50,6 +72,8 @@ public sealed record SimBriefPlanResult
     public string? Sid { get; init; }
     public string? Star { get; init; }
     public string? AiracCycle { get; init; }
+    /// <summary>OFP navlog entries only; missing or invalid entries are reported, never inferred.</summary>
+    public IReadOnlyList<SimBriefNavlogFix> Navlog { get; init; } = [];
     /// <summary>True only for an accepted response retrieved by the production HTTP provider; not a product/live acceptance flag.</summary>
     public bool ActuallyFetchedFromSimBrief { get; init; }
     public IReadOnlyList<SimBriefPlanIssue> Issues { get; init; } = [];

@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-24 — MOD-12 / R06.03 SimBrief OFP navlog parsing (offline sub-scope)
+- Added `SimBriefNavlogParser`, `SimBriefNavlogFix` and `SimBriefNavlogParseResult`; parsed OFP `<navlog><fix>` fields including identifiers, optional type/via-airway and raw coordinates. Missing navlog/identifier/coordinate values and invalid coordinates are explicitly reported; at most 5000 points are parsed. `NavigationIdentityValidated` stays false.
+- `SimBriefLatestPlanProvider.ParseDocument` attaches navlog results and promotes plans to `ParsedWithWarnings` when navlog issues exist. The WPF SimBrief preview shows the point count and first six raw points, clearly marked as not checked against navigation data.
+- Added 4 `SimBriefNavlogParserTests`; local Core 1362/1362, Host.Core 161/161, Python 11/11, WPF Host Release 0 warnings/0 errors. No real SimBrief network, trusted navigation data, COM, Windows or MSFS validation. R06.03 remains in progress; development counts unchanged (modules 4/23/1/16, tracking 21/72/1/46, PC 0/19, full 0/44).
+
 ## 2026-12-23 — MOD-01 / R01.09 call-history date filter and retention cleanup
 - Merged AI-A retention service (`68ff47c` -> `221d92c`) and AI-B date-range filtering (`e13eda7` -> `514e1e2`). Core retention validates every journal, protects active session IDs, never deletes corrupt, unknown, invalid or linked files, and reports failed deletions honestly.
 - Host now filters call history by local date range (converted to UTC; end date inclusive), passes live session IDs as a protected set, and exposes a preview-then-confirm retention tab with age/session/size limits.

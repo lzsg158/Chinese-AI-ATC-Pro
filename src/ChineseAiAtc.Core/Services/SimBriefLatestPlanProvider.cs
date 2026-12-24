@@ -77,9 +77,21 @@ public sealed class SimBriefLatestPlanProvider
             AiracCycle = Read("params", "airac")
         };
         // Consent is handled by FetchAsync. This marker is not an OAuth credential.
-        return new SimBriefPlanParser().Parse(new SimBriefAuthorization
+        var parsed = new SimBriefPlanParser().Parse(new SimBriefAuthorization
         { State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "ofp-preview" },
             payload, DateTimeOffset.UtcNow);
+        if (!parsed.IsAccepted) return parsed;
+        var navlog = SimBriefNavlogParser.Parse(root?.Element("navlog"));
+        if (navlog.Issues.Count == 0) return parsed with { Navlog = navlog.Fixes };
+        var issues = parsed.Issues.Concat(navlog.Issues).ToList();
+        return parsed with
+        {
+            Status = parsed.Status == SimBriefPlanStatus.Parsed
+                ? SimBriefPlanStatus.ParsedWithWarnings
+                : parsed.Status,
+            Navlog = navlog.Fixes,
+            Issues = issues
+        };
     }
 
     private static SimBriefPlanResult Failure(string code, string message) => new()

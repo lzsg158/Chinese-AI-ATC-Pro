@@ -2025,3 +2025,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - Host 预览与 WPF SimBrief 窗口显示语法问题和航段摘要；呼号/会话绑定与机场匹配策略不变。
 - 本地验证：Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Release 0 警告 0 错误；首次全量 Core 出现既有 Bridge open-ack 超时，重跑通过。代码提交 `6a9cfb5` 已推送。GitHub 提交状态为 pending/0 状态项；TeamCity 页面与 guest REST 均返回 401，本环境无凭据，**TeamCity 结果未核实**。
 - R06.03 保持 🔄；统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
+
+## 2026-12-24 · MOD-12 / R06.03 SimBrief OFP 导航日志解析（离线子范围）
+
+- 新增 `SimBriefNavlogParser` 与 `SimBriefNavlogFix`、`SimBriefNavlogParseResult`；`SimBriefPlanResult.Navlog` 保存 OFP 提供的原始点。最大 5000 点；缺失导航日志、缺失标识、缺失/非法坐标和截断均显式报告，不猜测、不补值。
+- `SimBriefLatestPlanProvider.ParseDocument` 附加导航日志结果，出现导航日志问题时把已解析计划降为 `ParsedWithWarnings`；WPF SimBrief 预览显示点数、前 6 个原值点，并注明未与导航数据库核对。
+- 新增 4 项 Core 测试；本地 Core **1362/1362**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**。真实 SimBrief 网络、可信导航数据、真实 COM、Windows 与 MSFS 2024 均未验证。
+- R06.03 保持 🔄：导航身份校验、程序有效性、完整交互与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整产品验收 0/44。
