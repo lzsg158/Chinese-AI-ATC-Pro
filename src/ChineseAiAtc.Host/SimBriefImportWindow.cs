@@ -2,7 +2,9 @@ using System.Globalization;
 using System.IO;
 using System.Security;
 using System.Windows;
+using System.Threading.Tasks;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Host.Core;
 
@@ -16,8 +18,10 @@ public sealed class SimBriefImportWindow : Window
     private readonly TextBox _username = new() { MaxLength = 128 };
     private readonly CheckBox _remember = new() { Content = "在本机记住 SimBrief 用户名（不保存密码或授权）" };
     private readonly CheckBox _consent = new() { Content = "我授权读取自己的最新 SimBrief 飞行计划" };
+    private readonly CheckBox _offlineConsent = new() { Content = "我确认选择的本机 OFP 文件属于本人" };
     private readonly HostSimBriefSettingsWorkspace? _settings;
     private readonly Button _fetch = new() { Content = "读取最新计划", Margin = new Thickness(0, 8, 0, 8) };
+    private readonly Button _openOfp = new() { Content = "从本机 OFP XML 预览...", Margin = new Thickness(0, 0, 0, 8) };
     private readonly TextBox _output = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
         AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 300 };
     private readonly CancellationTokenSource _cancel = new();
@@ -25,7 +29,7 @@ public sealed class SimBriefImportWindow : Window
     public SimBriefImportWindow(HostFlightPlanCoordinator coordinator, string aircraftKey)
     {
         _coordinator = coordinator; _key = aircraftKey;
-        Title = "SimBrief 飞行计划预览"; Width = 640; Height = 540;
+        Title = "SimBrief 飞行计划预览"; Width = 640; Height = 620;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         try
         {
@@ -45,10 +49,14 @@ public sealed class SimBriefImportWindow : Window
         panel.Children.Add(new TextBlock { Text = "SimBrief 用户名（不需要密码；可勾选后仅在本机保存用户名）" });
         panel.Children.Add(_username); panel.Children.Add(_remember); panel.Children.Add(_consent);
         panel.Children.Add(_fetch);
+        panel.Children.Add(new TextBlock { Text = "本机 OFP XML（不上传、不联网；仍需确认文件属于本人）", Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(_offlineConsent);
+        panel.Children.Add(_openOfp);
         panel.Children.Add(new TextBlock { Text = "仅预览，不激活飞行计划；AIRAC、机场映射和航段需另行核验。授权仅本次读取有效。",
             TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(_output); Content = panel;
         _fetch.Click += Fetch;
+        _openOfp.Click += OpenOfflineOfp;
         _remember.Checked += (_, _) => ShowSettingsMessage();
         _remember.Unchecked += (_, _) => ShowSettingsMessage();
         Closed += (_, _) => { _cancel.Cancel(); PersistRememberedUsername(); _username.Clear(); };
@@ -109,6 +117,38 @@ public sealed class SimBriefImportWindow : Window
         if (message is not null) _output.Text = message;
     }
 
+    private async void OpenOfflineOfp(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择本机保存的 SimBrief OFP XML",
+            Filter = "SimBrief OFP XML (*.xml)|*.xml|所有文件 (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        _openOfp.IsEnabled = false;
+        _output.Text = "正在解析本机 OFP 文件（未联网）...";
+        try
+        {
+            var r = await Task.Run(() => _coordinator.ImportOfflineOfpFile(
+                _key, dialog.FileName, _offlineConsent.IsChecked == true));
+            if (_cancel.IsCancellationRequested) return;
+            ShowPreview(r);
+        }
+        finally { if (!_cancel.IsCancellationRequested) _openOfp.IsEnabled = true; }
+    }
+
+    private void ShowPreview(HostFlightPlanResult r)
+    {
+        var p = r.Plan;
+        var matches = r.AirportMatches;
+        var airportText = matches is null ? string.Empty : $"\n机场身份匹配：\n起飞：{matches.Origin.AirportRecordId ?? matches.Origin.Message}\n到达：{matches.Destination.AirportRecordId ?? matches.Destination.Message}\n备降：{matches.Alternate.AirportRecordId ?? matches.Alternate.Message}";
+        var routeText = FormatRoute(p?.RouteAnalysis);
+        var navlogText = FormatNavlog(p?.Navlog ?? []);
+        _output.Text = r.IsAccepted && p?.IsAccepted == true
+            ? $"{r.Message}\n预览版本：#{r.PreviewVersion}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{routeText}\n{navlogText}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
+            : r.Message;
+    }
+
     private async void Fetch(object sender, RoutedEventArgs e)
     {
         _fetch.IsEnabled = false;
@@ -117,14 +157,7 @@ public sealed class SimBriefImportWindow : Window
         {
             var r = await _coordinator.FetchSimBriefPlanAsync(_key, _username.Text, _consent.IsChecked == true, _cancel.Token);
             if (_cancel.IsCancellationRequested) return;
-            var p = r.Plan;
-            var matches = r.AirportMatches;
-            var airportText = matches is null ? string.Empty : $"\n机场身份匹配：\n起飞：{matches.Origin.AirportRecordId ?? matches.Origin.Message}\n到达：{matches.Destination.AirportRecordId ?? matches.Destination.Message}\n备降：{matches.Alternate.AirportRecordId ?? matches.Alternate.Message}";
-            var routeText = FormatRoute(p?.RouteAnalysis);
-            var navlogText = FormatNavlog(p?.Navlog ?? []);
-            _output.Text = r.IsAccepted && p?.IsAccepted == true
-                ? $"{r.Message}\n预览版本：#{r.PreviewVersion}\n呼号：{p.Callsign}\n机型：{p.AircraftType}\n起飞：{p.OriginIcao}\n目的地：{p.DestinationIcao}\n备降：{p.AlternateIcao ?? "未提供"}\n巡航：{p.CruiseAltitudeFeet} ft\nAIRAC：{p.AiracCycle ?? "未知"}\nSID：{p.Sid ?? "未知"}\nSTAR：{p.Star ?? "未知"}\n航路原文：{string.Join(" ", p.RouteTokens)}\n{routeText}\n{navlogText}\n{string.Join("\n", p.Issues.Select(i => i.Message))}{airportText}"
-                : r.Message;
+            ShowPreview(r);
             var settingsMessage = PersistRememberedUsername();
             if (settingsMessage is not null) _output.Text += "\n" + settingsMessage;
         }

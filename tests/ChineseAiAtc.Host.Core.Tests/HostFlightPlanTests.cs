@@ -225,6 +225,72 @@ public sealed class HostFlightPlanTests
         StringAssert.Contains(result.Message, "导航日志");
     }
 
+    private static string OfpXml(string callsign = "CCA1234", string cycle = "2413") =>
+        $"""
+        <OFP>
+          <fetch><status>Success</status></fetch>
+          <general>
+            <route>WXI DCT SHA</route>
+            <initial_altitude>35000</initial_altitude>
+            <sid_ident>WXI1D</sid_ident>
+            <star_ident>SHA2A</star_ident>
+          </general>
+          <atc><callsign>{callsign}</callsign></atc>
+          <aircraft><icaocode>B738</icaocode></aircraft>
+          <origin><icao_code>ZBAA</icao_code></origin>
+          <destination><icao_code>ZSSS</icao_code></destination>
+          <alternate><icao_code>ZSPD</icao_code></alternate>
+          <params><airac>{cycle}</airac></params>
+          <navlog>
+            <fix><ident>WXI</ident><type>WPT</type><pos_lat>40.0</pos_lat><pos_long>116.0</pos_long><via_airway>DCT</via_airway></fix>
+            <fix><ident>SHA</ident><type>WPT</type><pos_lat>31.0</pos_lat><pos_long>121.0</pos_long><via_airway>DCT</via_airway></fix>
+          </navlog>
+        </OFP>
+        """;
+
+    [TestMethod]
+    public void OfflineOfpXmlFileParsesNavlogOnlyWithConsent()
+    {
+        var coordinator = Setup();
+        var path = Path.Combine(Path.GetTempPath(), "atc-ofp-" + Guid.NewGuid().ToString("N") + ".xml");
+        File.WriteAllText(path, OfpXml());
+        try
+        {
+            var denied = coordinator.ImportOfflineOfpFile("sim:user", path, userConfirmed: false);
+            Assert.AreEqual(HostFlightPlanStatus.Rejected, denied.Status);
+            StringAssert.Contains(denied.Message, "确认");
+            var result = coordinator.ImportOfflineOfpFile("sim:user", path, userConfirmed: true);
+            Assert.AreEqual(HostFlightPlanStatus.Accepted, result.Status);
+            Assert.IsTrue(result.Plan!.IsAccepted);
+            Assert.IsFalse(result.Plan.ActuallyFetchedFromSimBrief);
+            Assert.AreEqual(2, result.Plan.Navlog.Count);
+            Assert.AreEqual("WXI", result.Plan.Navlog[0].Identifier);
+            Assert.AreEqual("SHA", result.Plan.Navlog[1].Identifier);
+            Assert.IsTrue(result.PreviewVersion > 0);
+            StringAssert.Contains(result.Message, "未接 SimBrief 网络");
+            Assert.IsFalse(coordinator.AuditEvents.Any(e => e.Message.Contains(path)));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [TestMethod]
+    public void OfflineOfpFileRejectsMissingAndInvalidXml()
+    {
+        var coordinator = Setup();
+        var missing = coordinator.ImportOfflineOfpFile("sim:user", "/tmp/not-a-real-ofp.xml", true);
+        Assert.AreEqual(HostFlightPlanStatus.Rejected, missing.Status);
+        StringAssert.Contains(missing.Message, "不存在");
+        var path = Path.Combine(Path.GetTempPath(), "atc-ofp-bad-" + Guid.NewGuid().ToString("N") + ".xml");
+        File.WriteAllText(path, "<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><OFP>&e;</OFP>");
+        try
+        {
+            var rejected = coordinator.ImportOfflineOfpFile("sim:user", path, true);
+            Assert.AreEqual(HostFlightPlanStatus.Rejected, rejected.Status);
+            Assert.IsTrue(rejected.Airac is null && rejected.Plan is null);
+        }
+        finally { File.Delete(path); }
+    }
+
     [TestMethod]
     public void EmptyKeyAndUnknownSessionReject()
     {

@@ -1,3 +1,5 @@
+using System.Xml;
+using System.Xml.Linq;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
@@ -75,6 +77,59 @@ public sealed class HostFlightPlanCoordinator
             return new() { Status = HostFlightPlanStatus.Rejected, AircraftKey = key,
                 Message = "航空器会话已改变或请求取消，未应用计划。" };
         return ReviewPreview(key, session.SessionId, plan, dataDirectory);
+    }
+
+    /// <summary>Explicit user action: parse a locally saved SimBrief OFP XML file.
+    /// This never performs a network request and never claims SimBrief acquisition;
+    /// the user must confirm the file is their own. Parsing does not validate
+    /// navigation identity or activate a flight plan.</summary>
+    public HostFlightPlanResult ImportOfflineOfpFile(string? aircraftKey,
+        string? filePath, bool userConfirmed)
+    {
+        if (Gate(aircraftKey) is { } rejected) return rejected;
+        var key = aircraftKey!.Trim();
+        HostFlightPlanResult Reject(string message)
+        {
+            Audit(key, "SimBriefOfflineFileRejected", message);
+            return new() { AircraftKey = key, Message = message };
+        }
+        if (!userConfirmed)
+            return Reject("请确认该本机 OFP 文件属于本人并主动授权解析。");
+        if (string.IsNullOrWhiteSpace(filePath))
+            return Reject("未选择本机 OFP 文件。");
+        var session = _workspace.GetSummary(key);
+        if (session is null)
+            return Reject("航空器会话已失效，未读取本机 OFP 文件。");
+        try
+        {
+            var info = new FileInfo(filePath);
+            if (!info.Exists)
+                return Reject("本机 OFP 文件不存在。");
+            if (info.Length > 8_000_000)
+                return Reject("本机 OFP 文件超过大小限制，未解析。");
+            using var stream = File.OpenRead(filePath);
+            using var reader = XmlReader.Create(stream, new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                MaxCharactersInDocument = 8_000_000
+            });
+            var document = XDocument.Load(reader, LoadOptions.None);
+            var plan = SimBriefLatestPlanProvider.ParseDocument(document);
+            if (!plan.IsAccepted)
+            {
+                Audit(key, "SimBriefOfflineFileRejected", plan.Message);
+                return new() { AircraftKey = key, SessionId = session.SessionId,
+                    Plan = plan, Message = plan.Message };
+            }
+            return ReviewPreview(key, session.SessionId, plan);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or XmlException or ArgumentException or NotSupportedException
+            or System.Security.SecurityException or InvalidOperationException)
+        {
+            return Reject("本机 OFP 文件读取失败或格式无效；原计划不变。");
+        }
     }
 
     public HostFlightPlanResult ImportSimBriefPlan(string? aircraftKey,
