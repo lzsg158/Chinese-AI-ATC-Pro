@@ -28,19 +28,26 @@ public sealed class HostAudioPlaybackWorkspace
 
     public GlobalAudioManager Audio => _audio;
 
-    public HostAudioPlaybackSnapshot Snapshot() => new()
+    public HostAudioPlaybackSnapshot Snapshot()
     {
-        ActivePlaybacks = _audio.ActivePlaybacks,
-        PendingRequests = _audio.PendingRequests,
-        History = _audio.PlaybackHistory,
-        IsStopConfirmationPending = _audio.IsStopConfirmationPending
-    };
+        var active = _audio.ActivePlaybacks;
+        return new HostAudioPlaybackSnapshot
+        {
+            ActivePlaybacks = active,
+            PendingRequests = _audio.PendingRequests,
+            History = _audio.PlaybackHistory,
+            IsStopConfirmationPending = active.Any(playback =>
+                _audio.IsStopConfirmationPendingForChannel(playback.Request.OutputChannel))
+        };
+    }
 
     public AudioQueueEnqueueResult EnqueueDemo(
         AudioRole role,
         string text,
         AudioPriority priority = AudioPriority.Normal,
-        string? outputChannel = null)
+        string? outputChannel = null,
+        AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel,
+        DateTimeOffset? expiresAtUtc = null)
     {
         var request = new AudioRequest
         {
@@ -49,12 +56,23 @@ public sealed class HostAudioPlaybackWorkspace
             Text = text ?? string.Empty,
             Language = AtcPhraseologyLanguage.Chinese,
             Priority = priority,
-            OutputChannel = outputChannel
+            OutputChannel = outputChannel,
+            InterruptionPolicy = interruptionPolicy,
+            ExpiresAtUtc = expiresAtUtc
         };
         return _audio.Enqueue(request);
     }
 
-    public AudioPlaybackResult StartNext() => _audio.TryStartNext();
+    public AudioPlaybackResult StartNext(string? channel = null) =>
+        _audio.TryStartNextForChannel(channel);
+
+    /// <summary>
+    /// Confirms that the host has stopped an active playback after an interruption request.
+    /// This only clears the logical playback slot and applies the request's Cancel/Restart
+    /// policy; it does not start the next request or prove physical audio stopped.
+    /// </summary>
+    public AudioPlaybackResult ConfirmStopped(string playbackId) =>
+        _audio.ConfirmStopped(playbackId);
 
     public AudioPlaybackResult Pause(string playbackId) => _audio.PausePlayback(playbackId);
 

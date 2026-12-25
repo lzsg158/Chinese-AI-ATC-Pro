@@ -33,11 +33,20 @@ public sealed class AudioPlaybackWindow : Window
         (AudioPriority.SafetyCritical, "SafetyCritical")
     ];
 
+    private static readonly (AudioInterruptionPolicy Policy, string Label)[] PolicyOptions =
+    [
+        (AudioInterruptionPolicy.Cancel, "取消被中断播报"),
+        (AudioInterruptionPolicy.Restart, "被中断播报稍后从头重播")
+    ];
+
     private readonly HostAudioPlaybackWorkspace _workspace;
     private readonly ComboBox _role = new();
     private readonly ComboBox _priority = new();
+    private readonly ComboBox _policy = new();
     private readonly TextBox _text = new() { Text = "离线音频控制台演示：本段只验证队列与状态，不会产生声音。", MaxLength = 4096 };
     private readonly TextBox _channel = new() { MaxLength = 64 };
+    private readonly TextBox _expirySeconds = new() { MaxLength = 4, Text = "0" };
+    private readonly TextBox _startChannel = new() { MaxLength = 64 };
     private readonly ComboBox _active = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBox _activeList = ReadOnlyBox();
@@ -60,13 +69,15 @@ public sealed class AudioPlaybackWindow : Window
 
         foreach (var (_, label) in RoleOptions) _role.Items.Add(label);
         foreach (var (_, label) in PriorityOptions) _priority.Items.Add(label);
+        foreach (var (_, label) in PolicyOptions) _policy.Items.Add(label);
         _role.SelectedIndex = 7;
         _priority.SelectedIndex = 1;
+        _policy.SelectedIndex = 0;
 
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock
         {
-            Text = "离线音频控制台：只驱动 Global Audio Manager 的队列、开始、暂停/恢复、完成/失败/取消与内存历史，不合成语音、不打开声卡，也不代表真实音频已经播放或暂停。真实 TTS、物理输出和 Windows 人工验收仍需电脑验证。",
+            Text = "离线音频控制台：只驱动 Global Audio Manager 的队列、优先级抢占、停止确认、暂停/恢复、过期、完成/失败/取消与内存历史，不合成语音、不打开声卡，也不代表真实音频已经播放、停止或暂停。真实 TTS、物理输出、PTT 打断和 Windows 人工验收仍需电脑验证。",
             TextWrapping = TextWrapping.Wrap
         });
 
@@ -75,6 +86,7 @@ public sealed class AudioPlaybackWindow : Window
         form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
         form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        form.RowDefinitions.Add(new RowDefinition());
         form.RowDefinitions.Add(new RowDefinition());
         form.RowDefinitions.Add(new RowDefinition());
         form.RowDefinitions.Add(new RowDefinition());
@@ -87,6 +99,10 @@ public sealed class AudioPlaybackWindow : Window
         form.Children.Add(Place(_channel, 1, 1));
         form.Children.Add(Place(new TextBlock { Text = "文本", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) }, 1, 2));
         form.Children.Add(Place(_text, 1, 3));
+        form.Children.Add(Place(new TextBlock { Text = "中断策略", VerticalAlignment = VerticalAlignment.Center }, 2, 0));
+        form.Children.Add(Place(_policy, 2, 1));
+        form.Children.Add(Place(new TextBlock { Text = "过期秒（0=不过期）", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) }, 2, 2));
+        form.Children.Add(Place(_expirySeconds, 2, 3));
         panel.Children.Add(form);
 
         var enqueue = MakeButton("入队演示请求");
@@ -94,7 +110,12 @@ public sealed class AudioPlaybackWindow : Window
         panel.Children.Add(enqueue);
 
         var startPanel = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        startPanel.Children.Add(MakeButton("开始下一条", (_, _) => Run(_workspace.StartNext)));
+        startPanel.Children.Add(new TextBlock { Text = "启动通道（空=默认）", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 6, 0) });
+        startPanel.Children.Add(_startChannel);
+        _startChannel.Width = 160;
+        _startChannel.Margin = new Thickness(0, 4, 8, 0);
+        startPanel.Children.Add(MakeButton("开始下一条", (_, _) => Run(() =>
+            _workspace.StartNext(string.IsNullOrWhiteSpace(_startChannel.Text) ? null : _startChannel.Text))));
         panel.Children.Add(startPanel);
 
         panel.Children.Add(Label("活动播报（选择后操作；不同通道可并行）"));
@@ -106,6 +127,7 @@ public sealed class AudioPlaybackWindow : Window
         activePanel.Children.Add(MakeButton("完成", (_, _) => ActOnActive(_workspace.Complete)));
         activePanel.Children.Add(MakeButton("失败", (_, _) => ActOnActive(id => _workspace.Fail(id, "控制台模拟输出失败"))));
         activePanel.Children.Add(MakeButton("取消", (_, _) => ActOnActive(_workspace.Cancel)));
+        activePanel.Children.Add(MakeButton("确认已停止", (_, _) => ActOnActive(_workspace.ConfirmStopped)));
         activePanel.Children.Add(MakeButton("清除历史", (_, _) =>
         {
             var removed = _workspace.ClearHistory();
@@ -169,7 +191,20 @@ public sealed class AudioPlaybackWindow : Window
     {
         var role = RoleOptions[Math.Clamp(_role.SelectedIndex, 0, RoleOptions.Length - 1)].Role;
         var priority = PriorityOptions[Math.Clamp(_priority.SelectedIndex, 0, PriorityOptions.Length - 1)].Priority;
-        var result = _workspace.EnqueueDemo(role, _text.Text, priority, _channel.Text);
+        var policy = PolicyOptions[Math.Clamp(_policy.SelectedIndex, 0, PolicyOptions.Length - 1)].Policy;
+        DateTimeOffset? expiresAtUtc = null;
+        var expiryText = _expirySeconds.Text.Trim();
+        if (expiryText.Length > 0)
+        {
+            if (!int.TryParse(expiryText, out var seconds) || seconds < 0)
+            {
+                _status.Text = "过期秒数必须是非负整数（0 表示不过期）。";
+                return;
+            }
+            if (seconds > 0)
+                expiresAtUtc = DateTimeOffset.UtcNow.AddSeconds(seconds);
+        }
+        var result = _workspace.EnqueueDemo(role, _text.Text, priority, _channel.Text, policy, expiresAtUtc);
         _status.Text = result.Message;
         Refresh();
     }
@@ -228,7 +263,7 @@ public sealed class AudioPlaybackWindow : Window
         _pendingList.Text = snapshot.PendingRequests.Count == 0
             ? "（无）"
             : string.Join(Environment.NewLine, snapshot.PendingRequests.Select(request =>
-                $"({request.RequestId}) {RoleLabel(request.Role)} | {PriorityLabel(request.Priority)} | {request.OutputChannel ?? "默认通道"} | {PlaybackText(request)}"));
+                $"({request.RequestId}) {RoleLabel(request.Role)} | {PriorityLabel(request.Priority)} | {request.OutputChannel ?? "默认通道"} | {request.InterruptionPolicy} | 过期 {request.ExpiresAtUtc?.ToString("HH:mm:ss") ?? "无"} | {PlaybackText(request)}"));
 
         _historyList.Text = snapshot.History.Count == 0
             ? "（无）"

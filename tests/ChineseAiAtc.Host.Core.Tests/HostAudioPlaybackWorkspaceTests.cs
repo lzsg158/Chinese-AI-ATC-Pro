@@ -97,4 +97,80 @@ public sealed class HostAudioPlaybackWorkspaceTests
             AudioPlaybackOperationStatus.Resumed,
             workspace.Resume(started.PlaybackId!).Status);
     }
+
+    [TestMethod]
+    public void ConfirmStoppedAppliesInterruptionPolicyAndRequiresExactPlayback()
+    {
+        var manager = new GlobalAudioManager();
+        var workspace = new HostAudioPlaybackWorkspace(manager);
+        Assert.IsTrue(workspace.EnqueueDemo(
+            AudioRole.Purser,
+            "普通广播",
+            AudioPriority.Routine,
+            interruptionPolicy: AudioInterruptionPolicy.Restart).IsEnqueued);
+        var first = workspace.StartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, first.Status);
+
+        Assert.IsTrue(workspace.EnqueueDemo(
+            AudioRole.SystemAlert,
+            "安全提示",
+            AudioPriority.High).IsEnqueued);
+        var preempt = workspace.StartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.InterruptionRequired, preempt.Status);
+        Assert.IsTrue(workspace.Snapshot().IsStopConfirmationPending);
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.PlaybackNotFound,
+            workspace.ConfirmStopped("not-active").Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Stopped,
+            workspace.ConfirmStopped(first.PlaybackId!).Status);
+        Assert.IsFalse(workspace.Snapshot().IsStopConfirmationPending);
+        Assert.IsTrue(workspace.Snapshot().PendingRequests.Any(r => r.Text == "普通广播"));
+
+        var high = workspace.StartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, high.Status);
+        Assert.AreEqual("安全提示", high.Request!.Text);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed, workspace.Complete(high.PlaybackId!).Status);
+        var restarted = workspace.StartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, restarted.Status);
+        Assert.AreEqual("普通广播", restarted.Request!.Text);
+    }
+
+    [TestMethod]
+    public void ExpiredConsoleRequestIsDiscardedAndNonDefaultChannelPreemptionIsVisible()
+    {
+        var manager = new GlobalAudioManager();
+        var workspace = new HostAudioPlaybackWorkspace(manager);
+        Assert.IsTrue(workspace.EnqueueDemo(
+            AudioRole.Preview,
+            "过期广播",
+            expiresAtUtc: DateTimeOffset.UtcNow.AddSeconds(-1)).IsEnqueued);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.NoPendingRequest,
+            workspace.StartNext().Status);
+
+        Assert.IsTrue(workspace.EnqueueDemo(
+            AudioRole.CabinCrew,
+            "通道广播",
+            AudioPriority.Normal,
+            "COM1").IsEnqueued);
+        var channel = workspace.StartNext("COM1");
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, channel.Status);
+        Assert.IsTrue(workspace.EnqueueDemo(
+            AudioRole.SystemAlert,
+            "通道安全提示",
+            AudioPriority.High,
+            "COM1").IsEnqueued);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.InterruptionRequired,
+            workspace.StartNext("COM1").Status);
+        Assert.IsTrue(workspace.Snapshot().IsStopConfirmationPending);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Cancelled,
+            workspace.Cancel(channel.PlaybackId!).Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Started,
+            workspace.StartNext("COM1").Status);
+    }
 }
