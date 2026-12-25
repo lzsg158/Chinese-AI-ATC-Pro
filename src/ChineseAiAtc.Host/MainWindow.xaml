@@ -203,6 +203,8 @@
                                     Content="航班回放..." Click="FlightReplayButton_Click" />
                             <Button x:Name="LandingAnalysisButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="着陆分析..." Click="LandingAnalysisButton_Click" />
+                            <Button x:Name="RouteMapButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="航线地图..." Click="RouteMapButton_Click" />
                             <Button x:Name="ExternalTrafficButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="外部航班..." Click="ExternalTrafficButton_Click" />
                             <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"

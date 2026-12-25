@@ -284,6 +284,21 @@ public sealed class HostSessionWorkspace
     internal bool TryGetSession(string aircraftKey, out AtcSession? session) =>
         _manager.TryGetSession(aircraftKey, out session);
 
+    /// <summary>
+    /// Returns the confirmed active flight plan of one registered session, if
+    /// any. The plan is read-only here; its OFP coordinates remain unvalidated
+    /// navigation identity, and consumers must not present them as verified.
+    /// </summary>
+    public ActiveFlightPlan? GetActiveFlightPlan(string aircraftKey)
+    {
+        if (string.IsNullOrWhiteSpace(aircraftKey))
+            return null;
+
+        return _manager.TryGetSession(aircraftKey.Trim(), out var session)
+            ? session?.ActiveFlightPlan
+            : null;
+    }
+
     public AtcSessionSummary? GetSummary(string aircraftKey) =>
         Sessions.FirstOrDefault(summary =>
             string.Equals(summary.AircraftKey, aircraftKey?.Trim(), StringComparison.Ordinal));

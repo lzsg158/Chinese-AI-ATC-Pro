@@ -415,4 +415,39 @@ public sealed class HostFlightPlanTests
         }
         finally { File.Delete(path); }
     }
+
+    [TestMethod]
+    public void ActiveFlightPlanAccessorReturnsActivatedPlanOnly()
+    {
+        var workspace = new HostSessionWorkspace();
+        workspace.RestoreAircraft(new FlightIdentityRecord
+        {
+            FlightId = "flight-1", AircraftKey = "sim:user", SessionId = "session-1",
+            Callsign = "CCA1234", Phase = FlightPhase.Parked,
+            Station = AtcStation.ClearanceDelivery, AirportRecordId = "CN-APT-0001", UpdatedAt = Now
+        });
+        var coordinator = new HostFlightPlanCoordinator(workspace, clock: () => Now);
+        var auth = new SimBriefAuthorization
+        {
+            State = SimBriefAuthorizationState.Authorized, CredentialReferenceId = "fixture",
+            ExpiresAtUtc = Now.AddHours(1)
+        };
+        var imported = coordinator.ImportSimBriefPlan("sim:user", auth, new SimBriefPlanPayload
+        {
+            Source = SimBriefPlanSource.SyntheticFixture, Callsign = "CCA1234",
+            AircraftType = "B738", OriginIcao = "ZBAA", DestinationIcao = "ZSSS",
+            CruiseAltitudeFeet = 35000, RouteTokens = ["WXI"]
+        });
+        Assert.IsTrue(imported.IsAccepted);
+        Assert.IsNull(workspace.GetActiveFlightPlan("sim:user"));
+        Assert.IsNull(workspace.GetActiveFlightPlan(""));
+        Assert.IsNull(workspace.GetActiveFlightPlan("unknown"));
+
+        var activated = coordinator.ActivatePreview("sim:user", imported.PreviewVersion, true);
+        Assert.IsTrue(activated.IsAccepted);
+        var plan = workspace.GetActiveFlightPlan("sim:user");
+        Assert.IsNotNull(plan);
+        Assert.AreEqual(imported.PreviewVersion, plan!.PreviewVersion);
+        Assert.AreEqual("ZBAA", plan.Plan.OriginIcao);
+    }
 }

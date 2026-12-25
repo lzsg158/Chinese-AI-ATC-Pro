@@ -1,0 +1,38 @@
+<Window x:Class="ChineseAiAtc.Host.RouteMapWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="实时航线地图（分层，离线制图）" Height="760" Width="1080"
+        MinHeight="560" MinWidth="820" WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+                   Text="本窗口按分层绘制自机、计划航线、实际轨迹和已核实航段进度。计划航点坐标来自已激活 OFP 的航路点（未与 FMS/MSFS 导航数据核对）；实际轨迹来自本机 Bridge 遥测记录。缺坐标的航点不补造、不跨缺口连线；位置过期时显示最后位置并标记，进度停在已核实位置。无底图与导航数据库，仅为按经纬度投影的示意图；真实 MSFS 导航与 Windows 实机验证仍归电脑验证项 PC-09。" />
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+            <TextBlock Text="● 自机" Foreground="#D32F2F" Margin="0,0,16,0" />
+            <TextBlock Text="━ 计划航线" Foreground="#0288D1" Margin="0,0,16,0" />
+            <TextBlock Text="━ 实际轨迹" Foreground="#2E7D32" Margin="0,0,16,0" />
+            <TextBlock Text="━ 已核实进度" Foreground="#F57F17" Margin="0,0,16,0" />
+            <TextBlock Text="○ 计划航点" Foreground="#555555" />
+        </StackPanel>
+
+        <Border Grid.Row="2" Margin="0,10,0,0" BorderBrush="#B0BEC5" BorderThickness="1"
+                Background="#FFFDFDFD" ClipToBounds="True">
+            <Canvas x:Name="MapCanvas" ClipToBounds="True" Background="Transparent" />
+        </Border>
+
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <TextBlock x:Name="PlanInfoText" TextWrapping="Wrap" Foreground="#333" />
+            <TextBlock x:Name="ProgressText" TextWrapping="Wrap" Foreground="#0B5394"
+                       FontWeight="SemiBold" Margin="0,4,0,0" />
+            <TextBlock x:Name="IssueText" TextWrapping="Wrap" Foreground="#8A5A00"
+                       Margin="0,4,0,0" />
+        </StackPanel>
+    </Grid>
+</Window>

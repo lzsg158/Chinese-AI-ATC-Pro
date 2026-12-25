@@ -67,6 +67,8 @@ public partial class MainWindow : Window
     private string? _lastRecordedStatusFlightId;
     private readonly GlobalAudioManager _audioManager;
     private readonly HostAudioPlaybackWorkspace _audioPlayback;
+    private readonly RouteMapService _routeMap = new();
+    private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
     private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
@@ -476,6 +478,7 @@ public partial class MainWindow : Window
         var observed = _automation.ObserveUserTelemetry(
             telemetry, _bridgeOperatorStation);
         TryRecordBridgeStatus(telemetry);
+        TryRecordRouteTelemetry(telemetry, observed.Callsign);
         TryRecordStationChange(userKey, previousSessionId, previousStation);
         if (observed.SessionChanged && observed.Callsign is not null)
         {
@@ -1002,6 +1005,48 @@ public partial class MainWindow : Window
     {
         var window = new WeatherWindow(_bridgeSupervisor) { Owner = this };
         window.ShowDialog();
+    }
+
+    private void RouteMapButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new RouteMapWindow(BuildRouteMapView) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private RouteMapView BuildRouteMapView()
+    {
+        const string key = BridgeUserAircraftSessionTracker.AircraftKey;
+        var now = DateTimeOffset.UtcNow;
+        return _routeMap.Update(new RouteMapRequest
+        {
+            AircraftKey = key,
+            Plan = _workspace.GetActiveFlightPlan(key),
+            Track = _routeTrackRecorder.GetSnapshot(key, now),
+            NowUtc = now
+        });
+    }
+
+    private void TryRecordRouteTelemetry(
+        BridgeTelemetryObservation telemetry, string? callsign)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (!BridgeTelemetrySnapshotParser.TryParse(
+                telemetry.Json, callsign ?? "本机", now, out var snapshot, out _))
+            return;
+        _routeTrackRecorder.Append(new FlightParameterSample
+        {
+            AircraftKey = BridgeUserAircraftSessionTracker.AircraftKey,
+            Callsign = callsign,
+            TimestampUtc = now,
+            Latitude = snapshot.Latitude,
+            Longitude = snapshot.Longitude,
+            AltitudeFeet = snapshot.AltitudeFeet,
+            GroundSpeedKnots = snapshot.GroundSpeedKnots,
+            HeadingDegrees = snapshot.HeadingDegrees,
+            VerticalSpeedFpm = snapshot.VerticalSpeedFpm,
+            IsOnGround = snapshot.IsOnGround,
+            Source = "msfs-bridge"
+        }, now);
     }
 
     private void ExternalTrafficButton_Click(object sender, RoutedEventArgs e)
