@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-26 — MOD-43 R16.08 安全退出、凭据与会话文件清理（离线范围）
+- 新增 `HostSafeExitService`：`active-session.json` 会话标记（进程编号+启动时间）；网吧模式退出清理 SimBrief/豆包凭据设置、`processed-events.jsonl`、`flight-identities.jsonl`、`history/`、`flights/`，保留非敏感偏好；路径校验、重解析点拒绝、失败保留标记并在下次启动重试；`session-policy.json` 持久化网吧模式；异常退出恢复在进程存活时跳过、标记无效时不删文件。
+- `MainWindow` 增加“网吧模式（退出时清理凭据与会话文件）”复选框；启动先恢复上一会话再创建本地存储，关闭时停采集/释放 Bridge 后执行安全退出；家庭模式不删除持久数据。
+- 新增 `HostSafeExitServiceTests` 9 项；本地 Core **1539/1539**、Host.Core **307/307**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `230c278`；GitHub Actions [51856831909](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51856831909) 两个作业 success。R16.08 置为 ☑️（离线范围）；MOD-43 置为 🔄（R16.13/Windows 网吧环境未完成）；统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️63/🔄57/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-26 — MOD-09 R05.01 独立机场地图离线渲染（离线范围）
 - 新增 `HostAirportMapWorkspace`：严格 JSON 加载机场地图请求（2 MiB 上限、拒绝重复属性/未知成员），按可信来源、机场绑定、UTC 30 秒新鲜度与完整集合调用 `AirportMapService.BuildMapView`；评估时间默认主机 UTC，可显式指定 UTC 快照时间；不可靠几何保留但缺坐标。
 - 新增 WPF `AirportMapWindow` 与主窗口“机场地图...”入口：Canvas 按东向/北向 mm 绘制可靠点要素，支持四类图层开关，列出图层说明/要素清单/未绘制要素/问题；不连接 MSFS、COM 或实时交通。

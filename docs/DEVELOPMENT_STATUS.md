@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-43 R16.08 安全退出、凭据与会话文件清理（离线范围）
+
+- 新增 `HostSafeExitService`：在应用数据目录写入 `active-session.json` 会话标记（schema v1，含进程编号与进程启动时间）；正常退出删除标记；网吧模式退出时只删除应用自有凭据与账号文件（`simbrief-authorization.json`、`simbrief-settings.json`、`doubao-stt-settings.json`、`doubao-tts-settings.json`）和会话文件（`processed-events.jsonl`、`flight-identities.jsonl`、`history/`、`flights/`），保留非敏感偏好（音频、机模档案、回读设置等）。删除前拒绝重解析点并校验路径位于应用数据目录内；有任何删除失败或非空残目录时报问题并保留标记，下次启动重试。
+- 异常退出恢复：`RecoverPreviousSession` 在启动阶段、历史/航班存储创建前调用；若标记进程已死亡则按标记或当前 `session-policy.json` 的网吧模式清理，若进程仍存活则保留标记不清理；无效标记只报告、不删文件。`MainWindow` 增加“网吧模式（退出时清理凭据与会话文件）”复选框并持久化策略，`OnClosed` 在停采集、释放 Bridge 监控后调用 `CompleteSession`。
+- 新增 `HostSafeExitServiceTests` 9 项；本地 Core **1539/1539**、Host.Core **307/307**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `230c278` 已推送；GitHub Actions 运行 [51856831909](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51856831909) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R16.08 置为 ☑️（离线范围）；MOD-43 由 ☐ 调整为 🔄（R16.13 发布打包、兼容矩阵与验收记录未完成，真实 Windows/网吧环境验证未做）。统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️63/🔄57/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：复核剩余离线可做项（MOD-19 / R03.03 驾驶舱手调检测可评估离线检测子范围；R16.13/R16.06/R16.07 安装打包与 R16.04 真实来源、R04.02/R16.02/R16.03 交通、R04.03 联机等仍依赖 Windows/MSFS/外部环境）。
+
 ## 2026-12-26 · MOD-09 R05.01 独立机场地图离线渲染（离线范围）
 
 - 新增 `HostAirportMapWorkspace`：读取操作员选择的机场地图请求 JSON（严格 JSON、2 MiB 上限、拒绝重复属性与未知成员），按可信来源、同一机场、UTC 30 秒新鲜度、要素集合完整与唯一要素 ID 调用 `AirportMapService.BuildMapView`；评估时间默认取主机 UTC，也可显式提供 UTC 快照时间；不可靠几何要素保留但缺坐标，不绘制在 (0,0)。

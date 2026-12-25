@@ -1910,3 +1910,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostAirportMapWorkspaceTests.cs`（5 项）：可信且新鲜的要素生成四图层并保留坐标；过期要素降级且不绘制；集合不完整/未知成员/非法图层名/非 UTC 评估时间被拒绝并给出稳定错误码；不可靠几何保留但清空坐标、错误机场要素被跳过；文件入口读取 JSON 并报告空路径。
 - 本地 Core **1539/1539**、Host.Core **298/298**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `51c552c`，GitHub Actions [51854879532](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51854879532) 两个作业 success。仅离线地图组装/窗口编译与 JSON 边界测试；不证明真实 MSFS 设施数据、实机地图几何或 Windows 窗口人工操作通过。
+
+
+## 2026-12-26 · MOD-43 / R16.08 安全退出与清理测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostSafeExitServiceTests.cs`（9 项）：家庭模式退出保留持久数据并删除标记；网吧模式退出删除凭据与会话文件/目录但保留非敏感偏好；异常退出后下次启动按网吧模式清理；上会话进程存活时保留标记且不清理；无效标记报告问题且不删除任何文件；家庭模式异常退出只删除标记；会话中启用网吧模式后异常退出仍按当前策略清理；策略读写往返及非法策略回退家庭模式；已有标记时拒绝覆盖开始新会话。
+- 本地 Core **1539/1539**、Host.Core **307/307**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `230c278`，GitHub Actions [51856831909](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51856831909) 两个作业 success。仅离线会话标记/文件清理逻辑与 Windows 编译验证；不证明真实 Windows/网吧环境、安装程序或异常断电场景人工验证通过。

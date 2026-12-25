@@ -1326,3 +1326,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 `HostAirportMapWorkspace` 从操作员选择的 JSON 文件读取地图请求（`airportRecordId`、`features`、`featureSetComplete`、`visibleLayers`、`zoomLevel`、`centerEastMm`、`centerNorthMm`；每个要素含 `featureId`、`layer`、`name`、`airportRecordId`、`eastMm`、`northMm`、`geometryReliable`、`source`、`observedAtUtc`）。文件上限 2 MiB，使用严格 JSON：拒绝重复属性、未知成员与非法形状；图层名可用 `Runways`/`Taxiways`/`Aprons`/`Stands` 或中文“跑道/滑行道/机坪/机位”。评估时间默认取当前主机 UTC；显式传入的评估时间必须为 UTC。地图仍由 `AirportMapService.BuildMapView` 决定是否接受：可信来源、同一机场、要素 ID 唯一、UTC 30 秒内且要素集合声明完整；不可信/过期/错误机场/重复要素被降级跳过，几何不可靠要素保留但坐标清空、不画到 (0,0)。空图层保留说明，不代表实地不存在。
 
 WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按东向/北向 mm 绘制可靠点要素，支持四类图层开关（只改变显示，不改变证据判断），并列出图层说明、要素清单、未绘制要素和地图问题。窗口不连接 MSFS、COM 或实时交通，不生成滑行许可；真实机场设施数据与实机验证仍归 PC-04/PC-05。
+
+
+<a id="r1608-safe-exit"></a>
+## R16.08 · 安全退出、凭据与会话文件清理（离线）
+
+`HostSafeExitService(string applicationDirectory, Func<int, DateTimeOffset?>? processStartedAtUtc = null, Func<DateTimeOffset>? utcNow = null)`：默认应用数据目录 `%LOCALAPPDATA%/ChineseAiAtcPro`。对象使用应用自有文件 `active-session.json`（schemaVersion 1，含 `internetCafeMode`、`processId`、`processStartedAtUtc`）与策略文件 `session-policy.json`（schemaVersion 1，`internetCafeMode` 布尔）。`BeginSession(int processId, bool internetCafeMode)` 在已有标记时拒绝覆盖；`CompleteSession(bool internetCafeMode)` 正常退出删除标记，网吧模式再删除凭据/账号设置（`simbrief-authorization.json`、`simbrief-settings.json`、`doubao-stt-settings.json`、`doubao-tts-settings.json`）和会话文件（`processed-events.jsonl`、`flight-identities.jsonl`、`history/`、`flights/`），保留音频、机模档案、回读、机组和无线电快捷键等非敏感偏好；`RecoverPreviousSession()` 在启动时使用：标记进程仍存活则保留，进程已死亡则按标记或当前策略清理，标记无效只报告不删除；`LoadInternetCafeMode(out string message)`/`SaveInternetCafeMode(bool)` 读写策略，非法策略回退家庭模式。清理只作用于应用数据目录，拒绝重解析点，任何删除失败或残留目录会记录到 `Issues` 并保留标记供下次重试。`MainWindow` 的“网吧模式（退出时清理凭据与会话文件）”复选框保存策略，启动时先恢复再创建历史/航班存储，`OnClosed` 停采集并释放 Bridge 后执行安全退出。不实现 Windows 安装程序、第三方地景清理或真实 COM/音频。
