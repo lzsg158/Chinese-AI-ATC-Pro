@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-26 R12.06 目的地介绍（离线子范围）
+- 新增进近前 Descent 窗口一次性的乘务长目的地介绍状态机；入统一队列，首个队列开始信号记为已播；进入 Approach 取消未播内容；同一会话内目的地变化/复飞不重置；缺文案或目的地未知明确跳过。内置 5 个目的地的项目原创中英文城市/地标文案，不接外部数据。
+- 新增 Host 工作区、WPF 目的地介绍窗口及主窗口入口；本地 Core **1469/1469**、Host.Core **248/248**、Python **11/11**、WPF **0 警告 0 错误**；提交 `bf4b0d8`；GitHub Actions 运行 [#51689298241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51689298241) 成功。R12.06 与 MOD-26 进入 ☑️；真实音频/首帧/实机待验。
 ## 2026-12-25 — MOD-25 R12.02–R12.04 送餐广播（离线子范围）
 - 新增巡航自动/手动送餐、餐饮/饮料/特殊餐入队、手动暂停/恢复、颠簸/安全暂停与原因清除、结束终止、下一航班重置；安全暂停未清除前不可手动恢复，所有广播只入统一队列、使用乘务员角色。
 - 新增 Host 工作区、WPF“送餐广播...”窗口及主窗口入口；按飞机隔离并订阅已接受阶段。本地 Core **1461/1461**、Host.Core **245/245**、Python **11/11**、WPF **0 警告 0 错误**；提交 `8288cf5`；GitHub Actions 运行 [#51685348274](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51685348274) 成功。R12.02–R12.04 与 MOD-25 进入 ☑️；真实音频/事件源/实机待验。

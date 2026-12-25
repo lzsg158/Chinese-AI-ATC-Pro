@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-26 R12.06 目的地介绍（离线子范围）
+
+- 新增 `DestinationIntroductionModels`、`DestinationIntroductionLibrary`、`DestinationIntroductionService`：进近前仅 Descent 窗口、目的地明确且本航班未播时加入乘务长介绍；统一队列的已开始信号记为本航班已播；进入 Approach 撤销未播内容；同一会话内目的地变化、复飞不重置；新会话按新航班；缺文案跳过。只读项目原创 5 个目的地城市/地标文案，不抓取外部数据。
+- 新增 `HostDestinationIntroductionWorkspace`、WPF `DestinationIntroductionWindow` 和主窗口“目的地介绍...”入口；按飞机隔离并订阅阶段/计划变化；不接真实 TTS/音频或模拟器。
+- 本地 Core **1469/1469**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 CS1998 警告）。
+- R12.06 进入 ☑️，MOD-26 转为 ☑️；真实 TTS/音频、真实首帧检测、Windows 人工交互和 MSFS 2024 实机仍待电脑验证。
+- 提交 `bf4b0d8` 已推送；GitHub Actions 运行 [#51689298241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51689298241) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️37/🔄82/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-25 R12.02–R12.04 送餐广播（离线子范围）
 
 - 新增 `MealServiceModels`、`MealServiceSession`、`MealServiceText`：巡航自动/手动开始送餐，三类内容入队，手动/颠簸/安全暂停与原因清除，结束终止及下一航班重置；安全暂停未清除前禁止手动恢复，暂停/安全事件使用对应音频优先级并取消未播内容，全部经乘务员角色进入统一队列，仅入队不播放。
