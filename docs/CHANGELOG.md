@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-21 R09.02 自动播报（离线子范围）
+- `HostCopilotChecklistWorkspace` 增加可选统一音频管理器、自动读项开关与最后入队信息；类别/阶段切换、确认、重置、复飞后自动将读项文本入队，读取不自动确认，阶段完成时清理待播提示。WPF 检查单窗口增加自动读项/初始读取/状态显示并接收主窗口共享音频管理器。
+- 新增 Host.Core 4 项回归；本地 Core **1475/1475**、Host.Core **265/265**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `e366d77`；GitHub Actions 运行 [#51712984118](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51712984118) 成功。R09.02 进入 ☑️，R09.01/MOD-21 保持 🔄；真实 TTS/音频与实机未验。
 ## 2026-12-25 — MOD-32 R15.02 副驾驶与客舱事件记录 Host 接入（离线范围）
 - 新增 `HostCrewEventRecorder`、`HostCrewEventSettingsStore`、WPF `CrewEventRecordingWindow` 与主窗口入口；检查单和客舱广播事件按用户开关与活动飞行 ID 写入，失败不补造。
 - 新增 Host.Core 8 项回归；本地 Core **1475/1475**、Host.Core **261/261**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `1d0848e`；GitHub Actions 运行 [#51710723285](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51710723285) 成功。R15.02 进入 ☑️，MOD-32 保持 🔄；真实机组语音/实机未验。

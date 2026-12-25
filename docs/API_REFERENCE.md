@@ -1252,3 +1252,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `HostAudioPlaybackWorkspace.EnqueueDemo(role, text, priority, outputChannel, interruptionPolicy, expiresAtUtc)`：演示请求可设置取消/重播策略与绝对 UTC 过期时间；`StartNext(channel = null)` 按逻辑通道启动下一条；`ConfirmStopped(playbackId)` 确认宿主停止并应用中断策略；`Snapshot()` 汇总所有通道的待停止确认、待播、活动播报和内存历史。
 - WPF `AudioPlaybackWindow` 新增启动通道、中断策略、过期秒数和“确认已停止”控件；仍为离线条目/状态控制，不合成语音、不打开声卡，也不验证 PTT 或物理停止。
+
+## 2026-12-25 · MOD-21 / R09.02 检查单自动读项接入统一音频队列（离线子范围）
+
+- `HostCopilotChecklistWorkspace(CopilotChecklistSession? session = null, GlobalAudioManager? audio = null, Func<DateTimeOffset>? utcNow = null)`：新增只读 `AutoReadEnabled`（默认 true）、`LastAudioMessage` 和 `ClearPendingRequest()`；`ReadCurrent`、`SetAircraftClass`、`SetPhase`、`ConfirmCurrent`、`ResetCurrentPhase`、`ReportGoAround` 在可自动读取时会为当前项生成 `AudioRequest`（`AudioRole.Copilot`、中文、`AudioPriority.Routine`、`AudioInterruptionPolicy.Cancel`、30 秒 UTC 过期、唯一请求编号），替换旧提示时移除旧待播请求；自动读取只把条目置为 ReadOut，不自动确认。
+- WPF `CopilotChecklistWindow` 增加可选 `GlobalAudioManager` 构造参数、自动读项开关、初始自动读取和入队状态显示；`MainWindow` 传入共享音频管理器。仅离线队列接入，不连接真实 TTS、物理音频或模拟器。

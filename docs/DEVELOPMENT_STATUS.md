@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-21 R09.02 自动播报（离线子范围）
+
+- `HostCopilotChecklistWorkspace` 接入可选 `GlobalAudioManager`、`AutoReadEnabled` 与 `LastAudioMessage`：切换类别/阶段、确认、重置、复飞后自动将读项文本入统一队列，读取不自动确认；显式读取始终可入队，阶段完成/替换提示时移除旧待播。
+- WPF `CopilotChecklistWindow` 增加自动读项开关、初始读取与入队状态显示；主窗口传入共享音频管理器。仅离线队列/文本，无真实 TTS、物理音频或模拟器联动。
+- 新增 Host.Core 4 项回归；本地 Core **1475/1475**、Host.Core **265/265**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 CS1998 警告）。
+- 提交 `e366d77` 已推送；GitHub Actions 运行 [#51712984118](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51712984118) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- R09.02 进入 ☑️（离线子范围）；R09.01 仍 🔄、MOD-21 保持 🔄；真实 TTS/音频、Windows 人工交互与 MSFS 2024 实机待验；电脑验证 0/19。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️41/🔄78/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-32 R15.02 副驾驶与客舱事件记录 Host 接入（离线范围）
 
 - 新增 `HostCrewEventRecorder`：用户启动记录后按飞行 ID 将副驾驶检查单和客舱广播事件经 `FlightRecorder` 写入；飞行 ID 不匹配、对应开关关闭或记录失败时返回 null，不补造时间戳或阶段。
