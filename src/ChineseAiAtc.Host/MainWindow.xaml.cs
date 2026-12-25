@@ -71,6 +71,9 @@ public partial class MainWindow : Window
     private readonly GlobalAudioManager _audioManager;
     private readonly HostAudioPlaybackWorkspace _audioPlayback;
     private readonly HostRadioPanelWorkspace _radioPanel;
+    private HostSafeExitService? _safeExit;
+    private bool _internetCafeMode;
+    private bool _loadingInternetCafeMode;
     private readonly RouteMapService _routeMap = new();
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
@@ -91,6 +94,31 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        string safeExitStartupMessage;
+        try
+        {
+            var safeExit = new HostSafeExitService(HostSafeExitService.DefaultApplicationDirectory);
+            var recovered = safeExit.RecoverPreviousSession();
+            var cafeMode = safeExit.LoadInternetCafeMode(out var policyMessage);
+            var begun = safeExit.BeginSession(Environment.ProcessId, cafeMode);
+            _safeExit = safeExit;
+            _internetCafeMode = cafeMode;
+            var messages = new List<string>();
+            if (recovered.Message.Length > 0) messages.Add(recovered.Message);
+            if (policyMessage.Length > 0) messages.Add(policyMessage);
+            if (begun.Message.Length > 0) messages.Add(begun.Message);
+            safeExitStartupMessage = string.Join(" ", messages);
+            if (!recovered.Succeeded || !begun.Succeeded)
+                safeExitStartupMessage += " 会话清理可能未完成，详情见问题列表。";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            _safeExit = null;
+            safeExitStartupMessage = $"安全退出服务不可用，当前会话不会写入安全退出标记：{error.Message}";
+        }
 
         string historyStartupMessage;
         try
@@ -260,6 +288,10 @@ public partial class MainWindow : Window
             _workspace.PhraseologyLanguage == AtcPhraseologyLanguage.English ? 1 : 0;
         _loadingPhraseologyLanguage = false;
 
+        _loadingInternetCafeMode = true;
+        InternetCafeModeCheckBox.IsChecked = _internetCafeMode;
+        _loadingInternetCafeMode = false;
+
         _bridgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _bridgeTimer.Tick += BridgeTimer_Tick;
 
@@ -270,6 +302,7 @@ public partial class MainWindow : Window
         AppendLog(audioSettingsStartupMessage);
         AppendLog(coverageStartupMessage);
         AppendLog(radioPanelStartupMessage);
+        AppendLog(safeExitStartupMessage);
         UpdateDashboard();
     }
 
@@ -1478,6 +1511,52 @@ public partial class MainWindow : Window
             }
         }
 
+        if (_safeExit is { } safeExit)
+        {
+            try
+            {
+                var result = safeExit.CompleteSession(_internetCafeMode);
+                if (!result.Succeeded)
+                    AppendLog(result.Message);
+            }
+            catch (Exception)
+            {
+                // Closing the window must not surface cleanup failures.
+            }
+        }
+
         base.OnClosed(e);
+    }
+
+    private void InternetCafeModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingInternetCafeMode)
+            return;
+
+        var requested = InternetCafeModeCheckBox.IsChecked == true;
+        if (_safeExit is null)
+        {
+            _loadingInternetCafeMode = true;
+            InternetCafeModeCheckBox.IsChecked = _internetCafeMode;
+            _loadingInternetCafeMode = false;
+            StatusText.Text = "安全退出服务不可用，无法保存网吧模式设置。";
+            return;
+        }
+
+        var saved = _safeExit.SaveInternetCafeMode(requested);
+        if (!saved.Succeeded)
+        {
+            _loadingInternetCafeMode = true;
+            InternetCafeModeCheckBox.IsChecked = _internetCafeMode;
+            _loadingInternetCafeMode = false;
+            StatusText.Text = saved.Message;
+            AppendLog($"网吧模式设置保存失败：{string.Join("；", saved.Issues)}");
+            return;
+        }
+
+        _internetCafeMode = requested;
+        StatusText.Text = saved.Message;
+        AppendLog(saved.Message);
+        UpdateDashboard();
     }
 }
