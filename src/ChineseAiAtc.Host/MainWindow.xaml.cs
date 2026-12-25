@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     private readonly HostCrewEventSettingsStore? _crewEventSettings;
     private CrewEventRecordingWindow? _crewEventWindow;
     private readonly GlobalAudioManager _audioManager;
+    private readonly HostAudioPlaybackWorkspace _audioPlayback;
     private readonly HostCoverageWorkspace? _coverage;
     private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
@@ -148,6 +149,7 @@ public partial class MainWindow : Window
 
         var sharedAudio = new GlobalAudioManager(settings: _audioSettings?.Settings);
         _audioManager = sharedAudio;
+        _audioPlayback = new HostAudioPlaybackWorkspace(sharedAudio);
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace, sharedAudio);
         _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, sharedAudio);
         if (_crewEvents is not null)
@@ -554,6 +556,9 @@ public partial class MainWindow : Window
         if (result.IsProcessed)
         {
             AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
+            var speech = _audioPlayback.EnqueueControllerReply(result);
+            if (!speech.IsEnqueued)
+                AppendLog($"管制语音入队失败：{speech.Message}");
             StatusText.Text = $"已处理；目标会话 {result.AircraftKey}。";
             MessageInput.Clear();
         }

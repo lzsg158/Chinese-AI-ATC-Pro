@@ -41,6 +41,47 @@ public sealed class HostAudioPlaybackWorkspace
         };
     }
 
+    /// <summary>
+    /// Queues the controller text returned for a correctly routed pilot message. The
+    /// message keeps its response language and joins the same shared queue as every other
+    /// role; no synthesis or physical playback is claimed here.
+    /// </summary>
+    public AudioQueueEnqueueResult EnqueueControllerReply(
+        AtcPilotMessageRoutingResult? routingResult)
+    {
+        if (routingResult is null
+            || !routingResult.IsProcessed
+            || routingResult.Response is null
+            || string.IsNullOrWhiteSpace(routingResult.Response.Text))
+        {
+            return new AudioQueueEnqueueResult
+            {
+                Status = AudioQueueEnqueueStatus.InvalidText,
+                Message = "没有可播报的管制回复。"
+            };
+        }
+
+        var response = routingResult.Response;
+        if (!Enum.IsDefined(response.Language))
+        {
+            return new AudioQueueEnqueueResult
+            {
+                Status = AudioQueueEnqueueStatus.InvalidLanguage,
+                Message = "管制回复语言无效。"
+            };
+        }
+
+        return _audio.Enqueue(new AudioRequest
+        {
+            RequestId = "atc-reply-" + Guid.NewGuid().ToString("N"),
+            Role = AudioRole.AtcController,
+            Text = response.Text,
+            Language = response.Language,
+            Priority = AudioPriority.High,
+            InterruptionPolicy = AudioInterruptionPolicy.Cancel
+        });
+    }
+
     public AudioQueueEnqueueResult EnqueueDemo(
         AudioRole role,
         string text,

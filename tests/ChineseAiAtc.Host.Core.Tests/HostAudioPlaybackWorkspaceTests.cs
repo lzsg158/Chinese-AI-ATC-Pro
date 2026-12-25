@@ -173,4 +173,77 @@ public sealed class HostAudioPlaybackWorkspaceTests
             AudioPlaybackOperationStatus.Started,
             workspace.StartNext("COM1").Status);
     }
+
+    [TestMethod]
+    public void ControllerReplyJoinsSharedQueueAsAtcTextWithoutClaimingPlayback()
+    {
+        var manager = new GlobalAudioManager();
+        var workspace = new HostAudioPlaybackWorkspace(manager);
+        var routing = new AtcPilotMessageRoutingResult
+        {
+            Status = AtcPilotMessageRoutingStatus.Processed,
+            AircraftKey = "a320",
+            Callsign = "CCA123",
+            Response = new AtcResponse
+            {
+                Callsign = "CCA123",
+                Text = "CCA123，滑行道A，跑道36L，可以起飞。",
+                Language = AtcPhraseologyLanguage.Chinese
+            }
+        };
+
+        var queued = workspace.EnqueueControllerReply(routing);
+
+        Assert.IsTrue(queued.IsEnqueued);
+        Assert.AreEqual(1, workspace.Snapshot().PendingRequests.Count);
+        var request = workspace.Snapshot().PendingRequests[0];
+        Assert.AreEqual(AudioRole.AtcController, request.Role);
+        Assert.AreEqual(AudioPriority.High, request.Priority);
+        Assert.AreEqual(AtcPhraseologyLanguage.Chinese, request.Language);
+        Assert.AreEqual(routing.Response.Text, request.Text);
+        Assert.IsNull(request.ExpiresAtUtc);
+        Assert.AreEqual(0, workspace.Snapshot().ActivePlaybacks.Count);
+
+        Assert.IsTrue(workspace.EnqueueDemo(AudioRole.CabinCrew, "客舱广播").IsEnqueued);
+        Assert.AreEqual(2, workspace.Snapshot().PendingRequests.Count);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, workspace.StartNext().Status);
+        Assert.AreEqual(AudioRole.AtcController, workspace.Snapshot().ActivePlaybacks[0].Request.Role);
+    }
+
+    [TestMethod]
+    public void ControllerReplyRejectsResultsThatWereNotProcessedOrHaveNoUsableLanguage()
+    {
+        var manager = new GlobalAudioManager();
+        var workspace = new HostAudioPlaybackWorkspace(manager);
+
+        Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidText,
+            workspace.EnqueueControllerReply(null).Status);
+        Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidText,
+            workspace.EnqueueControllerReply(new AtcPilotMessageRoutingResult
+            {
+                Status = AtcPilotMessageRoutingStatus.AircraftNotFound
+            }).Status);
+        Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidText,
+            workspace.EnqueueControllerReply(new AtcPilotMessageRoutingResult
+            {
+                Status = AtcPilotMessageRoutingStatus.Processed,
+                Response = new AtcResponse { Text = "   " }
+            }).Status);
+        Assert.AreEqual(
+            AudioQueueEnqueueStatus.InvalidLanguage,
+            workspace.EnqueueControllerReply(new AtcPilotMessageRoutingResult
+            {
+                Status = AtcPilotMessageRoutingStatus.Processed,
+                Response = new AtcResponse
+                {
+                    Text = "CCA123, cleared.",
+                    Language = (AtcPhraseologyLanguage)99
+                }
+            }).Status);
+        Assert.AreEqual(0, workspace.Snapshot().PendingRequests.Count);
+    }
 }
+
