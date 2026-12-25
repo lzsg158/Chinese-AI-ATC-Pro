@@ -2206,3 +2206,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostAudioPlaybackWorkspace` 新增按通道 `StartNext`、`ConfirmStopped`、请求级 `InterruptionPolicy`/`ExpiresAtUtc` 入队参数，并把停止确认状态汇总到所有活动通道；WPF 音频控制台加入启动通道、中断策略、过期秒数与“确认已停止”按钮。
 - Host.Core 新增 2 项回归（重播重排、取消丢弃、过期清理、非默认通道抢占确认）；本地 Host.Core **253/253**、Core **1475/1475**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
 - 提交 `2be0f97` 已推送；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 已成功（Linux acceptance、Windows acceptance 均 success）。R13.02/R13.03/R13.04/R13.05/R13.08 保持 🔄；PTT 打断、已播片段继续、真实音频物理停止与实机仍待完成；电脑验证 0/19。统计不变：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️38/🔄81/⚠️1/☐19；完整产品验收 0/44。
+
+## 2026-12-25 · MOD-28 R13.05 消息过期完成审计
+
+- 依据 `GlobalAudioQueue` 的 UTC TTL、`2be0f97` 的 Host 过期设置与不启动行为、`HostAudioPlaybackWorkspaceTests` 回归及 CI #51698586790，将 R13.05 标记 ☑️（离线队列范围）。真实音频播放中的过期和物理停止仍属电脑验证。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️39/🔄80/⚠️1/☐20；电脑验证 0/19；完整产品验收 0/44。MOD-28 仍为 🔄（R13.02/R13.03/R13.04/R13.08 继续待完成）。

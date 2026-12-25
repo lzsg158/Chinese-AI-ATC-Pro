@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — R13.05 消息过期完成审计（离线范围）
+- 依据离线队列 TTL、Host 控制台过期设置与回归、CI 成功证据，将 R13.05 标记为 ☑️；真实音频物理播放期间过期仍为电脑验证。
+- 统计更新为 44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️39/🔄80/⚠️1/☐20；完整产品验收 0/44。
 ## 2026-12-25 — MOD-28 Host 抢占与过期控制台接入（离线子范围）
 - `HostAudioPlaybackWorkspace` 与 WPF 音频控制台新增按通道启动、确认宿主停止、取消/重播中断策略、过期时间与待停止状态显示；新增 Host.Core 2 项回归。
 - 本地 Host.Core **253/253**、Core **1475/1475**，WPF **0 警告 0 错误**；提交 `2be0f97`；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 成功。R13.02/R13.03/R13.04/R13.05/R13.08 保持 🔄；PTT 打断、片段继续与真实音频待验。
