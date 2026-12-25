@@ -53,6 +53,33 @@ public sealed class HandoffTransferModeTests
         Assert.AreEqual(transferMode, session.FrequencyTransferMode);
     }
 
+    [TestMethod]
+    public void ChangingOneMode_DoesNotAlterTheOtherConfiguration()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        session.ConfigureReadbackMode(ReadbackMode.PushToTalk);
+        session.ConfigureFrequencyTransferMode(FrequencyTransferMode.Manual);
+
+        session.ConfigureReadbackMode(ReadbackMode.Automatic);
+        Assert.AreEqual(ReadbackMode.Automatic, session.ReadbackMode);
+        Assert.AreEqual(FrequencyTransferMode.Manual, session.FrequencyTransferMode);
+
+        session.ConfigureFrequencyTransferMode(FrequencyTransferMode.Automatic);
+        Assert.AreEqual(ReadbackMode.Automatic, session.ReadbackMode);
+        Assert.AreEqual(FrequencyTransferMode.Automatic, session.FrequencyTransferMode);
+    }
+
+    [TestMethod]
+    public void InvalidTransferMode_IsRejectedWithoutChangingCurrentMode()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        session.ConfigureFrequencyTransferMode(FrequencyTransferMode.Manual);
+
+        Assert.ThrowsException<ArgumentOutOfRangeException>(
+            () => session.ConfigureFrequencyTransferMode((FrequencyTransferMode)99));
+        Assert.AreEqual(FrequencyTransferMode.Manual, session.FrequencyTransferMode);
+    }
+
     [DataTestMethod]
     [DataRow(HandoffTransferTrigger.ManualClick)]
     [DataRow(HandoffTransferTrigger.ManualShortcut)]
