@@ -194,6 +194,8 @@ public sealed class HostRadioPanelShortcutStore
 public sealed class HostRadioPanelWorkspace
 {
     private readonly HostRadioPanelShortcutStore? _shortcutStore;
+    private readonly CockpitManualTuningDetector _manualTuningDetector = new();
+    private readonly Dictionary<RadioUnit, string> _manualTuningNotices = new();
     private BridgeRadioTelemetry? _telemetry;
 
     public HostRadioPanelWorkspace(HostRadioPanelShortcutStore? shortcutStore = null)
@@ -215,11 +217,36 @@ public sealed class HostRadioPanelWorkspace
 
     public void ObserveTelemetry(string? telemetryJson, DateTimeOffset observedAt)
     {
-        if (BridgeRadioTelemetryParser.TryParse(telemetryJson, observedAt, out var parsed))
-            _telemetry = parsed;
+        if (!BridgeRadioTelemetryParser.TryParse(telemetryJson, observedAt, out var parsed))
+            return;
+
+        _telemetry = parsed;
+        ObserveManualTuning(parsed.Com1);
+        ObserveManualTuning(parsed.Com2);
     }
 
-    public void ClearTelemetry() => _telemetry = null;
+    public void ClearTelemetry()
+    {
+        _telemetry = null;
+        _manualTuningDetector.Reset();
+        _manualTuningNotices.Clear();
+    }
+
+    private void ObserveManualTuning(RadioState state)
+    {
+        var result = _manualTuningDetector.Observe(state);
+        if (result.IsManualChange)
+        {
+            _manualTuningNotices[state.RadioUnit] = result.Message;
+            return;
+        }
+
+        if (result.Status is CockpitManualTuningStatus.Baseline
+            or CockpitManualTuningStatus.Unavailable)
+        {
+            _manualTuningNotices.Remove(state.RadioUnit);
+        }
+    }
 
     public RadioPanelView Build(
         string aircraftKey,
@@ -245,6 +272,16 @@ public sealed class HostRadioPanelWorkspace
             view = view with
             {
                 Issues = view.Issues.Concat(_telemetry.Issues)
+                    .Distinct(StringComparer.Ordinal).ToArray()
+            };
+        }
+
+        if (_manualTuningNotices.Count > 0)
+        {
+            view = view with
+            {
+                Issues = view.Issues
+                    .Concat(_manualTuningNotices.Values.OrderBy(value => value, StringComparer.Ordinal))
                     .Distinct(StringComparer.Ordinal).ToArray()
             };
         }

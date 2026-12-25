@@ -153,4 +153,39 @@ public sealed class HostRadioPanelWorkspaceTests
         Assert.IsFalse(workspace.TrySaveShortcuts(new(), out var message));
         StringAssert.Contains(message, "未保存");
     }
+
+    [TestMethod]
+    public void WorkspaceReportsManualTuningAndClearsItOnTelemetryClear()
+    {
+        var workspace = new HostRadioPanelWorkspace();
+        workspace.ObserveTelemetry(
+            """
+            {"com1Khz":118500,"com2Khz":121500,"transmitRadio":1}
+            """, Now);
+
+        var baseline = workspace.Build("A1", null, null, Now.AddSeconds(1));
+        Assert.IsFalse(baseline.Issues.Any(issue => issue.Contains("检测到驾驶舱手调")));
+
+        workspace.ObserveTelemetry(
+            """
+            {"com1Khz":119000,"com2Khz":121500,"transmitRadio":1}
+            """, Now.AddSeconds(2));
+
+        var manual = workspace.Build("A1", null, null, Now.AddSeconds(3));
+        Assert.IsTrue(manual.Issues.Any(issue =>
+            issue.Contains("检测到驾驶舱手调 COM1")
+            && issue.Contains("118.500") && issue.Contains("119.000")));
+
+        workspace.ClearTelemetry();
+        var cleared = workspace.Build("A1", null, null, Now.AddSeconds(4));
+        Assert.IsFalse(cleared.Issues.Any(issue => issue.Contains("检测到驾驶舱手调")));
+
+        workspace.ObserveTelemetry(
+            """
+            {"com1Khz":119000,"com2Khz":121500,"transmitRadio":1}
+            """, Now.AddSeconds(5));
+
+        var baselineAgain = workspace.Build("A1", null, null, Now.AddSeconds(6));
+        Assert.IsFalse(baselineAgain.Issues.Any(issue => issue.Contains("检测到驾驶舱手调")));
+    }
 }
