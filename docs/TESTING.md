@@ -1905,3 +1905,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostRouteReleaseCoordinatorTests.cs`（6 项）：合法审核包与完整路线激活；错误 PIN/无效目录/无效路线不发布；改航需要精确锚点且失败保留旧快照；取消改航使旧 stamp 失效并保留当前计划；不同飞行键状态隔离；文件入口的有界读取与缺失/超限报告。
 - 本地 Core **1539/1539**、Host.Core **293/293**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `11b94c7`，GitHub Actions [51853620585](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51853620585) 两个作业 success。仅离线状态逻辑与 Windows 编译验证；不代表真实 COM、实际飞行计划、MSFS 或实机放行通过。
+
+## 2026-12-26 · MOD-09 / R05.01 独立机场地图离线渲染测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostAirportMapWorkspaceTests.cs`（5 项）：可信且新鲜的要素生成四图层并保留坐标；过期要素降级且不绘制；集合不完整/未知成员/非法图层名/非 UTC 评估时间被拒绝并给出稳定错误码；不可靠几何保留但清空坐标、错误机场要素被跳过；文件入口读取 JSON 并报告空路径。
+- 本地 Core **1539/1539**、Host.Core **298/298**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `51c552c`，GitHub Actions [51854879532](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51854879532) 两个作业 success。仅离线地图组装/窗口编译与 JSON 边界测试；不证明真实 MSFS 设施数据、实机地图几何或 Windows 窗口人工操作通过。

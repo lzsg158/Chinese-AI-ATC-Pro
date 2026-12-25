@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-09 R05.01 独立机场地图离线渲染（离线范围）
+
+- 新增 `HostAirportMapWorkspace`：读取操作员选择的机场地图请求 JSON（严格 JSON、2 MiB 上限、拒绝重复属性与未知成员），按可信来源、同一机场、UTC 30 秒新鲜度、要素集合完整与唯一要素 ID 调用 `AirportMapService.BuildMapView`；评估时间默认取主机 UTC，也可显式提供 UTC 快照时间；不可靠几何要素保留但缺坐标，不绘制在 (0,0)。
+- 新增 WPF `AirportMapWindow` 与主窗口“机场地图...”入口：调用上述工作区，按东向/北向 mm 在 Canvas 绘制可靠点要素，支持跑道/滑行道/机坪/机位图层开关，并列出图层说明、要素清单、未绘制要素与问题；不连接 MSFS、COM 或实时交通。
+- `AirportMapService` 的地图说明不再声称“WPF 真渲染未接”，改为“供独立地图窗口渲染，不代表实时模拟器数据”。
+- 新增 `HostAirportMapWorkspaceTests` 5 项；本地 Core **1539/1539**、Host.Core **298/298**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `51c552c` 已推送；GitHub Actions 运行 [51854879532](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51854879532) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R05.01 置为 ☑️（离线范围）；MOD-09 保持 🔄（R05.02/R05.03/R05.05/R05.09 的实时设施证据与实机验证未完成）。统计：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️62/🔄57/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序推进 MOD-43 / R16.08 安全退出与凭据/会话文件清理的离线可验证部分；随后复核剩余项。
+
 ## 2026-12-26 · MOD-04 R17.04 Host 离线放行/改航状态入口（离线子范围）
 
 - 新增 `HostRouteReleaseCoordinator`：按会话键为每条离线飞行持有独立 `RouteReleaseGate`，用严格 JSON 解析路线、以审核包原字节校验独立 SHA-256，支持首次激活、锚点改航和取消待处理改航；失败保留当前生效快照并返回稳定错误码。

@@ -4,6 +4,11 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-26 — MOD-09 R05.01 独立机场地图离线渲染（离线范围）
+- 新增 `HostAirportMapWorkspace`：严格 JSON 加载机场地图请求（2 MiB 上限、拒绝重复属性/未知成员），按可信来源、机场绑定、UTC 30 秒新鲜度与完整集合调用 `AirportMapService.BuildMapView`；评估时间默认主机 UTC，可显式指定 UTC 快照时间；不可靠几何保留但缺坐标。
+- 新增 WPF `AirportMapWindow` 与主窗口“机场地图...”入口：Canvas 按东向/北向 mm 绘制可靠点要素，支持四类图层开关，列出图层说明/要素清单/未绘制要素/问题；不连接 MSFS、COM 或实时交通。
+- `AirportMapService` 地图说明更新为“供独立地图窗口渲染，不代表实时模拟器数据”。
+- 新增 `HostAirportMapWorkspaceTests` 5 项；本地 Core **1539/1539**、Host.Core **298/298**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `51c552c`；GitHub Actions [51854879532](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51854879532) 两个作业 success。R05.01 置为 ☑️（离线范围），MOD-09 保持 🔄（实时设施/实机未验）；统计：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️62/🔄57/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-26 — MOD-04 R17.04 Host 离线放行/改航状态入口（离线子范围）
 - 新增 `HostRouteReleaseCoordinator`：按会话键持有独立 `RouteReleaseGate`；严格解析路线 JSON，审核航线包按原字节校验独立 SHA-256，支持激活、锚点改航和取消待处理改航；拒绝时保留当前生效快照并返回稳定错误码；不接 COM/MSFS/AtcSession，不生成许可或转频。
 - `RoutePreviewWindow` 增加“放行 / 改航”页，`MainWindow`/`CoverageWindow` 共享协调器并按会话 ID 隔离；新增 `HostRouteReleaseCoordinatorTests` 6 项；本地 Core **1539/1539**、Host.Core **293/293**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `11b94c7`；GitHub Actions [51853620585](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51853620585) 两个作业 success。R17.04 与 MOD-04 保持 🔄（完整航路/实际计划接入、真实 COM 与实机未验）；统计不变：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️61/🔄58/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。

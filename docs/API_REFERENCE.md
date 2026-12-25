@@ -1319,3 +1319,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `src/ChineseAiAtc.Core/Models/DesktopShellModels.cs`：`DashboardConnectionState { Disconnected, WaitingForTelemetry, Connected }`、`ModulePageId { FlightPlanAndNavigation, AirportAndRadar, CrewAndCabin, Voice, RecordsAndReplay, AccountAndUpdate, Diagnostics }`、`ModulePageAvailability { Available, Partial, Unavailable }`、`ModulePageDescriptor`、`DashboardRequest`、`DashboardView`。
 - `MainDashboardService.Pages`（7 个功能页）与 `MainDashboardService.Build(DashboardRequest)`：固定显示连接、当前席位、收发/转频、无线电与接管状态，缺测/过期/等待转频显式标注并去重问题；不编造遥测、不强制登录、不调谐电台。
 - `MainWindow` 顶部仪表板与“功能页...”入口；`ModulePagesWindow` 按页列出现有桌面入口并路由动作；账户与更新、机场与雷达等未接入窗口标注可用性。真实 COM/音频、全局快捷键与 Windows 实机未验。
+
+<a id="r0501-map-preview"></a>
+## R05.01 · 独立机场地图离线预览与渲染
+
+`HostAirportMapWorkspace` 从操作员选择的 JSON 文件读取地图请求（`airportRecordId`、`features`、`featureSetComplete`、`visibleLayers`、`zoomLevel`、`centerEastMm`、`centerNorthMm`；每个要素含 `featureId`、`layer`、`name`、`airportRecordId`、`eastMm`、`northMm`、`geometryReliable`、`source`、`observedAtUtc`）。文件上限 2 MiB，使用严格 JSON：拒绝重复属性、未知成员与非法形状；图层名可用 `Runways`/`Taxiways`/`Aprons`/`Stands` 或中文“跑道/滑行道/机坪/机位”。评估时间默认取当前主机 UTC；显式传入的评估时间必须为 UTC。地图仍由 `AirportMapService.BuildMapView` 决定是否接受：可信来源、同一机场、要素 ID 唯一、UTC 30 秒内且要素集合声明完整；不可信/过期/错误机场/重复要素被降级跳过，几何不可靠要素保留但坐标清空、不画到 (0,0)。空图层保留说明，不代表实地不存在。
+
+WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按东向/北向 mm 绘制可靠点要素，支持四类图层开关（只改变显示，不改变证据判断），并列出图层说明、要素清单、未绘制要素和地图问题。窗口不连接 MSFS、COM 或实时交通，不生成滑行许可；真实机场设施数据与实机验证仍归 PC-04/PC-05。
