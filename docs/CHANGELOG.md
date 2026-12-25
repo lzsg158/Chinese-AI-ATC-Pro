@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-13 R06.02 Host 手动计划草稿航点级编辑（离线范围）
+- `HostManualRouteWorkspace` 新增航点级插入/替换/删除/移动预览；`ManualRouteWindow` 新增编辑区，仍需整版差异确认。
+- 新增 4 项 Host.Core 回归；本地 Core **1475/1475**、Host.Core **272/272**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `8e71022`；GitHub Actions [#51737687152](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51737687152)。R06.02 与 MOD-13 进入 ☑️（离线范围）；真实导航、MSFS/COM 与 Windows 桌面人工操作未验。
 ## 2026-12-25 — MOD-32 R15.01 Host 自动飞行事件记录（离线范围）
 - 扩展 `HostCrewEventRecorder` 生命周期与自动记录方法，主窗口从 Bridge 遥测、阶段/航线事件、已处理消息和复诵核对调用；`HostSessionWorkspace.GetLatestCompletedHandoff` 为席位变化提供已完成交接的频率/电台；WPF“飞行事件...”入口更新。
 - 新增 Host.Core 回归：`AutomaticFlightEventsRecordLifecycleAndOnlyObservedValues` 等；本地 Core **1475/1475**、Host.Core **268/268**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `8287b9b`；GitHub Actions [#51732013814](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51732013814) 两个作业均 success。R15.01 进入 ☑️（离线范围），MOD-32 因 R15.08 云备份保持 🔄；真实 COM/实机未验。

@@ -948,7 +948,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostManualAirportChoice` 暴露 `Id`、`AirportName`、`ProvinceOrMunicipality`、`SimulatorAirportIdent` 和用于下拉展示的 `DisplayName`。
 - `HostManualRouteWorkspace` 加载 `data/airport-catalog.json`，通过 `AirportCatalogJson.Deserialize` 和 `AirportCatalogValidator` 校验后提供 270 个机场选择。公开 `Catalog`、`Airports`、`LoadStatus`、`HadLoadWarning`、`CurrentRevision`、`CurrentDraft`、`HasDraft`。
 - `CreateInitialDraft(originId, destinationId, navigationVersion, tokenText)` 创建新的未解析草稿；`SplitTokens` 只按空白拆分输入并保留 `via:XXX` 片段；`PreviewEdit(...)` 调用 `ManualRouteDraftEditor` 返回整版差异审阅；`Commit(review)` 仅在审阅签名仍匹配当前草稿时替换。非法输入、取消、旧审阅和重复提交均不改变当前草稿。
-- `HostManualRouteWindow`（WPF）提供机场下拉、导航版本与 token 输入、新草稿/预览/替换/恢复操作，并在覆盖已有草稿或提交审阅前确认。窗口状态只在内存中；关闭窗口丢弃草稿，不写飞行计划文件。
+- `PreviewInsertWaypoint(insertBeforePosition, label, via)`、`PreviewReplaceWaypoint(position, label, via)`、`PreviewRemoveWaypoint(position)`、`PreviewMoveWaypoint(fromPosition, toPosition)` 在当前已提交草稿上生成航点级修改的整版差异审阅；位置范围为已提交航点或 `[1, Count+1]` 的插入点，首航点不允许入向航路，空标签由 `ArgumentException` 拒绝，旧基线返回 `null`，原草稿不变。
+- `HostManualRouteWindow`（WPF）提供机场下拉、导航版本与 token 输入、新草稿/预览/替换/恢复操作，并在覆盖已有草稿或提交审阅前确认；另有航点级编辑区（位置、标签、入向航路、插入/替换/删除/上移/下移），每次操作先看整版差异再明确确认。窗口状态只在内存中；关闭窗口丢弃草稿，不写飞行计划文件。
 - 不解析导航数据库、不推断真实航路、不激活计划、不连接 MSFS/Bridge/COM/云；不自动生成 B01 路线。
 
 ## MOD-29 / R14.05–R14.06 · Host 只读天气观测面板

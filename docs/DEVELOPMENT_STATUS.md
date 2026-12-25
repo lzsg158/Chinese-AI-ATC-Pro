@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-13 R06.02 Host 手动计划草稿航点级编辑（离线范围）
+
+- `HostManualRouteWorkspace` 新增 `PreviewInsertWaypoint`、`PreviewReplaceWaypoint`、`PreviewRemoveWaypoint`、`PreviewMoveWaypoint`，复用 `ManualRouteDraftEditor` 生成整版差异审阅；位置、标签或入向航路不合法时直接拒绝，旧基线返回 `null`，原草稿不变。
+- WPF `ManualRouteWindow` 新增航点级编辑区（插入、替换、删除、上移、下移）；操作只预览差异，仍需对整版差异明确确认后才替换当前草稿。首航点入向航路、越界位置和空标签在界面层拦截。
+- 新增 4 项 `HostManualRouteWorkspaceTests`：插入/替换/删除/上下移动与整版差异、非法位置/标签/航路与旧基线拒绝、删除最后航点后通过整版审阅。本地 Core **1475/1475**、Host.Core **272/272**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `8e71022` 已推送；GitHub Actions 运行 [#51737687152](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51737687152) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 **R06.02** 置为 ☑️（原清单范围：手动输入航路和航点；桌面人工操作与真实导航数据仍属电脑验证）；MOD-13 置为 ☑️；不解析真实导航、不激活计划、不连接 MSFS/COM；统计：44 模块 ☑️10/🔄25/⚠️1/☐8；140 追踪项 ☑️47/🔄72/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-32 R15.01 Host 自动飞行事件记录（离线范围）
 
 - 用户启动飞行记录后，`HostCrewEventRecorder` 在 `FlightStarted`/`FlightEnded` 生命周期内按飞行 ID 写入状态、阶段、航线、管制回复、复诵核对和席位/频率变化；仍复用 `FlightRecorder` 校验与 JSONL 写入，不推断缺失值，记录失败不阻断基础管制。

@@ -1849,3 +1849,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `HostCrewEventRecorderTests` 新增 `AutomaticFlightEventsRecordLifecycleAndOnlyObservedValues`：在活动飞行内写入状态（含航向 360→0）、阶段、航线、管制、复诵、席位/频率，校验事件类型、字段、共享序号与结束事件；错误飞行 ID 不被接受；停止后不写入。既有生命周期测试更新为先 `FlightStarted` 后 `FlightEnded` 的序号。
 - 本地 Core **1475/1475**、Host.Core **268/268**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `8287b9b` 已推送，GitHub Actions [#51732013814](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51732013814) 两个作业均 success。仅离线逻辑与编译验证；不证明真实 COM、音频、Windows 人工操作或 MSFS 2024 实机。
+
+## 2026-12-25 · MOD-13 R06.02 Host 手动计划航点级编辑回归
+
+- `HostManualRouteWorkspaceTests.WaypointEditsPreviewOnlyAndCommitInOrder`：插入、替换、删除、上移、下移逐次只生成整版差异，按序确认后草稿才改变，航点出现序号随位置更新。
+- `InvalidWaypointEditsKeepCommittedDraft`、`WaypointMoveAndRemoveRespectFirstWaypointAirwayRule`、`WaypointEditsRequireDraft`：非法位置/空标签/首航点入向航路、越界移动与无草稿均被拒绝，原草稿保持不变；删除最后航点需经整版审阅确认。
+- 本地 Core **1475/1475**、Host.Core **272/272**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `8e71022` 已推送，GitHub Actions [#51737687152](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51737687152)。仅离线逻辑与编译验证；不证明真实导航、Windows 桌面人工操作、MSFS 或 COM。
