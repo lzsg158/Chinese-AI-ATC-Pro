@@ -19,6 +19,7 @@ public sealed class GlobalAudioManager
 
     private readonly object _gate = new();
     private readonly GlobalAudioQueue _queue;
+    private readonly GlobalAudioSettings? _settings;
     private readonly List<AudioPlaybackHistoryEntry> _history = [];
     private readonly Dictionary<string, ChannelState> _channels = new(StringComparer.Ordinal);
 
@@ -29,10 +30,19 @@ public sealed class GlobalAudioManager
     /// </summary>
     public event Action<AudioRequest>? PlaybackStarted;
 
-    public GlobalAudioManager(GlobalAudioQueue? queue = null)
+    public GlobalAudioManager(
+        GlobalAudioQueue? queue = null,
+        GlobalAudioSettings? settings = null)
     {
         _queue = queue ?? new GlobalAudioQueue();
+        _settings = settings;
     }
+
+    /// <summary>
+    /// Optional live role settings applied to requests accepted by this manager. A null value
+    /// keeps the original behavior of queueing requests exactly as supplied.
+    /// </summary>
+    public GlobalAudioSettings? Settings => _settings;
 
     public int PendingCount => _queue.Count;
 
@@ -117,8 +127,39 @@ public sealed class GlobalAudioManager
                     Message = "活动播报或待播报队列中已存在相同的请求编号。"
                 };
 
-            return _queue.Enqueue(request);
+            return _queue.Enqueue(ApplyRoleSettings(request));
         }
+    }
+
+    /// <summary>
+    /// Copies the current role profile into a request snapshot. An explicit request channel is
+    /// preserved; otherwise the role channel becomes the request channel. Voice, volume, speed
+    /// and style are always resolved for the request so the TTS adapter does not need to look
+    /// up mutable settings later.
+    /// </summary>
+    private AudioRequest ApplyRoleSettings(AudioRequest request)
+    {
+        if (_settings is null)
+            return request;
+
+        var profile = _settings.GetProfile(request.Role);
+        if (profile is null)
+            return request;
+
+        var synthesis = new AudioSynthesisSettings
+        {
+            VoiceId = _settings.GetEffectiveVoiceId(request.Role, request.Language),
+            Volume = profile.Volume,
+            Speed = profile.Speed,
+            Style = profile.Style
+        };
+        return request with
+        {
+            OutputChannel = string.IsNullOrWhiteSpace(request.OutputChannel)
+                ? profile.OutputChannel
+                : request.OutputChannel,
+            Synthesis = synthesis
+        };
     }
 
     /// <summary>Removes one still-pending request by ID; active playbacks are untouched.</summary>

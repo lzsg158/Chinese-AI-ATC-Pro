@@ -23,6 +23,20 @@ public sealed record AudioRoleProfile
     public string? OutputChannel { get; init; }
 }
 
+/// <summary>
+/// Resolved per-request synthesis parameters copied from the role settings at enqueue time.
+/// VoiceId is the language-specific effective voice; it is configuration text only and does
+/// not prove provider support or authorization. Volume, Speed and Style retain the already
+/// validated local values so the future TTS adapter receives a stable snapshot.
+/// </summary>
+public sealed record AudioSynthesisSettings
+{
+    public string? VoiceId { get; init; }
+    public int Volume { get; init; } = 80;
+    public double Speed { get; init; } = 1.0;
+    public string? Style { get; init; }
+}
+
 public enum AudioSettingsUpdateStatus
 {
     Updated,

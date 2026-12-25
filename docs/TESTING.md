@@ -1803,3 +1803,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `DestinationIntroductionServiceTests`（8 项）：Descent 窗口仅入队一次且首个开始信号记为已播；目的地变化取消旧待播并加入新目的地；进入 Approach 撤销待播/活动播报；复飞不重置已播；目的地未知或缺文案跳过；英文选择使用乘务长角色与英文文本；无效阶段/语言拒绝；旧请求被取消后其开始信号不能误记为新目的地已播。
 - `HostDestinationIntroductionWorkspaceTests`（4 项）：飞行计划激活于 Descent 时入队、Approach 撤销余量；同一飞机 key 的新会话按新航班重新开始；多飞机会话互不共享；阶段/飞行计划订阅自动同步。离线测试以队列开始信号模拟“首个音频帧”，不代表真实音频输出。
 - 本地：Core **1469/1469**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `bf4b0d8`；GitHub Actions 运行 [#51689298241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51689298241) 已成功（Linux acceptance、Windows acceptance 均 success）。不证明真实 TTS/音频、真实“首个音频帧”、Windows 人工交互或 MSFS 2024 实机。
+
+## 2026-12-25 · MOD-27 分角色音频设置集成回归
+
+- `GlobalAudioRoleSettingsIntegrationTests`（5 项）：入队时角色中/英语音、音量、语速、风格与默认通道固化到请求；中英文分别解析对应语言音色；显式请求通道覆盖角色通道且不丢失合成配置；入队后修改设置不影响已入队请求；未配置设置的共享管理器不注入合成配置或通道。
+- 本地：Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交待推送后回填；CI 待核实。只验证配置传播，不证明真实 TTS 合成、试听、音频输出或 Windows/MSFS 实机。

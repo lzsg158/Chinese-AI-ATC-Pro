@@ -24,8 +24,8 @@ public enum AudioInterruptionPolicy
 }
 
 /// <summary>
-/// Logical voice owner for the shared audio queue. The queue does not yet apply
-/// interruption, per-role voice settings or playback history; those remain later work.
+/// Logical voice owner for the shared audio queue. Interruption, role settings and
+/// playback history are coordinated by GlobalAudioManager; physical audio remains a host task.
 /// </summary>
 public enum AudioRole
 {
@@ -49,6 +49,13 @@ public sealed record AudioRequest
     public AudioRole Role { get; init; }
     public string Text { get; init; } = string.Empty;
     public AtcPhraseologyLanguage Language { get; init; } = AtcPhraseologyLanguage.Chinese;
+
+    /// <summary>
+    /// Optional per-request synthesis settings. A manager configured with role settings fills
+    /// this from the role profile at enqueue time so later profile edits do not rewrite an
+    /// already queued request. Null means no synthesis settings were applied.
+    /// </summary>
+    public AudioSynthesisSettings? Synthesis { get; init; }
 
     /// <summary>
     /// Optional logical output channel (trimmed, at most 64 characters). Null or blank means

@@ -1232,3 +1232,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `DestinationIntroductionScript { DestinationIcao, CityName, Landmarks, ChineseText, EnglishText }`、`DestinationIntroductionStatus`、`DestinationIntroductionResult`、`DestinationIntroductionSnapshot`；`DestinationIntroductionLibrary` 以四位 ICAO 查表，缺文案返回 false。默认库为项目原创 5 个目的地（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY）中英文文案。
 - `DestinationIntroductionService(GlobalAudioManager, DestinationIntroductionLibrary?, outputChannel?)`：`Sync(FlightPhase, destinationIcao, language)`、`Snapshot()`、`IsIntroduced`；仅在 Descent 且目的地/文案可用时入队，使用 `AudioRole.Purser`/`AudioPriority.Routine`；统一队列 `PlaybackStarted` 信号标记本航班已播；离开 Descent 撤销待播及剩余活动播报；同一会话重新进入 Descent 不再重播；新会话视为新航班。
 - `HostDestinationIntroductionWorkspace(HostSessionWorkspace, GlobalAudioManager?, DestinationIntroductionLibrary?, clock?)`：`Sync`、`GetSnapshot`、`TryStartNextAudio`、`CompleteCurrentAudio`、`Dispose`；按飞机/session 隔离，订阅 `FlightPhaseChanged` 与 `FlightPlanChanged`。WPF `DestinationIntroductionWindow` 主窗口入口提供自动同步与队列演示；不接真实 TTS/音频、不声称真实首帧或实机。
+
+## 2026-12-25 · MOD-27 / R13.06 分角色音频配置接入统一队列（离线子范围）
+
+- `AudioSynthesisSettings { VoiceId, Volume, SpeedRatio, Style }`、`AudioRequest.Synthesis`、`AudioRequest.OutputChannel`；`GlobalAudioManager(GlobalAudioSettings? settings = null)`、只读 `Settings`。`Enqueue` 时从当前 `GlobalAudioSettings` 读取角色与语言，固化音色/音量/语速/风格快照；显式请求通道优先，否则使用角色默认通道；已入队请求不会随后续设置修改。
+- `GlobalAudioSettings` 的角色/席位规则仍由 `GlobalAudioSettingsValidator` 校验；Host `HostAudioSettingsWorkspace` 负责本机持久化，主窗口把同一 `GlobalAudioSettings` 注入共享 `GlobalAudioManager`，再传给机长/客舱/送餐/目的地介绍工作区与设置窗口。
+- 只完成配置传播与快照；真实 TTS 合成、试听、物理音频输出、全局暂停恢复与历史、Windows/MSFS 验证不在本子范围。

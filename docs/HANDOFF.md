@@ -657,7 +657,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-24 | ☑️ AI 客舱广播 | ☑️ R12.01 双语安全及服务广播 <br> ☑️ R12.05 乘务长与乘务员音色 <br> ☑️ V24 自动及手动播控 |
 | MOD-25 | ☑️ 送餐广播 | ☑️ R12.02 自动与手动 <br> ☑️ R12.03 餐饮、特殊餐、暂停、恢复与结束 <br> ☑️ R12.04 颠簸及安全暂停 |
 | MOD-26 | ☑️ 目的地介绍 | ☑️ R12.06 乘务长仅在进近前播报一次城市风光和地标（离线队列与状态完成；真实音频/首个音频帧/实机待验） |
-| MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> 🔄 R13.06 分角色音量、声音和播放设置 <br> 🔄 R13.07 手动暂停恢复与历史 |
+| MOD-27 | 🔄 Global Audio Manager | 🔄 R13.01 全角色共用队列 <br> 🔄 R13.06 分角色音量、声音和播放设置（角色配置已注入统一队列并形成入队快照；真实 TTS/播放待验） <br> 🔄 R13.07 手动暂停恢复与历史 |
 | MOD-28 | 🔄 语音优先级 | 🔄 R13.02 优先级与中断 <br> 🔄 R13.03 同通道防重叠 <br> 🔄 R13.04 恢复或取消 <br> 🔄 R13.05 消息过期 <br> 🔄 R13.08 安全提示优先 |
 | MOD-29 | 🔄 模拟器实时气象 | 🔄 R14.01 QNH、风、温度、露点、能见度和云况（离线输入适配已完成，MSFS/COM 接入待做） <br> ☑️ R14.05 禁止虚构气象或跑道（只读 Host 面板与边界测试） <br> ☑️ R14.06 标明过期或不可用（只读 Host 面板与边界测试） |
 | MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> 🔄 R14.04 自动、手动及语音请求播放（离线 Core 编排+Host 入口已合入，真实音频/语音待接入） |
@@ -4095,7 +4095,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交 `8288cf5` 已推送；GitHub Actions 运行 [#51685348274](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51685348274) 已成功（Linux acceptance、Windows acceptance 均 success）。
 - 统计：44 模块 ☑️8/🔄26/⚠️1/☐9；140 追踪项 ☑️36/🔄82/⚠️1/☐21；电脑验证 0/19，完整产品验收 0/44。
 
-<a id="latest"></a>
 ## 2026-12-25 · MOD-26 R12.06 目的地介绍（离线子范围）
 
 - 新增 Core `DestinationIntroductionModels`、`DestinationIntroductionLibrary`、`DestinationIntroductionService`：仅在已确认的 Descent 进近前窗口、目的地明确、本航班未播且存在文案时，向统一 `GlobalAudioManager` 加入乘务长介绍；队列开始信号作为离线“首个音频帧”记为本航班已播；进入 Approach 撤销未播余量；同一会话内目的地变化、复飞不重置已播标记；新会话按新航班处理；缺文案明确跳过、不抓取或编造。内置 5 个目的地（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY）的项目原创中英文城市与地标文案，不做导航数据库或 MSFS 设施映射声明。
@@ -4103,4 +4102,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 Core 8 项、Host.Core 4 项回归；本地 Core **1469/1469**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
 - R12.06 进入 ☑️，MOD-26 转为 ☑️；真实 TTS/音频、真实“首个音频帧”检测、Windows 人工交互和 MSFS 2024 实机验收仍待电脑验证；电脑验证 0/19。
 - 提交 `bf4b0d8` 已推送；GitHub Actions 运行 [#51689298241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51689298241) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️37/🔄82/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+<a id="latest"></a>
+## 2026-12-25 · MOD-27 R13.06 分角色音频设置接入统一队列（离线子范围）
+
+- 新增 `AudioSynthesisSettings` 与 `AudioRequest.Synthesis`：`GlobalAudioManager` 可在入队时按 `GlobalAudioSettings` 的当前角色配置，把当前语言对应的音色、音量、语速、风格与默认输出通道固化到请求；请求显式通道优先，已入队请求不受后续设置修改影响；无效角色/语言仍按既有校验拒绝。
+- Host 主窗口先加载 `HostAudioSettingsWorkspace`，再用同一 `GlobalAudioSettings` 构造共享 `GlobalAudioManager`，传给机长、客舱、送餐与目的地介绍工作区；`AudioSettingsWindow` 的修改作用于后续入队请求。未接真实 TTS 合成/试听/物理输出或模拟器。
+- 新增 Core 5 项回归；本地 Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。仅队列配置传播与快照验证，不代表真实音色、音频输出或 Windows/MSFS 验收。
+- R13.06、MOD-27 保持 🔄；真实 TTS 合成、试听、物理播放、全局暂停恢复与历史联动仍待开发/电脑验证；电脑验证 0/19。
+- 提交 `PENDING_SHA` 待推送后记录；CI 结果待核实。
 - 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️37/🔄82/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。

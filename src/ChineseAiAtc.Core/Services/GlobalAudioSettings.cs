@@ -5,7 +5,8 @@ namespace ChineseAiAtc.Core.Services;
 /// <summary>
 /// Thread-safe in-memory per-role audio settings. It validates local input bounds and
 /// normalizes optional text, but it does not list, authorize or play provider voices.
-/// Channel mapping, persistence and the TTS adapter remain later work.
+/// A configured GlobalAudioManager copies these values into queued requests; local
+/// persistence is provided by HostAudioSettingsWorkspace and the TTS adapter remains later work.
 /// </summary>
 public sealed class GlobalAudioSettings
 {

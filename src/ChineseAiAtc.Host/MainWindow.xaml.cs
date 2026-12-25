@@ -102,11 +102,6 @@ public partial class MainWindow : Window
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
 
-        _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace);
-        _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, _captainAnnouncements.Audio);
-        _mealService = new HostMealServiceWorkspace(_workspace, _captainAnnouncements.Audio);
-        _destinationIntroductions = new HostDestinationIntroductionWorkspace(_workspace, _captainAnnouncements.Audio);
-
         string audioSettingsStartupMessage;
         try
         {
@@ -124,6 +119,12 @@ public partial class MainWindow : Window
             _audioSettings = null;
             audioSettingsStartupMessage = $"分角色音频配置不可用：{error.Message}";
         }
+
+        var sharedAudio = new GlobalAudioManager(settings: _audioSettings?.Settings);
+        _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace, sharedAudio);
+        _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, sharedAudio);
+        _mealService = new HostMealServiceWorkspace(_workspace, sharedAudio);
+        _destinationIntroductions = new HostDestinationIntroductionWorkspace(_workspace, sharedAudio);
 
         string coverageStartupMessage;
         try
