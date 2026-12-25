@@ -1242,6 +1242,25 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void ClearanceReviewButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var window = new ClearanceReviewWindow(new HostClearanceReviewWorkspace())
+            {
+                Owner = this
+            };
+            window.ShowDialog();
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            StatusText.Text = $"许可审核不可用：{error.Message}";
+            AppendLog(StatusText.Text);
+        }
+    }
+
     private void LandingAnalysisButton_Click(object sender, RoutedEventArgs e)
     {
         try

@@ -242,6 +242,8 @@
                                     Content="航线地图..." Click="RouteMapButton_Click" />
                             <Button x:Name="AirportMapButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="机场地图..." Click="AirportMapButton_Click" />
+                            <Button x:Name="ClearanceReviewButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="许可审核..." Click="ClearanceReviewButton_Click" />
                             <Button x:Name="ExternalTrafficButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="外部航班..." Click="ExternalTrafficButton_Click" />
                             <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"
