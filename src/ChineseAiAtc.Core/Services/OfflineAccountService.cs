@@ -1,0 +1,384 @@
+using System.Security.Cryptography;
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// Deterministic offline reference account service for R16.09. It implements the
+/// service-side rules (verification-code lifetime, attempt limit, resend cooldown,
+/// password credentials and session revocation) in memory so the client boundary and
+/// Host flow can be developed and tested without a cloud provider. It does not send
+/// SMS or email and is not a production account backend.
+/// </summary>
+public sealed class OfflineAccountService : IAccountService
+{
+    public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan CodeResendCooldown = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
+    public const int MaximumCodeAttempts = 5;
+
+    private const int PasswordHashIterations = 100_000;
+    private const int PasswordHashBytes = 32;
+
+    private readonly object _gate = new();
+    private readonly Dictionary<string, AccountRecord> _accountsByKey = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AccountRecord> _accountsById = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SessionRecord> _sessions = new(StringComparer.Ordinal);
+    private readonly Func<DateTimeOffset> _clock;
+    private readonly Func<string> _codeGenerator;
+
+    public OfflineAccountService(Func<DateTimeOffset>? clock = null, Func<string>? codeGenerator = null)
+    {
+        _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _codeGenerator = codeGenerator ?? (() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6"));
+    }
+
+    public Task<AccountResult> RequestVerificationCodeAsync(
+        AccountChannel channel,
+        string identifier,
+        AccountVerificationPurpose purpose,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
+            return Task.FromResult(InvalidIdentifier());
+        if (!Enum.IsDefined(purpose))
+            return Task.FromResult(new AccountResult { Status = AccountOperationStatus.InvalidIdentifier, Message = "未知的验证码用途。" });
+
+        lock (_gate)
+        {
+            var now = _clock();
+            var account = FindAccount(channel, normalized);
+            if (purpose == AccountVerificationPurpose.Register)
+            {
+                if (account is null)
+                    return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountNotFound, Message = "账号不存在，请先提交注册。" });
+                if (account.Verified)
+                    return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AlreadyVerified, Message = "该账号已完成验证，无需再次验证。" });
+            }
+            else
+            {
+                if (account is null)
+                    return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountNotFound, Message = "账号不存在，无法找回。" });
+            }
+
+            if (account.Codes.TryGetValue(purpose, out var existing) &&
+                now < existing.IssuedAtUtc + CodeResendCooldown)
+            {
+                var retryAfter = (int)Math.Ceiling((existing.IssuedAtUtc + CodeResendCooldown - now).TotalSeconds);
+                return Task.FromResult(new AccountResult
+                {
+                    Status = AccountOperationStatus.CodeCooldown,
+                    Message = $"验证码请求过于频繁，请在 {retryAfter} 秒后重试。",
+                    RetryAfterSeconds = retryAfter
+                });
+            }
+
+            var code = _codeGenerator();
+            if (!AccountValidation.IsValidVerificationCode(code))
+                code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+            account.Codes[purpose] = new CodeRecord
+            {
+                Code = code,
+                IssuedAtUtc = now,
+                ExpiresAtUtc = now + CodeLifetime,
+                AttemptsRemaining = MaximumCodeAttempts,
+                Consumed = false
+            };
+
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.Succeeded,
+                Message = "验证码已生成（离线参考服务不会发送短信或邮件）。",
+                OfflineDebugCode = code
+            });
+        }
+    }
+
+    public Task<AccountResult> RegisterAsync(
+        AccountChannel channel,
+        string identifier,
+        string password,
+        string? displayName = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
+            return Task.FromResult(InvalidIdentifier());
+        if (!AccountValidation.IsValidPassword(password))
+            return Task.FromResult(InvalidPassword());
+
+        lock (_gate)
+        {
+            if (FindAccount(channel, normalized) is not null)
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountExists, Message = "该手机号或邮箱已注册。" });
+
+            var salt = RandomNumberGenerator.GetBytes(16);
+            var account = new AccountRecord
+            {
+                AccountId = Guid.NewGuid().ToString("N"),
+                Channel = channel,
+                Identifier = normalized,
+                DisplayName = string.IsNullOrWhiteSpace(displayName) ? normalized : displayName.Trim(),
+                Verified = false,
+                PasswordSalt = salt,
+                PasswordHash = HashPassword(password, salt)
+            };
+            _accountsByKey[Key(channel, normalized)] = account;
+            _accountsById[account.AccountId] = account;
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.VerificationRequired,
+                Message = "注册已受理；请请求并输入验证码完成验证。"
+            });
+        }
+    }
+
+    public Task<AccountResult> VerifyAsync(
+        AccountChannel channel,
+        string identifier,
+        string code,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
+            return Task.FromResult(InvalidIdentifier());
+
+        lock (_gate)
+        {
+            var now = _clock();
+            var account = FindAccount(channel, normalized);
+            if (account is null)
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountNotFound, Message = "账号不存在。" });
+            if (account.Verified)
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AlreadyVerified, Message = "该账号已完成验证。" });
+            if (!account.Codes.TryGetValue(AccountVerificationPurpose.Register, out var record) || record.Consumed)
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.InvalidCode, Message = "验证码无效，请重新获取。" });
+
+            var codeError = CheckCode(record, code, now);
+            if (codeError is not null)
+                return Task.FromResult(codeError);
+
+            record.Consumed = true;
+            account.Verified = true;
+            var session = CreateSession(account, now);
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.Succeeded,
+                Message = "验证成功，已创建会话。",
+                Session = session
+            });
+        }
+    }
+
+    public Task<AccountResult> LoginAsync(
+        AccountChannel channel,
+        string identifier,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
+            return Task.FromResult(InvalidIdentifier());
+        if (!AccountValidation.IsValidPassword(password))
+            return Task.FromResult(new AccountResult { Status = AccountOperationStatus.InvalidCredentials, Message = "账号或密码不正确。" });
+
+        lock (_gate)
+        {
+            var account = FindAccount(channel, normalized);
+            if (account is null || !VerifyPassword(account, password))
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.InvalidCredentials, Message = "账号或密码不正确。" });
+            if (!account.Verified)
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountNotVerified, Message = "账号尚未完成手机号或邮箱验证。" });
+
+            var now = _clock();
+            var session = CreateSession(account, now);
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.Succeeded,
+                Message = "登录成功。",
+                Session = session
+            });
+        }
+    }
+
+    public Task<AccountResult> RecoverAsync(
+        AccountChannel channel,
+        string identifier,
+        string code,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
+            return Task.FromResult(InvalidIdentifier());
+        if (!AccountValidation.IsValidPassword(newPassword))
+            return Task.FromResult(InvalidPassword());
+
+        lock (_gate)
+        {
+            var now = _clock();
+            var account = FindAccount(channel, normalized);
+            if (account is null)
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountNotFound, Message = "账号不存在，无法找回。" });
+            if (!account.Codes.TryGetValue(AccountVerificationPurpose.Recover, out var record) || record.Consumed)
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.InvalidCode, Message = "验证码无效，请重新获取。" });
+
+            var codeError = CheckCode(record, code, now);
+            if (codeError is not null)
+                return Task.FromResult(codeError);
+
+            record.Consumed = true;
+            var salt = RandomNumberGenerator.GetBytes(16);
+            account.PasswordSalt = salt;
+            account.PasswordHash = HashPassword(newPassword, salt);
+            account.Verified = true;
+            foreach (var session in _sessions.Values.Where(s => s.AccountId == account.AccountId))
+                session.Revoked = true;
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.Succeeded,
+                Message = "密码已重置，所有现有会话已撤销，请重新登录。"
+            });
+        }
+    }
+
+    public Task<AccountResult> LogoutAsync(string sessionToken, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            if (string.IsNullOrWhiteSpace(sessionToken) ||
+                !_sessions.TryGetValue(sessionToken, out var session) ||
+                session.Revoked ||
+                IsExpired(session, _clock()))
+            {
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.SessionInvalid, Message = "会话不存在、已过期或已撤销。" });
+            }
+
+            session.Revoked = true;
+            return Task.FromResult(new AccountResult { Status = AccountOperationStatus.Succeeded, Message = "已退出登录，会话已撤销。" });
+        }
+    }
+
+    public Task<AccountResult> ValidateSessionAsync(string sessionToken, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            if (string.IsNullOrWhiteSpace(sessionToken) ||
+                !_sessions.TryGetValue(sessionToken, out var session) ||
+                session.Revoked ||
+                IsExpired(session, _clock()) ||
+                !_accountsById.TryGetValue(session.AccountId, out var account))
+            {
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.SessionInvalid, Message = "会话不存在、已过期或已撤销。" });
+            }
+
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.Succeeded,
+                Message = "会话有效。",
+                Session = ToSession(account, session)
+            });
+        }
+    }
+
+    private AccountResult? CheckCode(CodeRecord record, string code, DateTimeOffset now)
+    {
+        if (now > record.ExpiresAtUtc)
+            return new AccountResult { Status = AccountOperationStatus.CodeExpired, Message = "验证码已过期，请重新获取。" };
+        if (record.AttemptsRemaining <= 0)
+            return new AccountResult { Status = AccountOperationStatus.TooManyCodeAttempts, Message = "验证码尝试次数过多，请重新获取。", RemainingAttempts = 0 };
+        if (string.IsNullOrWhiteSpace(code) || !AccountValidation.FixedTimeCodeEquals(record.Code, code.Trim()))
+        {
+            record.AttemptsRemaining--;
+            return record.AttemptsRemaining <= 0
+                ? new AccountResult { Status = AccountOperationStatus.TooManyCodeAttempts, Message = "验证码尝试次数过多，请重新获取。", RemainingAttempts = 0 }
+                : new AccountResult { Status = AccountOperationStatus.InvalidCode, Message = "验证码不正确。", RemainingAttempts = record.AttemptsRemaining };
+        }
+        return null;
+    }
+
+    private AccountSession CreateSession(AccountRecord account, DateTimeOffset now)
+    {
+        var session = new SessionRecord
+        {
+            Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+            AccountId = account.AccountId,
+            IssuedAtUtc = now,
+            ExpiresAtUtc = now + SessionLifetime
+        };
+        _sessions[session.Token] = session;
+        return ToSession(account, session);
+    }
+
+    private static AccountSession ToSession(AccountRecord account, SessionRecord session) => new()
+    {
+        AccountId = account.AccountId,
+        Channel = account.Channel,
+        Identifier = account.Identifier,
+        DisplayName = account.DisplayName,
+        SessionToken = session.Token,
+        IssuedAtUtc = session.IssuedAtUtc,
+        ExpiresAtUtc = session.ExpiresAtUtc
+    };
+
+    private static bool IsExpired(SessionRecord session, DateTimeOffset now) => now > session.ExpiresAtUtc;
+
+    private AccountRecord? FindAccount(AccountChannel channel, string normalized) =>
+        _accountsByKey.TryGetValue(Key(channel, normalized), out var account) ? account : null;
+
+    private static string Key(AccountChannel channel, string normalized) => $"{(int)channel}|{normalized}";
+
+    private static byte[] HashPassword(string password, byte[] salt) =>
+        Rfc2898DeriveBytes.Pbkdf2(password, salt, PasswordHashIterations, HashAlgorithmName.SHA256, PasswordHashBytes);
+
+    private static bool VerifyPassword(AccountRecord account, string password)
+    {
+        var candidate = HashPassword(password, account.PasswordSalt);
+        return CryptographicOperations.FixedTimeEquals(candidate, account.PasswordHash);
+    }
+
+    private static AccountResult InvalidIdentifier() => new()
+    {
+        Status = AccountOperationStatus.InvalidIdentifier,
+        Message = "手机号或邮箱格式不正确。"
+    };
+
+    private static AccountResult InvalidPassword() => new()
+    {
+        Status = AccountOperationStatus.InvalidPassword,
+        Message = $"密码长度必须为 {AccountValidation.MinimumPasswordLength}–{AccountValidation.MaximumPasswordLength} 个字符。"
+    };
+
+    private sealed class AccountRecord
+    {
+        public string AccountId { get; init; } = string.Empty;
+        public AccountChannel Channel { get; init; }
+        public string Identifier { get; init; } = string.Empty;
+        public string DisplayName { get; init; } = string.Empty;
+        public bool Verified { get; set; }
+        public byte[] PasswordSalt { get; set; } = [];
+        public byte[] PasswordHash { get; set; } = [];
+        public Dictionary<AccountVerificationPurpose, CodeRecord> Codes { get; } = [];
+    }
+
+    private sealed class CodeRecord
+    {
+        public string Code { get; init; } = string.Empty;
+        public DateTimeOffset IssuedAtUtc { get; init; }
+        public DateTimeOffset ExpiresAtUtc { get; init; }
+        public int AttemptsRemaining { get; set; }
+        public bool Consumed { get; set; }
+    }
+
+    private sealed class SessionRecord
+    {
+        public string Token { get; init; } = string.Empty;
+        public string AccountId { get; init; } = string.Empty;
+        public DateTimeOffset IssuedAtUtc { get; init; }
+        public DateTimeOffset ExpiresAtUtc { get; init; }
+        public bool Revoked { get; set; }
+    }
+}
