@@ -1836,3 +1836,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `HostAudioPlaybackWorkspaceTests` 新增 2 项：已处理管制回复按 `AtcController`/`High`/原语言入共享队列且与客舱角色共用优先级排序；未处理结果、空文本与无效语言被拒绝且不改变待播队列。
 - 本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 CS1998 警告）。提交 `0c9f824` 已推送；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线共享队列、Host 入口与 WPF 编译，不证明真实 TTS、音频输出、系统级告警源、Windows 人工交互或 MSFS 2024 实机。
+
+## 2026-12-25 · MOD-28 R13.02/R13.03/R13.08 离线完成审计
+
+- 优先级调度：`GlobalAudioQueueTests.SnapshotAndDequeue_OrderByPriorityThenFifo`（SafetyCritical→High→Normal→Routine，同级 FIFO）。
+- 安全中断：`GlobalAudioManagerTests.HigherPriorityPendingRequest_RequiresStopConfirmationBeforePreemption`、`ConfirmStopped_RestartPolicyRequeuesInterruptedRequestForLater`、`PausedPlayback_IsPreemptedOnlyAfterStopConfirmation`、`EqualOrLowerPriorityPendingRequests_DoNotRequestInterruption`（确认停止后方可启动高优先级请求）。
+- 通道防重叠：`GlobalAudioManagerTests.Channels_PlayConcurrentlyWithoutOverlapWithinOneChannel`、`ChannelPreemption_IsScopedToTheSameChannel`、`RestartAfterPreemption_KeepsTheOriginalChannel`。
+- Host 控制台：`HostAudioPlaybackWorkspaceTests.ConfirmStoppedAppliesInterruptionPolicyAndRequiresExactPlayback`、`ExpiredConsoleRequestIsDiscardedAndNonDefaultChannelPreemptionIsVisible`。
+- 本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `0c9f824`；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功。仅验证离线逻辑队列；物理输出、真实音频停止、PTT 和实机未验。

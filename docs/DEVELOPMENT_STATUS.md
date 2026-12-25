@@ -3,6 +3,13 @@
 Last updated: 2026-12-25
 
 
+## 2026-12-25 · MOD-28 R13.02/R13.03/R13.08 离线完成审计
+
+- 基于 `GlobalAudioQueue`/`GlobalAudioManager` 与 Host 控制台的既有实现和回归，确认优先级调度、安全关键抢占需宿主确认停止、同逻辑通道互斥、跨通道并行和安全提示优先在离线范围内完成；Host 控制台可启动通道、确认停止和触发抢占。
+- 本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `0c9f824`，GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功；前置 `2be0f97` 的 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 成功。
+- R13.02、R13.03、R13.08 置为 ☑️（离线范围）；R13.04 仍 🔄（片段续播/真实音频待验），MOD-28 保持 🔄。统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️45/🔄74/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-27 R13.01 全角色共享队列与 Host 管制回复消费者（离线子范围）
 
 - `HostAudioPlaybackWorkspace.EnqueueControllerReply` 将已处理管制回复以 `AtcController`、`High`、原语言、取消策略加入统一队列；`MainWindow` 在会话处理后调用，入队失败仅记录日志。新增 2 项 Host.Core 回归。

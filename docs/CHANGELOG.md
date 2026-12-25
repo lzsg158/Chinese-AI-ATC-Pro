@@ -4,6 +4,8 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-28 R13.02/R13.03/R13.08 离线完成审计
+- 复核现有离线音频队列与控制台：优先级/FIFO、安全关键请求抢占前的停止确认、同逻辑通道互斥/跨通道并行、安全提示优先均已有实现与回归。将 R13.02/R13.03/R13.08 置 ☑️（离线范围），R13.04 仍 🔄；MOD-28 仍 🔄。证据提交 `0c9f824` + Actions [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功。
 ## 2026-12-25 — MOD-27 R13.01 全角色共享队列与 Host 管制回复消费者（离线子范围）
 - 新增 `HostAudioPlaybackWorkspace.EnqueueControllerReply`，把已处理管制回复以 AtcController/High/原语言/取消策略加入共享队列；主窗口在会话处理后调用，入队失败只记日志。
 - 新增 Host.Core 2 项回归；本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `0c9f824`；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功。R13.01 进入 ☑️，MOD-27 保持 🔄；真实 TTS/物理音频与系统级告警源未验。
