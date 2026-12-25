@@ -67,6 +67,7 @@ public partial class MainWindow : Window
     private string? _lastRecordedStatusFlightId;
     private readonly GlobalAudioManager _audioManager;
     private readonly HostAudioPlaybackWorkspace _audioPlayback;
+    private readonly HostRadioPanelWorkspace _radioPanel;
     private readonly RouteMapService _routeMap = new();
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
@@ -161,6 +162,22 @@ public partial class MainWindow : Window
         _mealService = new HostMealServiceWorkspace(_workspace, sharedAudio);
         _destinationIntroductions = new HostDestinationIntroductionWorkspace(_workspace, sharedAudio);
 
+        string radioPanelStartupMessage;
+        try
+        {
+            _radioPanel = new HostRadioPanelWorkspace(
+                new HostRadioPanelShortcutStore(HostRadioPanelShortcutStore.DefaultFilePath));
+            radioPanelStartupMessage =
+                $"无线电面板快捷键已加载：{_radioPanel.ShortcutLoadStatus}";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            _radioPanel = new HostRadioPanelWorkspace();
+            radioPanelStartupMessage = $"无线电面板快捷键设置不可用：{error.Message}";
+        }
+
         string coverageStartupMessage;
         try
         {
@@ -246,6 +263,7 @@ public partial class MainWindow : Window
         AppendLog(crewEventStartupMessage);
         AppendLog(audioSettingsStartupMessage);
         AppendLog(coverageStartupMessage);
+        AppendLog(radioPanelStartupMessage);
     }
 
     private void AddAircraftButton_Click(object sender, RoutedEventArgs e)
@@ -445,6 +463,7 @@ public partial class MainWindow : Window
         {
             _automation.ClearAutoAdmittedSessions();
             ClearTrafficView();
+            _radioPanel.ClearTelemetry();
             var failure = supervisor.LastFailure;
             BridgeStatusText.Text = $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
                 (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}");
@@ -454,9 +473,12 @@ public partial class MainWindow : Window
         var telemetry = supervisor.LatestTelemetry;
         if (telemetry is null)
         {
+            _radioPanel.ClearTelemetry();
             BridgeStatusText.Text = "SimConnect 已连接，等待有效遥测。";
             return;
         }
+
+        _radioPanel.ObserveTelemetry(telemetry.Json, DateTimeOffset.UtcNow);
 
         var flightChanged = false;
         if (BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flightSequence))
@@ -897,6 +919,15 @@ public partial class MainWindow : Window
         window.ShowDialog();
         _workspace.Refresh();
         UpdateSelectedSession();
+    }
+
+    private void RadioPanelButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new RadioPanelWindow(
+            _radioPanel,
+            _workspace,
+            (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey) { Owner = this };
+        window.ShowDialog();
     }
 
     private void CaptainAnnouncementButton_Click(object sender, RoutedEventArgs e)

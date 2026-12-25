@@ -187,6 +187,8 @@
                     <Button Margin="8,0,0,0" Padding="10,4" Content="语音设置..." Click="SpeechSettingsButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="语音合成..." Click="TtsSettingsButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="复诵控制..." Click="ReadbackButton_Click" />
+                    <Button x:Name="RadioPanelButton" Margin="8,0,0,0" Padding="10,4"
+                            Content="无线电面板..." Click="RadioPanelButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="机长广播..." Click="CaptainAnnouncementButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="客舱广播..." Click="CabinAnnouncementButton_Click" />
                     <Button Margin="8,0,0,0" Padding="10,4" Content="送餐广播..." Click="MealServiceButton_Click" />
