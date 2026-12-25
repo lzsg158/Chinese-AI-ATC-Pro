@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-27 R13.07 手动暂停恢复与播放历史 Host 接入（离线子范围）
+- 新增 `GlobalAudioManager.PendingRequests` 与 `HostAudioPlaybackWorkspace`，在共享统一音频管理器的逻辑队列上支持开始下一条、暂停、恢复、完成、失败、取消、移除待播和内存历史；新增 WPF 音频控制台与主窗口入口，可创建离线演示请求并查看待播/活动/历史。
+- 本地 Core **1475/1475**、Host.Core **251/251**、Python **11/11**、WPF **0 警告 0 错误**。提交 `91e9fe8` 已推送；GitHub Actions 运行 [#51697004713](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51697004713) 已成功（Linux acceptance、Windows acceptance 均 success）。R13.07 进入 ☑️，MOD-27 保持 🔄；真实 TTS/音频暂停与播放历史待验。
 ## 2026-12-25 — MOD-27 R13.06 分角色音频设置接入统一队列（离线子范围）
 - `GlobalAudioManager` 入队时从 `GlobalAudioSettings` 固化当前角色的中/英语音、音量、语速、风格及默认通道到 `AudioRequest.Synthesis`；显式通道优先，已入队请求不随后续设置修改。Host 主窗口先加载角色设置再构造共享管理器，使各广播工作区的后续请求遵循同一配置。
 - 本地 Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF **0 警告 0 错误**。提交 `0c3434b` 已推送；GitHub Actions 运行 [#51694879843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51694879843) 已成功（Linux acceptance、Windows acceptance 均 success）。R13.06/MOD-27 保持 🔄；真实 TTS/试听/播放与实机待验。

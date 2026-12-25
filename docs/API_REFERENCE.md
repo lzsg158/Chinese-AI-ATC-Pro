@@ -1238,3 +1238,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AudioSynthesisSettings { VoiceId, Volume, SpeedRatio, Style }`、`AudioRequest.Synthesis`、`AudioRequest.OutputChannel`；`GlobalAudioManager(GlobalAudioSettings? settings = null)`、只读 `Settings`。`Enqueue` 时从当前 `GlobalAudioSettings` 读取角色与语言，固化音色/音量/语速/风格快照；显式请求通道优先，否则使用角色默认通道；已入队请求不会随后续设置修改。
 - `GlobalAudioSettings` 的角色/席位规则仍由 `GlobalAudioSettingsValidator` 校验；Host `HostAudioSettingsWorkspace` 负责本机持久化，主窗口把同一 `GlobalAudioSettings` 注入共享 `GlobalAudioManager`，再传给机长/客舱/送餐/目的地介绍工作区与设置窗口。
 - 只完成配置传播与快照；真实 TTS 合成、试听、物理音频输出、全局暂停恢复与历史、Windows/MSFS 验证不在本子范围。
+
+## 2026-12-25 · MOD-27 / R13.07 手动暂停恢复与播放历史（离线子范围）
+
+- `GlobalAudioManager.PendingRequests`：只读 `IReadOnlyList<AudioRequest>`，返回待播队列当前顺序的快照，不改变调度、不启动播放。
+- `HostAudioPlaybackWorkspace(HostSessionWorkspace, GlobalAudioManager?)`：`Snapshot()` 返回待播、活动播报与历史元数据；`EnqueueDemo(role, text, priority = AudioPriority.Normal, outputChannel = null)` 入队离线演示请求；`StartNext()`、`Pause(playbackId)`、`Resume(playbackId)`、`Complete(playbackId)`、`Fail(playbackId)`、`Cancel(playbackId)`、`RemovePending(playbackId)`、`ClearHistory()` 仅驱动 `GlobalAudioManager` 的逻辑队列与内存历史。
+- `HostAudioPlaybackSnapshot` 包含 `PendingRequests`、`ActivePlaybacks`、`History`；历史仅在进程内存保留，关闭程序即丢失。
+- WPF `AudioPlaybackWindow` 为离线控制台：显示并控制活动播报、待播请求与历史，明确标注不合成语音、不打开声卡、不代表真实音频暂停/播放或 TTS 验收。

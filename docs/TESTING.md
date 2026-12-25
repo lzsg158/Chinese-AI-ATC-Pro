@@ -1808,3 +1808,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `GlobalAudioRoleSettingsIntegrationTests`（5 项）：入队时角色中/英语音、音量、语速、风格与默认通道固化到请求；中英文分别解析对应语言音色；显式请求通道覆盖角色通道且不丢失合成配置；入队后修改设置不影响已入队请求；未配置设置的共享管理器不注入合成配置或通道。
 - 本地：Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `0c3434b` 已推送；GitHub Actions 运行 [#51694879843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51694879843) 已成功（Linux acceptance、Windows acceptance 均 success）。只验证配置传播，不证明真实 TTS 合成、试听、音频输出或 Windows/MSFS 实机。
+
+## 2026-12-25 · MOD-27 R13.07 Host 音频控制台回归
+
+- `GlobalAudioManagerTests.PendingRequests_ReturnsSchedulingOrderWithoutMovingQueue`（1 项）：验证待播快照保持入队顺序且不移动队列。
+- `HostAudioPlaybackWorkspaceTests`（3 项）：演示请求入队并按优先级/通道取出；活动播报暂停/恢复与完成/失败状态；取消活动和待播、保留并清理内存历史，且不会输出真实音频。
+- 本地：Core **1475/1475**、Host.Core **251/251**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `91e9fe8` 已推送；GitHub Actions 运行 [#51697004713](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51697004713) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线队列、控制台逻辑和 WPF 编译；不证明真实 TTS、音频输出、Windows 人工交互或 MSFS 2024 实机。

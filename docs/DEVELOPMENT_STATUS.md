@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-27 R13.07 手动暂停恢复与播放历史 Host 接入（离线子范围）
+
+- `GlobalAudioManager` 新增只读 `PendingRequests`，返回待播请求快照副本。新增 `HostAudioPlaybackWorkspace` 封装共享管理器的开始下一条、暂停、恢复、完成、失败、取消、移除待播与清除历史，并提供活动播报/待播/历史快照。
+- 新增 WPF `AudioPlaybackWindow` 与主窗口“音频控制台...”入口：支持创建不同角色/优先级/通道的离线演示请求，手动暂停/恢复/完成/失败/取消活动播报，显示待播请求与内存播放历史并清理。仅驱动逻辑状态机，不合成语音、不打开声卡，不声称真实音频已暂停或播放。
+- 新增 Core 1 项、Host.Core 3 项回归；本地 Core **1475/1475**、Host.Core **251/251**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- 提交 `91e9fe8` 已推送；GitHub Actions 运行 [#51697004713](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51697004713) 已成功（Linux acceptance、Windows acceptance 均 success）。R13.07 进入 ☑️，MOD-27 保持 🔄；真实音频暂停/恢复、真实播放历史采集、Windows 人工交互与 MSFS 2024 实机仍待电脑验证（0/19）。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️38/🔄81/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-27 R13.06 分角色音频设置接入统一队列（离线子范围）
 
 - `GlobalAudioManager` 新增 `GlobalAudioSettings?` 构造参数与只读 `Settings`；入队时按当前角色配置生成 `AudioRequest.Synthesis` 的音色/音量/语速/风格快照，并把默认输出通道写入请求；显式通道优先，已入队请求不随后续设置变化。
