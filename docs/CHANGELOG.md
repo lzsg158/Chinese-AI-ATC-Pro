@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-34 R15.05–R15.07 Host 着陆分析入口（离线范围）
+- 新增 `HostLandingAnalysisWorkspace`、WPF `LandingAnalysisWindow` 与主窗口“着陆分析...”入口；请求 JSON 可携带采样/跑道几何/气象/规则，`Samples` 为空时按 `FlightId` 读取本机航班记录 `StatusObserved` 样本；缺测与归档问题显式报告，不接 MSFS/COM。
+- 新增 5 项 Host.Core 回归；本地 Core **1475/1475**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `c997cab`；GitHub Actions [#51739517735](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51739517735) 两个作业均 success。R15.05–R15.07 与 MOD-34 进入 ☑️（离线范围）；真实 MSFS/COM、真实天气/机型/跑道规则数据与 Windows 实机未验。
 ## 2026-12-25 — MOD-13 R06.02 Host 手动计划草稿航点级编辑（离线范围）
 - `HostManualRouteWorkspace` 新增航点级插入/替换/删除/移动预览；`ManualRouteWindow` 新增编辑区，仍需整版差异确认。
 - 新增 4 项 Host.Core 回归；本地 Core **1475/1475**、Host.Core **272/272**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `8e71022`；GitHub Actions [#51737687152](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51737687152)。R06.02 与 MOD-13 进入 ☑️（离线范围）；真实导航、MSFS/COM 与 Windows 桌面人工操作未验。

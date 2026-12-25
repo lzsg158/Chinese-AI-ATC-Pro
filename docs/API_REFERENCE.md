@@ -1265,3 +1265,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `HostAudioPlaybackWorkspace.EnqueueControllerReply(AtcPilotMessageRoutingResult? routingResult)`：已处理、文本非空且语言有效的管制回复以 `AudioRole.AtcController`、`AudioPriority.High`、回复语言、`Cancel` 策略与 `atc-reply-` 编号入同一 `GlobalAudioManager` 队列；未处理结果/空文本返回 `InvalidText`，无效语言返回 `InvalidLanguage`。`MainWindow` 在会话处理后调用。
 - 共享队列已有 ATC、副驾驶、机长、客舱/送餐、目的地介绍、ATIS/试听与系统警报角色的入队路径；该入口只做离线入队，不合成或播放音频。
+
+## 2026-12-25 · MOD-34 / R15.05–R15.07 Host 着陆分析入口（离线）
+
+- `HostLandingAnalysisWorkspace(HostFlightRecordWorkspace? records = null, LandingAnalysisService? service = null)`：`AnalyzeFile(string filePath)` 返回 `HostLandingAnalysisResult`（`Succeeded`、`Error`、`Source`、`Report`）。请求 JSON 上限 `MaximumRequestBytes = 2 * 1024 * 1024`；无效/超限/无样本请求返回中文错误且 `Report` 为空。
+- 请求字段沿用 `LandingAnalysisRequest`：`FlightId`、`Callsign`、`AircraftType`、`AirportId`、`RunwayDesignator`、`RunwayGeometry`、`Weather`、`Samples`、`Policy`、`ScoringRules`。`Samples` 为空且提供 `FlightId` 时，从本机航班记录读取该航班 `StatusObserved` 事件生成样本；只映射实际记录的 `IsOnGround`、`AltitudeFeet`、`GroundSpeedKnots`、`VerticalSpeedFeetPerMinute`、经纬度与阶段，俯仰/坡度/构型/离地高度保持缺测。`Source` 为 `request` 或 `request+flight-record`。
+- 归档检索问题以 `LandingAnalysisIssue("FlightRecordArchiveIssue", ...)` 并入报告；不修改源记录，不连接 MSFS/COM，不补造观测。
+- WPF `LandingAnalysisWindow` 通过 `LandingAnalysisWindow(HostLandingAnalysisWorkspace workspace)` 接收该入口，主窗口“着陆分析...”按钮传入默认航班记录目录；仅显示报告，不写回飞行或电台状态。

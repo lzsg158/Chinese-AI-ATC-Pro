@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-34 R15.05–R15.07 Host 着陆分析入口（离线范围）
+
+- 新增 `HostLandingAnalysisWorkspace` 与 WPF `LandingAnalysisWindow`，主窗口增加“着陆分析...”入口；只读分析操作员选择的着陆请求 JSON（采样、跑道几何、气象与评分规则取自文件）；`Samples` 为空时按 `FlightId` 从本机航班记录的 `StatusObserved` 事件构造样本，无空地状态的观测不参与。未记录的姿态、构型等保持缺测，不连接 MSFS/COM，不修改飞行或电台状态。
+- 报告展示飞行/呼号/机型/机场跑道/跑道几何/气象、问题与缺测、每次接地的全部指标、弹跳/再次着陆、评分与规则、复飞；请求过大、损坏、缺少时间策略或归档检索问题都显式报告，不生成未经验证的合格结论。本机航班记录只有高度、空速/地速、航向、垂速、位置与空地状态，因此俯仰/坡度/构型等仍标注为缺测。
+- 新增 5 项 `HostLandingAnalysisWorkspaceTests`（指标与缺测、匹配规则与缺测规则、非法请求、超大请求、本机航班记录补样本）；本地 Core **1475/1475**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `c997cab` 已推送；GitHub Actions 运行 [#51739517735](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51739517735) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R15.05、R15.06、R15.07 置为 ☑️（离线范围）；MOD-34 置为 ☑️；真实 MSFS/COM、真实天气/机型/跑道规则数据、Windows 桌面人工操作与实机验证仍属电脑验证。统计：44 模块 ☑️11/🔄24/⚠️1/☐8；140 追踪项 ☑️50/🔄69/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-13 R06.02 Host 手动计划草稿航点级编辑（离线范围）
 
 - `HostManualRouteWorkspace` 新增 `PreviewInsertWaypoint`、`PreviewReplaceWaypoint`、`PreviewRemoveWaypoint`、`PreviewMoveWaypoint`，复用 `ManualRouteDraftEditor` 生成整版差异审阅；位置、标签或入向航路不合法时直接拒绝，旧基线返回 `null`，原草稿不变。

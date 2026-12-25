@@ -1855,3 +1855,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `HostManualRouteWorkspaceTests.WaypointEditsPreviewOnlyAndCommitInOrder`：插入、替换、删除、上移、下移逐次只生成整版差异，按序确认后草稿才改变，航点出现序号随位置更新。
 - `InvalidWaypointEditsKeepCommittedDraft`、`WaypointMoveAndRemoveRespectFirstWaypointAirwayRule`、`WaypointEditsRequireDraft`：非法位置/空标签/首航点入向航路、越界移动与无草稿均被拒绝，原草稿保持不变；删除最后航点需经整版审阅确认。
 - 本地 Core **1475/1475**、Host.Core **272/272**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `8e71022` 已推送，GitHub Actions [#51737687152](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51737687152)。仅离线逻辑与编译验证；不证明真实导航、Windows 桌面人工操作、MSFS 或 COM。
+
+## 2026-12-25 · MOD-34 R15.05–R15.07 Host 着陆分析回归
+
+- `HostLandingAnalysisWorkspaceTests.AnalyzeFileReportsObservedValuesAndExplicitMissingMetrics`：核对接地垂速（取接地前最后空中样本）、地速、缺测指标（Gear/Flaps/Spoilers/中线偏差）、无规则集与气象不可用。
+- `AnalyzeFileUsesSuppliedMatchingRulesAndMarksMissingRule`：匹配规则集下 VS 规则通过、缺测规则令评分 `Incomplete`，规则集编号/状态正确。
+- `AnalyzeFileReadsEmptySamplesFromLocalFlightRecord`：`Samples` 为空时从 `HostCrewEventRecorder` 写入的本机航班记录读取 `StatusObserved`，得到呼号、接地与可用指标，未记录的俯仰/构型保持 `NotObserved`。
+- `AnalyzeFileRejectsUnreadableUnsafeAndEmptyRequests`、`AnalyzeFileRejectsOversizedRequest`：非法 JSON/空采样/缺失/超限均失败且无报告。
+- 本地 Core **1475/1475**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `c997cab`，GitHub Actions [#51739517735](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51739517735) 两个作业均 success。仅离线逻辑与编译验证；不证明真实 MSFS/COM、真实天气/机型规则、Windows 人工操作或实机。
