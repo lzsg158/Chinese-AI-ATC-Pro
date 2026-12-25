@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-32 R15.01 Host 自动飞行事件记录（离线范围）
+- 扩展 `HostCrewEventRecorder` 生命周期与自动记录方法，主窗口从 Bridge 遥测、阶段/航线事件、已处理消息和复诵核对调用；`HostSessionWorkspace.GetLatestCompletedHandoff` 为席位变化提供已完成交接的频率/电台；WPF“飞行事件...”入口更新。
+- 新增 Host.Core 回归：`AutomaticFlightEventsRecordLifecycleAndOnlyObservedValues` 等；本地 Core **1475/1475**、Host.Core **268/268**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `8287b9b`；GitHub Actions [#51732013814](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51732013814) 两个作业均 success。R15.01 进入 ☑️（离线范围），MOD-32 因 R15.08 云备份保持 🔄；真实 COM/实机未验。
 ## 2026-12-25 — MOD-28 R13.02/R13.03/R13.08 离线完成审计
 - 复核现有离线音频队列与控制台：优先级/FIFO、安全关键请求抢占前的停止确认、同逻辑通道互斥/跨通道并行、安全提示优先均已有实现与回归。将 R13.02/R13.03/R13.08 置 ☑️（离线范围），R13.04 仍 🔄；MOD-28 仍 🔄。证据提交 `0c9f824` + Actions [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功。
 ## 2026-12-25 — MOD-27 R13.01 全角色共享队列与 Host 管制回复消费者（离线子范围）

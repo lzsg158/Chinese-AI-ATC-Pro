@@ -1844,3 +1844,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 通道防重叠：`GlobalAudioManagerTests.Channels_PlayConcurrentlyWithoutOverlapWithinOneChannel`、`ChannelPreemption_IsScopedToTheSameChannel`、`RestartAfterPreemption_KeepsTheOriginalChannel`。
 - Host 控制台：`HostAudioPlaybackWorkspaceTests.ConfirmStoppedAppliesInterruptionPolicyAndRequiresExactPlayback`、`ExpiredConsoleRequestIsDiscardedAndNonDefaultChannelPreemptionIsVisible`。
 - 本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `0c9f824`；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功。仅验证离线逻辑队列；物理输出、真实音频停止、PTT 和实机未验。
+
+## 2026-12-25 · MOD-32 R15.01 Host 自动飞行事件记录回归
+
+- `HostCrewEventRecorderTests` 新增 `AutomaticFlightEventsRecordLifecycleAndOnlyObservedValues`：在活动飞行内写入状态（含航向 360→0）、阶段、航线、管制、复诵、席位/频率，校验事件类型、字段、共享序号与结束事件；错误飞行 ID 不被接受；停止后不写入。既有生命周期测试更新为先 `FlightStarted` 后 `FlightEnded` 的序号。
+- 本地 Core **1475/1475**、Host.Core **268/268**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `8287b9b` 已推送，GitHub Actions [#51732013814](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51732013814) 两个作业均 success。仅离线逻辑与编译验证；不证明真实 COM、音频、Windows 人工操作或 MSFS 2024 实机。

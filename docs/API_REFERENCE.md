@@ -217,7 +217,7 @@ These are design targets, not implemented public APIs yet.
 | IAtcSpeechSynthesizer | TTS adapter | Planned |
 | IAudioScheduler | Shared voice queue, priority and interruption | Planned |
 | IFlightPlanProvider | SimBrief and manual flight plan adapters | Planned |
-| IFlightRecorder | Timestamped telemetry and event recording | Implemented (R15.01 offline Core foundation) |
+| IFlightRecorder | Timestamped telemetry and event recording | Implemented (R15.01 offline Core + Host capture) |
 | IFlightReplay | Timeline and synchronized replay | Planned |
 | ILandingAnalyzer | Aircraft-aware landing metrics and report | Planned |
 | IDiagnosticsService | System checks and diagnostic report | Implemented (R16.11 offline scope) |
@@ -873,13 +873,15 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 解析器失败时 `Segments` 与 `Handoffs` 为空；路线键仅在路线文档成功解析并可用时返回。该 API 不连接 MSFS、不接收遥测、不调谐 COM、不生成许可。
 - WPF `RoutePreviewWindow` 由主窗口“航线预览...”和覆盖面板“航线预览...”打开；界面只做离线展示，Windows 桌面人工操作不属于本 API 单元测试范围。
 
-## MOD-32 / R15.01 · 离线航班自动记录基础
+## MOD-32 / R15.01 · 离线航班自动记录（Core 基础与 Host 自动采集）
 
 - Core `IFlightRecorder` 由 `FlightRecorder` 实现：按飞行隔离记录状态、阶段、航线、管制、复诵和转频事件；注入 UTC 时钟，维护每架航空器的单调事件序号。每个 `FlightRecordEvent`（schema v1）含飞行 ID、呼号、序号、UTC 时间戳、事件类型和阶段。
 - 调用方通过 `FlightRecordEventDraft` 只提供已观测值；缺失字段保持缺失（JSON 中省略），记录器不推断、不补齐。`FlightRecordEventValidator` 严格校验身份、序号、UTC 时间戳、阶段、数值范围、频率与各事件类型的必要观测字段。
 - `JsonlFlightRecordStore` 以本地 JSONL 追加持久化（逐行 flush）；写入失败时原始错误上抛，事件不发布、序号不消耗，不产生半条记录或伪事件。
 - `FlightRecordRecovery.Load` 重新加载 JSONL：按飞行+序号去重（保留首次）、明确报告序号缺口与损坏/无效行，不伪造缺失事件；`FlightRecorder.Restore` 可在恢复后继续记录。
-- 边界：本轮仅 Core 基础，不接入 MSFS、Bridge、Host 或云端，不含回放、着陆分析、云备份与实际飞行接入；R15.01 / MOD-32 仍为未完成。
+- `HostCrewEventRecorder` 增加 `FlightStarted`/`FlightEnded` 生命周期与自动记录方法：`RecordStatusObserved`、`RecordPhaseChanged`、`RecordRouteObserved`、`RecordControllerEvent`、`RecordReadbackEvent`、`RecordFrequencyChanged`。每个方法校验活动飞行 ID；航向 360 归一为 0；写入失败返回 null 并保留 `LastError`，不补造事件。
+- Host 主窗口在用户启动记录后从 Bridge 遥测（状态约 1 秒节流）、工作区阶段/航线事件、已处理消息（管制回复与席位变化）及 `ReadbackWindow.Verify`（复诵结果）调用上述方法。`HostSessionWorkspace.GetLatestCompletedHandoff(string aircraftKey)` 只返回最近一次已完成交接记录，用于附带已观测的频率/电台；不做频率推断。
+- 边界：本轮完成 R15.01 的离线 Core 格式与 Host 自动采集（状态、阶段、航线、管制、复诵、席位/频率变化）。不接真实 COM 调谐、MSFS/Bridge 真实飞行、回放、着陆分析或云备份；记录失败不阻断基础管制，但不宣称磁盘满缺口已在界面呈现。R15.01 置 ☑️（离线范围），MOD-32 因 R15.08 可选云备份保持 🔄。
 
 ## MOD-01 / V01 · AI 候选意图接入边界
 
