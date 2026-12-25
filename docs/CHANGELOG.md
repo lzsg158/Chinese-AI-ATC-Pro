@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-41 R16.05 仪表板与完整功能页（离线范围）
+- 新增 `DesktopShellModels`、`MainDashboardService`：固定仪表板合成连接、当前席位、收发、电台与人工接管状态，缺测/过期/等待转频显式标注、问题去重；七个功能页目录（计划与导航、机场与雷达、机组与客舱、语音、记录与回放、账户与更新、诊断）标明可用/部分可用/不可用。
+- `MainWindow` 增加顶部固定仪表板与“功能页...”入口，`ModulePagesWindow` 路由到现有桌面窗口；不编造遥测、不强制登录、不连接真实 COM/音频、不注册全局快捷键。
+- Core `MainDashboardServiceTests` 6 项；本地 Core **1539/1539**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `901e4d0`；GitHub Actions [51787605701](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51787605701) 两个作业均 success。R16.05 置为 ☑️（离线范围）；MOD-41 置为 ☑️（离线范围；真实 COM/音频、全局快捷键与 Windows 实机未验）。统计：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️61/🔄58/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-25 — MOD-41 V41 无线电面板与快捷键冲突检查（离线范围）
 - 新增 `RadioPanelModels`、`RadioPanelService`、`RadioPanelShortcutAnalyzer`：面板只读快照显示 COM1/COM2 主备频率、过期/缺测、发射电台选择、席位联系状态与最近发送结果；缺测不猜测、不调谐。
 - 新增 Host “无线电面板...”只读窗口、Bridge 频率遥测解析和快捷键设置文件（F8/F9/F10 默认）；无效键与复诵/转频同键冲突在保存前拒绝；不接真实 COM/音频、不注册全局快捷键。

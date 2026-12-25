@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-41 R16.05 仪表板与功能页（离线范围）
+
+- 新增 `DesktopShellModels` 与 `MainDashboardService`：固定仪表板合成连接、当前席位、收发、电台与人工接管状态，缺失/过期/等待转频显式标注并对问题去重；内置计划与导航、机场与雷达、机组与客舱、语音、记录与回放、账户与更新、诊断七个功能页目录，标明可用/部分可用/不可用；不编造遥测、不强制登录。
+- `MainWindow` 增加顶部固定仪表板与“功能页...”入口，`ModulePagesWindow` 将页面动作路由到现有桌面入口；账户与更新、机场与雷达等未接入部分明确标注；不连接真实 COM/音频、不注册全局快捷键。
+- 新增 Core `MainDashboardServiceTests` 6 项；本地 Core **1539/1539**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `901e4d0` 已推送；GitHub Actions 运行 [51787605701](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51787605701) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R16.05 置为 ☑️（离线范围）；MOD-41 置为 ☑️（离线范围）。统计：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️61/🔄58/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-41 V41 无线电面板与快捷键冲突检查（离线范围）
 
 - 新增 `RadioPanelModels` 与 `RadioPanelService`（含 `RadioPanelShortcutAnalyzer`）：构建只读无线电面板快照（COM1/COM2 主备频率、可用/过期/缺测、模拟器与面板发射选择、席位/联系状态、待确认复诵、最近发送结果）；缺失或过期数据显式标注，不猜测或调谐频率。

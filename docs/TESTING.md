@@ -1895,3 +1895,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `tests/ChineseAiAtc.Core.Tests/RadioPanelServiceTests.cs`（7 项）：默认快捷键通过；复诵/转频同键硬冲突（含大小写）；无效或缺失键；缺失与过期无线电明确标注；会话联系/发送结果/待复诵；待转频交接等待确认与不可用发射机；无效发射机选择。
 - `tests/ChineseAiAtc.Host.Core.Tests/HostRadioPanelWorkspaceTests.cs`（7 项）：Bridge 遥测频率/发射映射；无效字段保持未知并报告；Malformed JSON 拒绝；快捷键存储往返与冲突保存拒绝；无效文件回退默认；工作区新鲜/过期面板；无存储默认且不能保存。
 - 本地 Core **1533/1533**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f32a5b7`，GitHub Actions [51783851057](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51783851057) 两个作业 success。仅离线面板/冲突逻辑与 Windows 编译验证；不证明真实 COM、音频、全局快捷键、实际发射或实机。
+
+## 2026-12-25 · MOD-41 / R16.05 仪表板与功能页测试
+
+- `tests/ChineseAiAtc.Core.Tests/MainDashboardServiceTests.cs`（6 项）：无会话空态；连接会话与无线电快照合成；等待遥测详情；缺测无线电/未知接管问题；等待确认转频问题保留；七个功能页目录完整。
+- 本地 Core **1539/1539**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `901e4d0`，GitHub Actions [51787605701](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51787605701) 两个作业均 success。仅离线逻辑与 Windows 编译验证；不证明 Windows 界面人工操作、真实 COM/音频、全局快捷键或实机。
