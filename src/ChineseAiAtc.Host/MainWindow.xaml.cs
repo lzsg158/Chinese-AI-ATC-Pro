@@ -75,6 +75,7 @@ public partial class MainWindow : Window
     private bool _internetCafeMode;
     private bool _loadingInternetCafeMode;
     private readonly RouteMapService _routeMap = new();
+    private readonly HostOwnshipStripWorkspace _ownshipStrip = new();
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
@@ -462,6 +463,7 @@ public partial class MainWindow : Window
         _lastSeenTraffic = null;
         _lastFlightSequence = null;
         ClearTrafficView();
+        _ownshipStrip.Clear();
         var supervisor = _bridgeSupervisor;
         _bridgeSupervisor = null;
         _lastBridgeProcess = null;
@@ -543,6 +545,7 @@ public partial class MainWindow : Window
             {
                 _automation.ClearAutoAdmittedSessions();
                 ClearTrafficView();
+                _ownshipStrip.Clear();
                 flightChanged = true;
                 AppendLog("检测到飞行或机型变化，已清理交通会话。");
             }
@@ -556,7 +559,13 @@ public partial class MainWindow : Window
         var observed = _automation.ObserveUserTelemetry(
             telemetry, _bridgeOperatorStation);
         TryRecordBridgeStatus(telemetry);
-        TryRecordRouteTelemetry(telemetry, observed.Callsign);
+        var currentSummary = _workspace.GetSummary(userKey);
+        if (observed.SessionChanged)
+            _ownshipStrip.Clear();
+        TryRecordRouteTelemetry(
+            telemetry,
+            observed.Callsign ?? currentSummary?.Callsign,
+            currentSummary is null ? null : AtcLabels.Phase(currentSummary.CurrentFlightPhase));
         TryRecordStationChange(userKey, previousSessionId, previousStation);
         if (observed.SessionChanged && observed.Callsign is not null)
         {
@@ -1190,7 +1199,7 @@ public partial class MainWindow : Window
 
     private void RouteMapButton_Click(object sender, RoutedEventArgs e)
     {
-        var window = new RouteMapWindow(BuildRouteMapView) { Owner = this };
+        var window = new RouteMapWindow(BuildRouteMapView, BuildOwnshipStrip) { Owner = this };
         window.ShowDialog();
     }
 
@@ -1199,6 +1208,9 @@ public partial class MainWindow : Window
         var window = new AirportMapWindow(new HostAirportMapWorkspace()) { Owner = this };
         window.ShowDialog();
     }
+
+    private OwnshipFlightStrip BuildOwnshipStrip() =>
+        _ownshipStrip.Build(DateTimeOffset.UtcNow);
 
     private RouteMapView BuildRouteMapView()
     {
@@ -1214,9 +1226,10 @@ public partial class MainWindow : Window
     }
 
     private void TryRecordRouteTelemetry(
-        BridgeTelemetryObservation telemetry, string? callsign)
+        BridgeTelemetryObservation telemetry, string? callsign, string? flightPhase)
     {
         var now = DateTimeOffset.UtcNow;
+        _ownshipStrip.Observe(telemetry.Json, callsign, flightPhase, now, out _);
         if (!BridgeTelemetrySnapshotParser.TryParse(
                 telemetry.Json, callsign ?? "本机", now, out var snapshot, out _))
             return;

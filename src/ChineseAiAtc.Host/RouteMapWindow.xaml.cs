@@ -11,14 +11,18 @@ namespace ChineseAiAtc.Host;
 public partial class RouteMapWindow : Window
 {
     private readonly Func<RouteMapView> _viewProvider;
+    private readonly Func<OwnshipFlightStrip>? _stripProvider;
     private readonly DispatcherTimer _timer;
     private RouteMapView? _lastView;
 
-    public RouteMapWindow(Func<RouteMapView> viewProvider)
+    public RouteMapWindow(
+        Func<RouteMapView> viewProvider,
+        Func<OwnshipFlightStrip>? stripProvider = null)
     {
         ArgumentNullException.ThrowIfNull(viewProvider);
         InitializeComponent();
         _viewProvider = viewProvider;
+        _stripProvider = stripProvider;
         _timer = new DispatcherTimer(DispatcherPriority.Background)
         {
             Interval = TimeSpan.FromSeconds(1)
@@ -39,12 +43,31 @@ public partial class RouteMapWindow : Window
         {
             var view = _viewProvider();
             _lastView = view;
+            UpdateStrip();
             Draw(view);
         }
         catch (Exception exception)
         {
             IssueText.Text = $"刷新航线地图失败：{exception.Message}";
         }
+    }
+
+    private void UpdateStrip()
+    {
+        if (_stripProvider is null)
+        {
+            StripText.Text = "自机飞行条：未提供。";
+            return;
+        }
+
+        var strip = _stripProvider();
+        var missing = strip.MissingFields.Count == 0
+            ? string.Empty
+            : "；缺测：" + string.Join(", ", strip.MissingFields);
+        var issues = strip.Issues.Count == 0
+            ? string.Empty
+            : "；问题：" + string.Join(", ", strip.Issues);
+        StripText.Text = "自机飞行条：" + strip.DisplayText + missing + issues;
     }
 
     private void Draw(RouteMapView? view)
