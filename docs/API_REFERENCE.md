@@ -1298,3 +1298,12 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `RouteMapService.Update(RouteMapRequest)`：校验机号非空、到达半径为正；按活动计划的 Navlog 生成航点（缺少经纬度明确标记且缺口两侧不连线）；`PlanSignature` 和 `PreviewVersion` 变化时重置进度并保留实际轨迹；按序号推进，只在到达序号对应航点后前进，不跳到后续同名航点（报告 `DUPLICATE_WAYPOINT_NOT_SKIPPED`）；`FlightTrackFreshness.Stale/Missing` 时保留上次进度、`OwnshipStale = true` 并停止推进；改版时已飞轨迹仍来自 `FlightTrackSnapshot`。`RemoveAircraft(string)` 与 `Clear()` 清理缓存进度。
 - `HostSessionWorkspace.GetActiveFlightPlan(string aircraftKey)`：仅返回已激活计划（空/未知机号返回 null）。
 - `RouteMapWindow(Func<RouteMapView> viewProvider)` 与“航线地图...”入口：Task/Canvas 只读绘制，每秒刷新，底部显示计划、进度与提示；`MainWindow` 从 Bridge 遥测写入 `FlightTrackRecorder`。不连接 MSFS/COM、不修改飞行或电台状态。
+
+## 2026-12-25 · MOD-41 / V41 无线电面板与快捷键冲突检查（离线）
+
+- `RadioPanelShortcutAction { PushToTalk, Readback, FrequencyTransfer }`、`RadioPanelShortcutBinding`（`Action`、`Key`）、`RadioPanelShortcutConflict`（`Key`、`Actions`、`Message`）、`RadioPanelShortcutAnalysis`（`Bindings`、`Conflicts`、`Issues`、`IsValid`）、`RadioPanelContactStatus { NoSession, NoStation, ContactEstablished, AwaitingRadioConfirmation }`、`RadioPanelDeviceView`、`RadioPanelView`、`RadioPanelRequest`。
+- `RadioPanelShortcutAnalyzer.IsValidKey(string?)`（字母开头、仅字母数字、长度 1–32）、`ActionLabel(action)`、`Analyze(IReadOnlyList<RadioPanelShortcutBinding>?)`：缺失键、无效键、重复动作与同一键绑定多动作均报告；同键多动作（尤其复诵与转频）为硬冲突，`IsValid` 为 false。
+- `RadioPanelService.Build(RadioPanelRequest)`：按 `NowUtc` 与 `StaleAfter`（默认 2 秒）判断无线电状态是否过期；COM1/COM2 按最新观察选取，缺失/过期/不可用分别标注文本；同时报告模拟器发射选择、发射电台可用性与快捷键问题；只读构建，不调谐电台。
+- `BridgeRadioTelemetryParser.TryParse(string?, DateTimeOffset, out BridgeRadioTelemetry)`：读取 Bridge 遥测 JSON 中的 `com1Khz`/`com2Khz`/`com1StandbyKhz`/`com2StandbyKhz`/`transmitRadio`，频率范围 118.000–136.995 MHz，格式或范围无效的字段保持未知并写入 `Issues`；不是遥测状态权威来源。
+- `HostRadioPanelShortcutStore`（`radio-panel-shortcuts.json`，schema v1，8 KiB 上限，原子写入）：加载不存在/非法/冲突文件时回退默认值并给出警告；`Save` 先校验快捷键再保存。`HostRadioPanelWorkspace(store?)`：`ObserveTelemetry`/`ClearTelemetry`/`Build(...)`/`TrySaveShortcuts(...)`；`HostRadioPanelWorkspaceTests` 覆盖 Bridge 映射、无效字段、JSON 拒绝、快捷键往返/冲突、加载回退与过期状态。
+- Host `RadioPanelWindow` 与 `MainWindow` “无线电面板...”入口：只读显示当前会话、席位、联系状态、发送结果、无线电设备与快捷键冲突；不连接真实 COM/音频、不注册全局快捷键。

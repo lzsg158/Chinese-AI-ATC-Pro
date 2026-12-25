@@ -1889,3 +1889,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `tests/ChineseAiAtc.Core.Tests/RouteMapServiceTests.cs`（7 项）：独立图层与缺坐标断开、按序号且不跳重复同名航点、失效位置冻结进度并标记自机失效、计划改版重置进度但保留轨迹、无计划/空计划处理、到达半径与输入校验、`RemoveAircraft`/`Clear` 缓存清理。
 - `tests/ChineseAiAtc.Host.Core.Tests/HostFlightPlanTests.cs` 增加 `ActiveFlightPlanAccessorReturnsActivatedPlanOnly`：未激活/空 key/未知 key 返回 null，激活后返回同一计划版本与计划。
 - 本地 Core **1526/1526**、Host.Core **280/280**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `82f657b`，GitHub Actions [51780774618](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51780774618) 两个作业 success。仅离线图层/进度逻辑与 Windows 编译验证；不证明真实 MSFS 遥测、计划接入、Windows 地图窗口人工操作或实机。
+
+## 2026-12-25 · MOD-41 / V41 无线电面板与快捷键冲突测试
+
+- `tests/ChineseAiAtc.Core.Tests/RadioPanelServiceTests.cs`（7 项）：默认快捷键通过；复诵/转频同键硬冲突（含大小写）；无效或缺失键；缺失与过期无线电明确标注；会话联系/发送结果/待复诵；待转频交接等待确认与不可用发射机；无效发射机选择。
+- `tests/ChineseAiAtc.Host.Core.Tests/HostRadioPanelWorkspaceTests.cs`（7 项）：Bridge 遥测频率/发射映射；无效字段保持未知并报告；Malformed JSON 拒绝；快捷键存储往返与冲突保存拒绝；无效文件回退默认；工作区新鲜/过期面板；无存储默认且不能保存。
+- 本地 Core **1533/1533**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f32a5b7`，GitHub Actions [51783851057](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51783851057) 两个作业 success。仅离线面板/冲突逻辑与 Windows 编译验证；不证明真实 COM、音频、全局快捷键、实际发射或实机。

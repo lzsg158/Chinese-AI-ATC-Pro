@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-41 V41 无线电面板与快捷键冲突检查（离线范围）
+- 新增 `RadioPanelModels`、`RadioPanelService`、`RadioPanelShortcutAnalyzer`：面板只读快照显示 COM1/COM2 主备频率、过期/缺测、发射电台选择、席位联系状态与最近发送结果；缺测不猜测、不调谐。
+- 新增 Host “无线电面板...”只读窗口、Bridge 频率遥测解析和快捷键设置文件（F8/F9/F10 默认）；无效键与复诵/转频同键冲突在保存前拒绝；不接真实 COM/音频、不注册全局快捷键。
+- Core `RadioPanelServiceTests` 7 项、Host.Core `HostRadioPanelWorkspaceTests` 7 项；本地 Core **1533/1533**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `f32a5b7`；GitHub Actions [51783851057](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51783851057) 两个作业 success。V41 置为 ☑️（离线范围）；R16.05 保持 ☐，MOD-41 调整为 🔄。统计：44 模块 ☑️13/🔄24/⚠️1/☐6；140 追踪项 ☑️60/🔄59/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-25 — MOD-35 R06.04/R16.01 离线航线地图层与进度（离线范围）
 - 新增 `RouteMapModels`、`RouteMapService`：计划线/实际轨迹/自机/已核实进度分层，缺少坐标不连线，位置失效停更并标注，按计划版本与序号推进，不跳到重复同名航点，改版重置进度但保留轨迹。
 - Host 增加只读“航线地图...”窗口与 Bridge 遥测轨迹记录、活动计划访问器；不接 MSFS/COM、不改变飞行或电台状态。

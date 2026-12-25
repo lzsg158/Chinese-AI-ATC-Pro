@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-41 V41 无线电面板与快捷键冲突检查（离线范围）
+
+- 新增 `RadioPanelModels` 与 `RadioPanelService`（含 `RadioPanelShortcutAnalyzer`）：构建只读无线电面板快照（COM1/COM2 主备频率、可用/过期/缺测、模拟器与面板发射选择、席位/联系状态、待确认复诵、最近发送结果）；缺失或过期数据显式标注，不猜测或调谐频率。
+- 新增 `HostRadioPanelWorkspace`、`BridgeRadioTelemetryParser`、`HostRadioPanelShortcutStore` 与 Host “无线电面板...”只读窗口；`MainWindow` 从 Bridge 遥测解析频率与发射电台并在断连时清除；PTT/复诵/转频快捷键可保存，无效键和复诵/转频同键冲突在保存前拒绝；不注册全局快捷键、不接真实 COM/音频。
+- 新增 Core `RadioPanelServiceTests` 7 项、Host.Core `HostRadioPanelWorkspaceTests` 7 项；本地 Core **1533/1533**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `f32a5b7` 已推送；GitHub Actions 运行 [51783851057](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51783851057) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 V41 置为 ☑️（离线范围）；R16.05 保持 ☐；MOD-41 由 ☐ 调整为 🔄（仅 V41 离线部分完成，R16.05 未开始）。统计：44 模块 ☑️13/🔄24/⚠️1/☐6；140 追踪项 ☑️60/🔄59/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-35 R06.04/R16.01 离线航线地图与 Host 显示（离线范围）
 
 - 新增 `src/ChineseAiAtc.Core/Models/RouteMapModels.cs` 与 `src/ChineseAiAtc.Core/Services/RouteMapService.cs`：按计划版本与航点序号推进航段进度，计划线、实际轨迹、自机与已核实进度保持独立图层；缺少坐标的航点不猜测、不跨缺口连线；位置过期时自机标记失效并停更进度；不跳到后续同名航点；改版重置进度但保留已飞轨迹。
