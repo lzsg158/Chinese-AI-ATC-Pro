@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-26 — MOD-19 R03.03 驾驶舱手调检测（离线范围）
+- 新增 `CockpitManualTuningDetector`：比较同一 COM 连续观测，未匹配调用方预期频率的变化判为手调，匹配预期为预期变化；缺测重置基线、过期/重复时间戳忽略，不调谐电台或改变会话。Host 无线电面板显示手调提示，`ClearTelemetry`/重建基线清除。
+- Core 检测器测试 9 项、Host.Core 面板回归 1 项；本地 Core **1548/1548**、Host.Core **308/308**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `bdc43b0`；GitHub Actions [51858133566](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51858133566) 两个作业 success。R03.03 置为 ☑️（离线范围）；MOD-19 保持 ⚠️（真实主备读回、实机手调/自动流程撤权待 LIVE-01/02）；统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️64/🔄56/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-26 — MOD-43 R16.08 安全退出、凭据与会话文件清理（离线范围）
 - 新增 `HostSafeExitService`：`active-session.json` 会话标记（进程编号+启动时间）；网吧模式退出清理 SimBrief/豆包凭据设置、`processed-events.jsonl`、`flight-identities.jsonl`、`history/`、`flights/`，保留非敏感偏好；路径校验、重解析点拒绝、失败保留标记并在下次启动重试；`session-policy.json` 持久化网吧模式；异常退出恢复在进程存活时跳过、标记无效时不删文件。
 - `MainWindow` 增加“网吧模式（退出时清理凭据与会话文件）”复选框；启动先恢复上一会话再创建本地存储，关闭时停采集/释放 Bridge 后执行安全退出；家庭模式不删除持久数据。

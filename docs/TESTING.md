@@ -1916,3 +1916,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostSafeExitServiceTests.cs`（9 项）：家庭模式退出保留持久数据并删除标记；网吧模式退出删除凭据与会话文件/目录但保留非敏感偏好；异常退出后下次启动按网吧模式清理；上会话进程存活时保留标记且不清理；无效标记报告问题且不删除任何文件；家庭模式异常退出只删除标记；会话中启用网吧模式后异常退出仍按当前策略清理；策略读写往返及非法策略回退家庭模式；已有标记时拒绝覆盖开始新会话。
 - 本地 Core **1539/1539**、Host.Core **307/307**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `230c278`，GitHub Actions [51856831909](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51856831909) 两个作业 success。仅离线会话标记/文件清理逻辑与 Windows 编译验证；不证明真实 Windows/网吧环境、安装程序或异常断电场景人工验证通过。
+
+## 2026-12-26 · MOD-19 / R03.03 驾驶舱手调检测测试
+
+- `tests/ChineseAiAtc.Core.Tests/CockpitManualTuningDetectorTests.cs`（9 项）：首次观测为基线；无预期时活动/备用变化判手调；匹配预期为预期变化；一通道匹配、另一通道不匹配的合并变化判手调；过期/重复时间戳不替换基线；不可用状态重置基线；缺失备用电台不虚构变化；`Reset` 清除基线。
+- `tests/ChineseAiAtc.Host.Core.Tests/HostRadioPanelWorkspaceTests.cs` 新增 1 项：Bridge 遥测频率变化在面板 Issues 显示手调提示，`ClearTelemetry` 后提示消失且重建基线不报手调。
+- 本地 Core **1548/1548**、Host.Core **308/308**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `bdc43b0`，GitHub Actions [51858133566](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51858133566) 两个作业 success。仅离线检测与面板显示，不证明真实 COM 读取、驾驶舱手调、自动流程撤权或 Windows/MSFS 实机通过。

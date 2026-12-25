@@ -1332,3 +1332,10 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 ## R16.08 · 安全退出、凭据与会话文件清理（离线）
 
 `HostSafeExitService(string applicationDirectory, Func<int, DateTimeOffset?>? processStartedAtUtc = null, Func<DateTimeOffset>? utcNow = null)`：默认应用数据目录 `%LOCALAPPDATA%/ChineseAiAtcPro`。对象使用应用自有文件 `active-session.json`（schemaVersion 1，含 `internetCafeMode`、`processId`、`processStartedAtUtc`）与策略文件 `session-policy.json`（schemaVersion 1，`internetCafeMode` 布尔）。`BeginSession(int processId, bool internetCafeMode)` 在已有标记时拒绝覆盖；`CompleteSession(bool internetCafeMode)` 正常退出删除标记，网吧模式再删除凭据/账号设置（`simbrief-authorization.json`、`simbrief-settings.json`、`doubao-stt-settings.json`、`doubao-tts-settings.json`）和会话文件（`processed-events.jsonl`、`flight-identities.jsonl`、`history/`、`flights/`），保留音频、机模档案、回读、机组和无线电快捷键等非敏感偏好；`RecoverPreviousSession()` 在启动时使用：标记进程仍存活则保留，进程已死亡则按标记或当前策略清理，标记无效只报告不删除；`LoadInternetCafeMode(out string message)`/`SaveInternetCafeMode(bool)` 读写策略，非法策略回退家庭模式。清理只作用于应用数据目录，拒绝重解析点，任何删除失败或残留目录会记录到 `Issues` 并保留标记供下次重试。`MainWindow` 的“网吧模式（退出时清理凭据与会话文件）”复选框保存策略，启动时先恢复再创建历史/航班存储，`OnClosed` 停采集并释放 Bridge 后执行安全退出。不实现 Windows 安装程序、第三方地景清理或真实 COM/音频。
+
+<a id="r0303-manual-tuning"></a>
+## R03.03 · 驾驶舱手调检测（离线）
+
+- `src/ChineseAiAtc.Core/Models/CockpitManualTuningModels.cs`：`CockpitManualTuningStatus { Baseline, Unchanged, ExpectedChange, ManualChange, Unavailable, StaleObservation }`；`CockpitManualTuningResult` 含 `Unit`、`Status`、`IsManualChange`、`ActiveChanged`/`StandbyChanged`、`ActiveMatchedExpectation`/`StandbyMatchedExpectation`、变化前后的活动/备用 `MHz`、`ObservedAt` 与 `Message`。
+- `CockpitManualTuningDetector.Observe(RadioState state, decimal? expectedActiveFrequencyMHz = null, decimal? expectedStandbyFrequencyMHz = null)`：首次观测建立基线；活动/备用频率变化且未匹配对应预期时返回 `ManualChange`，匹配时为 `ExpectedChange`；无变化 `Unchanged`；`IsAvailable` 为 false 或活动频率为空时清除该 COM 基线并返回 `Unavailable`；时间戳不晚于上次的观测返回 `StaleObservation` 且不更新基线。`Forget(RadioUnit)`/`Reset()` 清除状态。检测器只报告变化，不调谐电台、不取消在途命令、不改变会话；调用方命中后应停止自动流程、重读设备并转人工确认。
+- `HostRadioPanelWorkspace.ObserveTelemetry` 调用检测器，手动变化的信息并入 `Build` 的 `Issues`；`ClearTelemetry` 清除检测基线与提示。当前 Host 不执行电台写入，发射/频率显示仍只读；真实手调识别、自动流程撤权与主备读回未验证（PC-03/LIVE-01/02）。

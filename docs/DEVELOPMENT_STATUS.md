@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-19 R03.03 驾驶舱手调检测（离线范围）
+
+- 新增 `CockpitManualTuningDetector` 与 `CockpitManualTuningModels`：比较同一 COM 的连续 `RadioState`，支持调用方传入预期的活动/备用频率；未匹配预期的频率变化返回 `ManualChange`，匹配预期返回 `ExpectedChange`，不可用/缺测重置基线，时间戳不晚于上次的观测返回 `StaleObservation` 且不更新基线。检测器不调谐电台、不取消命令或改变会话；调用方命中后停止自动流程、重新读取设备并转人工确认。
+- `HostRadioPanelWorkspace.ObserveTelemetry` 在解析 Bridge 遥测后对 COM1/COM2 运行检测，手调命中写入面板 `Issues`；`ClearTelemetry`、基线与不可用状态清除提示。面板仍只读，不连接真实 COM/音频。
+- 新增 Core `CockpitManualTuningDetectorTests` 9 项、Host.Core `HostRadioPanelWorkspaceTests` 1 项；本地 Core **1548/1548**、Host.Core **308/308**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `bdc43b0` 已推送；GitHub Actions 运行 [51858133566](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51858133566) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R03.03 置为 ☑️（离线范围）；MOD-19 保持 ⚠️（R03.04 真实主备读回及实机手调、自动流程撤权与六种组合仍待 PC-03/LIVE-01/02 验证）。统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️64/🔄56/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单复核剩余开发项的可离线子范围；安装/发布（R16.13）、云备份（R16.06/R16.07）、真实来源（R16.04）、交通与联机（R04.02/R16.02/R16.03/R04.03）及实机/语音项当前依赖 Windows、MSFS 2024、外部服务或真实设备，按电脑验证清单挂起，不因等待而虚构完成。
+
 ## 2026-12-26 · MOD-43 R16.08 安全退出、凭据与会话文件清理（离线范围）
 
 - 新增 `HostSafeExitService`：在应用数据目录写入 `active-session.json` 会话标记（schema v1，含进程编号与进程启动时间）；正常退出删除标记；网吧模式退出时只删除应用自有凭据与账号文件（`simbrief-authorization.json`、`simbrief-settings.json`、`doubao-stt-settings.json`、`doubao-tts-settings.json`）和会话文件（`processed-events.jsonl`、`flight-identities.jsonl`、`history/`、`flights/`），保留非敏感偏好（音频、机模档案、回读设置等）。删除前拒绝重解析点并校验路径位于应用数据目录内；有任何删除失败或非空残目录时报问题并保留标记，下次启动重试。

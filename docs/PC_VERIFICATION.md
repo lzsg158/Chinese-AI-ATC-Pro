@@ -21,7 +21,7 @@ Last updated: 2026-12-26
 |---|---|---|---|---|
 | PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-02 | R05.03、R01.04、R01.10 | 启动 Windows Host 开发预览，连接/重连 Bridge，核对遥测、本机呼号、`flightSequence` 和自动会话清理 | 已构建 Host/Bridge；按 [Host README](../src/ChineseAiAtc.Host/README.md#本地运行) | ☐ 未验证 |
-| PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
+| PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界；离线手调检测器与无线电面板显示已开发完成（R03.03 离线范围），真实读取、驾驶舱手调识别与自动流程撤权未验证 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-04 | R17.03、R05.02、R05.04、V02 | 核对机场设施详情：跑道、滑行节点/路径、机位、廊桥；区分设施可读、地景包来源和画面可见性 | Windows、MSFS 2024；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-19 | R02.08 | 启动 Windows Host，打开“覆盖面板”，核对频率计划 270/270 机场、1350/1350 席位、1617 个有效频率、0 错误和机场映射 0/270、270 待处理；检查未解决机场列表、刷新和错误提示 | Windows Host 与 data 文件；无需 MSFS | ☐ 未验证 |
 
