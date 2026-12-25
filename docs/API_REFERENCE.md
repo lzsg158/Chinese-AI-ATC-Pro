@@ -1245,3 +1245,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `HostAudioPlaybackWorkspace(HostSessionWorkspace, GlobalAudioManager?)`：`Snapshot()` 返回待播、活动播报与历史元数据；`EnqueueDemo(role, text, priority = AudioPriority.Normal, outputChannel = null)` 入队离线演示请求；`StartNext()`、`Pause(playbackId)`、`Resume(playbackId)`、`Complete(playbackId)`、`Fail(playbackId)`、`Cancel(playbackId)`、`RemovePending(playbackId)`、`ClearHistory()` 仅驱动 `GlobalAudioManager` 的逻辑队列与内存历史。
 - `HostAudioPlaybackSnapshot` 包含 `PendingRequests`、`ActivePlaybacks`、`History`；历史仅在进程内存保留，关闭程序即丢失。
 - WPF `AudioPlaybackWindow` 为离线控制台：显示并控制活动播报、待播请求与历史，明确标注不合成语音、不打开声卡、不代表真实音频暂停/播放或 TTS 验收。
+
+## 2026-12-25 · MOD-28 Host 抢占与过期控制台（离线子范围）
+
+- `HostAudioPlaybackWorkspace.EnqueueDemo(role, text, priority, outputChannel, interruptionPolicy, expiresAtUtc)`：演示请求可设置取消/重播策略与绝对 UTC 过期时间；`StartNext(channel = null)` 按逻辑通道启动下一条；`ConfirmStopped(playbackId)` 确认宿主停止并应用中断策略；`Snapshot()` 汇总所有通道的待停止确认、待播、活动播报和内存历史。
+- WPF `AudioPlaybackWindow` 新增启动通道、中断策略、过期秒数和“确认已停止”控件；仍为离线条目/状态控制，不合成语音、不打开声卡，也不验证 PTT 或物理停止。

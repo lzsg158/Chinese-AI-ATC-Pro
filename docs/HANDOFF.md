@@ -4122,3 +4122,10 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - R13.07 进入 ☑️（离线子范围），MOD-27 继续保持 🔄（R13.01/R13.06 与真实 TTS、物理输出待完成）；真实音频暂停/恢复、真实播放历史采集、Windows 人工交互和 MSFS 2024 实机仍待电脑验证；电脑验证 0/19。
 - 提交 `91e9fe8` 已推送；GitHub Actions 运行 [#51697004713](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51697004713) 已成功（Linux acceptance、Windows acceptance 均 success）。
 - 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️38/🔄81/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-28 抢占/过期 Host 控制台接入（离线子范围）
+
+- `HostAudioPlaybackWorkspace` 扩展：按通道启动下一条、确认宿主停止（`ConfirmStopped`）、按请求设置取消/重播中断策略与 UTC 过期时间；快照的停止确认状态汇总全部逻辑通道。WPF 音频控制台加入启动通道、中断策略、过期秒数、“确认已停止”按钮，并在待播/活动/历史视图中显示相关状态。
+- 新增 Host.Core 2 项回归，覆盖 Restart 中断后重排队、Cancel 丢弃、精确 playbackId 校验、过期请求清理和非默认通道抢占确认；本地 Host.Core **253/253**、Core **1475/1475**（未改 Core，沿用同次验证）、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。仅验证离线逻辑队列，不代表真实音频、PTT 或 Windows 人工验收。
+- 提交 `2be0f97` 已推送；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- R13.02/R13.03/R13.04/R13.05/R13.08 仍保持 🔄；Host 控制台已可操作抢占与过期，但 PTT 打断、从已播片段继续、真实音频停止确认和实机验证仍未完成。统计不变：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️38/🔄81/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。

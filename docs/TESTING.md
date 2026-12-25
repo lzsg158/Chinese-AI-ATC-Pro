@@ -1814,3 +1814,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `GlobalAudioManagerTests.PendingRequests_ReturnsSchedulingOrderWithoutMovingQueue`（1 项）：验证待播快照保持入队顺序且不移动队列。
 - `HostAudioPlaybackWorkspaceTests`（3 项）：演示请求入队并按优先级/通道取出；活动播报暂停/恢复与完成/失败状态；取消活动和待播、保留并清理内存历史，且不会输出真实音频。
 - 本地：Core **1475/1475**、Host.Core **251/251**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `91e9fe8` 已推送；GitHub Actions 运行 [#51697004713](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51697004713) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线队列、控制台逻辑和 WPF 编译；不证明真实 TTS、音频输出、Windows 人工交互或 MSFS 2024 实机。
+
+## 2026-12-25 · MOD-28 Host 抢占与过期回归
+
+- `HostAudioPlaybackWorkspaceTests` 新增 2 项：Restart 策略被抢占后重新排队并由宿主确认停止、Cancel 策略丢弃、过期请求不启动、非默认通道抢占确认与精确 playbackId 校验。
+- 本地 Core **1475/1475**、Host.Core **253/253**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `2be0f97` 已推送；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线逻辑队列与 WPF 编译；不证明真实 TTS、PTT、物理停止确认、Windows 人工交互或 MSFS 2024 实机。

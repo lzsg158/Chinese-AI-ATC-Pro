@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-28 Host 抢占与过期控制台接入（离线子范围）
+- `HostAudioPlaybackWorkspace` 与 WPF 音频控制台新增按通道启动、确认宿主停止、取消/重播中断策略、过期时间与待停止状态显示；新增 Host.Core 2 项回归。
+- 本地 Host.Core **253/253**、Core **1475/1475**，WPF **0 警告 0 错误**；提交 `2be0f97`；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 成功。R13.02/R13.03/R13.04/R13.05/R13.08 保持 🔄；PTT 打断、片段继续与真实音频待验。
 ## 2026-12-25 — MOD-27 R13.07 手动暂停恢复与播放历史 Host 接入（离线子范围）
 - 新增 `GlobalAudioManager.PendingRequests` 与 `HostAudioPlaybackWorkspace`，在共享统一音频管理器的逻辑队列上支持开始下一条、暂停、恢复、完成、失败、取消、移除待播和内存历史；新增 WPF 音频控制台与主窗口入口，可创建离线演示请求并查看待播/活动/历史。
 - 本地 Core **1475/1475**、Host.Core **251/251**、Python **11/11**、WPF **0 警告 0 错误**。提交 `91e9fe8` 已推送；GitHub Actions 运行 [#51697004713](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51697004713) 已成功（Linux acceptance、Windows acceptance 均 success）。R13.07 进入 ☑️，MOD-27 保持 🔄；真实 TTS/音频暂停与播放历史待验。

@@ -2200,3 +2200,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 2026-12-24：MOD-12 / R06.01 离线子范围增加 SimBrief 本机授权授予/撤销。`HostSimBriefAuthorizationWorkspace` schema v1 仅保存用户名派生引用和授予/到期/撤销时间，不保存用户名/密码/令牌；严格 JSON、16 KiB 上限、原子写入；网络 `FetchAsync` 现在要求有效授权并校验用户名引用匹配，失败不发送 HTTP。WPF 增加授予 30 天/撤销/清除和状态显示，每次读取仍须勾选同意；离线 OFP 仍使用合成标记。新增/更新 Core 与 Host.Core 测试；本地 Core 1372/1372、Host.Core 188/188、Python 11/11、WPF Host Release 0 警告 0 错误。R06.01 仍为 🔄，统计不变；提交 `5572dd8` 已推送，TeamCity 主构建 #97 / Job 1 #98 待核实。
 - 2026-12-24：MOD-14 / R06.05–07 增加 SID/STAR 同名内容冲突检查。`AiracCompatibilityEvaluator` 要求 FMS/MSFS/SimBrief 三源对已请求 SID/STAR 的航段身份序列一致，缺证据/非法/同名不同内容均拒绝并保留原计划；Host 复核从绑定预览读取程序名。新增/更新 Core 与 Host.Core 回归；本地 Core 1377/1377、Host.Core 192/192、Python 11/11、WPF Host Release 0 警告 0 错误。R06.06 保持 🔄；统计不变（模块 4/23/1/16，追踪项 21/72/1/46，电脑验证 0/19）。提交 `47d1be2` 已推送，TeamCity 主构建 #105 / Job 1 #106 当前 pending。
+
+## 2026-12-25 · MOD-28 抢占/过期 Host 控制台接入（离线子范围）
+
+- `HostAudioPlaybackWorkspace` 新增按通道 `StartNext`、`ConfirmStopped`、请求级 `InterruptionPolicy`/`ExpiresAtUtc` 入队参数，并把停止确认状态汇总到所有活动通道；WPF 音频控制台加入启动通道、中断策略、过期秒数与“确认已停止”按钮。
+- Host.Core 新增 2 项回归（重播重排、取消丢弃、过期清理、非默认通道抢占确认）；本地 Host.Core **253/253**、Core **1475/1475**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- 提交 `2be0f97` 已推送；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 已成功（Linux acceptance、Windows acceptance 均 success）。R13.02/R13.03/R13.04/R13.05/R13.08 保持 🔄；PTT 打断、已播片段继续、真实音频物理停止与实机仍待完成；电脑验证 0/19。统计不变：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️38/🔄81/⚠️1/☐19；完整产品验收 0/44。
