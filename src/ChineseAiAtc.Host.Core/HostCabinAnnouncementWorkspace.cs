@@ -39,6 +39,12 @@ public sealed class HostCabinAnnouncementWorkspace : IDisposable
         _sessions.FlightPhaseChanged += OnFlightPhaseChanged;
     }
 
+    /// <summary>
+    /// Raised after a cabin announcement broadcast has been accepted and queued.
+    /// Repeat controls do not raise this event; a new automatic or manual broadcast does.
+    /// </summary>
+    public event Action<string, CabinAnnouncementStartResult>? AnnouncementStarted;
+
     public GlobalAudioManager Audio { get; }
 
     public bool AutoPhaseEnabled => _autoPhaseEnabled;
@@ -57,14 +63,20 @@ public sealed class HostCabinAnnouncementWorkspace : IDisposable
     public CabinAnnouncementStartResult NotifyPhase(
         string aircraftKey,
         FlightPhase phase,
-        CabinAnnouncementLanguage language = CabinAnnouncementLanguage.Both) =>
-        ServiceFor(aircraftKey).NotifyPhase(phase, language);
+        CabinAnnouncementLanguage language = CabinAnnouncementLanguage.Both)
+    {
+        var key = NormalizeKey(aircraftKey);
+        return Announce(key, ServiceFor(key).NotifyPhase(phase, language));
+    }
 
     public CabinAnnouncementStartResult StartManual(
         string aircraftKey,
         CabinAnnouncementKind kind,
-        CabinAnnouncementLanguage language = CabinAnnouncementLanguage.Both) =>
-        ServiceFor(aircraftKey).StartManual(kind, language);
+        CabinAnnouncementLanguage language = CabinAnnouncementLanguage.Both)
+    {
+        var key = NormalizeKey(aircraftKey);
+        return Announce(key, ServiceFor(key).StartManual(kind, language));
+    }
 
     public CabinAnnouncementControlResult Pause(string aircraftKey) => ServiceFor(aircraftKey).Pause();
 
@@ -161,12 +173,21 @@ public sealed class HostCabinAnnouncementWorkspace : IDisposable
         {
             var service = ServiceFor(aircraftKey);
             service.AutoPhaseEnabled = _autoPhaseEnabled;
-            service.NotifyPhase(phase);
+            Announce(aircraftKey, service.NotifyPhase(phase));
         }
         catch (Exception error)
         {
             LastError = error.Message;
         }
+    }
+
+    private CabinAnnouncementStartResult Announce(
+        string aircraftKey,
+        CabinAnnouncementStartResult result)
+    {
+        if (result.IsStarted)
+            AnnouncementStarted?.Invoke(aircraftKey, result);
+        return result;
     }
 
     private CabinAnnouncementService ServiceFor(string aircraftKey)

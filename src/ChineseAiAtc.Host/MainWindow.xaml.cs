@@ -60,6 +60,9 @@ public partial class MainWindow : Window
     private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
+    private readonly HostCrewEventRecorder? _crewEvents;
+    private readonly HostCrewEventSettingsStore? _crewEventSettings;
+    private CrewEventRecordingWindow? _crewEventWindow;
     private readonly GlobalAudioManager _audioManager;
     private readonly HostCoverageWorkspace? _coverage;
     private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
@@ -103,6 +106,28 @@ public partial class MainWindow : Window
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
 
+        string crewEventStartupMessage;
+        try
+        {
+            var settingsStore = new HostCrewEventSettingsStore(
+                HostCrewEventSettingsStore.DefaultFilePath);
+            var crewEvents = new HostCrewEventRecorder(
+                HostFlightRecordWorkspace.DefaultDirectory,
+                settingsStore.Load());
+            _crewEvents = crewEvents;
+            _crewEventSettings = settingsStore;
+            crewEventStartupMessage = $"机组事件记录设置已加载：{settingsStore.FilePath}";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException
+            or JsonException)
+        {
+            _crewEvents = null;
+            _crewEventSettings = null;
+            crewEventStartupMessage = $"机组事件记录不可用：{error.Message}";
+        }
+
         string audioSettingsStartupMessage;
         try
         {
@@ -125,6 +150,8 @@ public partial class MainWindow : Window
         _audioManager = sharedAudio;
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace, sharedAudio);
         _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, sharedAudio);
+        if (_crewEvents is not null)
+            _cabinAnnouncements.AnnouncementStarted += OnCabinAnnouncementStarted;
         _mealService = new HostMealServiceWorkspace(_workspace, sharedAudio);
         _destinationIntroductions = new HostDestinationIntroductionWorkspace(_workspace, sharedAudio);
 
@@ -205,6 +232,7 @@ public partial class MainWindow : Window
         AppendLog("Host 开发预览已启动；当前未连接 MSFS 2024。");
         AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
         AppendLog(historyStartupMessage);
+        AppendLog(crewEventStartupMessage);
         AppendLog(audioSettingsStartupMessage);
         AppendLog(coverageStartupMessage);
     }
@@ -912,7 +940,11 @@ public partial class MainWindow : Window
 
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)
     {
-        var window = new CopilotChecklistWindow { Owner = this };
+        var aircraftKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
+        var window = new CopilotChecklistWindow(_workspace, aircraftKey, _crewEvents)
+        {
+            Owner = this
+        };
         window.ShowDialog();
     }
 
@@ -990,6 +1022,40 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CrewEventsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_crewEventWindow is not null)
+        {
+            _crewEventWindow.Activate();
+            return;
+        }
+
+        var window = new CrewEventRecordingWindow(_workspace, _crewEvents, _crewEventSettings)
+        {
+            Owner = this
+        };
+        window.Closed += (_, _) => _crewEventWindow = null;
+        _crewEventWindow = window;
+        window.Show();
+    }
+
+    private void OnCabinAnnouncementStarted(
+        string aircraftKey,
+        CabinAnnouncementStartResult result)
+    {
+        if (_crewEvents is null)
+            return;
+        var summary = _workspace.GetSummary(aircraftKey);
+        if (summary is null)
+            return;
+        _crewEvents.RecordCabinAnnouncement(
+            summary.SessionId,
+            summary.CurrentFlightPhase,
+            result.Kind,
+            result.Language,
+            result.BroadcastId);
+    }
+
     private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -1061,6 +1127,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _bridgeTimer.Stop();
+        _cabinAnnouncements.AnnouncementStarted -= OnCabinAnnouncementStarted;
         _captainAnnouncements.Dispose();
         _cabinAnnouncements.Dispose();
         _mealService.Dispose();

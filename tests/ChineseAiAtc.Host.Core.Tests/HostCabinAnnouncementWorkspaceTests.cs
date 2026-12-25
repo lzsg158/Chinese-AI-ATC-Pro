@@ -177,4 +177,52 @@ public sealed class HostCabinAnnouncementWorkspaceTests
         Assert.AreEqual(CabinAnnouncementRunStatus.Completed, completed.Run.Status);
         Assert.IsTrue(completed.Run.Segments[0].Status == CabinAnnouncementSegmentStatus.Completed);
     }
+
+    [TestMethod]
+    public void AnnouncementStartedFiresForAcceptedAutomaticBroadcastsOnly()
+    {
+        var sessions = new HostSessionWorkspace();
+        var audio = new GlobalAudioManager();
+        using var announcements = new HostCabinAnnouncementWorkspace(sessions, audio, () => Start);
+        var started = new List<CabinAnnouncementStartResult>();
+        announcements.AnnouncementStarted += (key, result) =>
+        {
+            Assert.AreEqual("aircraft-a", key);
+            started.Add(result);
+        };
+
+        sessions.AddAircraftWithInitialState(
+            "aircraft-a", "CCA1234", FlightPhase.Parked, AtcStation.Ground);
+        Assert.AreEqual(1, started.Count);
+        Assert.AreEqual(CabinAnnouncementKind.Welcome, started[0].Kind);
+
+        var duplicate = announcements.NotifyPhase("aircraft-a", FlightPhase.Parked);
+        Assert.IsFalse(duplicate.IsStarted);
+        Assert.AreEqual(1, started.Count);
+    }
+
+    [TestMethod]
+    public void AnnouncementStartedFiresForAcceptedManualBroadcastsOnly()
+    {
+        var sessions = new HostSessionWorkspace();
+        var audio = new GlobalAudioManager();
+        using var announcements = new HostCabinAnnouncementWorkspace(sessions, audio, () => Start);
+        announcements.SetAutoPhaseEnabled(false);
+        var started = new List<CabinAnnouncementStartResult>();
+        announcements.AnnouncementStarted += (key, result) =>
+        {
+            Assert.AreEqual("aircraft-a", key);
+            started.Add(result);
+        };
+
+        sessions.AddAircraftWithInitialState(
+            "aircraft-a", "CCA1234", FlightPhase.Parked, AtcStation.Ground);
+        Assert.AreEqual(0, started.Count);
+
+        var manual = announcements.StartManual(
+            "aircraft-a", CabinAnnouncementKind.ArrivalPreparation, CabinAnnouncementLanguage.English);
+        Assert.IsTrue(manual.IsStarted);
+        Assert.AreEqual(1, started.Count);
+        Assert.AreEqual(CabinAnnouncementKind.ArrivalPreparation, started[0].Kind);
+    }
 }

@@ -15,6 +15,9 @@ namespace ChineseAiAtc.Host;
 public sealed class CopilotChecklistWindow : Window
 {
     private readonly HostCopilotChecklistWorkspace _workspace = new();
+    private readonly HostSessionWorkspace? _sessions;
+    private readonly string? _aircraftKey;
+    private readonly HostCrewEventRecorder? _crewEvents;
     private readonly ComboBox _aircraftClass = new() { SelectedIndex = 0, Margin = new Thickness(0, 2, 0, 0) };
     private readonly ComboBox _phase = new() { SelectedIndex = 0, Margin = new Thickness(0, 2, 0, 0) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
@@ -30,8 +33,14 @@ public sealed class CopilotChecklistWindow : Window
     };
     private bool _refreshing;
 
-    public CopilotChecklistWindow()
+    public CopilotChecklistWindow(
+        HostSessionWorkspace? sessions = null,
+        string? aircraftKey = null,
+        HostCrewEventRecorder? crewEvents = null)
     {
+        _sessions = sessions;
+        _aircraftKey = string.IsNullOrWhiteSpace(aircraftKey) ? null : aircraftKey.Trim();
+        _crewEvents = crewEvents;
         Title = "AI 副驾驶检查单（离线）";
         Width = 760;
         Height = 780;
@@ -57,7 +66,7 @@ public sealed class CopilotChecklistWindow : Window
         nav.Children.Add(MakeButton("上一阶段", (_, _) => MovePhase(-1)));
         nav.Children.Add(MakeButton("下一阶段", (_, _) => MovePhase(1)));
         nav.Children.Add(MakeButton("读取当前项", (_, _) => Run(_workspace.ReadCurrent)));
-        nav.Children.Add(MakeButton("确认当前项（人工）", (_, _) => Run(_workspace.ConfirmCurrent)));
+        nav.Children.Add(MakeButton("确认当前项（人工）", (_, _) => ConfirmCurrent()));
         nav.Children.Add(MakeButton("重置当前阶段", (_, _) => Run(_workspace.ResetCurrentPhase)));
         nav.Children.Add(MakeButton("报告复飞", (_, _) => Run(_workspace.ReportGoAround)));
         panel.Children.Add(nav);
@@ -116,6 +125,33 @@ public sealed class CopilotChecklistWindow : Window
         {
             _status.Text = "检查单操作失败：" + error.Message;
         }
+    }
+
+    private void ConfirmCurrent()
+    {
+        var before = _workspace.Snapshot();
+        var itemId = before.CurrentItemId;
+        var result = _workspace.ConfirmCurrent();
+        Apply(result);
+        if (result.Status is not (CopilotChecklistActionStatus.Confirmed
+            or CopilotChecklistActionStatus.PhaseComplete)
+            || string.IsNullOrWhiteSpace(itemId)
+            || _crewEvents is null
+            || _sessions is null
+            || _aircraftKey is null)
+            return;
+
+        var summary = _sessions.GetSummary(_aircraftKey);
+        if (summary is null || !_crewEvents.IsRecordingFlight(summary.SessionId))
+            return;
+
+        if (_crewEvents.RecordCopilotChecklist(
+                summary.SessionId,
+                summary.CurrentFlightPhase,
+                itemId,
+                result.Message) is null
+            && _crewEvents.LastError is not null)
+            _status.Text += "（机组事件记录失败：" + _crewEvents.LastError + "）";
     }
 
     private void MovePhase(int delta)
