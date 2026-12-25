@@ -53,6 +53,9 @@ public partial class MainWindow : Window
         PhaseValues.Select(AtcLabels.Phase).ToArray();
 
     private readonly HostSessionWorkspace _workspace;
+    private readonly HostPilotTakeoverCoordinator _pilotTakeover;
+    private DashboardConnectionState _dashboardConnection = DashboardConnectionState.Disconnected;
+    private string? _dashboardConnectionDetail;
     private readonly HostCaptainAnnouncementWorkspace _captainAnnouncements;
     private readonly HostCabinAnnouncementWorkspace _cabinAnnouncements;
     private readonly HostMealServiceWorkspace _mealService;
@@ -111,6 +114,8 @@ public partial class MainWindow : Window
             _workspace = new HostSessionWorkspace();
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
+
+        _pilotTakeover = new HostPilotTakeoverCoordinator(_workspace);
 
         string crewEventStartupMessage;
         try
@@ -264,6 +269,7 @@ public partial class MainWindow : Window
         AppendLog(audioSettingsStartupMessage);
         AppendLog(coverageStartupMessage);
         AppendLog(radioPanelStartupMessage);
+        UpdateDashboard();
     }
 
     private void AddAircraftButton_Click(object sender, RoutedEventArgs e)
@@ -393,14 +399,20 @@ public partial class MainWindow : Window
             ClearTrafficView();
             _bridgeTimer.Start();
             SetBridgeControls(connected: true);
+            _dashboardConnection = DashboardConnectionState.Disconnected;
+            _dashboardConnectionDetail = "Bridge 监督器已启动，等待 SimConnect 连接与遥测。";
             BridgeStatusText.Text = "Bridge 监督器已启动，等待 SimConnect 连接与遥测。";
+            UpdateDashboard();
             AppendLog("已启动 Bridge 监督器（实验性本机接入）。");
         }
         catch (Exception error) when (error is ArgumentException or IOException
             or InvalidOperationException or UnauthorizedAccessException)
         {
             _bridgeSupervisor = null;
+            _dashboardConnection = DashboardConnectionState.Disconnected;
+            _dashboardConnectionDetail = null;
             BridgeStatusText.Text = $"无法启动 Bridge：{error.Message}";
+            UpdateDashboard();
         }
     }
 
@@ -419,6 +431,8 @@ public partial class MainWindow : Window
         var supervisor = _bridgeSupervisor;
         _bridgeSupervisor = null;
         _lastBridgeProcess = null;
+        _dashboardConnection = DashboardConnectionState.Disconnected;
+        _dashboardConnectionDetail = null;
         SetBridgeControls(connected: false);
 
         if (supervisor is null)
@@ -467,6 +481,11 @@ public partial class MainWindow : Window
             var failure = supervisor.LastFailure;
             BridgeStatusText.Text = $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
                 (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}");
+            _dashboardConnection = DashboardConnectionState.Disconnected;
+            _dashboardConnectionDetail = string.IsNullOrWhiteSpace(failure)
+                ? null
+                : $"最近错误：{failure}";
+            UpdateDashboard();
             return;
         }
 
@@ -475,6 +494,9 @@ public partial class MainWindow : Window
         {
             _radioPanel.ClearTelemetry();
             BridgeStatusText.Text = "SimConnect 已连接，等待有效遥测。";
+            _dashboardConnection = DashboardConnectionState.WaitingForTelemetry;
+            _dashboardConnectionDetail = null;
+            UpdateDashboard();
             return;
         }
 
@@ -515,6 +537,9 @@ public partial class MainWindow : Window
         BridgeStatusText.Text = observed.Callsign is null
             ? "SimConnect 已连接，遥测有效；尚未取得有效的本机呼号。"
             : $"SimConnect 已连接，遥测有效；本机呼号 {observed.Callsign}。";
+        _dashboardConnection = DashboardConnectionState.Connected;
+        _dashboardConnectionDetail = null;
+        UpdateDashboard();
     }
 
     private async void SendByKeyButton_Click(object sender, RoutedEventArgs e)
@@ -678,6 +703,7 @@ public partial class MainWindow : Window
 
     private void UpdateSelectedSession()
     {
+        UpdateDashboard();
         MessageInput.IsEnabled = !_isSending;
         SendByCallsignButton.IsEnabled = !_isSending;
         AiCandidateCheckBox.IsEnabled = !_isSending;
@@ -928,6 +954,91 @@ public partial class MainWindow : Window
             _workspace,
             (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey) { Owner = this };
         window.ShowDialog();
+        UpdateDashboard();
+    }
+
+    private void ModulePagesButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new ModulePagesWindow(MainDashboardService.Pages) { Owner = this };
+        window.ShowDialog();
+        if (window.SelectedAction is { } action)
+            OpenModulePageAction(action);
+    }
+
+    private void OpenModulePageAction(ModulePageAction action)
+    {
+        switch (action)
+        {
+            case ModulePageAction.ManualRoute:
+                ManualRouteButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.RoutePreview:
+                RoutePreviewButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.Coverage:
+                CoverageButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.ExternalTraffic:
+                ExternalTrafficButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.CaptainAnnouncement:
+                CaptainAnnouncementButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.Checklist:
+                ChecklistButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.SpeechSettings:
+                SpeechSettingsButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.Readback:
+                ReadbackButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.FlightRecords:
+                FlightRecordsButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.Replay:
+                FlightReplayButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.Diagnostics:
+                DiagnosticsButton_Click(this, new RoutedEventArgs());
+                break;
+        }
+    }
+
+    private void UpdateDashboard()
+    {
+        if (DashboardConnectionText is null || _pilotTakeover is null)
+            return;
+
+        var selected = SessionGrid?.SelectedItem as AtcSessionSummary;
+        var radio = selected is null
+            ? null
+            : _radioPanel.Build(
+                selected.AircraftKey,
+                selected,
+                selectedTransmit: null,
+                DateTimeOffset.UtcNow);
+        var view = MainDashboardService.Build(new DashboardRequest
+        {
+            Session = selected,
+            Connection = _dashboardConnection,
+            ConnectionDetail = _dashboardConnectionDetail,
+            Radio = radio,
+            TakeoverActive = selected is null
+                ? null
+                : _pilotTakeover.IsTakeoverActive(selected.AircraftKey),
+            TrafficTargetCount = _trafficTargets.Count,
+            NowUtc = DateTimeOffset.UtcNow
+        });
+
+        DashboardConnectionText.Text = view.ConnectionText;
+        DashboardStationText.Text = view.StationText;
+        DashboardExchangeText.Text = view.ExchangeText;
+        DashboardRadioText.Text = view.RadioText;
+        DashboardTakeoverText.Text = view.TakeoverText;
+        DashboardIssuesText.Text = view.Issues.Count == 0
+            ? string.Empty
+            : $"问题：{string.Join(" ", view.Issues)}";
     }
 
     private void CaptainAnnouncementButton_Click(object sender, RoutedEventArgs e)

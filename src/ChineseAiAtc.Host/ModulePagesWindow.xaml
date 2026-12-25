@@ -1,0 +1,49 @@
+<Window x:Class="ChineseAiAtc.Host.ModulePagesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="功能页" Width="760" Height="560" MinWidth="680" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Grid.ColumnSpan="3" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="R16.05 功能页导航：集中列出计划与导航、机场与雷达、机组与客舱、语音、记录与回放、账户与更新、诊断。页面只打开已有桌面入口；“部分可用”表示还有未接入部分，不代表相关实机功能已验证。" />
+
+        <ListBox x:Name="PageList" Grid.Row="1" Grid.Column="0"
+                 DisplayMemberPath="Title" SelectionChanged="PageList_SelectionChanged" />
+
+        <Border Grid.Row="1" Grid.Column="2" BorderBrush="#C8D3DE" BorderThickness="1"
+                CornerRadius="4" Padding="14" Background="#F7F9FB">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock x:Name="PageTitleText" Grid.Row="0" FontSize="20" FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="PageSummaryText" Grid.Row="1" Margin="0,8,0,0"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="PageAvailabilityText" Grid.Row="2" Margin="0,10,0,0"
+                           TextWrapping="Wrap" Foreground="#0B5394" />
+                <TextBlock x:Name="PageHintText" Grid.Row="3" Margin="0,10,0,0"
+                           TextWrapping="Wrap" Foreground="#555555" />
+                <TextBlock x:Name="PageStatusText" Grid.Row="4" Margin="0,10,0,0"
+                           TextWrapping="Wrap" />
+                <WrapPanel x:Name="ActionPanel" Grid.Row="5" Margin="0,12,0,0" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

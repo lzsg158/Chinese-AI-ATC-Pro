@@ -13,6 +13,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -66,7 +67,34 @@
             </Grid>
         </GroupBox>
 
-        <Grid Grid.Row="2" Margin="0,12,0,0">
+        <Border Grid.Row="2" Background="#EEF4FA" BorderBrush="#9CB6CE"
+                BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="DashboardConnectionText" TextWrapping="Wrap"
+                               Text="连接：未连接。" />
+                    <TextBlock x:Name="DashboardStationText" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="当前席位：未选择会话。" />
+                    <TextBlock x:Name="DashboardExchangeText" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="收发：无活动会话。" />
+                    <TextBlock x:Name="DashboardRadioText" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="电台：无活动会话。" />
+                    <TextBlock x:Name="DashboardTakeoverText" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="接管：未选择会话。" />
+                    <TextBlock x:Name="DashboardIssuesText" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="#B00020" />
+                </StackPanel>
+                <Button x:Name="ModulePagesButton" Grid.Column="1" VerticalAlignment="Top"
+                        Margin="12,0,0,0" Padding="12,4" Content="功能页..."
+                        Click="ModulePagesButton_Click" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="380" />
                 <ColumnDefinition Width="16" />
