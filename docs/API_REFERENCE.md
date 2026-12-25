@@ -872,6 +872,12 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 返回 `HostRoutePreviewResult(IsReady, PlanId, PlanVersion, RouteKey, OriginAirportId, DestinationAirportId, Segments, Handoffs, Issues)`。输入错误码包括 `ROUTE_FILE_REQUIRED`、`CLAIMS_FILE_REQUIRED`、`ROUTE_FILE_READ`、`CLAIMS_FILE_READ`、`ROUTE_JSON_INVALID`、`CLAIMS_JSON_INVALID`；缺失/未知/错误席位及交接问题沿用解析器问题码。
 - 解析器失败时 `Segments` 与 `Handoffs` 为空；路线键仅在路线文档成功解析并可用时返回。该 API 不连接 MSFS、不接收遥测、不调谐 COM、不生成许可。
 - WPF `RoutePreviewWindow` 由主窗口“航线预览...”和覆盖面板“航线预览...”打开；界面只做离线展示，Windows 桌面人工操作不属于本 API 单元测试范围。
+### R17.04 · Host 离线放行/改航状态（开发预览）
+
+- `HostRouteReleaseCoordinator` 在 Host.Core 按会话键持有独立 `RouteReleaseGate`：`ActiveRoute(flightKey)`、`ActivateFiles(flightKey, routePath, catalogPath, expectedSha256)`、`Activate(flightKey, routeJson, catalogJson, expectedSha256)`、`RerouteFiles(flightKey, expectedStamp, activeLegIndex, confirmedFixId, confirmedPositionId, revisedRoutePath, catalogPath, expectedSha256)`、`Reroute(...)`、`CancelReroute(flightKey, expectedStamp)`；返回 `HostRouteReleaseResult(Accepted, Code, Message, Active, Diagnostics)`。
+- 路线采用严格 `RoutePlan` JSON；审核包调用 `ReviewedRouteCatalog.Load(ReadOnlyMemory<byte>, expectedSha256, out diagnostic)` 按原始文件字节校验独立 SHA-256（每个输入最大 2 MiB）。成功码为 `ACTIVE`、`REROUTED`、`CANCELLED`；拒绝保留当前快照并返回稳定错误码（如 `ALREADY_ACTIVE`、`ANCHOR_MISMATCH`、`STALE_ACTIVATION`、`PREFIX_MISMATCH`、`ROUTE_JSON_INVALID`、`CATALOG_FILE_REQUIRED`）。
+- 协调器只表示离线放行状态：不连接 COM、MSFS 或 `AtcSession`，不生成 ATC 许可、复诵或频率转移，不写文件。`RoutePreviewWindow` 的“放行 / 改航”页由 `MainWindow`/`CoverageWindow` 共享；无选中会话时键为 `__preview__`。
+
 
 ## MOD-32 / R15.01 · 离线航班自动记录（Core 基础与 Host 自动采集）
 

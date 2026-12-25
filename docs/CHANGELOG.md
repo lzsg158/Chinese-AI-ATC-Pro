@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-26 — MOD-04 R17.04 Host 离线放行/改航状态入口（离线子范围）
+- 新增 `HostRouteReleaseCoordinator`：按会话键持有独立 `RouteReleaseGate`；严格解析路线 JSON，审核航线包按原字节校验独立 SHA-256，支持激活、锚点改航和取消待处理改航；拒绝时保留当前生效快照并返回稳定错误码；不接 COM/MSFS/AtcSession，不生成许可或转频。
+- `RoutePreviewWindow` 增加“放行 / 改航”页，`MainWindow`/`CoverageWindow` 共享协调器并按会话 ID 隔离；新增 `HostRouteReleaseCoordinatorTests` 6 项；本地 Core **1539/1539**、Host.Core **293/293**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `11b94c7`；GitHub Actions [51853620585](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51853620585) 两个作业 success。R17.04 与 MOD-04 保持 🔄（完整航路/实际计划接入、真实 COM 与实机未验）；统计不变：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️61/🔄58/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-25 — MOD-41 R16.05 仪表板与完整功能页（离线范围）
 - 新增 `DesktopShellModels`、`MainDashboardService`：固定仪表板合成连接、当前席位、收发、电台与人工接管状态，缺测/过期/等待转频显式标注、问题去重；七个功能页目录（计划与导航、机场与雷达、机组与客舱、语音、记录与回放、账户与更新、诊断）标明可用/部分可用/不可用。
 - `MainWindow` 增加顶部固定仪表板与“功能页...”入口，`ModulePagesWindow` 路由到现有桌面窗口；不编造遥测、不强制登录、不连接真实 COM/音频、不注册全局快捷键。

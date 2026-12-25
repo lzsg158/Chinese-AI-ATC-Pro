@@ -1,6 +1,14 @@
 # Development Status
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
+
+## 2026-12-26 · MOD-04 R17.04 Host 离线放行/改航状态入口（离线子范围）
+
+- 新增 `HostRouteReleaseCoordinator`：按会话键为每条离线飞行持有独立 `RouteReleaseGate`，用严格 JSON 解析路线、以审核包原字节校验独立 SHA-256，支持首次激活、锚点改航和取消待处理改航；失败保留当前生效快照并返回稳定错误码。
+- `RoutePreviewWindow` 增加“放行 / 改航”页（审核包与 SHA、当前放行状态、改航锚点/航点/席位、取消待处理改航），`MainWindow` 与 `CoverageWindow` 共享协调器并按当前会话 ID 隔离；窗口仍只做离线状态操作，不接 COM/MSFS/AtcSession，不生成 ATC 许可或转频。
+- 新增 Host.Core `HostRouteReleaseCoordinatorTests` 6 项；本地 Core **1539/1539**、Host.Core **293/293**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `11b94c7` 已推送；GitHub Actions 运行 [51853620585](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51853620585) 的 Linux acceptance、Windows acceptance 均 success。
+- R17.04 与 MOD-04 保持 🔄：本次补充 Host 离线放行/改航状态入口，完整航路点/扇区解析、实际飞行计划接入、真实 COM 与实机验收仍待完成；统计不变（44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️61/🔄58/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44）。
 
 ## 2026-12-25 · MOD-41 R16.05 仪表板与功能页（离线范围）
 

@@ -1900,3 +1900,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Core.Tests/MainDashboardServiceTests.cs`（6 项）：无会话空态；连接会话与无线电快照合成；等待遥测详情；缺测无线电/未知接管问题；等待确认转频问题保留；七个功能页目录完整。
 - 本地 Core **1539/1539**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `901e4d0`，GitHub Actions [51787605701](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51787605701) 两个作业均 success。仅离线逻辑与 Windows 编译验证；不证明 Windows 界面人工操作、真实 COM/音频、全局快捷键或实机。
+
+## 2026-12-26 · MOD-04 / R17.04 Host 离线放行/改航状态测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostRouteReleaseCoordinatorTests.cs`（6 项）：合法审核包与完整路线激活；错误 PIN/无效目录/无效路线不发布；改航需要精确锚点且失败保留旧快照；取消改航使旧 stamp 失效并保留当前计划；不同飞行键状态隔离；文件入口的有界读取与缺失/超限报告。
+- 本地 Core **1539/1539**、Host.Core **293/293**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `11b94c7`，GitHub Actions [51853620585](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51853620585) 两个作业 success。仅离线状态逻辑与 Windows 编译验证；不代表真实 COM、实际飞行计划、MSFS 或实机放行通过。
