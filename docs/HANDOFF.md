@@ -634,7 +634,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br>  ☑️ R01.04 飞行阶段和多机会话（离线范围完成，实机待验） <br> ☑️ R01.09 通话与复诵历史（原清单范围完成；Core 保留清理、Host 日期筛选与保留清理已接入） <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，Host 离线审核预览已接入，生产证据来源与实机待验） <br> 🔄 V01 AI 候选意图接入（Core 安全边界与 Host 离线演示入口已实现，真实模型/语音待接入） |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
-| MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析、Host 预览与放行/改航状态入口已合入；完整航路点解析、实际计划/COM/实机待完成） |
+| MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析、Host 预览、放行/改航状态入口与 SimBrief OFP 航路规范化已合入；完整航路点/扇区解析、实际计划/COM/实机待完成） |
 | MOD-05 | ☑️ 七类席位 | ☑️ R01.02 放行、机坪、地面、塔台、离场、进近、区调的中式专业用语 <br> ☑️ R02.03 逐机场席位配置及合并 |
 | MOD-06 | 🔄 全程雷达与引导 | ☑️ R04.01 自机目标和飞行条（离线组装与 Host 飞行条已合入，实机待验） <br> 🔄 R04.04 飞行参数与航迹（离线记录已合入，实机待验） <br> 🔄 R04.05 航向高度速度引导（离线校验已合入，实机待验） <br> 🔄 R04.06 进近、复飞与交接（离线评估+Host入口已合入，实机待验） <br> 🔄 R04.07 跑道占用及地空冲突（离线判定+Host入口已合入，实机待验） <br> 🔄 V06 进近排序（离线判定+Host入口已合入，实机待验） |
 | MOD-07 | 🔄 语音引导联动 | 🔄 R04.08 语音雷达引导（离线入队+Host入口已合入，真实TTS/实机待验） <br> 🔄 V07 可选自动驾驶联动（离线判定+Host入口已合入，真实自动驾驶/实机待验） |
@@ -4307,7 +4307,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 将 R04.01 置为 ☑️（离线范围）；MOD-06 保持 🔄（实时自机雷达、交通与冲突等其余项待做）。统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️65/🔄55/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
 - 下一项：按清单复核剩余可离线子项（重点核实 MOD-21 R09.01 的机模联动/换机重验是否仍有离线可做部分）；Windows/MSFS 2024、真实 COM、音频与外部服务项继续挂在 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
 
-<a id="latest"></a>
 ## 2026-12-26 · MOD-21 R09.01 检查单机模联动与换机重验（离线范围）
 
 - 新增 `HostChecklistAircraftLinkWorkspace`（`src/ChineseAiAtc.Host.Core/HostChecklistAircraftLinkWorkspace.cs`）：操作员显式声明 Bridge 机模标题到 4 类检查单模板的联动，保存于 `%LOCALAPPDATA%/ChineseAiAtcPro/checklist-aircraft-links.json`（schemaVersion 1、最多 100 条、128 KiB 上限、严格 JSON、原子写入并在失败时回滚）；标题校验 1–256 个非控制字符，匹配不区分大小写；重复/非法/超限条目加载时忽略并警告；不根据标题猜测类别。
@@ -4317,3 +4316,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交 `e028029` 已推送；GitHub Actions 运行 [51862144608](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51862144608) 的 Linux acceptance、Windows acceptance 均 success。
 - 将 R09.01 置为 ☑️（离线范围）；MOD-21 置为 ☑️（离线范围；R09.02/R09.03/R09.05 均已 ☑️）。真实机模探测、各机型专属程序内容、真实 TTS/音频、Windows 人工交互与 MSFS 2024 实机仍属 PC-13。统计：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️66/🔄54/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
 - 下一项：按清单复核剩余可离线子项（重点核对 MOD-04 R17.04 的完整航路点/实际飞行计划接入等是否可离线继续）；Windows/MSFS 2024、真实 COM、音频与外部服务项继续挂在 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
+
+<a id="latest"></a>
+## 2026-12-26 · MOD-04 R17.04 SimBrief OFP 航路规范化（离线子范围）
+
+- 新增 `SimBriefRoutePlanBuilder`：把已接受的操作员 OFP 计划规范化为 `RoutePlan` 与 `RouteWaypointClaim`；校验起降机场、导航版本与离/进近席位成对；优先 navlog 航点，无 navlog 时用结构化航段，SID/STAR 未展开显式报告且不猜程序航点；重复同名航点按出现顺序编号（`#2`/`#3`）；结构化航路限制 token 仅绑定 From/To 精确匹配的航段；坐标不全/越界置空并报告；断链、自环、非法/不足航点 fail-closed；`NavigationIdentityValidated` 恒为 false。
+- 新增 Core `SimBriefRoutePlanBuilderTests` 7 项；本地 Core **1556/1556**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `5ac5806` 已推送；GitHub Actions 运行 [51864599813](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51864599813) 的 Linux acceptance、Windows acceptance 均 success。
+- R17.04 与 MOD-04 保持 🔄：本次仅补 OFP 航路规范化；完整航路点/扇区解析、实际飞行计划接入、真实 COM 与实机验收仍待完成。统计不变：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️66/🔄54/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：继续按清单复核剩余开发项的可离线子范围；Windows/MSFS 2024、真实 COM、音频与外部服务项继续挂起在 [PC_VERIFICATION.md](PC_VERIFICATION.md)。

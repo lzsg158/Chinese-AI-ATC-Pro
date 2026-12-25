@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-04 R17.04 SimBrief OFP 航路规范化（离线子范围）
+
+- 新增 `SimBriefRoutePlanBuilder`（`src/ChineseAiAtc.Core/Services/SimBriefRoutePlanBuilder.cs`）：把已接受的操作员 OFP 计划规范化为 `RoutePlan` 与 `RouteWaypointClaim`，不声称导航身份已验证；校验起降机场非同一、项目机场编号与导航版本、离站/进近席位成对（均合法时保留，缺一即报错）。优先使用 navlog 航点，缺失时使用结构化航路航段；SID/STAR 未展开时显式报告 `ROUTE_PROCEDURE_NOT_EXPANDED` 且不猜测程序航点；重复同名航点按出现顺序加 `#2`/`#3` 序号，避免把重复点误认为同一位置；结构化航路的限制 token（如 `F350`）只绑定到 From/To 精确匹配的航段并作为 `AltitudeBandId`，未匹配/多匹配/冲突逐项报告；坐标缺失、只有一维或越界时置空并报告，不自造值。断链、自环、空/非法航点、航点不足等均 fail-closed 返回无计划。
+- 新增 Core `SimBriefRoutePlanBuilderTests` 7 项（重复航点与坐标、限制绑定精确航段、无 navlog 的结构化航路、限制与席位、非法输入、断链/自环、单点/坐标不全）；本地 Core **1556/1556**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `5ac5806` 已推送；GitHub Actions 运行 [51864599813](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51864599813) 的 Linux acceptance、Windows acceptance 均 success。
+- R17.04 与 MOD-04 保持 🔄：本次补充 OFP 航路规范化为 RoutePlan/航点声明；完整航路点/扇区解析、实际飞行计划接入、真实 COM 与实机验收仍待完成。统计不变：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️66/🔄54/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：继续按清单复核剩余开发项的可离线子范围；Windows/MSFS 2024、真实 COM、音频与外部服务项继续挂起，不因等待而虚构完成。
+
 
 ## 2026-12-26 · MOD-21 R09.01 检查单机模联动与换机重验（离线范围）
 

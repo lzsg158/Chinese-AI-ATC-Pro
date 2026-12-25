@@ -1938,3 +1938,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 Core 1 项（`CopilotChecklistTests`）：同一类别换机重验仍清空全部确认并回到航前；切换到新类别；未提供类别时保留当前类别并要求人工确认。
 - 新增 Host.Core 4 项：`HostCopilotChecklistWorkspaceTests` 验证换机重验清空确认并应用联动类别；`HostChecklistAircraftLinkTests` 验证绑定持久化与解除、非法/重复条目警告、身份跟踪器对身份变化/缺失/未联动标题的处理（不猜测类别）。
 - 本地 Core **1549/1549**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `e028029`，GitHub Actions [51862144608](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51862144608) 两个作业 success。仅离线存储、状态机与窗口编译验证；不证明真实机模识别、专属程序内容、真实音频、Windows 界面人工操作或 MSFS 实机通过。
+
+## 2026-12-26 · MOD-04 / R17.04 SimBrief OFP 航路规范化测试
+
+- `tests/ChineseAiAtc.Core.Tests/SimBriefRoutePlanBuilderTests.cs`（7 项）：navlog 重复同名航点按出现顺序得到 `FIX:<id>` / `FIX:<id>#2` 且坐标不丢失；结构化航路限制 token 只绑定精确匹配的 navlog 航段；无 navlog 时使用结构化航段并用 `ROUTE_PROCEDURE_NOT_EXPANDED` 标记未展开 SID/STAR；无 navlog 的结构化航段、限制与席位可生成完整计划；非法输入分别报告 `ROUTE_PLAN_UNAVAILABLE`、`ROUTE_AIRPORTS_INVALID`、`ROUTE_AIRPORTS_SAME`、`ROUTE_NAVIGATION_VERSION_REQUIRED`、`ROUTE_TERMINALS_REQUIRED`、`ROUTE_POINTS_UNAVAILABLE`；断链/自环/单点/坐标不全显式报告且不伪造坐标。
+- 本地 Core **1556/1556**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `5ac5806`，GitHub Actions [51864599813](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51864599813) 两个作业 success。仅离线规范化，不证明导航数据身份、真实计划接入或 MSFS/COM 通过。

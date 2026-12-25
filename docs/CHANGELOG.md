@@ -4,6 +4,11 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+
+## 2026-12-26 — MOD-04 R17.04 SimBrief OFP 航路规范化（离线子范围）
+- 新增 `SimBriefRoutePlanBuilder`：将已接受 OFP 规范化为 `RoutePlan` 与 `RouteWaypointClaim`，重复同名航点按出现序号编号，结构化航路限制 token 仅绑定匹配航段，SID/STAR 未展开和坐标缺测显式报告，断链/自环/非法输入 fail-closed；`NavigationIdentityValidated` 恒为 false。
+- 新增 Core `SimBriefRoutePlanBuilderTests` 7 项；本地 Core **1556/1556**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `5ac5806`，GitHub Actions [51864599813](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51864599813) Linux acceptance、Windows acceptance 均 success；R17.04/MOD-04 保持 🔄；统计不变：44 模块 ☑️15/🔄23/⚠️1/☐5，140 追踪项 ☑️66/🔄54/⚠️1/☐19，电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-26 — MOD-21 R09.01 检查单机模联动与换机重验（离线范围）
 - 新增 `HostChecklistAircraftLinkWorkspace`（操作员声明机模标题→4 类检查单类别，最多 100 条，原子保存，不根据标题猜测）与 `HostChecklistAircraftLinkTracker`（按 Bridge 进程/代次/标题身份检测变化）；新增 `CopilotChecklistSession.RevalidateForAircraftChange` 与 Host 包装重验；身份变化/失效时清空确认并回到航前，缺失身份或无联动时等待人工确认。
 - `CopilotChecklistWindow` 增加机模身份/联动状态、绑定/解除按钮与 1 秒身份轮询，`MainWindow` 传入 Bridge 监督器；自动读项仍只入统一音频队列、不自动确认。

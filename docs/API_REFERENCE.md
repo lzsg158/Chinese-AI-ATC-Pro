@@ -1361,3 +1361,10 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `HostChecklistAircraftLinkTracker`：`Observe(BridgeAircraftIdentity)` 返回 `HostChecklistAircraftLinkUpdate(IsFirstObservation, IdentityChanged, IsAvailable, Title, LinkedClass, Message)`；`SourceKey` 包含 Bridge 进程实例、连接代次与标题，标题变化、进程/代次变化或身份不可用均视为身份变化；身份不可用时不给出联动类别，也不沿用旧标题。
 - `CopilotChecklistSession.RevalidateForAircraftChange(ChecklistAircraftClass? aircraftClass = null)` 与 `HostCopilotChecklistWorkspace.RevalidateForAircraftChange(...)`：清空全部阶段确认并回到 `Preflight`，指定类别时切换到该类别（同类也会重验）；未指定时保留当前本地类别并要求人工确认。`HostCopilotChecklistWorkspace` 在自动读项开启时只把当前项加入统一音频队列，不自动确认。
 - `CopilotChecklistWindow` 增加“机模联动”区：显示当前身份/联动状态、绑定到所选类别、解除联动按钮；每 1 秒读取最新 `BridgeTelemetryObservation` 的机模标题（`BridgeAircraftIdentityReader` 的 6 秒新鲜度约束），身份变化/失效时调用重验；`MainWindow` 将 `_bridgeSupervisor` 传入窗口。只读离线，不连接 MSFS/COM/网络，不实现真实机模探测、各机型专属程序内容、真实 TTS 或音频。
+
+<a id="r1704-simbrief-route-normalization"></a>
+## R17.04 · SimBrief OFP 航路规范化（离线 Core）
+
+- `src/ChineseAiAtc.Core/Services/SimBriefRoutePlanBuilder.cs`：`RoutePlanBuildResult(RoutePlan? Plan, IReadOnlyList<RouteWaypointClaim> Waypoints, IReadOnlyList<SimBriefPlanIssue> Issues, bool IsComplete)`，属性 `IsUsable => Plan is not null`、`NavigationIdentityValidated => false`；`Build(SimBriefPlanResult? plan, string? originAirportId, string? destinationAirportId, string? navigationVersion, string? departurePositionId = null, string? approachPositionId = null)`。起降机场必须不同且满足项目编号格式，导航版本必填，离站/进近席位必须成对（任一单独提供都报 `ROUTE_TERMINALS_REQUIRED`）。计划优先使用 navlog 航点（必须全部带合法标识）；无 navlog 时使用 `SimBriefRouteParser` 的结构化航段，SID/STAR 已提供但未展开时报告 `ROUTE_PROCEDURE_NOT_EXPANDED` 并保持不完整。重复同名航点按出现顺序生成 `FIX:<id>`、`FIX:<id>#2`…；坐标缺失/一维/越界置空并报告 `ROUTE_COORDINATE_INCOMPLETE`，不填写城市或归属来源。结构化航路限制 token（如 `F350`）只挂到 From/To 精确匹配的航段，未匹配/多匹配/冲突分别报告 `ROUTE_BAND_UNMATCHED`、`ROUTE_BAND_AMBIGUOUS`、`ROUTE_BAND_CONFLICT`。断链、自环、非法航点、航点不足均 fail-closed 返回无计划。
+- 不验证导航数据身份、不接真实飞行计划或 COM；`RouteWaypointClaim.CityId`/`Latitude`/`Longitude`/`AttributionSource` 保持可见缺测，后续由调用方决定是否补证。
+
