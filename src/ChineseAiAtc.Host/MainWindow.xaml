@@ -201,6 +201,8 @@
                                     Content="飞行事件..." Click="CrewEventsButton_Click" />
                             <Button x:Name="FlightReplayButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="航班回放..." Click="FlightReplayButton_Click" />
+                            <Button x:Name="LandingAnalysisButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="着陆分析..." Click="LandingAnalysisButton_Click" />
                             <Button x:Name="ExternalTrafficButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="外部航班..." Click="ExternalTrafficButton_Click" />
                             <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"

@@ -1010,6 +1010,26 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void LandingAnalysisButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var records = new HostFlightRecordWorkspace(HostFlightRecordWorkspace.DefaultDirectory);
+            var window = new LandingAnalysisWindow(new HostLandingAnalysisWorkspace(records))
+            {
+                Owner = this
+            };
+            window.ShowDialog();
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            StatusText.Text = $"着陆分析不可用：{error.Message}";
+            AppendLog(StatusText.Text);
+        }
+    }
+
     private void FlightReplayButton_Click(object sender, RoutedEventArgs e)
     {
         try
