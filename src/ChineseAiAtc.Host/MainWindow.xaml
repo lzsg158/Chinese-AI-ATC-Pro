@@ -174,6 +174,8 @@
                             <Button x:Name="AudioSettingsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="音频设置..." IsEnabled="False"
                                     Click="AudioSettingsButton_Click" />
+                            <Button Margin="8,0,0,0" Padding="10,4"
+                                    Content="音频控制台..." Click="AudioConsoleButton_Click" />
                             <Button x:Name="CoverageButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="覆盖面板..." Click="CoverageButton_Click" />
                             <Button x:Name="RoutePreviewButton" Margin="8,0,0,0" Padding="10,4"

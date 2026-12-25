@@ -46,6 +46,12 @@ public sealed class GlobalAudioManager
 
     public int PendingCount => _queue.Count;
 
+    /// <summary>
+    /// Copies pending requests in their current scheduling order. Expired entries remain
+    /// visible until dequeue or PruneExpired removes them.
+    /// </summary>
+    public IReadOnlyList<AudioRequest> PendingRequests => _queue.Snapshot();
+
     /// <summary>Active playback on the default channel (compatibility convenience).</summary>
     public AudioPlayback? ActivePlayback => ActivePlaybackForChannel(null);
 

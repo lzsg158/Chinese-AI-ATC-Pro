@@ -60,6 +60,7 @@ public partial class MainWindow : Window
     private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
+    private readonly GlobalAudioManager _audioManager;
     private readonly HostCoverageWorkspace? _coverage;
     private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
@@ -121,6 +122,7 @@ public partial class MainWindow : Window
         }
 
         var sharedAudio = new GlobalAudioManager(settings: _audioSettings?.Settings);
+        _audioManager = sharedAudio;
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace, sharedAudio);
         _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, sharedAudio);
         _mealService = new HostMealServiceWorkspace(_workspace, sharedAudio);
@@ -773,6 +775,12 @@ public partial class MainWindow : Window
         }
 
         var window = new AudioSettingsWindow(_audioSettings) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void AudioConsoleButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new AudioPlaybackWindow(_audioManager) { Owner = this };
         window.ShowDialog();
     }
 

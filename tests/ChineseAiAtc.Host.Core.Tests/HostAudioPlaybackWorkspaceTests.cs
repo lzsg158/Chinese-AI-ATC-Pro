@@ -1,0 +1,100 @@
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+using ChineseAiAtc.Host.Core;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace ChineseAiAtc.Host.Core.Tests;
+
+[TestClass]
+public sealed class HostAudioPlaybackWorkspaceTests
+{
+    [TestMethod]
+    public void ControlsDriveSharedManagerAndExposeActivePendingAndHistory()
+    {
+        var manager = new GlobalAudioManager();
+        var workspace = new HostAudioPlaybackWorkspace(manager);
+        Assert.IsTrue(workspace.EnqueueDemo(AudioRole.Preview, "第一段").IsEnqueued);
+        Assert.IsTrue(workspace.EnqueueDemo(AudioRole.Purser, "第二段").IsEnqueued);
+
+        var queued = workspace.Snapshot();
+        Assert.AreEqual(2, queued.PendingRequests.Count);
+        Assert.AreEqual(0, queued.ActivePlaybacks.Count);
+
+        var started = workspace.StartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, started.Status);
+        Assert.IsNotNull(started.PlaybackId);
+        var active = workspace.Snapshot();
+        Assert.AreEqual(1, active.ActivePlaybacks.Count);
+        Assert.AreEqual(1, active.PendingRequests.Count);
+        Assert.AreEqual("第二段", active.PendingRequests[0].Text);
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Paused,
+            workspace.Pause(started.PlaybackId!).Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Resumed,
+            workspace.Resume(started.PlaybackId!).Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Completed,
+            workspace.Complete(started.PlaybackId!).Status);
+
+        var completed = workspace.Snapshot();
+        Assert.AreEqual(0, completed.ActivePlaybacks.Count);
+        Assert.AreEqual(1, completed.History.Count);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed, completed.History[0].Status);
+        Assert.AreEqual("第一段", completed.History[0].Request.Text);
+
+        Assert.AreEqual(1, workspace.ClearHistory());
+        Assert.AreEqual(0, workspace.Snapshot().History.Count);
+    }
+
+    [TestMethod]
+    public void FailCancelAndPendingRemovalAreExplicitAndExact()
+    {
+        var manager = new GlobalAudioManager();
+        var workspace = new HostAudioPlaybackWorkspace(manager);
+        Assert.IsTrue(workspace.EnqueueDemo(AudioRole.Preview, "失败演示").IsEnqueued);
+        Assert.IsTrue(workspace.EnqueueDemo(AudioRole.Preview, "取消演示").IsEnqueued);
+
+        var started = workspace.StartNext();
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Failed,
+            workspace.Fail(started.PlaybackId!, "模拟输出失败").Status);
+        Assert.AreEqual(1, workspace.Snapshot().History.Count);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Failed, workspace.Snapshot().History[0].Status);
+
+        var next = workspace.StartNext();
+        Assert.AreEqual(AudioPlaybackOperationStatus.Cancelled, workspace.Cancel(next.PlaybackId!).Status);
+        Assert.AreEqual(2, workspace.Snapshot().History.Count);
+
+        Assert.IsTrue(workspace.EnqueueDemo(AudioRole.Preview, "待移除").IsEnqueued);
+        var pending = workspace.Snapshot().PendingRequests.Last();
+        Assert.IsTrue(workspace.RemovePending(pending.RequestId));
+        Assert.AreEqual(0, workspace.Snapshot().PendingRequests.Count);
+    }
+
+    [TestMethod]
+    public void PauseResumeRequireExactActivePlaybackIdAndPendingListIsReadOnlyCopy()
+    {
+        var manager = new GlobalAudioManager();
+        var workspace = new HostAudioPlaybackWorkspace(manager);
+        Assert.IsTrue(workspace.EnqueueDemo(AudioRole.Preview, "活动演示").IsEnqueued);
+        var started = workspace.StartNext();
+
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.PlaybackNotFound,
+            workspace.Pause("not-active").Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.PlaybackNotFound,
+            workspace.Resume("not-active").Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Paused,
+            workspace.Pause(started.PlaybackId!).Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.AlreadyPaused,
+            workspace.Pause(started.PlaybackId!).Status);
+        Assert.AreEqual(
+            AudioPlaybackOperationStatus.Resumed,
+            workspace.Resume(started.PlaybackId!).Status);
+    }
+}

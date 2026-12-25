@@ -46,6 +46,23 @@ public sealed class GlobalAudioManagerTests
     }
 
     [TestMethod]
+    public void PendingRequests_ReturnsSchedulingOrderWithoutMovingQueue()
+    {
+        var manager = new GlobalAudioManager();
+        Assert.IsTrue(manager.Enqueue(Request("first", AudioRole.Copilot, "first")).IsEnqueued);
+        Assert.IsTrue(manager.Enqueue(Request("second", AudioRole.SystemAlert, "second")).IsEnqueued);
+
+        var pending = manager.PendingRequests;
+        Assert.AreEqual(2, pending.Count);
+        Assert.AreEqual("first", pending[0].RequestId);
+        Assert.AreEqual("second", pending[1].RequestId);
+        Assert.AreEqual(2, manager.PendingCount);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, manager.TryStartNext().Status);
+        Assert.AreEqual(1, manager.PendingRequests.Count);
+        Assert.AreEqual("second", manager.PendingRequests[0].RequestId);
+    }
+
+    [TestMethod]
     public void StartNext_UsesPriorityAndSkipsExpiredRequests()
     {
         var manager = new GlobalAudioManager();
