@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-35 R06.04/R16.01 离线航线地图与 Host 显示（离线范围）
+
+- 新增 `src/ChineseAiAtc.Core/Models/RouteMapModels.cs` 与 `src/ChineseAiAtc.Core/Services/RouteMapService.cs`：按计划版本与航点序号推进航段进度，计划线、实际轨迹、自机与已核实进度保持独立图层；缺少坐标的航点不猜测、不跨缺口连线；位置过期时自机标记失效并停更进度；不跳到后续同名航点；改版重置进度但保留已飞轨迹。
+- Host 增加只读“航线地图...”窗口 `RouteMapWindow`（Canvas 投影、分层绘制、提示与进度文本、每秒刷新），`MainWindow` 从 Bridge 遥测写入 `FlightTrackRecorder`，`HostSessionWorkspace.GetActiveFlightPlan` 提供活动计划；入口不连接 MSFS/COM、不修改飞行或电台状态。
+- 新增 `RouteMapServiceTests` 7 项与 `HostFlightPlanTests.ActiveFlightPlanAccessorReturnsActivatedPlanOnly` 1 项；本地 Core **1526/1526**、Host.Core **280/280**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `82f657b` 已推送；GitHub Actions 运行 [51780774618](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51780774618) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R06.04、R16.01 置为 ☑️（离线范围）；MOD-35 置为 ☑️（离线核心与 Host 只读显示；真实 MSFS 计划/遥测接入与 Windows 地图人工操作、实机验证仍属 PC-09）。统计：44 模块 ☑️13/🔄23/⚠️1/☐7；140 追踪项 ☑️59/🔄60/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-39 R16.09 手机及邮箱注册登录、验证与找回（离线账号边界）
 
 - 新增 `AccountModels`、`AccountValidation`、`IAccountService`、`OfflineAccountService`、`AccountSessionVault`（`IAccountSessionVault`、`InMemoryAccountSessionVault`、`AccountScopedDataStore`）和 `AccountClient`。离线参考服务管理验证码有效期（10 分钟）、60 秒重发冷却、最多 5 次尝试、PBKDF2-SHA256（100000 次、32 字节、随机盐）凭据、30 天会话以及退出/找回会话撤销；手机号与邮箱分别注册、验证、登录和找回，重复提交返回明确状态。

@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-35 R06.04/R16.01 离线航线地图层与进度（离线范围）
+- 新增 `RouteMapModels`、`RouteMapService`：计划线/实际轨迹/自机/已核实进度分层，缺少坐标不连线，位置失效停更并标注，按计划版本与序号推进，不跳到重复同名航点，改版重置进度但保留轨迹。
+- Host 增加只读“航线地图...”窗口与 Bridge 遥测轨迹记录、活动计划访问器；不接 MSFS/COM、不改变飞行或电台状态。
+- 新增 Core `RouteMapServiceTests` 7 项与 Host.Core 活动计划访问器测试 1 项；本地 Core **1526/1526**、Host.Core **280/280**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `82f657b`；GitHub Actions [51780774618](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51780774618) 两个作业 success。R06.04、R16.01 置为 ☑️（离线范围）；MOD-35 置为 ☑️（离线核心与 Host 显示；真实 MSFS/Windows 实机仍属 PC-09）。统计：44 模块 ☑️13/🔄23/⚠️1/☐7；140 追踪项 ☑️59/🔄60/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-25 — MOD-39 R16.09 手机及邮箱注册登录、验证与找回（离线账号边界）
 - 新增 `AccountChannel`/`AccountVerificationPurpose`/`AccountOperationStatus`/`AccountSession`/`AccountResult`、`AccountValidation`、`IAccountService`、`OfflineAccountService`、`IAccountSessionVault`/`InMemoryAccountSessionVault`/`AccountScopedDataStore`、`AccountClient`：离线参考服务管理验证码 10 分钟有效、重发冷却 60 秒、最多 5 次尝试、PBKDF2-SHA256 100000 次凭据、30 天会话、退出/找回撤销会话；客户端只保存最小会话、切换/退出清空账号数据、离线退出明确返回 `SignedOutLocally`、服务不可达返回 `ServiceUnavailable` 并保留本地 ATC，账号云状态经 `CloudServiceContinuity` 上报。
 - 新增 `AccountServiceTests` 8 项；本地 Core **1519/1519**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `7a49114`；GitHub Actions [51771978541](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51771978541) 两个作业 success。R16.09 置为 ☑️（离线范围）；MOD-39 置为 ☑️（离线账号边界；真实云账号/短信/邮件、OS 受保护持久化会话与 Windows 实机未验）。统计：44 模块 ☑️12/🔄24/⚠️1/☐7；140 追踪项 ☑️57/🔄62/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。

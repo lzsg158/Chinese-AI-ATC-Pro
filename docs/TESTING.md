@@ -1883,3 +1883,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `tests/ChineseAiAtc.Core.Tests/AccountServiceTests.cs`（8 项）：`PhoneAccountRegistersVerifiesLogsInAndLogsOut`、`PhoneVerificationCodeCooldownExpiryAndAttemptLimit`、`EmailAccountRecoversPasswordAndRevokesSessions`、`InputAndSessionValidation`、`AccountSwitchClearsScopedData`、`OfflineLogoutMarksAccountCloudUnavailable`、`ServiceUnavailabilityDoesNotDropCurrentSessionOrLocalAtc`、`ExpiredSessionIsRejectedByServiceAndClient`。
 - 断言密码不进入会话或结果、客户端离线退出标记 `SignedOutLocally`、账号云状态不可用但 `LocalBasicAtcAvailable` 保持 true、切换/退出后 `AccountScopedDataStore` 不可跨账号读取、服务不可达保留会话、到期会话被服务与客户端拒绝。
 - 本地 Core **1519/1519**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `7a49114`，GitHub Actions [#51771978541](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51771978541) 两个作业均 success。仅离线参考服务与客户端边界测试；不代表真实短信/邮件发送、真实云账号服务、Windows 受保护持久化、账号界面或 MSFS 实机通过。
+
+## 2026-12-25 · MOD-35 / R06.04、R16.01 离线航线地图与 Host 窗口测试
+
+- `tests/ChineseAiAtc.Core.Tests/RouteMapServiceTests.cs`（7 项）：独立图层与缺坐标断开、按序号且不跳重复同名航点、失效位置冻结进度并标记自机失效、计划改版重置进度但保留轨迹、无计划/空计划处理、到达半径与输入校验、`RemoveAircraft`/`Clear` 缓存清理。
+- `tests/ChineseAiAtc.Host.Core.Tests/HostFlightPlanTests.cs` 增加 `ActiveFlightPlanAccessorReturnsActivatedPlanOnly`：未激活/空 key/未知 key 返回 null，激活后返回同一计划版本与计划。
+- 本地 Core **1526/1526**、Host.Core **280/280**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `82f657b`，GitHub Actions [51780774618](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51780774618) 两个作业 success。仅离线图层/进度逻辑与 Windows 编译验证；不证明真实 MSFS 遥测、计划接入、Windows 地图窗口人工操作或实机。
