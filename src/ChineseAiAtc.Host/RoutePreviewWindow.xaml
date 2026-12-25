@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ChineseAiAtc.Host"
-        Title="航线区调预览（离线模拟）" Height="860" Width="1220"
-        MinHeight="680" MinWidth="1040" WindowStartupLocation="CenterOwner">
+        Title="航线区调预览（离线模拟）" Height="920" Width="1220"
+        MinHeight="740" MinWidth="1040" WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:RouteSegmentKindLabelConverter x:Key="RouteSegmentKindLabel" />
@@ -113,6 +113,66 @@
                         <DataGridTextColumn Header="说明" Width="*" Binding="{Binding Reason}" />
                     </DataGrid.Columns>
                 </DataGrid>
+            </TabItem>
+            <TabItem Header="放行 / 改航">
+                <ScrollViewer Margin="8" VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,6,0,0" Text="审核包 JSON" />
+                        <TextBox x:Name="CatalogPathBox" Grid.Row="0" Grid.Column="1" Margin="6,4,8,4" />
+                        <Button Grid.Row="0" Grid.Column="2" Margin="0,4" Padding="12,4"
+                                Content="选择审核包..." Click="SelectCatalogButton_Click" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,6,0,0" Text="独立 SHA-256" />
+                        <TextBox x:Name="ReviewShaBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                 Margin="6,4,8,4" />
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,4" TextWrapping="Wrap"
+                                   Foreground="#555"
+                                   Text="审核包与 SHA-256 必须来自独立审核记录；SHA-256 只是文件字节身份，不证明审核权限。放行状态仅保存在本进程内存中，不代表 ATC 许可，不驱动 COM、转频或飞行。" />
+                        <TextBlock x:Name="ActiveRouteText" Grid.Row="3" Grid.ColumnSpan="3"
+                                   Margin="0,6,0,4" TextWrapping="Wrap" FontSize="13" />
+                        <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Margin="0,4,0,8"
+                                    Orientation="Horizontal">
+                            <Button x:Name="ActivateButton" Padding="14,5" Content="激活放行状态"
+                                    Click="ActivateButton_Click" />
+                            <Button x:Name="CancelRerouteButton" Margin="8,0,0,0" Padding="14,5"
+                                    Content="取消待处理改航" Click="CancelRerouteButton_Click" />
+                        </StackPanel>
+                        <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Margin="0,8,0,2" FontWeight="SemiBold"
+                                   Text="改航（使用上方路线 JSON 作为修订后完整计划）" />
+                        <TextBlock Grid.Row="6" Grid.Column="0" Margin="0,6,0,0" Text="锚点航段序号" />
+                        <TextBox x:Name="AnchorLegIndexBox" Grid.Row="6" Grid.Column="1" Margin="6,4,8,4" />
+                        <TextBlock Grid.Row="7" Grid.Column="0" Margin="0,6,0,0" Text="已核实航点" />
+                        <TextBox x:Name="AnchorFixBox" Grid.Row="7" Grid.Column="1" Margin="6,4,8,4" />
+                        <TextBlock Grid.Row="8" Grid.Column="0" Margin="0,6,0,0" Text="已核实席位" />
+                        <TextBox x:Name="AnchorPositionBox" Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2"
+                                 Margin="6,4,8,4" />
+                        <StackPanel Grid.Row="9" Grid.ColumnSpan="3" Margin="0,6,0,0"
+                                    Orientation="Horizontal">
+                            <Button x:Name="RerouteButton" Padding="14,5" Content="发布改航状态"
+                                    Click="RerouteButton_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="ReleaseStatusText" Grid.Row="10" Grid.ColumnSpan="3"
+                                   Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#0B5394" />
+                    </Grid>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
 

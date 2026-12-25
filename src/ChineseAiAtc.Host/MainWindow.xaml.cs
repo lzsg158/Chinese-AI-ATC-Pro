@@ -74,6 +74,7 @@ public partial class MainWindow : Window
     private readonly RouteMapService _routeMap = new();
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
+    private readonly HostRouteReleaseCoordinator _routeRelease = new();
     private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
     private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
@@ -893,14 +894,19 @@ public partial class MainWindow : Window
             return;
         }
 
-        var window = new CoverageWindow(_coverage) { Owner = this };
+        var window = new CoverageWindow(
+            _coverage,
+            _routeRelease,
+            (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId) { Owner = this };
         window.ShowDialog();
     }
 
     private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new RoutePreviewWindow(
-            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory)
+            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory,
+            _routeRelease,
+            (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId)
         {
             Owner = this
         };
@@ -952,7 +958,7 @@ public partial class MainWindow : Window
         var window = new RadioPanelWindow(
             _radioPanel,
             _workspace,
-            (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey) { Owner = this };
+            (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId) { Owner = this };
         window.ShowDialog();
         UpdateDashboard();
     }

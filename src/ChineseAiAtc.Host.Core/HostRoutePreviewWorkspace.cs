@@ -174,7 +174,7 @@ public sealed class HostRoutePreviewWorkspace
             issues);
     }
 
-    private static T? ParseStrict<T>(string? json, string label, out string? error) where T : class
+    internal static T? ParseStrict<T>(string? json, string label, out string? error) where T : class
     {
         error = null;
         if (string.IsNullOrWhiteSpace(json))
@@ -217,7 +217,14 @@ public sealed class HostRoutePreviewWorkspace
         }
     }
 
-    private static string ReadBoundedText(string path, string label)
+    internal static string ReadBoundedText(string path, string label)
+    {
+        var bytes = ReadBoundedBytes(path, label);
+        var text = StrictUtf8.GetString(bytes);
+        return text.Length > 0 && text[0] == '\uFEFF' ? text[1..] : text;
+    }
+
+    internal static byte[] ReadBoundedBytes(string path, string label)
     {
         using var stream = File.OpenRead(path);
         var buffer = new byte[MaxInputBytes + 1];
@@ -225,8 +232,7 @@ public sealed class HostRoutePreviewWorkspace
         if (count > MaxInputBytes)
             throw new InvalidDataException($"{label}文件超过 2 MiB 限制。");
 
-        var text = StrictUtf8.GetString(buffer, 0, count);
-        return text.Length > 0 && text[0] == '\uFEFF' ? text[1..] : text;
+        return buffer[..count];
     }
 
     private static bool IsDataError(Exception error) =>

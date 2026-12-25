@@ -1,0 +1,198 @@
+using System.Text;
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+
+namespace ChineseAiAtc.Host.Core;
+
+/// <summary>
+/// Result of one desktop release-state operation. A rejected operation keeps the
+/// incumbent snapshot unchanged; an empty Active means no plan has been published.
+/// </summary>
+public sealed record HostRouteReleaseResult(
+    bool Accepted,
+    string Code,
+    string Message,
+    ActiveRouteSnapshot? Active,
+    IReadOnlyList<string> Diagnostics);
+
+/// <summary>
+/// Offline desktop owner for route release state. One immutable gate is kept per
+/// flight key. The operator supplies the route document and the independently
+/// pinned reviewed catalogue; the gate itself never drives COM, ATC clearances,
+/// readbacks, telemetry or MSFS. Closing a window does not discard the gate while
+/// this coordinator is alive.
+/// </summary>
+public sealed class HostRouteReleaseCoordinator
+{
+    private readonly object _sync = new();
+    private readonly Dictionary<string, RouteReleaseGate> _gates = new(StringComparer.Ordinal);
+
+    public ActiveRouteSnapshot? ActiveRoute(string flightKey) => Gate(flightKey).Active;
+
+    public HostRouteReleaseResult ActivateFiles(
+        string flightKey, string? routePath, string? catalogPath, string? expectedSha256)
+    {
+        var key = ValidateKey(flightKey);
+        if (string.IsNullOrWhiteSpace(routePath))
+            return Rejected("ROUTE_FILE_REQUIRED", "请选择路线 JSON 文件。", key);
+        if (string.IsNullOrWhiteSpace(catalogPath))
+            return Rejected("CATALOG_FILE_REQUIRED", "请选择审核航线包 JSON 文件。", key);
+
+        try
+        {
+            var routeJson = HostRoutePreviewWorkspace.ReadBoundedText(routePath, "路线");
+            var catalogBytes = HostRoutePreviewWorkspace.ReadBoundedBytes(catalogPath, "审核航线包");
+            return Activate(key, routeJson, catalogBytes, expectedSha256);
+        }
+        catch (Exception error) when (IsInputError(error))
+        {
+            return Rejected("INPUT_FILE_READ", $"读取放行输入文件失败：{error.Message}", key);
+        }
+    }
+
+    public HostRouteReleaseResult Activate(
+        string flightKey, string? routeJson, string? catalogJson, string? expectedSha256) =>
+        Activate(ValidateKey(flightKey), routeJson,
+            catalogJson is null ? null : Encoding.UTF8.GetBytes(catalogJson), expectedSha256);
+
+    private HostRouteReleaseResult Activate(
+        string key, string? routeJson, byte[]? catalogBytes, string? expectedSha256)
+    {
+        var gate = Gate(key);
+        var route = HostRoutePreviewWorkspace.ParseStrict<RoutePlan>(routeJson, "路线", out var routeError);
+        if (route is null)
+            return Rejected("ROUTE_JSON_INVALID", routeError ?? "路线 JSON 无效。", key);
+
+        if (!TryLoadCatalog(catalogBytes, expectedSha256, out var catalog, out var catalogError))
+            return Rejected(CodeOf(catalogError ?? string.Empty), catalogError ?? "审核航线包无效。", key);
+
+        return FromDecision(gate.Activate(route, catalog), key, "ACTIVE",
+            "已发布离线放行状态；不代表 ATC 许可，不驱动 COM 或 MSFS。");
+    }
+
+    public HostRouteReleaseResult RerouteFiles(
+        string flightKey, Guid expectedStamp, int activeLegIndex,
+        string? confirmedFixId, string? confirmedPositionId,
+        string? revisedRoutePath, string? catalogPath, string? expectedSha256)
+    {
+        var key = ValidateKey(flightKey);
+        if (string.IsNullOrWhiteSpace(revisedRoutePath))
+            return Rejected("ROUTE_FILE_REQUIRED", "请选择修订后的路线 JSON 文件。", key);
+        if (string.IsNullOrWhiteSpace(catalogPath))
+            return Rejected("CATALOG_FILE_REQUIRED", "请选择审核航线包 JSON 文件。", key);
+
+        try
+        {
+            var revisedJson = HostRoutePreviewWorkspace.ReadBoundedText(revisedRoutePath, "修订路线");
+            var catalogBytes = HostRoutePreviewWorkspace.ReadBoundedBytes(catalogPath, "审核航线包");
+            return Reroute(key, expectedStamp, activeLegIndex, confirmedFixId, confirmedPositionId,
+                revisedJson, catalogBytes, expectedSha256);
+        }
+        catch (Exception error) when (IsInputError(error))
+        {
+            return Rejected("INPUT_FILE_READ", $"读取改航输入文件失败：{error.Message}", key);
+        }
+    }
+
+    public HostRouteReleaseResult Reroute(
+        string flightKey, Guid expectedStamp, int activeLegIndex,
+        string? confirmedFixId, string? confirmedPositionId,
+        string? revisedRouteJson, string? catalogJson, string? expectedSha256) =>
+        Reroute(ValidateKey(flightKey), expectedStamp, activeLegIndex, confirmedFixId, confirmedPositionId,
+            revisedRouteJson, catalogJson is null ? null : Encoding.UTF8.GetBytes(catalogJson), expectedSha256);
+
+    private HostRouteReleaseResult Reroute(
+        string key, Guid expectedStamp, int activeLegIndex,
+        string? confirmedFixId, string? confirmedPositionId,
+        string? revisedRouteJson, byte[]? catalogBytes, string? expectedSha256)
+    {
+        var gate = Gate(key);
+        var route = HostRoutePreviewWorkspace.ParseStrict<RoutePlan>(revisedRouteJson, "修订路线", out var routeError);
+        if (route is null)
+            return Rejected("ROUTE_JSON_INVALID", routeError ?? "修订路线 JSON 无效。", key);
+
+        if (!TryLoadCatalog(catalogBytes, expectedSha256, out var catalog, out var catalogError))
+            return Rejected(CodeOf(catalogError ?? string.Empty), catalogError ?? "审核航线包无效。", key);
+
+        return FromDecision(gate.Reroute(expectedStamp, activeLegIndex, confirmedFixId, confirmedPositionId,
+                route, catalog), key, "REROUTED",
+            "已发布离线改航状态；不代表允许沿旧航线继续，也不替代 ATC 许可与复诵。");
+    }
+
+    public HostRouteReleaseResult CancelReroute(string flightKey, Guid expectedStamp)
+    {
+        var key = ValidateKey(flightKey);
+        var gate = Gate(key);
+        if (!gate.CancelReroutes(expectedStamp))
+            return Rejected("STALE_ACTIVATION", "当前没有匹配的生效版本，未取消任何待处理改航。", key);
+
+        return new HostRouteReleaseResult(true, "CANCELLED",
+            "已作废未完成的改航候选，当前计划与席位保持不变。", gate.Active, Array.Empty<string>());
+    }
+
+    private static bool TryLoadCatalog(
+        byte[]? catalogBytes, string? expectedSha256,
+        out ReviewedRouteCatalog? catalog, out string? diagnostic)
+    {
+        catalog = null;
+        diagnostic = null;
+        if (catalogBytes is null)
+            return true;
+
+        catalog = ReviewedRouteCatalog.Load(catalogBytes, expectedSha256, out var why);
+        if (catalog is not null)
+            return true;
+
+        diagnostic = string.IsNullOrWhiteSpace(why) ? "审核航线包无效。" : why;
+        return false;
+    }
+
+    private HostRouteReleaseResult FromDecision(
+        RouteReleaseDecision decision, string key, string successCode, string successMessage)
+    {
+        if (decision.Accepted)
+            return new HostRouteReleaseResult(true, successCode, successMessage,
+                decision.Active, Array.Empty<string>());
+
+        var diagnostics = decision.Diagnostics;
+        var message = diagnostics.Count == 0 ? "放行状态未改变。" : string.Join(" ", diagnostics);
+        var code = diagnostics.Count == 0 ? "REJECTED" : CodeOf(diagnostics[0]);
+        return new HostRouteReleaseResult(false, code, message, decision.Active, diagnostics);
+    }
+
+    private HostRouteReleaseResult Rejected(string code, string message, string key) =>
+        new(false, code, message, Gate(key).Active, Array.Empty<string>());
+
+    private RouteReleaseGate Gate(string flightKey)
+    {
+        var key = ValidateKey(flightKey);
+        lock (_sync)
+        {
+            if (!_gates.TryGetValue(key, out var gate))
+            {
+                gate = new RouteReleaseGate();
+                _gates.Add(key, gate);
+            }
+            return gate;
+        }
+    }
+
+    private static string ValidateKey(string flightKey)
+    {
+        if (string.IsNullOrWhiteSpace(flightKey))
+            throw new ArgumentException("航空器会话键不能为空。", nameof(flightKey));
+        return flightKey.Trim();
+    }
+
+    private static string CodeOf(string diagnostic)
+    {
+        var colon = diagnostic.IndexOf(':');
+        var code = colon > 0 ? diagnostic[..colon].Trim() : diagnostic.Trim();
+        return code.Length == 0 ? "REJECTED" : code;
+    }
+
+    private static bool IsInputError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or ArgumentException
+            or InvalidDataException or NotSupportedException or System.Security.SecurityException
+            or DecoderFallbackException;
+}

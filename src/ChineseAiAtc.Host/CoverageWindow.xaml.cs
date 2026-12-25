@@ -9,12 +9,19 @@ namespace ChineseAiAtc.Host;
 public partial class CoverageWindow : Window
 {
     private readonly HostCoverageWorkspace _workspace;
+    private readonly HostRouteReleaseCoordinator? _routeRelease;
+    private readonly string? _flightKey;
 
-    public CoverageWindow(HostCoverageWorkspace workspace)
+    public CoverageWindow(
+        HostCoverageWorkspace workspace,
+        HostRouteReleaseCoordinator? routeRelease = null,
+        string? flightKey = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         InitializeComponent();
         _workspace = workspace;
+        _routeRelease = routeRelease;
+        _flightKey = flightKey;
         Refresh();
     }
 
@@ -22,7 +29,10 @@ public partial class CoverageWindow : Window
 
     private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
     {
-        var window = new RoutePreviewWindow(_workspace.DataDirectory) { Owner = this };
+        var window = new RoutePreviewWindow(_workspace.DataDirectory, _routeRelease, _flightKey)
+        {
+            Owner = this
+        };
         window.ShowDialog();
     }
 

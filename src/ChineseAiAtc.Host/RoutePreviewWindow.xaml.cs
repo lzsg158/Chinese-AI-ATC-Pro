@@ -9,15 +9,162 @@ namespace ChineseAiAtc.Host;
 public partial class RoutePreviewWindow : Window
 {
     private readonly HostRoutePreviewWorkspace _workspace;
+    private readonly HostRouteReleaseCoordinator _release;
+    private readonly string _flightKey;
 
-    public RoutePreviewWindow(string dataDirectory)
+    public RoutePreviewWindow(
+        string dataDirectory,
+        HostRouteReleaseCoordinator? releaseCoordinator = null,
+        string? flightKey = null)
     {
         InitializeComponent();
         _workspace = new HostRoutePreviewWorkspace(dataDirectory);
+        _release = releaseCoordinator ?? new HostRouteReleaseCoordinator();
+        _flightKey = string.IsNullOrWhiteSpace(flightKey) ? "__preview__" : flightKey.Trim();
         _workspace.Load();
         PlanStatusText.Text = _workspace.LoadStatus;
         SummaryText.Text = "尚未解析路线。请选择路线 JSON 和逐段责任席 JSON。";
         StatusText.Text = "离线预览只读取正式频率计划 0.4.0，不连接 MSFS，不执行转频。";
+        RefreshActiveRoute();
+    }
+
+    private void SelectCatalogButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择审核航线包 JSON",
+            Filter = "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) == true)
+            CatalogPathBox.Text = dialog.FileName;
+    }
+
+    private void ActivateButton_Click(object sender, RoutedEventArgs e)
+    {
+        var routePath = RoutePathBox.Text.Trim();
+        var catalogPath = CatalogPathBox.Text.Trim();
+        var sha = ReviewShaBox.Text.Trim();
+        if (routePath.Length == 0)
+        {
+            ReleaseStatusText.Text = "请先选择路线 JSON 文件。";
+            return;
+        }
+        if (catalogPath.Length == 0)
+        {
+            ReleaseStatusText.Text = "请选择审核航线包 JSON 文件。";
+            return;
+        }
+        if (sha.Length == 0)
+        {
+            ReleaseStatusText.Text = "请输入独立审核记录中的 SHA-256。";
+            return;
+        }
+
+        HostRouteReleaseResult result;
+        try
+        {
+            result = _release.ActivateFiles(_flightKey, routePath, catalogPath, sha);
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            ReleaseStatusText.Text = $"放行操作失败：{error.Message}";
+            return;
+        }
+        ShowReleaseResult(result);
+    }
+
+    private void RerouteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var active = _release.ActiveRoute(_flightKey);
+        if (active is null)
+        {
+            ReleaseStatusText.Text = "当前航空器尚未发布放行状态，无法改航。";
+            return;
+        }
+
+        var routePath = RoutePathBox.Text.Trim();
+        var catalogPath = CatalogPathBox.Text.Trim();
+        var sha = ReviewShaBox.Text.Trim();
+        var fix = AnchorFixBox.Text.Trim();
+        var position = AnchorPositionBox.Text.Trim();
+        if (routePath.Length == 0)
+        {
+            ReleaseStatusText.Text = "请选择修订后的完整路线 JSON 文件。";
+            return;
+        }
+        if (catalogPath.Length == 0 || sha.Length == 0)
+        {
+            ReleaseStatusText.Text = "请选择审核航线包并输入独立审核记录中的 SHA-256。";
+            return;
+        }
+        if (!int.TryParse(AnchorLegIndexBox.Text.Trim(), out var legIndex) || legIndex < 0)
+        {
+            ReleaseStatusText.Text = "锚点航段序号必须是非负整数。";
+            return;
+        }
+        if (fix.Length == 0 || position.Length == 0)
+        {
+            ReleaseStatusText.Text = "请填写已核实的锚点航点与责任席。";
+            return;
+        }
+
+        HostRouteReleaseResult result;
+        try
+        {
+            result = _release.RerouteFiles(_flightKey, active.Stamp, legIndex, fix, position,
+                routePath, catalogPath, sha);
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            ReleaseStatusText.Text = $"改航操作失败：{error.Message}";
+            return;
+        }
+        ShowReleaseResult(result);
+    }
+
+    private void CancelRerouteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var active = _release.ActiveRoute(_flightKey);
+        if (active is null)
+        {
+            ReleaseStatusText.Text = "当前航空器尚未发布放行状态，无可取消的改航。";
+            return;
+        }
+
+        var result = _release.CancelReroute(_flightKey, active.Stamp);
+        ShowReleaseResult(result);
+    }
+
+    private void ShowReleaseResult(HostRouteReleaseResult result)
+    {
+        RefreshActiveRoute();
+        ReleaseStatusText.Text = result.Accepted
+            ? $"{result.Message}（{result.Code}）"
+            : $"操作被拒绝（{result.Code}）：{result.Message}";
+    }
+
+    private void RefreshActiveRoute()
+    {
+        var active = _release.ActiveRoute(_flightKey);
+        if (active is null)
+        {
+            ActiveRouteText.Text =
+                $"当前会话/预览键：{_flightKey}。尚无生效的离线放行状态。";
+            return;
+        }
+
+        var assignments = string.Join("、", active.Assignments.Select(a => $"{a.LegIndex}→{a.PositionId}"));
+        ActiveRouteText.Text =
+            $"当前会话/预览键：{_flightKey}\n" +
+            $"生效版本：{active.Stamp}\n" +
+            $"路线键：{active.RouteKey}\n" +
+            $"审核包 SHA-256：{active.CatalogSha256}\n" +
+            $"航段：{active.Plan.Legs.Count}；责任席：{assignments}";
     }
 
     private void SelectRouteButton_Click(object sender, RoutedEventArgs e)
