@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-25 起）：44 个模块为 ☑️ 11、🔄 25、⚠️ 1、☐ 7；140 个追踪项为 ☑️ 56、🔄 63、⚠️ 1、☐ 20。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-25 起）：44 个模块为 ☑️ 12、🔄 24、⚠️ 1、☐ 7；140 个追踪项为 ☑️ 57、🔄 62、⚠️ 1、☐ 20。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
 > 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证仍为 0/19，产品验收仍为 0/44。
 
@@ -669,7 +669,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-36 | ☐ 模拟器交通 | ☐ R04.02 AI 及可读取对象 <br> ☐ R16.02 展示全部可靠可枚举交通 <br> ☐ R16.03 目标来源和时间戳 |
 | MOD-37 | ☐ 多人联机 | ☐ R04.03 联机目标与能力限制提示 |
 | MOD-38 | 🔄 外部真实航班 | ☑️ R04.10 接口预留（只读接口与独立车道） <br> 🔄 R16.04 真实与模拟目标分开显示（Host 独立窗口已做，真实来源未接） |
-| MOD-39 | ☐ 账号 | ☐ R16.09 手机及邮箱注册登录、验证与找回 |
+| MOD-39 | ☑️ 账号（离线账号边界） | ☑️ R16.09 手机及邮箱注册登录、验证与找回（Core 离线服务/客户端会话边界与测试；真实云账号/短信/邮件、OS 受保护持久化与 Windows 实机未验） |
 | MOD-40 | 🔄 国内云服务 | ☑️ R16.10 国内免费额度及短信成本（离线公开资料记录与校验；未登录账户、未核实实际资格） <br> ☑️ R16.12 云故障时保留本地基础管制（离线状态边界；未接入真实云适配器） |
 | MOD-41 | ☐ 主界面与模块 UI | ☐ R16.05 仪表板与完整功能页 <br> ☐ V41 无线电面板、发射结果、快捷键冲突提示和电台选择 |
 | MOD-42 | ☐ 统一安装程序 | ☐ R16.06 家庭及网吧同一安装包 <br> ☐ R16.07 检测 MSFS 2024 和运行环境及自动更新 <br> ☐ V42a 自动安装 <br> ☐ V42b 保存配置 <br> ☐ V42c 完整卸载 |
@@ -4189,6 +4189,15 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 下一项：MOD-12/14/15 的离线可验证部分已完成，整体仍为 🔄（剩余为真实 SimBrief 网络/账号、可信导航数据与 FMS/MSFS 适配器、机模接口及实机验证），不得重复作为离线开发项；下一窗口应按清单从其余未完成项中继续可离线验证的部分。
 
 <a id="latest"></a>
+## 2026-12-25 · MOD-39 R16.09 手机及邮箱注册登录、验证与找回（离线账号边界）
+
+- 新增 `AccountModels`、`AccountValidation`、`IAccountService`、`OfflineAccountService`、`AccountSessionVault`（`IAccountSessionVault`、`InMemoryAccountSessionVault`、`AccountScopedDataStore`）与 `AccountClient`：离线参考服务管理验证码 10 分钟有效、60 秒重发冷却、最多 5 次尝试、PBKDF2-SHA256 100000 次凭据、30 天会话与退出/找回撤销；手机号/邮箱注册、验证、登录、找回和退出；重复提交、过期/错误验证码和未知会话返回明确状态。
+- 客户端只保存最小会话信息（令牌不含密码），会话仅存进程内存 vault；切换账号/离线退出清空 `AccountScopedDataStore`；离线退出返回 `SignedOutLocally` 且本地 ATC 继续；服务不可达返回 `ServiceUnavailable` 并保留当前会话；账号云特性状态经 `CloudServiceContinuity` 上报。
+- 新增 `AccountServiceTests` 8 项（含跨账号隔离、离线退出、服务不可达、会话过期）。本地 Core **1519/1519**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `7a49114` 已推送；GitHub Actions 运行 [#51771978541](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51771978541) 两个作业 success。
+- R16.09 置为 ☑️（离线范围）；MOD-39 置为 ☑️（离线账号边界）。真实云账号/短信/邮件、OS 受保护持久化会话、WPF 账号界面与 Windows 实机验证仍属电脑验证；统计：44 模块 ☑️12/🔄24/⚠️1/☐7；140 追踪项 ☑️57/🔄62/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序推进 MOD-35 / R06.04、R16.01 实时航线地图的离线可验证部分（Core 计划线/自机/实飞轨迹/航段进度与失效标注；真实 MSFS 遥测与 Windows 地图渲染仍归 PC-09）。
+
 ## 2026-12-25 · MOD-40 R16.10 国内云成本记录与 R16.12 云故障本地管制边界（离线范围）
 
 - 新增 `CloudServiceEvaluation`/`CloudServiceProvider`/`CloudServiceFreeTier`/`CloudServicePrice`/`CloudServiceEvaluationSource`、`CloudServiceEvaluationValidator` 与 `CloudServiceEvaluationJson`，配套 [data/cloud-service-evaluation.json](../data/cloud-service-evaluation.json) 和 [schema](../data/cloud-service-evaluation.schema.json)。记录腾讯云与阿里云国内短信（验证码/通知）的公开套餐价、阶梯价、免费额度条件、来源、抓取日期与限制；未登录账号、未开通服务、未核对实名/企业认证资格与实际账户报价，仅作候选资料，不选定供应商。腾讯云首次开通个人认证 100 条/企业认证 200 条国内验证码/通知短信、3 个月有效；阿里云“100 条免费短信”仅限中国境外，不计入国内免费额度；CloudBase 短信/邮箱额度未取得可核实明细。

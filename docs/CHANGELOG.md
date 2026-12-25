@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-39 R16.09 手机及邮箱注册登录、验证与找回（离线账号边界）
+- 新增 `AccountChannel`/`AccountVerificationPurpose`/`AccountOperationStatus`/`AccountSession`/`AccountResult`、`AccountValidation`、`IAccountService`、`OfflineAccountService`、`IAccountSessionVault`/`InMemoryAccountSessionVault`/`AccountScopedDataStore`、`AccountClient`：离线参考服务管理验证码 10 分钟有效、重发冷却 60 秒、最多 5 次尝试、PBKDF2-SHA256 100000 次凭据、30 天会话、退出/找回撤销会话；客户端只保存最小会话、切换/退出清空账号数据、离线退出明确返回 `SignedOutLocally`、服务不可达返回 `ServiceUnavailable` 并保留本地 ATC，账号云状态经 `CloudServiceContinuity` 上报。
+- 新增 `AccountServiceTests` 8 项；本地 Core **1519/1519**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `7a49114`；GitHub Actions [51771978541](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51771978541) 两个作业 success。R16.09 置为 ☑️（离线范围）；MOD-39 置为 ☑️（离线账号边界；真实云账号/短信/邮件、OS 受保护持久化会话与 Windows 实机未验）。统计：44 模块 ☑️12/🔄24/⚠️1/☐7；140 追踪项 ☑️57/🔄62/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-25 — MOD-40 R16.10 国内云成本记录与 R16.12 云故障本地管制边界（离线范围）
 - 新增 `CloudServiceEvaluation` 数据模型、`CloudServiceEvaluationValidator`、`CloudServiceEvaluationJson` 及 `data/cloud-service-evaluation.json`、`data/cloud-service-evaluation.schema.json`；记录腾讯云与阿里云国内短信公开套餐/阶梯单价、免费额度条件、来源、抓取日期和未登录账号/未核实资格等限制，明确不据此选定供应商（阿里云“100 条免费短信”仅限中国境外，不计入国内免费额度）。
 - 新增 `CloudServiceContinuity`：账号、短信验证、云备份、语音合成四类可选云特性独立报告；`LocalBasicAtcAvailable` 恒为 true；未知/故障状态不可用，可用状态清除故障；不做网络调用。

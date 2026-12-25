@@ -1877,3 +1877,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `CloudServiceContinuityTests`（5 项）：未知特性不可用且本地 ATC 独立；各类故障均不影响本地基础管制；故障未指定类型按 `ServiceFailure`；Available 仅恢复该特性；快照与注入时钟观察时间。
 - `CloudOutageLocalAtcTests`（2 项）：全部可选云特性不可用时本地 ATC 仍处理报文；云恢复不改变本地会话状态。
 - 本地 Core **1511/1511**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f795dda`、`4a4b873`、`60c0c46`，GitHub Actions [#51757846741](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51757846741) 与 [#51758815874](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51758815874) 两个作业均 success。仅离线数据/逻辑与编译验证；不证明真实账号、短信、云备份、实际报价、Windows 人工操作或 MSFS 实机。
+
+## 2026-12-25 · MOD-39 / R16.09 离线账号边界测试
+
+- `tests/ChineseAiAtc.Core.Tests/AccountServiceTests.cs`（8 项）：`PhoneAccountRegistersVerifiesLogsInAndLogsOut`、`PhoneVerificationCodeCooldownExpiryAndAttemptLimit`、`EmailAccountRecoversPasswordAndRevokesSessions`、`InputAndSessionValidation`、`AccountSwitchClearsScopedData`、`OfflineLogoutMarksAccountCloudUnavailable`、`ServiceUnavailabilityDoesNotDropCurrentSessionOrLocalAtc`、`ExpiredSessionIsRejectedByServiceAndClient`。
+- 断言密码不进入会话或结果、客户端离线退出标记 `SignedOutLocally`、账号云状态不可用但 `LocalBasicAtcAvailable` 保持 true、切换/退出后 `AccountScopedDataStore` 不可跨账号读取、服务不可达保留会话、到期会话被服务与客户端拒绝。
+- 本地 Core **1519/1519**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `7a49114`，GitHub Actions [#51771978541](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51771978541) 两个作业均 success。仅离线参考服务与客户端边界测试；不代表真实短信/邮件发送、真实云账号服务、Windows 受保护持久化、账号界面或 MSFS 实机通过。

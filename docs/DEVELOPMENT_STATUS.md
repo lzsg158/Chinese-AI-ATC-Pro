@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-39 R16.09 手机及邮箱注册登录、验证与找回（离线账号边界）
+
+- 新增 `AccountModels`、`AccountValidation`、`IAccountService`、`OfflineAccountService`、`AccountSessionVault`（`IAccountSessionVault`、`InMemoryAccountSessionVault`、`AccountScopedDataStore`）和 `AccountClient`。离线参考服务管理验证码有效期（10 分钟）、60 秒重发冷却、最多 5 次尝试、PBKDF2-SHA256（100000 次、32 字节、随机盐）凭据、30 天会话以及退出/找回会话撤销；手机号与邮箱分别注册、验证、登录和找回，重复提交返回明确状态。
+- 客户端只保存最小会话信息（令牌不含密码），会话仅保存在进程内存 vault；切换账号与离线退出清空 `AccountScopedDataStore`；离线退出返回 `SignedOutLocally` 并保持本地基础管制；服务不可达返回 `ServiceUnavailable` 且不丢弃当前会话；账号云特性状态通过 `CloudServiceContinuity` 上报。
+- `AccountServiceTests` 8 项覆盖：手机注册/验证/登录/退出、冷却/过期/尝试上限、邮箱找回与会话撤销、输入/未知会话、跨账号数据隔离与离线退出、离线退出标记云不可用、服务不可达保留本地 ATC、会话过期。本地 Core **1519/1519**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `7a49114` 已推送；GitHub Actions 运行 [51771978541](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51771978541) 两个作业 success。R16.09、MOD-39 置为 ☑️（离线范围）；真实云账号/短信/邮件、OS 受保护持久化会话、账号界面与 Windows 实机验证仍属电脑验证，不能据此判完整产品验收。
+- 统计：44 模块 ☑️12/🔄24/⚠️1/☐7；140 追踪项 ☑️57/🔄62/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-40 R16.10 国内云成本记录与 R16.12 云故障本地管制边界（离线范围）
 
 - 新增 `CloudServiceEvaluation`/`CloudServiceProvider`/`CloudServiceFreeTier`/`CloudServicePrice`/`CloudServiceEvaluationSource`、`CloudServiceEvaluationValidator` 与 `CloudServiceEvaluationJson`，配套 [data/cloud-service-evaluation.json](../data/cloud-service-evaluation.json) 和 [schema](../data/cloud-service-evaluation.schema.json)。记录腾讯云与阿里云国内短信（验证码/通知）公开套餐价、阶梯价、免费额度条件、来源和抓取日期；未登录供应商账号、未开通服务、未核对实名/企业认证资格与账号实际报价，记录仅作候选资料，不选定供应商。腾讯云首次开通个人认证 100 条/企业认证 200 条国内验证码/通知短信、3 个月有效；阿里云“100 条免费短信”仅限中国境外，不计入国内免费额度；CloudBase 短信/邮箱额度未取得可核实明细。
