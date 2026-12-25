@@ -926,7 +926,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `FlightRecordEventType` 追加 `CopilotEvent`、`CabinEvent`；`FlightRecordActorRole`（含 `PilotFlying`、`PilotMonitoring`、`Copilot`、`Captain`、`CabinCrew` 等）和 `FlightRecordEventSource`（手动、检查单、客舱内话、广播、系统、导入等）为新增枚举。
 - `FlightRecordEventDraft` / `FlightRecordEvent` 增加可选 `ActorRole`、`EventSource`、`CrewEventCode`、`EventText`；旧记录缺这些字段仍加载为 null。新增事件类型要求明确的副驾驶/监控飞行员或客舱角色、非 Unknown 来源，且事件代码或文本至少一项有值。
 - `FlightRecordCrewEvents.Copilot(...)` / `Cabin(...)` 生成草稿；`RecordCopilotEvent(...)` / `RecordCabinEvent(...)` 扩展 `IFlightRecorder` 记录并返回事件。复用飞行级单调序号和注入 UTC 时钟；非法时钟或缺失字段被拒绝，不补造时间戳。
-- 本轮不含按用户设置记录机组事件、Host 入口、真实机组语音、MSFS/COM、云端或回放。
+- Core 事件/时间戳部分不含 Host、真实机组语音、MSFS/COM、云端或回放。
+- Host 侧新增 `HostCrewEventRecorder`（`Begin(flightId, callsign)`、`End()`、`RecordCopilotChecklist(...)`、`RecordCabinBroadcast(...)`、`IsRecordingFlight(...)`、`Snapshot()`、`UpdateSettings(...)`）与 `HostCrewEventSettingsStore`（`Load()`/`Save()`，默认 `crew-event-settings.json`，未知字段拒绝）；`HostCrewEventSettings` 分别控制是否记录副驾驶检查单事件和客舱广播事件。
+- WPF `CrewEventRecordingWindow` 提供启停、开关和事件列表；`HostCabinAnnouncementWorkspace` 在已接受广播的开始事件中回调，`CopilotChecklistWindow` 在读项/确认时回调。仍不接真实语音、MSFS/COM 或云端。
 
 ## MOD-34 / R15.05–R15.07 · 离线着陆分析 API
 

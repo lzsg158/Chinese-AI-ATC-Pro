@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-32 R15.02 副驾驶与客舱事件记录 Host 接入（离线范围）
+- 新增 `HostCrewEventRecorder`、`HostCrewEventSettingsStore`、WPF `CrewEventRecordingWindow` 与主窗口入口；检查单和客舱广播事件按用户开关与活动飞行 ID 写入，失败不补造。
+- 新增 Host.Core 8 项回归；本地 Core **1475/1475**、Host.Core **261/261**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `1d0848e`；GitHub Actions 运行 [#51710723285](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51710723285) 成功。R15.02 进入 ☑️，MOD-32 保持 🔄；真实机组语音/实机未验。
 ## 2026-12-25 — R13.05 消息过期完成审计（离线范围）
 - 依据离线队列 TTL、Host 控制台过期设置与回归、CI 成功证据，将 R13.05 标记为 ☑️；真实音频物理播放期间过期仍为电脑验证。
 - 统计更新为 44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️39/🔄80/⚠️1/☐20；完整产品验收 0/44。

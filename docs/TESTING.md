@@ -1819,3 +1819,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `HostAudioPlaybackWorkspaceTests` 新增 2 项：Restart 策略被抢占后重新排队并由宿主确认停止、Cancel 策略丢弃、过期请求不启动、非默认通道抢占确认与精确 playbackId 校验。
 - 本地 Core **1475/1475**、Host.Core **253/253**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `2be0f97` 已推送；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线逻辑队列与 WPF 编译；不证明真实 TTS、PTT、物理停止确认、Windows 人工交互或 MSFS 2024 实机。
+
+
+## 2026-12-25 · MOD-32 R15.02 Host 机组事件记录回归
+
+- `HostCrewEventRecorderTests`（6 项）：开关保存/加载及缺省值、未知 JSON 字段拒绝、副驾驶/客舱事件强类型与共享序号写入、关闭单一开关只跳过对应类型并可恢复、错误飞行 ID 忽略及停止后不写入、无效飞行身份拒绝与 I/O 失败报告不抛出。
+- `HostCabinAnnouncementWorkspaceTests` 新增 2 项：仅被接受的自动/手动广播触发开始事件，重复请求不重复触发；用于驱动客舱事件上报。
+- 本地 Core **1475/1475**、Host.Core **261/261**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `1d0848e` 已推送；GitHub Actions 运行 [#51710723285](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51710723285) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线记录逻辑和 WPF 编译；不证明真实机组语音、Windows 人工交互、MSFS 2024 或实机。
