@@ -1257,3 +1257,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `HostCopilotChecklistWorkspace(CopilotChecklistSession? session = null, GlobalAudioManager? audio = null, Func<DateTimeOffset>? utcNow = null)`：新增只读 `AutoReadEnabled`（默认 true）、`LastAudioMessage` 和 `ClearPendingRequest()`；`ReadCurrent`、`SetAircraftClass`、`SetPhase`、`ConfirmCurrent`、`ResetCurrentPhase`、`ReportGoAround` 在可自动读取时会为当前项生成 `AudioRequest`（`AudioRole.Copilot`、中文、`AudioPriority.Routine`、`AudioInterruptionPolicy.Cancel`、30 秒 UTC 过期、唯一请求编号），替换旧提示时移除旧待播请求；自动读取只把条目置为 ReadOut，不自动确认。
 - WPF `CopilotChecklistWindow` 增加可选 `GlobalAudioManager` 构造参数、自动读项开关、初始自动读取和入队状态显示；`MainWindow` 传入共享音频管理器。仅离线队列接入，不连接真实 TTS、物理音频或模拟器。
+
+## 2026-12-25 · MOD-27 / R13.01 Host 管制回复接入共享队列（离线子范围）
+
+- `HostAudioPlaybackWorkspace.EnqueueControllerReply(AtcPilotMessageRoutingResult? routingResult)`：已处理、文本非空且语言有效的管制回复以 `AudioRole.AtcController`、`AudioPriority.High`、回复语言、`Cancel` 策略与 `atc-reply-` 编号入同一 `GlobalAudioManager` 队列；未处理结果/空文本返回 `InvalidText`，无效语言返回 `InvalidLanguage`。`MainWindow` 在会话处理后调用。
+- 共享队列已有 ATC、副驾驶、机长、客舱/送餐、目的地介绍、ATIS/试听与系统警报角色的入队路径；该入口只做离线入队，不合成或播放音频。

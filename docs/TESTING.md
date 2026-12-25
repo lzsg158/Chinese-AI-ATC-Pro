@@ -1831,3 +1831,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `HostCopilotChecklistWorkspaceTests` 新增 4 项：自动读项仅将当前项置为已读取并入队 Copilot 文本、不自动确认；人工确认后自动读下一项并在阶段完成时移除待播提示；关闭自动读项后显式读取仍可入队；切换阶段会替换旧待播提示。
 - 本地 Core **1475/1475**、Host.Core **265/265**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 CS1998 警告）。提交 `e366d77`；GitHub Actions 运行 [#51712984118](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51712984118) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线队列/窗口编译，不证明真实 TTS/音频输出、Windows 人工交互或 MSFS 2024 实机。
+
+## 2026-12-25 · MOD-27 R13.01 Host 管制回复共享队列回归
+
+- `HostAudioPlaybackWorkspaceTests` 新增 2 项：已处理管制回复按 `AtcController`/`High`/原语言入共享队列且与客舱角色共用优先级排序；未处理结果、空文本与无效语言被拒绝且不改变待播队列。
+- 本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 CS1998 警告）。提交 `0c9f824` 已推送；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 已成功（Linux acceptance、Windows acceptance 均 success）。仅验证离线共享队列、Host 入口与 WPF 编译，不证明真实 TTS、音频输出、系统级告警源、Windows 人工交互或 MSFS 2024 实机。

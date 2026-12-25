@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-25
 
+
+## 2026-12-25 · MOD-27 R13.01 全角色共享队列与 Host 管制回复消费者（离线子范围）
+
+- `HostAudioPlaybackWorkspace.EnqueueControllerReply` 将已处理管制回复以 `AtcController`、`High`、原语言、取消策略加入统一队列；`MainWindow` 在会话处理后调用，入队失败仅记录日志。新增 2 项 Host.Core 回归。
+- 本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 CS1998 警告）。提交 `0c9f824`；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功。
+- 将 R13.01 置为 ☑️（离线范围）；MOD-27 保持 🔄；真实 TTS/物理音频与系统级告警源未验证。统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️42/🔄77/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-25 · MOD-21 R09.02 自动播报（离线子范围）
 
 - `HostCopilotChecklistWorkspace` 接入可选 `GlobalAudioManager`、`AutoReadEnabled` 与 `LastAudioMessage`：切换类别/阶段、确认、重置、复飞后自动将读项文本入统一队列，读取不自动确认；显式读取始终可入队，阶段完成/替换提示时移除旧待播。

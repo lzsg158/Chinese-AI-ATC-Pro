@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-27 R13.01 全角色共享队列与 Host 管制回复消费者（离线子范围）
+- 新增 `HostAudioPlaybackWorkspace.EnqueueControllerReply`，把已处理管制回复以 AtcController/High/原语言/取消策略加入共享队列；主窗口在会话处理后调用，入队失败只记日志。
+- 新增 Host.Core 2 项回归；本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `0c9f824`；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 成功。R13.01 进入 ☑️，MOD-27 保持 🔄；真实 TTS/物理音频与系统级告警源未验。
 ## 2026-12-25 — MOD-21 R09.02 自动播报（离线子范围）
 - `HostCopilotChecklistWorkspace` 增加可选统一音频管理器、自动读项开关与最后入队信息；类别/阶段切换、确认、重置、复飞后自动将读项文本入队，读取不自动确认，阶段完成时清理待播提示。WPF 检查单窗口增加自动读项/初始读取/状态显示并接收主窗口共享音频管理器。
 - 新增 Host.Core 4 项回归；本地 Core **1475/1475**、Host.Core **265/265**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `e366d77`；GitHub Actions 运行 [#51712984118](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51712984118) 成功。R09.02 进入 ☑️，R09.01/MOD-21 保持 🔄；真实 TTS/音频与实机未验。
