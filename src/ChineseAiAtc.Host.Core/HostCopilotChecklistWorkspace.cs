@@ -48,6 +48,12 @@ public sealed class HostCopilotChecklistWorkspace
         return AutoReadAfter(_session.SetAircraftClass(aircraftClass));
     }
 
+    public CopilotChecklistActionResult RevalidateForAircraftChange(ChecklistAircraftClass? aircraftClass = null)
+    {
+        LastAudioMessage = null;
+        return AutoReadAfter(_session.RevalidateForAircraftChange(aircraftClass));
+    }
+
     public CopilotChecklistActionResult SetPhase(CopilotChecklistPhase phase)
     {
         LastAudioMessage = null;

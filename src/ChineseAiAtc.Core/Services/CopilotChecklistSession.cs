@@ -57,6 +57,34 @@ public sealed class CopilotChecklistSession
         };
     }
 
+    /// <summary>
+    /// Revalidates the checklist after the simulator aircraft identity changed.
+    /// Operator links may supply the new class; otherwise the previously
+    /// confirmed class is reused only as an explicit local choice and every
+    /// confirmation is cleared. No class is inferred from an aircraft title.
+    /// </summary>
+    public CopilotChecklistActionResult RevalidateForAircraftChange(ChecklistAircraftClass? aircraftClass = null)
+    {
+        if (aircraftClass is { } requested && !Enum.IsDefined(requested))
+        {
+            return Rejected("未知机型类别，检查单未重验。");
+        }
+
+        if (aircraftClass is { } next)
+            AircraftClass = next;
+        Phase = CopilotChecklistPhase.Preflight;
+        ResetAll();
+        _message = aircraftClass is null
+            ? "机模身份已变化；检查单已清空确认并回到航前阶段，请重新确认机型类别。"
+            : "机模身份已变化；检查单已切换/重验并回到航前阶段，所有检查项需重新确认。";
+        return new CopilotChecklistActionResult
+        {
+            Status = CopilotChecklistActionStatus.Reset,
+            Message = _message,
+            Snapshot = Snapshot()
+        };
+    }
+
     public CopilotChecklistActionResult SetPhase(CopilotChecklistPhase phase)
     {
         if (!Enum.IsDefined(typeof(CopilotChecklistPhase), phase))

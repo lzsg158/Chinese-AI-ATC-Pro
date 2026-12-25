@@ -172,6 +172,31 @@ public sealed class CopilotChecklistTests
     }
 
     [TestMethod]
+    public void RevalidatingForAircraftChangeResetsEvenWhenClassIsUnchanged()
+    {
+        var session = new CopilotChecklistSession(ChecklistAircraftClass.Jet);
+        session.SetPhase(CopilotChecklistPhase.Takeoff);
+        session.ConfirmCurrent();
+
+        var sameClass = session.RevalidateForAircraftChange(ChecklistAircraftClass.Jet);
+        Assert.AreEqual(CopilotChecklistActionStatus.Reset, sameClass.Status);
+        Assert.AreEqual(ChecklistAircraftClass.Jet, sameClass.Snapshot.AircraftClass);
+        Assert.AreEqual(CopilotChecklistPhase.Preflight, sameClass.Snapshot.Phase);
+        Assert.IsTrue(sameClass.Snapshot.Items.All(i => i.Status == CopilotChecklistItemStatus.Pending));
+
+        session.SetPhase(CopilotChecklistPhase.Taxi);
+        session.ConfirmCurrent();
+        var changedClass = session.RevalidateForAircraftChange(ChecklistAircraftClass.Turboprop);
+        Assert.AreEqual(ChecklistAircraftClass.Turboprop, changedClass.Snapshot.AircraftClass);
+        Assert.AreEqual(CopilotChecklistPhase.Preflight, changedClass.Snapshot.Phase);
+        Assert.IsTrue(changedClass.Snapshot.Items.All(i => i.Status == CopilotChecklistItemStatus.Pending));
+
+        var noClass = session.RevalidateForAircraftChange();
+        Assert.AreEqual(CopilotChecklistActionStatus.Reset, noClass.Status);
+        Assert.AreEqual(ChecklistAircraftClass.Turboprop, noClass.Snapshot.AircraftClass);
+    }
+
+    [TestMethod]
     public void UnknownPhaseAndClassAreRejectedWithoutChangingState()
     {
         var session = new CopilotChecklistSession();

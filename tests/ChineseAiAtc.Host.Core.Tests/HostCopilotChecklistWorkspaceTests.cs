@@ -156,4 +156,22 @@ public sealed class HostCopilotChecklistWorkspaceTests
         Assert.AreNotEqual(firstRequestId, audio.PendingRequests[0].RequestId);
         Assert.AreEqual(workspace.Snapshot().Items[0].Definition.Prompt, audio.PendingRequests[0].Text);
     }
+
+    [TestMethod]
+    public void RevalidatingForAircraftChangeClearsConfirmationsAndAppliesLinkedClass()
+    {
+        var workspace = new HostCopilotChecklistWorkspace();
+        workspace.SetPhase(CopilotChecklistPhase.Taxi);
+        workspace.ConfirmCurrent();
+
+        var sameClass = workspace.RevalidateForAircraftChange(ChecklistAircraftClass.SinglePiston);
+        Assert.AreEqual(CopilotChecklistActionStatus.Reset, sameClass.Status);
+        Assert.AreEqual(ChecklistAircraftClass.SinglePiston, sameClass.Snapshot.AircraftClass);
+        Assert.AreEqual(CopilotChecklistPhase.Preflight, sameClass.Snapshot.Phase);
+        Assert.IsTrue(sameClass.Snapshot.Items.All(item => item.Status == CopilotChecklistItemStatus.Pending));
+
+        var changedClass = workspace.RevalidateForAircraftChange(ChecklistAircraftClass.Jet);
+        Assert.AreEqual(ChecklistAircraftClass.Jet, changedClass.Snapshot.AircraftClass);
+        Assert.IsTrue(changedClass.Snapshot.Items.All(item => item.Status == CopilotChecklistItemStatus.Pending));
+    }
 }
