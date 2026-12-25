@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/lzsg158/Chinese-AI-ATC-Pro/main/data/cloud-service-evaluation.schema.json",
+  "title": "Chinese AI ATC Pro domestic cloud service cost evaluation record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "evaluationId",
+    "capturedOn",
+    "currency",
+    "region",
+    "scope",
+    "accountVerified",
+    "selectionStatus",
+    "limitations",
+    "providers"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "evaluationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capturedOn": {
+      "type": "string",
+      "format": "date"
+    },
+    "currency": {
+      "const": "CNY"
+    },
+    "region": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "accountVerified": {
+      "type": "boolean"
+    },
+    "selectionStatus": {
+      "const": "candidate-only-not-selected"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "providers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/provider"
+      }
+    }
+  },
+  "$defs": {
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "providerId",
+        "displayName",
+        "service",
+        "region",
+        "qualification",
+        "verificationStatus",
+        "freeTiers",
+        "prices",
+        "sources",
+        "notes"
+      ],
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "service": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "qualification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verificationStatus": {
+          "enum": [
+            "account-verified",
+            "public-pricing-page-only",
+            "partial-public-page",
+            "not-verified"
+          ]
+        },
+        "freeTiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/freeTier"
+          }
+        },
+        "prices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/price"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "freeTier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audience",
+        "quantity",
+        "unit",
+        "validity",
+        "condition",
+        "sourceId"
+      ],
+      "properties": {
+        "audience": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pricingModel",
+        "name",
+        "audience",
+        "unitPrice",
+        "priceUnit",
+        "validity",
+        "condition",
+        "sourceId"
+      ],
+      "properties": {
+        "pricingModel": {
+          "enum": [
+            "package",
+            "custom-package",
+            "pay-as-you-go"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "minQuantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "maxQuantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "totalPrice": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "unitPrice": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "priceUnit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validity": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "title",
+        "url",
+        "retrievedOn",
+        "pageUpdated",
+        "evidenceType"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "retrievedOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "pageUpdated": {
+          "type": "string"
+        },
+        "evidenceType": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

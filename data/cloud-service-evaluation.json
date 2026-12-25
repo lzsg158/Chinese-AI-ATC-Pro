@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "evaluationId": "cloud-service-evaluation-2026-12-25",
+  "capturedOn": "2026-12-25",
+  "currency": "CNY",
+  "region": "中国大陆",
+  "scope": "R16.10 国内云服务免费额度与国内短信成本公开资料核对；本次仅覆盖国内短信单项。",
+  "accountVerified": false,
+  "selectionStatus": "candidate-only-not-selected",
+  "limitations": [
+    "所有价格和免费额度均来自公开页面，未登录供应商账号、未开通服务、未核对主体实名/企业认证资格与账户实际报价。",
+    "腾讯云与阿里云的短信价格可能随公告调整；本记录为 2026-12-25 快照，按月复核后才可用于账户预算。",
+    "阿里云国内短信免费额度未在官方页面核实；公开搜索中的“100条免费短信”仅限中国境外，不计入国内免费额度。",
+    "账号、云主机、对象存储、流量、邮件等其他国内云服务及腾讯云 CloudBase 短信/邮箱登录的免费额度与超额单价本轮未取得可核实明细。",
+    "本记录不构成本项目选定腾讯云或阿里云；启用任何按量付费前须对照实际账户报价，并在上限不明确时不开启自动付费。"
+  ],
+  "providers": [
+    {
+      "providerId": "tencent-cloud-sms",
+      "displayName": "腾讯云短信",
+      "service": "国内短信",
+      "region": "中国大陆（不含国际/港澳台短信）",
+      "qualification": "个人认证主体可发送国内验证码/通知短信，不可发送营销短信；企业认证主体可发送验证码、通知和营销短信。",
+      "verificationStatus": "public-pricing-page-only",
+      "freeTiers": [
+        {
+          "audience": "个人认证主体（首次开通）",
+          "quantity": 100,
+          "unit": "条",
+          "validity": "自发放日起3个月内有效，不支持退款",
+          "condition": "认证主体首次开通短信服务可0元下单领取；同一认证主体下多个账号仅首次开通账号可领取，不可叠加。资格与实际可领取状态以账号页面为准。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "audience": "企业认证主体（首次开通）",
+          "quantity": 200,
+          "unit": "条",
+          "validity": "自发放日起3个月内有效，不支持退款",
+          "condition": "认证主体首次开通短信服务可0元下单领取；自2026-03-24起企业认证赠送200条；同一认证主体下仅首个开通账号可领取，不可叠加。",
+          "sourceId": "tencent-sms-pricing"
+        }
+      ],
+      "prices": [
+        {
+          "pricingModel": "package",
+          "name": "1万条固定套餐包",
+          "audience": "企业认证（验证码/通知/营销）与个人认证（验证码/通知）",
+          "quantity": 10000,
+          "totalPrice": 470,
+          "unitPrice": 0.047,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效，过期销毁",
+          "condition": "国内短信套餐包，不区分短信类型按发送条数计费；仅可用于国内短信，不可用于国际/港澳台短信；个人认证不可发送营销短信。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "10万条固定套餐包",
+          "audience": "企业认证（验证码/通知/营销）与个人认证（验证码/通知）",
+          "quantity": 100000,
+          "totalPrice": 4500,
+          "unitPrice": 0.045,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效，过期销毁",
+          "condition": "国内短信套餐包，不区分短信类型按发送条数计费；个人认证不可发送营销短信。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "50万条固定套餐包",
+          "audience": "企业认证（验证码/通知/营销）与个人认证（验证码/通知）",
+          "quantity": 500000,
+          "totalPrice": 22500,
+          "unitPrice": 0.045,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效，过期销毁",
+          "condition": "国内短信套餐包，不区分短信类型按发送条数计费；个人认证不可发送营销短信。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "100万条固定套餐包",
+          "audience": "企业认证（验证码/通知/营销）与个人认证（验证码/通知）",
+          "quantity": 1000000,
+          "totalPrice": 43000,
+          "unitPrice": 0.043,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效，过期销毁",
+          "condition": "国内短信套餐包，不区分短信类型按发送条数计费；个人认证不可发送营销短信。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "300万条固定套餐包",
+          "audience": "企业认证（验证码/通知/营销）与个人认证（验证码/通知）",
+          "quantity": 3000000,
+          "totalPrice": 123000,
+          "unitPrice": 0.041,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效，过期销毁",
+          "condition": "国内短信套餐包，不区分短信类型按发送条数计费；个人认证不可发送营销短信。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "custom-package",
+          "name": "自定义套餐包（0.1万≤条数<1万）",
+          "audience": "企业认证与个人认证（可发送类型以认证资格为准）",
+          "minQuantity": 1000,
+          "maxQuantity": 9999,
+          "unitPrice": 0.05,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效",
+          "condition": "自定义套餐包总价为自定义条数×单价，自定义条数最低1000条；短信类型受认证资格限制。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "custom-package",
+          "name": "自定义套餐包（1万≤条数<10万）",
+          "audience": "企业认证与个人认证（可发送类型以认证资格为准）",
+          "minQuantity": 10000,
+          "maxQuantity": 99999,
+          "unitPrice": 0.047,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效",
+          "condition": "自定义套餐包总价为自定义条数×单价；短信类型受认证资格限制。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "custom-package",
+          "name": "自定义套餐包（10万≤条数<100万）",
+          "audience": "企业认证与个人认证（可发送类型以认证资格为准）",
+          "minQuantity": 100000,
+          "maxQuantity": 999999,
+          "unitPrice": 0.045,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效",
+          "condition": "自定义套餐包总价为自定义条数×单价；短信类型受认证资格限制。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "custom-package",
+          "name": "自定义套餐包（100万≤条数<300万）",
+          "audience": "企业认证与个人认证（可发送类型以认证资格为准）",
+          "minQuantity": 1000000,
+          "maxQuantity": 2999999,
+          "unitPrice": 0.043,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效",
+          "condition": "自定义套餐包总价为自定义条数×单价；短信类型受认证资格限制。",
+          "sourceId": "tencent-sms-pricing"
+        },
+        {
+          "pricingModel": "custom-package",
+          "name": "自定义套餐包（条数≥300万）",
+          "audience": "企业认证与个人认证（可发送类型以认证资格为准）",
+          "minQuantity": 3000000,
+          "unitPrice": 0.041,
+          "priceUnit": "元/条",
+          "validity": "自购买日起2年内有效",
+          "condition": "自定义套餐包总价为自定义条数×单价；短信类型受认证资格限制。",
+          "sourceId": "tencent-sms-pricing"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "tencent-sms-pricing",
+          "title": "腾讯云短信 价格说明",
+          "url": "https://cloud.tencent.com/document/product/382/8414",
+          "retrievedOn": "2026-12-25",
+          "pageUpdated": "2026-08-11",
+          "evidenceType": "public-pricing-page"
+        },
+        {
+          "sourceId": "tencent-sms-announcement-2219",
+          "title": "腾讯云“首次开通有奖”赠送条数调整公告",
+          "url": "https://cloud.tencent.com/announce/detail/2219",
+          "retrievedOn": "2026-12-25",
+          "pageUpdated": "",
+          "evidenceType": "public-announcement"
+        },
+        {
+          "sourceId": "tencent-sms-announcement-2222",
+          "title": "腾讯云国内短信套餐价格调整公告",
+          "url": "https://cloud.tencent.com/announce/detail/2222",
+          "retrievedOn": "2026-12-25",
+          "pageUpdated": "",
+          "evidenceType": "public-announcement"
+        }
+      ],
+      "notes": [
+        "自2026年4月1日起部分套餐价格已调整；具体成交价格与营销活动以购买页面为准。",
+        "首次开通赠送按认证主体维度计算，同一主体多个账号仅首个开通账号可领取。",
+        "套餐包不支持使用不指定产品代金券；套餐包短信条数指计费条数。"
+      ]
+    },
+    {
+      "providerId": "alibaba-cloud-sms",
+      "displayName": "阿里云短信服务",
+      "service": "国内短信",
+      "region": "中国大陆（发送须由中国内地IP发起，不可用于国际/港澳台短信服务）",
+      "qualification": "个人认证仅可申请验证码和通知模板，不可申请推广模板；企业认证可申请验证码、通知、推广模板。",
+      "verificationStatus": "public-pricing-page-only",
+      "freeTiers": [],
+      "prices": [
+        {
+          "pricingModel": "package",
+          "name": "1000条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 1000,
+          "totalPrice": 50,
+          "unitPrice": 0.05,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "2000条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 2000,
+          "totalPrice": 100,
+          "unitPrice": 0.05,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "5000条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 5000,
+          "totalPrice": 250,
+          "unitPrice": 0.05,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "1.5万条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 15000,
+          "totalPrice": 705,
+          "unitPrice": 0.047,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "5万条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 50000,
+          "totalPrice": 2250,
+          "unitPrice": 0.045,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "20万条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 200000,
+          "totalPrice": 8800,
+          "unitPrice": 0.044,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "50万条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 500000,
+          "totalPrice": 21500,
+          "unitPrice": 0.043,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "100万条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 1000000,
+          "totalPrice": 42000,
+          "unitPrice": 0.042,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "package",
+          "name": "300万条国内通用短信套餐包",
+          "audience": "通用（验证码/通知/推广；个人认证不可申请推广模板）",
+          "quantity": 3000000,
+          "totalPrice": 123000,
+          "unitPrice": 0.041,
+          "priceUnit": "元/条",
+          "validity": "常规有效期2年",
+          "condition": "含税；国内短信通用套餐包；仅可用于国内文本短信；账户欠费时不可使用且不可新购。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（验证码/通知，月发送量≤10万条）",
+          "audience": "验证码/通知短信",
+          "unitPrice": 0.045,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（验证码/通知，10万<月发送量≤30万条）",
+          "audience": "验证码/通知短信",
+          "unitPrice": 0.042,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（验证码/通知，30万<月发送量≤50万条）",
+          "audience": "验证码/通知短信",
+          "unitPrice": 0.041,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（验证码/通知，50万<月发送量≤100万条）",
+          "audience": "验证码/通知短信",
+          "unitPrice": 0.04,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（验证码/通知，100万<月发送量≤300万条）",
+          "audience": "验证码/通知短信",
+          "unitPrice": 0.039,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（验证码/通知，月发送量>300万条）",
+          "audience": "验证码/通知短信",
+          "unitPrice": 0.038,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（推广短信，月发送量≤10万条）",
+          "audience": "推广短信（需企业认证）",
+          "unitPrice": 0.055,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税；个人认证不可申请推广模板。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（推广短信，10万<月发送量≤30万条）",
+          "audience": "推广短信（需企业认证）",
+          "unitPrice": 0.052,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税；个人认证不可申请推广模板。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（推广短信，30万<月发送量≤50万条）",
+          "audience": "推广短信（需企业认证）",
+          "unitPrice": 0.051,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税；个人认证不可申请推广模板。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（推广短信，50万<月发送量≤100万条）",
+          "audience": "推广短信（需企业认证）",
+          "unitPrice": 0.05,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税；个人认证不可申请推广模板。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（推广短信，100万<月发送量≤300万条）",
+          "audience": "推广短信（需企业认证）",
+          "unitPrice": 0.049,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税；个人认证不可申请推广模板。",
+          "sourceId": "alibaba-sms-pricing"
+        },
+        {
+          "pricingModel": "pay-as-you-go",
+          "name": "按量付费（推广短信，月发送量>300万条）",
+          "audience": "推广短信（需企业认证）",
+          "unitPrice": 0.048,
+          "priceUnit": "元/条",
+          "validity": "",
+          "condition": "根据短信发送条数和模板类型实时梯度计费；跨档后当月所有发送量按新阶梯价重新计算；含税；个人认证不可申请推广模板。",
+          "sourceId": "alibaba-sms-pricing"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "alibaba-sms-pricing",
+          "title": "阿里云 国内短信服务定价",
+          "url": "https://help.aliyun.com/zh/sms/product-overview/billing-of-messages-sent-to-chinese-mainland",
+          "retrievedOn": "2026-12-25",
+          "pageUpdated": "2026-11-25",
+          "evidenceType": "public-pricing-page"
+        },
+        {
+          "sourceId": "alibaba-sms-notice-2604",
+          "title": "关于国内短信服务价格调整公告（2026-05-20 起生效）",
+          "url": "https://help.aliyun.com/zh/sms/notice-on-price-adjustment-for-domestic-sms-services-2604",
+          "retrievedOn": "2026-12-25",
+          "pageUpdated": "2026-04-19",
+          "evidenceType": "public-announcement"
+        }
+      ],
+      "notes": [
+        "国内短信免费额度未在官方定价页核实；公开搜索中的“100条免费短信”仅限中国境外，不计入国内免费额度。",
+        "套餐包价格为含税价；价格已按 2026-05-20 生效的调整公告核对。",
+        "购买套餐包前的发送量与套餐包耗尽后的发送量自动按量付费；已使用套餐包的剩余资源不支持退订或延期。"
+      ]
+    }
+  ]
+}
