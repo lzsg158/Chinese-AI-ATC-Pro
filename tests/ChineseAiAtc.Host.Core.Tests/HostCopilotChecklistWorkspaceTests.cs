@@ -1,4 +1,5 @@
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -77,5 +78,82 @@ public sealed class HostCopilotChecklistWorkspaceTests
         var rejected = workspace.SetPhase((CopilotChecklistPhase)999);
         Assert.AreEqual(CopilotChecklistActionStatus.Rejected, rejected.Status);
         Assert.AreEqual(saved.Phase, rejected.Snapshot.Phase);
+    }
+
+    [TestMethod]
+    public void AutoReadQueuesCopilotTextAndNeverConfirms()
+    {
+        var audio = new GlobalAudioManager();
+        var now = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var workspace = new HostCopilotChecklistWorkspace(audio: audio, utcNow: () => now);
+
+        var result = workspace.SetPhase(CopilotChecklistPhase.Taxi);
+
+        Assert.AreEqual(CopilotChecklistActionStatus.PhaseChanged, result.Status);
+        Assert.AreEqual(1, audio.PendingRequests.Count);
+        var request = audio.PendingRequests[0];
+        Assert.AreEqual(AudioRole.Copilot, request.Role);
+        Assert.AreEqual(AtcPhraseologyLanguage.Chinese, request.Language);
+        Assert.AreEqual(AudioPriority.Routine, request.Priority);
+        Assert.AreEqual(result.SpokenText, request.Text);
+        Assert.AreEqual(now.AddSeconds(30), request.ExpiresAtUtc);
+        var snapshot = workspace.Snapshot();
+        Assert.AreEqual(CopilotChecklistItemStatus.ReadOut, snapshot.Items[0].Status);
+        Assert.IsFalse(snapshot.Items[0].Status == CopilotChecklistItemStatus.Confirmed);
+        Assert.IsFalse(snapshot.IsPhaseComplete);
+    }
+
+    [TestMethod]
+    public void ConfirmingAutoReadsNextItemAndCompletesWithoutResidualRequests()
+    {
+        var audio = new GlobalAudioManager();
+        var workspace = new HostCopilotChecklistWorkspace(audio: audio);
+        workspace.SetPhase(CopilotChecklistPhase.Taxi);
+
+        var firstConfirm = workspace.ConfirmCurrent();
+        var afterFirst = workspace.Snapshot();
+        Assert.AreEqual(CopilotChecklistItemStatus.Confirmed, afterFirst.Items[0].Status);
+        Assert.AreEqual(CopilotChecklistItemStatus.ReadOut, afterFirst.Items[1].Status);
+        Assert.AreEqual(1, audio.PendingRequests.Count);
+        Assert.AreEqual(afterFirst.Items[1].Definition.Prompt, audio.PendingRequests[0].Text);
+        Assert.AreEqual(CopilotChecklistActionStatus.Confirmed, firstConfirm.Status);
+
+        while (workspace.Snapshot().Items.Any(item => item.Status != CopilotChecklistItemStatus.Confirmed))
+        {
+            workspace.ConfirmCurrent();
+        }
+
+        Assert.IsTrue(workspace.Snapshot().IsPhaseComplete);
+        Assert.AreEqual(0, audio.PendingRequests.Count);
+    }
+
+    [TestMethod]
+    public void DisabledAutoReadStillQueuesExplicitManualRead()
+    {
+        var audio = new GlobalAudioManager();
+        var workspace = new HostCopilotChecklistWorkspace(audio: audio) { AutoReadEnabled = false };
+
+        workspace.SetPhase(CopilotChecklistPhase.Taxi);
+        Assert.AreEqual(0, audio.PendingRequests.Count);
+
+        var read = workspace.ReadCurrent();
+        Assert.AreEqual(CopilotChecklistActionStatus.Read, read.Status);
+        Assert.AreEqual(1, audio.PendingRequests.Count);
+        Assert.AreEqual(read.SpokenText, audio.PendingRequests[0].Text);
+    }
+
+    [TestMethod]
+    public void PhaseChangeReplacesThePendingChecklistPrompt()
+    {
+        var audio = new GlobalAudioManager();
+        var workspace = new HostCopilotChecklistWorkspace(audio: audio);
+        workspace.SetPhase(CopilotChecklistPhase.Taxi);
+        var firstRequestId = audio.PendingRequests[0].RequestId;
+
+        workspace.SetPhase(CopilotChecklistPhase.Takeoff);
+
+        Assert.AreEqual(1, audio.PendingRequests.Count);
+        Assert.AreNotEqual(firstRequestId, audio.PendingRequests[0].RequestId);
+        Assert.AreEqual(workspace.Snapshot().Items[0].Definition.Prompt, audio.PendingRequests[0].Text);
     }
 }

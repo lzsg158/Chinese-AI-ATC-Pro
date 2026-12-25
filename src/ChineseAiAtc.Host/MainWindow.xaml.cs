@@ -941,7 +941,7 @@ public partial class MainWindow : Window
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)
     {
         var aircraftKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
-        var window = new CopilotChecklistWindow(_workspace, aircraftKey, _crewEvents)
+        var window = new CopilotChecklistWindow(_workspace, aircraftKey, _crewEvents, _audioManager)
         {
             Owner = this
         };

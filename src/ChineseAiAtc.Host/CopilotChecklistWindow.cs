@@ -9,17 +9,19 @@ namespace ChineseAiAtc.Host;
 
 /// <summary>
 /// MOD-21 offline checklist console. It exposes the Core template state machine
-/// for manual reading and confirmation only; it does not read simulator state,
-/// play audio, call an AI service or confirm items automatically.
+/// for manual confirmation; optional automatic reading queues text into the
+/// shared Global Audio Manager. It does not synthesize/play audio, read simulator
+/// state, call an AI service or confirm items automatically.
 /// </summary>
 public sealed class CopilotChecklistWindow : Window
 {
-    private readonly HostCopilotChecklistWorkspace _workspace = new();
+    private readonly HostCopilotChecklistWorkspace _workspace;
     private readonly HostSessionWorkspace? _sessions;
     private readonly string? _aircraftKey;
     private readonly HostCrewEventRecorder? _crewEvents;
     private readonly ComboBox _aircraftClass = new() { SelectedIndex = 0, Margin = new Thickness(0, 2, 0, 0) };
     private readonly ComboBox _phase = new() { SelectedIndex = 0, Margin = new Thickness(0, 2, 0, 0) };
+    private readonly CheckBox _autoRead = new() { Content = "自动读项并加入统一音频队列（不自动确认）", IsChecked = true, Margin = new Thickness(0, 6, 0, 0) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBlock _title = new() { FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, 10, 0, 0) };
     private readonly TextBlock _progress = new() { Margin = new Thickness(0, 4, 0, 0) };
@@ -36,8 +38,10 @@ public sealed class CopilotChecklistWindow : Window
     public CopilotChecklistWindow(
         HostSessionWorkspace? sessions = null,
         string? aircraftKey = null,
-        HostCrewEventRecorder? crewEvents = null)
+        HostCrewEventRecorder? crewEvents = null,
+        GlobalAudioManager? audio = null)
     {
+        _workspace = new HostCopilotChecklistWorkspace(audio: audio);
         _sessions = sessions;
         _aircraftKey = string.IsNullOrWhiteSpace(aircraftKey) ? null : aircraftKey.Trim();
         _crewEvents = crewEvents;
@@ -53,7 +57,7 @@ public sealed class CopilotChecklistWindow : Window
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock
         {
-            Text = "本窗口只操作项目原创的通用检查单模板：可手动读取和逐项确认，不连接机模或模拟器，不播放真实音频，不自动确认。4 类机型和 10 个阶段不是任何厂商的特定检查单；真实机模数据、语音和实机验收另行记录。",
+            Text = "本窗口只操作项目原创的通用检查单模板：可手动读取和逐项确认，不连接机模或模拟器，不合成或播放真实音频，不自动确认。自动读项会把当前项文本加入统一 Global Audio Manager 队列，仍需真实 TTS 适配器播放。4 类机型和 10 个阶段不是任何厂商的特定检查单；真实机模数据、语音和实机验收另行记录。",
             TextWrapping = TextWrapping.Wrap
         });
 
@@ -70,6 +74,7 @@ public sealed class CopilotChecklistWindow : Window
         nav.Children.Add(MakeButton("重置当前阶段", (_, _) => Run(_workspace.ResetCurrentPhase)));
         nav.Children.Add(MakeButton("报告复飞", (_, _) => Run(_workspace.ReportGoAround)));
         panel.Children.Add(nav);
+        panel.Children.Add(_autoRead);
 
         panel.Children.Add(_status);
         panel.Children.Add(_title);
@@ -99,7 +104,12 @@ public sealed class CopilotChecklistWindow : Window
             if (_refreshing || _phase.SelectedIndex < 0) return;
             Apply(_workspace.SetPhase((CopilotChecklistPhase)_phase.SelectedIndex));
         };
+        _autoRead.Checked += (_, _) => _workspace.AutoReadEnabled = true;
+        _autoRead.Unchecked += (_, _) => _workspace.AutoReadEnabled = false;
+        _workspace.AutoReadEnabled = _autoRead.IsChecked == true;
         Refresh();
+        if (_autoRead.IsChecked == true && audio is not null)
+            Run(_workspace.ReadCurrent);
     }
 
     private static TextBlock Label(string text) =>
@@ -169,9 +179,10 @@ public sealed class CopilotChecklistWindow : Window
     private void Apply(CopilotChecklistActionResult result)
     {
         Refresh();
-        _status.Text = result.Message + (result.SpokenText is null
-            ? string.Empty
-            : "（已生成文本，但本窗口不播放真实音频。）");
+        var audioNote = _workspace.LastAudioMessage;
+        if (audioNote is null && result.SpokenText is not null)
+            audioNote = "（已生成文本；真实 TTS 合成和播放未接入。）";
+        _status.Text = result.Message + (audioNote is null ? string.Empty : " " + audioNote);
     }
 
     private void Refresh()
