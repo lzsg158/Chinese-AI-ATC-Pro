@@ -14,21 +14,29 @@ public sealed class CloudOutageLocalAtcTests
         var now = new DateTimeOffset(2026, 12, 25, 8, 0, 0, TimeSpan.Zero);
         var continuity = new CloudServiceContinuity(() => now);
         continuity.ReportUnavailable(CloudDependentFeature.Account, CloudFailureKind.Arrears, "账号欠费");
-        continuity.ReportUnavailable(CloudDependentFeature.SmsVerification, CloudFailureKind.QuotaExceeded, "短信额度用尽");
         continuity.ReportUnavailable(CloudDependentFeature.CloudBackup, CloudFailureKind.ServiceFailure, "备份服务故障");
         continuity.ReportDegraded(CloudDependentFeature.SpeechSynthesis, CloudFailureKind.NetworkFailure, "语音网络受限");
         var workspace = new HostSessionWorkspace();
         var registration = workspace.AddAircraft("aircraft-a", "CCA1234", AtcStation.Approach);
+        var expectedHistory = 0;
 
-        var result = workspace.SendPilotMessageByAircraftKey("aircraft-a", "报告高度3000英尺。");
+        foreach (var failure in Enum.GetValues<CloudFailureKind>().Where(kind => kind != CloudFailureKind.None))
+        {
+            continuity.ReportUnavailable(CloudDependentFeature.SmsVerification, failure, "测试云故障");
+            var result = workspace.SendPilotMessageByAircraftKey("aircraft-a", "报告高度3000英尺。");
 
-        Assert.IsTrue(registration.IsRegistered);
-        Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, result.Status);
-        Assert.IsNotNull(result.Response);
-        StringAssert.Contains(result.Response!.Text, "3,000");
-        var summary = workspace.Sessions.Single(session => session.AircraftKey == "aircraft-a");
-        Assert.AreEqual(1, summary.HistoryCount);
-        Assert.IsNotNull(summary.LastControllerResponse);
+            Assert.IsTrue(registration.IsRegistered);
+            Assert.AreEqual(AtcPilotMessageRoutingStatus.Processed, result.Status);
+            Assert.IsNotNull(result.Response);
+            StringAssert.Contains(result.Response!.Text, "3,000");
+            expectedHistory++;
+            var checkedSummary = workspace.Sessions.Single(session => session.AircraftKey == "aircraft-a");
+            Assert.AreEqual(expectedHistory, checkedSummary.HistoryCount);
+            Assert.IsNotNull(checkedSummary.LastControllerResponse);
+            Assert.IsFalse(continuity.CanUse(CloudDependentFeature.SmsVerification));
+            Assert.IsTrue(continuity.Snapshot().LocalBasicAtcAvailable);
+        }
+
         var snapshot = continuity.Snapshot();
         Assert.IsTrue(snapshot.LocalBasicAtcAvailable);
         Assert.IsTrue(snapshot.Features.All(feature => feature.State != CloudServiceState.Available));
