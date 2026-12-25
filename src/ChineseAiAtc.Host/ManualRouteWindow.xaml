@@ -1,10 +1,11 @@
 <Window x:Class="ChineseAiAtc.Host.ManualRouteWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="手动飞行计划草稿（离线）" Height="760" Width="1120"
-        MinHeight="600" MinWidth="900" WindowStartupLocation="CenterOwner">
+        Title="手动飞行计划草稿（离线）" Height="900" Width="1120"
+        MinHeight="700" MinWidth="900" WindowStartupLocation="CenterOwner">
     <Grid Margin="16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -67,7 +68,53 @@
             </Grid>
         </GroupBox>
 
-        <TabControl Grid.Row="3" Margin="0,12,0,0">
+        <GroupBox Grid.Row="3" Header="航点级编辑（基于当前草稿）" Margin="0,12,0,0" Padding="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="位置" VerticalAlignment="Center" />
+                <TextBox x:Name="WaypointPositionBox" Grid.Column="1" Margin="6,3,18,3" Text="1"
+                         VerticalContentAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="航点标签" VerticalAlignment="Center" />
+                <TextBox x:Name="WaypointLabelBox" Grid.Column="3" Margin="6,3,18,3"
+                         VerticalContentAlignment="Center" />
+                <TextBlock Grid.Column="4" Text="入向航路" VerticalAlignment="Center" />
+                <TextBox x:Name="WaypointViaBox" Grid.Column="5" Margin="6,3,0,3"
+                         VerticalContentAlignment="Center" />
+
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="6" Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button x:Name="ReadWaypointButton" Padding="10,4" Content="读取该位置"
+                            IsEnabled="False" Click="ReadWaypointButton_Click" />
+                    <Button x:Name="InsertWaypointButton" Margin="8,0,0,0" Padding="10,4" Content="插入航点"
+                            IsEnabled="False" Click="InsertWaypointButton_Click" />
+                    <Button x:Name="ReplaceWaypointButton" Margin="8,0,0,0" Padding="10,4" Content="替换航点"
+                            IsEnabled="False" Click="ReplaceWaypointButton_Click" />
+                    <Button x:Name="RemoveWaypointButton" Margin="8,0,0,0" Padding="10,4" Content="删除航点"
+                            IsEnabled="False" Click="RemoveWaypointButton_Click" />
+                    <Button x:Name="MoveWaypointUpButton" Margin="8,0,0,0" Padding="10,4" Content="上移"
+                            IsEnabled="False" Click="MoveWaypointUpButton_Click" />
+                    <Button x:Name="MoveWaypointDownButton" Margin="8,0,0,0" Padding="10,4" Content="下移"
+                            IsEnabled="False" Click="MoveWaypointDownButton_Click" />
+                </StackPanel>
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="6" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Foreground="#555"
+                           Text="位置从 1 开始；“插入航点”放在该位置之前（航点数+1 表示末尾追加）。各操作只在当前草稿上生成候选并填入上方输入框，再在“修改预览”核对；只有点击“确认整版替换”才会改变当前草稿，仍不解析导航数据、不激活计划。" />
+            </Grid>
+        </GroupBox>
+
+        <TabControl Grid.Row="4" Margin="0,12,0,0">
             <TabItem Header="当前草稿">
                 <TextBox x:Name="CurrentDraftBox" Margin="8" IsReadOnly="True"
                          TextWrapping="Wrap" AcceptsReturn="True"
@@ -80,7 +127,7 @@
             </TabItem>
         </TabControl>
 
-        <TextBlock x:Name="StatusText" Grid.Row="4" Margin="0,10,0,0"
+        <TextBlock x:Name="StatusText" Grid.Row="5" Margin="0,10,0,0"
                    TextWrapping="Wrap" Foreground="#555" />
     </Grid>
 </Window>

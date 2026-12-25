@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -67,6 +68,10 @@ public partial class ManualRouteWindow : Window
         }
 
         ClearPendingReview();
+        WaypointPositionBox.Text = (_workspace.CurrentDraft!.Waypoints.Count + 1)
+            .ToString(CultureInfo.InvariantCulture);
+        WaypointLabelBox.Text = string.Empty;
+        WaypointViaBox.Text = string.Empty;
         RefreshCurrentDraft();
         SetDraftButtons();
         StatusText.Text =
@@ -92,7 +97,7 @@ public partial class ManualRouteWindow : Window
                 NavigationVersionBox.Text,
                 TokenBox.Text);
             _pendingReview = review;
-            _pendingSignature = Signature(origin, destination, NavigationVersionBox.Text, TokenBox.Text);
+            _pendingSignature = CurrentSignature();
             ReviewBox.Text = FormatReview(review);
             ConfirmButton.IsEnabled = review.HasChanges;
             StatusText.Text = review.HasChanges
@@ -124,7 +129,7 @@ public partial class ManualRouteWindow : Window
         }
 
         var before = _pendingSignature;
-        var after = Signature(origin, destination, NavigationVersionBox.Text, TokenBox.Text);
+        var after = CurrentSignature();
         if (!string.Equals(before, after, StringComparison.Ordinal))
         {
             ClearPendingReview();
@@ -161,8 +166,145 @@ public partial class ManualRouteWindow : Window
         if (!_workspace.HasDraft)
             return;
         ClearPendingReview();
-        LoadCurrentDraftIntoFields();
+        LoadDraftIntoFields(_workspace.CurrentDraft!);
         StatusText.Text = "已恢复为当前草稿，未提交的输入已丢弃。";
+    }
+
+    private void ReadWaypointButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_workspace.HasDraft)
+        {
+            StatusText.Text = "请先新建草稿，再读取航点。";
+            return;
+        }
+        if (!TryReadWaypointPosition(out var position))
+            return;
+        var draft = _workspace.CurrentDraft!;
+        if (position < 1 || position > draft.Waypoints.Count)
+        {
+            StatusText.Text = $"当前草稿只有 {draft.Waypoints.Count} 个航点，位置 {position} 超出范围。";
+            return;
+        }
+        var waypoint = draft.Waypoints[position - 1];
+        WaypointLabelBox.Text = waypoint.Label;
+        WaypointViaBox.Text = waypoint.Via ?? string.Empty;
+        StatusText.Text = $"已读取当前草稿第 {position} 个航点；修改字段后可插入、替换或移动。";
+    }
+
+    private void InsertWaypointButton_Click(object sender, RoutedEventArgs e) =>
+        PreviewWaypointEdit(
+            position => _workspace.PreviewInsertWaypoint(position, WaypointLabelBox.Text, WaypointViaBox.Text),
+            requireLabel: true);
+
+    private void ReplaceWaypointButton_Click(object sender, RoutedEventArgs e) =>
+        PreviewWaypointEdit(
+            position => _workspace.PreviewReplaceWaypoint(position, WaypointLabelBox.Text, WaypointViaBox.Text),
+            requireLabel: true);
+
+    private void RemoveWaypointButton_Click(object sender, RoutedEventArgs e) =>
+        PreviewWaypointEdit(
+            position => _workspace.PreviewRemoveWaypoint(position),
+            requireLabel: false);
+
+    private void MoveWaypointUpButton_Click(object sender, RoutedEventArgs e) =>
+        PreviewWaypointMove(-1);
+
+    private void MoveWaypointDownButton_Click(object sender, RoutedEventArgs e) =>
+        PreviewWaypointMove(1);
+
+    private void PreviewWaypointEdit(Func<int, ManualRouteDraftEditor.Review?> preview, bool requireLabel)
+    {
+        if (!_workspace.HasDraft)
+        {
+            StatusText.Text = "请先新建草稿，再编辑航点。";
+            return;
+        }
+        if (!TryReadWaypointPosition(out var position))
+            return;
+        if (requireLabel && string.IsNullOrWhiteSpace(WaypointLabelBox.Text))
+        {
+            StatusText.Text = "请填写航点标签。";
+            return;
+        }
+        ClearPendingReview();
+        try
+        {
+            ApplyWaypointReview(preview(position));
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException
+            or NotSupportedException)
+        {
+            ConfirmButton.IsEnabled = false;
+            StatusText.Text = $"无法生成航点修改：{error.Message}";
+        }
+    }
+
+    private void PreviewWaypointMove(int delta)
+    {
+        if (!_workspace.HasDraft)
+        {
+            StatusText.Text = "请先新建草稿，再编辑航点。";
+            return;
+        }
+        if (!TryReadWaypointPosition(out var position))
+            return;
+        var count = _workspace.CurrentDraft!.Waypoints.Count;
+        if (position < 1 || position > count)
+        {
+            StatusText.Text = $"航点位置必须在 1 到 {count} 之间。";
+            return;
+        }
+        var target = position + delta;
+        if (target < 1)
+        {
+            StatusText.Text = "第一个航点无法再上移。";
+            return;
+        }
+        if (target > count)
+        {
+            StatusText.Text = "最后一个航点无法再下移。";
+            return;
+        }
+        ClearPendingReview();
+        try
+        {
+            ApplyWaypointReview(_workspace.PreviewMoveWaypoint(position, target));
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException
+            or NotSupportedException)
+        {
+            ConfirmButton.IsEnabled = false;
+            StatusText.Text = $"无法生成航点修改：{error.Message}";
+        }
+    }
+
+    private void ApplyWaypointReview(ManualRouteDraftEditor.Review? review)
+    {
+        if (review is null)
+        {
+            ConfirmButton.IsEnabled = false;
+            StatusText.Text = "当前草稿已变化，请重新载入后再试。";
+            return;
+        }
+        LoadDraftIntoFields(review.Proposed);
+        _pendingReview = review;
+        _pendingSignature = CurrentSignature();
+        ReviewBox.Text = FormatReview(review);
+        ConfirmButton.IsEnabled = review.HasChanges;
+        StatusText.Text = review.HasChanges
+            ? "已生成航点级候选并填入输入框；核对“修改预览”后点击“确认整版替换”。确认前当前草稿不变。"
+            : "该操作没有改变航点，无需替换。";
+    }
+
+    private bool TryReadWaypointPosition(out int position)
+    {
+        if (!int.TryParse(WaypointPositionBox.Text.Trim(), NumberStyles.None,
+                CultureInfo.InvariantCulture, out position))
+        {
+            StatusText.Text = "请输入从 1 开始的整数航点位置。";
+            return false;
+        }
+        return true;
     }
 
     private bool TryReadAirportIds(out string origin, out string destination)
@@ -177,11 +319,8 @@ public partial class ManualRouteWindow : Window
         return true;
     }
 
-    private void LoadCurrentDraftIntoFields()
+    private void LoadDraftIntoFields(ManualRouteDraft draft)
     {
-        var draft = _workspace.CurrentDraft;
-        if (draft is null)
-            return;
         OriginCombo.SelectedItem = _workspace.Airports
             .FirstOrDefault(choice => string.Equals(choice.Id, draft.OriginAirportId, StringComparison.Ordinal));
         DestinationCombo.SelectedItem = _workspace.Airports
@@ -195,7 +334,18 @@ public partial class ManualRouteWindow : Window
             tokens.Add(waypoint.Label);
         }
         TokenBox.Text = string.Join(" ", tokens);
+        WaypointPositionBox.Text = (draft.Waypoints.Count + 1)
+            .ToString(CultureInfo.InvariantCulture);
+        WaypointLabelBox.Text = string.Empty;
+        WaypointViaBox.Text = string.Empty;
     }
+
+    private string CurrentSignature() =>
+        Signature(
+            (OriginCombo.SelectedItem as HostManualAirportChoice)?.Id ?? string.Empty,
+            (DestinationCombo.SelectedItem as HostManualAirportChoice)?.Id ?? string.Empty,
+            NavigationVersionBox.Text,
+            TokenBox.Text);
 
     private void RefreshCurrentDraft()
     {
@@ -287,6 +437,12 @@ public partial class ManualRouteWindow : Window
         var hasDraft = _workspace.HasDraft;
         PreviewButton.IsEnabled = hasDraft;
         RestoreButton.IsEnabled = hasDraft;
+        ReadWaypointButton.IsEnabled = hasDraft;
+        InsertWaypointButton.IsEnabled = hasDraft;
+        ReplaceWaypointButton.IsEnabled = hasDraft;
+        RemoveWaypointButton.IsEnabled = hasDraft;
+        MoveWaypointUpButton.IsEnabled = hasDraft;
+        MoveWaypointDownButton.IsEnabled = hasDraft;
         ConfirmButton.IsEnabled = _pendingReview is { HasChanges: true };
     }
 }
