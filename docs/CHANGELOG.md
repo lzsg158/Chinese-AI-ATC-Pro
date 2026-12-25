@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-26 — MOD-06 R04.01 Host 自机飞行条（离线范围）
+- 新增 `HostOwnshipStripWorkspace`，将最新 Bridge 遥测映射为 `OwnshipObservation` 并复用 Core `OwnshipFlightStripAssembler` 的节流/新鲜度/缺测处理；`MainWindow` 会话遥测驱动飞行条，`RouteMapWindow` 显示飞行条、缺测与问题；只读、不接 MSFS/COM/网络。
+- 新增 Host.Core `HostOwnshipStripWorkspaceTests` 4 项；本地 Core **1548/1548**、Host.Core **319/319**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `d46147c`，GitHub Actions [51860731827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51860731827) Linux acceptance、Windows acceptance 均 success；R04.01 置 ☑️（离线范围），MOD-06 保持 🔄；统计：44 模块 ☑️14/🔄24/⚠️1/☐5，140 追踪项 ☑️65/🔄55/⚠️1/☐19，电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-26 — MOD-01 R01.10 Host 离线许可审核预览（离线子范围）
 - 新增 `HostClearanceReviewWorkspace`：操作员请求 JSON 显式提供呼号/机场/席位/阶段/意图与证据，缺省 policy 不信任任何观测；METAR 必须可解析且带观测时间；经真实 `OperationalClearanceGate`/`AtcSession` 审核并返回证据快照，只表示可提交管制员复核，不表示已发出许可。
 - 新增 WPF `ClearanceReviewWindow` 与主窗口“许可审核...”入口，只读显示审核结果、失败原因与证据快照；不接 MSFS/COM/网络。

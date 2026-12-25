@@ -1346,3 +1346,10 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `src/ChineseAiAtc.Host.Core/HostClearanceReviewWorkspace.cs`：`HostClearanceReviewRequest`（Callsign、AirportId、AtcStation ActiveStation、FlightPhase FlightPhase、AtcIntent Intent、Runway、GroundRouteId、DateTimeOffset? NowUtc、OfflineEvidencePolicy? Policy、HostClearanceEvidence Evidence）、`HostClearanceEvidence`（TrafficStatus、RunwayStatus、RunwayDesignator、Metar、MetarObservedAtUtc、ActiveRadioVerified、StandAreaStatus、GroundRouteStatus、RunwayCrossingStatus）、`HostClearanceReviewResult(bool Evaluated, string Message, ClearanceValidationResult? Validation, OperationalClearanceEvidenceSnapshot? Evidence, string SessionId)`。
 - `HostClearanceReviewWorkspace.ReviewFileAsync(string? filePath, CancellationToken = default)` 与 `ReviewAsync(string? json, CancellationToken = default)`：UTF-8 文件上限 2 MiB，JSON 拒绝未知成员与非法形状，枚举接受名称或数值；`NowUtc` 提供时统一转换为 UTC，否则使用主机当前 UTC；缺省 policy 不信任任何观测来源，提供 METAR 时必须可解析且同时给出 `MetarObservedAtUtc`；经 `OfflineOperationalClearanceEvidenceProvider` → `OperationalClearanceGate` 审核，返回失败项、证据快照和会话 ID。审核通过只表示可提交管制员复核，不表示已发出许可；不接 MSFS、COM、网络、现有会话或航班记录。
 - `src/ChineseAiAtc.Host/ClearanceReviewWindow.xaml(.cs)`：只读离线窗口，列出审核结果、失败项与证据快照；由主窗口“许可审核...”按钮打开。真实生产证据提供器、Host 实际流程接线、MSFS 2024 飞行执行证据与实机验证仍待完成。
+
+<a id="r0401-host-ownship-strip"></a>
+## R04.01 · Host 自机飞行条（离线）
+
+- `src/ChineseAiAtc.Host.Core/HostOwnshipStripWorkspace.cs`：`HostOwnshipStripWorkspace(OwnshipFlightStripOptions? options = null)`、`bool Observe(string? telemetryJson, string? callsign, string? flightPhase, DateTimeOffset nowUtc, out OwnshipFlightStrip strip)`、`OwnshipFlightStrip Build(DateTimeOffset nowUtc)`、`void Clear()`。`Observe` 解析 Bridge 遥测为 `OwnshipObservation`，节流、新鲜度与缺测处理由 Core `OwnshipFlightStripAssembler` 完成；无效遥测保留上一观测并随 `nowUtc` 老化，呼号缺失不写入占位值；时间必须为 UTC。
+- `src/ChineseAiAtc.Host/RouteMapWindow.xaml.cs`：构造函数增加可选 `Func<OwnshipFlightStrip>? stripProvider`，在 `StripText` 显示 `DisplayText`、缺测字段与问题；未提供提供器时显示“自机飞行条：未提供。”。`MainWindow` 以当前会话摘要的呼号和阶段驱动飞行条，会话变化时清空。
+- 只读离线适配器：不连接 MSFS、COM 或网络，不伪造呼号、位置或飞行阶段，不代表实机遥测验证。

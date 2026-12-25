@@ -3,6 +3,14 @@
 Last updated: 2026-12-26
 
 
+## 2026-12-26 · MOD-06 R04.01 Host 自机飞行条（离线范围）
+
+- 新增 `HostOwnshipStripWorkspace`：读取最新 Bridge 遥测并映射为 `OwnshipObservation`，调用 Core `OwnshipFlightStripAssembler` 处理节流、新鲜度与缺测；无效遥测保留旧观测，缺呼号不伪造，`Clear` 回到 Missing。
+- `MainWindow` 遥测更新时推进飞行条并在会话切换时清空；`RouteMapWindow` 显示自机飞行条、缺测与问题。只读离线，不接 MSFS/COM/网络。
+- 新增 Host.Core `HostOwnshipStripWorkspaceTests` 4 项；本地 Core **1548/1548**、Host.Core **319/319**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `d46147c`；GitHub Actions [51860731827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51860731827) Linux acceptance、Windows acceptance 均 success。
+- R04.01 置为 ☑️（离线范围）；MOD-06 保持 🔄。统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️65/🔄55/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-26 · MOD-01 R01.10 Host 离线许可审核预览（离线子范围）
 
 - 新增 `HostClearanceReviewWorkspace`：读取操作员选择的请求 JSON（2 MiB 上限、拒绝未知成员），按显式的呼号/机场/席位/阶段/意图与证据输入调用真实 `OperationalClearanceGate`；缺省 policy 不信任任何观测，METAR 必须可解析并同时提供观测时间；审核结果只表示可提交管制员复核，不是已发出许可，不接 MSFS/COM/网络。

@@ -1927,3 +1927,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostClearanceReviewWorkspaceTests.cs`（7 项）：信任证据下请求起飞可提交管制员复核；未提供 policy 时默认不信任并拒绝；跑道占用与交通冲突拒绝；滑行道/地面路线已验证且跑道穿越不要求时通过；缺少证据与不支持意图拒绝；非法席位、损坏 JSON、缺少 METAR 观测时间报 Host 错误；文件入口读取与缺失文件报告。
 - 本地 Core **1548/1548**、Host.Core **315/315**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `57a7b26`，GitHub Actions [51859522146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51859522146) 两个作业 success。仅离线审核逻辑与窗口编译验证；不证明生产证据来源、真实 MSFS/COM 流程、界面人工操作或实机放行通过。
+
+## 2026-12-26 · MOD-06 / R04.01 Host 自机飞行条测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostOwnshipStripWorkspaceTests.cs`（4 项）：有效遥测生成新鲜飞行条；无效遥测保留上次观测并按时间老化；缺少呼号时不伪造且节流快速更新；`Clear` 清回 Missing。
+- 本地 Core **1548/1548**、Host.Core **319/319**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `d46147c`，GitHub Actions [51860731827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51860731827) 的 Linux acceptance、Windows acceptance 均 success；电脑验证 0/19，完整产品验收 0/44。
