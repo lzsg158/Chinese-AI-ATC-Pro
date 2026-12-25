@@ -1922,3 +1922,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `tests/ChineseAiAtc.Core.Tests/CockpitManualTuningDetectorTests.cs`（9 项）：首次观测为基线；无预期时活动/备用变化判手调；匹配预期为预期变化；一通道匹配、另一通道不匹配的合并变化判手调；过期/重复时间戳不替换基线；不可用状态重置基线；缺失备用电台不虚构变化；`Reset` 清除基线。
 - `tests/ChineseAiAtc.Host.Core.Tests/HostRadioPanelWorkspaceTests.cs` 新增 1 项：Bridge 遥测频率变化在面板 Issues 显示手调提示，`ClearTelemetry` 后提示消失且重建基线不报手调。
 - 本地 Core **1548/1548**、Host.Core **308/308**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `bdc43b0`，GitHub Actions [51858133566](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51858133566) 两个作业 success。仅离线检测与面板显示，不证明真实 COM 读取、驾驶舱手调、自动流程撤权或 Windows/MSFS 实机通过。
+
+## 2026-12-26 · MOD-01 / R01.10 Host 离线许可审核预览测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostClearanceReviewWorkspaceTests.cs`（7 项）：信任证据下请求起飞可提交管制员复核；未提供 policy 时默认不信任并拒绝；跑道占用与交通冲突拒绝；滑行道/地面路线已验证且跑道穿越不要求时通过；缺少证据与不支持意图拒绝；非法席位、损坏 JSON、缺少 METAR 观测时间报 Host 错误；文件入口读取与缺失文件报告。
+- 本地 Core **1548/1548**、Host.Core **315/315**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `57a7b26`，GitHub Actions [51859522146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51859522146) 两个作业 success。仅离线审核逻辑与窗口编译验证；不证明生产证据来源、真实 MSFS/COM 流程、界面人工操作或实机放行通过。

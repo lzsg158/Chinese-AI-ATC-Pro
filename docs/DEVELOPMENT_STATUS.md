@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-26
 
+
+## 2026-12-26 · MOD-01 R01.10 Host 离线许可审核预览（离线子范围）
+
+- 新增 `HostClearanceReviewWorkspace`：读取操作员选择的请求 JSON（2 MiB 上限、拒绝未知成员），按显式的呼号/机场/席位/阶段/意图与证据输入调用真实 `OperationalClearanceGate`；缺省 policy 不信任任何观测，METAR 必须可解析并同时提供观测时间；审核结果只表示可提交管制员复核，不是已发出许可，不接 MSFS/COM/网络。
+- 新增 WPF `ClearanceReviewWindow` 与主窗口“许可审核...”入口，只读显示审核结果、失败原因与证据快照；不改变现有会话、电台或航班记录。
+- 新增 Host.Core `HostClearanceReviewWorkspaceTests` 7 项；本地 Core **1548/1548**、Host.Core **315/315**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `57a7b26` 已推送；GitHub Actions 运行 [51859522146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51859522146) 的 Linux acceptance、Windows acceptance 均 success。
+- R01.10 与 MOD-01 保持 🔄：本次只补 Host 离线审核预览；生产证据提供器、Host 真实流程接线、MSFS 2024 飞行执行报告与实机验收仍未完成。统计不变：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️64/🔄56/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单继续复核剩余可离线子项（不得把实机门槛等同于整个条目不可离线）；真实 Windows/MSFS 2024、COM、音频与外部服务项继续挂起。
+
 ## 2026-12-26 · MOD-19 R03.03 驾驶舱手调检测（离线范围）
 
 - 新增 `CockpitManualTuningDetector` 与 `CockpitManualTuningModels`：比较同一 COM 的连续 `RadioState`，支持调用方传入预期的活动/备用频率；未匹配预期的频率变化返回 `ManualChange`，匹配预期返回 `ExpectedChange`，不可用/缺测重置基线，时间戳不晚于上次的观测返回 `StaleObservation` 且不更新基线。检测器不调谐电台、不取消命令或改变会话；调用方命中后停止自动流程、重新读取设备并转人工确认。
