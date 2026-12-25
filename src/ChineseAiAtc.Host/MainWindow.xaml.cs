@@ -63,6 +63,8 @@ public partial class MainWindow : Window
     private readonly HostCrewEventRecorder? _crewEvents;
     private readonly HostCrewEventSettingsStore? _crewEventSettings;
     private CrewEventRecordingWindow? _crewEventWindow;
+    private DateTimeOffset _lastRecordedStatusAt = DateTimeOffset.MinValue;
+    private string? _lastRecordedStatusFlightId;
     private readonly GlobalAudioManager _audioManager;
     private readonly HostAudioPlaybackWorkspace _audioPlayback;
     private readonly HostCoverageWorkspace? _coverage;
@@ -207,6 +209,11 @@ public partial class MainWindow : Window
 
         _automation = new HostFlightAutomationCoordinator(
             _workspace, frequencyPlan: frequencyPlan, identityStore: identityStore);
+        if (_crewEvents is not null)
+        {
+            _workspace.FlightPhaseChanged += OnRecordedFlightPhaseChanged;
+            _workspace.FlightPlanChanged += OnRecordedFlightPlanChanged;
+        }
 
         StationCombo.ItemsSource = StationLabels;
         StationCombo.SelectedIndex = 0;
@@ -462,8 +469,14 @@ public partial class MainWindow : Window
             _lastFlightSequence = flightSequence;
         }
 
+        const string userKey = BridgeUserAircraftSessionTracker.AircraftKey;
+        var previousSummary = _workspace.GetSummary(userKey);
+        var previousSessionId = previousSummary?.SessionId;
+        var previousStation = previousSummary?.ActiveStation ?? AtcStation.Unknown;
         var observed = _automation.ObserveUserTelemetry(
             telemetry, _bridgeOperatorStation);
+        TryRecordBridgeStatus(telemetry);
+        TryRecordStationChange(userKey, previousSessionId, previousStation);
         if (observed.SessionChanged && observed.Callsign is not null)
         {
             AppendLog($"本机呼号会话：{observed.Callsign}。");
@@ -518,6 +531,9 @@ public partial class MainWindow : Window
             ? "AI 候选：正在等待离线演示供应商..."
             : "AI 候选：未启用。";
 
+        var stationsBefore = _workspace.Sessions.ToDictionary(
+            summary => summary.SessionId,
+            summary => summary.ActiveStation);
         AtcPilotMessageRoutingResult result;
         try
         {
@@ -555,6 +571,7 @@ public partial class MainWindow : Window
 
         if (result.IsProcessed)
         {
+            TryRecordProcessedMessage(result, stationsBefore);
             AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
             var speech = _audioPlayback.EnqueueControllerReply(result);
             if (!speech.IsEnqueued)
@@ -873,7 +890,7 @@ public partial class MainWindow : Window
             StatusText.Text = "请先选择当前航空器会话。";
             return;
         }
-        var window = new ReadbackWindow(_workspace, selected.AircraftKey) { Owner = this };
+        var window = new ReadbackWindow(_workspace, selected.AircraftKey, _crewEvents) { Owner = this };
         window.ShowDialog();
         _workspace.Refresh();
         UpdateSelectedSession();
@@ -1044,6 +1061,96 @@ public partial class MainWindow : Window
         window.Show();
     }
 
+    private void TryRecordBridgeStatus(BridgeTelemetryObservation telemetry)
+    {
+        if (_crewEvents is null)
+            return;
+        const string key = BridgeUserAircraftSessionTracker.AircraftKey;
+        var summary = _workspace.GetSummary(key);
+        if (summary is null || !_crewEvents.IsRecordingFlight(summary.SessionId))
+            return;
+        var now = DateTimeOffset.UtcNow;
+        if (string.Equals(_lastRecordedStatusFlightId, summary.SessionId, StringComparison.Ordinal)
+            && now - _lastRecordedStatusAt < TimeSpan.FromSeconds(1))
+            return;
+        if (!BridgeTelemetrySnapshotParser.TryParse(
+                telemetry.Json, summary.Callsign, now, out var snapshot, out _))
+            return;
+        if (_crewEvents.RecordStatusObserved(
+                summary.SessionId, summary.CurrentFlightPhase, snapshot) is null)
+            return;
+        _lastRecordedStatusFlightId = summary.SessionId;
+        _lastRecordedStatusAt = now;
+    }
+
+    private void TryRecordProcessedMessage(
+        AtcPilotMessageRoutingResult result,
+        IReadOnlyDictionary<string, AtcStation> stationsBefore)
+    {
+        if (_crewEvents is null || !result.IsProcessed
+            || result.AircraftKey is null || result.Response is null)
+            return;
+        var summary = _workspace.GetSummary(result.AircraftKey);
+        if (summary is null)
+            return;
+        _crewEvents.RecordControllerEvent(
+            summary.SessionId,
+            summary.ActiveStation,
+            result.EventId,
+            result.Response.Text);
+        if (stationsBefore.TryGetValue(summary.SessionId, out var previousStation)
+            && previousStation != summary.ActiveStation)
+            TryRecordStationChange(result.AircraftKey, summary.SessionId, previousStation);
+    }
+
+    private void TryRecordStationChange(
+        string aircraftKey,
+        string? previousSessionId,
+        AtcStation previousStation)
+    {
+        if (_crewEvents is null || previousSessionId is null)
+            return;
+        var summary = _workspace.GetSummary(aircraftKey);
+        if (summary is null
+            || !string.Equals(summary.SessionId, previousSessionId, StringComparison.Ordinal)
+            || summary.ActiveStation == AtcStation.Unknown
+            || summary.ActiveStation == previousStation)
+            return;
+        var handoff = _workspace.GetLatestCompletedHandoff(aircraftKey);
+        var matches = handoff is not null
+            && handoff.ToStation == summary.ActiveStation
+            && (previousStation == AtcStation.Unknown || handoff.FromStation == previousStation);
+        _crewEvents.RecordFrequencyChanged(
+            summary.SessionId,
+            previousStation == AtcStation.Unknown ? null : previousStation,
+            summary.ActiveStation,
+            matches ? handoff!.FrequencyMHz : null,
+            matches ? handoff!.RadioUnit : null);
+    }
+
+    private void OnRecordedFlightPhaseChanged(string aircraftKey, FlightPhase phase)
+    {
+        if (_crewEvents is null)
+            return;
+        var summary = _workspace.GetSummary(aircraftKey);
+        if (summary is null)
+            return;
+        _crewEvents.RecordPhaseChanged(summary.SessionId, phase);
+    }
+
+    private void OnRecordedFlightPlanChanged(string aircraftKey, string? destinationIcao)
+    {
+        if (_crewEvents is null)
+            return;
+        var summary = _workspace.GetSummary(aircraftKey);
+        if (summary is null)
+            return;
+        _crewEvents.RecordRouteObserved(
+            summary.SessionId,
+            summary.ActiveFlightPlanOrigin,
+            summary.ActiveFlightPlanDestination);
+    }
+
     private void OnCabinAnnouncementStarted(
         string aircraftKey,
         CabinAnnouncementStartResult result)
@@ -1133,6 +1240,8 @@ public partial class MainWindow : Window
     {
         _bridgeTimer.Stop();
         _cabinAnnouncements.AnnouncementStarted -= OnCabinAnnouncementStarted;
+        _workspace.FlightPhaseChanged -= OnRecordedFlightPhaseChanged;
+        _workspace.FlightPlanChanged -= OnRecordedFlightPlanChanged;
         _captainAnnouncements.Dispose();
         _cabinAnnouncements.Dispose();
         _mealService.Dispose();

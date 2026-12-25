@@ -85,6 +85,7 @@ public sealed class HostCrewEventRecorder
     private FlightRecorder? _recorder;
     private string _flightId = string.Empty;
     private string _callsign = string.Empty;
+    private FlightPhase _phase = FlightPhase.Unknown;
 
     public HostCrewEventRecorder(
         string directoryPath,
@@ -148,7 +149,10 @@ public sealed class HostCrewEventRecorder
     public void UpdateSettings(HostCrewEventSettings settings) =>
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
 
-    public void Begin(string flightId, string callsign)
+    public void Begin(
+        string flightId,
+        string callsign,
+        FlightPhase phase = FlightPhase.Unknown)
     {
         if (string.IsNullOrWhiteSpace(flightId) || flightId.Trim().Length > 128
             || flightId.Any(char.IsControl))
@@ -156,6 +160,8 @@ public sealed class HostCrewEventRecorder
         if (string.IsNullOrWhiteSpace(callsign) || callsign.Trim().Length > 32
             || callsign.Any(c => !(char.IsLetterOrDigit(c) || c is '-' or ' ')))
             throw new ArgumentException("呼号不能为空、长度不能超过 32，且只能含字母、数字、空格或连字符。", nameof(callsign));
+        if (!Enum.IsDefined(phase))
+            throw new ArgumentOutOfRangeException(nameof(phase));
 
         var normalizedFlightId = flightId.Trim();
         var normalizedCallsign = callsign.Trim();
@@ -166,7 +172,15 @@ public sealed class HostCrewEventRecorder
             var recorder = new FlightRecorder(_utcClock, _storeFactory(normalizedFlightId));
             _flightId = normalizedFlightId;
             _callsign = normalizedCallsign;
+            _phase = phase;
             _recorder = recorder;
+            TryRecordLocked(new FlightRecordEventDraft
+            {
+                FlightId = normalizedFlightId,
+                Callsign = normalizedCallsign,
+                Type = FlightRecordEventType.FlightStarted,
+                Phase = phase
+            });
         }
     }
 
@@ -174,9 +188,211 @@ public sealed class HostCrewEventRecorder
     {
         lock (_gate)
         {
+            if (_recorder is not null)
+            {
+                TryRecordLocked(new FlightRecordEventDraft
+                {
+                    FlightId = _flightId,
+                    Callsign = _callsign,
+                    Type = FlightRecordEventType.FlightEnded,
+                    Phase = _phase
+                });
+            }
             _recorder = null;
             _flightId = string.Empty;
             _callsign = string.Empty;
+            _phase = FlightPhase.Unknown;
+        }
+    }
+
+    public FlightRecordEvent? RecordStatusObserved(
+        string flightId,
+        FlightPhase phase,
+        AircraftSnapshot? snapshot)
+    {
+        if (snapshot is null || !Enum.IsDefined(phase))
+            return null;
+
+        lock (_gate)
+        {
+            if (_recorder is null
+                || !string.Equals(_flightId, flightId?.Trim(), StringComparison.Ordinal)
+                || !string.Equals(_callsign, snapshot.Callsign.Trim(), StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            var heading = snapshot.HeadingDegrees >= 360d ? 0d : snapshot.HeadingDegrees;
+            return TryRecordLocked(new FlightRecordEventDraft
+            {
+                FlightId = _flightId,
+                Callsign = _callsign,
+                Type = FlightRecordEventType.StatusObserved,
+                Phase = phase,
+                AltitudeFeet = snapshot.AltitudeFeet,
+                IndicatedAirspeedKnots = snapshot.IndicatedAirspeedKnots,
+                GroundSpeedKnots = snapshot.GroundSpeedKnots,
+                HeadingDegrees = heading,
+                VerticalSpeedFeetPerMinute = snapshot.VerticalSpeedFpm,
+                LatitudeDegrees = snapshot.Latitude,
+                LongitudeDegrees = snapshot.Longitude,
+                IsOnGround = snapshot.IsOnGround
+            });
+        }
+    }
+
+    public FlightRecordEvent? RecordPhaseChanged(string flightId, FlightPhase nextPhase)
+    {
+        if (nextPhase == FlightPhase.Unknown || !Enum.IsDefined(nextPhase))
+            return null;
+
+        lock (_gate)
+        {
+            if (_recorder is null
+                || !string.Equals(_flightId, flightId?.Trim(), StringComparison.Ordinal)
+                || _phase == nextPhase)
+                return null;
+
+            var previous = _phase;
+            var recorded = TryRecordLocked(new FlightRecordEventDraft
+            {
+                FlightId = _flightId,
+                Callsign = _callsign,
+                Type = FlightRecordEventType.PhaseChanged,
+                Phase = nextPhase,
+                PreviousPhase = previous == FlightPhase.Unknown ? null : previous
+            });
+            if (recorded is not null)
+                _phase = nextPhase;
+            return recorded;
+        }
+    }
+
+    public FlightRecordEvent? RecordRouteObserved(
+        string flightId,
+        string? originAirportId,
+        string? destinationAirportId,
+        string? routeText = null,
+        string? nextWaypointId = null)
+    {
+        lock (_gate)
+        {
+            if (_recorder is null
+                || !string.Equals(_flightId, flightId?.Trim(), StringComparison.Ordinal))
+                return null;
+
+            return TryRecordLocked(new FlightRecordEventDraft
+            {
+                FlightId = _flightId,
+                Callsign = _callsign,
+                Type = FlightRecordEventType.RouteObserved,
+                Phase = _phase,
+                OriginAirportId = originAirportId,
+                DestinationAirportId = destinationAirportId,
+                RouteText = routeText,
+                NextWaypointId = nextWaypointId
+            });
+        }
+    }
+
+    public FlightRecordEvent? RecordControllerEvent(
+        string flightId,
+        AtcStation? station,
+        string? instructionId,
+        string? instructionText)
+    {
+        lock (_gate)
+        {
+            if (_recorder is null
+                || !string.Equals(_flightId, flightId?.Trim(), StringComparison.Ordinal))
+                return null;
+
+            return TryRecordLocked(new FlightRecordEventDraft
+            {
+                FlightId = _flightId,
+                Callsign = _callsign,
+                Type = FlightRecordEventType.ControllerEvent,
+                Phase = _phase,
+                Station = station == AtcStation.Unknown ? null : station,
+                InstructionId = instructionId,
+                InstructionText = instructionText
+            });
+        }
+    }
+
+    public FlightRecordEvent? RecordReadbackEvent(
+        string flightId,
+        string? instructionId,
+        string readbackText,
+        ReadbackStatus status,
+        AtcStation? station = null)
+    {
+        if (!Enum.IsDefined(status))
+            return null;
+
+        lock (_gate)
+        {
+            if (_recorder is null
+                || !string.Equals(_flightId, flightId?.Trim(), StringComparison.Ordinal))
+                return null;
+
+            return TryRecordLocked(new FlightRecordEventDraft
+            {
+                FlightId = _flightId,
+                Callsign = _callsign,
+                Type = FlightRecordEventType.ReadbackEvent,
+                Phase = _phase,
+                Station = station == AtcStation.Unknown ? null : station,
+                InstructionId = instructionId,
+                ReadbackText = readbackText,
+                ReadbackStatus = status
+            });
+        }
+    }
+
+    public FlightRecordEvent? RecordFrequencyChanged(
+        string flightId,
+        AtcStation? fromStation,
+        AtcStation toStation,
+        decimal? frequencyMHz = null,
+        RadioUnit? radioUnit = null,
+        decimal? fromFrequencyMHz = null)
+    {
+        if (toStation == AtcStation.Unknown && frequencyMHz is null)
+            return null;
+
+        lock (_gate)
+        {
+            if (_recorder is null
+                || !string.Equals(_flightId, flightId?.Trim(), StringComparison.Ordinal))
+                return null;
+
+            return TryRecordLocked(new FlightRecordEventDraft
+            {
+                FlightId = _flightId,
+                Callsign = _callsign,
+                Type = FlightRecordEventType.FrequencyChanged,
+                Phase = _phase,
+                FromStation = fromStation == AtcStation.Unknown ? null : fromStation,
+                ToStation = toStation,
+                FromFrequencyMHz = fromFrequencyMHz,
+                ToFrequencyMHz = frequencyMHz,
+                RadioUnit = radioUnit
+            });
+        }
+    }
+
+    private FlightRecordEvent? TryRecordLocked(FlightRecordEventDraft draft)
+    {
+        if (_recorder is null)
+            return null;
+        try
+        {
+            return _recorder.Record(draft);
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException
+            or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            LastError = error.Message;
+            return null;
         }
     }
 

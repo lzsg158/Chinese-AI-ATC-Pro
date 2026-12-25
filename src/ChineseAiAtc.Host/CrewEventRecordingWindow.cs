@@ -7,9 +7,9 @@ using System.Windows.Controls;
 namespace ChineseAiAtc.Host;
 
 /// <summary>
-/// MOD-32 offline crew-event recording console. It owns the operator's choice of
-/// session, start/stop actions and the two recording switches. It does not read
-/// simulator state, log audio, call AI or synthesize crew events.
+/// MOD-32 offline flight-event recording console. It owns the operator's choice of
+/// session, start/stop actions and the two crew-event switches. It does not read
+/// simulator state, log audio, call AI or synthesize observed events.
 /// </summary>
 public sealed class CrewEventRecordingWindow : Window
 {
@@ -40,7 +40,7 @@ public sealed class CrewEventRecordingWindow : Window
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _recorder = recorder;
         _settingsStore = settingsStore;
-        Title = "机组事件记录（离线）";
+        Title = "飞行事件记录（离线）";
         Width = 700;
         Height = 520;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -48,7 +48,7 @@ public sealed class CrewEventRecordingWindow : Window
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock
         {
-            Text = "本窗口只记录已由操作员启动的飞行：副驾驶检查单的人工确认和客舱广播的开始事件。记录写入本地 JSONL，不包含音频、密码或模拟器原始数据；未开始记录或已停止记录时不会写入。关闭本窗口会结束当前记录。",
+            Text = "本窗口只记录已由操作员启动的飞行。开始记录后，主窗口会把已观察到的飞行状态、阶段变化、已激活飞行计划、管制回复、复诵核对与完成交接事件自动写入本次记录；副驾驶检查单人工确认和客舱广播开始事件按下方开关记录。记录写入本地 JSONL，不包含音频、密码或模拟器原始数据；未开始记录或已停止记录时不会写入。关闭本窗口会结束当前记录。",
             TextWrapping = TextWrapping.Wrap
         });
 
@@ -62,7 +62,7 @@ public sealed class CrewEventRecordingWindow : Window
         refresh.Click += (_, _) => RefreshSessions();
         panel.Children.Add(refresh);
 
-        panel.Children.Add(Label("记录开关"));
+        panel.Children.Add(Label("机组事件记录开关（其他飞行事件按已观察值自动记录）"));
         panel.Children.Add(_recordChecklists);
         panel.Children.Add(_recordCabin);
         _recordChecklists.Checked += (_, _) => SaveSettings();
@@ -141,7 +141,7 @@ public sealed class CrewEventRecordingWindow : Window
     {
         if (_recorder is null)
         {
-            _status.Text = "机组事件记录组件不可用。";
+            _status.Text = "飞行事件记录组件不可用。";
             return;
         }
         if (_session.SelectedItem is not SessionChoice choice)
@@ -152,9 +152,19 @@ public sealed class CrewEventRecordingWindow : Window
 
         try
         {
-            _recorder.Begin(choice.Summary.SessionId, choice.Summary.Callsign);
+            _recorder.Begin(
+                choice.Summary.SessionId,
+                choice.Summary.Callsign,
+                choice.Summary.CurrentFlightPhase);
+            if (choice.Summary.ActiveFlightPlanVersion > 0)
+            {
+                _recorder.RecordRouteObserved(
+                    choice.Summary.SessionId,
+                    choice.Summary.ActiveFlightPlanOrigin,
+                    choice.Summary.ActiveFlightPlanDestination);
+            }
             _status.Text = $"已开始记录：{choice.Summary.Callsign}（会话 {choice.Summary.SessionId}）。";
-            _counts.Text = "已记录事件：0";
+            _counts.Text = $"已记录事件：{_recorder.Snapshot().Count}";
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
         {
@@ -211,7 +221,7 @@ public sealed class CrewEventRecordingWindow : Window
         _recordCabin.IsEnabled = _recorder is not null;
         if (_recorder is null)
         {
-            _status.Text = "机组事件记录组件不可用。";
+            _status.Text = "飞行事件记录组件不可用。";
             _counts.Text = string.Empty;
             return;
         }

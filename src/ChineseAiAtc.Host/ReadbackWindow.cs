@@ -18,6 +18,7 @@ public sealed class ReadbackWindow : Window
 {
     private readonly HostSessionWorkspace _sessions;
     private readonly HostReadbackWorkspace _readback;
+    private readonly HostCrewEventRecorder? _recorder;
     private readonly string _key;
     private readonly ComboBox _mode = new() { SelectedIndex = 0 };
     private readonly ComboBox _transferMode = new() { SelectedIndex = 0 };
@@ -38,10 +39,14 @@ public sealed class ReadbackWindow : Window
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 230
     };
 
-    public ReadbackWindow(HostSessionWorkspace sessions, string aircraftKey)
+    public ReadbackWindow(
+        HostSessionWorkspace sessions,
+        string aircraftKey,
+        HostCrewEventRecorder? recorder = null)
     {
         _sessions = sessions;
         _readback = new HostReadbackWorkspace(sessions);
+        _recorder = recorder;
         _key = aircraftKey;
         _settingsStore = new HostReadbackTriggerSettingsStore(HostReadbackTriggerSettingsStore.DefaultFilePath);
         Title = "复诵控制台（离线演示与状态）";
@@ -254,6 +259,17 @@ public sealed class ReadbackWindow : Window
         try
         {
             var result = _readback.Verify(_key, _pilotReadback.Text);
+            if (_recorder is not null
+                && result.Status != ReadbackStatus.NoPendingInstruction
+                && _sessions.GetSummary(_key) is { } summary)
+            {
+                _recorder.RecordReadbackEvent(
+                    summary.SessionId,
+                    result.InstructionId,
+                    _pilotReadback.Text,
+                    result.Status,
+                    summary.ActiveStation);
+            }
             _status.Text = result.Status switch
             {
                 ReadbackStatus.Correct => "复诵核对正确，待复诵指令已清除。",

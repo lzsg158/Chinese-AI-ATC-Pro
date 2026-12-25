@@ -288,6 +288,21 @@ public sealed class HostSessionWorkspace
         Sessions.FirstOrDefault(summary =>
             string.Equals(summary.AircraftKey, aircraftKey?.Trim(), StringComparison.Ordinal));
 
+    /// <summary>
+    /// Returns the most recent completed controller handoff for capture in the
+    /// operator-started flight record. The record carries only the session's
+    /// actually observed handoff values; no frequency is inferred.
+    /// </summary>
+    public ControllerHandoffRecord? GetLatestCompletedHandoff(string aircraftKey)
+    {
+        if (string.IsNullOrWhiteSpace(aircraftKey)
+            || !_manager.TryGetSession(aircraftKey.Trim(), out var session) || session is null)
+            return null;
+
+        return session.HandoffHistory.LastOrDefault(
+            record => record.Status == ControllerHandoffStatus.Completed);
+    }
+
     public bool RemoveAircraft(string aircraftKey)
     {
         var removed = _manager.TryUnregisterSession(aircraftKey);
