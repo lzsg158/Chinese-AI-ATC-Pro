@@ -1272,3 +1272,15 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 请求字段沿用 `LandingAnalysisRequest`：`FlightId`、`Callsign`、`AircraftType`、`AirportId`、`RunwayDesignator`、`RunwayGeometry`、`Weather`、`Samples`、`Policy`、`ScoringRules`。`Samples` 为空且提供 `FlightId` 时，从本机航班记录读取该航班 `StatusObserved` 事件生成样本；只映射实际记录的 `IsOnGround`、`AltitudeFeet`、`GroundSpeedKnots`、`VerticalSpeedFeetPerMinute`、经纬度与阶段，俯仰/坡度/构型/离地高度保持缺测。`Source` 为 `request` 或 `request+flight-record`。
 - 归档检索问题以 `LandingAnalysisIssue("FlightRecordArchiveIssue", ...)` 并入报告；不修改源记录，不连接 MSFS/COM，不补造观测。
 - WPF `LandingAnalysisWindow` 通过 `LandingAnalysisWindow(HostLandingAnalysisWorkspace workspace)` 接收该入口，主窗口“着陆分析...”按钮传入默认航班记录目录；仅显示报告，不写回飞行或电台状态。
+
+## 2026-12-25 · MOD-40 / R16.10 国内云成本评估数据与校验（离线）
+
+- `CloudServiceEvaluation`、`CloudServiceProvider`、`CloudServiceFreeTier`、`CloudServicePrice`、`CloudServiceEvaluationSource`、`CloudServiceEvaluationIssue`、`CloudServiceEvaluationIssueSeverity`、`CloudServiceEvaluationValidationResult`：记录评估范围、抓取日期、币种/地域、账户核实状态、限制、候选提供方、免费额度、套餐/阶梯/按量单价、有效期、条件与来源。`CloudServicePrice` 支持套餐（`Quantity` + `TotalPrice`）、自定义阶梯（`MinQuantity`/`MaxQuantity`）与按量（`Quantity` 用量档位）；`PriceUnit` 为 `per-message`。`SelectionStatus` 固定为 `candidate-only-not-selected`。
+- `CloudServiceEvaluationValidator.Validate(CloudServiceEvaluation)` 返回 `CloudServiceEvaluationValidationResult`（`IsValid`、`ErrorCount`、`WarningCount`、`Issues`）。校验 schemaVersion=1、评估编号、抓取日期、CNY、地域/范围、限制、提供方唯一与完整资格说明、核实状态、来源 ID/HTTPS URL/日期/证据类型、免费额度与价格来源、套餐数量与总价、自定义阶梯范围、价格档位与来源；`accountVerified=false` 时禁止声称 `account-verified`，无限制说明则报错。不选定提供方。
+- `CloudServiceEvaluationJson.Deserialize(string)` / `Serialize(CloudServiceEvaluation)`：camelCase、大小写不敏感、缩进输出。
+- 数据：[cloud-service-evaluation.json](../data/cloud-service-evaluation.json) 与 [schema](../data/cloud-service-evaluation.schema.json)（2026-12-25 抓取的腾讯云/阿里云国内短信公开价格与条款；未登录账号、未核实实际资格）。
+
+## 2026-12-25 · MOD-40 / R16.12 云故障本地基础管制边界（离线）
+
+- `CloudDependentFeature { Account, SmsVerification, CloudBackup, SpeechSynthesis }`、`CloudServiceState { Unknown, Available, Degraded, Unavailable }`、`CloudFailureKind { None, QuotaExceeded, Arrears, ServiceFailure, NetworkFailure, Migration, NotConfigured }`、`CloudFeatureStatus`、`CloudContinuitySnapshot`。
+- `CloudServiceContinuity(Func<DateTimeOffset>? clock = null)`：`LocalBasicAtcAvailable`（恒为 true）、`ReportAvailable(feature, detail?)`、`ReportDegraded(feature, failure, detail?)`、`ReportUnavailable(feature, failure, detail?)`、`Report(feature, state, failure, detail?)`、`CanUse(feature)`（仅 Available 为 true）、`GetStatus(feature)`、`Snapshot()`。未上报特性为 Unknown/不可用；故障状态未指定 failure 时按 `ServiceFailure`；Available 清除故障并更新观察时间。只记录适配器上报，不发起网络调用，不阻塞本地 ATC。Host 回归见 [CloudOutageLocalAtcTests](../tests/ChineseAiAtc.Host.Core.Tests/CloudOutageLocalAtcTests.cs)。

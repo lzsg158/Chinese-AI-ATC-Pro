@@ -4,6 +4,10 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-40 R16.10 国内云成本记录与 R16.12 云故障本地管制边界（离线范围）
+- 新增 `CloudServiceEvaluation` 数据模型、`CloudServiceEvaluationValidator`、`CloudServiceEvaluationJson` 及 `data/cloud-service-evaluation.json`、`data/cloud-service-evaluation.schema.json`；记录腾讯云与阿里云国内短信公开套餐/阶梯单价、免费额度条件、来源、抓取日期和未登录账号/未核实资格等限制，明确不据此选定供应商（阿里云“100 条免费短信”仅限中国境外，不计入国内免费额度）。
+- 新增 `CloudServiceContinuity`：账号、短信验证、云备份、语音合成四类可选云特性独立报告；`LocalBasicAtcAvailable` 恒为 true；未知/故障状态不可用，可用状态清除故障；不做网络调用。
+- 新增 Core 8 项成本评估回归、5 项连续性回归和 Host.Core 2 项云故障本地 ATC 回归；本地 Core **1511/1511**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `f795dda`、`4a4b873`、`60c0c46`；GitHub Actions [#51757846741](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51757846741)、[#51758815874](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51758815874) 两个作业均 success。R16.10、R16.12 进入 ☑️（离线范围）；MOD-40 保持 🔄（R16.09 未完成，真实云账号/短信/云备份与 Windows 实机未验）。统计：44 模块 ☑️11/🔄25/⚠️1/☐7；140 追踪项 ☑️56/🔄63/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 ## 2026-12-25 — MOD-20 全国航司呼号目录与识别（离线范围）
 - `AirlineCallsignCatalog` 扩展至 54 家国内公共运输承运人：新增北京航空（BJN/京华）与中航货运航空（CCO/远望），移除国航内蒙古（CNM）；`AirlineCallsign` 增加英文无线电别名与来源，目录新增 `FindAllByIataCode` 用于 IATA 同码冲突识别；`AtcIntentParser` 与读法覆盖全目录。
 - 测试更新 `AtcAirlineAndRouteRecognitionTests`（54 家、唯一性、CA/CZ 冲突、别名、BJN/CCO 读法）；本地 Core **1498/1498**、Host.Core **277/277**、WPF Host Release **0 警告 0 错误**。提交 `f2a96da`；GitHub Actions [#51753147964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51753147964) 两个作业均 success。R10.01/R10.03/R10.04/R10.05 进入 ☑️（离线范围），R10.02 仍 🔄（逐家最终核实与真实语音待验），MOD-20 保持 🔄。

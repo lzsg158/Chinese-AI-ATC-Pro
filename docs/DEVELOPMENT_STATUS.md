@@ -2,6 +2,24 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-40 R16.10 国内云成本记录与 R16.12 云故障本地管制边界（离线范围）
+
+- 新增 `CloudServiceEvaluation`/`CloudServiceProvider`/`CloudServiceFreeTier`/`CloudServicePrice`/`CloudServiceEvaluationSource`、`CloudServiceEvaluationValidator` 与 `CloudServiceEvaluationJson`，配套 [data/cloud-service-evaluation.json](../data/cloud-service-evaluation.json) 和 [schema](../data/cloud-service-evaluation.schema.json)。记录腾讯云与阿里云国内短信（验证码/通知）公开套餐价、阶梯价、免费额度条件、来源和抓取日期；未登录供应商账号、未开通服务、未核对实名/企业认证资格与账号实际报价，记录仅作候选资料，不选定供应商。腾讯云首次开通个人认证 100 条/企业认证 200 条国内验证码/通知短信、3 个月有效；阿里云“100 条免费短信”仅限中国境外，不计入国内免费额度；CloudBase 短信/邮箱额度未取得可核实明细。
+- 新增 `CloudServiceContinuity`：账号、短信验证、云备份、语音合成四类可选云特性独立报告；`LocalBasicAtcAvailable` 恒为 true；未知/故障状态不可用，可用状态清除故障；不发起网络调用。
+- 测试：Core `CloudServiceEvaluationTests` 8 项、`CloudServiceContinuityTests` 5 项；Host.Core `CloudOutageLocalAtcTests` 2 项（全部云特性故障时本地 ATC 仍处理报文，恢复不改变会话状态）。本地 Core **1511/1511**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `f795dda`、`4a4b873`、`60c0c46` 已推送；GitHub Actions 运行 [#51757846741](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51757846741) 两个作业 success，运行 [#51758815874](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51758815874)（`60c0c46`）两个作业 success。
+- 将 R16.10、R16.12 置为 ☑️（离线范围）；MOD-40 保持 🔄（R16.09 未完成；真实云账号/短信/云备份、实际账户资格与 Windows 实机未验）。统计：44 模块 ☑️11/🔄25/⚠️1/☐7；140 追踪项 ☑️56/🔄63/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-25 · MOD-40 R16.10 国内云成本记录与 R16.12 云故障本地管制边界（离线范围）
+
+- 新增 `CloudServiceEvaluation`/`CloudServiceProvider`/`CloudServiceFreeTier`/`CloudServicePrice`/`CloudServiceEvaluationSource`、`CloudServiceEvaluationValidator` 与 `CloudServiceEvaluationJson`，配套 [data/cloud-service-evaluation.json](../data/cloud-service-evaluation.json) 和 [schema](../data/cloud-service-evaluation.schema.json)。记录腾讯云与阿里云国内短信（验证码/通知）公开套餐价、阶梯价、免费额度条件、来源和抓取日期；未登录供应商账号、未开通服务、未核对实名/企业认证资格与账号实际报价，记录仅作候选资料，不选定供应商。腾讯云首次开通个人认证 100 条/企业认证 200 条国内验证码/通知短信、3 个月有效；阿里云“100 条免费短信”仅限中国境外，不计入国内免费额度；CloudBase 短信/邮箱额度未取得可核实明细。
+- 新增 `CloudServiceContinuity`：账号、短信验证、云备份、语音合成四类可选云特性独立报告；`LocalBasicAtcAvailable` 恒为 true；未知/故障状态不可用，可用状态清除故障；不发起网络调用。
+- 测试：Core `CloudServiceEvaluationTests` 8 项、`CloudServiceContinuityTests` 5 项；Host.Core `CloudOutageLocalAtcTests` 2 项（全部云特性故障时本地 ATC 仍处理报文，恢复不改变会话状态）。本地 Core **1511/1511**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `f795dda`、`4a4b873`、`60c0c46` 已推送；GitHub Actions 运行 [#51757846741](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51757846741) 两个作业 success，运行 [#51758815874](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51758815874)（`60c0c46`）两个作业 success。
+- 将 R16.10、R16.12 置为 ☑️（离线范围）；MOD-40 保持 🔄（R16.09 未完成；真实云账号/短信/云备份、实际账户资格与 Windows 实机未验）。统计：44 模块 ☑️11/🔄25/⚠️1/☐7；140 追踪项 ☑️56/🔄63/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-20 全国航司呼号目录与识别（离线范围；R10.02 仍 🔄）
 
 - `AirlineCallsignCatalog` 由 10 家扩展为 54 家国内公共运输承运人（2026-10 公开航司清单口径）：新增北京航空（BJN/CA，京华，AIR JINGHUA）与中航货运航空（CCO/ZY，远望，AVIC CARGO），移除国航内蒙古（CNM，蒙元/MENGYUAN）；每条记录含中文名、中文简称、中文无线电台呼号、英文名、ICAO、IATA、英文无线电呼号、经交叉核对的英文别名与来源。ICAO、中文名、中文呼号和英文无线电呼号全目录唯一。

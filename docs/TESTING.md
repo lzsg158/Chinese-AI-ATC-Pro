@@ -1871,3 +1871,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `AirlineCatalog_SeparatesIcaoAndIataDesignators` 更新为 54 家，校验 ICAO、中文名、中文呼号、英文无线电呼号唯一与字段/来源完整；新增 CA/CZ 的 `FindAllByIataCode` 冲突结果、Shanghai Air/CHINA UNITED/BO HAI/SHUNFENG/浪花别名查询、CNM 不存在、BJN/CCO 存在与 CYZ 的 IATA CF 断言。
 - 本地 Core **1498/1498**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f2a96da`，GitHub Actions [#51753147964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51753147964) 两个作业均 success。仅离线 Core 数据与编译验证；不证明真实语音、发音验收、Windows 人工操作或 MSFS 2024 实机。
 
+## 2026-12-25 · MOD-40 云成本评估与云故障连续性回归
+
+- `CloudServiceEvaluationTests`（8 项）：抓取的评估记录有效并保留资格/限制；套餐与阶梯价格完整；重复提供方与缺失资格被拒；未知来源与非 HTTPS URL 被拒；`accountVerified=false` 时声称账户核实被拒且必须写明限制；套餐缺数量/总价与非法自定义阶梯区间被拒；未核实候选可保存但不补造事实；JSON 往返保留来源与价格。
+- `CloudServiceContinuityTests`（5 项）：未知特性不可用且本地 ATC 独立；各类故障均不影响本地基础管制；故障未指定类型按 `ServiceFailure`；Available 仅恢复该特性；快照与注入时钟观察时间。
+- `CloudOutageLocalAtcTests`（2 项）：全部可选云特性不可用时本地 ATC 仍处理报文；云恢复不改变本地会话状态。
+- 本地 Core **1511/1511**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f795dda`、`4a4b873`、`60c0c46`，GitHub Actions [#51757846741](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51757846741) 与 [#51758815874](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51758815874) 两个作业均 success。仅离线数据/逻辑与编译验证；不证明真实账号、短信、云备份、实际报价、Windows 人工操作或 MSFS 实机。
