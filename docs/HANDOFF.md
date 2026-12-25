@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-26 起）：44 个模块为 ☑️ 14、🔄 24、⚠️ 1、☐ 5；140 个追踪项为 ☑️ 65、🔄 55、⚠️ 1、☐ 19。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-26 起）：44 个模块为 ☑️ 15、🔄 23、⚠️ 1、☐ 5；140 个追踪项为 ☑️ 66、🔄 54、⚠️ 1、☐ 19。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
 > 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证仍为 0/19，产品验收仍为 0/44。
 
@@ -651,7 +651,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-18 | 🔄 三种复诵 | 🔄 R01.05 自动（Core 自动复诵+Host 离线控制台） <br> 🔄 R01.06 点击（Host 离线触发） <br> 🔄 R01.07 可配置按键或 PTT（本机模式/演示 PTT 键持久化；全局/摇杆待验） <br> 🔄 R01.08 核对及中文纠错（Core+Host 文本入口） <br> 🔄 V18 同一许可文本的播报、失败及取消状态（Core 状态机+Host 状态入口；真实音频待验） |
 | MOD-19 | ⚠️ 自动及手动转频 | 🔄 R03.01 自动 <br> 🔄 R03.02 点击或快捷键 <br> ☑️ R03.03 驾驶舱手调检测（离线检测器与 Host 无线电面板显示；实机手调与自动流程撤权待 LIVE-01/02） <br> ⚠️ R03.04 活动与备用频率读回（COM1/2 只读遥测已扩展，待实测） <br> 🔄 R03.05 原频道复诵结束后调谐 <br> 🔄 R03.06 实际活动频率匹配后换席 <br> 🔄 R03.07 失败保留原席并降级 <br> 🔄 V19 复诵和转频独立配置及六种组合 |
 | MOD-20 | 🔄 国内航司呼号 | ☑️ R10.01 航司名称和标识（54 家，来源与别名已记录） <br> 🔄 R10.02 核实呼号及读音（公开权威来源交叉核对；逐家最终核实与真实语音/发音验收未完成） <br> ☑️ R10.03 中英文读法（全目录与航班号/尾字母） <br> ☑️ R10.04 航班数字读法与匹配（会话与复诵别名匹配） <br> ☑️ R10.05 区分 IATA、ICAO 和口头呼号（新增 IATA 同码冲突查询） |
-| MOD-21 | 🔄 AI 副驾驶 | 🔄 R09.01 各机型航前至关车全流程检查单（4 类机型原创通用模板；机模联动未完成） <br> ☑️ R09.02 自动播报（离线自动读项入统一音频队列；真实 TTS/音频待验） <br> ☑️ R09.03 手动操作及逐项确认（Core 状态机 + Host/WPF 离线检查单窗口） <br> ☑️ R09.05 着陆构型提醒（Core 状态机 + Host/WPF 窗口显示，无真实语音） |
+| MOD-21 | ☑️ AI 副驾驶 | ☑️ R09.01 各机型航前至关车全流程检查单（4 类机型原创通用模板 + 操作员声明的机模标题联动与换机重验；真实机模探测、专属程序内容与实机待验） <br> ☑️ R09.02 自动播报（离线自动读项入统一音频队列；真实 TTS/音频待验） <br> ☑️ R09.03 手动操作及逐项确认（Core 状态机 + Host/WPF 离线检查单窗口） <br> ☑️ R09.05 着陆构型提醒（Core 状态机 + Host/WPF 窗口显示，无真实语音） |
 | MOD-22 | ☑️ 性能与构型播报 | ☑️ R09.04 V1、VR、V2、抬轮、正上升率、起落架及襟翼（飞行员输入+文字播报；真实遥测/音频待验） <br> ☑️ R09.06 核实机型性能数据或采用飞行员输入（采用飞行员手动输入；已验证机型性能适配器未实现） |
 | MOD-23 | ☑️ AI 机长广播 | ☑️ R11.01 按阶段自动（离线阶段广播入队，真实播报待验） <br> ☑️ R11.02 手动播控和重播（离线队列控制，真实音频待验） <br> ☑️ R11.03 中英双语（文字/请求语言，真实音频待验） <br> ☑️ R11.04 独立音色（Captain 角色与分配模型，真实音色待验） <br> ☑️ R11.05 延误、颠簸及备降等场景（离线场景状态，真实播报待验） |
 | MOD-24 | ☑️ AI 客舱广播 | ☑️ R12.01 双语安全及服务广播 <br> ☑️ R12.05 乘务长与乘务员音色 <br> ☑️ V24 自动及手动播控 |
@@ -4298,7 +4298,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - R01.10 与 MOD-01 保持 🔄：本次仅补 Host 离线审核预览；生产证据提供器、Host 真实流程接线、MSFS 2024 飞行执行证据与实机验收仍待完成。统计不变：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️64/🔄56/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
 - 下一项：按清单继续复核剩余可离线子项（不得把实机门槛等同于整个条目不可离线）；真实 Windows/MSFS 2024、COM、音频与外部服务项继续挂起在 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
 
-<a id="latest"></a>
 ## 2026-12-26 · MOD-06 R04.01 Host 自机飞行条（离线范围）
 
 - 新增 `HostOwnshipStripWorkspace`（`src/ChineseAiAtc.Host.Core/HostOwnshipStripWorkspace.cs`）：从最新 Bridge 遥测映射 `OwnshipObservation` 交给 Core `OwnshipFlightStripAssembler`，解析、节流、新鲜度与缺测处理留在 Core；`Observe` 对无效遥测保留上次观测并使其老化，呼号缺失时只用于解析的占位符不会写入飞行条，`Clear` 使飞行条回到 Missing；只读，不接 MSFS、COM 或网络。
@@ -4307,3 +4306,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交 `d46147c` 已推送；GitHub Actions 运行 [51860731827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51860731827) 的 Linux acceptance、Windows acceptance 均 success。
 - 将 R04.01 置为 ☑️（离线范围）；MOD-06 保持 🔄（实时自机雷达、交通与冲突等其余项待做）。统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️65/🔄55/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
 - 下一项：按清单复核剩余可离线子项（重点核实 MOD-21 R09.01 的机模联动/换机重验是否仍有离线可做部分）；Windows/MSFS 2024、真实 COM、音频与外部服务项继续挂在 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
+
+<a id="latest"></a>
+## 2026-12-26 · MOD-21 R09.01 检查单机模联动与换机重验（离线范围）
+
+- 新增 `HostChecklistAircraftLinkWorkspace`（`src/ChineseAiAtc.Host.Core/HostChecklistAircraftLinkWorkspace.cs`）：操作员显式声明 Bridge 机模标题到 4 类检查单模板的联动，保存于 `%LOCALAPPDATA%/ChineseAiAtcPro/checklist-aircraft-links.json`（schemaVersion 1、最多 100 条、128 KiB 上限、严格 JSON、原子写入并在失败时回滚）；标题校验 1–256 个非控制字符，匹配不区分大小写；重复/非法/超限条目加载时忽略并警告；不根据标题猜测类别。
+- 新增 `HostChecklistAircraftLinkTracker`：按 Bridge 进程实例、连接代次与标题组成的 `SourceKey` 检测身份变化/失效；身份不可用时不给出联动类别、不沿用旧标题。`CopilotChecklistSession.RevalidateForAircraftChange` 与 `HostCopilotChecklistWorkspace.RevalidateForAircraftChange` 会清空全部确认并回到航前；有联动时应用声明类别，无联动或身份缺失时保留当前类别并等待人工确认。
+- `CopilotChecklistWindow` 增加机模身份/联动状态、绑定与解除按钮和 1 秒身份轮询（读取 `BridgeAircraftIdentityReader` 的 6 秒新鲜度约束）；`MainWindow` 将 `_bridgeSupervisor` 传入窗口。自动读项仍只把当前项加入统一音频队列，不自动确认。
+- 新增 Core 1 项、Host.Core 4 项回归；本地 Core **1549/1549**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `e028029` 已推送；GitHub Actions 运行 [51862144608](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51862144608) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R09.01 置为 ☑️（离线范围）；MOD-21 置为 ☑️（离线范围；R09.02/R09.03/R09.05 均已 ☑️）。真实机模探测、各机型专属程序内容、真实 TTS/音频、Windows 人工交互与 MSFS 2024 实机仍属 PC-13。统计：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️66/🔄54/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单复核剩余可离线子项（重点核对 MOD-04 R17.04 的完整航路点/实际飞行计划接入等是否可离线继续）；Windows/MSFS 2024、真实 COM、音频与外部服务项继续挂在 [PC_VERIFICATION.md](PC_VERIFICATION.md)。

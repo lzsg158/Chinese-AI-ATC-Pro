@@ -3,6 +3,15 @@
 Last updated: 2026-12-26
 
 
+## 2026-12-26 · MOD-21 R09.01 检查单机模联动与换机重验（离线范围）
+
+- 新增 `HostChecklistAircraftLinkWorkspace`：操作员显式声明 Bridge 机模标题到 4 类检查单模板的联动（`checklist-aircraft-links.json`，schema v1，最多 100 条，128 KiB 上限，严格 JSON，原子保存，失败回滚），不根据标题猜测类别。
+- 新增 `HostChecklistAircraftLinkTracker`，按 Bridge 进程实例、连接代次与标题检测身份变化/失效；`CopilotChecklistSession.RevalidateForAircraftChange` 与 Host 包装重验会清空全部确认并回到航前，有联动时应用声明类别，无联动或身份缺失时保留当前类别并等待人工确认。
+- `CopilotChecklistWindow` 增加机模身份/联动状态、绑定/解除按钮与 1 秒身份轮询；`MainWindow` 传入 Bridge 监督器；自动读项仍只入统一音频队列，不自动确认。
+- 新增 Core 1 项、Host.Core 4 项回归；本地 Core **1549/1549**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `e028029`；GitHub Actions 运行 [51862144608](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51862144608) 的 Linux acceptance、Windows acceptance 均 success。
+- R09.01 置 ☑️（离线范围）；MOD-21 置 ☑️（离线范围；R09.02 自动播报、R09.03 手动操作及逐项确认、R09.05 着陆构型提醒均已 ☑️）。真实机模探测、各机型专属程序内容、真实 TTS/音频、Windows 人工交互与 MSFS 2024 实机仍属 PC-13。统计：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️66/🔄54/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-26 · MOD-06 R04.01 Host 自机飞行条（离线范围）
 
 - 新增 `HostOwnshipStripWorkspace`：读取最新 Bridge 遥测并映射为 `OwnshipObservation`，调用 Core `OwnshipFlightStripAssembler` 处理节流、新鲜度与缺测；无效遥测保留旧观测，缺呼号不伪造，`Clear` 回到 Missing。

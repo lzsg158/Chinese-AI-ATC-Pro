@@ -4,6 +4,11 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-26 — MOD-21 R09.01 检查单机模联动与换机重验（离线范围）
+- 新增 `HostChecklistAircraftLinkWorkspace`（操作员声明机模标题→4 类检查单类别，最多 100 条，原子保存，不根据标题猜测）与 `HostChecklistAircraftLinkTracker`（按 Bridge 进程/代次/标题身份检测变化）；新增 `CopilotChecklistSession.RevalidateForAircraftChange` 与 Host 包装重验；身份变化/失效时清空确认并回到航前，缺失身份或无联动时等待人工确认。
+- `CopilotChecklistWindow` 增加机模身份/联动状态、绑定/解除按钮与 1 秒身份轮询，`MainWindow` 传入 Bridge 监督器；自动读项仍只入统一音频队列、不自动确认。
+- 新增 Core 1 项、Host.Core 4 项回归；本地 Core **1549/1549**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）；提交 `e028029`，GitHub Actions [51862144608](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51862144608) Linux acceptance、Windows acceptance 均 success；R09.01 置 ☑️（离线范围），MOD-21 置 ☑️（离线范围）；统计：44 模块 ☑️15/🔄23/⚠️1/☐5，140 追踪项 ☑️66/🔄54/⚠️1/☐19，电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-26 — MOD-06 R04.01 Host 自机飞行条（离线范围）
 - 新增 `HostOwnshipStripWorkspace`，将最新 Bridge 遥测映射为 `OwnshipObservation` 并复用 Core `OwnshipFlightStripAssembler` 的节流/新鲜度/缺测处理；`MainWindow` 会话遥测驱动飞行条，`RouteMapWindow` 显示飞行条、缺测与问题；只读、不接 MSFS/COM/网络。
 - 新增 Host.Core `HostOwnshipStripWorkspaceTests` 4 项；本地 Core **1548/1548**、Host.Core **319/319**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `d46147c`，GitHub Actions [51860731827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51860731827) Linux acceptance、Windows acceptance 均 success；R04.01 置 ☑️（离线范围），MOD-06 保持 🔄；统计：44 模块 ☑️14/🔄24/⚠️1/☐5，140 追踪项 ☑️65/🔄55/⚠️1/☐19，电脑验证 0/19，完整产品验收 0/44。

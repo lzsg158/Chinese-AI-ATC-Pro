@@ -1353,3 +1353,11 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `src/ChineseAiAtc.Host.Core/HostOwnshipStripWorkspace.cs`：`HostOwnshipStripWorkspace(OwnshipFlightStripOptions? options = null)`、`bool Observe(string? telemetryJson, string? callsign, string? flightPhase, DateTimeOffset nowUtc, out OwnshipFlightStrip strip)`、`OwnshipFlightStrip Build(DateTimeOffset nowUtc)`、`void Clear()`。`Observe` 解析 Bridge 遥测为 `OwnshipObservation`，节流、新鲜度与缺测处理由 Core `OwnshipFlightStripAssembler` 完成；无效遥测保留上一观测并随 `nowUtc` 老化，呼号缺失不写入占位值；时间必须为 UTC。
 - `src/ChineseAiAtc.Host/RouteMapWindow.xaml.cs`：构造函数增加可选 `Func<OwnshipFlightStrip>? stripProvider`，在 `StripText` 显示 `DisplayText`、缺测字段与问题；未提供提供器时显示“自机飞行条：未提供。”。`MainWindow` 以当前会话摘要的呼号和阶段驱动飞行条，会话变化时清空。
 - 只读离线适配器：不连接 MSFS、COM 或网络，不伪造呼号、位置或飞行阶段，不代表实机遥测验证。
+
+<a id="r0901-aircraft-link"></a>
+## R09.01 · 检查单机模联动与换机重验（离线）
+
+- `src/ChineseAiAtc.Host.Core/HostChecklistAircraftLinkWorkspace.cs`：`HostChecklistAircraftLinkWorkspace(string filePath)` 读写 `%LOCALAPPDATA%/ChineseAiAtcPro/checklist-aircraft-links.json`（schemaVersion 1、最多 100 条、文件上限 128 KiB）。`Load()`、`Find(string? title)`、`Bind(string? title, ChecklistAircraftClass)`、`Unbind(string? title)`、`LinkCount`、`LoadStatus`、`HadLoadWarning`；标题按去除首尾空白后 1–256 个非控制字符校验并以不区分大小写方式匹配；重复/非法/超限记录在加载时忽略并警告，非法绑定抛 `ArgumentException`，超限抛 `InvalidOperationException`；保存采用同目录临时文件加原子覆盖，失败回滚内存。只保存操作员显式声明，不根据标题推断类别。
+- `HostChecklistAircraftLinkTracker`：`Observe(BridgeAircraftIdentity)` 返回 `HostChecklistAircraftLinkUpdate(IsFirstObservation, IdentityChanged, IsAvailable, Title, LinkedClass, Message)`；`SourceKey` 包含 Bridge 进程实例、连接代次与标题，标题变化、进程/代次变化或身份不可用均视为身份变化；身份不可用时不给出联动类别，也不沿用旧标题。
+- `CopilotChecklistSession.RevalidateForAircraftChange(ChecklistAircraftClass? aircraftClass = null)` 与 `HostCopilotChecklistWorkspace.RevalidateForAircraftChange(...)`：清空全部阶段确认并回到 `Preflight`，指定类别时切换到该类别（同类也会重验）；未指定时保留当前本地类别并要求人工确认。`HostCopilotChecklistWorkspace` 在自动读项开启时只把当前项加入统一音频队列，不自动确认。
+- `CopilotChecklistWindow` 增加“机模联动”区：显示当前身份/联动状态、绑定到所选类别、解除联动按钮；每 1 秒读取最新 `BridgeTelemetryObservation` 的机模标题（`BridgeAircraftIdentityReader` 的 6 秒新鲜度约束），身份变化/失效时调用重验；`MainWindow` 将 `_bridgeSupervisor` 传入窗口。只读离线，不连接 MSFS/COM/网络，不实现真实机模探测、各机型专属程序内容、真实 TTS 或音频。

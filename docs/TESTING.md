@@ -1932,3 +1932,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostOwnshipStripWorkspaceTests.cs`（4 项）：有效遥测生成新鲜飞行条；无效遥测保留上次观测并按时间老化；缺少呼号时不伪造且节流快速更新；`Clear` 清回 Missing。
 - 本地 Core **1548/1548**、Host.Core **319/319**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `d46147c`，GitHub Actions [51860731827](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51860731827) 的 Linux acceptance、Windows acceptance 均 success；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-26 · MOD-21 / R09.01 检查单机模联动与换机重验测试
+
+- 新增 Core 1 项（`CopilotChecklistTests`）：同一类别换机重验仍清空全部确认并回到航前；切换到新类别；未提供类别时保留当前类别并要求人工确认。
+- 新增 Host.Core 4 项：`HostCopilotChecklistWorkspaceTests` 验证换机重验清空确认并应用联动类别；`HostChecklistAircraftLinkTests` 验证绑定持久化与解除、非法/重复条目警告、身份跟踪器对身份变化/缺失/未联动标题的处理（不猜测类别）。
+- 本地 Core **1549/1549**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `e028029`，GitHub Actions [51862144608](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51862144608) 两个作业 success。仅离线存储、状态机与窗口编译验证；不证明真实机模识别、专属程序内容、真实音频、Windows 界面人工操作或 MSFS 实机通过。
