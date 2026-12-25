@@ -38,6 +38,15 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     [DataRow("深圳7890", "深圳航空")]
     [DataRow("山东8901", "山东航空")]
     [DataRow("吉航0123", "吉祥航空")]
+    [DataRow("上航1234", "上海航空")]
+    [DataRow("联航1234", "中国联合航空")]
+    [DataRow("凤凰1234", "中国国际货运航空")]
+    [DataRow("顺丰1234", "顺丰航空")]
+    [DataRow("货航1234", "中国货运航空")]
+    [DataRow("响箭1234", "大连航空")]
+    [DataRow("京华1234", "北京航空")]
+    [DataRow("北京航空1234", "北京航空")]
+    [DataRow("远望1234", "中航货运航空")]
     public void Parse_ChineseAirlineCallsignExposesCanonicalAirline(
         string callsign, string expectedAirline)
     {
@@ -80,6 +89,14 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     [DataRow("Shandong 8901", "SHANDONG8901", "山东航空")]
     [DataRow("Air Spring 9012", "AIRSPRING9012", "春秋航空")]
     [DataRow("Air Juneyao 0123", "AIRJUNEYAO0123", "吉祥航空")]
+    [DataRow("Shanghai Air 1234", "SHANGHAIAIR1234", "上海航空")]
+    [DataRow("Lianhang 2345", "LIANHANG2345", "中国联合航空")]
+    [DataRow("China United 2345", "CHINAUNITED2345", "中国联合航空")]
+    [DataRow("Bo Hai 3456", "BOHAI3456", "天津航空")]
+    [DataRow("Airchina Freight 4567", "AIRCHINAFREIGHT4567", "中国国际货运航空")]
+    [DataRow("Southern Cargo 5678", "SOUTHERNCARGO5678", "中国南方航空货运")]
+    [DataRow("Air Jinghua 1234", "AIRJINGHUA1234", "北京航空")]
+    [DataRow("Avic Cargo 2345", "AVICCARGO2345", "中航货运航空")]
     public void Parse_EnglishRadioAirlineCallsignExposesCanonicalAirline(
         string callsign, string expectedCallsign, string expectedAirline)
     {
@@ -145,6 +162,13 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     [DataRow("国航0123Z", AtcPhraseologyLanguage.Chinese, "国航洞幺两三 ZULU")]
     [DataRow("Air China 0123Z", AtcPhraseologyLanguage.English,
         "AIR CHINA zero one two three ZULU")]
+    [DataRow("CSH1234", AtcPhraseologyLanguage.Chinese, "上航幺两三四")]
+    [DataRow("CSH1234", AtcPhraseologyLanguage.English, "SHANGHAI AIR one two three four")]
+    [DataRow("顺丰9012", AtcPhraseologyLanguage.Chinese, "顺丰九洞幺两")]
+    [DataRow("China Post 6789", AtcPhraseologyLanguage.English,
+        "CHINA POST six seven eight nine")]
+    [DataRow("BJN1234", AtcPhraseologyLanguage.Chinese, "京华幺两三四")]
+    [DataRow("CCO5678", AtcPhraseologyLanguage.English, "AVIC CARGO five six seven eight")]
     public void Readout_ProducesChineseAndEnglishDigitPronunciation(
         string callsign, AtcPhraseologyLanguage language, string expected)
     {
@@ -184,11 +208,24 @@ public sealed class AtcAirlineAndRouteRecognitionTests
     {
         var entries = AirlineCallsignCatalog.Entries;
 
-        Assert.AreEqual(10, entries.Count);
+        Assert.AreEqual(54, entries.Count);
         Assert.AreEqual(entries.Count, entries.Select(entry => entry.IcaoCode)
             .Distinct(StringComparer.Ordinal).Count());
-        Assert.AreEqual(entries.Count, entries.Select(entry => entry.IataCode)
+        Assert.AreEqual(entries.Count, entries.Select(entry => entry.ChineseName)
             .Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(entries.Count, entries.Select(entry => entry.ChineseRadioCallsign)
+            .Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(entries.Count, entries.Select(entry => entry.RadioCallsign)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.IsTrue(entries.All(entry =>
+            !string.IsNullOrWhiteSpace(entry.IcaoCode)
+            && entry.IcaoCode.Length == 3
+            && !string.IsNullOrWhiteSpace(entry.IataCode)
+            && entry.IataCode.Length == 2
+            && !string.IsNullOrWhiteSpace(entry.ChineseName)
+            && !string.IsNullOrWhiteSpace(entry.ChineseRadioCallsign)
+            && !string.IsNullOrWhiteSpace(entry.RadioCallsign)
+            && !string.IsNullOrWhiteSpace(entry.Source)));
         Assert.AreEqual("CCA", AirlineCallsignCatalog.FindByIataCode("ca")!.IcaoCode);
         Assert.IsNull(AirlineCallsignCatalog.FindByIcaoCode("CA"));
         Assert.AreEqual("SI CHUAN",
@@ -202,6 +239,26 @@ public sealed class AtcAirlineAndRouteRecognitionTests
         Assert.AreEqual("厦门航空",
             AirlineCallsignCatalog.FindByChineseAlias("白鹭")!.ChineseName);
         Assert.IsNull(AirlineCallsignCatalog.FindByIcaoCode("XYZ"));
+        Assert.AreEqual("CSH", AirlineCallsignCatalog.FindByRadioCallsign("Shanghai Air")!.IcaoCode);
+        Assert.AreEqual("CUA", AirlineCallsignCatalog.FindByRadioCallsign("CHINA UNITED")!.IcaoCode);
+        Assert.AreEqual("GCR", AirlineCallsignCatalog.FindByRadioCallsign("BO HAI")!.IcaoCode);
+        Assert.AreEqual("CSS", AirlineCallsignCatalog.FindByRadioCallsign("SHUNFENG")!.IcaoCode);
+        Assert.AreEqual("CBG", AirlineCallsignCatalog.FindByChineseAlias("浪花")!.IcaoCode);
+        Assert.AreEqual("BJN", AirlineCallsignCatalog.FindByIcaoCode("bjn")!.IcaoCode);
+        Assert.AreEqual("CCO", AirlineCallsignCatalog.FindByIcaoCode("CCO")!.IcaoCode);
+        Assert.IsNull(AirlineCallsignCatalog.FindByIcaoCode("CNM"));
+        Assert.AreEqual("CF", AirlineCallsignCatalog.FindByIcaoCode("CYZ")!.IataCode);
+        var caEntries = AirlineCallsignCatalog.FindAllByIataCode("ca");
+        Assert.AreEqual(4, caEntries.Count);
+        CollectionAssert.AreEqual(
+            new[] { "CCA", "CCD", "BJN", "CAO" },
+            caEntries.Select(entry => entry.IcaoCode).ToArray());
+        var czEntries = AirlineCallsignCatalog.FindAllByIataCode("CZ");
+        Assert.AreEqual(2, czEntries.Count);
+        Assert.IsTrue(czEntries.Any(entry => entry.IcaoCode == "CSN"));
+        Assert.IsTrue(czEntries.Any(entry => entry.IcaoCode == "CSG"));
+        Assert.AreEqual(0, AirlineCallsignCatalog.FindAllByIataCode("ZZ").Count);
+        Assert.AreEqual(0, AirlineCallsignCatalog.FindAllByIataCode("C").Count);
     }
 
     [TestMethod]

@@ -1,8 +1,11 @@
 namespace ChineseAiAtc.Core.Models;
 
 /// <summary>
-/// Seeded Chinese carrier identity. This is a partial library for the carriers already
-/// recognized by the Chinese phraseology parser, not the complete national airline list.
+/// Chinese public-transport carrier identity. ICAO, IATA and voiced radio callsigns are
+/// stored separately so IATA two-letter codes are never treated as voice callsigns.
+/// <see cref="ChineseShortName"/> is empty when no common abbreviation has been recorded.
+/// <see cref="RadioAliases"/> holds corroborated alternative English telephony designators.
+/// <see cref="Source"/> records where the callsign identity was cross-checked.
 /// </summary>
 public sealed record AirlineCallsign(
     string ChineseName,
@@ -11,4 +14,9 @@ public sealed record AirlineCallsign(
     string EnglishName,
     string IcaoCode,
     string IataCode,
-    string RadioCallsign);
+    string RadioCallsign)
+{
+    public IReadOnlyList<string> RadioAliases { get; init; } = Array.Empty<string>();
+
+    public string Source { get; init; } = string.Empty;
+}

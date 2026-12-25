@@ -53,6 +53,7 @@ public sealed class AtcIntentParser
                 entry.ChineseShortName,
                 entry.ChineseRadioCallsign
             })
+            .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.Ordinal)
             .OrderByDescending(name => name.Length)
             .Select(Regex.Escape)
@@ -72,7 +73,10 @@ public sealed class AtcIntentParser
     private static Regex BuildEnglishAirlineCallsignRegex()
     {
         var names = AirlineCallsignCatalog.Entries
-            .Select(entry => Regex.Escape(entry.RadioCallsign).Replace(@"\ ", @"\s+"))
+            .SelectMany(entry => entry.RadioAliases.Prepend(entry.RadioCallsign))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(name => Regex.Escape(name).Replace(@"\ ", @"\s+"))
             .OrderByDescending(name => name.Length)
             .ToArray();
         var pattern =
