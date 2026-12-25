@@ -4,6 +4,9 @@
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
 # Changelog
+## 2026-12-25 — MOD-20 全国航司呼号目录与识别（离线范围）
+- `AirlineCallsignCatalog` 扩展至 54 家国内公共运输承运人：新增北京航空（BJN/京华）与中航货运航空（CCO/远望），移除国航内蒙古（CNM）；`AirlineCallsign` 增加英文无线电别名与来源，目录新增 `FindAllByIataCode` 用于 IATA 同码冲突识别；`AtcIntentParser` 与读法覆盖全目录。
+- 测试更新 `AtcAirlineAndRouteRecognitionTests`（54 家、唯一性、CA/CZ 冲突、别名、BJN/CCO 读法）；本地 Core **1498/1498**、Host.Core **277/277**、WPF Host Release **0 警告 0 错误**。提交 `f2a96da`；GitHub Actions [#51753147964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51753147964) 两个作业均 success。R10.01/R10.03/R10.04/R10.05 进入 ☑️（离线范围），R10.02 仍 🔄（逐家最终核实与真实语音待验），MOD-20 保持 🔄。
 ## 2026-12-25 — MOD-34 R15.05–R15.07 Host 着陆分析入口（离线范围）
 - 新增 `HostLandingAnalysisWorkspace`、WPF `LandingAnalysisWindow` 与主窗口“着陆分析...”入口；请求 JSON 可携带采样/跑道几何/气象/规则，`Samples` 为空时按 `FlightId` 读取本机航班记录 `StatusObserved` 样本；缺测与归档问题显式报告，不接 MSFS/COM。
 - 新增 5 项 Host.Core 回归；本地 Core **1475/1475**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `c997cab`；GitHub Actions [#51739517735](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51739517735) 两个作业均 success。R15.05–R15.07 与 MOD-34 进入 ☑️（离线范围）；真实 MSFS/COM、真实天气/机型/跑道规则数据与 Windows 实机未验。

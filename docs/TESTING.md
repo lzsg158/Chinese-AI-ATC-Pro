@@ -1863,3 +1863,11 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `AnalyzeFileReadsEmptySamplesFromLocalFlightRecord`：`Samples` 为空时从 `HostCrewEventRecorder` 写入的本机航班记录读取 `StatusObserved`，得到呼号、接地与可用指标，未记录的俯仰/构型保持 `NotObserved`。
 - `AnalyzeFileRejectsUnreadableUnsafeAndEmptyRequests`、`AnalyzeFileRejectsOversizedRequest`：非法 JSON/空采样/缺失/超限均失败且无报告。
 - 本地 Core **1475/1475**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `c997cab`，GitHub Actions [#51739517735](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51739517735) 两个作业均 success。仅离线逻辑与编译验证；不证明真实 MSFS/COM、真实天气/机型规则、Windows 人工操作或实机。
+
+## 2026-12-25 · MOD-20 全国航司呼号目录回归
+
+- `Parse_ChineseAirlineCallsignExposesCanonicalAirline` 新增 9 条中文别名/呼号用例（上航、联航、凤凰、顺丰、货航、响箭、京华、北京航空、远望），`Parse_EnglishRadioAirlineCallsignExposesCanonicalAirline` 新增 8 条英文无线电呼号用例（Shanghai Air、Lianhang、China United、Bo Hai、Airchina Freight、Southern Cargo、Air Jinghua、Avic Cargo）。
+- `Readout_ProducesChineseAndEnglishDigitPronunciation` 新增 CSH 上航中英文、顺丰中文、China Post 英文、BJN 京华中文、CCO AVIC CARGO 英文用例。
+- `AirlineCatalog_SeparatesIcaoAndIataDesignators` 更新为 54 家，校验 ICAO、中文名、中文呼号、英文无线电呼号唯一与字段/来源完整；新增 CA/CZ 的 `FindAllByIataCode` 冲突结果、Shanghai Air/CHINA UNITED/BO HAI/SHUNFENG/浪花别名查询、CNM 不存在、BJN/CCO 存在与 CYZ 的 IATA CF 断言。
+- 本地 Core **1498/1498**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f2a96da`，GitHub Actions [#51753147964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51753147964) 两个作业均 success。仅离线 Core 数据与编译验证；不证明真实语音、发音验收、Windows 人工操作或 MSFS 2024 实机。
+

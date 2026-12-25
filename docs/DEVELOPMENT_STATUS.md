@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-25
 
+## 2026-12-25 · MOD-20 全国航司呼号目录与识别（离线范围；R10.02 仍 🔄）
+
+- `AirlineCallsignCatalog` 由 10 家扩展为 54 家国内公共运输承运人（2026-10 公开航司清单口径）：新增北京航空（BJN/CA，京华，AIR JINGHUA）与中航货运航空（CCO/ZY，远望，AVIC CARGO），移除国航内蒙古（CNM，蒙元/MENGYUAN）；每条记录含中文名、中文简称、中文无线电台呼号、英文名、ICAO、IATA、英文无线电呼号、经交叉核对的英文别名与来源。ICAO、中文名、中文呼号和英文无线电呼号全目录唯一。
+- `AirlineCallsign` 增加 `RadioAliases` 与 `Source`；目录增加 `FindAllByIataCode` 返回全部同码航司（CA 4 家：CCA/CCD/BJN/CAO；CZ 2 家：CSN/CSG），IATA 仍不参与语音呼号解析。`AtcIntentParser`、`TryResolveCallsign`/`TryNormalizeCallsign` 与 `AirlineCallsignReadout` 覆盖 54 家，保留前导零与尾字母读法。
+- 更新 `AtcAirlineAndRouteRecognitionTests`：目录数 54，ICAO/中文名/中文呼号/英文无线电呼号唯一、字段完整且来源非空；CA/CZ 的 `FindAllByIataCode` 冲突结果、别名（Shanghai Air/China United/Bo Hai/Shunfeng/浪花）、CNM 不存在、BJN/CCO 识别与中英文读法。本地 Core **1498/1498**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `f2a96da` 已推送；GitHub Actions 运行 [#51753147964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51753147964) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R10.01、R10.03、R10.04、R10.05 置为 ☑️（离线范围）；R10.02 保持 🔄（54 家已用 FAA JO 7340.2P、CAAC 公告与公开航司清单交叉核对，逐家最终核实与真实语音/发音验收未完成）；MOD-20 保持 🔄。统计：44 模块 ☑️11/🔄24/⚠️1/☐8；140 追踪项 ☑️54/🔄65/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
 ## 2026-12-25 · MOD-34 R15.05–R15.07 Host 着陆分析入口（离线范围）
 
 - 新增 `HostLandingAnalysisWorkspace` 与 WPF `LandingAnalysisWindow`，主窗口增加“着陆分析...”入口；只读分析操作员选择的着陆请求 JSON（采样、跑道几何、气象与评分规则取自文件）；`Samples` 为空时按 `FlightId` 从本机航班记录的 `StatusObserved` 事件构造样本，无空地状态的观测不参与。未记录的姿态、构型等保持缺测，不连接 MSFS/COM，不修改飞行或电台状态。
