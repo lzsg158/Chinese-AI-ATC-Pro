@@ -4111,5 +4111,5 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - Host 主窗口先加载 `HostAudioSettingsWorkspace`，再用同一 `GlobalAudioSettings` 构造共享 `GlobalAudioManager`，传给机长、客舱、送餐与目的地介绍工作区；`AudioSettingsWindow` 的修改作用于后续入队请求。未接真实 TTS 合成/试听/物理输出或模拟器。
 - 新增 Core 5 项回归；本地 Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。仅队列配置传播与快照验证，不代表真实音色、音频输出或 Windows/MSFS 验收。
 - R13.06、MOD-27 保持 🔄；真实 TTS 合成、试听、物理播放、全局暂停恢复与历史联动仍待开发/电脑验证；电脑验证 0/19。
-- 提交 `PENDING_SHA` 待推送后记录；CI 结果待核实。
+- 提交 `0c3434b` 已推送；GitHub Actions 运行 [#51694879843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51694879843) 已成功（Linux acceptance、Windows acceptance 均 success）。
 - 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️37/🔄82/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。

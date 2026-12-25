@@ -1807,4 +1807,4 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 ## 2026-12-25 · MOD-27 分角色音频设置集成回归
 
 - `GlobalAudioRoleSettingsIntegrationTests`（5 项）：入队时角色中/英语音、音量、语速、风格与默认通道固化到请求；中英文分别解析对应语言音色；显式请求通道覆盖角色通道且不丢失合成配置；入队后修改设置不影响已入队请求；未配置设置的共享管理器不注入合成配置或通道。
-- 本地：Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交待推送后回填；CI 待核实。只验证配置传播，不证明真实 TTS 合成、试听、音频输出或 Windows/MSFS 实机。
+- 本地：Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `0c3434b` 已推送；GitHub Actions 运行 [#51694879843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51694879843) 已成功（Linux acceptance、Windows acceptance 均 success）。只验证配置传播，不证明真实 TTS 合成、试听、音频输出或 Windows/MSFS 实机。

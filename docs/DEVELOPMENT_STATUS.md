@@ -7,7 +7,7 @@ Last updated: 2026-12-25
 - `GlobalAudioManager` 新增 `GlobalAudioSettings?` 构造参数与只读 `Settings`；入队时按当前角色配置生成 `AudioRequest.Synthesis` 的音色/音量/语速/风格快照，并把默认输出通道写入请求；显式通道优先，已入队请求不随后续设置变化。
 - Host 主窗口在构造共享音频管理器前加载角色音频设置，并把设置窗口的修改作用于后续入队请求；四个离线广播工作区共享该管理器。未接真实 TTS、试听、物理输出或模拟器。
 - 新增 Core 5 项回归；本地 Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 CS1998 警告）。R13.06/MOD-27 保持 🔄，真实音频与电脑验证 0/19 不变。
-- 代码提交待推送后回填；CI 结果待核实。
+- 提交 `0c3434b` 已推送；GitHub Actions 运行 [#51694879843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51694879843) 已成功（Linux acceptance、Windows acceptance 均 success）。
 - 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️37/🔄82/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
 
 ## 2026-12-25 · MOD-26 R12.06 目的地介绍（离线子范围）

@@ -6,7 +6,7 @@
 # Changelog
 ## 2026-12-25 — MOD-27 R13.06 分角色音频设置接入统一队列（离线子范围）
 - `GlobalAudioManager` 入队时从 `GlobalAudioSettings` 固化当前角色的中/英语音、音量、语速、风格及默认通道到 `AudioRequest.Synthesis`；显式通道优先，已入队请求不随后续设置修改。Host 主窗口先加载角色设置再构造共享管理器，使各广播工作区的后续请求遵循同一配置。
-- 本地 Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF **0 警告 0 错误**；提交待推送后回填，CI 待核实。R13.06/MOD-27 保持 🔄；真实 TTS/试听/播放与实机待验。
+- 本地 Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF **0 警告 0 错误**。提交 `0c3434b` 已推送；GitHub Actions 运行 [#51694879843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51694879843) 已成功（Linux acceptance、Windows acceptance 均 success）。R13.06/MOD-27 保持 🔄；真实 TTS/试听/播放与实机待验。
 ## 2026-12-25 — MOD-26 R12.06 目的地介绍（离线子范围）
 - 新增进近前 Descent 窗口一次性的乘务长目的地介绍状态机；入统一队列，首个队列开始信号记为已播；进入 Approach 取消未播内容；同一会话内目的地变化/复飞不重置；缺文案或目的地未知明确跳过。内置 5 个目的地的项目原创中英文城市/地标文案，不接外部数据。
 - 新增 Host 工作区、WPF 目的地介绍窗口及主窗口入口；本地 Core **1469/1469**、Host.Core **248/248**、Python **11/11**、WPF **0 警告 0 错误**；提交 `bf4b0d8`；GitHub Actions 运行 [#51689298241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51689298241) 成功。R12.06 与 MOD-26 进入 ☑️；真实音频/首帧/实机待验。
