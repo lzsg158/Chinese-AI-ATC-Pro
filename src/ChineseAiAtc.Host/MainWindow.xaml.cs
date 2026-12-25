@@ -1161,6 +1161,12 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void AirportMapButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new AirportMapWindow(new HostAirportMapWorkspace()) { Owner = this };
+        window.ShowDialog();
+    }
+
     private RouteMapView BuildRouteMapView()
     {
         const string key = BridgeUserAircraftSessionTracker.AircraftKey;

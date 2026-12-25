@@ -106,8 +106,8 @@ public sealed class AirportMapService
             ZoomLevel = request.ZoomLevel,
             Issues = issues,
             ChineseText = degraded
-                ? "机场地图已组装，部分图层数据不可靠已标注；WPF 真渲染未接。"
-                : "机场地图图层已组装；WPF 真渲染未接。"
+                ? "机场地图已组装，部分图层数据不可靠已标注；供独立地图窗口渲染，不代表实时模拟器数据。"
+                : "机场地图图层已组装；供独立地图窗口渲染，不代表实时模拟器数据。"
         };
     }
 
