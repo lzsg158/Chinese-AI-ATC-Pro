@@ -114,6 +114,47 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
+            <TabItem Header="当前计划放行">
+                <ScrollViewer Margin="8" VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="0,4,0,6" TextWrapping="Wrap"
+                                   Foreground="#555"
+                                   Text="从当前会话已确认的 SimBrief/离线 OFP 计划形成路线，经确定性校验后发布离线放行状态。机场项目编号、导航版本与席位由操作员提供；导航身份未验证，不驱动 COM 或 MSFS。审核包与 SHA-256 使用“放行 / 改航”页中填写的值。" />
+                        <TextBlock x:Name="ActivePlanText" Grid.Row="1" Grid.ColumnSpan="2"
+                                   Margin="0,2,0,6" TextWrapping="Wrap" Foreground="#555" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,6,0,0" Text="起飞机场项目编号" />
+                        <TextBox x:Name="PlanOriginBox" Grid.Row="2" Grid.Column="1" Margin="6,4,8,4" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,6,0,0" Text="目的机场项目编号" />
+                        <TextBox x:Name="PlanDestinationBox" Grid.Row="3" Grid.Column="1" Margin="6,4,8,4" />
+                        <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,6,0,0" Text="导航数据版本" />
+                        <TextBox x:Name="PlanNavigationVersionBox" Grid.Row="4" Grid.Column="1" Margin="6,4,8,4" />
+                        <TextBlock Grid.Row="5" Grid.Column="0" Margin="0,6,0,0" Text="离场席位编号" />
+                        <TextBox x:Name="PlanDeparturePositionBox" Grid.Row="5" Grid.Column="1" Margin="6,4,8,4" />
+                        <TextBlock Grid.Row="6" Grid.Column="0" Margin="0,6,0,0" Text="进近席位编号" />
+                        <TextBox x:Name="PlanApproachPositionBox" Grid.Row="6" Grid.Column="1" Margin="6,4,8,4" />
+                        <Button x:Name="ActivatePlanButton" Grid.Row="7" Grid.ColumnSpan="2"
+                                HorizontalAlignment="Left" Margin="0,8,0,4" Padding="14,5"
+                                Content="用当前计划激活放行状态" Click="ActivatePlanButton_Click" />
+                        <TextBlock x:Name="PlanReleaseStatusText" Grid.Row="8" Grid.ColumnSpan="2"
+                                   Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#0B5394" />
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
             <TabItem Header="放行 / 改航">
                 <ScrollViewer Margin="8" VerticalScrollBarVisibility="Auto">
                     <Grid>

@@ -11,17 +11,20 @@ public partial class CoverageWindow : Window
     private readonly HostCoverageWorkspace _workspace;
     private readonly HostRouteReleaseCoordinator? _routeRelease;
     private readonly string? _flightKey;
+    private readonly Func<SimBriefPlanResult?>? _activePlanProvider;
 
     public CoverageWindow(
         HostCoverageWorkspace workspace,
         HostRouteReleaseCoordinator? routeRelease = null,
-        string? flightKey = null)
+        string? flightKey = null,
+        Func<SimBriefPlanResult?>? activePlanProvider = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         InitializeComponent();
         _workspace = workspace;
         _routeRelease = routeRelease;
         _flightKey = flightKey;
+        _activePlanProvider = activePlanProvider;
         Refresh();
     }
 
@@ -29,7 +32,7 @@ public partial class CoverageWindow : Window
 
     private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
     {
-        var window = new RoutePreviewWindow(_workspace.DataDirectory, _routeRelease, _flightKey)
+        var window = new RoutePreviewWindow(_workspace.DataDirectory, _routeRelease, _flightKey, _activePlanProvider)
         {
             Owner = this
         };

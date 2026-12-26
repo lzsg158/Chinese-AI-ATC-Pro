@@ -936,19 +936,23 @@ public partial class MainWindow : Window
             return;
         }
 
+        var coverageSession = SessionGrid.SelectedItem as AtcSessionSummary;
         var window = new CoverageWindow(
             _coverage,
             _routeRelease,
-            (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId) { Owner = this };
+            coverageSession?.SessionId,
+            () => _workspace.GetActiveFlightPlan(coverageSession?.AircraftKey ?? string.Empty)?.Plan) { Owner = this };
         window.ShowDialog();
     }
 
     private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
     {
+        var previewSession = SessionGrid.SelectedItem as AtcSessionSummary;
         var window = new RoutePreviewWindow(
             _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory,
             _routeRelease,
-            (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId)
+            previewSession?.SessionId,
+            () => _workspace.GetActiveFlightPlan(previewSession?.AircraftKey ?? string.Empty)?.Plan)
         {
             Owner = this
         };

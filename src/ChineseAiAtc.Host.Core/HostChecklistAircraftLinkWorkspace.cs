@@ -201,7 +201,7 @@ public sealed class HostChecklistAircraftLinkWorkspace
                 Version = CurrentSchemaVersion,
                 Links = _links
                     .OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
-                    .Select(item => new LinkEntry { Title = item.Key, AircraftClass = item.Value })
+                    .Select(item => (LinkEntry?)new LinkEntry { Title = item.Key, AircraftClass = item.Value })
                     .ToList()
             };
 

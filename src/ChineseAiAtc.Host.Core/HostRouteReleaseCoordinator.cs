@@ -55,6 +55,71 @@ public sealed class HostRouteReleaseCoordinator
         Activate(ValidateKey(flightKey), routeJson,
             catalogJson is null ? null : Encoding.UTF8.GetBytes(catalogJson), expectedSha256);
 
+    /// <summary>
+    /// Forms a route from the current accepted SimBrief/OFP plan and publishes it
+    /// only when normalization is complete and the reviewed catalogue accepts it.
+    /// Navigation identity is not validated; COM, ATC clearance and MSFS are not
+    /// driven. The catalogue file and its externally pinned SHA-256 are required.
+    /// </summary>
+    public HostRouteReleaseResult ActivatePlanFiles(
+        string flightKey, SimBriefPlanResult? plan,
+        string? originAirportId, string? destinationAirportId, string? navigationVersion,
+        string? departurePositionId, string? approachPositionId,
+        string? catalogPath, string? expectedSha256)
+    {
+        var key = ValidateKey(flightKey);
+        if (string.IsNullOrWhiteSpace(catalogPath))
+            return Rejected("CATALOG_FILE_REQUIRED", "请选择审核航线包 JSON 文件。", key);
+
+        try
+        {
+            var catalogBytes = HostRoutePreviewWorkspace.ReadBoundedBytes(catalogPath, "审核航线包");
+            return ActivatePlan(key, plan, originAirportId, destinationAirportId, navigationVersion,
+                departurePositionId, approachPositionId, catalogBytes, expectedSha256);
+        }
+        catch (Exception error) when (IsInputError(error))
+        {
+            return Rejected("INPUT_FILE_READ", $"读取审核航线包失败：{error.Message}", key);
+        }
+    }
+
+    public HostRouteReleaseResult ActivatePlan(
+        string flightKey, SimBriefPlanResult? plan,
+        string? originAirportId, string? destinationAirportId, string? navigationVersion,
+        string? departurePositionId, string? approachPositionId,
+        string? catalogJson, string? expectedSha256) =>
+        ActivatePlan(ValidateKey(flightKey), plan, originAirportId, destinationAirportId,
+            navigationVersion, departurePositionId, approachPositionId,
+            catalogJson is null ? null : Encoding.UTF8.GetBytes(catalogJson), expectedSha256);
+
+    private HostRouteReleaseResult ActivatePlan(
+        string key, SimBriefPlanResult? plan,
+        string? originAirportId, string? destinationAirportId, string? navigationVersion,
+        string? departurePositionId, string? approachPositionId,
+        byte[]? catalogBytes, string? expectedSha256)
+    {
+        var built = SimBriefRoutePlanBuilder.Build(plan, originAirportId, destinationAirportId,
+            navigationVersion, departurePositionId, approachPositionId);
+        if (!built.IsUsable || !built.IsComplete)
+        {
+            var diagnostics = built.Issues
+                .Select(issue => issue.Code)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            var message = built.Issues.Count == 0
+                ? "无法从当前飞行计划形成完整航线。"
+                : string.Join(" ", built.Issues.Select(issue => issue.Message));
+            var code = diagnostics.Length == 0 ? "ROUTE_PLAN_INVALID" : diagnostics[0];
+            return new HostRouteReleaseResult(false, code, message, Gate(key).Active, diagnostics);
+        }
+
+        if (!TryLoadCatalog(catalogBytes, expectedSha256, out var catalog, out var catalogError))
+            return Rejected(CodeOf(catalogError ?? string.Empty), catalogError ?? "审核航线包无效。", key);
+
+        return FromDecision(Gate(key).Activate(built.Plan, catalog), key, "ACTIVE",
+            "已从已确认飞行计划发布离线放行状态；导航身份未验证，不代表 ATC 许可，不驱动 COM 或 MSFS。");
+    }
+
     private HostRouteReleaseResult Activate(
         string key, string? routeJson, byte[]? catalogBytes, string? expectedSha256)
     {

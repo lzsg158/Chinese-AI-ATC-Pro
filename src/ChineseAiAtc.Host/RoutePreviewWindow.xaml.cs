@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Windows;
+using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Host.Core;
 using Microsoft.Win32;
 
@@ -11,20 +12,29 @@ public partial class RoutePreviewWindow : Window
     private readonly HostRoutePreviewWorkspace _workspace;
     private readonly HostRouteReleaseCoordinator _release;
     private readonly string _flightKey;
+    private readonly Func<SimBriefPlanResult?>? _activePlanProvider;
 
     public RoutePreviewWindow(
         string dataDirectory,
         HostRouteReleaseCoordinator? releaseCoordinator = null,
-        string? flightKey = null)
+        string? flightKey = null,
+        Func<SimBriefPlanResult?>? activePlanProvider = null)
     {
         InitializeComponent();
         _workspace = new HostRoutePreviewWorkspace(dataDirectory);
         _release = releaseCoordinator ?? new HostRouteReleaseCoordinator();
         _flightKey = string.IsNullOrWhiteSpace(flightKey) ? "__preview__" : flightKey.Trim();
+        _activePlanProvider = activePlanProvider;
         _workspace.Load();
         PlanStatusText.Text = _workspace.LoadStatus;
         SummaryText.Text = "尚未解析路线。请选择路线 JSON 和逐段责任席 JSON。";
         StatusText.Text = "离线预览只读取正式频率计划 0.4.0，不连接 MSFS，不执行转频。";
+        var activePlan = activePlanProvider?.Invoke();
+        ActivePlanText.Text = activePlan is null
+            ? "当前会话尚无已确认的飞行计划；请先在 SimBrief 窗口导入并确认计划。"
+            : $"当前计划：{activePlan.Callsign ?? "未提供呼号"} "
+                + $"{activePlan.OriginIcao ?? "?"}→{activePlan.DestinationIcao ?? "?"}；"
+                + $"{activePlan.SourceDisclosure}；导航身份未验证。";
         RefreshActiveRoute();
     }
 
@@ -74,6 +84,50 @@ public partial class RoutePreviewWindow : Window
             return;
         }
         ShowReleaseResult(result);
+    }
+
+    private void ActivatePlanButton_Click(object sender, RoutedEventArgs e)
+    {
+        var plan = _activePlanProvider?.Invoke();
+        if (plan is null)
+        {
+            PlanReleaseStatusText.Text = "当前会话没有已确认的飞行计划；请先导入并确认计划。";
+            return;
+        }
+        var catalogPath = CatalogPathBox.Text.Trim();
+        var sha = ReviewShaBox.Text.Trim();
+        if (catalogPath.Length == 0)
+        {
+            PlanReleaseStatusText.Text = "请先在“放行 / 改航”页选择审核航线包 JSON 文件。";
+            return;
+        }
+        if (sha.Length == 0)
+        {
+            PlanReleaseStatusText.Text = "请先在“放行 / 改航”页输入独立审核记录中的 SHA-256。";
+            return;
+        }
+
+        var departure = PlanDeparturePositionBox.Text.Trim();
+        var approach = PlanApproachPositionBox.Text.Trim();
+        HostRouteReleaseResult result;
+        try
+        {
+            result = _release.ActivatePlanFiles(_flightKey, plan,
+                PlanOriginBox.Text.Trim(), PlanDestinationBox.Text.Trim(),
+                PlanNavigationVersionBox.Text.Trim(),
+                departure.Length == 0 ? null : departure,
+                approach.Length == 0 ? null : approach,
+                catalogPath, sha);
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            PlanReleaseStatusText.Text = $"用当前计划放行失败：{error.Message}";
+            return;
+        }
+        ShowReleaseResult(result);
+        PlanReleaseStatusText.Text = ReleaseStatusText.Text;
     }
 
     private void RerouteButton_Click(object sender, RoutedEventArgs e)

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -201,6 +202,89 @@ public sealed class HostRouteReleaseCoordinatorTests
             var oversized = coordinator.ActivateFiles("flight-2", routePath, catalogPath, sha);
             Assert.IsFalse(oversized.Accepted);
             Assert.AreEqual("INPUT_FILE_READ", oversized.Code);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static SimBriefPlanResult Ofp(params string[] fixes) => new()
+    {
+        Status = SimBriefPlanStatus.Parsed,
+        Source = SimBriefPlanSource.OperatorProvided,
+        Navlog = fixes.Select(id => new SimBriefNavlogFix { Identifier = id }).ToArray()
+    };
+
+    [TestMethod]
+    public void ActivatePlan_FromAcceptedOfpAndReviewedCatalog_PublishesNormalizedRoute()
+    {
+        var coordinator = new HostRouteReleaseCoordinator();
+        var ofp = Ofp("A", "X", "Y", "B");
+        var built = SimBriefRoutePlanBuilder.Build(ofp, "AP-A", "AP-B", "SIM-NAV", "DEP", "APP");
+        Assert.IsTrue(built.IsComplete, string.Join(" ", built.Issues.Select(i => i.Code)));
+        var (catalogJson, sha) = Catalog(built.Plan!);
+
+        var result = coordinator.ActivatePlan("flight-1", ofp, "AP-A", "AP-B", "SIM-NAV",
+            "DEP", "APP", catalogJson, sha);
+
+        Assert.IsTrue(result.Accepted, result.Message);
+        Assert.AreEqual("ACTIVE", result.Code);
+        Assert.IsNotNull(result.Active);
+        Assert.AreEqual("FIX:A", result.Active!.Plan.Legs[0].FromFixId);
+        Assert.AreEqual("FIX:B", result.Active.Plan.Legs[^1].ToFixId);
+        Assert.AreEqual(sha, result.Active.CatalogSha256);
+        Assert.AreSame(result.Active, coordinator.ActiveRoute("flight-1"));
+    }
+
+    [TestMethod]
+    public void ActivatePlan_RejectsIncompletePlanOrMissingCatalog_WithoutPublishing()
+    {
+        var coordinator = new HostRouteReleaseCoordinator();
+
+        var missingPlan = coordinator.ActivatePlan("flight-1", null, "AP-A", "AP-B", "SIM-NAV",
+            "DEP", "APP", "{}", new string('0', 64));
+        Assert.IsFalse(missingPlan.Accepted);
+        Assert.AreEqual("ROUTE_PLAN_UNAVAILABLE", missingPlan.Code);
+        Assert.IsNull(missingPlan.Active);
+
+        var singlePoint = coordinator.ActivatePlan("flight-1", Ofp("A"), "AP-A", "AP-B", "SIM-NAV",
+            "DEP", "APP", "{}", new string('0', 64));
+        Assert.IsFalse(singlePoint.Accepted);
+        Assert.AreEqual("ROUTE_POINTS_INSUFFICIENT", singlePoint.Code);
+
+        var noCatalog = coordinator.ActivatePlan("flight-1", Ofp("A", "B"), "AP-A", "AP-B",
+            "SIM-NAV", "DEP", "APP", null, null);
+        Assert.IsFalse(noCatalog.Accepted);
+        Assert.AreEqual("NO_REVIEWED_CATALOG", noCatalog.Code);
+        Assert.IsNull(coordinator.ActiveRoute("flight-1"));
+    }
+
+    [TestMethod]
+    public void ActivatePlanFiles_ReadsCatalogAndKeepsIncumbentOnFailure()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "atc-route-plan-release-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var coordinator = new HostRouteReleaseCoordinator();
+            var ofp = Ofp("A", "X", "Y", "B");
+            var built = SimBriefRoutePlanBuilder.Build(ofp, "AP-A", "AP-B", "SIM-NAV", "DEP", "APP");
+            var (catalogJson, sha) = Catalog(built.Plan!);
+            var catalogPath = Path.Combine(directory, "catalog.json");
+            File.WriteAllText(catalogPath, catalogJson);
+
+            var accepted = coordinator.ActivatePlanFiles("flight-1", ofp, "AP-A", "AP-B",
+                "SIM-NAV", "DEP", "APP", catalogPath, sha);
+            Assert.IsTrue(accepted.Accepted, accepted.Message);
+            var incumbent = accepted.Active;
+
+            var failed = coordinator.ActivatePlanFiles("flight-1", Ofp("A", "B"), "AP-A", "AP-B",
+                "SIM-NAV", "DEP", "APP", Path.Combine(directory, "missing.json"), sha);
+            Assert.IsFalse(failed.Accepted);
+            Assert.AreEqual("INPUT_FILE_READ", failed.Code);
+            Assert.AreSame(incumbent, failed.Active);
+            Assert.AreSame(incumbent, coordinator.ActiveRoute("flight-1"));
         }
         finally
         {
