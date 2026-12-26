@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-26 — MOD-19 V19 复诵与转频独立配置及六种组合（离线范围）
+- 补齐 V19 原离线实现（提交 `833a878`）的 CI 证据：新增 2 项 Core 回归覆盖模式配置相互独立与非法转频模式拒绝；既有测试覆盖六种组合、三种人工授权触发、自动/人工确认及取消/阶段清理。
+- 本地 Core **1558/1558**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `833a878`、`f252c39`；GitHub Actions [51866834121](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51866834121) Linux acceptance、Windows acceptance 均 success；V19 置 ☑️（离线范围），MOD-19 保持 ⚠️（真实 COM 转频、系统级触发与实机组合验证待 PC-06/LIVE-01）；统计：44 模块 ☑️15/🔄23/⚠️1/☐5，140 追踪项 ☑️67/🔄53/⚠️1/☐19，电脑验证 0/19，完整产品验收 0/44。
+
+
 ## 2026-12-26 — MOD-04 R17.04 SimBrief OFP 航路规范化（离线子范围）
 - 新增 `SimBriefRoutePlanBuilder`：将已接受 OFP 规范化为 `RoutePlan` 与 `RouteWaypointClaim`，重复同名航点按出现序号编号，结构化航路限制 token 仅绑定匹配航段，SID/STAR 未展开和坐标缺测显式报告，断链/自环/非法输入 fail-closed；`NavigationIdentityValidated` 恒为 false。
 - 新增 Core `SimBriefRoutePlanBuilderTests` 7 项；本地 Core **1556/1556**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `5ac5806`，GitHub Actions [51864599813](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51864599813) Linux acceptance、Windows acceptance 均 success；R17.04/MOD-04 保持 🔄；统计不变：44 模块 ☑️15/🔄23/⚠️1/☐5，140 追踪项 ☑️66/🔄54/⚠️1/☐19，电脑验证 0/19，完整产品验收 0/44。

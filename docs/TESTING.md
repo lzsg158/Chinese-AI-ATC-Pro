@@ -1943,3 +1943,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Core.Tests/SimBriefRoutePlanBuilderTests.cs`（7 项）：navlog 重复同名航点按出现顺序得到 `FIX:<id>` / `FIX:<id>#2` 且坐标不丢失；结构化航路限制 token 只绑定精确匹配的 navlog 航段；无 navlog 时使用结构化航段并用 `ROUTE_PROCEDURE_NOT_EXPANDED` 标记未展开 SID/STAR；无 navlog 的结构化航段、限制与席位可生成完整计划；非法输入分别报告 `ROUTE_PLAN_UNAVAILABLE`、`ROUTE_AIRPORTS_INVALID`、`ROUTE_AIRPORTS_SAME`、`ROUTE_NAVIGATION_VERSION_REQUIRED`、`ROUTE_TERMINALS_REQUIRED`、`ROUTE_POINTS_UNAVAILABLE`；断链/自环/单点/坐标不全显式报告且不伪造坐标。
 - 本地 Core **1556/1556**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `5ac5806`，GitHub Actions [51864599813](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51864599813) 两个作业 success。仅离线规范化，不证明导航数据身份、真实计划接入或 MSFS/COM 通过。
+
+## 2026-12-26 · MOD-19 / V19 离线补充回归
+
+- `tests/ChineseAiAtc.Core.Tests/HandoffTransferModeTests.cs` 新增 2 项：修改复诵或转频其中一项模式不改变另一配置；非法转频模式抛出 `ArgumentOutOfRangeException` 且保持当前模式。连同原有用例覆盖六种复诵/转频组合、三种人工授权触发、自动/人工确认、取消与阶段变化清理、无待交接和重复授权拒绝。
+- 本地 Core **1558/1558**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f252c39`，GitHub Actions [51866834121](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51866834121) 两个作业 success。仅离线状态/配置，不证明真实 COM 转频、系统级快捷键/手调或实机组合。
