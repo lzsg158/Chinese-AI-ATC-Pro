@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using ChineseAiAtc.Core.Models;
@@ -10,6 +11,7 @@ public partial class RadioPanelWindow : Window
 {
     private readonly HostRadioPanelWorkspace _radios;
     private readonly HostSessionWorkspace _sessions;
+    private readonly LiveAirportBridgeSupervisor? _bridgeSupervisor;
     private readonly DispatcherTimer _timer;
     private bool _refreshing;
     private RadioUnit? _selectedTransmit;
@@ -17,11 +19,13 @@ public partial class RadioPanelWindow : Window
     public RadioPanelWindow(
         HostRadioPanelWorkspace radios,
         HostSessionWorkspace sessions,
-        string? preferredAircraftKey = null)
+        string? preferredAircraftKey = null,
+        LiveAirportBridgeSupervisor? bridgeSupervisor = null)
     {
         InitializeComponent();
         _radios = radios;
         _sessions = sessions;
+        _bridgeSupervisor = bridgeSupervisor;
 
         _refreshing = true;
         PttKeyBox.Text = radios.Shortcuts.PttKey;
@@ -51,6 +55,44 @@ public partial class RadioPanelWindow : Window
     private void Timer_Tick(object? sender, EventArgs e) => RefreshPanel();
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e) => RefreshPanel();
+
+    private async void TuneButton_Click(object sender, RoutedEventArgs e)
+    {
+        TuneStatusText.Text = "正在等待 Bridge 校验调谐请求…";
+        if (_bridgeSupervisor?.CurrentSession is not LiveAirportBridgeHost host)
+        {
+            TuneStatusText.Text = "未连接 Bridge 会话，无法发出调谐请求。";
+            return;
+        }
+        var unit = TuneUnitCombo.SelectedIndex == 1 ? RadioUnit.COM2 : RadioUnit.COM1;
+        if (!HostRadioTuneRequestBuilder.TryBuild(
+                _radios.LatestTelemetry, unit, TuneTargetBox.Text, DateTimeOffset.UtcNow,
+                out var request, out var message))
+        {
+            TuneStatusText.Text = message;
+            return;
+        }
+
+        TuneButton.IsEnabled = false;
+        try
+        {
+            var result = await host.TuneActiveFrequencyAsync(
+                request!.Unit, request.ExpectedKhz, request.TargetKhz);
+            TuneStatusText.Text = result.Accepted
+                ? $"Bridge 已接受 {request.Unit} 调谐到 {request.TargetKhz / 1000m:0.000} MHz（id {result.Id}，代次 {result.Generation}）。"
+                : $"Bridge 拒绝 {request.Unit} 调谐：{result.Reason}";
+            RefreshPanel();
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException
+            or ObjectDisposedException or TimeoutException or OperationCanceledException)
+        {
+            TuneStatusText.Text = $"调谐请求未完成：{error.Message}";
+        }
+        finally
+        {
+            TuneButton.IsEnabled = true;
+        }
+    }
 
     private void AircraftCombo_SelectionChanged(object sender, EventArgs e)
     {

@@ -15,7 +15,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,8"
-                   Text="V41 无线电显示与快捷键检测（离线观察）。只读取 Bridge 遥测与会话快照；不切换频率、不发送、不接管音频。" />
+                   Text="V41 无线电面板（离线）。读取 Bridge 遥测与会话快照；下方“手动调谐”仅在操作员明确点击后经 Bridge TUNE 请求改变活动频率，由 Bridge 重新校验代次/新鲜度/发射电台；不发送语音、不接管音频。" />
 
         <WrapPanel Grid.Row="1" Margin="0,0,0,8">
             <TextBlock VerticalAlignment="Center" Text="航空器会话：" />
@@ -53,6 +53,22 @@
 
         <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
             <StackPanel>
+                <GroupBox Header="手动调谐（经 Bridge 请求，非真实 COM 验收）" Padding="8" Margin="0,0,0,8">
+                    <StackPanel>
+                        <WrapPanel>
+                            <TextBlock VerticalAlignment="Center" Text="电台：" />
+                            <ComboBox x:Name="TuneUnitCombo" Width="90" Margin="4,0,12,0" SelectedIndex="0">
+                                <ComboBoxItem Content="COM1" />
+                                <ComboBoxItem Content="COM2" />
+                            </ComboBox>
+                            <TextBlock VerticalAlignment="Center" Text="目标频率 (MHz)：" />
+                            <TextBox x:Name="TuneTargetBox" Width="110" Margin="4,0,12,0" />
+                            <Button x:Name="TuneButton" Padding="12,4" Content="调谐活动频率"
+                                    Click="TuneButton_Click" />
+                        </WrapPanel>
+                        <TextBlock x:Name="TuneStatusText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#666" />
+                    </StackPanel>
+                </GroupBox>
                 <GroupBox Header="发送结果与问题" Padding="8" Margin="0,0,0,8">
                     <TextBlock x:Name="ResultText" TextWrapping="Wrap" />
                 </GroupBox>

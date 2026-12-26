@@ -1036,7 +1036,8 @@ public partial class MainWindow : Window
         var window = new RadioPanelWindow(
             _radioPanel,
             _workspace,
-            (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId) { Owner = this };
+            (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey,
+            _bridgeSupervisor) { Owner = this };
         window.ShowDialog();
         UpdateDashboard();
     }
