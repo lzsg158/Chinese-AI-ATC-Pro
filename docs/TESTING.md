@@ -2009,3 +2009,7 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 ## 2026-12-26 · PC-15 复测（Windows 电脑验证）
 - 版本：main `820b8115ae5229ba2c1e43a1e2fa892da37e07c1`（含修复 `5144e4a`）；Windows 10 Pro 23H2 22631.6060 x64，Host 自包含 .NET 8.0.34；Host 构建 0 警告 0 错误；Host.Core 346/346、Core 1597 通过 + 1 Linux-only 跳过。
 - 结果：PC-15 复测通过（F1–F5 全通过；F6 空 `flights` 目录 0 条说明，全新无目录 1 条 `SOURCE_DIRECTORY_MISSING` 诚实说明，按新版指南口径通过）；一键诊断 JSON/Markdown 哈希与脱敏检查通过；证据 `C:\PC-evidence\PC-15-20261226-retest\`。仅 Windows 界面人工验证，不代表真实 MSFS/COM/音频/全局快捷键验证。
+
+## 2026-12-26 · Bridge 呼号读取修复（PC-02 首次未通过）
+- 修改 `sdk/bridge.cpp` 把可选 `ATC ID` STRING32 并入每秒用户遥测定义，保留独立 `userIdentity` 请求兜底；`userCallsign` 仅在机型标题变化/`FlightLoaded` 时清空，空值不覆盖；同步 `sdk/README.md`、`docs/API_REFERENCE.md`。
+- 本地无 MSVC，未本地编译；CI [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572) Linux job `160697502399`、Windows job `160697502089` 均 success。PC-02 真实 MSFS 复测仍需下载 `windows-native-evidence` 产物后执行；本次不改变离线测试计数。

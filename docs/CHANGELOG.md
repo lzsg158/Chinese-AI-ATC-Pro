@@ -9,6 +9,10 @@
 
 # Changelog
 
+## 2026-12-26 · PC-02 首次未通过与 Bridge 呼号读取修复
+- PC-02 首次电脑验证未通过：Bridge 连接/遥测正常，`callsign` 为 `null`，`sim:user` 未创建；独立 SimConnect 读回 `ATC ID=ASXGS`。证据 `C:\PC-evidence\PC-02-20261226\`，电脑验证仍 2/20。
+- Bridge 修复 `eaf5b12`：`ATC ID` STRING32 并入每秒用户遥测定义并保留独立请求兜底，空值不覆盖，仅在机型/飞行重置时清空；同步协议文档。CI [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572) Linux/Windows 均 success；待新产物复测 PC-02。
+
 ## 2026-12-26 · PC-15 复测通过（电脑验证 2/20）
 
 - PC-15 用 main `820b8115ae5229ba2c1e43a1e2fa892da37e07c1`（含修复 `5144e4a`）复测通过：Host 构建 0 警告 0 错误、Host.Core 346/346、Core 1597 通过 + 1 个 Linux-only 跳过；F1–F5 全通过，F6 按新版指南口径通过（空 `flights` 目录显示 0 条说明；全新无目录报告 1 条 `SOURCE_DIRECTORY_MISSING` 诚实缺测说明）；诊断导出、SHA-256 与脱敏检查通过。证据 `C:\PC-evidence\PC-15-20261226-retest\`（截图 01–49、日志、诊断、哈希清单、summary.md）。

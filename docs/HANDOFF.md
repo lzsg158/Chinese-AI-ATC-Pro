@@ -4422,7 +4422,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - CI：GitHub Actions 运行 [51958916797](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51958916797)（Linux acceptance job 160647461325、Windows acceptance job 160647461818）均 success。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **1/20**；完整产品验收 **0/44**。下一步：用户下载最新 ZIP 重跑 PC-15（F1–F6），其余按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md) 继续 PC-20/PC-16/PC-17/PC-18 等。
 
-<a id="latest"></a>
 ## 2026-12-26 · PC-15 复测通过（电脑验证 2/20）
 
 - 电脑端用 main `820b8115ae5229ba2c1e43a1e2fa892da37e07c1`（修复 `5144e4a` 为其祖先，其后仅两个文档提交）的 ZIP（2,345,573 字节，sha256 `f9a1170c9ffd1c7bb0b8be0a4fd5ebaaab78b5a6b665dc4c4c34c6d877ac2222`，解压至 `C:\Chinese-AI-ATC-Pro-820b8115`）复测 PC-15；Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET SDK 8.0.428，Host 自包含 .NET 8.0.34，MSFS 2024 1.9.37.0 未连接。
@@ -4430,3 +4429,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 复测结果：F1 左栏滚动与 32/32 按钮、F2/F3 功能页摘要与 13 入口、F4 快捷键冲突即时提示且无 `(Parameter 'settings')`、F5 关闭 5 个窗口后会话选择保留均通过；F6 按新版指南口径通过——空 `flights` 目录显示“扫描 0 个文件，0 条说明。”，全新无目录显示“扫描 0 个文件，1 条说明。”（`SOURCE_DIRECTORY_MISSING`，诚实缺测说明）。诊断导出、哈希与脱敏检查符合预期。
 - 证据：`C:\PC-evidence\PC-15-20261226-retest\`（截图 01–49、日志、诊断 JSON/Markdown、哈希清单、summary.md）；PC-19 未重跑；测试后 Host 正常关闭并归档删除 `%LOCALAPPDATA%\ChineseAiAtcPro`。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：PC-16（离线账户/云备份）→ PC-20（真实 AI 端点）→ PC-17（Windows 安装/打包）与 PC-18，然后 Bridge+MSFS 的 PC-01→PC-04 等。
+
+<a id="latest"></a>
+## 2026-12-26 · PC-02 首次未通过与 Bridge 呼号读取修复（电脑验证 2/20）
+
+- 电脑端用 main `820b8115` 的 Host 与 CI 运行 51958916797 的 Bridge 首次执行 PC-02（Windows 10 Pro 23H2 22631.6060 x64，MSFS 2024 1.9.37.0 已载入地面驻停，Host 以自包含方式运行）；Bridge 连接/遥测/断线正常，但 raw stdout 与 Host 的 `callsign` 全为 `null`，Host 因此从未创建 `sim:user`；独立 SimConnect 客户端同一飞行读回 `ATC ID=ASXGS`、`TailNumber=ASXGS`。`flightSequence` 在同一进程为 1→2→3，重连/重启进程归 1。证据 `C:\PC-evidence\PC-02-20261226\`。PC-02 记为首次未通过，电脑验证仍 **2/20**，完整产品验收仍 **0/44**。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
+- 修复提交 `eaf5b12`：`sdk/bridge.cpp` 将 `ATC ID` STRING32 作为可选字段并入每秒用户遥测定义（`identityInDefinition`），`telemetry()` 在 TITLE 后读取 ATC ID 并写入 `userCallsign`；保留独立的 `userIdentityDefinition/userIdentityRequest` 请求作为补充，空值不覆盖已有呼号；`resetTracks()` 不再清空呼号，仅在机型标题变化或 `FlightLoaded` 时清空；`sdk/README.md` 与 `docs/API_REFERENCE.md` 同步说明。
+- 验证：本地无 MSVC，未本地编译 C++；GitHub Actions 运行 [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572)（Linux acceptance job `160697502399`、Windows acceptance job `160697502089`）均 success（Linux 全量 Core 测试；Windows acceptance 构建与测试）。Windows 原生产物 `windows-native-evidence` 来自该运行，需下载后复测 PC-02；此前 51958916797 的旧 Bridge 仍含呼号缺陷。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步：下载 51974766572 的 `windows-native-evidence`，用其中新 `ChineseAiAtcBridge.exe` 复测 PC-02（验证 `callsign=ASXGS`、`sim:user` 创建及清理），再按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md) 做 PC-01/PC-03/PC-04。

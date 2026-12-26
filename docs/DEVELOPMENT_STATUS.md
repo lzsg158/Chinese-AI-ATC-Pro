@@ -3,6 +3,11 @@
 Last updated: 2026-12-26
 
 
+## 2026-12-26 · PC-02 首次未通过与 Bridge 呼号读取修复（电脑验证 2/20）
+
+- PC-02 首次电脑验证未通过（main `820b8115`；Windows 10 Pro 23H2 22631.6060 x64，MSFS 2024 1.9.37.0 地面驻停）：Host/Bridge 连接、遥测、断线均正常，但 Bridge 输出的 `callsign` 始终为 `null`，`sim:user` 未创建；独立 SimConnect 客户端读回 `ATC ID=ASXGS`。证据 `C:\PC-evidence\PC-02-20261226\`。电脑验证保持 **2/20**，完整产品验收 **0/44**。
+- 修复 `eaf5b12`：Bridge 将可选 `ATC ID` STRING32 并入每秒遥测定义，读入 `userCallsign`；保留独立请求兜底，空值不覆盖，仅机型/飞行重置时清空；同步 `sdk/README.md`、`docs/API_REFERENCE.md`。CI 运行 [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572) Linux job 160697502399、Windows job 160697502089 均 success；待用该运行 `windows-native-evidence` 的 Bridge 复测。
+
 ## 2026-12-26 · PC-15 复测通过（电脑验证 2/20）
 
 - PC-15 用 main `820b8115`（含修复 `5144e4a`）复测通过：Windows 10 Pro 23H2 22631.6060 x64 网吧环境，Host 自包含 .NET 8.0.34；构建 0 警告 0 错误，Host.Core 346/346，Core 1597 通过 + 1 Linux-only 跳过；F1–F5 全通过，F6 按新版指南口径通过（空 `flights` 目录显示 0 条说明；全新无目录显示 1 条 `SOURCE_DIRECTORY_MISSING` 诚实说明）；证据 `C:\PC-evidence\PC-15-20261226-retest\`。电脑验证由 1/20 变为 **2/20**（PC-19、PC-15）；完整产品验收仍 0/44。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
