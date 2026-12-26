@@ -5,6 +5,10 @@
 
 # Changelog
 
+## 2026-12-26 — MOD-04 R17.04 从已确认飞行计划激活离线放行状态（Host 接入）
+- `HostRouteReleaseCoordinator` 新增 `ActivatePlanFiles` / `ActivatePlan`：将当前会话已确认的 `SimBriefPlanResult` 经 `SimBriefRoutePlanBuilder` 规范化为 `RoutePlan`，仅完整计划进入 `RouteReleaseGate.Activate`；机场项目编号、导航版本与离/进近席位由操作员提供，审核包与独立 SHA-256 必填；失败保留原快照并呈现问题码；导航身份未验证，不驱动 COM/MSFS 或产生许可。
+- `RoutePreviewWindow` 增加“当前计划放行”页；`MainWindow`/`CoverageWindow` 传入当前会话活动计划；新增 Host.Core 3 项测试。本地 Core **1558/1558**、Host.Core **326/326**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `9e63ab9`；GitHub Actions 运行 [51870619481](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51870619481) 的 Linux acceptance、Windows acceptance 均 success。；R17.04/MOD-04 保持 🔄，统计不变（44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️67/🔄53/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44）。
+
 ## 2026-12-26 — MOD-19 V19 复诵与转频独立配置及六种组合（离线范围）
 - 补齐 V19 原离线实现（提交 `833a878`）的 CI 证据：新增 2 项 Core 回归覆盖模式配置相互独立与非法转频模式拒绝；既有测试覆盖六种组合、三种人工授权触发、自动/人工确认及取消/阶段清理。
 - 本地 Core **1558/1558**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `833a878`、`f252c39`；GitHub Actions [51866834121](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51866834121) Linux acceptance、Windows acceptance 均 success；V19 置 ☑️（离线范围），MOD-19 保持 ⚠️（真实 COM 转频、系统级触发与实机组合验证待 PC-06/LIVE-01）；统计：44 模块 ☑️15/🔄23/⚠️1/☐5，140 追踪项 ☑️67/🔄53/⚠️1/☐19，电脑验证 0/19，完整产品验收 0/44。

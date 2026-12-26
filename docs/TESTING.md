@@ -1948,3 +1948,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Core.Tests/HandoffTransferModeTests.cs` 新增 2 项：修改复诵或转频其中一项模式不改变另一配置；非法转频模式抛出 `ArgumentOutOfRangeException` 且保持当前模式。连同原有用例覆盖六种复诵/转频组合、三种人工授权触发、自动/人工确认、取消与阶段变化清理、无待交接和重复授权拒绝。
 - 本地 Core **1558/1558**、Host.Core **323/323**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `f252c39`，GitHub Actions [51866834121](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51866834121) 两个作业 success。仅离线状态/配置，不证明真实 COM 转频、系统级快捷键/手调或实机组合。
+
+## 2026-12-26 · MOD-04 / R17.04 Host 从已确认飞行计划激活离线放行状态测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostRouteReleaseCoordinatorTests.cs` 新增 3 项：`ActivatePlan_FromAcceptedOfpAndReviewedCatalog_PublishesNormalizedRoute`（已接受 OFP 的 navlog A/X/Y/B 生成 `FIX:A`…`FIX:B` 路线，审核包 SHA 一致并发布）；`ActivatePlan_RejectsIncompletePlanOrMissingCatalog_WithoutPublishing`（缺计划 `ROUTE_PLAN_UNAVAILABLE`、单点 `ROUTE_POINTS_INSUFFICIENT`、缺审核包 `NO_REVIEWED_CATALOG`，均不发布）；`ActivatePlanFiles_ReadsCatalogAndKeepsIncumbentOnFailure`（文件读取成功发布，随后文件缺失返回 `INPUT_FILE_READ` 并保留旧活动快照）。
+- 本地 Core **1558/1558**、Host.Core **326/326**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `9e63ab9`；GitHub Actions 运行 [51870619481](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51870619481) 的 Linux acceptance、Windows acceptance 均 success。。仅离线放行状态与窗口编译验证，不证明导航身份、真实飞行计划接入、COM 或 MSFS 2024 实机通过。

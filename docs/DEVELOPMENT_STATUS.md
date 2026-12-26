@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-04 R17.04 从已确认飞行计划激活离线放行状态（Host 接入）
+
+- `HostRouteReleaseCoordinator` 新增 `ActivatePlanFiles` / `ActivatePlan`：用 `SimBriefRoutePlanBuilder` 把当前会话已确认的 `SimBriefPlanResult` 规范化为 `RoutePlan`，仅完整计划才进入 `RouteReleaseGate.Activate`；起降机场项目编号、导航版本与离/进近席位由操作员提供（机场目录未保存可离线映射的模拟器标识），审核包原字节与独立 SHA-256 仍须提供；失败保留旧快照并返回问题码。导航身份仍未验证，不接 COM/AtcSession，不发出许可或转频。
+- `RoutePreviewWindow` 新增“当前计划放行”页，沿用“放行 / 改航”页的审核包与 SHA；`MainWindow` 与 `CoverageWindow` 把当前会话的 `ActiveFlightPlan.Plan` 传入窗口。`HostChecklistAircraftLinkWorkspace` 修正 1 处既有 CS8619 可空警告，Host.Core 构建 0 警告。
+- `HostRouteReleaseCoordinatorTests` 新增 3 项（从 OFP 成功发布并核对航段/审核包 SHA、缺计划或审核包拒绝且不发布、文件入口读取审核包并在失败时保留旧状态）；本地 Core **1558/1558**、Host.Core **326/326**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `9e63ab9` 已推送；GitHub Actions 运行 [51870619481](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51870619481) 的 Linux acceptance、Windows acceptance 均 success。
+- R17.04 与 MOD-04 保持 🔄：剩余完整航路点/扇区解析、真实计划与 COM/MSFS 实机验证。统计不变：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️67/🔄53/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+
 ## 2026-12-26 · MOD-19 V19 复诵与转频独立配置及六种组合（离线范围）
 
 - V19 原离线实现（提交 `833a878`）此前缺少 CI 证据；新增 2 项 Core 回归：修改复诵或转频其中一项模式不改变另一配置，非法转频模式拒绝且保持当前模式。既有 `HandoffTransferModeTests` 覆盖六种复诵/转频组合、三种人工授权触发、自动/人工确认、取消与阶段变化清理、无待交接和重复授权拒绝。
