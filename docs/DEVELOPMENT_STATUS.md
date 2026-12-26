@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · MOD-39 找回密码、离线账号持久化与记住登录（离线参考）
+
+- `OfflineAccountService` 新增 `accountStorePath`（Host 默认 `%LOCALAPPDATA%\ChineseAiAtcPro\offline-accounts.json`），持久化账号标识、显示名与 PBKDF2-SHA256 盐/哈希（无明文密码）；启动加载、注册/验证/找回成功后原子写回。Username `RecoverAsync` 无需验证码：校验用户名存在与新密码合法后重设、标记已核实并撤销该账号全部会话；未知用户 `AccountNotFound`。手机/邮箱找回仍保留在 Core 边界。
+- `AccountWindow` 增加“找回密码”页签（用户名、新密码、确认新密码）与“记住用户名和密码（本机）”选项；`AccountRememberStore` 用 Windows DPAPI（P/Invoke crypt32）加密密码后保存到 `account-remember.json`，下次打开自动填入并勾选；取消勾选登录成功或找回成功后清除；DPAPI 失败不保存并提示；会话令牌仍仅当前窗口内存。`AccountWindow.xaml.cs` 修复“记住”保存失败提示被结果覆盖的问题。
+- 新增 `AccountServiceTests.UsernameRecoveryAndAccountStorePersistAcrossRestart`；账户测试 **10/10**；本地 Core **1600/1600**、WPF Host Release **0 警告 0 错误**；Host.Core 未改动（最近 347/347）。提交 `1536a23`，GitHub Actions 运行 [51986957321](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51986957321) 的 Linux/Windows 作业 的 Linux/Windows 作业均 success。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。真实云账号/找回身份校验/短信邮件、DPAPI 记住登录与 Windows PC-16 界面仍待验证。
+
 
 ## 2026-12-27 · MOD-39 统一任意用户名注册登录（离线范围）
 

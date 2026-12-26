@@ -9,6 +9,12 @@
 
 # Changelog
 
+## 2026-12-27 · MOD-39 找回密码、离线账号持久化与记住登录（离线参考）
+
+- 用户要求保留找回密码并开发“记住登录用户名和密码”。`OfflineAccountService` 新增可选 `accountStorePath`：`%LOCALAPPDATA%\ChineseAiAtcPro\offline-accounts.json` 持久化离线参考账号（仅 PBKDF2-SHA256 盐/哈希与显示名，不存明文密码），启动加载、注册/验证/找回后原子写回。Username 找回无需手机号/邮箱/验证码：重设密码、标记已核实并撤销该账号全部会话；未知用户名/短密码/空用户名分别返回明确拒绝。
+- 新增 `AccountRememberStore`（Windows DPAPI `CryptProtectData`/`CryptUnprotectData` 当前用户范围）保存 `account-remember.json`；`AccountWindow` 新增“找回密码”页签与“记住用户名和密码（本机）”选项，成功登录/注册后勾选才加密保存，关闭重开自动填入；取消勾选或找回成功后清除；DPAPI 失败不保存并提示；会话令牌仍仅窗口内存。Core 手机/邮箱渠道与验证仍在边界内保留。
+- 新增 `UsernameRecoveryAndAccountStorePersistAcrossRestart` 测试；账户测试 10/10；本地 Core **1600/1600**、WPF Host Release **0 警告 0 错误**；提交 `1536a23`，GitHub Actions 运行 [51986957321](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51986957321) 的 Linux、Windows 作业 的 Linux、Windows 作业均 success。统计不变：44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 3/20，完整产品验收 0/44；真实云账号、真实身份找回、DPAPI/Windows 实机与 PC-16 仍待验证。
+
 ## 2026-12-27 · MOD-39 统一任意用户名注册登录（离线范围）
 
 - 用户要求取消手机号登录；`AccountChannel` 新增 `Username`（去首尾空白、1–32 字符、拒绝控制字符，任意用户名），Host 账户窗口只保留登录/注册两态与用户名/密码/显示名，移除渠道、验证码与找回密码输入；旧 Phone/Email 渠道保留在 Core 服务边界内。

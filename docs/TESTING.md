@@ -2031,3 +2031,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - 新增 `tests/ChineseAiAtc.Core.Tests/AccountServiceTests.cs` 的 `UsernameRegistrationIsDirectAndAcceptsArbitraryNames`：任意用户名（含中文、空格、符号）注册直接 `Succeeded` 并返回会话；`RequestVerificationCodeAsync` 返回 `AlreadyVerified`；错误密码 `InvalidCredentials`；重复注册 `AccountExists`；退出后登录成功；空/33 字符用户名 `InvalidIdentifier`；短密码 `InvalidPassword`。
 - 本地：`AccountServiceTests` 9/9 通过；Core **1599/1599**；Host.Core 未改动（最近 347/347）；WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 1 个 CS1998 警告）。提交 `8a7587b`；GitHub Actions [51984695494](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51984695494) 的 Linux acceptance job `160728959370`、Windows acceptance job `160728959667` 均 success。仅离线参考服务，不代表真实云账号/短信/邮件或 Windows 界面验收。
+
+## 2026-12-27 · MOD-39 找回密码、离线账号持久化与记住登录（离线参考）
+
+- 新增 `UsernameRecoveryAndAccountStorePersistAcrossRestart`：注册中文用户名 → 重启服务登录 → 用户名找回（空 code）→ 旧 token 失效、旧密码失效、新密码成功 → 第三个服务实例仍可用新密码登录 → 未知用户 `AccountNotFound`、短密码 `InvalidPassword`、空用户名 `InvalidIdentifier`；并断言账号文件不含明文密码。
+- 命令：本地账户测试 `mstest-lite --filter=AccountServiceTests` 通过 **10/10**；Core 全量 **1600/1600**；WPF Host Release **0 警告 0 错误**；Host.Core 最近 347/347（本轮未改）。
+- 真实 Windows DPAPI 记住登录、真实云账号/身份找回、短信邮件与 PC-16 界面验证需电脑验证（见 PC_VERIFICATION.md）；本轮 README/API 未将离线测试当成电脑验证通过。

@@ -1397,8 +1397,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 <a id="mod39-host-account-window"></a>
 ## MOD-39 · Host 离线账户窗口
 
-- `src/ChineseAiAtc.Host/AccountWindow.xaml(.cs)` 与 `MainWindow`/`ModulePagesWindow` 入口：当前只保留“登录 / 注册”两态，字段为用户名、密码、显示名（注册）；使用 `AccountChannel.Username`（任意用户名 1–32 字符，无需手机号/邮箱/验证码），注册成功自动登录，支持校验会话与退出；旧手机/邮箱/验证码/找回流程不在窗口提供，仅在 Core 服务边界保留以兼容适配器。调用 Core `AccountClient`/`OfflineAccountService`；不访问真实网络或短信/邮件服务，不保存明文密码/验证码。
-- 真实账号系统、会话令牌持久化（OS 受保护存储）、短信/邮件送达和 Windows 实机交互仍属 PC-16。
+- `src/ChineseAiAtc.Host/AccountWindow.xaml(.cs)` 与 `MainWindow`/`ModulePagesWindow` 入口：包含“登录 / 注册 / 找回密码”三态，字段为用户名、密码、显示名（注册）、新密码/确认新密码（找回）与“记住用户名和密码（本机）”选项；`AccountChannel.Username` 支持任意用户名 1–32 字符，无需手机号/邮箱/验证码；注册成功自动登录；找回密码无需验证码，离线参考服务不验证真实身份；会话令牌仅当前窗口内存。旧手机/邮箱/验证码流程保留在 Core 服务边界兼容适配器。
+- `src/ChineseAiAtc.Core/Services/OfflineAccountService.cs` 构造第三参 `accountStorePath`：加载/原子写回 `offline-accounts.json`（账号标识、显示名、PBKDF2-SHA256 盐/哈希，无明文密码）；Username `RecoverAsync` 重设密码、置 Verified 并撤销该账号全部会话，未知用户返回 `AccountNotFound`。`src/ChineseAiAtc.Host/AccountRememberStore.cs` 用 Windows DPAPI 加密密码保存 `account-remember.json`，供 `AccountWindow` 下次打开自动填充；DPAPI 失败不保存；真实云账号、找回身份校验、Windows 实机与 PC-16 仍待验证。
+- 新增 `tests/ChineseAiAtc.Core.Tests/AccountServiceTests.cs` 的 `UsernameRecoveryAndAccountStorePersistAcrossRestart` 覆盖找回、会话撤销、重启持久化与无明文密码；账户测试 10/10，Core 1600/1600。
 
 <a id="v01-http-ai"></a>
 ## V01 · OpenAI 兼容 HTTP AI 候选提供方（离线接入）
