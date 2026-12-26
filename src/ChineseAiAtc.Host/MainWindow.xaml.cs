@@ -1268,6 +1268,12 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void AtisPlaybackButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new AtisPlaybackWindow(_audioManager) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void RouteMapButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new RouteMapWindow(BuildRouteMapView, BuildOwnshipStrip) { Owner = this };
