@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$InstallRoot = "",
     [string]$ReportDirectory = "$env:LOCALAPPDATA\ChineseAiAtcPro\installer"
 )

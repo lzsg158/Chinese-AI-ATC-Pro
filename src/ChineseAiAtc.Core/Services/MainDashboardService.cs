@@ -15,7 +15,7 @@ public static class MainDashboardService
         {
             Id = ModulePageId.FlightPlanAndNavigation,
             Title = "计划与导航",
-            Summary = "手动航线、SimBrief 导入、航线预览、天气与航线地图入口。",
+            Summary = "手动计划与航线预览入口。",
             Availability = ModulePageAvailability.Available,
             AvailabilityText = "可用：桌面入口已提供；真实账号与导航数据另属验证项。"
         },
@@ -23,7 +23,7 @@ public static class MainDashboardService
         {
             Id = ModulePageId.AirportAndRadar,
             Title = "机场与雷达",
-            Summary = "覆盖面板与外部航班/交通入口；机场地图与雷达渲染尚未接通。",
+            Summary = "覆盖面板与外部航班入口；机场地图与雷达渲染尚未接通。",
             Availability = ModulePageAvailability.Partial,
             AvailabilityText = "部分可用：覆盖与交通入口已提供；机场地图/雷达渲染未接。"
         },
@@ -31,7 +31,7 @@ public static class MainDashboardService
         {
             Id = ModulePageId.CrewAndCabin,
             Title = "机组与客舱",
-            Summary = "机长/客舱/送餐/目的地广播、检查单、性能播报与飞行事件入口。",
+            Summary = "机长广播与检查单入口。",
             Availability = ModulePageAvailability.Available,
             AvailabilityText = "可用：桌面入口已提供；真实播报与音频未验证。"
         },
@@ -39,7 +39,7 @@ public static class MainDashboardService
         {
             Id = ModulePageId.Voice,
             Title = "语音",
-            Summary = "语音设置、语音合成设置、音频设置/控制台与复诵控制入口。",
+            Summary = "语音设置与复诵控制入口。",
             Availability = ModulePageAvailability.Partial,
             AvailabilityText = "部分可用：设置与控制台已提供；真实 STT/TTS 与 COM 音频未验证。"
         },
@@ -47,7 +47,7 @@ public static class MainDashboardService
         {
             Id = ModulePageId.RecordsAndReplay,
             Title = "记录与回放",
-            Summary = "航班记录、通话历史、航班回放与着陆分析入口。",
+            Summary = "航班记录、航班回放与云备份目录入口。",
             Availability = ModulePageAvailability.Available,
             AvailabilityText = "可用：本地记录与回放入口已提供；真实飞行接入另属验证项。"
         },
@@ -55,9 +55,9 @@ public static class MainDashboardService
         {
             Id = ModulePageId.AccountAndUpdate,
             Title = "账户与更新",
-            Summary = "离线账号边界与更新设计；Host 账户/更新窗口尚未接入，离线不强制登录。",
+            Summary = "离线账户中心入口；自动更新流程尚未接入。",
             Availability = ModulePageAvailability.Partial,
-            AvailabilityText = "部分可用：离线账号边界已实现；账户与更新页面尚未接入。"
+            AvailabilityText = "部分可用：离线账户中心已接入；自动更新需 Windows/MSVC 与发布服务。"
         },
         new ModulePageDescriptor
         {

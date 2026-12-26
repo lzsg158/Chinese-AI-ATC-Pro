@@ -115,171 +115,174 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <DockPanel Grid.Column="0">
-                <GroupBox DockPanel.Dock="Top" Header="新建离线航空器会话" Padding="8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="72" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Text="稳定键" VerticalAlignment="Center" />
-                        <TextBox x:Name="AircraftKeyBox" Grid.Column="1" Margin="0,3" />
-
-                        <TextBlock Grid.Row="1" Text="呼号" VerticalAlignment="Center" />
-                        <TextBox x:Name="CallsignBox" Grid.Row="1" Grid.Column="1" Margin="0,3" />
-
-                        <TextBlock Grid.Row="2" Text="初始席位" VerticalAlignment="Center" />
-                        <ComboBox x:Name="StationCombo" Grid.Row="2" Grid.Column="1" Margin="0,3" />
-
-                        <Button x:Name="AddAircraftButton" Grid.Row="3" Grid.ColumnSpan="2"
-                                Margin="0,8,0,0" Padding="10,4" Content="添加离线会话"
-                                Click="AddAircraftButton_Click" />
-                    </Grid>
-                </GroupBox>
-
-                <GroupBox DockPanel.Dock="Bottom" Header="Bridge 交通目标（完整/部分快照均明确标注）"
-                          Margin="0,12,0,0" Padding="8" Height="300">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <StackPanel Margin="0,0,0,4">
-                            <TextBlock x:Name="TrafficSnapshotText" Text="未收到交通快照"
-                                       TextWrapping="Wrap" />
-                            <TextBlock x:Name="MultiplayerStatusText" Text="多人联机能力：未确认"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                        <DataGrid x:Name="TrafficGrid" Grid.Row="1" AutoGenerateColumns="False"
-                                  IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
-                                  SelectionMode="Single" SelectionUnit="FullRow"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                  SelectionChanged="TrafficGrid_SelectionChanged">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="呼号"
-                                                    Binding="{Binding Target.Callsign}" Width="75" />
-                                <DataGridTextColumn Header="机型"
-                                                    Binding="{Binding Target.Title}" Width="110" />
-                                <DataGridTextColumn Header="Token"
-                                                    Binding="{Binding Target.TrafficToken}" Width="60" />
-                                <DataGridTextColumn Header="来源"
-                                                    Binding="{Binding Source}" Width="140" />
-                                <DataGridTextColumn Header="分类"
-                                                    Binding="{Binding Classification}" Width="200" />
-                                <DataGridTextColumn Header="样本"
-                                                    Binding="{Binding SourceTimestamp}" Width="110" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <Grid Grid.Row="2" Margin="0,8,0,0">
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+    <GroupBox Header="新建离线航空器会话" Padding="8">
+                        <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="72" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="初始席位" VerticalAlignment="Center" />
-                            <ComboBox x:Name="TrafficStationCombo" Grid.Column="1" Margin="6,0,6,0" />
-                            <Button x:Name="PromoteTrafficButton" Grid.Column="2" Padding="10,4"
-                                    Content="建立会话" IsEnabled="False" Click="PromoteTrafficButton_Click" />
-                        </Grid>
-                    </Grid>
-                </GroupBox>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                <GroupBox Header="已注册会话" Margin="0,12,0,0" Padding="8">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <DataGrid x:Name="SessionGrid" AutoGenerateColumns="False"
-                                  IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
-                                  SelectionMode="Single" SelectionUnit="FullRow"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                  SelectionChanged="SessionGrid_SelectionChanged">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="航空器键"
-                                                    Binding="{Binding AircraftKey}" Width="105" />
-                                <DataGridTextColumn Header="呼号"
-                                                    Binding="{Binding Callsign}" Width="95" />
-                                <DataGridTextColumn Header="席位"
-                                                    Binding="{Binding ActiveStation, Converter={StaticResource StationLabel}}" Width="85" />
-                                <DataGridTextColumn Header="阶段"
-                                                    Binding="{Binding CurrentFlightPhase, Converter={StaticResource PhaseLabel}}" Width="70" />
-                                <DataGridTextColumn Header="通话"
-                                                    Binding="{Binding HistoryCount}" Width="45" />
-                                <DataGridTextColumn Header="已激活计划"
-                                                    Binding="{Binding ActiveFlightPlanLabel}" Width="120" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <WrapPanel Grid.Row="1" Margin="0,8,0,0">
-                            <Button x:Name="RemoveButton" Padding="10,4"
-                                    Content="移除所选会话" IsEnabled="False"
-                                    Click="RemoveButton_Click" />
-                            <Button x:Name="HistoryButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="通话历史..." IsEnabled="False"
-                                    Click="HistoryButton_Click" />
-                            <Button x:Name="AudioSettingsButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="音频设置..." IsEnabled="False"
-                                    Click="AudioSettingsButton_Click" />
-                            <Button Margin="8,0,0,0" Padding="10,4"
-                                    Content="音频控制台..." Click="AudioConsoleButton_Click" />
-                            <Button x:Name="CoverageButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="覆盖面板..." Click="CoverageButton_Click" />
-                            <Button x:Name="RoutePreviewButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="航线预览..." Click="RoutePreviewButton_Click" />
-                            <Button x:Name="ManualRouteButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="手动计划..." Click="ManualRouteButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="SimBrief 导入..." Click="SimBriefButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="机模兼容..." Click="AircraftCompatibilityButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="语音设置..." Click="SpeechSettingsButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="语音合成..." Click="TtsSettingsButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="复诵控制..." Click="ReadbackButton_Click" />
-                    <Button x:Name="RadioPanelButton" Margin="8,0,0,0" Padding="10,4"
-                            Content="无线电面板..." Click="RadioPanelButton_Click" />
-                    <Button x:Name="AutomationConsoleButton" Margin="8,0,0,0" Padding="10,4"
-                            Content="自动化联动..." Click="AutomationConsoleButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="机长广播..." Click="CaptainAnnouncementButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="客舱广播..." Click="CabinAnnouncementButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="送餐广播..." Click="MealServiceButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="目的地介绍..." Click="DestinationIntroductionButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="检查单..." Click="ChecklistButton_Click" />
-                    <Button Margin="8,0,0,0" Padding="10,4" Content="性能播报..." Click="TakeoffPerformanceButton_Click" />
-                            <Button x:Name="WeatherButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="天气面板..." Click="WeatherButton_Click" />
-                            <Button x:Name="AtisPlaybackButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="ATIS播报..." Click="AtisPlaybackButton_Click" />
-                            <Button x:Name="FlightRecordsButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="航班记录..." Click="FlightRecordsButton_Click" />
-                            <Button x:Name="CloudBackupButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="云备份目录..." Click="CloudBackupButton_Click" />
-                            <Button x:Name="CrewEventsButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="飞行事件..." Click="CrewEventsButton_Click" />
-                            <Button x:Name="FlightReplayButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="航班回放..." Click="FlightReplayButton_Click" />
-                            <Button x:Name="LandingAnalysisButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="着陆分析..." Click="LandingAnalysisButton_Click" />
-                            <Button x:Name="RouteMapButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="航线地图..." Click="RouteMapButton_Click" />
-                            <Button x:Name="AirportMapButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="机场地图..." Click="AirportMapButton_Click" />
-                            <Button x:Name="ClearanceReviewButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="许可审核..." Click="ClearanceReviewButton_Click" />
-                            <Button x:Name="ExternalTrafficButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="外部航班..." Click="ExternalTrafficButton_Click" />
-                            <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"
-                                    Content="一键诊断..." Click="DiagnosticsButton_Click" />
-                        </WrapPanel>
-                    </Grid>
-                </GroupBox>
-            </DockPanel>
+                            <TextBlock Text="稳定键" VerticalAlignment="Center" />
+                            <TextBox x:Name="AircraftKeyBox" Grid.Column="1" Margin="0,3" />
+
+                            <TextBlock Grid.Row="1" Text="呼号" VerticalAlignment="Center" />
+                            <TextBox x:Name="CallsignBox" Grid.Row="1" Grid.Column="1" Margin="0,3" />
+
+                            <TextBlock Grid.Row="2" Text="初始席位" VerticalAlignment="Center" />
+                            <ComboBox x:Name="StationCombo" Grid.Row="2" Grid.Column="1" Margin="0,3" />
+
+                            <Button x:Name="AddAircraftButton" Grid.Row="3" Grid.ColumnSpan="2"
+                                    Margin="0,8,0,0" Padding="10,4" Content="添加离线会话"
+                                    Click="AddAircraftButton_Click" />
+                        </Grid>
+                    </GroupBox>
+
+    <GroupBox Header="已注册会话" Margin="0,12,0,0" Padding="8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <DataGrid x:Name="SessionGrid" Height="140" AutoGenerateColumns="False"
+                                      IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      SelectionMode="Single" SelectionUnit="FullRow"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                      SelectionChanged="SessionGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="航空器键"
+                                                        Binding="{Binding AircraftKey}" Width="105" />
+                                    <DataGridTextColumn Header="呼号"
+                                                        Binding="{Binding Callsign}" Width="95" />
+                                    <DataGridTextColumn Header="席位"
+                                                        Binding="{Binding ActiveStation, Converter={StaticResource StationLabel}}" Width="85" />
+                                    <DataGridTextColumn Header="阶段"
+                                                        Binding="{Binding CurrentFlightPhase, Converter={StaticResource PhaseLabel}}" Width="70" />
+                                    <DataGridTextColumn Header="通话"
+                                                        Binding="{Binding HistoryCount}" Width="45" />
+                                    <DataGridTextColumn Header="已激活计划"
+                                                        Binding="{Binding ActiveFlightPlanLabel}" Width="120" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <WrapPanel Grid.Row="1" Margin="0,8,0,0">
+                                <Button x:Name="RemoveButton" Padding="10,4"
+                                        Content="移除所选会话" IsEnabled="False"
+                                        Click="RemoveButton_Click" />
+                                <Button x:Name="HistoryButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="通话历史..." IsEnabled="False"
+                                        Click="HistoryButton_Click" />
+                                <Button x:Name="AudioSettingsButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="音频设置..." IsEnabled="False"
+                                        Click="AudioSettingsButton_Click" />
+                                <Button Margin="8,0,0,0" Padding="10,4"
+                                        Content="音频控制台..." Click="AudioConsoleButton_Click" />
+                                <Button x:Name="CoverageButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="覆盖面板..." Click="CoverageButton_Click" />
+                                <Button x:Name="RoutePreviewButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="航线预览..." Click="RoutePreviewButton_Click" />
+                                <Button x:Name="ManualRouteButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="手动计划..." Click="ManualRouteButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="SimBrief 导入..." Click="SimBriefButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="机模兼容..." Click="AircraftCompatibilityButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="语音设置..." Click="SpeechSettingsButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="语音合成..." Click="TtsSettingsButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="复诵控制..." Click="ReadbackButton_Click" />
+                        <Button x:Name="RadioPanelButton" Margin="8,0,0,0" Padding="10,4"
+                                Content="无线电面板..." Click="RadioPanelButton_Click" />
+                        <Button x:Name="AutomationConsoleButton" Margin="8,0,0,0" Padding="10,4"
+                                Content="自动化联动..." Click="AutomationConsoleButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="机长广播..." Click="CaptainAnnouncementButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="客舱广播..." Click="CabinAnnouncementButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="送餐广播..." Click="MealServiceButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="目的地介绍..." Click="DestinationIntroductionButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="检查单..." Click="ChecklistButton_Click" />
+                        <Button Margin="8,0,0,0" Padding="10,4" Content="性能播报..." Click="TakeoffPerformanceButton_Click" />
+                                <Button x:Name="WeatherButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="天气面板..." Click="WeatherButton_Click" />
+                                <Button x:Name="AtisPlaybackButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="ATIS播报..." Click="AtisPlaybackButton_Click" />
+                                <Button x:Name="FlightRecordsButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="航班记录..." Click="FlightRecordsButton_Click" />
+                                <Button x:Name="CloudBackupButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="云备份目录..." Click="CloudBackupButton_Click" />
+                                <Button x:Name="CrewEventsButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="飞行事件..." Click="CrewEventsButton_Click" />
+                                <Button x:Name="FlightReplayButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="航班回放..." Click="FlightReplayButton_Click" />
+                                <Button x:Name="LandingAnalysisButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="着陆分析..." Click="LandingAnalysisButton_Click" />
+                                <Button x:Name="RouteMapButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="航线地图..." Click="RouteMapButton_Click" />
+                                <Button x:Name="AirportMapButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="机场地图..." Click="AirportMapButton_Click" />
+                                <Button x:Name="ClearanceReviewButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="许可审核..." Click="ClearanceReviewButton_Click" />
+                                <Button x:Name="ExternalTrafficButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="外部航班..." Click="ExternalTrafficButton_Click" />
+                                <Button x:Name="DiagnosticsButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="一键诊断..." Click="DiagnosticsButton_Click" />
+                            </WrapPanel>
+                        </Grid>
+                    </GroupBox>
+
+    <GroupBox Header="Bridge 交通目标（完整/部分快照均明确标注）"
+                              Margin="0,12,0,0" Padding="8" Height="180">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Margin="0,0,0,4">
+                                <TextBlock x:Name="TrafficSnapshotText" Text="未收到交通快照"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="MultiplayerStatusText" Text="多人联机能力：未确认"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                            <DataGrid x:Name="TrafficGrid" Grid.Row="1" AutoGenerateColumns="False"
+                                      IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      SelectionMode="Single" SelectionUnit="FullRow"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                      SelectionChanged="TrafficGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="呼号"
+                                                        Binding="{Binding Target.Callsign}" Width="75" />
+                                    <DataGridTextColumn Header="机型"
+                                                        Binding="{Binding Target.Title}" Width="110" />
+                                    <DataGridTextColumn Header="Token"
+                                                        Binding="{Binding Target.TrafficToken}" Width="60" />
+                                    <DataGridTextColumn Header="来源"
+                                                        Binding="{Binding Source}" Width="140" />
+                                    <DataGridTextColumn Header="分类"
+                                                        Binding="{Binding Classification}" Width="200" />
+                                    <DataGridTextColumn Header="样本"
+                                                        Binding="{Binding SourceTimestamp}" Width="110" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Grid Grid.Row="2" Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="初始席位" VerticalAlignment="Center" />
+                                <ComboBox x:Name="TrafficStationCombo" Grid.Column="1" Margin="6,0,6,0" />
+                                <Button x:Name="PromoteTrafficButton" Grid.Column="2" Padding="10,4"
+                                        Content="建立会话" IsEnabled="False" Click="PromoteTrafficButton_Click" />
+                            </Grid>
+                        </Grid>
+                    </GroupBox>
+                </StackPanel>
+            </ScrollViewer>
 
             <GroupBox Grid.Column="2" Header="多会话通话与结果" Padding="8">
                 <Grid>

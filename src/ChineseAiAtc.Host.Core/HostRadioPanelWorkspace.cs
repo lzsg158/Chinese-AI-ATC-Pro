@@ -149,8 +149,7 @@ public sealed class HostRadioPanelShortcutStore
         var analysis = HostRadioPanelShortcutSettings.Analyze(settings);
         if (!analysis.IsValid)
             throw new ArgumentException(
-                "无线电面板快捷键设置无效：" + string.Join(" ", analysis.Issues),
-                nameof(settings));
+                "无线电面板快捷键设置无效：" + string.Join(" ", analysis.Issues));
 
         var directory = Path.GetDirectoryName(FilePath);
         if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);

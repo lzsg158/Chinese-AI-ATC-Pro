@@ -15,6 +15,7 @@ public partial class RadioPanelWindow : Window
     private readonly DispatcherTimer _timer;
     private bool _refreshing;
     private RadioUnit? _selectedTransmit;
+    private RadioPanelShortcutAnalysis? _shortcutPreview;
 
     public RadioPanelWindow(
         HostRadioPanelWorkspace radios,
@@ -121,11 +122,14 @@ public partial class RadioPanelWindow : Window
         if (_radios.TrySaveShortcuts(settings, out var message))
         {
             ShortcutStatusText.Text = message;
+            _shortcutPreview = null;
             RefreshPanel();
         }
         else
         {
             ShortcutStatusText.Text = message;
+            _shortcutPreview = HostRadioPanelShortcutSettings.Analyze(settings);
+            RenderShortcutAnalysis(_shortcutPreview);
         }
     }
 
@@ -163,24 +167,34 @@ public partial class RadioPanelWindow : Window
         SessionText.Text = string.Join(Environment.NewLine, lines);
         ResultText.Text = view.SendResultText;
 
-        var shortcutLines = view.Shortcuts.Bindings
+        RenderShortcutAnalysis(_shortcutPreview ?? view.Shortcuts);
+
+        IssuesText.Text = view.Issues.Count == 0
+            ? "未发现需要处理的问题。"
+            : string.Join(Environment.NewLine, view.Issues.Select(issue => "• " + issue));
+    }
+
+    private void RenderShortcutAnalysis(RadioPanelShortcutAnalysis analysis)
+    {
+        var shortcutLines = analysis.Bindings
             .Select(binding =>
                 $"{RadioPanelShortcutAnalyzer.ActionLabel(binding.Action)}：{binding.Key}")
             .ToList();
-        if (view.Shortcuts.Conflicts.Count > 0)
+        if (analysis.Conflicts.Count > 0)
         {
             shortcutLines.Add("发现快捷键冲突：");
-            shortcutLines.AddRange(view.Shortcuts.Conflicts.Select(conflict => "• " + conflict.Message));
+            shortcutLines.AddRange(analysis.Conflicts.Select(conflict => "• " + conflict.Message));
+        }
+        else if (analysis.Issues.Count > 0)
+        {
+            shortcutLines.Add("快捷键无效：");
+            shortcutLines.AddRange(analysis.Issues.Select(issue => "• " + issue));
         }
         else
         {
             shortcutLines.Add("快捷键冲突检查：未发现冲突。");
         }
         ShortcutAnalysisText.Text = string.Join(Environment.NewLine, shortcutLines);
-
-        IssuesText.Text = view.Issues.Count == 0
-            ? "未发现需要处理的问题。"
-            : string.Join(Environment.NewLine, view.Issues.Select(issue => "• " + issue));
     }
 
     private static string DescribeDevice(RadioPanelDeviceView device)

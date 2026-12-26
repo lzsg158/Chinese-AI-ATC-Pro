@@ -155,6 +155,32 @@ public sealed class HostRadioPanelWorkspaceTests
     }
 
     [TestMethod]
+    public void ShortcutConflictFailureMessageHasNoParameterSuffix()
+    {
+        var path = Path.Combine(
+            Path.GetTempPath(), $"radio-shortcuts-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new HostRadioPanelShortcutStore(path);
+            store.Load();
+            var workspace = new HostRadioPanelWorkspace(store);
+
+            Assert.IsFalse(workspace.TrySaveShortcuts(new HostRadioPanelShortcutSettings
+            {
+                PttKey = "F8",
+                ReadbackKey = "F12",
+                FrequencyTransferKey = "F8"
+            }, out var message));
+            StringAssert.Contains(message, "同时绑定");
+            Assert.IsFalse(message.Contains("Parameter", StringComparison.Ordinal));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [TestMethod]
     public void WorkspaceReportsManualTuningAndClearsItOnTelemetryClear()
     {
         var workspace = new HostRadioPanelWorkspace();

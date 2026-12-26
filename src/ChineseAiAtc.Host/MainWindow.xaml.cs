@@ -778,6 +778,16 @@ public partial class MainWindow : Window
         UpdateSelectedSession();
     }
 
+    private void RefreshWorkspaceKeepingSelection()
+    {
+        var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
+        _workspace.Refresh();
+        if (selectedKey is null)
+            UpdateSelectedSession();
+        else
+            SelectSession(selectedKey);
+    }
+
     private void UpdateSelectedSession()
     {
         UpdateDashboard();
@@ -1031,8 +1041,7 @@ public partial class MainWindow : Window
         }
         var window = new ReadbackWindow(_workspace, selected.AircraftKey, _crewEvents) { Owner = this };
         window.ShowDialog();
-        _workspace.Refresh();
-        UpdateSelectedSession();
+        RefreshWorkspaceKeepingSelection();
     }
 
     private void RadioPanelButton_Click(object sender, RoutedEventArgs e)
@@ -1186,8 +1195,7 @@ public partial class MainWindow : Window
             _captainAnnouncements,
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
-        _workspace.Refresh();
-        UpdateSelectedSession();
+        RefreshWorkspaceKeepingSelection();
     }
 
     private void CabinAnnouncementButton_Click(object sender, RoutedEventArgs e)
@@ -1202,8 +1210,7 @@ public partial class MainWindow : Window
             _cabinAnnouncements,
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
-        _workspace.Refresh();
-        UpdateSelectedSession();
+        RefreshWorkspaceKeepingSelection();
     }
 
     private void MealServiceButton_Click(object sender, RoutedEventArgs e)
@@ -1218,8 +1225,7 @@ public partial class MainWindow : Window
             _mealService,
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
-        _workspace.Refresh();
-        UpdateSelectedSession();
+        RefreshWorkspaceKeepingSelection();
     }
 
     private void DestinationIntroductionButton_Click(object sender, RoutedEventArgs e)
@@ -1234,8 +1240,7 @@ public partial class MainWindow : Window
             _destinationIntroductions,
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
-        _workspace.Refresh();
-        UpdateSelectedSession();
+        RefreshWorkspaceKeepingSelection();
     }
 
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)

@@ -74,7 +74,7 @@ public partial class FlightRecordWindow : Window
             FlightCombo.SelectedItem = selected ?? flights.FirstOrDefault();
 
             StatusText.Text = result.Events.Count == 0
-                ? $"查询完成：没有找到事件；扫描 {result.FilesScanned} 个文件，{result.Issues.Count} 个问题。"
+                ? $"查询完成：没有找到事件；扫描 {result.FilesScanned} 个文件，{result.Issues.Count} 条说明。"
                 : $"查询完成：{result.Events.Count} 条事件，来自 {result.FilesScanned} 个文件；" +
                   $"{result.Issues.Count} 个问题，重复 {result.DuplicateCount} 条。";
         }
