@@ -623,9 +623,9 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 72、🔄 66、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 0/20 已验证，6 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 72、🔄 66、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 1/20 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
-> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证仍为 0/20，产品验收仍为 0/44。
+> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 1/20（PC-19，2026-12-26），产品验收仍为 0/44。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -676,7 +676,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-43 | 🔄 家庭与网吧兼容 | ☑️ R16.08 安全退出及凭据清理（离线会话标记、网吧模式凭据/会话文件清理、异常退出下次启动恢复；真实 Windows/网吧环境未验） <br> ☐ R16.13 发布打包、兼容矩阵和验收记录 |
 | MOD-44 | 🔄 永久交接 | 🔄 V44a 逐项编号和验收证据 <br> 🔄 V44b 模块及总进度同步 <br> 🔄 V44c 每次任务交接和 main 提交追踪 |
 
-状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 0/20 已验证。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
+状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 1/20 已验证（PC-19）。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
 
 
 ## 2026-12-16 · 阶段一离线机场工具
@@ -4405,10 +4405,21 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交 `ddc10f8` 已推送；GitHub Actions 运行 [51910112927](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51910112927) 的 Linux acceptance（job 160493202772）、Windows acceptance（job 160493203078）均 success。
 - 清单状态不变：MOD-39/R16.09 保持 ☑️（离线参考范围）；44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。真实云端账号、短信/邮件、系统受保护会话持久化与 Windows 界面人工验证仍待 PC-16。
 
-<a id="latest"></a>
 ## 2026-12-26 · Bridge 可执行文件更名 ChineseAiAtcBridge（离线范围）
 
 - Bridge 的 SimConnect 应用名改为 `Chinese AI ATC Pro Bridge`，原生输出与全部有效引用统一为 `ChineseAiAtcBridge.exe`：`sdk/bridge.cpp`、`sdk/radio_protocol.hpp`、`sdk/build.ps1`、`sdk/scan-airports.ps1`、`src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`、`SystemDiagnosticsService.cs`、`src/ChineseAiAtc.Demo/BridgeMonitorCli.cs`、`SystemDiagnosticsCli.cs`、`src/ChineseAiAtc.Host/MainWindow.xaml.cs`、`src/ChineseAiAtc.Host/README.md`、`tools/package_bridge_monitor.ps1`、`tools/review_bridge_report.py`、`tools/ci/windows-acceptance.ps1`、`.circleci/config.yml`、`.circleci/scripts/ci-native-build.ps1` 及 README/PC 指南等。未改 Bridge/无线电通信协议与行为；旧名仅保留在历史文档和拒绝旧名的测试中。
 - 新增 Core 测试 `LiveAirportBridgeHostTests.LegacyBridgeFileNameIsRejected`：旧文件名 `YunjiSimConnect.exe` 在构造 `LiveAirportBridgeHost` 时由文件名校验拒绝（`ArgumentException`）。本地 Core **1598/1598**、Host.Core **345/345**、WPF Host Release **0 警告 0 错误**、Demo Release **0 警告 0 错误**、Python `tests/test_review_bridge_report.py` **11/11**；Core 测试工程保留 1 个既有 CS1998 警告。
 - 提交 `d7dc426` 已推送；GitHub Actions 运行 [51938653127](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51938653127) 的 Linux acceptance（job 160583918345）与 Windows acceptance（job 160583918617）均 success。
 - 清单与统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20；完整产品验收 0/44。更名不改变任何电脑验证边界。
+
+<a id="latest"></a>
+## 2026-12-26 · PC-19 通过、PC-15 首次未通过与 F1–F6 修复
+
+- 电脑端首次运行 PC-19/PC-15（代码 `1123faa`，Windows 10 Pro 23H2 22631.6060，Host 自包含 .NET 8.0.34，MSFS 2024 1.9.37.0 运行但未连接；下载 ZIP 678 文件，sha256 `2352b57767f0ef4a88d744248f1ef7c94751c314248242b0f1fd52ac8f8f78d0`）。
+- **PC-19 通过**：覆盖面板显示 270/270 机场、1350/1350 标准席位、1620 逻辑席位、1350 通信组、267 城市、267 ACC、1617 有效频率、2964 路线，0 错误/警告，映射 0/270；重复读取与关闭重开数值/像素一致；独立 PowerShell 重算数据文件 SHA-256 一致。证据 `C:\PC-evidence\PC-19-20261226\`。非阻断观察 3 条：主界面按钮裁切（F1 已修）、`tools/detect-environment.ps1` 无 BOM 在 PS 5.1 解析中文失败（已修）、用户级 .NET SDK 不在 apphost 默认路径（采用自包含发布）。电脑验证 **1/20**；证据与记录已写入 [PC_VERIFICATION.md](PC_VERIFICATION.md)。未改模块开发统计。
+- **PC-15 首次未通过**：通过部分为功能页 7 页 13 入口打开无崩溃、无线电缺测显示、快捷键冲突拒绝与合法保存/两次重启读回（F7/F12/F11）、诊断 JSON/Markdown 脱敏导出。失败/问题 F1 默认 1206×893 主界面“已注册会话”操作按钮被 Bridge 交通区挤压裁切，最大化 1920×1040 仍只显示 23/32 且无滚动条；F2 功能页“账户与更新”摘要仍写账户窗口尚未接入；F3 功能页摘要列出的入口多于实际按钮（计划/机组/语音/记录页）；F4 快捷键冲突拒绝后分析仍显示旧键位未发现冲突且失败文本带 `(Parameter 'settings')`；F5 关闭会话作用域窗口后清空会话选择；F6 航班记录空态显示“1 个问题”。证据 `C:\PC-evidence\PC-15-20261226\`（截图 01–31、诊断 JSON/Markdown、host-data-after、environment-20261226）；测试后 Host 正常关闭，`%LOCALAPPDATA%\ChineseAiAtcPro` 归档后删除。PC-15 在 [PC_VERIFICATION.md](PC_VERIFICATION.md) 记为 ⚠️ 未通过，修复后必须重测。
+- 修复提交 `5144e4a`：`MainWindow.xaml` 左栏改 `ScrollViewer`+`StackPanel`，新建会话→已注册会话（`SessionGrid Height=140`，WrapPanel 32 按钮）→Bridge 交通（`Height=180`），按钮可滚动访问；`MainDashboardService.Pages` 摘要对齐实际入口与实际可用性；`HostRadioPanelWorkspace.Save` 错误消息去掉 `nameof(settings)`；`RadioPanelWindow` 保存失败保留输入分析预览并在成功前不被定时刷新覆盖；`MainWindow.RefreshWorkspaceKeepingSelection` 在 5 处操作后保留会话选择；`FlightRecordWindow` 空态“条说明”；`tools/detect-environment.ps1` 加 UTF-8 BOM；新增 Host.Core 测试 `ShortcutConflictFailureMessageHasNoParameterSuffix`。
+- 本地验证：Host.Core **346/346**、Core **1598/1598**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。
+- CI：GitHub Actions 运行 [51958916797](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51958916797)（Linux acceptance job 160647461325、Windows acceptance job 160647461818）均 success。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **1/20**；完整产品验收 **0/44**。下一步：用户下载最新 ZIP 重跑 PC-15（F1–F6），其余按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md) 继续 PC-20/PC-16/PC-17/PC-18 等。
+

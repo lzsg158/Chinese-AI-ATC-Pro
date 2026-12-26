@@ -1317,13 +1317,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `RadioPanelShortcutAnalyzer.IsValidKey(string?)`（字母开头、仅字母数字、长度 1–32）、`ActionLabel(action)`、`Analyze(IReadOnlyList<RadioPanelShortcutBinding>?)`：缺失键、无效键、重复动作与同一键绑定多动作均报告；同键多动作（尤其复诵与转频）为硬冲突，`IsValid` 为 false。
 - `RadioPanelService.Build(RadioPanelRequest)`：按 `NowUtc` 与 `StaleAfter`（默认 2 秒）判断无线电状态是否过期；COM1/COM2 按最新观察选取，缺失/过期/不可用分别标注文本；同时报告模拟器发射选择、发射电台可用性与快捷键问题；只读构建，不调谐电台。
 - `BridgeRadioTelemetryParser.TryParse(string?, DateTimeOffset, out BridgeRadioTelemetry)`：读取 Bridge 遥测 JSON 中的 `com1Khz`/`com2Khz`/`com1StandbyKhz`/`com2StandbyKhz`/`transmitRadio`，频率范围 118.000–136.995 MHz，格式或范围无效的字段保持未知并写入 `Issues`；不是遥测状态权威来源。
-- `HostRadioPanelShortcutStore`（`radio-panel-shortcuts.json`，schema v1，8 KiB 上限，原子写入）：加载不存在/非法/冲突文件时回退默认值并给出警告；`Save` 先校验快捷键再保存。`HostRadioPanelWorkspace(store?)`：`ObserveTelemetry`/`ClearTelemetry`/`Build(...)`/`TrySaveShortcuts(...)`；`HostRadioPanelWorkspaceTests` 覆盖 Bridge 映射、无效字段、JSON 拒绝、快捷键往返/冲突、加载回退与过期状态。
+- `HostRadioPanelShortcutStore`（`radio-panel-shortcuts.json`，schema v1，8 KiB 上限，原子写入）：加载不存在/非法/冲突文件时回退默认值并给出警告；`Save` 先校验快捷键再保存。`HostRadioPanelWorkspace(store?)`：`ObserveTelemetry`/`ClearTelemetry`/`Build(...)`/`TrySaveShortcuts(...)`；`HostRadioPanelWorkspaceTests` 覆盖 Bridge 映射、无效字段、JSON 拒绝、快捷键往返/冲突、加载回退与过期状态。 2026-12-26 PC-15 修复后 `Save` 冲突异常消息不再包含 `nameof(settings)` 参数后缀；`HostRadioPanelWorkspaceTests.ShortcutConflictFailureMessageHasNoParameterSuffix` 锁定该行为。
 - Host `RadioPanelWindow` 与 `MainWindow` “无线电面板...”入口：显示当前会话、席位、联系状态、发送结果、无线电设备与快捷键冲突；新增“手动调谐”区域，由操作员显式选择 COM1/COM2 并输入目标频率后，经 `LiveAirportBridgeHost.TuneActiveFrequencyAsync` 发出 Bridge TUNE 请求，显示 Bridge 接受/拒绝或失败；不连接真实 COM/音频、不发送语音、不注册全局快捷键。`HostRadioTuneRequestBuilder.TryBuild` 校验遥测新鲜度（≤2 秒）、电台可用性、活动频率、118.000–136.975 MHz/25 kHz 步进与同频拒绝，只构造 `HostRadioTuneRequest`；请求结果仍以 Bridge 的 radioResult 为准。
 
 ## 2026-12-25 · MOD-41 / R16.05 仪表板与功能页（离线）
 
 - `src/ChineseAiAtc.Core/Models/DesktopShellModels.cs`：`DashboardConnectionState { Disconnected, WaitingForTelemetry, Connected }`、`ModulePageId { FlightPlanAndNavigation, AirportAndRadar, CrewAndCabin, Voice, RecordsAndReplay, AccountAndUpdate, Diagnostics }`、`ModulePageAvailability { Available, Partial, Unavailable }`、`ModulePageDescriptor`、`DashboardRequest`、`DashboardView`。
-- `MainDashboardService.Pages`（7 个功能页）与 `MainDashboardService.Build(DashboardRequest)`：固定显示连接、当前席位、收发/转频、无线电与接管状态，缺测/过期/等待转频显式标注并去重问题；不编造遥测、不强制登录、不调谐电台。
+- `MainDashboardService.Pages`（7 个功能页）与 `MainDashboardService.Build(DashboardRequest)`：固定显示连接、当前席位、收发/转频、无线电与接管状态，缺测/过期/等待转频显式标注并去重问题；不编造遥测、不强制登录、不调谐电台。 2026-12-26 起 7 页摘要与 `Host` 功能页实际入口/接入状态对齐（计划、机场、机组、语音、记录、账户、诊断），账户页标注离线账户中心已接入而自动更新尚未接入。
 - `MainWindow` 顶部仪表板与“功能页...”入口；`ModulePagesWindow` 按页列出现有桌面入口并路由动作；账户与更新、机场与雷达等未接入窗口标注可用性。真实 COM/音频、全局快捷键与 Windows 实机未验。
 
 <a id="r0501-map-preview"></a>

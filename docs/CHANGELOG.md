@@ -9,6 +9,14 @@
 
 # Changelog
 
+## 2026-12-26 · PC-19 通过、PC-15 首次未通过与 F1–F6 修复（电脑验证与界面修正）
+
+- PC-19（覆盖面板）电脑验证通过：270/270 机场、1350/1350 标准席位、1620 逻辑席位、1350 通信组、267 城市、267 ACC、1617 有效频率、2964 路线、0 错误/警告、映射 0/270；重复读取/关闭重开与独立 SHA-256 复核一致。证据 `C:\PC-evidence\PC-19-20261226\`（代码 `1123faa`、Windows 10 Pro 23H2 22631.6060、Host 自包含 .NET 8.0.34）。电脑验证 1/20；完整产品验收仍 0/44。
+- PC-15 首次电脑验证未通过（F1–F6）：主界面默认窗口“已注册会话”操作按钮被交通区裁切且无滚动条（最大化仍缺 9 个）；功能页“账户与更新”摘要与可打开离线账户中心不一致；功能页摘要列出多于实际按钮的入口（计划/机组/语音/记录页）；快捷键冲突拒绝后分析仍显示旧键位未发现冲突且错误带 `(Parameter 'settings')`；关闭会话作用域窗口清空会话选择；航班记录空态显示“1 个问题”。证据 `C:\PC-evidence\PC-15-20261226\`。
+- 修复提交 `5144e4a`：MainWindow 左栏 `ScrollViewer`+`StackPanel`（新建会话→已注册会话 140 高、32 按钮 WrapPanel→Bridge 交通 180 高）；`MainDashboardService.Pages` 摘要与可用性对齐 `ModulePagesWindow.ActionsFor`；`HostRadioPanelWorkspace.Save` 错误消息去掉 `nameof(settings)`；`RadioPanelWindow` 失败保存保留输入分析预览；`RefreshWorkspaceKeepingSelection` 在 5 处操作后保留选择；`FlightRecordWindow` 空态改为“条说明”；`tools/detect-environment.ps1` 加 UTF-8 BOM；新增 `HostRadioPanelWorkspaceTests.ShortcutConflictFailureMessageHasNoParameterSuffix`。
+- 本地 Host.Core **346/346**、Core **1598/1598**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）；GitHub Actions 运行 [51958916797](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51958916797) 的 Linux acceptance（job 160647461325）与 Windows acceptance（job 160647461818）均 success。
+- 统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **1/20**；完整产品验收 0/44。PC-15 仍为 ⚠️ 未通过，需在 Windows 复测。
+
 ## 2026-12-26 · Bridge 可执行文件更名 ChineseAiAtcBridge（离线范围）
 
 - Bridge 的 SimConnect 应用名改为 `Chinese AI ATC Pro Bridge`，原生输出与全部有效引用统一为 `ChineseAiAtcBridge.exe`：`sdk/bridge.cpp`、`sdk/radio_protocol.hpp`、`sdk/build.ps1`、`sdk/scan-airports.ps1`、`src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`、`SystemDiagnosticsService.cs`、`src/ChineseAiAtc.Demo/BridgeMonitorCli.cs`、`SystemDiagnosticsCli.cs`、`src/ChineseAiAtc.Host/MainWindow.xaml.cs`、`src/ChineseAiAtc.Host/README.md`、`tools/package_bridge_monitor.ps1`、`tools/review_bridge_report.py`、`tools/ci/windows-acceptance.ps1`、`.circleci/config.yml`、`.circleci/scripts/ci-native-build.ps1` 及 README/PC 指南等。未改 Bridge/无线电通信协议与行为；旧名仅保留在历史文档和拒绝旧名的测试中。

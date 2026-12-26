@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-26
 
+
+## 2026-12-26 · PC-19 通过、PC-15 首次未通过与 F1–F6 修复
+
+- PC-19 电脑验证通过（代码 `1123faa`，Windows 10 Pro 23H2 22631.6060，Host 自包含 .NET 8.0.34；270/270 机场、1350/1350 标准席位、1620 逻辑席位、1350 通信组、267 城市、267 ACC、1617 有效频率、2964 路线、0 错误/警告、映射 0/270；证据 `C:\PC-evidence\PC-19-20261226\`）；电脑验证 1/20，完整产品验收仍 0/44。
+- PC-15 首次电脑验证未通过，F1–F6 记录于 [PC_VERIFICATION.md](PC_VERIFICATION.md)（证据 `C:\PC-evidence\PC-15-20261226\`）：主界面默认窗口操作按钮裁切且无滚动条、功能页摘要与实际入口/接入状态不一致、快捷键冲突失败后分析不刷新且错误文本带参数名、关闭作用域窗口后清空会话选择、航班记录空态显示“1 个问题”。
+- 修复提交 `5144e4a`：主机左栏滚动布局与按钮可达（会话区 140 高、交通区 180 高）、功能页摘要对齐实际入口、快捷键失败消息与保留输入分析、操作后保留会话选择、记录空态文案、`tools/detect-environment.ps1` UTF-8 BOM；新增 Host.Core 测试。本地 Host.Core **346/346**、Core **1598/1598**、WPF Host Release **0 警告 0 错误**。GitHub Actions 运行 [51958916797](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51958916797) 的 Linux/Windows 作业均 success；PC-15 仍为 ⚠️ 未通过，需用最新 ZIP 重新在 Windows 上验证。
+- 开发统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **1/20**；完整产品验收 **0/44**。
+
 ## 2026-12-26 · Bridge 可执行文件更名 ChineseAiAtcBridge（离线范围）
 
 - Bridge 的 SimConnect 应用名改为 `Chinese AI ATC Pro Bridge`，原生输出与全部有效引用统一为 `ChineseAiAtcBridge.exe`：`sdk/bridge.cpp`、`sdk/radio_protocol.hpp`、`sdk/build.ps1`、`sdk/scan-airports.ps1`、`src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`、`SystemDiagnosticsService.cs`、`src/ChineseAiAtc.Demo/BridgeMonitorCli.cs`、`SystemDiagnosticsCli.cs`、`src/ChineseAiAtc.Host/MainWindow.xaml.cs`、`src/ChineseAiAtc.Host/README.md`、`tools/package_bridge_monitor.ps1`、`tools/review_bridge_report.py`、`tools/ci/windows-acceptance.ps1`、`.circleci/config.yml`、`.circleci/scripts/ci-native-build.ps1` 及 README/PC 指南等。未改 Bridge/无线电通信协议与行为；旧名仅保留在历史文档和拒绝旧名的测试中。

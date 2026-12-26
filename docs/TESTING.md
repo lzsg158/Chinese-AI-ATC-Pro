@@ -1999,3 +1999,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 `LiveAirportBridgeHostTests.LegacyBridgeFileNameIsRejected`（旧名 `YunjiSimConnect.exe` 被构造校验拒绝）；Bridge 主机/诊断/打包/CI/评审脚本与当前 PC 指南统一使用 `ChineseAiAtcBridge.exe`。
 - 本地：Core **1598/1598**、Host.Core **345/345**、WPF Host Release **0 警告 0 错误**、Demo Release **0 警告 0 错误**、`python3 tests/test_review_bridge_report.py -v` **11/11**（Core 测试工程保留既有 CS1998 警告）。
 - 提交 `d7dc426`；GitHub Actions [51938653127](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51938653127) Linux acceptance job 160583918345、Windows acceptance job 160583918617 均 success。仅文件名/打包/展示更名，无真实 MSFS/COM/音频验收声明。
+
+## 2026-12-26 · PC-15 F1–F6 修复测试
+
+- 新增 `HostRadioPanelWorkspaceTests.ShortcutConflictFailureMessageHasNoParameterSuffix`：冲突保存返回失败，消息包含“同时绑定”且不含 `Parameter`。
+- 本地验证：Host.Core **346/346**、Core **1598/1598**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）；提交 `5144e4a` 的 GitHub Actions [51958916797](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51958916797) Linux/Windows 作业均 success。
+- 界面修复（手动滚动区、功能页摘要、快捷键失败预览、会话选择保留、空态文案、脚本 BOM）用于电脑端 PC-15 复测；离线测试通过不等于 Windows 界面/真实 COM 验证通过。
