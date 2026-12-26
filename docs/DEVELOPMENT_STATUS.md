@@ -8,7 +8,7 @@ Last updated: 2026-12-26
 - `RoutePreviewWindow` 新增“当前计划放行”页，沿用“放行 / 改航”页的审核包与 SHA；`MainWindow` 与 `CoverageWindow` 把当前会话的 `ActiveFlightPlan.Plan` 传入窗口。`HostChecklistAircraftLinkWorkspace` 修正 1 处既有 CS8619 可空警告，Host.Core 构建 0 警告。
 - `HostRouteReleaseCoordinatorTests` 新增 3 项（从 OFP 成功发布并核对航段/审核包 SHA、缺计划或审核包拒绝且不发布、文件入口读取审核包并在失败时保留旧状态）；本地 Core **1558/1558**、Host.Core **326/326**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
 - 提交 `9e63ab9` 已推送；GitHub Actions 运行 [51870619481](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51870619481) 的 Linux acceptance、Windows acceptance 均 success。
-- R17.04 与 MOD-04 保持 🔄：剩余完整航路点/扇区解析、真实计划与 COM/MSFS 实机验证。统计不变：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️67/🔄53/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- R17.04 与 MOD-04 保持 🔄：剩余完整航路点/扇区解析、真实计划与 COM/MSFS 实机验证。按追踪矩阵重新统计：44 模块 ☑️15/🔄25/⚠️1/☐3；140 追踪项 ☑️67/🔄62/⚠️1/☐10（此前记录的 15/23/1/5 与 67/53/1/19 有误，本次按矩阵行逐项重算）；电脑验证 0/19，完整产品验收 0/44。
 
 ## 2026-12-26 · MOD-19 V19 复诵与转频独立配置及六种组合（离线范围）
 

@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-26 起）：44 个模块为 ☑️ 15、🔄 23、⚠️ 1、☐ 5；140 个追踪项为 ☑️ 67、🔄 53、⚠️ 1、☐ 19。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-26 起）：44 个模块为 ☑️ 15、🔄 25、⚠️ 1、☐ 3；140 个追踪项为 ☑️ 67、🔄 62、⚠️ 1、☐ 10。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md)（当前 0/19 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
 > 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证仍为 0/19，产品验收仍为 0/44。
 
@@ -4339,5 +4339,5 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - `HostRouteReleaseCoordinator` 新增 `ActivatePlanFiles`/`ActivatePlan`：用 `SimBriefRoutePlanBuilder` 把当前会话已确认的 `SimBriefPlanResult` 规范化为 `RoutePlan`，仅完整计划进入 `RouteReleaseGate.Activate`；机场项目编号、导航版本与离/进近席位由操作员提供，审核包原字节与独立 SHA-256 必填，失败保留旧快照并返回问题码；导航身份未验证，不接 COM/AtcSession，不产生许可或转频。
 - `RoutePreviewWindow` 新增“当前计划放行”页，复用“放行 / 改航”页的审核包与 SHA；`MainWindow`/`CoverageWindow` 传入当前会话的 `ActiveFlightPlan.Plan`。`HostRouteReleaseCoordinatorTests` 新增 3 项（成功发布并从 OFP 形成 `FIX:A`…`FIX:B`、缺计划/审核包拒绝且不发布、文件入口失败保留旧状态）。
 - 本地 Core **1558/1558**、Host.Core **326/326**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。提交 `9e63ab9`；GitHub Actions 运行 [51870619481](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51870619481) 的 Linux acceptance、Windows acceptance 均 success。
-- R17.04 与 MOD-04 保持 🔄：剩余完整航路点/扇区解析、真实飞行计划、真实 COM 与 MSFS 实机验证；统计不变：44 模块 ☑️15/🔄23/⚠️1/☐5；140 追踪项 ☑️67/🔄53/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- R17.04 与 MOD-04 保持 🔄：剩余完整航路点/扇区解析、真实飞行计划、真实 COM 与 MSFS 实机验证。按追踪矩阵重新统计：44 模块 ☑️15/🔄25/⚠️1/☐3；140 追踪项 ☑️67/🔄62/⚠️1/☐10（此前记录的 15/23/1/5 与 67/53/1/19 有误，本次按矩阵行逐项重算）；电脑验证 0/19，完整产品验收 0/44。
 - 下一项：继续按清单复核剩余可离线子项；已核对的剩余项依赖 Windows/MSFS 2024、真实 COM/音频、云账号/凭据、外部来源或权威导航/扇区数据，不能离线伪造。
