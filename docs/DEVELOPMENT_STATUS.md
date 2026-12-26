@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-39 R16.09 账户窗口登录界面重设计（离线参考）
+
+- 重设计 `AccountWindow`：左侧品牌区与离线状态提示，右侧登录/注册/找回密码三态切换；会话栏显示当前登录并控制“校验会话/退出登录”可用状态。保持本地离线参考服务，不发送短信/邮件，提示不要输入真实账号密码。
+- 本地 WPF Host Release **0 警告 0 错误**；Core/Host.Core 未改动（最近 Core 1588/1588、Host.Core 345/345）。提交 `ddc10f8`；GitHub Actions [51910112927](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51910112927) Linux/Windows 均 success。
+- 清单与统计不变：MOD-39/R16.09 保持 ☑️（离线参考范围）；44 模块 17/26/1/0；140 项 72/66/1/1；电脑验证 0/20；完整产品验收 0/44。
+
 ## 2026-12-26 · MOD-06/07/08/10 Host 自动化联动控制台（离线范围）
 
 - 新增 `HostAutomationCoordinators` 与 `HostPilotTakeoverFactory.CreateDefaultSet`，共享统一接管与各自动化协调器实例；`HostAutomationConsoleWorkspace` 提供严格 JSON 载荷的 10 个离线操作（联动开关/手动操纵、联动评估、语音引导、进近排序、进近引导、手动复飞、跑道冲突、滑行引导），来源固定 `OperatorConfirmed`。
