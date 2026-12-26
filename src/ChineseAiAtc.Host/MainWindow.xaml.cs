@@ -176,8 +176,6 @@ public partial class MainWindow : Window
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
 
-        _pilotTakeover = new HostPilotTakeoverCoordinator(_workspace);
-
         string crewEventStartupMessage;
         try
         {
@@ -220,6 +218,7 @@ public partial class MainWindow : Window
 
         var sharedAudio = new GlobalAudioManager(settings: _audioSettings?.Settings);
         _audioManager = sharedAudio;
+        _pilotTakeover = HostPilotTakeoverFactory.CreateDefault(_workspace, sharedAudio);
         _audioPlayback = new HostAudioPlaybackWorkspace(sharedAudio);
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace, sharedAudio);
         _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, sharedAudio);
@@ -1130,6 +1129,34 @@ public partial class MainWindow : Window
         DashboardIssuesText.Text = view.Issues.Count == 0
             ? string.Empty
             : $"问题：{string.Join(" ", view.Issues)}";
+    }
+
+    private void PilotTakeoverButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
+        {
+            StatusText.Text = "请先选择航空器会话，再执行飞行员接管。";
+            return;
+        }
+        var result = _pilotTakeover.EngageTakeover(
+            selected.AircraftKey, "飞行员在 Host 界面接管");
+        AppendLog($"{selected.AircraftKey} 飞行员接管：{result.Message}");
+        StatusText.Text = result.Message;
+        UpdateDashboard();
+    }
+
+    private void PilotTakeoverReleaseButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
+        {
+            StatusText.Text = "请先选择航空器会话，再解除飞行员接管。";
+            return;
+        }
+        var result = _pilotTakeover.ReleaseTakeover(
+            selected.AircraftKey, explicitPilotConfirmation: true);
+        AppendLog($"{selected.AircraftKey} 解除接管：{result.Message}");
+        StatusText.Text = result.Message;
+        UpdateDashboard();
     }
 
     private void CaptainAnnouncementButton_Click(object sender, RoutedEventArgs e)
