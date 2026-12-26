@@ -1442,3 +1442,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `src/ChineseAiAtc.Core/Models/CloudProviderAdapterModels.cs`：`CloudProviderCapability`（SmsVerification/EmailVerification/OptionalBackup/AccountSession/Migration；None=0）、`CloudProviderReadiness`（VerificationRequired/Ready/Unavailable）、`CloudProviderDescriptor`、`CloudProviderSelectionRequest`、`CloudProviderSelectionResult`、`CloudProviderMigrationStep`、`CloudProviderMigrationPlan`（`PreviewOnly=true`）。
 - `src/ChineseAiAtc.Core/Services/CloudProviderAdapters.cs`：`ICloudProviderAdapter.EvaluateSelection/PlanMigration`；`EvaluationCloudProviderAdapter` 只按提供方 `Service` 文本声明短信/邮件能力，`AccountVerified` 需评估标记与 `VerificationStatus == "account-verified"` 同时成立；`CloudProviderAdapterCatalog.FromEvaluation(CloudServiceEvaluation)`、`Descriptors`、`Select(providerId, request)`、`PlanMigration(providerId, request)`。缺能力/地域不符/套餐不在公开价格/资格或确认未核实均失败并返回问题；迁移计划为 4 步预览，不执行、不调用云 API。
 - 离线范围；真实云账号、短信发送、套餐实际可用性与外部网络属 PC-16。
+
+<a id="bridge-rename"></a>
+## Bridge 可执行文件更名（离线范围）
+
+- 原生 Bridge 输出与所有有效引用统一为 `ChineseAiAtcBridge.exe`，SimConnect 应用名为 `Chinese AI ATC Pro Bridge`；`LiveAirportBridgeHost`、`SystemDiagnosticsService.BridgeFileName` 与 `tools/review_bridge_report.py` 均以新名为准。构造 `LiveAirportBridgeHost` 时文件名不是 `ChineseAiAtcBridge.exe` 会抛出 `ArgumentException`。
+- 未改 Bridge/无线电协议；真实 MSFS/COM/音频验证边界不变，见 `docs/PC_TEST_GUIDE.md`。

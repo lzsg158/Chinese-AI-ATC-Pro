@@ -4387,7 +4387,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 清单状态：R04.06/R04.07/V06/R04.08/V07/R04.09/R05.06-R05.08/MOD-10 保持 🔄（离线协调器及 Host 入口已接入；真实交通/遥测/音频/自动驾驶、游戏内渲染与实机待验）；MOD-06/07/08/10 仍为 🔄。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
 - 盘点结论：Host.Core 的离线工作区、协调器与入口已由桌面窗口或“自动化联动...”控制台覆盖，无剩余非 PC 阻塞的离线代码入口；剩余 66 个 🔄、1 个 ⚠️（R03.04 待实测）、1 个 ☐（R16.13）均依赖真实 COM/MSFS/音频/账号/云端/Windows 安装环境或正式数据审核与发布证据。下一项：全部转入 [PC_VERIFICATION.md](PC_VERIFICATION.md) 的 20 项电脑验证（当前 0/20）与正式数据审核/发布，不再新增离线功能分叉。
 
-<a id="latest"></a>
 ## 2026-12-26 · MOD-40 离线云提供方适配层（离线范围）
 
 - 新增 `CloudProviderAdapterModels`、`ICloudProviderAdapter`、`EvaluationCloudProviderAdapter` 与 `CloudProviderAdapterCatalog`：只从 `CloudServiceEvaluation` 公开评估清单构造提供方目录，按已声明的 `Service` 文本映射短信/邮件能力，不推断备份、账号会话或迁移能力；`AccountVerified` 需要评估标记与提供方 `VerificationStatus == "account-verified"` 同时成立。
@@ -4405,3 +4404,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 本地 `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1`：0 警告 0 错误；未改动 Core/Host.Core，最近全量 Core 1588/1588、Host.Core 345/345。
 - 提交 `ddc10f8` 已推送；GitHub Actions 运行 [51910112927](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51910112927) 的 Linux acceptance（job 160493202772）、Windows acceptance（job 160493203078）均 success。
 - 清单状态不变：MOD-39/R16.09 保持 ☑️（离线参考范围）；44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。真实云端账号、短信/邮件、系统受保护会话持久化与 Windows 界面人工验证仍待 PC-16。
+
+<a id="latest"></a>
+## 2026-12-26 · Bridge 可执行文件更名 ChineseAiAtcBridge（离线范围）
+
+- Bridge 的 SimConnect 应用名改为 `Chinese AI ATC Pro Bridge`，原生输出与全部有效引用统一为 `ChineseAiAtcBridge.exe`：`sdk/bridge.cpp`、`sdk/radio_protocol.hpp`、`sdk/build.ps1`、`sdk/scan-airports.ps1`、`src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`、`SystemDiagnosticsService.cs`、`src/ChineseAiAtc.Demo/BridgeMonitorCli.cs`、`SystemDiagnosticsCli.cs`、`src/ChineseAiAtc.Host/MainWindow.xaml.cs`、`src/ChineseAiAtc.Host/README.md`、`tools/package_bridge_monitor.ps1`、`tools/review_bridge_report.py`、`tools/ci/windows-acceptance.ps1`、`.circleci/config.yml`、`.circleci/scripts/ci-native-build.ps1` 及 README/PC 指南等。未改 Bridge/无线电通信协议与行为；旧名仅保留在历史文档和拒绝旧名的测试中。
+- 新增 Core 测试 `LiveAirportBridgeHostTests.LegacyBridgeFileNameIsRejected`：旧文件名 `YunjiSimConnect.exe` 在构造 `LiveAirportBridgeHost` 时由文件名校验拒绝（`ArgumentException`）。本地 Core **1598/1598**、Host.Core **345/345**、WPF Host Release **0 警告 0 错误**、Demo Release **0 警告 0 错误**、Python `tests/test_review_bridge_report.py` **11/11**；Core 测试工程保留 1 个既有 CS1998 警告。
+- 提交 `d7dc426` 已推送；GitHub Actions 运行 [51938653127](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51938653127) 的 Linux acceptance（job 160583918345）与 Windows acceptance（job 160583918617）均 success。
+- 清单与统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20；完整产品验收 0/44。更名不改变任何电脑验证边界。
