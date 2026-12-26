@@ -146,7 +146,7 @@ catch {
 }
 Write-Host '=== Package self-contained Windows Bridge monitor ==='
 try {
-  & .\tools\package_bridge_monitor.ps1 -BridgePath .\sdk\out\ci-native\YunjiSimConnect.exe -OutputRoot .\sdk\out\ci-native -BuildReportPath .\sdk\out\ci-native\build-report.json -CommitSha $env:BUILD_VCS_NUMBER
+  & .\tools\package_bridge_monitor.ps1 -BridgePath .\sdk\out\ci-native\ChineseAiAtcBridge.exe -OutputRoot .\sdk\out\ci-native -BuildReportPath .\sdk\out\ci-native\build-report.json -CommitSha $env:BUILD_VCS_NUMBER
   if ($LASTEXITCODE -ne 0) { throw 'Windows Bridge monitor packaging failed.' }
 }
 catch {

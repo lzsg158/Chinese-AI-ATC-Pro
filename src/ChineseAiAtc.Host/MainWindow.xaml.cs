@@ -411,8 +411,8 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Title = "选择 YunjiSimConnect.exe",
-            Filter = "YunjiSimConnect.exe|YunjiSimConnect.exe|可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*",
+            Title = "选择 ChineseAiAtcBridge.exe",
+            Filter = "ChineseAiAtcBridge.exe|ChineseAiAtcBridge.exe|可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*",
             CheckFileExists = true
         };
         if (dialog.ShowDialog(this) == true)
@@ -426,10 +426,10 @@ public partial class MainWindow : Window
 
         var bridgePath = BridgePathBox.Text.Trim();
         if (!Path.IsPathFullyQualified(bridgePath)
-            || !string.Equals(Path.GetFileName(bridgePath), "YunjiSimConnect.exe", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(Path.GetFileName(bridgePath), "ChineseAiAtcBridge.exe", StringComparison.OrdinalIgnoreCase)
             || !File.Exists(bridgePath))
         {
-            BridgeStatusText.Text = "请选择有效的 YunjiSimConnect.exe 绝对路径。";
+            BridgeStatusText.Text = "请选择有效的 ChineseAiAtcBridge.exe 绝对路径。";
             return;
         }
 

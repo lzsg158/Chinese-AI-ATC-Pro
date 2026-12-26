@@ -29,7 +29,7 @@ def frame(pid=A, seq=1, gen=1, paused=False, sim_rate=1.0):
 
 def report():
     return [dict(type="monitorStarted", timestampUtc=T, mode="read-only-no-scene-approval",
-                 bridgeExecutable="YunjiSimConnect.exe"), state(), frame(),
+                 bridgeExecutable="ChineseAiAtcBridge.exe"), state(), frame(),
             dict(type="monitorSummary", startedAtUtc=T, finishedAtUtc=T,
                  simConnectConnectedObserved=True, freshTelemetryObserved=True,
                  bridgeProcessInstancesSeen=1, processInstancesWithTelemetry=1,

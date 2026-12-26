@@ -66,7 +66,7 @@ def review(stream):
             previous = now
             if line == 1:
                 require(kind == "monitorStarted" and row["mode"] == "read-only-no-scene-approval"
-                        and row["bridgeExecutable"] == "YunjiSimConnect.exe", "启动记录不匹配")
+                        and row["bridgeExecutable"] == "ChineseAiAtcBridge.exe", "启动记录不匹配")
                 started = now
             elif kind == "supervisorState":
                 pid = row["processInstance"]

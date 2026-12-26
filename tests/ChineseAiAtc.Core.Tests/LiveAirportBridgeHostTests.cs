@@ -20,7 +20,7 @@ public sealed class LiveAirportBridgeHostTests
         public readonly LiveAirportFacilityReceiverTests.Session Data = new LiveAirportFacilityReceiverTests.Session().Open();
         private readonly string directory = Directory.CreateTempSubdirectory("ATC bridge test ").FullName;
         private readonly List<string> copiedFiles = [];
-        public string PathToBridge => Path.Combine(directory, "YunjiSimConnect.exe");
+        public string PathToBridge => Path.Combine(directory, "ChineseAiAtcBridge.exe");
         public string Marker => Path.Combine(directory, "live-test");
         public string Batch => StreamStart + string.Join("\n", Data.Batch()) + "\n";
 
@@ -285,7 +285,7 @@ public sealed class LiveAirportBridgeHostTests
     {
         using var child = new Child();
         Assert.ThrowsException<ArgumentException>(() =>
-            new LiveAirportBridgeHost("YunjiSimConnect.exe", child.Data.Catalog, child.Data.Ledger, child.Scene));
+            new LiveAirportBridgeHost("ChineseAiAtcBridge.exe", child.Data.Catalog, child.Data.Ledger, child.Scene));
     }
 
     private const string TrafficTarget1 = """{"type":"trafficTarget","source":"MSFS2024_SIMCONNECT","requestId":125,"generation":1,"baseTelemetrySequence":1,"entryNumber":1,"reportedCount":3,"objectId":42,"trafficToken":1,"receivedElapsedSeconds":1.1,"lat":30.1,"lon":110.1,"altitudeFt":12000,"groundSpeedKt":240,"verticalSpeedFpm":-500,"onGround":false,"headingDegTrue":180,"trackDegTrue":179.5,"aglFt":11900,"callsign":"CCA1234","airline":"Air China","flightNumber":"1234","title":"Airbus A320"}""";
@@ -780,4 +780,15 @@ public sealed class LiveAirportBridgeHostTests
             (await idle.TuneActiveFrequencyAsync(RadioUnit.COM1, 118000, 118025)).Reason);
     }
 
+    [TestMethod]
+    public void LegacyBridgeFileNameIsRejected()
+    {
+        using var child = new Child();
+        var legacyDirectory = Path.GetDirectoryName(child.PathToBridge)!;
+        var legacyPath = Path.Combine(legacyDirectory, "YunjiSimConnect.exe");
+
+        var error = Assert.ThrowsException<ArgumentException>(
+            () => new LiveAirportBridgeHost(legacyPath, child.Data.Catalog, child.Data.Ledger, null));
+        Assert.IsTrue(error.Message.Contains("ChineseAiAtcBridge.exe", StringComparison.Ordinal));
+    }
 }

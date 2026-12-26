@@ -81,7 +81,7 @@ inline std::optional<int> selected_tx(double first, double second, double third)
 }
 
 inline bool allowed_target(int khz) noexcept {
-    // New Yunji's assigned channels use 25 kHz spacing. Do not round or
+    // Chinese AI ATC Pro's assigned channels use 25 kHz spacing. Do not round or
     // write non-grid targets to aircraft that may use 8.33 channel labels.
     return khz >= 118000 && khz <= 136975 && khz % 25 == 0;
 }

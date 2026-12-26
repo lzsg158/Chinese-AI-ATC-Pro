@@ -160,8 +160,8 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
     {
         cancellation.ThrowIfCancellationRequested();
         if (!Path.IsPathFullyQualified(trustedBridgePath)
-            || !string.Equals(Path.GetFileName(trustedBridgePath), "YunjiSimConnect.exe", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Expected absolute installed YunjiSimConnect.exe path.", nameof(trustedBridgePath));
+            || !string.Equals(Path.GetFileName(trustedBridgePath), "ChineseAiAtcBridge.exe", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Expected absolute installed ChineseAiAtcBridge.exe path.", nameof(trustedBridgePath));
 
         var start = new ProcessStartInfo(Path.GetFullPath(trustedBridgePath))
         {

@@ -98,7 +98,7 @@ On a Windows x64 development machine:
 1. Install MSFS 2024 SimConnect SDK 1.4.1 or later and Visual Studio 2022 x64 Native Tools.
 2. Build using `sdk/build.ps1` (or `MSFS2024_SDK`).
 3. Start MSFS 2024 and load into a session.
-4. Run `out\\YunjiSimConnect.exe --airport-inventory` and preserve the terminal result line. The result must be `complete`; a partial snapshot is not accepted.
+4. Run `out\\ChineseAiAtcBridge.exe --airport-inventory` and preserve the terminal result line. The result must be `complete`; a partial snapshot is not accepted.
 5. Run `sdk\\scan-airports.ps1` from the repository root to scan the full inventory in resumable batches and produce the JSONL evidence plus a separate generated ledger.
 6. Independently inspect at least one default airport and one installed third-party airport. Confirm actual runway/taxi/parking/jetway capabilities and separately note visual scene presence.
 

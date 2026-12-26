@@ -1106,7 +1106,7 @@ struct Runtime {
     }
 
     int run() {
-        if (const auto h = SimConnect_Open(&sim, "Yunji ATC telemetry", nullptr, 0, nullptr, 0); FAILED(h)) {
+        if (const auto h = SimConnect_Open(&sim, "Chinese AI ATC Pro Bridge", nullptr, 0, nullptr, 0); FAILED(h)) {
             status("open_failed", h);
             if (inventoryMode) inventoryEnd("open_failed");
             if (facilityBatchMode) {

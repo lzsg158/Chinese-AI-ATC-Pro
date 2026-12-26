@@ -12,7 +12,7 @@ public static class SystemDiagnosticsCli
 {
     public const string Usage =
         "用法：diagnostics [--data-dir <目录>] [--storage-dir <目录>] " +
-        "[--audio-settings <文件>] [--bridge <YunjiSimConnect.exe>] " +
+        "[--audio-settings <文件>] [--bridge <ChineseAiAtcBridge.exe>] " +
         "[--output <报告.json|.md>] [--json|--markdown] [--overwrite]";
 
     public static int Run(string[] args)

@@ -60,7 +60,7 @@ $OutDir = [IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 Write-BuildStage 'compile_and_link' 'Compiling and linking bridge.cpp against the official SimConnect SDK.'
 $source = Join-Path $PSScriptRoot 'bridge.cpp'
-$executable = Join-Path $OutDir 'YunjiSimConnect.exe'
+$executable = Join-Path $OutDir 'ChineseAiAtcBridge.exe'
 $object = Join-Path $OutDir 'bridge.obj'
 & cl.exe /nologo /std:c++20 /utf-8 /O2 /EHsc /MT /W4 "/I$headers" "/Fo$object" "/Fe$executable" $source /link /MACHINE:X64 $library shlwapi.lib user32.lib ws2_32.lib
 if ($LASTEXITCODE -ne 0) { throw "MSVC native bridge compile/link failed: $LASTEXITCODE" }

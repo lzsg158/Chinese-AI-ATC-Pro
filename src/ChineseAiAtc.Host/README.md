@@ -24,7 +24,7 @@
 - 一键诊断：可在“一键诊断...”运行离线只读检查，导出脱敏 JSON/Markdown 报告。报告包含运行环境/版本、本地数据文件校验与 SHA-256、检查状态、能力与限制和处置建议；不连接 MSFS、不读取遥测、不访问真实 COM、不播放音频、不调用 STT/TTS。连接、遥测、机模、COM、音频输出和语音服务均记为未测，不代表电脑验证通过。
 - 分角色音频设置：可在“音频设置...”窗口查看和编辑 ATC、副驾驶、机长、乘务长、客舱、系统警报、ATIS、试听八个角色的默认、中文和 English Voice ID、音量、语速、风格和逻辑输出通道，并保存到 `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json` 或恢复默认。语音服务未接入，不能试听；Voice ID 不验证供应商授权。
 - 从完整 Bridge 交通快照手动选择交通目标、指定初始席位并建立交通会话；完整快照缺席或 Bridge 进程/飞行变化时清理。
-- 实验性本机 Bridge 接入：选择本机 `YunjiSimConnect.exe` 和初始席位后，Host 启动 Bridge 监督器，读取遥测中可选的本机呼号与进程内 `flightSequence`，自动创建、替换或清理稳定键为 `sim:user` 的会话。
+- 实验性本机 Bridge 接入：选择本机 `ChineseAiAtcBridge.exe` 和初始席位后，Host 启动 Bridge 监督器，读取遥测中可选的本机呼号与进程内 `flightSequence`，自动创建、替换或清理稳定键为 `sim:user` 的会话。
 
 当前不包含：
 
@@ -50,7 +50,7 @@ dotnet run --project src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj --configurat
 
 启动后可手动添加离线航空器会话，再发送通话。两个会话使用同一呼号时，“按呼号发送”会返回歧义并列出匹配的稳定键，不会修改任何会话；“按航空器键发送”是权威路由。已知中文/英文/ICAO 航司呼号别名（同一航司同一航班）会在路由时按同一呼号匹配。
 
-本机 Bridge 接入需要 Windows、官方 SDK 构建的 `YunjiSimConnect.exe` 以及正在运行的有效 MSFS 2024 会话。选择可执行文件、设置“本机初始席位”后点击“连接”。Host 会加载随程序发布的机场目录和映射账本，并显示 Bridge/遥测状态。Bridge 断开或进程变化时会移除自动创建的本机会话。
+本机 Bridge 接入需要 Windows、官方 SDK 构建的 `ChineseAiAtcBridge.exe` 以及正在运行的有效 MSFS 2024 会话。选择可执行文件、设置“本机初始席位”后点击“连接”。Host 会加载随程序发布的机场目录和映射账本，并显示 Bridge/遥测状态。Bridge 断开或进程变化时会移除自动创建的本机会话。
 
 交通目标会话入口位于“Bridge 交通目标（完整快照）”：只有完整交通快照中的目标可选，操作员还需选择初始管制席位后点击“建立会话”。会话键由 Bridge 进程实例与 `trafficToken` 组成（`sim:traffic:{processInstance}:{token}`）；同呼号不同 token 会建立独立会话，按呼号发送时由会话管理器返回歧义。完整交通快照缺少目标时会移除对应会话；不完整或过期快照不会推断缺席。飞行或机型变化时可观察 telemetry `flightSequence` 时，Host 会清理交通会话；进程变化、SimConnect 断开和窗口关闭也会清理。
 

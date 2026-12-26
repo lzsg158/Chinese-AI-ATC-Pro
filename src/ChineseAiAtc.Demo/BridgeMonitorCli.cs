@@ -27,16 +27,16 @@ public static class BridgeMonitorCli
 
         var bridgePath = args[0];
         if (!Path.IsPathFullyQualified(bridgePath)
-            || !string.Equals(Path.GetFileName(bridgePath), "YunjiSimConnect.exe", StringComparison.OrdinalIgnoreCase))
+            || !string.Equals(Path.GetFileName(bridgePath), "ChineseAiAtcBridge.exe", StringComparison.OrdinalIgnoreCase))
         {
-            Console.Error.WriteLine("Bridge 路径必须是 YunjiSimConnect.exe 的绝对路径。");
+            Console.Error.WriteLine("Bridge 路径必须是 ChineseAiAtcBridge.exe 的绝对路径。");
             PrintUsage();
             return 64;
         }
 
         if (!File.Exists(bridgePath))
         {
-            Console.Error.WriteLine("找不到指定的 YunjiSimConnect.exe。");
+            Console.Error.WriteLine("找不到指定的 ChineseAiAtcBridge.exe。");
             return 64;
         }
 
@@ -295,8 +295,8 @@ public static class BridgeMonitorCli
     private static void PrintUsage()
     {
         Console.WriteLine("用法：");
-        Console.WriteLine("  dotnet run --project src/ChineseAiAtc.Demo -- bridge-monitor <YunjiSimConnect.exe绝对路径>");
-        Console.WriteLine("  dotnet run --project src/ChineseAiAtc.Demo -- bridge-monitor <YunjiSimConnect.exe绝对路径> --duration-seconds <1-86400>");
+        Console.WriteLine("  dotnet run --project src/ChineseAiAtc.Demo -- bridge-monitor <ChineseAiAtcBridge.exe绝对路径>");
+        Console.WriteLine("  dotnet run --project src/ChineseAiAtc.Demo -- bridge-monitor <ChineseAiAtcBridge.exe绝对路径> --duration-seconds <1-86400>");
         Console.WriteLine("该命令只读观察 SimConnect 连接与遥测，按 Ctrl+C 停止，并自动生成 JSONL 诊断报告。");
     }
 }

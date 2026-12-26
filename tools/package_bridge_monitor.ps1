@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$BridgePath = (Join-Path $PSScriptRoot '..\sdk\out\ci-native\YunjiSimConnect.exe'),
+    [string]$BridgePath = (Join-Path $PSScriptRoot '..\sdk\out\ci-native\ChineseAiAtcBridge.exe'),
     [string]$OutputRoot = (Join-Path $PSScriptRoot '..\sdk\out\ci-native'),
     [string]$BuildReportPath = (Join-Path $PSScriptRoot '..\sdk\out\ci-native\build-report.json'),
     [string]$CommitSha = $env:CIRCLE_SHA1
@@ -124,7 +124,7 @@ try {
 
     Set-PackageStage 'assemble_package' 'Copying the self-contained monitor, official SDK Bridge and project airport data.'
     Copy-Item -Path (Join-Path $publishDir '*') -Destination $packageDir -Recurse -Force
-    Copy-Item -LiteralPath $BridgePath -Destination (Join-Path $packageDir 'YunjiSimConnect.exe') -Force
+    Copy-Item -LiteralPath $BridgePath -Destination (Join-Path $packageDir 'ChineseAiAtcBridge.exe') -Force
 
     $launcher = @'
 @echo off
@@ -135,8 +135,8 @@ if not exist "ChineseAiAtc.Demo.exe" (
   set "RESULT=66"
   goto :finish
 )
-if not exist "YunjiSimConnect.exe" (
-  echo Missing YunjiSimConnect.exe. Re-extract the complete package.
+if not exist "ChineseAiAtcBridge.exe" (
+  echo Missing ChineseAiAtcBridge.exe. Re-extract the complete package.
   set "RESULT=66"
   goto :finish
 )
@@ -144,7 +144,7 @@ echo Chinese AI ATC Pro - MSFS 2024 read-only Bridge monitor
 echo Start MSFS 2024 and load into a flight before collecting live telemetry.
 echo This tool does not write COM frequencies or control the aircraft.
 echo.
-"ChineseAiAtc.Demo.exe" bridge-monitor "%~dp0YunjiSimConnect.exe" %*
+"ChineseAiAtc.Demo.exe" bridge-monitor "%~dp0ChineseAiAtcBridge.exe" %*
 set "RESULT=%ERRORLEVEL%"
 if "%RESULT%"=="0" (
   echo Monitor finished after observing valid SimConnect telemetry.
@@ -217,7 +217,7 @@ CommBus and Coherent METAR provider behavior must be verified in MSFS 2024.
         target = 'win-x64'
         runtime = 'dotnet-8-self-contained-multi-file'
         simulator = 'Microsoft Flight Simulator 2024'
-        bridgeExecutable = 'YunjiSimConnect.exe'
+        bridgeExecutable = 'ChineseAiAtcBridge.exe'
         bridgeSha256 = $bridgeHash
         monitorExecutable = $monitorProjectName
         monitorSha256 = (Get-FileHash -LiteralPath $monitorPath -Algorithm SHA256).Hash
@@ -254,7 +254,7 @@ CommBus and Coherent METAR provider behavior must be verified in MSFS 2024.
             'hostfxr.dll',
             'hostpolicy.dll',
             'System.Private.CoreLib.dll',
-            'YunjiSimConnect.exe',
+            'ChineseAiAtcBridge.exe',
             'Start-Bridge-Monitor.cmd',
             'README-运行说明.txt',
             'package-manifest.json',

@@ -1,6 +1,6 @@
 # MSFS2024 遥测与受控模拟调频
 
-`YunjiSimConnect.exe` 是独立的 Windows x64 辅助进程，从 MSFS2024 官方 SimConnect 接口读取遥测和机场设施。机场全世界清单使用 `SimConnect_RequestAllFacilities`，要求 MSFS 2024 SimConnect SDK 1.4.1 或更新版本（Sim Update 3+）。默认只读，不读 EFB，不访问外部航空数据库或真实频率资料。唯一写入例外是下文宿主私有标准输入管道的受控模拟器活动 COM 调频，不涉及现实无线电。
+`ChineseAiAtcBridge.exe` 是独立的 Windows x64 辅助进程，从 MSFS2024 官方 SimConnect 接口读取遥测和机场设施。机场全世界清单使用 `SimConnect_RequestAllFacilities`，要求 MSFS 2024 SimConnect SDK 1.4.1 或更新版本（Sim Update 3+）。默认只读，不读 EFB，不访问外部航空数据库或真实频率资料。唯一写入例外是下文宿主私有标准输入管道的受控模拟器活动 COM 调频，不涉及现实无线电。
 
 ## 开发机验证
 
@@ -8,7 +8,7 @@
 
 ```powershell
 .\sdk\build.ps1 -SdkRoot 'C:\MSFS 2024 SDK' -OutDir '.\out'
-.\out\YunjiSimConnect.exe ZGGG
+.\out\ChineseAiAtcBridge.exe ZGGG
 ```
 
 可用 `MSFS2024_SDK` 代替显式路径。编译前脚本会检查官方头文件中的 `SimConnect_RequestAllFacilities`，以及 CommBus 接收所需的事件 ID、接收结构、列表基类、订阅函数和分包字段；缺少任一项即停止，不使用替代头文件或模拟定义。编译器、头文件、链接库均使用本机官方安装；脚本不下载、不上传，也不打包或发布 SDK。仓库内的 `sdk/build.tests.ps1` 使用隔离的合成头文件验证这些前置检查会拒绝缺失定义；它不是官方 SDK 编译，也不证明模拟器运行兼容。启动模拟器进入实际飞行再读取输出，用 Ctrl+C 停止。无参数时只读遥测。一个辅助进程只请求一个机场；需要换机场时，宿主应先关旧进程/管道，再开新进程。宿主应持续读管道，在停止时关闭读端并等待进程退出；超过宿主的有界等待应终止该隔离进程。启动失败不能用模拟数据伪装连接成功。
@@ -16,7 +16,7 @@
 <a id="live-facility"></a>
 ## 飞行中读取单个机场（R05.03）
 
-仅适用于 `YunjiSimConnect.exe <ICAO>`。无参数遥测、离线扫描、`--airport-inventory`、`--airport-facility` 及批量扫描保持原工作方式。无需向模拟器写入电台或自动驾驶数据来恢复设施。
+仅适用于 `ChineseAiAtcBridge.exe <ICAO>`。无参数遥测、离线扫描、`--airport-inventory`、`--airport-facility` 及批量扫描保持原工作方式。无需向模拟器写入电台或自动驾驶数据来恢复设施。
 
 1. 收到连接回执及有效飞机遥测后发起请求，每次至多等待 15 秒。请求失败、超时、结束时缺行或列表不一致、端点越界、缺滑行点或路径时，分别在 1 秒、3 秒后再试，单代次最多 3 次。重试由事件循环检查时钟，不在等待期间阻塞遥测。SDK 定义失败或单次缓存超限直接降级。
 2. `facilityRetry` 输出 ICAO、generation、requestId、attempt 和 reason。重试使用新请求号并清空旧行，迟到包不补齐新请求。每个尝试最多缓存 100,000 行、16 MiB JSON 正文。只在收到完整结束且核对行数及索引后输出本次行，最后发 `facilityResult`。终态 partial 或 unavailable 不发布残缺行。
@@ -64,7 +64,7 @@ TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
 ## 机场目录全量采集
 
 ```powershell
-.\out\YunjiSimConnect.exe --airport-inventory
+.\out\ChineseAiAtcBridge.exe --airport-inventory
 ```
 
 此模式不启动遥测请求，也不读机场频率。它调用 MSFS 2024 新增的 [SimConnect_RequestAllFacilities](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_requestallfacilities/)，请求世界范围内的机场设施清单，不受飞机当前位置影响。旧的 `SimConnect_RequestFacilitiesList_EX1` 只返回现实气泡缓存附近的设施，不用于全国扫描。此程序不请求 VOR、NDB 或航点，也不读取机场频率。注意：世界范围设施清单只证明模拟器设施数据库有记录，**不等于证明某个第三方/默认可视化机场场景已安装并正确渲染**；可视场景仍需单独验证。
@@ -76,7 +76,7 @@ TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
 单机场详细设施查询（只读，不启动遥测）：
 
 ```powershell
-.\\out\\YunjiSimConnect.exe --airport-facility <ICAO>
+.\\out\\ChineseAiAtcBridge.exe --airport-facility <ICAO>
 ```
 
 该模式调用 `SimConnect_RequestFacilityData`，输出机场名称（`name64`）、区域（`region`）、城市/州（`cityState`）、国家（`country`）以及跑道、滑行道节点/路径、停机位、廊桥等设施记录，收到结束事件后退出。可选 `REGION` 用于消除同 ICAO 标识的歧义；应优先使用全局清单对应行返回的 region。机场名称、城市和国家字段支持有效 UTF-8，按 JSON Unicode 转义输出。非法、截断或无法确认的编码使用替换字符，名称含替换字符或问号时禁止自动核验。设施标识仍按 ASCII 规则检查。仅在完整扫描满足严格身份规则后自动核验，其他情况保留待处理状态。请求定义明确不包含 `FREQUENCY`，不得从 MSFS 导入任何机场频率。
@@ -95,7 +95,7 @@ ZXYZ|
 每行格式为 ICAO|REGION；region 允许为空。同一 ICAO 在不同 region 下是不同请求，重复的 ICAO+Region 组合会被拒绝。批量模式为每个机场分配独立 request ID，避免上一个请求的迟到事件串入下一个机场；每个机场仍有独立的 15 秒超时，失败机场输出自己的 facilityResult，不伪装为完整。
 
 ~~~powershell
-.\out\YunjiSimConnect.exe --airport-facility-batch .\out\airport-batch.txt
+.\out\ChineseAiAtcBridge.exe --airport-facility-batch .\out\airport-batch.txt
 ~~~
 
 ### 一键全国扫描与账本导入

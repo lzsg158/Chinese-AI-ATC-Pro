@@ -213,8 +213,8 @@ try {
     }
 
     Set-BuildStage 'verify_bridge_output' 'Verifying the native Bridge executable and calculating its SHA-256 hash.'
-    $bridgePath = Join-Path $outDir 'YunjiSimConnect.exe'
-    if (-not (Test-Path -LiteralPath $bridgePath -PathType Leaf)) { throw 'MSVC reported success but YunjiSimConnect.exe was not produced.' }
+    $bridgePath = Join-Path $outDir 'ChineseAiAtcBridge.exe'
+    if (-not (Test-Path -LiteralPath $bridgePath -PathType Leaf)) { throw 'MSVC reported success but ChineseAiAtcBridge.exe was not produced.' }
 
     $report.bridgeSha256 = (Get-FileHash -LiteralPath $bridgePath -Algorithm SHA256).Hash
     $report.nativeBuildStatus = 'passed'

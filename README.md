@@ -168,7 +168,7 @@ dotnet test tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj --confi
 
 ## Windows MSFS 2024 Bridge 只读诊断包
 
-Windows Acceptance 通过后，CI 会额外生成一个免安装运行包：ChineseAiAtcPro-BridgeMonitor-win-x64.zip，作为 CircleCI artifact bridge-monitor-win-x64 保存。包内包含官方 SDK 编译的 YunjiSimConnect.exe、自包含 .NET 8 诊断程序、270 机场身份目录、机场映射账本和双击启动脚本。
+Windows Acceptance 通过后，CI 会额外生成一个免安装运行包：ChineseAiAtcPro-BridgeMonitor-win-x64.zip，作为 CircleCI artifact bridge-monitor-win-x64 保存。包内包含官方 SDK 编译的 ChineseAiAtcBridge.exe、自包含 .NET 8 诊断程序、270 机场身份目录、机场映射账本和双击启动脚本。
 
 1. 在 Windows 上解压 ZIP。
 2. 启动并进入 Microsoft Flight Simulator 2024。

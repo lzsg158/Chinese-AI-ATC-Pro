@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$BridgePath = (Join-Path $PSScriptRoot 'out\YunjiSimConnect.exe'),
+    [string]$BridgePath = (Join-Path $PSScriptRoot 'out\ChineseAiAtcBridge.exe'),
     [string]$OutputPath = (Join-Path $PSScriptRoot 'out\msfs-airport-scan.jsonl'),
     [int]$BatchSize = 100,
     [int]$RetryCount = 1,

@@ -30,7 +30,7 @@ public sealed class SystemDiagnosticsService : IDiagnosticsService
     public const string AirportCatalogFileName = "airport-catalog.json";
     public const string FrequencyPlanFileName = "frequency-plan.json";
     public const string AirportMappingFileName = "msfs-airport-mapping.json";
-    public const string BridgeFileName = "YunjiSimConnect.exe";
+    public const string BridgeFileName = "ChineseAiAtcBridge.exe";
 
     private const long MaxDataFileBytes = 16 * 1024 * 1024;
     private const long MaxAudioSettingsBytes = 256 * 1024;
@@ -608,7 +608,7 @@ public sealed class SystemDiagnosticsService : IDiagnosticsService
             return Check(id, "installation", "Bridge 可执行文件",
                 SystemDiagnosticCheckStatus.NotTested,
                 "调用方未提供 Bridge 路径，未检查安装文件；诊断不会启动 Bridge。",
-                null, "在 Host 中选择 YunjiSimConnect.exe 后重新运行诊断。");
+                null, "在 Host 中选择 ChineseAiAtcBridge.exe 后重新运行诊断。");
         }
         if (!string.Equals(Path.GetFileName(options.BridgePath.Trim()), BridgeFileName,
                 StringComparison.OrdinalIgnoreCase))

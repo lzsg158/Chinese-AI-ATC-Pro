@@ -73,7 +73,7 @@ Host 的数据和设置位于 `%LOCALAPPDATA%\ChineseAiAtcPro\`（历史、航�
 ### PC-02 · Host 连接/重连 Bridge（需要 MSFS）
 
 - 先按 [sdk/README.md](../sdk/README.md) 完成 Bridge 构建；确保 MSFS 2024 已进入实际飞行。
-- 在 Host 顶部“MSFS 2024 Bridge”区域：点“浏览...”选择构建出的 `YunjiSimConnect.exe`，
+- 在 Host 顶部“MSFS 2024 Bridge”区域：点“浏览...”选择构建出的 `ChineseAiAtcBridge.exe`，
   选择“本机初始席位”，点击“连接”。
 - 观察：连接状态、遥测（高度/速度/位置等）、可选本机呼号、Bridge 进程与 `flightSequence`。
 - 依次测试：断开→重连；切换机模或重新载入飞行；关闭 Bridge 再重启；每次查看自动创建的
@@ -99,7 +99,7 @@ Host 的数据和设置位于 `%LOCALAPPDATA%\ChineseAiAtcPro\`（历史、航�
 - 在 MSFS 进入飞行且 Bridge 已构建后，先试单个机场：
 
   ```powershell
-  .\sdk\out\YunjiSimConnect.exe --airport-facility ZBAA
+  .\sdk\out\ChineseAiAtcBridge.exe --airport-facility ZBAA
   ```
 
   或运行批量扫描 `.\sdk\scan-airports.ps1`（中断可用 `-Resume`），保留 `sdk/out/` 下的配置与 JSONL 输出。
