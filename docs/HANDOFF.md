@@ -623,9 +623,9 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 72、🔄 66、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 2/20 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 72、🔄 66、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 3/20 已验证，4 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
-> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 2/20（PC-19、PC-15，2026-12-26），产品验收仍为 0/44。
+> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 3/20（PC-19、PC-15，2026-12-26；PC-02，2026-12-27），产品验收仍为 0/44。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -676,7 +676,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-43 | 🔄 家庭与网吧兼容 | ☑️ R16.08 安全退出及凭据清理（离线会话标记、网吧模式凭据/会话文件清理、异常退出下次启动恢复；真实 Windows/网吧环境未验） <br> ☐ R16.13 发布打包、兼容矩阵和验收记录 |
 | MOD-44 | 🔄 永久交接 | 🔄 V44a 逐项编号和验收证据 <br> 🔄 V44b 模块及总进度同步 <br> 🔄 V44c 每次任务交接和 main 提交追踪 |
 
-状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 2/20 已验证（PC-19、PC-15）。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
+状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 3/20 已验证（PC-19、PC-15、PC-02）。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
 
 
 ## 2026-12-16 · 阶段一离线机场工具
@@ -4431,6 +4431,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：PC-16（离线账户/云备份）→ PC-20（真实 AI 端点）→ PC-17（Windows 安装/打包）与 PC-18，然后 Bridge+MSFS 的 PC-01→PC-04 等。
 
 <a id="latest"></a>
+## 2026-12-27 · PC-02 第三次复测通过（电脑验证 3/20）
+
+- 电脑端用 main `3068880291035113665a95acb79d725075fa5d00` 源码（`main.zip` 2,351,478 字节 sha256 `3B882DF4CC70F83157D4E7D8B35056E629588BFA72E12FA368BFBF8F4B2C70D4`，解压至新目录）重新构建 Host Release（0 警告 0 错误）并 `dotnet publish -r win-x64 --self-contained true`（471 个文件；Host exe 151,552 字节 sha256 `A4960BE185EEF4763031CA843B192CD9B1FFE1D662D9AB233CF06C93BC26EA25`），Bridge 沿用 CI 运行 [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572) 产物（401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`；`3068880` 未改动 Bridge）。环境：Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET 8.0.428，MSFS 1.9.37.0 地面驻停 A321，本机初始席位“地面”。仅执行 PC-02，未重跑 PC-15/PC-19。
+- **PC-02 通过**：呼号始终 `ASXGS`；首次连接、断开重连、重载飞行（`SimConnect_FlightLoad` 返回 `0x00000000`，`flightSequence` 1→2）、终止并重启 Bridge（新 PID，`flightSequence` 重置 1）四阶段 `sim:user` SessionId 全部新建：`108c93549e5e4b53b1c3967c1b83c770` →（断开移除）→ `aa4af3657582470eb520b3e3e8e620d2` → `81b218fb14664303a6969135f61e5bdb` → `d7b16652dce249868d7146274d0fea39`；各阶段历史存储均为 `Healthy`、错误码为空，未出现 `SEQUENCE_MISMATCH`；Bridge PID 11172→26124→25708，最终 `EventJournalCount=1`、`HistoryCount=0`、`CurrentFlightPhase=Parked`、`ActiveStation=Ground`。
+- 证据：用户上传的 `summary(4).md`、5 张截图（`01-connected-new-host-new-session.png`、`02-disconnected.png`、`03-reconnected-new-session.png`、`04-reload-fs2-new-session.png`、`05-restart-bridge-fs1-new-session.png`）、`state-01-initial.txt` 至 `state-05-after-bridge-restart.txt`、`build-provenance.txt`、`main-commit.json`。呼号修复 `eaf5b12` 与新会话修复 `3068880` 均获实测确认。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
+- 统计：开发统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**（PC-19、PC-15、PC-02）；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：当前可开始 PC-01（用已有 Bridge 产物 `-BridgePath`/`-NoAutoBuild` 可跳过本机编译）、PC-03、PC-04、PC-20（真实端点/凭据，暂缓）；不建议重跑 PC-15/PC-19/PC-02。
+
 ## 2026-12-27 · PC-02 第二次未通过（SessionId 复用）与 Host 新会话修复（电脑验证 2/20）
 
 - 电脑端用 main `820b8115` 的自包含 Host 与 CI 运行 [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572) 的 `windows-native-evidence` Bridge（`ChineseAiAtcBridge.exe` 401,920 字节，sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`）复测 PC-02（Windows 10 Pro 23H2 22631.6060 x64 网吧环境；.NET 8.0.428；MSFS 1.9.37.0 地面驻停 A321；本机初始席位“地面”；证据为用户上传的 `summary(3).md`、5 张截图、`state-*.txt` 与 `initial-connect-uia.txt`）。仅执行 PC-02 复测，未重跑 PC-15/PC-19。

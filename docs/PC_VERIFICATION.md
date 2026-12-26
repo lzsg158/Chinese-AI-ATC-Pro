@@ -9,31 +9,31 @@ Last updated: 2026-12-27
 - 开发完成 ☑️：实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和 CI 已有证据。
 - 电脑验证：必须在 Windows PC、MSFS 2024、真实 COM、豆包授权账号、国内云/短信或安装环境中完成。
 - **本页任务没有已验证证据前，不得勾选为通过；电脑验证通过不等于产品整体完成。**
-- 当前：**2/20 已验证**；其中 **5 项当前可开始**（PC-01、PC-02、PC-03、PC-04、PC-20，开发预览或工具已具备），其余需等待对应开发完成。
+- 当前：**3/20 已验证**；其中 **4 项当前可开始**（PC-01、PC-03、PC-04、PC-20，开发预览或工具已具备），其余需等待对应开发完成。
 - 具体操作步骤、命令和证据模板见 [电脑测试操作指引](PC_TEST_GUIDE.md)。
 - 正式发布仍须完成 [发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)。
 - **2026-12-23 用户决定（历史）：** 当时没有可用 Windows 测试电脑，电脑验证任务整体待定，待用户以后到网吧统一处理；2026-12-26 已在网吧完成 PC-19、PC-15，其余任务继续按可用环境推进。待定不是通过，本页不改写任何验证结论。
 
 每个任务完成后，在本页记录：日期、代码提交、Windows/MSFS 版本、机模/机场、操作步骤、预期、实测、证据文件和结论。没有证据不能改成 ☑️。
 
-## 当前可开始（5 项）
+## 当前可开始（4 项）
 
 | ID | 相关项 | 在电脑上验证什么 | 前置 | 状态 |
 |---|---|---|---|---|
 | PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证 |
-| PC-02 | R05.03、R01.04、R01.10 | 启动 Windows Host 开发预览，连接/重连 Bridge，核对遥测、本机呼号、`flightSequence` 和自动会话清理 | 已构建 Host/Bridge；按 [Host README](../src/ChineseAiAtc.Host/README.md#本地运行) | ⚠️ 2026-12-27 第二次复测未通过（呼号 `ASXGS` 与首次 `sim:user` 创建已修复；重连/重载/重启 Bridge 后复用旧 SessionId，历史 Degraded / SEQUENCE_MISMATCH；Host 修复 `3068880` 待复测） |
 | PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界；离线手调检测器与无线电面板显示已开发完成（R03.03 离线范围），真实读取、驾驶舱手调识别与自动流程撤权未验证 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-04 | R17.03、R05.02、R05.04、V02 | 核对机场设施详情：跑道、滑行节点/路径、机位、廊桥；区分设施可读、地景包来源和画面可见性 | Windows、MSFS 2024；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-20 | V01 | 用真实 OpenAI 兼容端点与凭据验证 AI 候选提供方：候选受确定性校验约束、失败回退离线规则、审计不含密钥；核对 Host 环境配置与中文候选注入 | 真实端点与凭据；Host 开发预览 | ☐ 未验证 |
 
-PC-01/PC-02/PC-03/PC-04/PC-20 是当前可开始的**实机证据采集、Host 面板核对或真实端点验证**，不是最终产品功能验收。实际飞机/机模/机场数量、扫描完整性和异常记录均按 SDK 文档执行。PC-19 与 PC-15 已于 2026-12-26 通过，见下方验证记录。
+PC-01/PC-03/PC-04/PC-20 是当前可开始的**实机证据采集、Host 面板核对或真实端点验证**，不是最终产品功能验收。实际飞机/机模/机场数量、扫描完整性和异常记录均按 SDK 文档执行。PC-19 与 PC-15 已于 2026-12-26 通过、PC-02 于 2026-12-27 通过，见下方验证记录。
 
-## 已验证（2 项）
+## 已验证（3 项）
 
 | ID | 相关项 | 在电脑上验证什么 | 结果与证据 |
 |---|---|---|---|
 | PC-19 | R02.08 | 覆盖面板：频率计划与机场映射核对 | ☑️ 2026-12-26 通过（代码 `1123faa`；Windows 10 Pro 23H2 22631.6060，Host 自包含 .NET 8.0.34；270/270 机场、1350/1350 席位的覆盖面板核对通过；映射 0/270；证据 `C:\PC-evidence\PC-19-20261226\`）。详见下方验证记录。 |
 | PC-15 | R16.05、R16.11、V41 | 完整主界面、模块页、无线电面板、快捷键冲突和诊断导出 | ☑️ 2026-12-26 通过（复测代码 `820b8115`，含修复 `5144e4a`；Windows 10 Pro 23H2 22631.6060 x64 网吧环境，Host 自包含 .NET 8.0.34；F1–F5 全通过，F6 空 `flights` 目录显示 0 条说明、全新无目录显示 1 条 `SOURCE_DIRECTORY_MISSING` 诚实说明；证据 `C:\PC-evidence\PC-15-20261226-retest\`）。详见下方复测记录。 |
+| PC-02 | R05.03、R01.04、R01.10 | 启动 Windows Host 开发预览，连接/重连 Bridge，核对遥测、本机呼号、`flightSequence` 和自动会话清理 | ☑️ 2026-12-27 通过（代码 `3068880`，由最新 main 重新构建的自包含 Host，exe sha256 `A4960BE1…`；Bridge 沿用 CI 51974766572 产物 401,920 字节 sha256 `DFDE4AFA…`；Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET 8.0.428，MSFS 1.9.37.0 地面驻停 A321；呼号始终 `ASXGS`，四阶段 SessionId 均新建、历史全部 `Healthy`，`flightSequence` 1→2→1；证据为用户上传的 `summary(4).md`、5 张截图与 `state-*.txt`）。详见下方第三次验证记录。 |
 
 ### PC-19 验证记录（2026-12-26，通过）
 
@@ -63,7 +63,7 @@ PC-01/PC-02/PC-03/PC-04/PC-20 是当前可开始的**实机证据采集、Host �
 | PC-17 | R16.06–R16.08、R16.13、V42a–V42c | 统一安装包、MSFS 环境检测、自动更新、配置保存、安全退出、完整卸载 | ☐ 待实测（R16.06/R16.07/V42a–V42c 安装、检测、更新与卸载脚本已写；未在 Windows 构建或安装环境中验证，R16.08 离线开发完成） |
 | PC-18 | LIVE-05、R16.13 | 家庭与网吧环境全流程发布验收、凭据清理和兼容矩阵记录 | ☐ 待开发完成（R16.08 离线开发完成；R16.13 发布打包/兼容矩阵及 Windows 网吧环境验证待完成） |
 
-> PC-15 的 R16.05 离线仪表板与功能页、R16.11 离线诊断与导出、V41 离线无线电面板与快捷键冲突检查均已开发完成并可独立运行；2026-12-26 电脑首测未通过（F1–F6），修复提交 `5144e4a` 后同日在 Windows 复测通过（见下方复测记录）。PC-15 是 Windows 界面人工操作项，不包含真实 COM/音频/全局快捷键（这些单独由 PC-03/PC-06/PC-12 等验证）；电脑验证现为 2/20（PC-19、PC-15）。
+> PC-15 的 R16.05 离线仪表板与功能页、R16.11 离线诊断与导出、V41 离线无线电面板与快捷键冲突检查均已开发完成并可独立运行；2026-12-26 电脑首测未通过（F1–F6），修复提交 `5144e4a` 后同日在 Windows 复测通过（见下方复测记录）。PC-15 是 Windows 界面人工操作项，不包含真实 COM/音频/全局快捷键（这些单独由 PC-03/PC-06/PC-12 等验证）；电脑验证现为 3/20（PC-19、PC-15、PC-02）。
 
 ### PC-15 首次电脑验证记录（2026-12-26，未通过）
 
@@ -121,6 +121,15 @@ PC-01/PC-02/PC-03/PC-04/PC-20 是当前可开始的**实机证据采集、Host �
   - 未通过子项：重连后复用旧 SessionId 并出现 `SEQUENCE_MISMATCH`；重载飞行与重启 Bridge 后旧 `sim:user` 未清理/未重建，核心“按 `flightSequence`/进程清理或重建”验收不成立。
 - 证据：用户上传的 `summary(3).md`、5 张截图（`01-connected-asxgs-sim-user.png`、`02-disconnected.png`、`03-reconnected-same-session-degraded.png`、`04-after-flight-reload-fs2-same-session.png`、`05-after-bridge-restart-fs1-same-session.png`）、`state-*.txt`（含 `---CURRENT_BRIDGE_PROCESS_LATEST---` 段）与 `initial-connect-uia.txt`。仅执行 PC-02 复测，未重跑 PC-15/PC-19。
 - 结论：**未通过**，电脑验证仍为 **2/20**，完整产品验收仍 **0/44**。定位修复提交 `3068880`：`HostFlightAutomationCoordinator.ObserveUserTelemetry` 删除自动 `RecoverSession`（按呼号恢复持久化会话会复用旧 SessionId），改为始终 `Admit` 新 `sim:user` 会话；手动 `RecoverSession` 保留为操作员显式路径；更新 Host.Core 测试（断开重连后新 SessionId、`flightSequence`/进程变化各建新会话）。本地 Host.Core **347/347**、WPF Host Release **0 警告 0 错误**；CI 运行 [51977473454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51977473454)（Linux acceptance job `160706039718`、Windows acceptance job `160706039510`）均 success。仍须从最新 main 重新构建自包含 Host 后在 Windows 复测 PC-02（Bridge 未变，沿用同一 401,920 字节产物）。
+
+### PC-02 第三次电脑验证记录（2026-12-27，通过）
+
+- 代码/版本：main `3068880291035113665a95acb79d725075fa5d00`（含新会话修复 `3068880`）；`main.zip` 2,351,478 字节，sha256 `3B882DF4CC70F83157D4E7D8B35056E629588BFA72E12FA368BFBF8F4B2C70D4`；从源码重新构建 Host Release（0 警告 0 错误）并 `dotnet publish -r win-x64 --self-contained true`（471 个文件），新 Host exe 151,552 字节 sha256 `A4960BE185EEF4763031CA843B192CD9B1FFE1D662D9AB233CF06C93BC26EA25`。Bridge 沿用 CI 运行 51974766572 的 `windows-native-evidence` 产物（`ChineseAiAtcBridge.exe` 401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`；`3068880` 未改动 Bridge）。
+- 环境：Windows 10 Pro 23H2（22631.6060 x64），网吧环境；.NET SDK 8.0.428；MSFS 2024 1.9.37.0 地面驻停 A321；本机初始席位“地面”。
+- 步骤：按指南在 Host 选择 Bridge exe 并连接；依次执行断开→重连、重载飞行（`SimConnect_FlightLoad` 返回 `0x00000000`）、终止并等待监督器重启 Bridge；每阶段核对连接/呼号、`sim:user` SessionId、`flightSequence` 与历史存储状态。
+- 实际：四阶段 SessionId 依次为 `108c93549e5e4b53b1c3967c1b83c770` →（断开移除）→ `aa4af3657582470eb520b3e3e8e620d2` → `81b218fb14664303a6969135f61e5bdb` → `d7b16652dce249868d7146274d0fea39`，均不同且每次新建；全部历史存储 `Healthy`、错误码为空，未出现 `SEQUENCE_MISMATCH`；呼号始终 `ASXGS`；Bridge PID 11172→26124→25708，`flightSequence` 1→1→2→1；重连、重载、Bridge 重启后均出现新的“本机呼号会话：ASXGS。”日志；最终状态 `sim:user` 为 `d7b16652…`、`EventJournalCount=1`、`HistoryCount=0`、`CurrentFlightPhase=Parked`、`ActiveStation=Ground`。
+- 证据：用户上传的 `summary(4).md`、5 张截图（`01-connected-new-host-new-session.png`、`02-disconnected.png`、`03-reconnected-new-session.png`、`04-reload-fs2-new-session.png`、`05-restart-bridge-fs1-new-session.png`）、`state-01-initial.txt` 至 `state-05-after-bridge-restart.txt`、`build-provenance.txt`、`main-commit.json`。仅执行 PC-02 复测，未重跑 PC-15/PC-19。
+- 结论：**通过**，PC-02 第三次复测通过；电脑验证由 **2/20** 变为 **3/20**（PC-19、PC-15、PC-02）；完整产品验收仍 **0/44**。呼号读取修复 `eaf5b12` 与新会话修复 `3068880` 均获 PC 实测确认。
 
 ## 任务与发布门禁
 

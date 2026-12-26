@@ -2019,3 +2019,10 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 电脑端复测（Host main `820b8115`，Bridge 来自 CI 运行 51974766572，401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`；Windows 10 Pro 23H2 22631.6060 x64，.NET 8.0.428，MSFS 1.9.37.0）：`callsign="ASXGS"` 与首次 `sim:user` 创建、断开移除通过；但重连、重载飞行（`flightSequence` 1→2）和重启 Bridge 后复用同一 SessionId，历史 `Degraded / SEQUENCE_MISMATCH`，`sim:user` 未清理/重建。证据为用户上传的 `summary(3).md`、5 张截图、`state-*.txt` 与 `initial-connect-uia.txt`。电脑验证仍 2/20。
 - 修复 `3068880`：`HostFlightAutomationCoordinator.ObserveUserTelemetry` 删除自动 `RecoverSession`，始终 `Admit` 新 `sim:user` 会话；手动 `RecoverSession` 保留。Host.Core 测试 `ObserveUserTelemetry_EntryPathAdmitsAppliesPhaseAndCreatesFreshSessionAfterDisconnect` 断言重连后新 SessionId 与初始阶段，新增 `ObserveUserTelemetry_FlightSequenceAndProcessChangeCreateFreshSessions` 断言 `flightSequence` 与进程变化各建新会话。
 - 本地 Host.Core **347/347**、WPF Host Release **0 警告 0 错误**；CI 运行 [51977473454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51977473454) Linux job `160706039718`、Windows job `160706039510` 均 success。`sdk/bridge.cpp` 未改动，Bridge 沿用 51974766572 产物；PC-02 仍需用最新 main 重新构建的自包含 Host 在 Windows 复测。
+
+
+## 2026-12-27 · PC-02 复测通过（Windows 电脑验证，电脑验证 3/20）
+- 版本：main `3068880291035113665a95acb79d725075fa5d00`；由源码重新构建 Host（0 警告 0 错误）并 self-contained 发布（471 个文件，Host exe 151,552 字节 sha256 `A4960BE185EEF4763031CA843B192CD9B1FFE1D662D9AB233CF06C93BC26EA25`）；Bridge 沿用 CI 运行 51974766572 的 `ChineseAiAtcBridge.exe`（401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`）。
+- 环境：Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET SDK 8.0.428，MSFS 1.9.37.0 地面驻停 A321，本机初始席位“地面”。
+- 结果：呼号始终 `ASXGS`；首次连接 `108c9354…` → 断开移除 → 重连 `aa4af365…` → 重载飞行（`flightSequence` 1→2）`81b218fb…` → 重启 Bridge（新 PID，`flightSequence` 1）`d7b16652…`，四个 SessionId 全部新建；各阶段历史存储均为 `Healthy`、错误码为空，无 `SEQUENCE_MISMATCH`；Bridge PID 11172→26124→25708。证据为用户上传的 `summary(4).md`、5 张截图、`state-01-initial.txt` 至 `state-05-after-bridge-restart.txt` 与 `build-provenance.txt`/`main-commit.json`。仅执行 PC-02，未重跑 PC-15/PC-19，未运行离线测试。
+- 结论：PC-02 第三次复测通过，电脑验证由 2/20 变为 **3/20**（PC-19、PC-15、PC-02）；离线测试计数不变。

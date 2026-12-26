@@ -3,6 +3,11 @@
 Last updated: 2026-12-27
 
 
+## 2026-12-27 · PC-02 第三次复测通过（电脑验证 3/20）
+
+- PC-02 第三次电脑验证通过：main `3068880` 源码重新构建并 self-contained 发布的 Host（exe 151,552 字节 sha256 `A4960BE185EEF4763031CA843B192CD9B1FFE1D662D9AB233CF06C93BC26EA25`）+ CI 运行 51974766572 的 Bridge（401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`）；Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET 8.0.428，MSFS 1.9.37.0 地面驻停 A321。呼号始终 `ASXGS`；首次连接、断开重连、重载飞行（`flightSequence` 1→2）、重启 Bridge（新 PID，`flightSequence` 回到 1）四阶段 SessionId 全部新建（`108c9354…` → `aa4af365…` → `81b218fb…` → `d7b16652…`），历史存储全部 `Healthy`、错误码为空，无 `SEQUENCE_MISMATCH`。证据为用户上传的 `summary(4).md`、5 张截图与 `state-*.txt`。电脑验证由 **2/20** 变为 **3/20**（PC-19、PC-15、PC-02）；完整产品验收仍 **0/44**。
+- 开发统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1。仅执行 PC-02 复测，未重跑 PC-15/PC-19。
+
 ## 2026-12-27 · PC-02 第二次未通过（SessionId 复用）与 Host 新会话修复（电脑验证 2/20）
 
 - PC-02 第二次电脑验证未通过（Host main `820b8115`；CI 运行 51974766572 的 Bridge 401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`；Windows 10 Pro 23H2 22631.6060 x64，.NET 8.0.428，MSFS 1.9.37.0 地面驻停）：呼号修复验证通过（`callsign="ASXGS"`、首次 `sim:user` 创建、断开移除会话），但重连、重载飞行（`flightSequence` 1→2）和重启 Bridge（新 PID、`flightSequence` 重置 1）后复用同一 SessionId `40b51…`，历史 `Degraded / SEQUENCE_MISMATCH`，旧 `sim:user` 未清理/未重建。证据为用户上传的 `summary(3).md`、5 张截图、`state-*.txt` 与 `initial-connect-uia.txt`。电脑验证保持 **2/20**，完整产品验收 **0/44**。

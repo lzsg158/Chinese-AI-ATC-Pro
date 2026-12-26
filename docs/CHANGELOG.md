@@ -9,6 +9,10 @@
 
 # Changelog
 
+## 2026-12-27 · PC-02 第三次复测通过（电脑验证 3/20）
+- PC-02 第三次电脑验证通过：用 main `3068880` 重新构建并 self-contained 发布的 Host + CI 运行 51974766572 的 Bridge，在 Windows 10 Pro 23H2 22631.6060 x64 / .NET 8.0.428 / MSFS 1.9.37.0 地面驻停 A321 复测。呼号始终 `ASXGS`；首次连接、断开重连、重载飞行（`flightSequence` 1→2）、重启 Bridge（新 PID，`flightSequence` 回到 1）四阶段 SessionId 全部新建，历史存储全部 `Healthy`，无 `SEQUENCE_MISMATCH`；证据为用户上传的 `summary(4).md`、5 张截图与 `state-*.txt`。
+- 电脑验证由 2/20 变为 **3/20**（PC-19、PC-15、PC-02）；开发统计不变（44 模块 17/26/1/0，140 项 72/66/1/1）；完整产品验收仍 0/44。
+
 ## 2026-12-27 · PC-02 第二次未通过（SessionId 复用）与 Host 新会话修复
 - PC-02 第二次电脑验证未通过：新 Bridge 呼号修复验证通过（`callsign="ASXGS"`、首次 `sim:user` 创建、断开移除会话），但重连、重载飞行（`flightSequence` 1→2）及重启 Bridge 后复用旧 SessionId `40b51…`，历史 `Degraded / SEQUENCE_MISMATCH`，`sim:user` 未清理/未重建。证据为用户上传的 `summary(3).md`、5 张截图、`state-*.txt` 与 `initial-connect-uia.txt`，电脑验证仍 2/20。
 - Host 修复 `3068880`：`HostFlightAutomationCoordinator.ObserveUserTelemetry` 删除自动 `RecoverSession`，始终创建新 `sim:user` 会话（手动 `RecoverSession` 保留为显式路径）；测试覆盖断开重连、`flightSequence` 变化与 Bridge 进程变化新建会话。本地 Host.Core 347/347、WPF Host Release 0 警告 0 错误；CI [51977473454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51977473454) Linux/Windows 均 success；待新 Host 构建复测 PC-02。
