@@ -1299,9 +1299,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 ## 2026-12-25 · MOD-39 / R16.09 离线账号服务与客户端会话边界
 
-- 模型 `src/ChineseAiAtc.Core/Models/AccountModels.cs`：`AccountChannel { Phone, Email }`、`AccountVerificationPurpose { Register, Login, Recover }`、`AccountOperationStatus { Succeeded, InvalidInput, AccountNotFound, AccountExists, AlreadyVerified, CodeNotFound, CodeExpired, InvalidCode, TooManyCodeAttempts, Cooldown, SessionInvalid, InvalidCredentials, ServiceUnavailable, NotFound, SignedOutLocally, Failed }`、`AccountSession`（会话号、账号号、渠道、规范化地址、令牌、签发/过期 UTC）、`AccountResult`（状态、消息、会话、`OfflineDebugCode`，后者仅离线参考服务返回且文档明示不用于生产）。
-- `src/ChineseAiAtc.Core/Services/AccountValidation.cs`：`NormalizePhone`、`NormalizeEmail`、`IsValidPhone`、`IsValidEmail`、`IsValidPassword`、`IsValidVerificationCode`、`FixedTimeCodeEquals`。
-- `IAccountService`：`RequestVerificationCodeAsync`、`RegisterAsync`、`VerifyAsync`、`LoginAsync`、`RecoverAsync`、`LogoutAsync`、`ValidateSessionAsync`、`GetProfileAsync`。`OfflineAccountService(Func<DateTimeOffset>? clock = null, Func<string>? codeGenerator = null, IAccountSessionVault? vault = null)` 提供离线参考实现：验证码 10 分钟有效、重发 60 秒冷却、最多 5 次尝试、PBKDF2-SHA256 100000 次/32 字节/随机盐、会话 30 天、退出或找回撤销会话（找回撤销该账号全部会话）；未注册/重复注册/已核实等返回明确状态。
+- 模型 `src/ChineseAiAtc.Core/Models/AccountModels.cs`：`AccountChannel { Phone, Email, Username }`、`AccountVerificationPurpose { Register, Login, Recover }`、`AccountOperationStatus { Succeeded, InvalidInput, AccountNotFound, AccountExists, AlreadyVerified, CodeNotFound, CodeExpired, InvalidCode, TooManyCodeAttempts, Cooldown, SessionInvalid, InvalidCredentials, ServiceUnavailable, NotFound, SignedOutLocally, Failed }`、`AccountSession`（会话号、账号号、渠道、规范化地址、令牌、签发/过期 UTC）、`AccountResult`（状态、消息、会话、`OfflineDebugCode`，后者仅离线参考服务返回且文档明示不用于生产）。
+- `src/ChineseAiAtc.Core/Services/AccountValidation.cs`：`InvalidIdentifierMessage(channel)`、`TryNormalizeIdentifier(channel, raw, out normalized)`（`Username` 去首尾空白、1–32 字符、拒绝控制字符；旧 `Phone`/`Email` 规则保留）、`IsValidPhone`、`IsValidEmail`、`IsValidPassword`、`IsValidVerificationCode`、`FixedTimeCodeEquals`。
+- `IAccountService`：`RequestVerificationCodeAsync`、`RegisterAsync`、`VerifyAsync`、`LoginAsync`、`RecoverAsync`、`LogoutAsync`、`ValidateSessionAsync`、`GetProfileAsync`。`OfflineAccountService(Func<DateTimeOffset>? clock = null, Func<string>? codeGenerator = null, IAccountSessionVault? vault = null)` 提供离线参考实现：验证码 10 分钟有效、重发 60 秒冷却、最多 5 次尝试、PBKDF2-SHA256 100000 次/32 字节/随机盐、会话 30 天、退出或找回撤销会话（找回撤销该账号全部会话）；未注册/重复注册/已核实等返回明确状态。`Username` 渠道的 `RegisterAsync` 直接创建已核实账号并返回会话（无需验证码）；`RequestVerificationCodeAsync`/`VerifyAsync` 返回 `AlreadyVerified`；`RecoverAsync` 返回 `InvalidIdentifier`（不支持离线找回）。账户索引对标识大小写不敏感。
 - `IAccountSessionVault`/`InMemoryAccountSessionVault`（仅进程内存，不落盘）与 `AccountScopedDataStore`（按会话账号 ID 存取并在空会话时抛错）。`AccountClient(IAccountService)`：输入校验、只保存最小会话、`CurrentSession`/`CurrentAccountId`、`RequestVerificationCodeAsync`、`RegisterAsync`、`VerifyAsync`、`LoginAsync`、`RecoverAsync`、`LogoutAsync`、`ValidateSessionAsync`、`GetProfileAsync`、`PutAccountValue`/`TryGetAccountValue`/`ClearAccountData`；服务异常返回 `ServiceUnavailable` 并保留当前会话；离线退出 `LogoutAsync` 返回 `SignedOutLocally` 并清空本地会话与数据；`IAccountService` 不可达时通过 `CloudServiceContinuity` 上报 `CloudDependentFeature.Account`，不阻塞本地 ATC。真实云适配器、短信/邮件、OS 受保护持久化 vault 与 Windows 界面验证待做。
 
 ## 2026-12-25 · MOD-35 / R06.04、R16.01 离线航线地图层与进度
@@ -1397,7 +1397,7 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 <a id="mod39-host-account-window"></a>
 ## MOD-39 · Host 离线账户窗口
 
-- `src/ChineseAiAtc.Host/AccountWindow.xaml(.cs)` 与 `MainWindow`/`ModulePagesWindow` 入口：支持注册、登录、发送验证码、验证、找回、退出等离线账户流程（具体按钮/字段以窗口为准），调用 Core `AccountClient`/`OfflineAccountService`；不访问真实网络或短信/邮件服务，不保存明文密码/验证码，账号隔离数据与本地会话边界由 Core 服务管理。
+- `src/ChineseAiAtc.Host/AccountWindow.xaml(.cs)` 与 `MainWindow`/`ModulePagesWindow` 入口：当前只保留“登录 / 注册”两态，字段为用户名、密码、显示名（注册）；使用 `AccountChannel.Username`（任意用户名 1–32 字符，无需手机号/邮箱/验证码），注册成功自动登录，支持校验会话与退出；旧手机/邮箱/验证码/找回流程不在窗口提供，仅在 Core 服务边界保留以兼容适配器。调用 Core `AccountClient`/`OfflineAccountService`；不访问真实网络或短信/邮件服务，不保存明文密码/验证码。
 - 真实账号系统、会话令牌持久化（OS 受保护存储）、短信/邮件送达和 Windows 实机交互仍属 PC-16。
 
 <a id="v01-http-ai"></a>

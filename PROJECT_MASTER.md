@@ -100,3 +100,5 @@ A source-independent METAR/SPECI parser now extracts wind, visibility, RVR, pres
 
 - lin 确认 TeamCity 为唯一正式自动构建与验收平台。CircleCI 工作流在仓库配置中禁用（`when: false`），保留历史测试定义及共享 SDK 构建脚本，不删除测试、不降低 TeamCity 验收标准。历史 CircleCI 结果仅作历史记录。
 - CircleCI 服务端项目连接未解除，可能仍产生空流水线或旧任务通知；已启动的任务不受本提交影响。TeamCity 最新提交验收结果需独立核实，不提前标记通过。
+
+2026-12-27 MOD-39 R16.09 按用户要求取消手机号登录，统一为任意用户名（1–32 字符，去首尾空白、拒绝控制字符）注册：`OfflineAccountService` 对 Username 直接创建已核实账户并建立会话，`AccountClient.RegisterAsync` 注册成功即保存会话，验证码/找回请求分别返回 `AlreadyVerified`/不支持；Host 账户窗口改为“登录 / 注册”两态，移除渠道切换、验证码与找回密码页签，旧 Phone/Email 渠道保留在 Core 服务边界兼容适配器。新增 `UsernameRegistrationIsDirectAndAcceptsArbitraryNames` 测试；本地 Core 1599/1599、WPF Host Release 0 警告 0 错误；提交 `8a7587b`，GitHub Actions 运行 51984695494 的 Linux/Windows 作业均 success。开发统计与电脑验证计数不变。

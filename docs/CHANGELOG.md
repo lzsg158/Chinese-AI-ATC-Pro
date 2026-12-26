@@ -9,6 +9,12 @@
 
 # Changelog
 
+## 2026-12-27 · MOD-39 统一任意用户名注册登录（离线范围）
+
+- 用户要求取消手机号登录；`AccountChannel` 新增 `Username`（去首尾空白、1–32 字符、拒绝控制字符，任意用户名），Host 账户窗口只保留登录/注册两态与用户名/密码/显示名，移除渠道、验证码与找回密码输入；旧 Phone/Email 渠道保留在 Core 服务边界内。
+- 离线参考服务对用户名注册直接创建已核实账户并返回会话；`AccountClient.RegisterAsync` 自动保存会话；重复注册、短密码、空用户名/超长用户名有明确拒绝；新增 `UsernameRegistrationIsDirectAndAcceptsArbitraryNames` 测试。
+- 本地 Core **1599/1599**、WPF Host Release **0 警告 0 错误**；提交 `8a7587b`，GitHub Actions [51984695494](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51984695494) 的 Linux、Windows 作业均 success。统计不变：44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 3/20，完整产品验收 0/44。
+
 ## 2026-12-27 · PC-02 第三次复测通过（电脑验证 3/20）
 - PC-02 第三次电脑验证通过：用 main `3068880` 重新构建并 self-contained 发布的 Host + CI 运行 51974766572 的 Bridge，在 Windows 10 Pro 23H2 22631.6060 x64 / .NET 8.0.428 / MSFS 1.9.37.0 地面驻停 A321 复测。呼号始终 `ASXGS`；首次连接、断开重连、重载飞行（`flightSequence` 1→2）、重启 Bridge（新 PID，`flightSequence` 回到 1）四阶段 SessionId 全部新建，历史存储全部 `Healthy`，无 `SEQUENCE_MISMATCH`；证据为用户上传的 `summary(4).md`、5 张截图与 `state-*.txt`。
 - 电脑验证由 2/20 变为 **3/20**（PC-19、PC-15、PC-02）；开发统计不变（44 模块 17/26/1/0，140 项 72/66/1/1）；完整产品验收仍 0/44。

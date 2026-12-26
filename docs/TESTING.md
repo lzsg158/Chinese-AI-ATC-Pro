@@ -2026,3 +2026,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 环境：Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET SDK 8.0.428，MSFS 1.9.37.0 地面驻停 A321，本机初始席位“地面”。
 - 结果：呼号始终 `ASXGS`；首次连接 `108c9354…` → 断开移除 → 重连 `aa4af365…` → 重载飞行（`flightSequence` 1→2）`81b218fb…` → 重启 Bridge（新 PID，`flightSequence` 1）`d7b16652…`，四个 SessionId 全部新建；各阶段历史存储均为 `Healthy`、错误码为空，无 `SEQUENCE_MISMATCH`；Bridge PID 11172→26124→25708。证据为用户上传的 `summary(4).md`、5 张截图、`state-01-initial.txt` 至 `state-05-after-bridge-restart.txt` 与 `build-provenance.txt`/`main-commit.json`。仅执行 PC-02，未重跑 PC-15/PC-19，未运行离线测试。
 - 结论：PC-02 第三次复测通过，电脑验证由 2/20 变为 **3/20**（PC-19、PC-15、PC-02）；离线测试计数不变。
+
+## 2026-12-27 · MOD-39 统一任意用户名注册登录（离线）
+
+- 新增 `tests/ChineseAiAtc.Core.Tests/AccountServiceTests.cs` 的 `UsernameRegistrationIsDirectAndAcceptsArbitraryNames`：任意用户名（含中文、空格、符号）注册直接 `Succeeded` 并返回会话；`RequestVerificationCodeAsync` 返回 `AlreadyVerified`；错误密码 `InvalidCredentials`；重复注册 `AccountExists`；退出后登录成功；空/33 字符用户名 `InvalidIdentifier`；短密码 `InvalidPassword`。
+- 本地：`AccountServiceTests` 9/9 通过；Core **1599/1599**；Host.Core 未改动（最近 347/347）；WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 1 个 CS1998 警告）。提交 `8a7587b`；GitHub Actions [51984695494](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51984695494) 的 Linux acceptance job `160728959370`、Windows acceptance job `160728959667` 均 success。仅离线参考服务，不代表真实云账号/短信/邮件或 Windows 界面验收。

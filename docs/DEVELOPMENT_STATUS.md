@@ -3,6 +3,13 @@
 Last updated: 2026-12-27
 
 
+## 2026-12-27 · MOD-39 统一任意用户名注册登录（离线范围）
+
+- `AccountChannel` 新增 `Username`：任意用户名 1–32 字符（去首尾空白、拒绝控制字符），无需手机号/邮箱/验证码；离线参考服务对用户名注册直接创建已核实账户并自动建立会话，`RegisterAsync` 返回会话，`RequestVerificationCodeAsync`/`VerifyAsync` 返回 `AlreadyVerified`，`RecoverAsync` 不支持离线找回；手机/邮箱旧渠道保留兼容。
+- `AccountWindow` 改为“登录 / 注册”两态，仅用户名、密码、显示名（注册）；删除渠道切换、验证码和找回密码页签。`AccountClient.RegisterAsync` 注册成功即保存会话。
+- 新增 `AccountServiceTests.UsernameRegistrationIsDirectAndAcceptsArbitraryNames`；本地 Core **1599/1599**、WPF Host Release **0 警告 0 错误**；提交 `8a7587b`，GitHub Actions [51984695494](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51984695494) 的 Linux、Windows 作业均 success。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · PC-02 第三次复测通过（电脑验证 3/20）
 
 - PC-02 第三次电脑验证通过：main `3068880` 源码重新构建并 self-contained 发布的 Host（exe 151,552 字节 sha256 `A4960BE185EEF4763031CA843B192CD9B1FFE1D662D9AB233CF06C93BC26EA25`）+ CI 运行 51974766572 的 Bridge（401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`）；Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET 8.0.428，MSFS 1.9.37.0 地面驻停 A321。呼号始终 `ASXGS`；首次连接、断开重连、重载飞行（`flightSequence` 1→2）、重启 Bridge（新 PID，`flightSequence` 回到 1）四阶段 SessionId 全部新建（`108c9354…` → `aa4af365…` → `81b218fb…` → `d7b16652…`），历史存储全部 `Healthy`、错误码为空，无 `SEQUENCE_MISMATCH`。证据为用户上传的 `summary(4).md`、5 张截图与 `state-*.txt`。电脑验证由 **2/20** 变为 **3/20**（PC-19、PC-15、PC-02）；完整产品验收仍 **0/44**。
