@@ -70,7 +70,7 @@ TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
 此模式不启动遥测请求，也不读机场频率。它调用 MSFS 2024 新增的 [SimConnect_RequestAllFacilities](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/facilities/simconnect_requestallfacilities/)，请求世界范围内的机场设施清单，不受飞机当前位置影响。旧的 `SimConnect_RequestFacilitiesList_EX1` 只返回现实气泡缓存附近的设施，不用于全国扫描。此程序不请求 VOR、NDB 或航点，也不读取机场频率。注意：世界范围设施清单只证明模拟器设施数据库有记录，**不等于证明某个第三方/默认可视化机场场景已安装并正确渲染**；可视场景仍需单独验证。
 
 - 单条 `type: airportInventory`：`source=MSFS2024_SIMCONNECT`、`icao`、`region`、`lat/lon`、`elevationM/elevationFt`、`packetIndex/rowIndex`。它保留 1–8 位英文数字标识；区域可以未提供。全国自编频率工具应按自身服务范围筛选，不用该行认证设施详情。
-- 返回一条终止记录 `type: airportInventoryResult`：`status`、`reason`、`expectedPackets`（未知时为 `null`）、`receivedPackets`、`reportedRows`、`validRows`、`invalidRows`、`rejectedPackets`。已收到的包必须使用同一请求、总包数一致、每个包序号齐全且无重复，字节长度必须吻合该包 SDK 行数，所有机场行均有效，才报告 `complete` 并返回 0。 `partial` 或 `unavailable` 返回非零，客户端不能发布该快照为全量；45 秒等待到期不补造缺包。未逐个请求经纬度以外的地面设施，记录也不证明三方机场覆盖范围。
+- 返回一条终止记录 `type: airportInventoryResult`：`status`、`reason`、`expectedPackets`（未知时为 `null`）、`receivedPackets`、`reportedRows`、`validRows`、`invalidRows`、`rejectedPackets`。已收到的包必须使用同一请求、总包数一致、每个包序号齐全且无重复，所有机场行均有效，才报告 `complete` 并返回 0。 `partial` 或 `unavailable` 返回非零，客户端不能发布该快照为全量；45 秒等待到期不补造缺包。MSFS 2024 机场清单单行按固定偏移解码（Ident[9]@0、Region[3]@9、Latitude@12、Longitude@20、Altitude@28），支持 36/40/41 字节步长（41 字节为 36 数据 + 5 尾部填充；不得使用编译器 `sizeof` 作为行宽）；其余步长或尾部填充长度一律整包拒绝。未逐个请求经纬度以外的地面设施，记录也不证明三方机场覆盖范围。
 - 同一机场标识可以出现在不同地区或场景，目录保留原始记录。全国分配工具必须保留地域诊断，不可将单独的 ICAO 标识当成整个世界唯一数据库键。
 
 单机场详细设施查询（只读，不启动遥测）：

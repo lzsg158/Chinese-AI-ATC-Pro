@@ -1613,3 +1613,10 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - 新增 `UsernameRecoveryAndAccountStorePersistAcrossRestart`：注册中文用户名 → 重启服务登录 → 用户名找回（空 code）→ 旧 token 失效、旧密码失效、新密码成功 → 第三个服务实例仍可用新密码登录 → 未知用户 `AccountNotFound`、短密码 `InvalidPassword`、空用户名 `InvalidIdentifier`；并断言账号文件不含明文密码。
 - 命令：本地账户测试 `mstest-lite --filter=AccountServiceTests` 通过 **10/10**；Core 全量 **1600/1600**；WPF Host Release **0 警告 0 错误**；Host.Core 最近 347/347（本轮未改）。
 - 真实 Windows DPAPI 记住登录、真实云账号/身份找回、短信邮件与 PC-16 界面验证需电脑验证（见 PC_VERIFICATION.md）；本轮 README/API 未将离线测试当成电脑验证通过。
+
+## 2026-12-27 · R01.04 Bridge 机场清单行步长与 PowerShell BOM（离线）
+
+- `sdk/inventory_test.cpp` 新增：41 字节步长（2 行 82 字节、1 行 41 字节）与 40 字节步长完成校验；未知步长 38/76/42 字节整包拒绝；按固定偏移解码 `Ident[9]@0/Region[3]@9/lat@12/lon@20/alt@28`；35 字节短行拒绝。命令：`g++ -std=c++20 -O2 -Wall -Wextra -Werror -pedantic -I sdk sdk/inventory_test.cpp -o /tmp/inventory_test && /tmp/inventory_test` 全部断言通过（Linux 无 MSVC，未本地编译 `sdk/bridge.cpp`；Windows CI 编译验证）。
+- `sdk/scan-airports.ps1` 等 5 个含中文 PowerShell 脚本补 UTF-8 BOM，避免 PowerShell 5.1 按 GBK 误读；不影响脚本逻辑。
+- PC-01 首次电脑验证（2026-12-27）记录在 `docs/PC_VERIFICATION.md`：失败原因 `expectedPackets=74/receivedPackets=0/rejectedPackets=74/sdk_timeout`，未生成 JSONL/账本；本次修复后需重新构建 Bridge 复测，不能据此打勾。
+

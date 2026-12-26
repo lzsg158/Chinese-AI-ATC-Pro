@@ -4431,6 +4431,15 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：PC-16（离线账户/云备份）→ PC-20（真实 AI 端点）→ PC-17（Windows 安装/打包）与 PC-18，然后 Bridge+MSFS 的 PC-01→PC-04 等。
 
 <a id="latest"></a>
+## 2026-12-27 · R01.04 Bridge 机场清单行步长修复与 PowerShell BOM（PC-01 重测前置）
+
+- 用户（m12784）要求“修好” PC-01 的 Bridge 清单解析阻塞。修复 `sdk/inventory.hpp`/`sdk/bridge.cpp`：不再用 `sizeof(SIMCONNECT_DATA_FACILITY_AIRPORT)`/结构体 `memcpy` 作为行宽；改为固定偏移解码（Ident[9]@0、Region[3]@9、Latitude@12、Longitude@20、Altitude@28），按 `m.dwArraySize` 与总字节数接受 **36/40/41 字节**行步长（41=36 数据+5 尾部），其他步长整包拒绝；`InventoryProgress` 保留原有 count/index/rows/重复包/零行/总数一致校验，暴露 `rowStride()` 供写入端使用；新增 `decodeAirportInventoryRow` 供离线单测。`sdk/inventory_test.cpp` 增加 41/40 步长、未知步长拒绝与字段偏移解码断言（35 字节短行拒绝）。
+- 同批修复 5 个含中文的 PowerShell 5.1 脚本缺少 UTF-8 BOM：`installer/build-installer.ps1`、`sdk/scan-airports.ps1`、`sdk/scan-scenery-packages.ps1`、`tools/package_bridge_monitor.ps1`、`tools/update-check.ps1`；避免 Windows PowerShell 5.1 把 UTF-8 中文按 GBK 误读导致扫描脚本无法启动。
+- 本地离线验证：`g++ -std=c++20 -O2 -Wall -Wextra -Werror -pedantic -I sdk sdk/inventory_test.cpp` 编译并通过全部断言（本轮无 MSVC，未本地编译 `sdk/bridge.cpp`；bridge 编译由 Windows CI 验证）。
+- 提交 `27253a0`（清单修复）已推送；GitHub Actions 运行 [51988741570](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51988741570) 的 Linux acceptance job `160741796118`、Windows acceptance job `160741796506` 均 success。提交 `ad2d21b`（BOM）已推送；GitHub Actions 运行 [51989203673](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51989203673) 的 Linux acceptance job `160743259776`、Windows acceptance job `160743260059` 均 success。`sdk/README.md` 同步写明行步长与字段偏移；消息队列/协议不变。
+- **PC-01 仍为 ☐ 未验证**：2026-12-27 首次电脑验证（Windows/MSFS 2024，main `3068880` 源码解压，Bridge 为 CI 51974766572 产物 sha256 `DFDE4AFA…`）在清点阶段失败，Bridge 返回 `expectedPackets=74, receivedPackets=0, reportedRows=0, validRows=0, invalidRows=0, rejectedPackets=74, reason=sdk_timeout`，脚本 `scan-airports.ps1:91` 报 `Incomplete inventory packets.`，未进入设施批次，也未生成正式扫描 JSONL/映射账本/覆盖报告；证据 `C:\PC-evidence\PC-01-20261227\`、`summary(5).md`。失败原因与本修复一致，须重新下载最新 main 构建 Bridge 后复测 PC-01（`-NoAutoBuild -BridgePath <新 Bridge>`；脚本 BOM 已修，无需再复制镜像改 BOM）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**（PC-19、PC-15、PC-02）；完整产品验收 **0/44**。下一步：Windows 端从最新 main 重新构建 Bridge → 复测 PC-01（再按指南继续 PC-03/PC-04/PC-20）。
+
 ## 2026-12-27 · MOD-39 R16.09 找回密码、离线账号持久化与记住登录（离线参考）
 
 - 用户要求恢复找回密码，并开发“记住登录用户名和密码”。`OfflineAccountService` 新增可选 `accountStorePath`（Host 使用 `%LOCALAPPDATA%\ChineseAiAtcPro\offline-accounts.json`）：启动加载、注册/验证/找回后原子写回；仅保存账号标识、显示名、PBKDF2-SHA256 盐与哈希，**不保存明文密码**；损坏/IO 异常按空目录处理。

@@ -132,6 +132,8 @@ Host 的数据和设置位于 `%LOCALAPPDATA%\ChineseAiAtcPro\`（历史、航�
 
 ### PC-01 · 全国机场设施扫描与映射账本（需要 MSFS 和官方 SDK）
 
+> 2026-12-27 更新：首次 PC-01 尝试因 Bridge 机场清单行宽校验全部被拒（`rejectedPackets=74`）失败；修复已提交（`27253a0` 清单步长、`ad2d21b` PowerShell BOM）。复测前请用最新 main 重新构建 Bridge（`sdk\build.ps1`），或使用最新 CI `windows-native-evidence` 产物；无需再手工给 `.ps1` 补 BOM。
+
 - 在 Visual Studio 2022 x64 Native Tools PowerShell 中构建 Bridge：
 
   ```powershell

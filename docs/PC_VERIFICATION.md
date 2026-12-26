@@ -20,7 +20,7 @@ Last updated: 2026-12-27
 
 | ID | 相关项 | 在电脑上验证什么 | 前置 | 状态 |
 |---|---|---|---|---|
-| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证 |
+| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-27 首次尝试失败：清单 74 包全部因行宽校验被拒，`sdk_timeout`；修复 `27253a0`/`ad2d21b` 待新 Bridge 复测） |
 | PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界；离线手调检测器与无线电面板显示已开发完成（R03.03 离线范围），真实读取、驾驶舱手调识别与自动流程撤权未验证 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-04 | R17.03、R05.02、R05.04、V02 | 核对机场设施详情：跑道、滑行节点/路径、机位、廊桥；区分设施可读、地景包来源和画面可见性 | Windows、MSFS 2024；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-20 | V01 | 用真实 OpenAI 兼容端点与凭据验证 AI 候选提供方：候选受确定性校验约束、失败回退离线规则、审计不含密钥；核对 Host 环境配置与中文候选注入 | 真实端点与凭据；Host 开发预览 | ☐ 未验证 |
@@ -130,6 +130,15 @@ PC-01/PC-03/PC-04/PC-20 是当前可开始的**实机证据采集、Host 面板�
 - 实际：四阶段 SessionId 依次为 `108c93549e5e4b53b1c3967c1b83c770` →（断开移除）→ `aa4af3657582470eb520b3e3e8e620d2` → `81b218fb14664303a6969135f61e5bdb` → `d7b16652dce249868d7146274d0fea39`，均不同且每次新建；全部历史存储 `Healthy`、错误码为空，未出现 `SEQUENCE_MISMATCH`；呼号始终 `ASXGS`；Bridge PID 11172→26124→25708，`flightSequence` 1→1→2→1；重连、重载、Bridge 重启后均出现新的“本机呼号会话：ASXGS。”日志；最终状态 `sim:user` 为 `d7b16652…`、`EventJournalCount=1`、`HistoryCount=0`、`CurrentFlightPhase=Parked`、`ActiveStation=Ground`。
 - 证据：用户上传的 `summary(4).md`、5 张截图（`01-connected-new-host-new-session.png`、`02-disconnected.png`、`03-reconnected-new-session.png`、`04-reload-fs2-new-session.png`、`05-restart-bridge-fs1-new-session.png`）、`state-01-initial.txt` 至 `state-05-after-bridge-restart.txt`、`build-provenance.txt`、`main-commit.json`。仅执行 PC-02 复测，未重跑 PC-15/PC-19。
 - 结论：**通过**，PC-02 第三次复测通过；电脑验证由 **2/20** 变为 **3/20**（PC-19、PC-15、PC-02）；完整产品验收仍 **0/44**。呼号读取修复 `eaf5b12` 与新会话修复 `3068880` 均获 PC 实测确认。
+
+
+### PC-01 首次电脑验证记录（2026-12-27，未通过）
+
+- 日期/环境：2026-12-27 01:11–01:17（Asia/Shanghai）；Windows 11 Pro 23H2 22631.6060 x64（注册表显示 Windows 10 Pro）；MSFS 2024 1.9.37.0 实际驾驶舱会话（A321 地面驻停）；MSFS SDK 1.8.3；main 提交 `3068880291035113665a95acb79d725075fa5d00` 解压源码（无 git）；Bridge 为 CI 51974766572 产物，401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`。
+- 步骤：关闭 Host 后以 `-NoAutoBuild -BridgePath <上述 Bridge>` 运行 `sdk\scan-airports.ps1`（未加 `-Reset`）；PowerShell 5.1 下用隔离副本为 12 个无 BOM 的 `.ps1` 临时补 BOM 才加载脚本（该环境问题已在 `ad2d21b` 修复：仓库 5 个含中文脚本补 BOM）。
+- 预期：MSFS 返回全部 74 个清单包并进入逐机场设施扫描和账本生成。
+- 实际：Bridge 输出 `{"type":"airportInventoryResult","status":"unavailable","reason":"sdk_timeout","expectedPackets":74,"receivedPackets":0,"reportedRows":0,"validRows":0,"invalidRows":0,"rejectedPackets":74}`；脚本约 46 秒后以 `Incomplete inventory packets.` 退出（exit 1）；`-Resume` 因无 `snapshot.json` 被拒；独立原始 Bridge 复核 45.46 秒结果相同；未生成正式扫描 JSONL、映射账本或覆盖报告；未从 SDK 导入频率、未补造机场。
+- 结论：**未通过**，电脑验证保持 **3/20**。根因：`sdk/bridge.cpp` 用 `sizeof(SIMCONNECT_DATA_FACILITY_AIRPORT)` 作为行宽，而 MSFS 2024 清单为 36 数据字节、步长 36/40/41（41 含 5 字节尾部），导致 74 个包全部被 `InventoryProgress` 拒绝。已提交 `27253a0` 固定偏移解码与步长兼容、`ad2d21b` PowerShell BOM；需重新构建 Bridge 后复测。证据：`C:\PC-evidence\PC-01-20261227\` 的 `summary(5).md`、`scan-console.log`、`attempt4-inventory.*`、`inventory-direct-retry.stdout.txt`、`preflight-msfs.txt` 等。
 
 ## 任务与发布门禁
 

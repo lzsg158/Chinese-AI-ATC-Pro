@@ -9,6 +9,12 @@
 
 # Changelog
 
+## 2026-12-27 · R01.04 Bridge 机场清单行步长修复与 PowerShell BOM
+
+- 修复 PC-01 机场清单解析：`sdk/inventory.hpp` 接受 36/40/41 字节行步长（36 数据字节+可选尾部），新增 `rowStride()` 与 `decodeAirportInventoryRow`；`sdk/bridge.cpp` 按固定偏移解码，不再使用编译器 `sizeof` 作为行宽。新增 41/40 步长与字段偏移离线断言；`sdk/README.md` 更新。
+- 为 5 个含中文 `.ps1` 补 UTF-8 BOM，修复 Windows PowerShell 5.1 中文源码解析失败。本地 `g++` 离线断言通过；提交 `27253a0`（CI [51988741570](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51988741570) 两作业 success）、`ad2d21b`（CI [51989203673](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51989203673) 两作业 success）。
+- PC-01 首次电脑验证（2026-12-27）因该缺陷未通过：74 包全拒、`sdk_timeout`，未产生扫描 JSONL/账本；证据 `C:\PC-evidence\PC-01-20261227\`。PC-01 保持 ☐，电脑验证仍 3/20，完整产品验收 0/44；待新 Bridge 复测。
+
 ## 2026-12-27 · MOD-39 找回密码、离线账号持久化与记住登录（离线参考）
 
 - 用户要求保留找回密码并开发“记住登录用户名和密码”。`OfflineAccountService` 新增可选 `accountStorePath`：`%LOCALAPPDATA%\ChineseAiAtcPro\offline-accounts.json` 持久化离线参考账号（仅 PBKDF2-SHA256 盐/哈希与显示名，不存明文密码），启动加载、注册/验证/找回后原子写回。Username 找回无需手机号/邮箱/验证码：重设密码、标记已核实并撤销该账号全部会话；未知用户名/短密码/空用户名分别返回明确拒绝。

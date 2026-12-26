@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · R01.04 Bridge 机场清单行步长修复与 PowerShell BOM（PC-01 阻塞修复）
+
+- `sdk/inventory.hpp` 新增 `rowStride()` 与 `decodeAirportInventoryRow`：`InventoryProgress::packet` 按 payload 字节数接受 36/40/41 字节行步长（`rowBytes` 为 36 数据字节，41=36+5 尾部），其余步长整包拒绝；`sdk/bridge.cpp` 的 `inventoryPacket` 改用固定偏移（Ident@0/9 字节、Region@9/3 字节、Lat/Lon/Alt@12/20/28）读取，不再依赖 `sizeof(SIMCONNECT_DATA_FACILITY_AIRPORT)`，修复 MSFS 2024 机场清单 74 包全部被拒的问题。`sdk/inventory_test.cpp` 增加 41/40 步长与偏移解码断言；`sdk/README.md` 同步说明。
+- 5 个含中文的 `.ps1`（`installer/build-installer.ps1`、`sdk/scan-airports.ps1`、`sdk/scan-scenery-packages.ps1`、`tools/package_bridge_monitor.ps1`、`tools/update-check.ps1`）补 UTF-8 BOM，修复 Windows PowerShell 5.1 将中文源码按 GBK 误读的问题。
+- 本地离线 `g++ -std=c++20 -O2 -Wall -Wextra -Werror -pedantic -I sdk sdk/inventory_test.cpp` 通过；无 MSVC 未本地编译 bridge，由 Windows CI 验证。提交 `27253a0`（CI [51988741570](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51988741570) 两作业 success）、`ad2d21b`（CI [51989203673](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51989203673) 两作业 success）。
+- **PC-01 首次电脑验证未通过**（2026-12-27）：清点阶段 `expectedPackets=74, receivedPackets=0, rejectedPackets=74, reason=sdk_timeout`，脚本 `Incomplete inventory packets.`，未进入设施批次；证据 `C:\PC-evidence\PC-01-20261227\`。根因与修复对应，仍需最新 Bridge 复测；电脑验证保持 3/20，完整产品验收 0/44，开发统计不变。
+
 ## 2026-12-27 · MOD-39 找回密码、离线账号持久化与记住登录（离线参考）
 
 - `OfflineAccountService` 新增 `accountStorePath`（Host 默认 `%LOCALAPPDATA%\ChineseAiAtcPro\offline-accounts.json`），持久化账号标识、显示名与 PBKDF2-SHA256 盐/哈希（无明文密码）；启动加载、注册/验证/找回成功后原子写回。Username `RecoverAsync` 无需验证码：校验用户名存在与新密码合法后重设、标记已核实并撤销该账号全部会话；未知用户 `AccountNotFound`。手机/邮箱找回仍保留在 Core 边界。
