@@ -287,6 +287,55 @@ public sealed class AccountServiceTests
             (await client.RegisterAsync(AccountChannel.Username, "pilot", "short")).Status);
     }
 
+    [TestMethod]
+    public async Task UsernameRecoveryAndAccountStorePersistAcrossRestart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "atc-account-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(directory, "offline-accounts.json");
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 27, 9, 0, 0, TimeSpan.Zero);
+            var first = new OfflineAccountService(() => now, () => "000000", path);
+            var client = new AccountClient(first);
+            var registered = await client.RegisterAsync(AccountChannel.Username, "机长小王 !", "password123", "小王");
+            Assert.AreEqual(AccountOperationStatus.Succeeded, registered.Status);
+            var oldToken = registered.Session!.SessionToken;
+
+            var reopened = new OfflineAccountService(() => now, () => "000000", path);
+            Assert.AreEqual(AccountOperationStatus.Succeeded,
+                (await reopened.LoginAsync(AccountChannel.Username, " 机长小王 ! ", "password123")).Status);
+
+            var recovered = await reopened.RecoverAsync(AccountChannel.Username, "机长小王 !", string.Empty, "newpassword456");
+            Assert.AreEqual(AccountOperationStatus.Succeeded, recovered.Status);
+            Assert.IsNull(recovered.Session);
+            Assert.AreEqual(AccountOperationStatus.SessionInvalid, (await reopened.ValidateSessionAsync(oldToken)).Status);
+            Assert.AreEqual(AccountOperationStatus.InvalidCredentials,
+                (await reopened.LoginAsync(AccountChannel.Username, "机长小王 !", "password123")).Status);
+            Assert.AreEqual(AccountOperationStatus.Succeeded,
+                (await reopened.LoginAsync(AccountChannel.Username, "机长小王 !", "newpassword456")).Status);
+
+            var afterRecovery = new OfflineAccountService(() => now, () => "000000", path);
+            Assert.AreEqual(AccountOperationStatus.Succeeded,
+                (await afterRecovery.LoginAsync(AccountChannel.Username, "机长小王 !", "newpassword456")).Status);
+            Assert.AreEqual(AccountOperationStatus.AccountNotFound,
+                (await afterRecovery.RecoverAsync(AccountChannel.Username, "missing-user", string.Empty, "newpassword456")).Status);
+            Assert.AreEqual(AccountOperationStatus.InvalidPassword,
+                (await afterRecovery.RecoverAsync(AccountChannel.Username, "机长小王 !", string.Empty, "short")).Status);
+            Assert.AreEqual(AccountOperationStatus.InvalidIdentifier,
+                (await afterRecovery.RecoverAsync(AccountChannel.Username, "  ", string.Empty, "newpassword456")).Status);
+
+            var contents = await File.ReadAllTextAsync(path);
+            Assert.IsFalse(contents.Contains("password123", StringComparison.Ordinal));
+            Assert.IsFalse(contents.Contains("newpassword456", StringComparison.Ordinal));
+            Assert.IsTrue(contents.Contains("Identifier", StringComparison.Ordinal));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private sealed class ThrowOnLogoutAccountService : IAccountService
     {
         private readonly IAccountService _inner;

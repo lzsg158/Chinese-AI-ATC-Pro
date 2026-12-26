@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
@@ -26,11 +27,17 @@ public sealed class OfflineAccountService : IAccountService
     private readonly Dictionary<string, SessionRecord> _sessions = new(StringComparer.Ordinal);
     private readonly Func<DateTimeOffset> _clock;
     private readonly Func<string> _codeGenerator;
+    private readonly string? _accountStorePath;
 
-    public OfflineAccountService(Func<DateTimeOffset>? clock = null, Func<string>? codeGenerator = null)
+    public OfflineAccountService(
+        Func<DateTimeOffset>? clock = null,
+        Func<string>? codeGenerator = null,
+        string? accountStorePath = null)
     {
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _codeGenerator = codeGenerator ?? (() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6"));
+        _accountStorePath = accountStorePath;
+        LoadAccounts();
     }
 
     public Task<AccountResult> RequestVerificationCodeAsync(
@@ -137,6 +144,7 @@ public sealed class OfflineAccountService : IAccountService
                 };
                 _accountsByKey[Key(channel, normalized)] = usernameAccount;
                 _accountsById[usernameAccount.AccountId] = usernameAccount;
+                SaveAccounts();
                 var session = CreateSession(usernameAccount, usernameNow);
                 return Task.FromResult(new AccountResult
                 {
@@ -162,6 +170,7 @@ public sealed class OfflineAccountService : IAccountService
             };
             _accountsByKey[Key(channel, normalized)] = account;
             _accountsById[account.AccountId] = account;
+            SaveAccounts();
             return Task.FromResult(new AccountResult
             {
                 Status = AccountOperationStatus.VerificationRequired,
@@ -205,6 +214,7 @@ public sealed class OfflineAccountService : IAccountService
 
             record.Consumed = true;
             account.Verified = true;
+            SaveAccounts();
             var session = CreateSession(account, now);
             return Task.FromResult(new AccountResult
             {
@@ -254,18 +264,33 @@ public sealed class OfflineAccountService : IAccountService
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (channel == AccountChannel.Username)
-        {
-            return Task.FromResult(new AccountResult
-            {
-                Status = AccountOperationStatus.InvalidIdentifier,
-                Message = "用户名账号不提供离线找回密码，请使用注册时的用户名和密码登录。"
-            });
-        }
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
             return Task.FromResult(InvalidIdentifier(channel));
         if (!AccountValidation.IsValidPassword(newPassword))
             return Task.FromResult(InvalidPassword());
+
+        if (channel == AccountChannel.Username)
+        {
+            lock (_gate)
+            {
+                var usernameAccount = FindAccount(channel, normalized);
+                if (usernameAccount is null)
+                    return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountNotFound, Message = "账号不存在，无法找回。" });
+
+                var usernameSalt = RandomNumberGenerator.GetBytes(16);
+                usernameAccount.PasswordSalt = usernameSalt;
+                usernameAccount.PasswordHash = HashPassword(newPassword, usernameSalt);
+                usernameAccount.Verified = true;
+                foreach (var existing in _sessions.Values.Where(s => s.AccountId == usernameAccount.AccountId))
+                    existing.Revoked = true;
+                SaveAccounts();
+                return Task.FromResult(new AccountResult
+                {
+                    Status = AccountOperationStatus.Succeeded,
+                    Message = "密码已重置，所有现有会话已撤销，请使用新密码登录。离线参考服务不验证真实身份。"
+                });
+            }
+        }
 
         lock (_gate)
         {
@@ -287,6 +312,7 @@ public sealed class OfflineAccountService : IAccountService
             account.Verified = true;
             foreach (var session in _sessions.Values.Where(s => s.AccountId == account.AccountId))
                 session.Revoked = true;
+            SaveAccounts();
             return Task.FromResult(new AccountResult
             {
                 Status = AccountOperationStatus.Succeeded,
@@ -335,6 +361,95 @@ public sealed class OfflineAccountService : IAccountService
             });
         }
     }
+
+    private void LoadAccounts()
+    {
+        if (string.IsNullOrWhiteSpace(_accountStorePath) || !File.Exists(_accountStorePath))
+            return;
+
+        try
+        {
+            var document = JsonSerializer.Deserialize<StoredAccountDocument>(File.ReadAllText(_accountStorePath));
+            if (document is null || document.SchemaVersion != 1 || document.Accounts is null)
+                return;
+
+            foreach (var stored in document.Accounts)
+            {
+                if (stored is null || string.IsNullOrWhiteSpace(stored.AccountId) ||
+                    string.IsNullOrWhiteSpace(stored.Identifier) ||
+                    !Enum.IsDefined(stored.Channel) ||
+                    !AccountValidation.TryNormalizeIdentifier(stored.Channel, stored.Identifier, out var normalized))
+                    continue;
+
+                if (string.IsNullOrWhiteSpace(stored.PasswordSalt) ||
+                    string.IsNullOrWhiteSpace(stored.PasswordHash))
+                    continue;
+
+                byte[] salt;
+                byte[] hash;
+                try
+                {
+                    salt = Convert.FromBase64String(stored.PasswordSalt);
+                    hash = Convert.FromBase64String(stored.PasswordHash);
+                }
+                catch (FormatException)
+                {
+                    continue;
+                }
+                if (salt.Length == 0 || hash.Length != PasswordHashBytes)
+                    continue;
+
+                var account = new AccountRecord
+                {
+                    AccountId = stored.AccountId,
+                    Channel = stored.Channel,
+                    Identifier = normalized,
+                    DisplayName = string.IsNullOrWhiteSpace(stored.DisplayName) ? normalized : stored.DisplayName,
+                    Verified = stored.Verified,
+                    PasswordSalt = salt,
+                    PasswordHash = hash
+                };
+                _accountsByKey[Key(account.Channel, account.Identifier)] = account;
+                _accountsById[account.AccountId] = account;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // A missing/corrupt reference store starts empty; the account window still opens.
+        }
+    }
+
+    private void SaveAccounts()
+    {
+        if (string.IsNullOrWhiteSpace(_accountStorePath))
+            return;
+
+        var document = new StoredAccountDocument
+        {
+            SchemaVersion = 1,
+            Accounts = _accountsById.Values
+                .OrderBy(a => a.AccountId, StringComparer.Ordinal)
+                .Select(a => new StoredAccount
+                {
+                    AccountId = a.AccountId,
+                    Channel = a.Channel,
+                    Identifier = a.Identifier,
+                    DisplayName = a.DisplayName,
+                    Verified = a.Verified,
+                    PasswordSalt = Convert.ToBase64String(a.PasswordSalt),
+                    PasswordHash = Convert.ToBase64String(a.PasswordHash)
+                })
+                .ToList()
+        };
+        var directory = Path.GetDirectoryName(_accountStorePath);
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
+        var temporary = _accountStorePath + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(document, StoreJsonOptions));
+        File.Move(temporary, _accountStorePath, overwrite: true);
+    }
+
+    private static readonly JsonSerializerOptions StoreJsonOptions = new() { WriteIndented = true };
 
     private AccountResult? CheckCode(CodeRecord record, string code, DateTimeOffset now)
     {
@@ -403,6 +518,23 @@ public sealed class OfflineAccountService : IAccountService
         Status = AccountOperationStatus.InvalidPassword,
         Message = $"密码长度必须为 {AccountValidation.MinimumPasswordLength}–{AccountValidation.MaximumPasswordLength} 个字符。"
     };
+
+    private sealed class StoredAccountDocument
+    {
+        public int SchemaVersion { get; set; }
+        public List<StoredAccount>? Accounts { get; set; }
+    }
+
+    private sealed class StoredAccount
+    {
+        public string? AccountId { get; set; }
+        public AccountChannel Channel { get; set; }
+        public string? Identifier { get; set; }
+        public string? DisplayName { get; set; }
+        public bool Verified { get; set; }
+        public string? PasswordSalt { get; set; }
+        public string? PasswordHash { get; set; }
+    }
 
     private sealed class AccountRecord
     {

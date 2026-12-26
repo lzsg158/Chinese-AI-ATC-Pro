@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="账户 · Chinese AI ATC Pro"
-        Height="660" Width="1000" MinHeight="600" MinWidth="900"
+        Height="720" Width="1000" MinHeight="640" MinWidth="900"
         WindowStartupLocation="CenterOwner"
         Background="#F2F6FB"
         FontFamily="Microsoft YaHei UI, Segoe UI"
@@ -264,7 +264,7 @@
                     </Border>
                 </StackPanel>
 
-                <TextBlock Grid.Row="3" Text="未登录也可以继续本地基础管制。&#x0a;登录会话仅在当前窗口内存中保留，关闭后不保留。"
+                <TextBlock Grid.Row="3" Text="未登录也可以继续本地基础管制。&#x0a;登录会话仅在当前窗口内存中保留；仅“记住用户名和密码”会加密封存在本机。"
                            Foreground="#8FAAC6" FontSize="11" LineHeight="18" TextWrapping="Wrap" />
             </Grid>
         </Grid>
@@ -300,6 +300,9 @@
                     <RadioButton x:Name="RegisterTab" Content="注册" GroupName="AccountMode"
                                  Style="{StaticResource TabButton}" Margin="6,0,0,0"
                                  Checked="ModeTab_Checked" />
+                    <RadioButton x:Name="RecoverTab" Content="找回密码" GroupName="AccountMode"
+                                 Style="{StaticResource TabButton}" Margin="6,0,0,0"
+                                 Checked="ModeTab_Checked" />
                 </StackPanel>
             </StackPanel>
 
@@ -332,13 +335,19 @@
                             <TextBox x:Name="DisplayNameBox" Style="{StaticResource InputBox}" />
                         </StackPanel>
 
-                        <StackPanel Margin="0,14,0,0">
+                        <StackPanel x:Name="PasswordPanel" Margin="0,14,0,0">
                             <TextBlock x:Name="PasswordLabel" Text="密码" Foreground="#5B6B82"
                                        FontSize="12" Margin="0,0,0,6" />
                             <PasswordBox x:Name="PasswordBox" Style="{StaticResource InputPassword}" />
                         </StackPanel>
 
-
+                        <StackPanel x:Name="RememberPanel" Margin="0,12,0,0">
+                            <CheckBox x:Name="RememberCheckBox" Content="记住用户名和密码（本机）"
+                                      Foreground="#37475F" FontSize="12" IsChecked="False" />
+                            <TextBlock Text="选中后使用 Windows 当前用户保护保存，仅用于本地离线参考账号；下次打开自动填入。"
+                                       Foreground="#8A97A8" FontSize="11" Margin="22,4,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
 
                         <TextBlock x:Name="StatusBox" Margin="0,14,0,0" TextWrapping="Wrap"
                                    Foreground="#1F6FEB" FontSize="13" />
@@ -346,9 +355,13 @@
                         <StackPanel x:Name="LoginPanel">
                             <Button x:Name="LoginButton" Content="登 录" Margin="0,14,0,0"
                                     Style="{StaticResource PrimaryButton}" Click="LoginButton_Click" />
-                            <Button Content="还没有账号？立即注册" Style="{StaticResource LinkButton}"
-                                    HorizontalAlignment="Left" Margin="0,10,0,0"
-                                    Click="SwitchToRegister_Click" />
+                            <Grid Margin="0,10,0,0">
+                                <Button Content="还没有账号？立即注册" Style="{StaticResource LinkButton}"
+                                        HorizontalAlignment="Left" Click="SwitchToRegister_Click" />
+                                <Button x:Name="ForgotPasswordButton" Content="忘记密码？"
+                                        Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
+                                        Click="SwitchToRecover_Click" />
+                            </Grid>
                         </StackPanel>
 
                         <StackPanel x:Name="RegisterPanel" Visibility="Collapsed">
@@ -358,6 +371,24 @@
                                        TextWrapping="Wrap"
                                        Text="注册成功后自动登录。用户名可随意填写，不需要手机号或邮箱验证码。" />
                         </StackPanel>
+
+                        <StackPanel x:Name="RecoverPanel" Visibility="Collapsed">
+                            <StackPanel Margin="0,14,0,0">
+                                <TextBlock Text="新密码（至少 8 位）" Foreground="#5B6B82" FontSize="12"
+                                           Margin="0,0,0,6" />
+                                <PasswordBox x:Name="NewPasswordBox" Style="{StaticResource InputPassword}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,12,0,0">
+                                <TextBlock Text="确认新密码" Foreground="#5B6B82" FontSize="12"
+                                           Margin="0,0,0,6" />
+                                <PasswordBox x:Name="ConfirmPasswordBox" Style="{StaticResource InputPassword}" />
+                            </StackPanel>
+                            <Button x:Name="RecoverButton" Content="重置密码" Margin="0,14,0,0"
+                                    Style="{StaticResource PrimaryButton}" Click="RecoverButton_Click" />
+                            <TextBlock Foreground="#8A97A8" FontSize="11" Margin="0,10,0,0"
+                                       TextWrapping="Wrap"
+                                       Text="离线参考账号不发送验证码，也不验证真实身份；重置后所有旧会话被撤销，需要重新登录。" />
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -365,7 +396,7 @@
             <Border Grid.Row="3" Background="#FFF4E5" BorderBrush="#E7B84B" BorderThickness="1"
                     CornerRadius="8" Padding="12" Margin="0,14,0,0">
                 <TextBlock Foreground="#6B5200" FontSize="11" LineHeight="17" TextWrapping="Wrap"
-                           Text="本窗口连接本地离线参考账号服务：用户名可随意填写，注册后立即登录，无需手机号或邮箱。登录会话仅在当前窗口内存中保留，关闭后不保留；真实云端账号与受保护会话持久化仍需电脑验证。" />
+                           Text="本窗口连接本地离线参考账号服务：用户名可随意填写，注册后立即登录，无需手机号或邮箱。账号以密码哈希保存在本机，登录会话仅在当前窗口内存中保留；仅勾选“记住用户名和密码”时会用 Windows 当前用户保护保存登录信息。真实云端账号与验证仍需电脑验证。" />
             </Border>
         </Grid>
     </Grid>
