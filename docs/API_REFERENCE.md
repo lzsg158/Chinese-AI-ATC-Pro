@@ -119,7 +119,7 @@ The new [Windows Host preview](../src/ChineseAiAtc.Host/README.md) consumes the 
 
 ### User callsign transport (R01.04 / Bridge preview)
 
-The Bridge registers a separate optional `ATC ID` STRING32 request and periodically includes its current value as `callsign` in telemetry JSON. Failure to register or read that request emits `user_callsign_unavailable` and does not prevent the required telemetry registration. `callsign` is `null` until a value is available or after a tracked-context reset. It is not used as clearance, traffic or weather evidence.
+The Bridge reads optional `ATC ID` STRING32 both as an optional field in the periodic user-telemetry definition (primary path, so a separate request failure cannot leave `callsign` empty) and as a separate optional request (supplement). Failure to add either definition emits `user_callsign_unavailable` and does not prevent the required telemetry registration. `callsign` is `null` until a value is available or after a flight/model reset. It is not used as clearance, traffic or weather evidence.
 
 The Host bounded parser requires printable ASCII, 1–32 characters, rejects the placeholder `未知呼号`, and does not infer missing values. It never parses the whole telemetry object as a trusted clearance source.
 

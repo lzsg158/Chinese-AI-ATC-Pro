@@ -168,6 +168,7 @@ struct Runtime {
     std::optional<Pos> latestPosition;
     std::string title;
     std::string userCallsign;
+    bool identityInDefinition{};
     bool haveTitle{};
     std::uint64_t generation{1};
     std::uint64_t flightSequence{1};
@@ -304,7 +305,6 @@ struct Runtime {
     void resetTracks() {
         tracks.reset();
         weather.reset();
-        userCallsign.clear();
         trafficBatch.reset();
         trafficPending = false;
         trafficNextRequest = Clock::now() + 1s;
@@ -422,7 +422,7 @@ struct Runtime {
     void userIdentity(std::span<const std::byte> payload) {
         Reader r(payload);
         auto value = r.ascii(32);
-        if (!r.ok)
+        if (!r.ok || value.empty())
             return;
         userCallsign = std::move(value);
     }
@@ -432,6 +432,7 @@ struct Runtime {
         std::array<double, std::size(vars)> a{};
         for (auto& v : a) v = r.next<double>();
         const auto model = r.ascii(256);
+        const auto identity = identityInDefinition ? r.ascii(32) : std::string{};
         if (!r.ok || !valid({a[0], a[1]}) || a[4] < 0) {
             tracks.reset();
             latestPosition.reset();
@@ -443,10 +444,12 @@ struct Runtime {
         if (haveTitle && model != title) {
             ++flightSequence;
             trafficIdentities.reset();
+            userCallsign.clear();
             resetTracks();
         }
         title = model;
         haveTitle = !title.empty();
+        if (identityInDefinition && !identity.empty()) userCallsign = identity;
         const auto now = Clock::now();
         latestPosition = Pos{a[0], a[1]};
         if (telemStale) resetTracks();
@@ -734,6 +737,9 @@ struct Runtime {
         }
         if (const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, "TITLE", nullptr,
                                                           SIMCONNECT_DATATYPE_STRING256); FAILED(h)) return h;
+        identityInDefinition = SUCCEEDED(SimConnect_AddToDataDefinition(
+            sim, telemetryDefinition, "ATC ID", nullptr, SIMCONNECT_DATATYPE_STRING32));
+        if (!identityInDefinition) status("user_callsign_unavailable");
         const auto h = SimConnect_RequestDataOnSimObject(sim, telemetryRequest, telemetryDefinition,
                                                          SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
         if (SUCCEEDED(h))
@@ -1047,6 +1053,7 @@ struct Runtime {
                 ++flightSequence;
                 trafficIdentities.reset();
                 haveTitle = false;
+                userCallsign.clear();
                 resetTracks();
                 latestPosition.reset();
                 weather.reset();
