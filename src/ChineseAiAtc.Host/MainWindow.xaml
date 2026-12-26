@@ -136,28 +136,41 @@
                     </Grid>
                 </GroupBox>
 
-                <GroupBox DockPanel.Dock="Bottom" Header="Bridge 交通目标（完整快照）"
-                          Margin="0,12,0,0" Padding="8" Height="230">
+                <GroupBox DockPanel.Dock="Bottom" Header="Bridge 交通目标（完整/部分快照均明确标注）"
+                          Margin="0,12,0,0" Padding="8" Height="300">
                     <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <DataGrid x:Name="TrafficGrid" AutoGenerateColumns="False"
+                        <StackPanel Margin="0,0,0,4">
+                            <TextBlock x:Name="TrafficSnapshotText" Text="未收到交通快照"
+                                       TextWrapping="Wrap" />
+                            <TextBlock x:Name="MultiplayerStatusText" Text="多人联机能力：未确认"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                        <DataGrid x:Name="TrafficGrid" Grid.Row="1" AutoGenerateColumns="False"
                                   IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
                                   SelectionMode="Single" SelectionUnit="FullRow"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   SelectionChanged="TrafficGrid_SelectionChanged">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="呼号"
-                                                    Binding="{Binding Callsign}" Width="80" />
+                                                    Binding="{Binding Target.Callsign}" Width="75" />
                                 <DataGridTextColumn Header="机型"
-                                                    Binding="{Binding Title}" Width="150" />
+                                                    Binding="{Binding Target.Title}" Width="110" />
                                 <DataGridTextColumn Header="Token"
-                                                    Binding="{Binding TrafficToken}" Width="70" />
+                                                    Binding="{Binding Target.TrafficToken}" Width="60" />
+                                <DataGridTextColumn Header="来源"
+                                                    Binding="{Binding Source}" Width="140" />
+                                <DataGridTextColumn Header="分类"
+                                                    Binding="{Binding Classification}" Width="200" />
+                                <DataGridTextColumn Header="样本"
+                                                    Binding="{Binding SourceTimestamp}" Width="110" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Grid Grid.Row="1" Margin="0,8,0,0">
+                        <Grid Grid.Row="2" Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />

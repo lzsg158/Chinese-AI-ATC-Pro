@@ -80,7 +80,7 @@ public partial class MainWindow : Window
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
     private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
-    private readonly ObservableCollection<BridgeTrafficTarget> _trafficTargets = [];
+    private readonly ObservableCollection<HostTrafficDisplayRow> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private bool _isSending;
     private string? _phaseComboAircraftKey;
@@ -95,6 +95,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        MultiplayerStatusText.Text = BuildMultiplayerStatusText();
 
         string safeExitStartupMessage;
         try
@@ -801,38 +802,37 @@ public partial class MainWindow : Window
 
     private void RefreshTrafficView(BridgeTrafficObservation? traffic)
     {
-        if (traffic is null || !traffic.IsComplete)
-        {
-            _lastSeenTraffic = traffic;
-            if (_latestTraffic is not null || _trafficTargets.Count > 0)
-            {
-                _latestTraffic = null;
-                _trafficTargets.Clear();
-                UpdateTrafficSelection();
-            }
+        if (ReferenceEquals(traffic, _lastSeenTraffic) && traffic is not null)
             return;
+        _lastSeenTraffic = traffic;
+        _latestTraffic = traffic is { IsComplete: true } ? traffic : null;
+        var view = HostTrafficDisplay.From(traffic);
+        TrafficSnapshotText.Text = $"{view.StatusText}：{view.DetailText}";
+        if (traffic is { IsComplete: true })
+        {
+            var removed = _automation.ObserveTraffic(traffic).RemovedCount;
+            if (removed > 0)
+                AppendLog($"完整交通快照缺少目标，已移除 {removed} 个交通会话。");
         }
 
-        if (ReferenceEquals(traffic, _lastSeenTraffic))
-            return;
-
-        _lastSeenTraffic = traffic;
-        _latestTraffic = traffic;
-        var removed = _automation.ObserveTraffic(traffic).RemovedCount;
-        if (removed > 0)
-            AppendLog($"完整交通快照缺少目标，已移除 {removed} 个交通会话。");
-
-        var selectedToken = (TrafficGrid.SelectedItem as BridgeTrafficTarget)?.TrafficToken;
+        var selectedToken = (TrafficGrid.SelectedItem as HostTrafficDisplayRow)?.Target.TrafficToken;
         _trafficTargets.Clear();
-        foreach (var target in traffic.Targets)
-            _trafficTargets.Add(target);
+        foreach (var row in view.Rows)
+            _trafficTargets.Add(row);
         if (selectedToken is not null)
         {
-            var match = _trafficTargets.FirstOrDefault(target => target.TrafficToken == selectedToken);
+            var match = _trafficTargets.FirstOrDefault(row => row.Target.TrafficToken == selectedToken);
             if (match is not null)
                 TrafficGrid.SelectedItem = match;
         }
         UpdateTrafficSelection();
+    }
+
+    private static string BuildMultiplayerStatusText()
+    {
+        var view = MultiplayerTrafficPresenter.Present(
+            MultiplayerCapabilityInfo.Unavailable("尚未接入多人联机交通适配器。"), null);
+        return $"{view.CapabilityText} · {view.VisibleScopeText} · {view.StatusText}";
     }
 
     private void ClearTrafficView()
@@ -840,13 +840,14 @@ public partial class MainWindow : Window
         _latestTraffic = null;
         _lastSeenTraffic = null;
         _trafficTargets.Clear();
+        TrafficSnapshotText.Text = "未收到交通快照：未取得模拟器交通枚举结果；不表示附近没有其他航空器。";
         UpdateTrafficSelection();
     }
 
     private void UpdateTrafficSelection()
     {
         PromoteTrafficButton.IsEnabled = _latestTraffic is { IsComplete: true }
-            && TrafficGrid.SelectedItem is BridgeTrafficTarget { TrafficToken: > 0 };
+            && TrafficGrid.SelectedItem is HostTrafficDisplayRow { CanEstablishSession: true };
     }
 
     private void TrafficGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
@@ -854,13 +855,15 @@ public partial class MainWindow : Window
 
     private void PromoteTrafficButton_Click(object sender, RoutedEventArgs e)
     {
-        if (TrafficGrid.SelectedItem is not BridgeTrafficTarget target
+        if (TrafficGrid.SelectedItem is not HostTrafficDisplayRow row
+            || !row.CanEstablishSession
             || _latestTraffic is not { IsComplete: true } traffic
             || _bridgeSupervisor is null)
         {
-            StatusText.Text = "请选择完整交通快照中的交通目标。";
+            StatusText.Text = "请选择完整交通快照中的可靠交通目标；部分/不完整快照不能建立会话。";
             return;
         }
+        var target = row.Target;
 
         if (TrafficStationCombo.SelectedIndex < 0 || TrafficStationCombo.SelectedIndex >= StationValues.Length)
         {

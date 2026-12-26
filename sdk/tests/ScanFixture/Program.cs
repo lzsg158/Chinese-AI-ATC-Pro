@@ -5,19 +5,52 @@ var live = Path.Combine(AppContext.BaseDirectory, "live-test");
 if (File.Exists(live + ".jsonl"))
 {
     if (args.Length > 1 || args.Length == 1 && args[0] != "ZBXX") return 65;
-    if (!Console.IsInputRedirected || Console.Read() != -1) return 66;
+    if (!Console.IsInputRedirected) return 66;
     File.WriteAllText(live + ".args", string.Join(",", args));
     Console.Error.Write(new string('x', 256 * 1024));
     Console.Error.Flush();
     Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-    Console.Write(File.ReadAllText(live + ".jsonl"));
-    Console.Out.Flush();
+    var output = new object();
+    void EmitLine(string text)
+    {
+        lock (output) { Console.Write(text); Console.Out.Flush(); }
+    }
+    // The host owns a private stdin pipe. Commands are intentionally limited to
+    // the documented TUNE grammar so the fixture also exercises malformed input.
+    var reader = new Thread(() =>
+    {
+        while (Console.In.ReadLine() is { } command)
+        {
+            File.AppendAllText(live + ".commands", command + "\n");
+            var parts = command.Split(' ');
+            if (parts.Length == 6 && parts[0] == "TUNE"
+                && ulong.TryParse(parts[1], out var id) && id is > 0 and <= 9007199254740991UL
+                && ulong.TryParse(parts[2], out var generation) && generation is > 0 and <= 9007199254740991UL
+                && int.TryParse(parts[3], out var radio) && radio is 1 or 2
+                && int.TryParse(parts[4], out var expected) && expected is >= 118000 and <= 136975 && expected % 25 == 0
+                && int.TryParse(parts[5], out var target) && target is >= 118000 and <= 136975 && target % 25 == 0)
+            {
+                var denied = target == 136975;
+                EmitLine(JsonSerializer.Serialize(new
+                {
+                    type = "radioResult", id, generation,
+                    status = denied ? "denied" : "accepted",
+                    reason = denied ? "frequency_changed_or_unknown" : "submitted_wait_for_readback"
+                }) + "\n");
+            }
+            else
+            {
+                EmitLine("""{"type":"radioResult","id":0,"generation":0,"status":"denied","reason":"invalid_command"}""" + "\n");
+            }
+        }
+    }) { IsBackground = true };
+    reader.Start();
+    EmitLine(File.ReadAllText(live + ".jsonl"));
     for (var i = 0; i < 1800 && !File.Exists(live + ".exit"); i++)
     {
         if (File.Exists(live + ".next"))
         {
-            Console.Write(File.ReadAllText(live + ".next"));
-            Console.Out.Flush();
+            EmitLine(File.ReadAllText(live + ".next"));
             File.Delete(live + ".next");
         }
         Thread.Sleep(25);

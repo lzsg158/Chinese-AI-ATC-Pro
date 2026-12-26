@@ -84,6 +84,16 @@ public sealed record BridgeMetarObservation(
 }
 
 
+/// <summary>
+/// Result of one host-issued active-channel tuning request. A bridge "accepted"
+/// result means only that SimConnect accepted the event and a readback is still
+/// pending; it is never evidence that the aircraft radio changed.
+/// </summary>
+public sealed record BridgeRadioTuneResult(ulong Id, ulong Generation, bool Accepted, string Reason)
+{
+    public static BridgeRadioTuneResult Local(string reason) => new(0, 0, false, reason);
+}
+
 /// <summary>A point-in-time read-only diagnostic observation, not clearance evidence.</summary>
 public sealed record BridgeDiagnosticSnapshot(Guid ProcessInstance, bool IsConnected,
     BridgeTelemetryObservation? Telemetry, BridgeWeatherObservation? Weather,
@@ -115,6 +125,12 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
     private readonly Queue<Guid> metarRequestOrder = [];
     private PendingTrafficBatch? pendingTraffic;
     private uint lastTrafficRequestId;
+    private readonly Dictionary<ulong, PendingRadioTune> pendingRadioTunes = [];
+    private ulong nextRadioRequestId = 1;
+    private Stream? commandInput;
+    private readonly SemaphoreSlim commandWrite = new(1, 1);
+
+    private sealed record PendingRadioTune(ulong Id, ulong Generation, TaskCompletionSource<BridgeRadioTuneResult> Completion);
 
     private sealed record PendingTrafficTarget(BridgeTrafficTarget Value, double ReceivedElapsedSeconds);
 
@@ -179,6 +195,9 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         }
         cancellation.ThrowIfCancellationRequested();
         var child = Process.Start(start) ?? throw new IOException("Could not launch Bridge.");
+        // This stream is a private pipe owned by this host, not inherited console
+        // input. It is the only channel through which the bridge accepts commands.
+        commandInput = child.StandardInput.BaseStream;
         Completion = Task.Run(() => RunAsync(child, cancellation));
     }
 
@@ -285,6 +304,115 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         }
     }
 
+    /// <summary>
+    /// Send one strictly formatted TUNE command over the private bridge pipe and
+    /// await the bridge's framed radioResult. The host replaces the active COM
+    /// frequency only through this command; the bridge still validates
+    /// generation, freshness, transmitter selection and readback state.
+    /// </summary>
+    public async Task<BridgeRadioTuneResult> TuneActiveFrequencyAsync(
+        RadioUnit unit, int expectedKhz, int targetKhz, CancellationToken cancellationToken = default)
+    {
+        if (unit is not (RadioUnit.COM1 or RadioUnit.COM2))
+            return BridgeRadioTuneResult.Local("unsupported_radio");
+        if (expectedKhz is < 118000 or > 136975 || expectedKhz % 25 != 0
+            || targetKhz is < 118000 or > 136975 || targetKhz % 25 != 0)
+            return BridgeRadioTuneResult.Local("target_outside_supported_channels");
+        if (expectedKhz == targetKhz)
+            return BridgeRadioTuneResult.Local("already_tuned");
+
+        PendingRadioTune pending;
+        Stream stream;
+        lock (gate)
+        {
+            if (ended || !connected || generation == 0 || commandInput is null)
+                return BridgeRadioTuneResult.Local("not_connected");
+            if (!HasFreshTelemetry())
+                return BridgeRadioTuneResult.Local("stale_readback");
+            if (nextRadioRequestId > 9007199254740991UL)
+                return BridgeRadioTuneResult.Local("request_id_exhausted");
+            var id = nextRadioRequestId++;
+            pending = new PendingRadioTune(id, generation, new(TaskCreationOptions.RunContinuationsAsynchronously));
+            pendingRadioTunes.Add(id, pending);
+            stream = commandInput;
+        }
+
+        var radio = unit == RadioUnit.COM1 ? 1 : 2;
+        var command = System.Text.Encoding.ASCII.GetBytes(
+            $"TUNE {pending.Id} {pending.Generation} {radio} {expectedKhz} {targetKhz}\n");
+        try
+        {
+            await commandWrite.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await stream.WriteAsync(command, cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                commandWrite.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            RemovePending(pending.Id);
+            throw;
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            RemovePending(pending.Id);
+            return BridgeRadioTuneResult.Local("bridge_write_failed");
+        }
+
+        try
+        {
+            return await pending.Completion.Task
+                .WaitAsync(TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            RemovePending(pending.Id);
+            return new BridgeRadioTuneResult(pending.Id, pending.Generation, false, "host_ack_timeout");
+        }
+        catch (OperationCanceledException)
+        {
+            RemovePending(pending.Id);
+            throw;
+        }
+    }
+
+    private void RemovePending(ulong id)
+    {
+        lock (gate) pendingRadioTunes.Remove(id);
+    }
+
+    private void ReceiveRadioResult(JsonElement item)
+    {
+        if (!item.TryGetProperty("id", out var idElement) || idElement.ValueKind != JsonValueKind.Number
+            || !idElement.TryGetUInt64(out var id) || id == 0)
+            return;
+        if (!item.TryGetProperty("generation", out var generationElement)
+            || generationElement.ValueKind != JsonValueKind.Number
+            || !generationElement.TryGetUInt64(out var resultGeneration))
+            return;
+        if (!item.TryGetProperty("status", out var statusElement)
+            || statusElement.ValueKind != JsonValueKind.String)
+            return;
+        var status = statusElement.GetString();
+        if (status is not ("accepted" or "denied"))
+            return;
+        if (!item.TryGetProperty("reason", out var reasonElement)
+            || reasonElement.ValueKind != JsonValueKind.String)
+            return;
+        var reason = reasonElement.GetString();
+        if (string.IsNullOrEmpty(reason) || reason.Length > 64)
+            return;
+        if (!pendingRadioTunes.TryGetValue(id, out var pending) || pending.Generation != resultGeneration)
+            return;
+        pendingRadioTunes.Remove(id);
+        pending.Completion.TrySetResult(new(id, resultGeneration, status == "accepted", reason));
+    }
+
     private void Stop()
     {
         lock (gate)
@@ -295,6 +423,9 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
             seenMetarRequestIds.Clear();
             metarRequestOrder.Clear();
             receiver?.Close();
+            foreach (var pending in pendingRadioTunes.Values)
+                pending.Completion.TrySetResult(new(pending.Id, pending.Generation, false, "bridge_stopped"));
+            pendingRadioTunes.Clear();
         }
         stop.TrySetResult();
     }
@@ -313,7 +444,8 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
             Task? output = null, errors = null;
             try
             {
-                child.StandardInput.Close(); // Never inherit a writable command source.
+                // Keep the private host pipe open: it is the sole command channel.
+                // The child never receives console input or any other command source.
                 errors = Task.Run(() => child.StandardError.BaseStream.CopyToAsync(Stream.Null));
                 output = Task.Run(() => DrainAsync(child.StandardOutput.BaseStream));
                 var exited = child.WaitForExitAsync();
@@ -336,6 +468,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
             finally
             {
                 Stop(); // invalidate before any blocking OS operation
+                try { child.StandardInput.Close(); } catch (Exception) { }
                 // No command exists to request shutdown over stdin. Only
                 // terminate our own child, never MSFS or other processes.
                 try { if (!child.HasExited) child.Kill(); }
@@ -723,6 +856,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                 foreach (var field in item.EnumerateObject())
                     if (!names.Add(field.Name)) return;
                 var type = item.GetProperty("type").GetString();
+                if (type == "radioResult") { ReceiveRadioResult(item); return; }
                 if (type == "trafficTarget") { ReceiveTrafficTarget(item); return; }
                 if (type == "trafficSnapshot") { ReceiveTrafficSnapshot(item); return; }
                 if (type == "coherentMetar") { ReceiveCoherentMetar(item); return; }

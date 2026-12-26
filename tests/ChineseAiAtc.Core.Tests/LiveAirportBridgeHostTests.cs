@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -732,6 +733,51 @@ public sealed class LiveAirportBridgeHostTests
 
         await host.DisposeAsync();
         Assert.IsFalse(host.IsConnected);
+    }
+
+    [TestMethod]
+    public async Task RadioTuneUsesPrivateHostPipeAndReturnsBridgeReceipt()
+    {
+        using var child = new Child();
+        await using var host = child.Launch(StreamStart, null);
+        await Until(() => host.IsConnected && host.LatestTelemetry != null);
+
+        var accepted = await host.TuneActiveFrequencyAsync(RadioUnit.COM1, 118000, 118025);
+        Assert.IsTrue(accepted.Accepted);
+        Assert.AreEqual("submitted_wait_for_readback", accepted.Reason);
+        Assert.AreEqual(1UL, accepted.Id);
+        Assert.AreEqual(1UL, accepted.Generation);
+
+        var denied = await host.TuneActiveFrequencyAsync(RadioUnit.COM2, 118000, 136975);
+        Assert.IsFalse(denied.Accepted);
+        Assert.AreEqual("frequency_changed_or_unknown", denied.Reason);
+        Assert.AreEqual(2UL, denied.Id);
+
+        var written = File.ReadAllText(child.Marker + ".commands");
+        Assert.AreEqual("TUNE 1 1 1 118000 118025\nTUNE 2 1 2 118000 136975\n", written);
+    }
+
+    [TestMethod]
+    public async Task RadioTuneRejectsInvalidGridAndDisconnectedHostWithoutWriting()
+    {
+        using var child = new Child();
+        await using var host = child.Launch(StreamStart, null);
+        await Until(() => host.IsConnected && host.LatestTelemetry != null);
+
+        Assert.AreEqual("unsupported_radio",
+            (await host.TuneActiveFrequencyAsync(RadioUnit.COM3, 118000, 118025)).Reason);
+        Assert.AreEqual("target_outside_supported_channels",
+            (await host.TuneActiveFrequencyAsync(RadioUnit.COM1, 118000, 118010)).Reason);
+        Assert.AreEqual("target_outside_supported_channels",
+            (await host.TuneActiveFrequencyAsync(RadioUnit.COM1, 118000, 136980)).Reason);
+        Assert.AreEqual("already_tuned",
+            (await host.TuneActiveFrequencyAsync(RadioUnit.COM1, 118025, 118025)).Reason);
+        Assert.IsFalse(File.Exists(child.Marker + ".commands"));
+
+        using var idleChild = new Child();
+        await using var idle = idleChild.Launch("", null);
+        Assert.AreEqual("not_connected",
+            (await idle.TuneActiveFrequencyAsync(RadioUnit.COM1, 118000, 118025)).Reason);
     }
 
 }
