@@ -266,16 +266,21 @@ struct Runtime {
 
     void inventoryPacket(const SIMCONNECT_RECV_FACILITIES_LIST& m, std::span<const std::byte> bytes) {
         if (m.dwRequestID != inventoryRequest || inventoryTerminal) return;
-        using Row = SIMCONNECT_DATA_FACILITY_AIRPORT;
-        if (!inventory.packet(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, sizeof(Row), bytes.size())) return;
+        // The SDK structure's sizeof() follows host compiler alignment and is not
+        // the wire stride. Read only the 36 documented data bytes by fixed offset:
+        // Ident[9] @0, Region[3] @9, Latitude @12, Longitude @20, Altitude @28.
+        constexpr std::size_t rowDataBytes = 36;
+        if (!inventory.packet(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, rowDataBytes, bytes.size())) return;
+        const auto stride = inventory.rowStride();
         for (std::uint32_t i = 0; i < m.dwArraySize; ++i) {
-            Row row{};
-            std::memcpy(&row, bytes.data() + static_cast<std::size_t>(i) * sizeof(Row), sizeof row);
-            std::string ident = sdkIdent(row);
-            std::string region = sdkRegion(row);
+            const auto row = decodeAirportInventoryRow(
+                bytes.subspan(static_cast<std::size_t>(i) * stride, stride));
+            if (!row) return;
+            auto ident = row->ident;
+            auto region = row->region;
             const bool usable = normalizeIdent(ident, 1, 8) && normalizeIdent(region, 0, 2)
-                && valid({row.Latitude, row.Longitude}) && std::isfinite(row.Altitude)
-                && std::abs(row.Altitude) < 20000;
+                && valid({row->latitude, row->longitude}) && std::isfinite(row->altitude)
+                && std::abs(row->altitude) < 20000;
             inventory.row(usable);
             if (!usable) continue;
             std::ostringstream json;
@@ -283,8 +288,8 @@ struct Runtime {
             quoted(json, ident);
             json << ",\"region\":";
             quoted(json, region);
-            json << ",\"lat\":" << row.Latitude << ",\"lon\":" << row.Longitude
-                 << ",\"elevationM\":" << row.Altitude << ",\"elevationFt\":" << row.Altitude / 0.3048
+            json << ",\"lat\":" << row->latitude << ",\"lon\":" << row->longitude
+                 << ",\"elevationM\":" << row->altitude << ",\"elevationFt\":" << row->altitude / 0.3048
                  << ",\"packetIndex\":" << m.dwEntryNumber << ",\"rowIndex\":" << i << '}';
             line(json.str());
         }

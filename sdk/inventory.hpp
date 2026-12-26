@@ -29,21 +29,30 @@ public:
     bool packet(std::uint32_t index, std::uint32_t count, std::uint32_t rows,
                 std::size_t rowBytes, std::size_t payloadBytes) {
         if (count == 0 || count > MaxPackets || index >= count ||
-            (count > 1 && rows == 0) || rowBytes == 0 || rows > MaxRows - reportedRows_ ||
-            (expected() && *expected() != count)) {
+            (count > 1 && rows == 0) || rowBytes == 0 || rowBytes > 64 ||
+            rows > MaxRows - reportedRows_ || (expected() && *expected() != count)) {
             rejectPacket();
             return false;
         }
         if (seen_.empty()) seen_.resize(count, false);
-        if (seen_[index] || payloadBytes / rowBytes != rows || payloadBytes % rowBytes != 0) {
+        const auto stride = rowStrideFor(rows, rowBytes, payloadBytes);
+        if (seen_[index] || !stride) {
             rejectPacket();
             return false;
         }
         seen_[index] = true;
         ++received_;
         reportedRows_ += rows;
+        lastRowStride_ = *stride;
         return true;
     }
+
+    // MSFS 2024 airport list entries carry Ident[9] + Region[3] + 3x double
+    // (36 data bytes), but list payloads have been observed with 36, 40 and
+    // 41-byte strides (the 41-byte form has 5 trailing bytes per entry).
+    // Keep the data width strict: trailing bytes are only accepted as part of
+    // one of those known entry strides, never as arbitrary packet padding.
+    std::size_t rowStride() const { return lastRowStride_; }
 
     void rejectPacket() { ++rejectedPackets_; }
     void row(bool valid) {
@@ -64,11 +73,45 @@ public:
     auto invalidRows() const { return invalidRows_; }
     auto rejectedPackets() const { return rejectedPackets_; }
 private:
+    static std::optional<std::size_t> rowStrideFor(std::uint32_t rows,
+                                                   std::size_t rowBytes,
+                                                   std::size_t payloadBytes) {
+        if (rows == 0) return payloadBytes == 0 ? std::optional<std::size_t>(rowBytes) : std::nullopt;
+        for (const auto stride : {rowBytes, rowBytes + 4, rowBytes + 5}) {
+            if (payloadBytes == static_cast<std::size_t>(rows) * stride) return stride;
+        }
+        return std::nullopt;
+    }
+
     std::vector<bool> seen_;
     std::uint32_t received_{};
     std::uint64_t reportedRows_{}, validRows_{}, invalidRows_{}, rejectedPackets_{};
+    std::size_t lastRowStride_{};
 };
 
+
+
+struct AirportInventoryRow {
+    std::string ident;
+    std::string region;
+    double latitude{};
+    double longitude{};
+    double altitude{};
+};
+
+// MSFS 2024 SIMCONNECT_DATA_FACILITY_AIRPORT wire data:
+// Ident[9] @0, Region[3] @9, Latitude @12, Longitude @20, Altitude @28.
+// The host compiler's struct sizeof() is not the wire stride; strides of 36,
+// 40 and 41 bytes have all been observed in multi-entry list payloads.
+inline std::optional<AirportInventoryRow> decodeAirportInventoryRow(std::span<const std::byte> row) {
+    if (row.size() < 36) return std::nullopt;
+    std::array<double, 3> values{};
+    std::memcpy(values.data(), row.data() + 12, sizeof values);
+    return AirportInventoryRow{
+        Reader(row.subspan(0, 9)).ascii(9),
+        Reader(row.subspan(9, 3)).ascii(3),
+        values[0], values[1], values[2]};
+}
 
 struct FacilityBatchRequest {
     std::string icao;
