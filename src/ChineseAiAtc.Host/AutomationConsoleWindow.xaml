@@ -1,0 +1,53 @@
+<Window x:Class="ChineseAiAtc.Host.AutomationConsoleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="自动化联动控制台（离线）" Width="920" Height="680"
+        MinWidth="760" MinHeight="560" WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="150" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+                   Text="本窗口只把操作员提供的 JSON 数据交给现有 Host 自动化协调器做离线联动检查；来源一律按“操作员确认（OperatorConfirmed）”，不冒充真实模拟器/COM 数据。不连接 MSFS，不执行自动驾驶、语音播报或游戏内渲染。" />
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock Text="航空器会话：" VerticalAlignment="Center" />
+            <ComboBox x:Name="AircraftCombo" Width="320" Margin="6,0,0,0" />
+            <Button Margin="8,0,0,0" Padding="10,2" Content="刷新会话" Click="RefreshSessionsButton_Click" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+            <TextBlock Text="动作：" VerticalAlignment="Center" />
+            <ComboBox x:Name="ActionCombo" Width="320" Margin="6,0,0,0"
+                      SelectionChanged="ActionCombo_SelectionChanged" />
+            <CheckBox x:Name="ManualCheckBox" Margin="12,0,0,0" VerticalAlignment="Center"
+                      Content="手动入口（仅适用于支持的动作）" />
+        </StackPanel>
+
+        <TextBlock x:Name="HintText" Grid.Row="3" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#555" />
+
+        <DockPanel Grid.Row="4" Margin="0,8,0,0">
+            <TextBlock DockPanel.Dock="Top" Text="操作员数据（JSON 载荷；无载荷动作留空即可）：" />
+            <TextBox x:Name="PayloadBox" AcceptsReturn="True" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" Height="140" Margin="0,4,0,0"
+                     FontFamily="Consolas" />
+        </DockPanel>
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,8,0,0">
+            <Button x:Name="ExecuteButton" Padding="14,4" Content="执行（离线）" Click="ExecuteButton_Click" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="6" Margin="0,8,0,0" Text="执行结果（不代表实机已执行或已接受）：" />
+
+        <TextBox x:Name="ResultBox" Grid.Row="7" IsReadOnly="True" TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto" FontFamily="Consolas" Margin="0,4,0,0" />
+    </Grid>
+</Window>

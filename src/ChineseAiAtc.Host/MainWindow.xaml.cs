@@ -54,6 +54,8 @@ public partial class MainWindow : Window
 
     private readonly HostSessionWorkspace _workspace;
     private readonly HostPilotTakeoverCoordinator _pilotTakeover;
+    private readonly HostAutomationCoordinators _automationCoordinators;
+    private readonly HostAutomationConsoleWorkspace _automationConsole;
     private DashboardConnectionState _dashboardConnection = DashboardConnectionState.Disconnected;
     private string? _dashboardConnectionDetail;
     private readonly HostCaptainAnnouncementWorkspace _captainAnnouncements;
@@ -218,7 +220,9 @@ public partial class MainWindow : Window
 
         var sharedAudio = new GlobalAudioManager(settings: _audioSettings?.Settings);
         _audioManager = sharedAudio;
-        _pilotTakeover = HostPilotTakeoverFactory.CreateDefault(_workspace, sharedAudio);
+        _automationCoordinators = HostPilotTakeoverFactory.CreateDefaultSet(_workspace, sharedAudio);
+        _pilotTakeover = _automationCoordinators.Takeover;
+        _automationConsole = new HostAutomationConsoleWorkspace(_automationCoordinators);
         _audioPlayback = new HostAudioPlaybackWorkspace(sharedAudio);
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace, sharedAudio);
         _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, sharedAudio);
@@ -1038,6 +1042,16 @@ public partial class MainWindow : Window
             _workspace,
             (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey,
             _bridgeSupervisor) { Owner = this };
+        window.ShowDialog();
+        UpdateDashboard();
+    }
+
+    private void AutomationConsoleButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new AutomationConsoleWindow(
+            _automationConsole,
+            _workspace,
+            (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey) { Owner = this };
         window.ShowDialog();
         UpdateDashboard();
     }
