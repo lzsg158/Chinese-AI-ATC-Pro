@@ -388,10 +388,11 @@ public sealed class HostFlightAutomationCoordinator
 
     /// <summary>
     /// Real product entry for user-aircraft Bridge telemetry (R01.04):
-    /// validates identity, recovers the persisted session after a restart
-    /// when the callsign matches, otherwise auto-admits, then feeds the
+    /// validates identity, auto-admits a fresh session after a disconnect,
+    /// flight-sequence change or Bridge process change, then feeds the
     /// sample to automatic phase application. Identity changes replace the
-    /// session; malformed or paused telemetry changes nothing.
+    /// session without reusing its history; malformed or paused telemetry
+    /// changes nothing.
     /// </summary>
     public HostUserTelemetryObservationResult ObserveUserTelemetry(
         BridgeTelemetryObservation? telemetry,
@@ -436,46 +437,32 @@ public sealed class HostFlightAutomationCoordinator
 
         if (live is null)
         {
-            // Restart recovery only when the persisted identity is the same
-            // callsign; a different callsign is a new flight, admitted fresh.
-            var recovered = false;
-            if (_identityStore is not null)
+            // Always admit a fresh session. Automatically recovering a
+            // persisted callsign here reused the old SessionId after a
+            // disconnect, flight reload or Bridge process change and made
+            // the event journal fail with SEQUENCE_MISMATCH. Cross-process
+            // flight identity remains unresolved; manual RecoverSession is
+            // an explicit operator path only.
+            var admission = Admit(new TrafficAdmissionCandidate
             {
-                var lookup = _identityStore.LookupByAircraftKey(
-                    key, _workspace.PhraseologyLanguage);
-                if (lookup.Status == FlightIdentityLookupStatus.Found
-                    && string.Equals(
-                        NormalizeCallsign(lookup.Record!.Callsign),
-                        NormalizeCallsign(callsign), StringComparison.Ordinal))
+                AircraftKey = key,
+                Callsign = callsign,
+                Trust = AircraftObservationTrust.TrustedSimulator,
+                Snapshot = snapshot,
+                AirportRecordId = airportRecordId,
+                HeightAboveGroundFeet = aglFeet,
+                OperatorInitialStation = operatorInitialStation
+            });
+            if (admission.Status is not (TrafficAdmissionStatus.Admitted
+                or TrafficAdmissionStatus.AlreadyAdmitted))
+            {
+                return new HostUserTelemetryObservationResult
                 {
-                    recovered = RecoverSession(key).IsRecovered;
-                    changed |= recovered;
-                }
+                    Message = admission.Message
+                };
             }
 
-            if (!recovered)
-            {
-                var admission = Admit(new TrafficAdmissionCandidate
-                {
-                    AircraftKey = key,
-                    Callsign = callsign,
-                    Trust = AircraftObservationTrust.TrustedSimulator,
-                    Snapshot = snapshot,
-                    AirportRecordId = airportRecordId,
-                    HeightAboveGroundFeet = aglFeet,
-                    OperatorInitialStation = operatorInitialStation
-                });
-                if (admission.Status is not (TrafficAdmissionStatus.Admitted
-                    or TrafficAdmissionStatus.AlreadyAdmitted))
-                {
-                    return new HostUserTelemetryObservationResult
-                    {
-                        Message = admission.Message
-                    };
-                }
-
-                changed = true;
-            }
+            changed = true;
         }
 
         var phaseResult = ApplyTelemetryPhase(

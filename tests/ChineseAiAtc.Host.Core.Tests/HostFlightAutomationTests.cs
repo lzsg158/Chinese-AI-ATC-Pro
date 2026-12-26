@@ -459,7 +459,7 @@ public sealed class HostFlightAutomationTests
         (paused ? ",\"paused\":true" : "") + "}");
 
     [TestMethod]
-    public void ObserveUserTelemetry_EntryPathAdmitsAppliesPhaseAndRecovers()
+    public void ObserveUserTelemetry_EntryPathAdmitsAppliesPhaseAndCreatesFreshSessionAfterDisconnect()
     {
         var identityPath = Path.Combine(_directory, "identities.jsonl");
         var workspace = new HostSessionWorkspace();
@@ -522,20 +522,51 @@ public sealed class HostFlightAutomationTests
             AutomaticPhaseApplicationStatus.ManualOverrideHold,
             held.PhaseResult!.Status);
 
-        // Disconnect + restart: same callsign recovers the same session id.
+        // Disconnect + reconnect: the same callsign starts a fresh session
+        // and never revives the old SessionId or its history.
         coordinator.ClearAutoAdmittedSessions();
         Assert.AreEqual(0, workspace.Sessions.Count);
         var workspace2 = new HostSessionWorkspace();
         var coordinator2 = Coordinator(
             workspace2, catalog: Catalog(),
             identityStore: new FlightIdentityJournalFileStore(identityPath));
-        var recovered = coordinator2.ObserveUserTelemetry(
+        var restarted = coordinator2.ObserveUserTelemetry(
             Telemetry(), AtcStation.Ground, "REC-1");
-        Assert.IsTrue(recovered.SessionActive);
-        Assert.AreEqual(sessionId, workspace2.GetSummary("sim:user")!.SessionId);
-        Assert.AreEqual(
-            FlightPhase.Takeoff,
-            workspace2.GetSummary("sim:user")!.CurrentFlightPhase);
+        Assert.IsTrue(restarted.SessionActive);
+        var fresh = workspace2.GetSummary("sim:user")!;
+        Assert.AreNotEqual(sessionId, fresh.SessionId);
+        Assert.AreEqual(FlightPhase.Parked, fresh.CurrentFlightPhase);
+    }
+
+    [TestMethod]
+    public void ObserveUserTelemetry_FlightSequenceAndProcessChangeCreateFreshSessions()
+    {
+        var workspace = new HostSessionWorkspace();
+        var coordinator = Coordinator(
+            workspace, catalog: Catalog(),
+            options: new HostFlightAutomationOptions
+            {
+                InferenceOptions = new TelemetryFlightPhaseOptions
+                {
+                    RequiredConsecutiveSamples = 1
+                }
+            });
+        var process = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+        Assert.IsTrue(coordinator.ObserveUserTelemetry(
+            Telemetry(sequence: 1, process: process), AtcStation.Ground, "REC-1").SessionChanged);
+        var first = workspace.GetSummary("sim:user")!.SessionId;
+
+        Assert.IsTrue(coordinator.ObserveUserTelemetry(
+            Telemetry(sequence: 2, process: process), AtcStation.Ground, "REC-1").SessionChanged);
+        var second = workspace.GetSummary("sim:user")!.SessionId;
+        Assert.AreNotEqual(first, second);
+
+        Assert.IsTrue(coordinator.ObserveUserTelemetry(
+            Telemetry(sequence: 1, process: Guid.Parse("33333333-3333-3333-3333-333333333333")),
+            AtcStation.Ground, "REC-1").SessionChanged);
+        var third = workspace.GetSummary("sim:user")!.SessionId;
+        Assert.AreNotEqual(second, third);
     }
 
     [TestMethod]
