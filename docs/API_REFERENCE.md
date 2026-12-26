@@ -1312,7 +1312,7 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `RadioPanelService.Build(RadioPanelRequest)`：按 `NowUtc` 与 `StaleAfter`（默认 2 秒）判断无线电状态是否过期；COM1/COM2 按最新观察选取，缺失/过期/不可用分别标注文本；同时报告模拟器发射选择、发射电台可用性与快捷键问题；只读构建，不调谐电台。
 - `BridgeRadioTelemetryParser.TryParse(string?, DateTimeOffset, out BridgeRadioTelemetry)`：读取 Bridge 遥测 JSON 中的 `com1Khz`/`com2Khz`/`com1StandbyKhz`/`com2StandbyKhz`/`transmitRadio`，频率范围 118.000–136.995 MHz，格式或范围无效的字段保持未知并写入 `Issues`；不是遥测状态权威来源。
 - `HostRadioPanelShortcutStore`（`radio-panel-shortcuts.json`，schema v1，8 KiB 上限，原子写入）：加载不存在/非法/冲突文件时回退默认值并给出警告；`Save` 先校验快捷键再保存。`HostRadioPanelWorkspace(store?)`：`ObserveTelemetry`/`ClearTelemetry`/`Build(...)`/`TrySaveShortcuts(...)`；`HostRadioPanelWorkspaceTests` 覆盖 Bridge 映射、无效字段、JSON 拒绝、快捷键往返/冲突、加载回退与过期状态。
-- Host `RadioPanelWindow` 与 `MainWindow` “无线电面板...”入口：只读显示当前会话、席位、联系状态、发送结果、无线电设备与快捷键冲突；不连接真实 COM/音频、不注册全局快捷键。
+- Host `RadioPanelWindow` 与 `MainWindow` “无线电面板...”入口：显示当前会话、席位、联系状态、发送结果、无线电设备与快捷键冲突；新增“手动调谐”区域，由操作员显式选择 COM1/COM2 并输入目标频率后，经 `LiveAirportBridgeHost.TuneActiveFrequencyAsync` 发出 Bridge TUNE 请求，显示 Bridge 接受/拒绝或失败；不连接真实 COM/音频、不发送语音、不注册全局快捷键。`HostRadioTuneRequestBuilder.TryBuild` 校验遥测新鲜度（≤2 秒）、电台可用性、活动频率、118.000–136.975 MHz/25 kHz 步进与同频拒绝，只构造 `HostRadioTuneRequest`；请求结果仍以 Bridge 的 radioResult 为准。
 
 ## 2026-12-25 · MOD-41 / R16.05 仪表板与功能页（离线）
 
@@ -1338,7 +1338,7 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 
 - `src/ChineseAiAtc.Core/Models/CockpitManualTuningModels.cs`：`CockpitManualTuningStatus { Baseline, Unchanged, ExpectedChange, ManualChange, Unavailable, StaleObservation }`；`CockpitManualTuningResult` 含 `Unit`、`Status`、`IsManualChange`、`ActiveChanged`/`StandbyChanged`、`ActiveMatchedExpectation`/`StandbyMatchedExpectation`、变化前后的活动/备用 `MHz`、`ObservedAt` 与 `Message`。
 - `CockpitManualTuningDetector.Observe(RadioState state, decimal? expectedActiveFrequencyMHz = null, decimal? expectedStandbyFrequencyMHz = null)`：首次观测建立基线；活动/备用频率变化且未匹配对应预期时返回 `ManualChange`，匹配时为 `ExpectedChange`；无变化 `Unchanged`；`IsAvailable` 为 false 或活动频率为空时清除该 COM 基线并返回 `Unavailable`；时间戳不晚于上次的观测返回 `StaleObservation` 且不更新基线。`Forget(RadioUnit)`/`Reset()` 清除状态。检测器只报告变化，不调谐电台、不取消在途命令、不改变会话；调用方命中后应停止自动流程、重读设备并转人工确认。
-- `HostRadioPanelWorkspace.ObserveTelemetry` 调用检测器，手动变化的信息并入 `Build` 的 `Issues`；`ClearTelemetry` 清除检测基线与提示。当前 Host 不执行电台写入，发射/频率显示仍只读；真实手调识别、自动流程撤权与主备读回未验证（PC-03/LIVE-01/02）。
+- `HostRadioPanelWorkspace.ObserveTelemetry` 调用检测器，手动变化的信息并入 `Build` 的 `Issues`；`ClearTelemetry` 清除检测基线与提示。Host 无线电面板现可通过操作员点击“调谐活动频率”经 Bridge TUNE 发出显式调谐请求；手调检测仍不自动触发任何调谐或会话状态变更，自动流程撤权与主备读回仍待验证（PC-03/PC-06/LIVE-01/02）。
 
 <a id="r0110-host-offline-preview"></a>
 ## R01.10 · Host 离线许可审核预览

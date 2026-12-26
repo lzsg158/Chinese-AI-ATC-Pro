@@ -4350,7 +4350,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 电脑验证盘点见 [PC_VERIFICATION.md](PC_VERIFICATION.md)：本轮新增/改动均需 Windows/MSFS 2024、真实 COM、真实豆包账号、真实外部服务或安装环境验证，已更新 PC-03/PC-09/PC-12/PC-14/PC-16/PC-17 备注并新增 PC-20；待定不等于通过。
 - 下一项：原清单的离线可写代码已补齐；剩余追踪项均依赖实机/真实外部环境。按 PC_VERIFICATION.md 完成电脑验证，或等待用户指派新的离线缺口。
 
-<a id="latest"></a>
 ## 2026-12-26 · MOD-08 R04.09 Host 飞行员接管入口接线（离线范围）
 
 - 新增 `HostPilotTakeoverFactory.CreateDefault`：构造 `HostPilotTakeoverCoordinator` 时默认接入语音雷达引导、自动驾驶联动、进近排序、进近引导、跑道冲突五个既有协调器；只做组合，不馈入遥测、不产生许可或转频。`MainWindow` 用共享 `GlobalAudioManager` 创建，并在顶部增加“飞行员接管/解除接管”按钮，对所选会话调用统一接管/解除（解除按钮即显式确认），结果写入日志与仪表板；解除不会自动重开自动驾驶联动或恢复已撤销语音引导。
@@ -4358,3 +4357,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交 `c4e5107` 已推送；GitHub Actions 运行 [51897591938](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51897591938) 的 Linux acceptance（job 160453265859）、Windows acceptance（job 160453266172）均 success。
 - R04.09 与 MOD-08 保持 🔄：本次补齐桌面接管/解除按钮与五协调器默认接入；真实 MSFS 遥测/自动驾驶、语音输出、进近/排序/冲突生产数据与实机接管验收仍待 PC-09/PC-10。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
 - 下一项：继续把 Host.Core 中未接界面的协调器接入桌面（候选：无线电面板调谐按钮、进近引导/排序 UI、ATIS 播放窗口等）；每项按离线范围验证，不把离线代码完成当成实机通过。
+
+<a id="latest"></a>
+## 2026-12-26 · MOD-19 R03.02 无线电面板手动调谐入口（离线范围）
+
+- 新增 Host.Core `HostRadioTuneRequestBuilder.TryBuild(BridgeRadioTelemetry? telemetry, RadioUnit unit, string? targetMhzText, DateTimeOffset nowUtc, out HostRadioTuneRequest? request, out string message)`：仅允许 COM1/COM2；要求遥测非空、观测时间有效且不超过 2 秒、电台可用且有活动频率；活动频率和目标频率都须精确转换为 118.000–136.975 MHz 内的 25 kHz 步进值；目标与当前活动频率相同拒绝。成功只生成 `HostRadioTuneRequest(Unit, ExpectedKhz, TargetKhz)`；本方法不改频率、不代表 Bridge 接受，也不替代 Bridge 的代次/新鲜度/读回校验。
+- Host `RadioPanelWindow` 新增“手动调谐（经 Bridge 请求，非真实 COM 验收）”区域：操作员选择 COM1/COM2、输入目标 MHz 并点击“调谐活动频率”，经 `LiveAirportBridgeHost.TuneActiveFrequencyAsync` 发出 TUNE 请求，显示 Bridge 接受/拒绝（id、Generation、Reason）或超时/连接错误；请求进行中禁用按钮防重。`MainWindow` 传入 Bridge 监督器和选中会话的 `AircraftKey`（同时修正此前误传 `SessionId` 导致预选不匹配的问题）。说明文本同步更新；不发送语音、不接管音频、不注册全局快捷键。
+- 新增 `tests/ChineseAiAtc.Host.Core.Tests/HostRadioTuneRequestBuilderTests.cs` 3 项：合法新鲜遥测构造请求；过期或不可用电台拒绝；非法目标/非 25 kHz 活动频率/同频拒绝。本地 Host.Core **336/336**（Core 未改动，最近全量 1588/1588）、WPF Host Release **0 警告 0 错误**。
+- 提交 `1e104a9` 已推送（提交标题中的 `MOD-08` 为笔误，本改动属于 MOD-19 / V41 无线电面板）；GitHub Actions 运行 [51899198964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51899198964) 的 Linux acceptance（job 160458423991）、Windows acceptance（job 160458424299）均 success。
+- 清单状态：R03.02 与 MOD-19 保持 🔄（真实 COM、全局快捷键与实机组合验证仍待 PC-03/PC-06）；V41 已为 ☑️ 离线范围。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
+- 下一项：继续把 Host.Core 中未接界面的协调器接入桌面（候选：进近引导/排序 UI、ATIS 播放窗口、滑行引导/自动驾驶联动入口等）；每项只按离线范围验收，不把离线接线当成实机通过。
+

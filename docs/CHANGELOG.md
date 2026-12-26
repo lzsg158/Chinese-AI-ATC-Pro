@@ -3,6 +3,10 @@
 - The available GitHub status exposes only the Windows job-level failure. It does not identify which Windows step failed. The exit code alone is not evidence that the official SDK compiler was reached.
 - No source-code fix is made in this record. R01.10 remains open until the authenticated CircleCI failure report and uploaded diagnostics are inspected; no cause is guessed and no acceptance checkbox changes.
 
+## 2026-12-26 — MOD-19 R03.02 无线电面板手动调谐入口（离线范围）
+- 新增 `HostRadioTuneRequestBuilder.TryBuild`：从最新 Bridge 无线电遥测校验 COM1/COM2、2 秒新鲜度、可用性、118.000–136.975 MHz/25 kHz 步进与同频拒绝，只生成期望/目标 kHz 请求；不直接改频，仍由 Bridge TUNE/radioResult 校验。
+- `RadioPanelWindow` 增加手动调谐区域，操作员显式点击后经 `LiveAirportBridgeHost.TuneActiveFrequencyAsync` 发出请求并显示接受/拒绝或错误；`MainWindow` 传入 Bridge 监督器并修正预选会话键。新增 Host.Core 测试 3 项；本地 Host.Core **336/336**（Core 未改动，最近全量 1588/1588）、WPF Host Release **0 警告 0 错误**；提交 `1e104a9`，CI 运行 [51899198964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51899198964) 的 Linux、Windows 作业均 success。R03.02/MOD-19 保持 🔄（真实 COM、全局快捷键与实机待验），统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 0/20，完整产品验收 0/44）。
+
 # Changelog
 
 ## 2026-12-26 — MOD-08 R04.09 Host 飞行员接管入口接线（离线范围）

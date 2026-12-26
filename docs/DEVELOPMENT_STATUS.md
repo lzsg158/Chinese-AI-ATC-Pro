@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-19 R03.02 无线电面板手动调谐入口（离线范围）
+
+- 新增 Host.Core `HostRadioTuneRequestBuilder.TryBuild`（COM1/COM2、2 秒新鲜度、可用性、活动/目标 118000–136975 kHz 的 25 kHz 精确步进、同频拒绝；只生成 `HostRadioTuneRequest`，不改频、不代表 Bridge 接受）。
+- `RadioPanelWindow` 新增“手动调谐”区域，由操作员显式点击后调用 `LiveAirportBridgeHost.TuneActiveFrequencyAsync` 并经 Bridge TUNE/radioResult 返回接受或拒绝；`MainWindow` 传入 Bridge 监督器并修正预选会话键（`AircraftKey`）。新增 Host.Core 测试 3 项；本地 Host.Core **336/336**（Core 未改动，最近全量 1588/1588）、WPF Host Release **0 警告 0 错误**；提交 `1e104a9`，GitHub Actions [51899198964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51899198964) 的 Linux、Windows 作业均 success。
+- R03.02/MOD-19 保持 🔄（真实 COM、全局快捷键与实机组合待 PC-03/PC-06），V41 为 ☑️ 离线范围；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
+
 ## 2026-12-26 · MOD-08 R04.09 Host 飞行员接管入口接线（离线范围）
 
 - 新增 `HostPilotTakeoverFactory.CreateDefault`：默认把语音雷达引导、自动驾驶联动、进近排序、进近引导、跑道冲突五个既有协调器接入 `HostPilotTakeoverCoordinator`，共享会话工作区与 `GlobalAudioManager`；只组合，不馈入遥测、不产生许可或转频。`MainWindow` 顶部新增“飞行员接管/解除接管”按钮，对所选会话调用统一接管/解除（解除按钮即显式确认），结果写入日志和仪表板；解除不自动重开自动驾驶联动或恢复已撤销语音引导。

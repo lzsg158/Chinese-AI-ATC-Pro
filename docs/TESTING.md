@@ -1975,3 +1975,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostPilotTakeoverFactoryTests.cs`（1 项）：`CreateDefault` 接入 5 个协调器且未集成列表为空；接管后 `IsTakeoverActive` 为真且无音频排队；`ReleaseTakeover(..., explicitPilotConfirmation: false)` 被拒绝；确认后解除且状态释放。
 - 本地 Host.Core **333/333**（Core 未改动，最近全量 **1588/1588**）、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `c4e5107`，GitHub Actions [51897591938](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51897591938) 的 Linux、Windows 作业均 success。仅离线接线/编译验证，不证明真实 MSFS 自动驾驶、语音或实机接管。
+
+## 2026-12-26 · MOD-19 / R03.02 无线电面板手动调谐请求测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostRadioTuneRequestBuilderTests.cs`（3 项）：新鲜遥测构造 COM1 118.000→118.025 请求；过期或不可用电台拒绝；非法目标频率、非 25 kHz 活动频率与同频拒绝。
+- 本地 Host.Core **336/336**（Core 未改动，最近全量 **1588/1588**）、WPF Host Release **0 警告 0 错误**；提交 `1e104a9`，GitHub Actions [51899198964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51899198964) 的 Linux、Windows 作业均 success。仅离线请求构造/Bridge 协议回归，不证明真实 COM、MSFS 或音频。
