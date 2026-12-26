@@ -2005,3 +2005,7 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - 新增 `HostRadioPanelWorkspaceTests.ShortcutConflictFailureMessageHasNoParameterSuffix`：冲突保存返回失败，消息包含“同时绑定”且不含 `Parameter`。
 - 本地验证：Host.Core **346/346**、Core **1598/1598**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）；提交 `5144e4a` 的 GitHub Actions [51958916797](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51958916797) Linux/Windows 作业均 success。
 - 界面修复（手动滚动区、功能页摘要、快捷键失败预览、会话选择保留、空态文案、脚本 BOM）用于电脑端 PC-15 复测；离线测试通过不等于 Windows 界面/真实 COM 验证通过。
+
+## 2026-12-26 · PC-15 复测（Windows 电脑验证）
+- 版本：main `820b8115ae5229ba2c1e43a1e2fa892da37e07c1`（含修复 `5144e4a`）；Windows 10 Pro 23H2 22631.6060 x64，Host 自包含 .NET 8.0.34；Host 构建 0 警告 0 错误；Host.Core 346/346、Core 1597 通过 + 1 Linux-only 跳过。
+- 结果：PC-15 复测通过（F1–F5 全通过；F6 空 `flights` 目录 0 条说明，全新无目录 1 条 `SOURCE_DIRECTORY_MISSING` 诚实说明，按新版指南口径通过）；一键诊断 JSON/Markdown 哈希与脱敏检查通过；证据 `C:\PC-evidence\PC-15-20261226-retest\`。仅 Windows 界面人工验证，不代表真实 MSFS/COM/音频/全局快捷键验证。

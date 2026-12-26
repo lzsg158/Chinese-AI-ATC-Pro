@@ -623,9 +623,9 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 72、🔄 66、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 1/20 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 72、🔄 66、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 2/20 已验证，5 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
-> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 1/20（PC-19，2026-12-26），产品验收仍为 0/44。
+> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 2/20（PC-19、PC-15，2026-12-26），产品验收仍为 0/44。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -676,7 +676,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-43 | 🔄 家庭与网吧兼容 | ☑️ R16.08 安全退出及凭据清理（离线会话标记、网吧模式凭据/会话文件清理、异常退出下次启动恢复；真实 Windows/网吧环境未验） <br> ☐ R16.13 发布打包、兼容矩阵和验收记录 |
 | MOD-44 | 🔄 永久交接 | 🔄 V44a 逐项编号和验收证据 <br> 🔄 V44b 模块及总进度同步 <br> 🔄 V44c 每次任务交接和 main 提交追踪 |
 
-状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 1/20 已验证（PC-19）。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
+状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 2/20 已验证（PC-19、PC-15）。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
 
 
 ## 2026-12-16 · 阶段一离线机场工具
@@ -4412,7 +4412,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交 `d7dc426` 已推送；GitHub Actions 运行 [51938653127](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51938653127) 的 Linux acceptance（job 160583918345）与 Windows acceptance（job 160583918617）均 success。
 - 清单与统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20；完整产品验收 0/44。更名不改变任何电脑验证边界。
 
-<a id="latest"></a>
 ## 2026-12-26 · PC-19 通过、PC-15 首次未通过与 F1–F6 修复
 
 - 电脑端首次运行 PC-19/PC-15（代码 `1123faa`，Windows 10 Pro 23H2 22631.6060，Host 自包含 .NET 8.0.34，MSFS 2024 1.9.37.0 运行但未连接；下载 ZIP 678 文件，sha256 `2352b57767f0ef4a88d744248f1ef7c94751c314248242b0f1fd52ac8f8f78d0`）。
@@ -4423,3 +4422,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - CI：GitHub Actions 运行 [51958916797](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51958916797)（Linux acceptance job 160647461325、Windows acceptance job 160647461818）均 success。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **1/20**；完整产品验收 **0/44**。下一步：用户下载最新 ZIP 重跑 PC-15（F1–F6），其余按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md) 继续 PC-20/PC-16/PC-17/PC-18 等。
 
+<a id="latest"></a>
+## 2026-12-26 · PC-15 复测通过（电脑验证 2/20）
+
+- 电脑端用 main `820b8115ae5229ba2c1e43a1e2fa892da37e07c1`（修复 `5144e4a` 为其祖先，其后仅两个文档提交）的 ZIP（2,345,573 字节，sha256 `f9a1170c9ffd1c7bb0b8be0a4fd5ebaaab78b5a6b665dc4c4c34c6d877ac2222`，解压至 `C:\Chinese-AI-ATC-Pro-820b8115`）复测 PC-15；Windows 10 Pro 23H2 22631.6060 x64 网吧环境，.NET SDK 8.0.428，Host 自包含 .NET 8.0.34，MSFS 2024 1.9.37.0 未连接。
+- 构建 `ChineseAiAtc.Host.csproj -c Release` 0 警告 0 错误；Host.Core 346/346；Core 1597 通过 + 1 个 Linux-only 跳过。
+- 复测结果：F1 左栏滚动与 32/32 按钮、F2/F3 功能页摘要与 13 入口、F4 快捷键冲突即时提示且无 `(Parameter 'settings')`、F5 关闭 5 个窗口后会话选择保留均通过；F6 按新版指南口径通过——空 `flights` 目录显示“扫描 0 个文件，0 条说明。”，全新无目录显示“扫描 0 个文件，1 条说明。”（`SOURCE_DIRECTORY_MISSING`，诚实缺测说明）。诊断导出、哈希与脱敏检查符合预期。
+- 证据：`C:\PC-evidence\PC-15-20261226-retest\`（截图 01–49、日志、诊断 JSON/Markdown、哈希清单、summary.md）；PC-19 未重跑；测试后 Host 正常关闭并归档删除 `%LOCALAPPDATA%\ChineseAiAtcPro`。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：PC-16（离线账户/云备份）→ PC-20（真实 AI 端点）→ PC-17（Windows 安装/打包）与 PC-18，然后 Bridge+MSFS 的 PC-01→PC-04 等。
