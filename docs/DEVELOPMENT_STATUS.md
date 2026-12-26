@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-40 离线云提供方适配层（离线范围）
+
+- 新增 `src/ChineseAiAtc.Core/Models/CloudProviderAdapterModels.cs` 与 `src/ChineseAiAtc.Core/Services/CloudProviderAdapters.cs`：`ICloudProviderAdapter`、`EvaluationCloudProviderAdapter`、`CloudProviderAdapterCatalog`，从 `CloudServiceEvaluation` 构造只读提供方目录；只映射已声明的短信/邮件能力，`AccountVerified` 须评估标记与 `account-verified` 同时成立，不推断备份/账号/迁移能力。
+- 选择评估检查能力、地域、公开价格套餐名、账号资格与操作员确认，未核实或不满足时 fail-closed；成功时的迁移计划为 4 步预览（首步本地保留无需网络），不调用云 API、不执行迁移。
+- 新增 `CloudProviderAdapterTests` 9 项；本地 Core **1597/1597**、Host.Core 未改动（最近 345/345）、WPF Host 未改动（最近 Release 0 警告 0 错误）。提交 `722e4af`；GitHub Actions [51912897195](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51912897195) 的 Linux、Windows 作业均 success。
+- 清单与统计不变：MOD-40 保持 🔄（真实云账号/API、短信发送与实机未验）；44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。电脑操作指引见 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)。
+
 ## 2026-12-26 · MOD-39 R16.09 账户窗口登录界面重设计（离线参考）
 
 - 重设计 `AccountWindow`：左侧品牌区与离线状态提示，右侧登录/注册/找回密码三态切换；会话栏显示当前登录并控制“校验会话/退出登录”可用状态。保持本地离线参考服务，不发送短信/邮件，提示不要输入真实账号密码。

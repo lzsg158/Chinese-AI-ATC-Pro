@@ -9,6 +9,10 @@
 
 # Changelog
 
+## 2026-12-26 — MOD-40 离线云提供方适配层（离线范围）
+- 新增云提供方适配模型、目录与评估器：只读公开评估清单构造目录，按已声明能力/地域/套餐/账号资格给出选择结果，提供仅预览的迁移计划；未核实项 fail-closed，不调用云 API、不声明未验证的备份或迁移能力。
+- 新增 Core 测试 9 项；本地 Core **1597/1597**，Host.Core 未改动（最近 345/345），WPF Host 未改动（最近 0 警告 0 错误）。提交 `722e4af`，GitHub Actions [51912897195](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51912897195) Linux/Windows 均 success；统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 0/20，完整产品验收 0/44）。
+
 ## 2026-12-26 — MOD-39 R16.09 账户窗口登录界面重设计（离线参考）
 - 重设计 `AccountWindow` 视觉与交互：品牌左栏、离线状态提示、登录/注册/找回密码三态切换、统一表单与会话栏；不改变离线参考账号服务语义，不发送短信/邮件，提示不要输入真实账号密码。
 - WPF Host Release 0 警告 0 错误；Core/Host.Core 未改动（最近 1588/1588、345/345）；提交 `ddc10f8`，GitHub Actions [51910112927](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51910112927) Linux/Windows 均 success；统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 0/20，完整产品验收 0/44）。

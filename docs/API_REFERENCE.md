@@ -1434,3 +1434,11 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `HostPilotTakeoverFactory.CreateDefaultSet(HostSessionWorkspace workspace, GlobalAudioManager audio, Func<DateTimeOffset>? clock = null)` 返回 `HostAutomationCoordinators`，一次创建共享的统一接管、语音雷达引导、自动驾驶联动、进近排序、进近引导、跑道冲突、滑行引导协调器；`CreateDefault` 返回同一集合中的 `Takeover`，保证桌面按钮与控制台操作同一实例。
 - `HostAutomationConsoleWorkspace.Execute(string? aircraftKey, HostAutomationConsoleAction action, bool manual, string? payloadJson)`：支持 `AutopilotEnable`/`AutopilotDisable`/`AutopilotManualControl`/`ApproachManualGoAround`（无需载荷）及 `AutopilotLinkage`/`VoiceGuidance`/`ApproachSequence`/`ApproachGuidance`/`RunwayConflict`/`TaxiGuidance`（严格 JSON 载荷，字段分别对应 `Host*Update` 模型）。来源固定按 `AircraftObservationTrust.OperatorConfirmed` 传入；解析/参数失败时 `Processed=false`，协调器业务拒绝仍如实返回结果 JSON 与消息。控制台不推断数据、不执行真实联动、语音或渲染。
 - `AutomationConsoleWindow(HostAutomationConsoleWorkspace console, HostSessionWorkspace sessions, string? preferredAircraftKey = null)`：桌面离线控制台，选择会话与动作、可选手动入口、输入 JSON 载荷并显示协调器结果与“离线”提示；`MainWindow` 的“自动化联动...”按钮打开它。
+
+
+<a id="mod40-provider-adapters"></a>
+## MOD-40 · 离线云提供方适配层
+
+- `src/ChineseAiAtc.Core/Models/CloudProviderAdapterModels.cs`：`CloudProviderCapability`（SmsVerification/EmailVerification/OptionalBackup/AccountSession/Migration；None=0）、`CloudProviderReadiness`（VerificationRequired/Ready/Unavailable）、`CloudProviderDescriptor`、`CloudProviderSelectionRequest`、`CloudProviderSelectionResult`、`CloudProviderMigrationStep`、`CloudProviderMigrationPlan`（`PreviewOnly=true`）。
+- `src/ChineseAiAtc.Core/Services/CloudProviderAdapters.cs`：`ICloudProviderAdapter.EvaluateSelection/PlanMigration`；`EvaluationCloudProviderAdapter` 只按提供方 `Service` 文本声明短信/邮件能力，`AccountVerified` 需评估标记与 `VerificationStatus == "account-verified"` 同时成立；`CloudProviderAdapterCatalog.FromEvaluation(CloudServiceEvaluation)`、`Descriptors`、`Select(providerId, request)`、`PlanMigration(providerId, request)`。缺能力/地域不符/套餐不在公开价格/资格或确认未核实均失败并返回问题；迁移计划为 4 步预览，不执行、不调用云 API。
+- 离线范围；真实云账号、短信发送、套餐实际可用性与外部网络属 PC-16。

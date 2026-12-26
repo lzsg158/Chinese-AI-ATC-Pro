@@ -1989,3 +1989,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `tests/ChineseAiAtc.Host.Core.Tests/HostAutomationConsoleTests.cs`（6 项）：共享联动协调器开启/关闭、手动操纵解除联动、统一接管阻断共享实例联动开启、坏 JSON 不调用协调器、无会话由协调器拒绝、手动复飞经既有阶段转换。
 - 本地 Host.Core **345/345**（Core 未改动，最近全量 1588/1588）、WPF Host Release **0 警告 0 错误**；提交 `c013b57`，GitHub Actions [51902491603](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51902491603) Linux、Windows 作业均 success。仅离线协调器调用与窗口构建，不证明真实交通/遥测/音频/自动驾驶或实机渲染。
 
+
+
+## 2026-12-26 · MOD-40 离线云提供方适配层测试
+- `tests/ChineseAiAtc.Core.Tests/CloudProviderAdapterTests.cs`（9 项）：公开评估只暴露短信能力与套餐；未核实账号需验证；已核实提供方缺少能力、地域或套餐被拒；合法选择成功 Ready；不声明邮件/备份；目录拒绝重复 id、未知提供方不可用；迁移计划仅预览且首步本地无网络；未核实迁移拒绝且无步骤。
+- 本地 Core **1597/1597**；Host.Core 未改动（最近 345/345），WPF Host 未改动（最近 0 警告 0 错误）。提交 `722e4af`，GitHub Actions [51912897195](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51912897195) Linux/Windows 均 success。仅离线目录/评估/迁移预览逻辑，不证明真实云服务、短信发送或资格。
