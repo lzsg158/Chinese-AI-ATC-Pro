@@ -9,6 +9,10 @@
 
 # Changelog
 
+## 2026-12-26 — MOD-30 R14.04 Host ATIS 离线播放入口（离线范围）
+- 新增 `HostAtisSnapshotJson`（严格快照 JSON 读取，≤1 MiB、拒绝未知字段/注释/尾逗号、BOM 兼容）和 `AtisPlaybackWindow`（加载快照、显示版次中英文文本，手动/自动播报经 `HostAtisPlaybackWorkspace` 进入共享队列；默认适配器不真实播放）。`MainWindow` 增加“ATIS播报...”按钮并复用共享 `GlobalAudioManager`。
+- Host.Core 测试 339/339（Core 未改动，最近 1588/1588）、WPF Host Release 0 警告 0 错误；提交 `6fe3a09`，GitHub Actions [51900436707](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51900436707) Linux/Windows 均 success。R14.04/MOD-30 保持 🔄，统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 0/20，产品验收 0/44）。
+
 ## 2026-12-26 — MOD-08 R04.09 Host 飞行员接管入口接线（离线范围）
 - 新增 `HostPilotTakeoverFactory.CreateDefault`：默认把语音雷达引导、自动驾驶联动、进近排序、进近引导、跑道冲突五个协调器接入统一接管；`MainWindow` 顶部增加“飞行员接管/解除接管”按钮并写日志与仪表板；解除不会重开自动驾驶联动或恢复已撤销语音引导。新增 Host.Core 测试 1 项；本地 Host.Core **333/333**（Core 未改动，最近全量 1588/1588）、Python **11/11**、WPF Host Release **0 警告 0 错误**。
 - 提交 `c4e5107`；GitHub Actions [51897591938](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51897591938) 的 Linux、Windows 作业均 success；R04.09/MOD-08 保持 🔄，统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 0/20，完整产品验收 0/44）。真实 MSFS 自动驾驶/语音与实机接管待 PC-09/PC-10。

@@ -1980,3 +1980,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostRadioTuneRequestBuilderTests.cs`（3 项）：新鲜遥测构造 COM1 118.000→118.025 请求；过期或不可用电台拒绝；非法目标频率、非 25 kHz 活动频率与同频拒绝。
 - 本地 Host.Core **336/336**（Core 未改动，最近全量 **1588/1588**）、WPF Host Release **0 警告 0 错误**；提交 `1e104a9`，GitHub Actions [51899198964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51899198964) 的 Linux、Windows 作业均 success。仅离线请求构造/Bridge 协议回归，不证明真实 COM、MSFS 或音频。
+
+## 2026-12-26 · MOD-30 R14.04 Host ATIS 离线播放入口测试
+- `tests/ChineseAiAtc.Host.Core.Tests/HostAtisSnapshotJsonTests.cs`（3 项）：合法快照解析机场/天气/跑道字段；未知成员与坏 JSON 拒绝；缺失/空/超过 1 MiB 拒绝（含 UTF-8 BOM 兼容路径）。
+- 本地 Host.Core **339/339**（Core 未改动，最近全量 **1588/1588**）、WPF Host Release **0 警告 0 错误**；提交 `6fe3a09`，GitHub Actions [51900436707](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51900436707) 的 Linux、Windows 作业均 success。仅离线快照读取/窗口构建与队列逻辑验证，不证明真实 TTS、音量/设备或实机播报。
+

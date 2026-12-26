@@ -978,7 +978,13 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `AtisPlaybackCoordinator` 包装 `AtisInformationManager` 和 `GlobalAudioManager`，提供 `RequestAutomatic`、`RequestManual`、`RequestFromRecognizedVoice`、`PruneExpired`、`Cancel`、`Fail`、`Complete`。
 - `AtisPlaybackRequest` 含稳定 `RequestId`、机场、版次序号/情报代码、语言、逻辑输出角色/通道、触发类型、请求和过期时间；结果为 `AtisPlaybackResult`，区分已排队、去重、被新版替换、过期、无版次、正在播放、已取消/完成/失败和不支持等状态。
 - 自动请求按版次去重且不重复已完成版本；手动可重播已完成版；新版待播请求替换旧待播请求。ATIS 角色不抢占安全/更高优先级角色，也不抢占正在播放内容；过期待播可被清理。语音入口只接收调用方已经识别好的意图/文本，不做 STT。
-- 未接真实 TTS、音频播放器、语音设备或 Host 入口；播放完成/失败需要调用方或 Host 回调，不能据此宣称实际播放成功。
+- 未接真实 TTS、音频播放器或语音设备；Host 入口见下。播放完成/失败需要调用方或 Host 回调，不能据此宣称实际播放成功。
+
+### Host ATIS 离线播放入口
+
+- `HostAtisSnapshotJson.TryReadFile(string? filePath, out AtisSnapshot? snapshot, out string message)`：读取操作员选择的快照 JSON；文件不存在、空、超过 1 MiB、未知成员、注释、尾逗号或非法 JSON 均失败并给出中文原因；UTF-8 BOM 兼容。只解析，不生成或延长版次。
+- `AtisPlaybackWindow(GlobalAudioManager)`（WPF）：载入快照后由 `AtisInformationManager.Sample` 生成或沿用版次，显示机场、序号、情报代码/代码字、状态、有效期、中英文文本与问题；手动/自动按钮分别调用 `HostAtisPlaybackWorkspace.RequestManual(RequestAutomatic)`，显示 Core 请求状态、适配器结果、`ActuallyPlayed` 与审计事件。默认 `NullHostAtisPlaybackAdapter` 不真实播放，界面明确标注。
+- `MainWindow` 的“ATIS播报...”按钮打开该窗口并复用共享 `GlobalAudioManager`；不连接 MSFS、COM、网络或云端，不发送许可或改频。
 
 ## MOD-33 / R15.03–R15.04 · 只读回放核心
 

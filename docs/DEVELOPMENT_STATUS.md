@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-30 R14.04 Host ATIS 离线播放入口与快照载入（离线范围）
+
+- 新增 `HostAtisSnapshotJson`：严格读取操作员选择的 ATIS 快照 JSON（未知成员/注释/尾逗号拒绝、≤1 MiB、UTF-8 BOM 兼容），仅解析；有效期、机场一致和版次由 `AtisInformationManager.Sample` 校验。
+- 新增 `AtisPlaybackWindow` 与主窗口“ATIS播报...”入口：显示当前 ATIS 版次中英文文本与问题，手动/自动请求经 `HostAtisPlaybackWorkspace` 进入共享音频队列并显示结果与审计；默认适配器如实报告未真实播放。复用共享 `GlobalAudioManager`，不接 MSFS/COM/网络。
+- 新增 Host.Core `HostAtisSnapshotJsonTests` 3 项；本地 Host.Core **339/339**（Core 未改动，最近全量 **1588/1588**）、WPF Host Release **0 警告 0 错误**。提交 `6fe3a09`；GitHub Actions [51900436707](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51900436707) 的 Linux、Windows 作业均 success。
+- 清单状态：R14.04 与 MOD-30 保持 🔄（真实 TTS/音频播放、语音请求识别与实机验证待 PC-11）；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
+
 ## 2026-12-26 · MOD-19 R03.02 无线电面板手动调谐入口（离线范围）
 
 - 新增 Host.Core `HostRadioTuneRequestBuilder.TryBuild`（COM1/COM2、2 秒新鲜度、可用性、活动/目标 118000–136975 kHz 的 25 kHz 精确步进、同频拒绝；只生成 `HostRadioTuneRequest`，不改频、不代表 Bridge 接受）。

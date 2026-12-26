@@ -660,7 +660,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-27 | 🔄 Global Audio Manager | ☑️ R13.01 全角色共用队列（统一队列 + Host 管制回复入队；真实 TTS/物理输出待验） <br> 🔄 R13.06 分角色音量、声音和播放设置（角色配置已注入统一队列并形成入队快照；真实 TTS/播放待验） <br> ☑️ R13.07 手动暂停恢复与历史（离线队列控制台与内存历史；真实音频待验） |
 | MOD-28 | 🔄 语音优先级 | ☑️ R13.02 优先级与中断（离线逻辑队列与确认停止流程；真实音频/PTT待验） <br> ☑️ R13.03 同通道防重叠（逻辑通道模型与并发/互斥回归；物理通道绑定待验） <br> 🔄 R13.04 恢复或取消（Cancel/Restart 策略与暂停/恢复已实现，音频片段续播待验证） <br> ☑️ R13.05 消息过期（离线队列 TTL 与 Host 控制台过期设置；真实音频待验） <br> ☑️ R13.08 安全提示优先（SafetyCritical 入队优先及确认停止后抢占；真实输出待验） |
 | MOD-29 | 🔄 模拟器实时气象 | 🔄 R14.01 QNH、风、温度、露点、能见度和云况（离线输入适配已完成，MSFS/COM 接入待做） <br> ☑️ R14.05 禁止虚构气象或跑道（只读 Host 面板与边界测试） <br> ☑️ R14.06 标明过期或不可用（只读 Host 面板与边界测试） |
-| MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> 🔄 R14.04 自动、手动及语音请求播放（离线 Core 编排+Host 入口已合入，真实音频/语音待接入） |
+| MOD-30 | 🔄 ATIS | ☑️ R14.02 情报代码与修订（离线 Core） <br> ☑️ R14.03 中英文文本（离线 Core） <br> 🔄 R14.04 自动、手动及语音请求播放（离线 Core 编排+Host 快照载入与播放入口已实现，真实音频/TTS/语音与实机待接入） |
 | MOD-31 | ☑️ 一键诊断 | ☑️ R16.11 诊断并导出报告 |
 | MOD-32 | ☑️ 航班自动记录 | ☑️ R15.01 飞行状态、阶段、航线、管制、复诵和转频记录（离线 Core 基础与 Host 自动采集完成；真实 COM/实机待验） <br> ☑️ R15.02 副驾驶与客舱事件时间戳（Core 校验、用户设置与 Host 机组事件记录入口已实现；真实机组语音/实机验证待做） <br> ☑️ R15.08 本地存储、检索、导出、保留及可选云备份（本地检索/导出/保留、Host 归档窗口与可选同步目录备份已实现；真实云服务同步/实机未验） |
 | MOD-33 | ☑️ 回放 | ☑️ R15.03 时间轴暂停、定位和变速（Core 与 Host 只读回放窗口） <br> ☑️ R15.04 航迹、文字与日志同步（Core 与 Host 只读回放窗口） |
@@ -4368,3 +4368,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 清单状态：R03.02 与 MOD-19 保持 🔄（真实 COM、全局快捷键与实机组合验证仍待 PC-03/PC-06）；V41 已为 ☑️ 离线范围。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
 - 下一项：继续把 Host.Core 中未接界面的协调器接入桌面（候选：进近引导/排序 UI、ATIS 播放窗口、滑行引导/自动驾驶联动入口等）；每项只按离线范围验收，不把离线接线当成实机通过。
 
+<a id="latest"></a>
+## 2026-12-26 · MOD-30 / R14.04 Host ATIS 离线播放入口与快照载入（离线范围）
+
+- 新增 `HostAtisSnapshotJson.TryReadFile(string? filePath, out AtisSnapshot? snapshot, out string message)`：只解析操作员选择的 ATIS 快照 JSON，严格拒绝未知成员、注释与尾逗号，字段名大小写不敏感，文件上限 1 MiB；兼容 UTF-8 BOM，缺失/空/超限/非法 JSON/IO 错误返回中文原因。有效期、机场一致与版次由 `AtisInformationManager.Sample` 校验，不在此重复或放宽。
+- 新增 WPF `AtisPlaybackWindow(GlobalAudioManager)`：载入快照后显示 `AtisInformationManager` 生成的版次（机场、序号、情报代码/代码字、状态、有效期、中英文文本与问题）；选择中文/English 后点击“手动播报”或“自动播报”，经 `HostAtisPlaybackWorkspace` 把请求放入共享音频队列并显示 Core 状态、适配器结果、真实播放标记与审计记录。默认 `NullHostAtisPlaybackAdapter` 不执行真实播放，窗口与结果均不声称已播放。
+- `MainWindow` 增加“ATIS播报...”按钮（位于天气面板之后），复用创建的共享 `GlobalAudioManager`；窗口只读写本机快照文件与音频队列，不连接 MSFS、COM、网络或云服务。
+- 新增 `tests/ChineseAiAtc.Host.Core.Tests/HostAtisSnapshotJsonTests.cs` 3 项：合法快照解析、未知成员/坏 JSON 拒绝、缺失/空/超 1 MiB 拒绝。本地 Host.Core **339/339**（Core 未改动，最近全量 **1588/1588**）、WPF Host Release **0 警告 0 错误**。
+- 提交 `6fe3a09` 已推送；GitHub Actions 运行 [51900436707](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51900436707) 的 Linux acceptance（job 160462393572）、Windows acceptance（job 160462393935）均 success。
+- 清单状态：R14.04 与 MOD-30 保持 🔄（离线 Core 编排、Host 快照载入/手动自动请求入口已实现；真实 TTS/音频播放、语音请求识别与实机验证待 PC-11）；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
+- 下一项：继续把 Host.Core 中尚未接界面的协调器接入桌面（进近引导/排序、跑道冲突、语音雷达引导、自动驾驶联动、滑行引导等），每项补测试、文档、提交与 CI；不得把离线接线计为实机/真实音频验证通过。
