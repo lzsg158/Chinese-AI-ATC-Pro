@@ -1418,3 +1418,7 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 
 - `installer/Chinese-AI-ATC-Pro.iss`（Inno Setup 6）：`AppId {B7B2E4A1-6C9D-4C3B-9E1D-5F2A7C8D9E01}`、`PrivilegesRequired=lowest`、安装到 `{localappdata}\Programs\Chinese AI ATC Pro`、输出 `dist\Chinese-AI-ATC-Pro-Setup.exe`、安装后运行 `detect-environment.ps1`、卸载询问删除 `{userappdata}\ChineseAiAtcPro`。`installer/build-installer.ps1` 调用 dotnet publish win-x64 与 ISCC 并保证只生成单个 Setup.exe；`installer/update-feed.example.json` 为清单样例。
 - `tools/detect-environment.ps1`：检测 Windows 版本、.NET 8 WindowsDesktop 运行时、MSFS 2024 注册表/商店包/Steam/包路径并写 `environment-report.json`；`tools/update-check.ps1`：只允许 HTTPS、清单 schemaVersion=1/productId=ChineseAiAtcPro、版本比较、唯一 Setup 文件名与可选 SHA-256、silent 运行。`src/ChineseAiAtc.Core/Services/InstallationPlanService.cs` 与 `Models/InstallationModels.cs` 定义安装/卸载操作、文件哈希/大小校验、更新版本校验、已知用户数据路径、单包命名常量，均为纯逻辑（无 Windows API 调用）。所有脚本未在 Windows 构建或真实安装环境验证；不得宣布安装程序已验收。
+
+## R04.09 · Host 飞行员接管入口（离线范围）
+- `HostPilotTakeoverFactory.CreateDefault(HostSessionWorkspace workspace, GlobalAudioManager audio, Func<DateTimeOffset>? clock = null)` 返回 `HostPilotTakeoverCoordinator`，默认接入 `HostVoiceRadarGuidanceCoordinator`、`HostAutopilotLinkageCoordinator`、`HostApproachSequenceCoordinator`、`HostApproachGuidanceCoordinator`、`HostRunwayConflictCoordinator`；工厂只组合对象，不馈入遥测、不产生许可或转频。
+- `MainWindow` 顶部提供“飞行员接管/解除接管”按钮，对所选会话调用 `EngageTakeover` 与 `ReleaseTakeover(explicitPilotConfirmation: true)`，结果写入日志与仪表板；解除不会重新启用自动驾驶联动或恢复已撤销语音引导。真实 MSFS 自动驾驶、语音输出与实机接管仍属 PC-09/PC-10。

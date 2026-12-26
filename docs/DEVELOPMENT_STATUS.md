@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-08 R04.09 Host 飞行员接管入口接线（离线范围）
+
+- 新增 `HostPilotTakeoverFactory.CreateDefault`：默认把语音雷达引导、自动驾驶联动、进近排序、进近引导、跑道冲突五个既有协调器接入 `HostPilotTakeoverCoordinator`，共享会话工作区与 `GlobalAudioManager`；只组合，不馈入遥测、不产生许可或转频。`MainWindow` 顶部新增“飞行员接管/解除接管”按钮，对所选会话调用统一接管/解除（解除按钮即显式确认），结果写入日志和仪表板；解除不自动重开自动驾驶联动或恢复已撤销语音引导。
+- 新增 Host.Core `HostPilotTakeoverFactoryTests` 1 项，覆盖默认五协调器接入、未集成列表为 0、接管生效且无音频入队、未确认解除被拒、确认解除释放。本地 Host.Core **333/333**（Core 未改动，最近全量 **1588/1588**）、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `c4e5107` 已推送；GitHub Actions 运行 [51897591938](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51897591938) 的 Linux acceptance、Windows acceptance 均 success。
+- 清单状态：R04.09 与 MOD-08 保持 🔄（补齐 Host 按钮与五协调器默认接入；真实 MSFS 自动驾驶/语音、生产数据与实机接管待 PC-09/PC-10）；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
+
 ## 2026-12-26 · 离线批次：交通展示、账号/AI/豆包/云备份与安装脚本（多模块）
 
 - 提交 `a323667`（MOD-19/MOD-36/MOD-37）：Host Bridge 客户端增加活动频率调谐命令（fixture 验证 TUNE/radioResult，不含界面与真实 COM）；Host 交通展示 `HostTrafficDisplay` 显式呈现完整/部分快照、来源、样本年龄、可读/未知目标与未知 AI 分类，部分快照不可建立会话；Core 增加 `MultiplayerTrafficPresenter` 与能力模型，Host 显示多人能力/可见范围，仅来源明确的才标为联机。新增 Host.Core 测试 5 项、Core 测试 4 项和桥接调谐回归 2 项。

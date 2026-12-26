@@ -1970,3 +1970,8 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `tests/ChineseAiAtc.Core.Tests/InstallationPlanServiceTests.cs`（4 项）：清单校验、安装/更新/卸载计划与路径约束、单安装包文件名常量。
 - `tests/ChineseAiAtc.Host.Core.Tests/HostCloudBackupWorkspaceTests.cs`（3 项）：设置保存/重启读回、全部航班备份并恢复、禁用或非法设置 fail-closed。
 - 本地 Core **1588/1588**、Host.Core **332/332**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。提交 `5a8491f`；GitHub Actions [51887324986](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51887324986) 的 Linux、Windows 作业 success。仅离线逻辑/编译验证，不证明真实云服务、豆包账号/音频、AI 端点或 Windows 安装。
+
+## 2026-12-26 · MOD-08 / R04.09 Host 飞行员接管入口测试
+
+- `tests/ChineseAiAtc.Host.Core.Tests/HostPilotTakeoverFactoryTests.cs`（1 项）：`CreateDefault` 接入 5 个协调器且未集成列表为空；接管后 `IsTakeoverActive` 为真且无音频排队；`ReleaseTakeover(..., explicitPilotConfirmation: false)` 被拒绝；确认后解除且状态释放。
+- 本地 Host.Core **333/333**（Core 未改动，最近全量 **1588/1588**）、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `c4e5107`，GitHub Actions [51897591938](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51897591938) 的 Linux、Windows 作业均 success。仅离线接线/编译验证，不证明真实 MSFS 自动驾驶、语音或实机接管。
