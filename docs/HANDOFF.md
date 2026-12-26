@@ -4358,7 +4358,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - R04.09 与 MOD-08 保持 🔄：本次补齐桌面接管/解除按钮与五协调器默认接入；真实 MSFS 遥测/自动驾驶、语音输出、进近/排序/冲突生产数据与实机接管验收仍待 PC-09/PC-10。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
 - 下一项：继续把 Host.Core 中未接界面的协调器接入桌面（候选：无线电面板调谐按钮、进近引导/排序 UI、ATIS 播放窗口等）；每项按离线范围验证，不把离线代码完成当成实机通过。
 
-<a id="latest"></a>
 ## 2026-12-26 · MOD-19 R03.02 无线电面板手动调谐入口（离线范围）
 
 - 新增 Host.Core `HostRadioTuneRequestBuilder.TryBuild(BridgeRadioTelemetry? telemetry, RadioUnit unit, string? targetMhzText, DateTimeOffset nowUtc, out HostRadioTuneRequest? request, out string message)`：仅允许 COM1/COM2；要求遥测非空、观测时间有效且不超过 2 秒、电台可用且有活动频率；活动频率和目标频率都须精确转换为 118.000–136.975 MHz 内的 25 kHz 步进值；目标与当前活动频率相同拒绝。成功只生成 `HostRadioTuneRequest(Unit, ExpectedKhz, TargetKhz)`；本方法不改频率、不代表 Bridge 接受，也不替代 Bridge 的代次/新鲜度/读回校验。
