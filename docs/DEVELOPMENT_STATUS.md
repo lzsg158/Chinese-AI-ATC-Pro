@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · 离线批次：交通展示、账号/AI/豆包/云备份与安装脚本（多模块）
+
+- 提交 `a323667`（MOD-19/MOD-36/MOD-37）：Host Bridge 客户端增加活动频率调谐命令（fixture 验证 TUNE/radioResult，不含界面与真实 COM）；Host 交通展示 `HostTrafficDisplay` 显式呈现完整/部分快照、来源、样本年龄、可读/未知目标与未知 AI 分类，部分快照不可建立会话；Core 增加 `MultiplayerTrafficPresenter` 与能力模型，Host 显示多人能力/可见范围，仅来源明确的才标为联机。新增 Host.Core 测试 5 项、Core 测试 4 项和桥接调谐回归 2 项。
+- 提交 `5a8491f`（MOD-32/MOD-40/MOD-41/MOD-42）：新增 Host 离线账户窗口（注册/验证/登录/找回/退出、账号数据隔离）；OpenAI 兼容 HTTP AI 候选提供方（仅候选、确定性校验在外、密钥从环境变量读取、失败回退离线规则，Host 可按 `CHINESE_ATC_AI_*` 环境变量启用）；豆包 v3 协议帧与 STT/TTS 客户端（真实授权/音频待验）；可选云备份（复制航班 JSONL 到操作员指定/同步目录、保留份数、恢复、Host 窗口，不接云服务 API）；单 Windows 安装脚本（Inno Setup 生成 `Chinese-AI-ATC-Pro-Setup.exe`、环境检测、更新清单校验、卸载清理，未在 Windows 构建/实测）。
+- 本地验证：Core **1588/1588**、Host.Core **332/332**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 清单更新：V01、R16.02、R16.03、R04.03、R15.08 置 ☑️（离线范围）；MOD-32、MOD-37 转 ☑️；MOD-36、MOD-42 转 🔄（R04.02 因桥接不提供可信 AI/对象分类保持 🔄；MOD-42 五项因未在 Windows 构建实测保持 🔄）。统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1（仅 R16.13 未开始）；电脑验证 0/20（新增 PC-20），完整产品验收 0/44。
+- 提交 CI：`a323667` 的运行 [51882701069](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51882701069) 与 `5a8491f` 的运行 [51887324986](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51887324986) 的 Linux acceptance、Windows acceptance 均 success。
+- 下一项：原清单的离线可写代码已补齐，剩余均需 Windows/MSFS 2024、真实 COM/音频、真实豆包或外部服务验证，按 [PC_VERIFICATION.md](PC_VERIFICATION.md) 逐项完成（当前 0/20）。
+
 ## 2026-12-26 · MOD-04 R17.04 从已确认飞行计划激活离线放行状态（Host 接入）
 
 - `HostRouteReleaseCoordinator` 新增 `ActivatePlanFiles` / `ActivatePlan`：用 `SimBriefRoutePlanBuilder` 把当前会话已确认的 `SimBriefPlanResult` 规范化为 `RoutePlan`，仅完整计划才进入 `RouteReleaseGate.Activate`；起降机场项目编号、导航版本与离/进近席位由操作员提供（机场目录未保存可离线映射的模拟器标识），审核包原字节与独立 SHA-256 仍须提供；失败保留旧快照并返回问题码。导航身份仍未验证，不接 COM/AtcSession，不发出许可或转频。

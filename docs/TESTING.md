@@ -1953,3 +1953,20 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 
 - `tests/ChineseAiAtc.Host.Core.Tests/HostRouteReleaseCoordinatorTests.cs` 新增 3 项：`ActivatePlan_FromAcceptedOfpAndReviewedCatalog_PublishesNormalizedRoute`（已接受 OFP 的 navlog A/X/Y/B 生成 `FIX:A`…`FIX:B` 路线，审核包 SHA 一致并发布）；`ActivatePlan_RejectsIncompletePlanOrMissingCatalog_WithoutPublishing`（缺计划 `ROUTE_PLAN_UNAVAILABLE`、单点 `ROUTE_POINTS_INSUFFICIENT`、缺审核包 `NO_REVIEWED_CATALOG`，均不发布）；`ActivatePlanFiles_ReadsCatalogAndKeepsIncumbentOnFailure`（文件读取成功发布，随后文件缺失返回 `INPUT_FILE_READ` 并保留旧活动快照）。
 - 本地 Core **1558/1558**、Host.Core **326/326**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `9e63ab9`；GitHub Actions 运行 [51870619481](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51870619481) 的 Linux acceptance、Windows acceptance 均 success。。仅离线放行状态与窗口编译验证，不证明导航身份、真实飞行计划接入、COM 或 MSFS 2024 实机通过。
+
+
+## 2026-12-26 · MOD-19 / MOD-36 / MOD-37 桥接调谐与交通展示测试
+
+- `tests/ChineseAiAtc.Core.Tests/LiveAirportBridgeHostTests.cs` 新增 2 项：fixture 接收 `TUNE` 后返回匹配的 `radioResult`（接受/拒绝分支），覆盖 id/代次匹配与失败不改原状态；fixture 保持 stdin 打开，测试结束校验进程关闭。
+- `tests/ChineseAiAtc.Host.Core.Tests/HostTrafficDisplayServiceTests.cs`（3 项）：空快照不可建立会话且明确“不表示无目标”；完整快照按来源/样本年龄展示并允许建立会话；部分/截断/协议错误快照显示警告、不可建立会话、不猜测 AI 类型。
+- `tests/ChineseAiAtc.Core.Tests/MultiplayerTrafficPresenterTests.cs`（4 项）：能力不可用、仅模拟器、可观察能力下明确来源才标联机、无法枚举时人数未知（不把无目标当人数为零）。
+- 该批提交时本地 Core **1564/1564**、Host.Core **329/329**（随后并入 `5a8491f` 的 Core **1588/1588**、Host.Core **332/332** 全量结果）；提交 `a323667`；GitHub Actions [51882701069](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51882701069) 两个作业 success。仅离线展示/协议，不证明真实 MSFS 枚举、多人来源或 COM。
+
+## 2026-12-26 · MOD-32 / MOD-40 / MOD-41 / MOD-42 离线批次测试
+
+- `tests/ChineseAiAtc.Core.Tests/CloudBackupServiceTests.cs`（4 项）：备份写出、保留份数裁剪、恢复校验、备份目录超限/无效输入拒绝；测试同时验证导出带 UTF-8 BOM 时仍能校验恢复。
+- `tests/ChineseAiAtc.Core.Tests/DoubaoSpeechProtocolTests.cs`（13 项）：帧编码/解码、gzip、事件/音频/JSON 分片、标志位与序列校验、STT 文本提取、TTS 配置请求、失败事件和非法输入。
+- `tests/ChineseAiAtc.Core.Tests/HttpAiIntentCandidateProviderTests.cs`（3 项）：无凭据/非 2xx/超时/非法 JSON 返回空候选、合法候选解析、仅环境变量凭据且不泄漏。
+- `tests/ChineseAiAtc.Core.Tests/InstallationPlanServiceTests.cs`（4 项）：清单校验、安装/更新/卸载计划与路径约束、单安装包文件名常量。
+- `tests/ChineseAiAtc.Host.Core.Tests/HostCloudBackupWorkspaceTests.cs`（3 项）：设置保存/重启读回、全部航班备份并恢复、禁用或非法设置 fail-closed。
+- 本地 Core **1588/1588**、Host.Core **332/332**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。提交 `5a8491f`；GitHub Actions [51887324986](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51887324986) 的 Linux、Windows 作业 success。仅离线逻辑/编译验证，不证明真实云服务、豆包账号/音频、AI 端点或 Windows 安装。

@@ -1373,3 +1373,48 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 
 - `HostRouteReleaseCoordinator.ActivatePlanFiles(string flightKey, SimBriefPlanResult? plan, string? originAirportId, string? destinationAirportId, string? navigationVersion, string? departurePositionId, string? approachPositionId, string? catalogPath, string? expectedSha256)` 与 `ActivatePlan(..., string? catalogJson, string? expectedSha256)`：先以 `SimBriefRoutePlanBuilder.Build` 规范化（必须 `IsUsable && IsComplete`，否则返回问题码列表且不改变活动状态），再读取审核包并调用 `RouteReleaseGate.Activate`。机场项目编号、导航版本、离/进近席位由操作员提供；审核包与独立 SHA-256 必填。不验证导航身份、不接 COM/AtcSession、不发布许可或转频；`ACTIVE` 仅表示离线放行状态已发布。
 - `RoutePreviewWindow` 新增“当前计划放行”页（`PlanOriginBox`、`PlanDestinationBox`、`PlanNavigationVersionBox`、`PlanDeparturePositionBox`、`PlanApproachPositionBox`、`ActivatePlanButton`、`PlanReleaseStatusText`），审核包路径与 SHA 沿用“放行 / 改航”页；`MainWindow` 与 `CoverageWindow` 传入当前会话的 `Func<SimBriefPlanResult?>`（`HostSessionWorkspace.GetActiveFlightPlan(aircraftKey)?.Plan`）。机场目录未保存可离线映射的模拟器标识，因此不从 ICAO 自动猜项目机场编号。
+
+
+<a id="mod19-bridge-radio-tune"></a>
+## MOD-19 · Host Bridge 活动频率调谐请求（离线客户端）
+
+- `src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`：`TuneActiveFrequencyAsync(RadioUnit unit, int expectedKhz, int targetKhz, CancellationToken cancellationToken = default)` 返回 `Task<BridgeRadioTuneResult>`。`BridgeRadioTuneResult(ulong Id, ulong Generation, bool Accepted, string Reason)`，失败原因如 `unsupported_radio`、`target_outside_supported_channels`、`already_tuned`、`not_connected`、`stale_readback`、`request_id_exhausted`、`bridge_write_failed`、`bridge_wait_failed`/超时、`bridge_reset`、`bridge_stopped`。
+- 只支持 COM1/COM2 与 118000–136975 kHz、25 kHz 步进；发送 Host→Bridge 的 `TUNE <id> <generation> <radio> <expectedKhz> <targetKhz>`，按返回的 `radioResult` 匹配 id/代次与状态。要求桥接已连接且遥测新鲜；不直接访问真实 COM，不接 AtcSession/席位/复诵规则。fixture 验证协议，真实无线电与界面未验证。
+
+<a id="mod36-traffic-display"></a>
+## MOD-36 / MOD-37 · 交通展示与多人能力（离线）
+
+- `src/ChineseAiAtc.Host.Core/HostTrafficDisplayService.cs`：`HostTrafficDisplay.From(BridgeTrafficObservation? traffic)`；`HostTrafficSnapshotState { Unavailable, Partial, Complete }`；`HostTrafficDisplay(State, StatusText, DetailText, Rows, CanPromoteAny)`；`HostTrafficDisplayRow(Target, Source, Classification, SourceTimestamp, SampleAgeSeconds, CanEstablishSession)`。来源固定 `MSFS2024_SIMCONNECT`；部分快照显示问题、计数与“仅可观察、不可建会话/不可断言无目标”说明；桥接未提供可信 AI/对象分类时显示“交通类型未知”，不猜测。
+- `src/ChineseAiAtc.Core/Models/MultiplayerTrafficModels.cs`：`MultiplayerCapabilityInfo.Unavailable(reason)`、`SimulatorOnly(visibleScope)`、`Observable(visibleScope, canEnumerateTargets)`；`MultiplayerTrafficPresenter.Present(MultiplayerCapabilityInfo? capability, IReadOnlyList<MultiplayerObservedTarget>? observed)` 输出 `MultiplayerTrafficView`；仅当能力为可观察且来源明确标记联机时才标为“已确认联机来源”；未取得目标不表示联机人数为零；目标键去重并限量 128 字符。
+- `MainWindow` 的 `TrafficGrid` 绑定 `HostTrafficDisplayRow`，显示快照状态文本与来源/年龄列；仅在完整快照中允许建立交通会话；`MultiplayerStatusText` 显示能力、可见范围与限制说明。真实 MSFS 枚举/多人来源待实机验证。
+
+<a id="mod39-host-account-window"></a>
+## MOD-39 · Host 离线账户窗口
+
+- `src/ChineseAiAtc.Host/AccountWindow.xaml(.cs)` 与 `MainWindow`/`ModulePagesWindow` 入口：支持注册、登录、发送验证码、验证、找回、退出等离线账户流程（具体按钮/字段以窗口为准），调用 Core `AccountClient`/`OfflineAccountService`；不访问真实网络或短信/邮件服务，不保存明文密码/验证码，账号隔离数据与本地会话边界由 Core 服务管理。
+- 真实账号系统、会话令牌持久化（OS 受保护存储）、短信/邮件送达和 Windows 实机交互仍属 PC-16。
+
+<a id="v01-http-ai"></a>
+## V01 · OpenAI 兼容 HTTP AI 候选提供方（离线接入）
+
+- `src/ChineseAiAtc.Core/Models/AiProviderSettingsModels.cs`：`AiProviderSettings`（`Endpoint` 默认 `https://api.openai.com/v1/chat/completions`、`Model`、`ApiKeyEnvironmentVariable` 默认 `CHINESE_ATC_AI_API_KEY`、`TimeoutSeconds` 默认 20）；`AiProviderSettingsValidator.Validate` 校验端点 HTTPS/形状、模型与变量名、超时范围，凭据只从环境变量读取且不写入设置/日志。
+- `src/ChineseAiAtc.Core/Services/HttpAiIntentCandidateProvider.cs`：实现 `IAiIntentCandidateProvider`，`ProviderId = http-chat:<model>`；`TryGetCandidateAsync(AiIntentCandidateContext, CancellationToken)` 在消息为空/超长（>2000 字符）、缺少凭据、非 2xx、超时、响应超限（256 KiB）或无法解析 JSON 时返回 `null`，由确定性规则回退；只产生候选，不执行许可决策；Host 可通过 `CHINESE_ATC_AI_MODEL`、`CHINESE_ATC_AI_ENDPOINT`、`CHINESE_ATC_AI_API_KEY_VARIABLE` 环境变量启用，真实端点/模型/网络验证属 PC-20。
+
+<a id="mod16-doubao-clients"></a>
+## MOD-16 / MOD-17 · 豆包 v3 语音协议与客户端（离线）
+
+- `src/ChineseAiAtc.Core/Services/DoubaoSpeechProtocol.cs`：`DoubaoSpeechFrame` 与 `DoubaoSpeechProtocol`（协议版本 1、HeaderSize 1、标志位 0/1/2/3/4、序列化 none/json、压缩 none/gzip；事件 `StartConnection=1`、`ConnectionStarted=50`、`ConnectionFailed=51`、`ConnectionFinished=52`、`StartSession=100`、`CancelSession=101`、`FinishSession=102`、`SessionStarted=150`、`SessionCancelled=151`、`SessionFinished=152`、`SessionFailed=153` 等；`BuildFrame`/事件帧/音频帧/`BuildTtsPayload`/`TryParseFrame`/`DecodePayload` 等），帧头与事件校验失败不抛网络异常。请求序列标志位 0b0100 仅配事件帧；`TryParseFrame` 对标志位与序列校验严格。
+- `src/ChineseAiAtc.Core/Models/DoubaoSpeechClientModels.cs`：`DoubaoSttChunk(Text, IsFinal)`、`DoubaoSttResult(Completed, Text, Chunks, Error)`、`DoubaoTtsResult(Completed, Pcm, Error)`。`DoubaoSpeechAuthentication.TryBuildSttHeaders/TryBuildTtsHeaders` 从环境变量构造鉴权头，不落盘、不回显；`DoubaoSttClient.TranscribePcmAsync(...)` 为流式识别调用（s16le PCM 输入，返回文本/分片/完成/错误），`DoubaoTtsClient.SynthesizePcmAsync(...)` 为 TTS 调用（返回 s16le PCM/完成/错误）。
+- 只做协议编解码与调用客户端；真实豆包账号/授权、网络、模型/音色、额度与音频播放未验证，Host 实际语音接入仍属后续工作与 PC-12。
+
+<a id="mod32-cloud-backup"></a>
+## MOD-32 · 可选云备份（同步目录实现）
+
+- `src/ChineseAiAtc.Core/Models/CloudBackupModels.cs`：`CloudBackupPolicy(Enabled, KeepPerFlight=5≤50, MaxUploadBytes=8MiB≤32MiB)`、`CloudBackupResult`、`CloudBackupRestoreResult`、`CloudBackupUploadResult`；`CloudBackupService` 构造策略与航班日志/备份目录，`ListBackupsAsync`、`BackupFlightAsync(flightId,...)`（单个航班 JSONL 导出、最多保留份数、超限拒绝）、`RestoreAsync(remoteName,...)`（校验导出文件，BOM 容忍，原子恢复可选本地路径）。`CloudBackupTransport` 定义可替换传输（默认本地/同步目录复制）；不包含具体云服务 SDK/API。
+- `src/ChineseAiAtc.Host.Core/HostCloudBackupWorkspace.cs`：`FlightsDirectory`/`DataDirectory`/`SettingsPath`（`cloud-backup-settings.json`）/`Settings`/`LoadStatus`/`HadLoadWarning`；`SaveSettings` 拒绝未知属性/非法值并原子写入；`BackupAllAsync` 去重航班后逐个备份、取消传播、错误汇总；`ListBackupsAsync`/`RestoreAsync`。`CloudBackupWindow` 提供配置、刷新、备份全部/单航班、恢复与日志；“账户/云备份”由 Host 入口打开。未接云 API/真实同步，不改变本地基础管制。
+
+<a id="mod42-installer-scripts"></a>
+## MOD-42 · 单 Windows 安装包脚本（离线，未实测）
+
+- `installer/Chinese-AI-ATC-Pro.iss`（Inno Setup 6）：`AppId {B7B2E4A1-6C9D-4C3B-9E1D-5F2A7C8D9E01}`、`PrivilegesRequired=lowest`、安装到 `{localappdata}\Programs\Chinese AI ATC Pro`、输出 `dist\Chinese-AI-ATC-Pro-Setup.exe`、安装后运行 `detect-environment.ps1`、卸载询问删除 `{userappdata}\ChineseAiAtcPro`。`installer/build-installer.ps1` 调用 dotnet publish win-x64 与 ISCC 并保证只生成单个 Setup.exe；`installer/update-feed.example.json` 为清单样例。
+- `tools/detect-environment.ps1`：检测 Windows 版本、.NET 8 WindowsDesktop 运行时、MSFS 2024 注册表/商店包/Steam/包路径并写 `environment-report.json`；`tools/update-check.ps1`：只允许 HTTPS、清单 schemaVersion=1/productId=ChineseAiAtcPro、版本比较、唯一 Setup 文件名与可选 SHA-256、silent 运行。`src/ChineseAiAtc.Core/Services/InstallationPlanService.cs` 与 `Models/InstallationModels.cs` 定义安装/卸载操作、文件哈希/大小校验、更新版本校验、已知用户数据路径、单包命名常量，均为纯逻辑（无 Windows API 调用）。所有脚本未在 Windows 构建或真实安装环境验证；不得宣布安装程序已验收。

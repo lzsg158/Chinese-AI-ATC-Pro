@@ -5,6 +5,11 @@
 
 # Changelog
 
+## 2026-12-26 — 离线批次：交通展示、账号/AI/豆包/云备份与安装脚本
+- 提交 `a323667`：Host Bridge 活动频率调谐请求客户端（fixture 验证，无界面/真实 COM）、Host 交通快照完整/部分展示与来源/样本年龄/未知分类、多人能力模型与展示器及 Host 状态显示；Core 4 项、Host.Core 5 项、桥接调谐回归 2 项新测试。
+- 提交 `5a8491f`：Host 离线账户窗口、OpenAI 兼容 HTTP AI 候选提供方、豆包 v3 协议帧/STT/TTS 客户端、可选同步目录云备份（Service/Transport/Host 工作区/窗口/3 项测试）、单 Windows 安装包脚本（Inno Setup、环境检测、更新清单检查、卸载清理）。本地 Core **1588/1588**、Host.Core **332/332**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- CI：运行 [51882701069](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51882701069) 与 [51887324986](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51887324986) 的 Linux、Windows 作业均 success。清单：V01、R16.02、R16.03、R04.03、R15.08 置 ☑️（离线范围）；MOD-32、MOD-37 转 ☑️；MOD-36、MOD-42 转 🔄；统计 44 模块 ☑️17/🔄26/⚠️1/☐0；140 项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20（新增 PC-20），完整产品验收 0/44。真实 Windows/MSFS/COM/豆包/云/安装环境均待验。
+
 ## 2026-12-26 — MOD-04 R17.04 从已确认飞行计划激活离线放行状态（Host 接入）
 - `HostRouteReleaseCoordinator` 新增 `ActivatePlanFiles` / `ActivatePlan`：将当前会话已确认的 `SimBriefPlanResult` 经 `SimBriefRoutePlanBuilder` 规范化为 `RoutePlan`，仅完整计划进入 `RouteReleaseGate.Activate`；机场项目编号、导航版本与离/进近席位由操作员提供，审核包与独立 SHA-256 必填；失败保留原快照并呈现问题码；导航身份未验证，不驱动 COM/MSFS 或产生许可。
 - `RoutePreviewWindow` 增加“当前计划放行”页；`MainWindow`/`CoverageWindow` 传入当前会话活动计划；新增 Host.Core 3 项测试。本地 Core **1558/1558**、Host.Core **326/326**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `9e63ab9`；GitHub Actions 运行 [51870619481](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51870619481) 的 Linux acceptance、Windows acceptance 均 success。；R17.04/MOD-04 保持 🔄；按矩阵重新统计为 44 模块 ☑️15/🔄25/⚠️1/☐3、140 追踪项 ☑️67/🔄62/⚠️1/☐10（此前 15/23/1/5 与 67/53/1/19 有误）；电脑验证 0/19，完整产品验收 0/44。
