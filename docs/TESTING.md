@@ -2013,3 +2013,9 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 ## 2026-12-26 · Bridge 呼号读取修复（PC-02 首次未通过）
 - 修改 `sdk/bridge.cpp` 把可选 `ATC ID` STRING32 并入每秒用户遥测定义，保留独立 `userIdentity` 请求兜底；`userCallsign` 仅在机型标题变化/`FlightLoaded` 时清空，空值不覆盖；同步 `sdk/README.md`、`docs/API_REFERENCE.md`。
 - 本地无 MSVC，未本地编译；CI [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572) Linux job `160697502399`、Windows job `160697502089` 均 success。PC-02 真实 MSFS 复测仍需下载 `windows-native-evidence` 产物后执行；本次不改变离线测试计数。
+
+## 2026-12-27 · PC-02 第二次未通过（SessionId 复用）与 Host 新会话修复
+
+- 电脑端复测（Host main `820b8115`，Bridge 来自 CI 运行 51974766572，401,920 字节 sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`；Windows 10 Pro 23H2 22631.6060 x64，.NET 8.0.428，MSFS 1.9.37.0）：`callsign="ASXGS"` 与首次 `sim:user` 创建、断开移除通过；但重连、重载飞行（`flightSequence` 1→2）和重启 Bridge 后复用同一 SessionId，历史 `Degraded / SEQUENCE_MISMATCH`，`sim:user` 未清理/重建。证据为用户上传的 `summary(3).md`、5 张截图、`state-*.txt` 与 `initial-connect-uia.txt`。电脑验证仍 2/20。
+- 修复 `3068880`：`HostFlightAutomationCoordinator.ObserveUserTelemetry` 删除自动 `RecoverSession`，始终 `Admit` 新 `sim:user` 会话；手动 `RecoverSession` 保留。Host.Core 测试 `ObserveUserTelemetry_EntryPathAdmitsAppliesPhaseAndCreatesFreshSessionAfterDisconnect` 断言重连后新 SessionId 与初始阶段，新增 `ObserveUserTelemetry_FlightSequenceAndProcessChangeCreateFreshSessions` 断言 `flightSequence` 与进程变化各建新会话。
+- 本地 Host.Core **347/347**、WPF Host Release **0 警告 0 错误**；CI 运行 [51977473454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51977473454) Linux job `160706039718`、Windows job `160706039510` 均 success。`sdk/bridge.cpp` 未改动，Bridge 沿用 51974766572 产物；PC-02 仍需用最新 main 重新构建的自包含 Host 在 Windows 复测。

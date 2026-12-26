@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 > [最新交接与下一项任务](#latest) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
@@ -4431,6 +4431,15 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：PC-16（离线账户/云备份）→ PC-20（真实 AI 端点）→ PC-17（Windows 安装/打包）与 PC-18，然后 Bridge+MSFS 的 PC-01→PC-04 等。
 
 <a id="latest"></a>
+## 2026-12-27 · PC-02 第二次未通过（SessionId 复用）与 Host 新会话修复（电脑验证 2/20）
+
+- 电脑端用 main `820b8115` 的自包含 Host 与 CI 运行 [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572) 的 `windows-native-evidence` Bridge（`ChineseAiAtcBridge.exe` 401,920 字节，sha256 `DFDE4AFA2CF310FE284EA7FA193F4CB14633D223E18F6746965AE75333B027D8`）复测 PC-02（Windows 10 Pro 23H2 22631.6060 x64 网吧环境；.NET 8.0.428；MSFS 1.9.37.0 地面驻停 A321；本机初始席位“地面”；证据为用户上传的 `summary(3).md`、5 张截图、`state-*.txt` 与 `initial-connect-uia.txt`）。仅执行 PC-02 复测，未重跑 PC-15/PC-19。
+- 呼号修复验证通过：首次连接 `callsign="ASXGS"`、`flightSequence=1`，Host 创建 `sim:user`（SessionId `40b51bd592bd4f2887b981c173a2e649`，阶段“停机”，EventJournalCount 1，持久化 Healthy）；断开后会话行移除。
+- **PC-02 第二次未通过**：重连（新 Bridge PID 26940、`flightSequence=1`）后会话行恢复但复用同一 SessionId `40b51…`，持久化变为 **Degraded / SEQUENCE_MISMATCH**；重载飞行（`SimConnect_FlightLoad` 返回 0，同 PID、seq 41/gen 3、`flightSequence` 1→2）仅清理交通会话，`sim:user` 未清理也未重建；kill 后监督器拉起新 PID 22616（seq 10/gen 1、`flightSequence` 重置 1）后仍是同一 SessionId，仍 Degraded / SEQUENCE_MISMATCH，无新的“本机呼号会话”创建日志。核心“按 `flightSequence`/进程清理或重建”验收不成立，电脑验证仍 **2/20**，完整产品验收仍 **0/44**。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
+- 修复提交 `3068880`：`src/ChineseAiAtc.Host.Core/HostFlightAutomationCoordinator.cs` 的 `ObserveUserTelemetry` 删除自动 `RecoverSession`（按呼号恢复持久化会话会复用旧 SessionId 并触发 `SEQUENCE_MISMATCH`），改为始终 `Admit` 新的 `sim:user` 会话；手动 `RecoverSession` 保留为操作员显式路径。`tests/ChineseAiAtc.Host.Core.Tests/HostFlightAutomationTests.cs` 更新/新增用例：断开重连后新 SessionId、`flightSequence` 变化与 Bridge 进程变化各建新会话。本地 Host.Core **347/347**、WPF Host Release **0 警告 0 错误**。
+- CI：GitHub Actions 运行 [51977473454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51977473454)（Linux acceptance job `160706039718`、Windows acceptance job `160706039510`）均 success。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步：从最新 main（含 `3068880`）重新构建/发布自包含 win-x64 Host，Bridge 沿用同一 401,920 字节产物，在 Windows 复测 PC-02（重连、重载飞行、重启 Bridge 均须出现新 SessionId 且历史 Healthy）。
+
 ## 2026-12-26 · PC-02 首次未通过与 Bridge 呼号读取修复（电脑验证 2/20）
 
 - 电脑端用 main `820b8115` 的 Host 与 CI 运行 51958916797 的 Bridge 首次执行 PC-02（Windows 10 Pro 23H2 22631.6060 x64，MSFS 2024 1.9.37.0 已载入地面驻停，Host 以自包含方式运行）；Bridge 连接/遥测/断线正常，但 raw stdout 与 Host 的 `callsign` 全为 `null`，Host 因此从未创建 `sim:user`；独立 SimConnect 客户端同一飞行读回 `ATC ID=ASXGS`、`TailNumber=ASXGS`。`flightSequence` 在同一进程为 1→2→3，重连/重启进程归 1。证据 `C:\PC-evidence\PC-02-20261226\`。PC-02 记为首次未通过，电脑验证仍 **2/20**，完整产品验收仍 **0/44**。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
