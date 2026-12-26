@@ -1,63 +1,423 @@
 <Window x:Class="ChineseAiAtc.Host.AccountWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="账户（离线参考服务）" Height="620" Width="720"
-        MinHeight="520" MinWidth="620" WindowStartupLocation="CenterOwner">
-    <Grid Margin="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
-                   Text="本窗口只连接本地离线参考账号服务：不会发送短信或邮件，验证码仅在本地显示。真实云端账号、短信/邮件服务、OS 受保护会话持久化与跨设备撤销仍需电脑验证；离线不登录也能继续本地基础管制。" />
-        <GroupBox Grid.Row="1" Header="登录与注册" Margin="0,12,0,0" Padding="8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="90" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="90" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+        Title="账户登录 · Chinese AI ATC Pro"
+        Height="720" Width="1000" MinHeight="640" MinWidth="900"
+        WindowStartupLocation="CenterOwner"
+        Background="#F2F6FB"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <Style x:Key="InputBox" TargetType="TextBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Background" Value="#F9FBFD" />
+            <Setter Property="BorderBrush" Value="#CFD9E4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="#2F7CF6" />
+                                <Setter TargetName="Border" Property="BorderThickness" Value="1.5" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Border" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="InputPassword" TargetType="PasswordBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Background" Value="#F9FBFD" />
+            <Setter Property="BorderBrush" Value="#CFD9E4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <Border x:Name="Border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="#2F7CF6" />
+                                <Setter TargetName="Border" Property="BorderThickness" Value="1.5" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Border" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="InputCombo" TargetType="ComboBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Background" Value="#F9FBFD" />
+            <Setter Property="BorderBrush" Value="#CFD9E4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="#1F6FEB" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Border" Background="{TemplateBinding Background}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#1559C7" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#0F4AA3" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Border" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Foreground" Value="#1F5FBF" />
+            <Setter Property="Background" Value="#EAF1FB" />
+            <Setter Property="BorderBrush" Value="#C6D8F2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#DDE9FA" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#CBDDF7" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Border" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#1F6FEB" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#0F4AA3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TabButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#5B6B82" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Border" Background="Transparent" CornerRadius="8"
+                                Padding="16,8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#1F6FEB" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Opacity" Value="0.9" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="360" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧品牌区 -->
+        <Grid Grid.Column="0" ClipToBounds="True">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#081A33" Offset="0" />
+                    <GradientStop Color="#12385F" Offset="1" />
+                </LinearGradientBrush>
+            </Grid.Background>
+            <Ellipse Width="320" Height="320" Stroke="#1F7FB6D6" StrokeThickness="1"
+                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-120,-140,0" />
+            <Ellipse Width="220" Height="220" Stroke="#147FB6D6" StrokeThickness="1"
+                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-70,-90,0" />
+
+            <Grid Margin="36,40,32,28">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="渠道" VerticalAlignment="Center" />
-                <ComboBox x:Name="ChannelCombo" Grid.Column="1" Margin="6,3,18,3" SelectedIndex="0">
-                    <ComboBoxItem Content="手机号" />
-                    <ComboBoxItem Content="邮箱" />
-                </ComboBox>
-                <TextBlock Grid.Column="2" Text="标识" VerticalAlignment="Center" />
-                <TextBox x:Name="IdentifierBox" Grid.Column="3" Margin="6,3,0,3" />
-                <TextBlock Grid.Row="1" Text="密码" VerticalAlignment="Center" Margin="0,6,0,0" />
-                <PasswordBox x:Name="PasswordBox" Grid.Row="1" Grid.Column="1" Margin="6,9,18,3" />
-                <TextBlock Grid.Row="1" Grid.Column="2" Text="显示名" VerticalAlignment="Center" Margin="0,6,0,0" />
-                <TextBox x:Name="DisplayNameBox" Grid.Row="1" Grid.Column="3" Margin="6,9,0,3" />
-                <TextBlock Grid.Row="2" Text="验证码" VerticalAlignment="Center" Margin="0,6,0,0" />
-                <TextBox x:Name="CodeBox" Grid.Row="2" Grid.Column="1" Margin="6,9,18,3" MaxLength="6" />
-                <TextBlock Grid.Row="2" Grid.Column="2" Text="用途" VerticalAlignment="Center" Margin="0,6,0,0" />
-                <ComboBox x:Name="PurposeCombo" Grid.Row="2" Grid.Column="3" Margin="6,9,0,3" SelectedIndex="0">
-                    <ComboBoxItem Content="注册验证" />
-                    <ComboBoxItem Content="找回密码" />
-                </ComboBox>
-                <StackPanel Grid.Row="3" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,10,0,0">
-                    <Button Content="注册" Padding="10,4" Click="RegisterButton_Click" />
-                    <Button Content="获取验证码" Margin="8,0,0,0" Padding="10,4" Click="RequestCodeButton_Click" />
-                    <Button Content="完成验证" Margin="8,0,0,0" Padding="10,4" Click="VerifyButton_Click" />
-                    <Button Content="登录" Margin="8,0,0,0" Padding="10,4" Click="LoginButton_Click" />
-                    <Button Content="找回密码" Margin="8,0,0,0" Padding="10,4" Click="RecoverButton_Click" />
-                    <Button Content="退出登录" Margin="8,0,0,0" Padding="10,4" Click="LogoutButton_Click" />
-                    <Button Content="校验会话" Margin="8,0,0,0" Padding="10,4" Click="ValidateButton_Click" />
+
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="52" Height="52" CornerRadius="14" Background="#1E4D82">
+                        <Path Data="M2,21L23,12L2,3V10L17,12L2,14Z" Fill="White" Width="24"
+                              Height="24" Stretch="Uniform"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="CHINESE AI ATC PRO" Foreground="White" FontSize="15"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="飞行管制训练平台" Foreground="#A9C4E2" FontSize="12"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
                 </StackPanel>
+
+                <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                    <TextBlock Text="让每一次通话" Foreground="White" FontSize="30"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="都有据可依。" Foreground="White" FontSize="30"
+                               FontWeight="SemiBold" Margin="0,4,0,0" />
+                    <TextBlock Text="离线优先的模拟飞行管制训练环境，&#x0a;把规则、复核与判断留给每一个链条。" Foreground="#B9D0E8" FontSize="13"
+                               LineHeight="22" Margin="0,16,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Margin="0,0,0,16">
+                    <Border Background="#1AFFFFFF" CornerRadius="14" Padding="12,7"
+                            HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="#6BE08B" VerticalAlignment="Center" />
+                            <TextBlock Text="本地离线基础管制可用" Foreground="White" FontSize="12"
+                                       Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#1AFFD27A" CornerRadius="14" Padding="12,7"
+                            HorizontalAlignment="Left" Margin="0,8,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="#FFD27A" VerticalAlignment="Center" />
+                            <TextBlock Text="账号服务：离线参考模式" Foreground="#FFE4B8" FontSize="12"
+                                       Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <TextBlock Grid.Row="3" Text="未登录也可以继续本地基础管制。&#x0a;登录会话仅在当前窗口内存中保留，关闭后不保留。"
+                           Foreground="#8FAAC6" FontSize="11" LineHeight="18" TextWrapping="Wrap" />
             </Grid>
-        </GroupBox>
-        <TextBlock x:Name="SessionText" Grid.Row="2" Margin="0,10,0,0" TextWrapping="Wrap"
-                   Foreground="#0B5394" Text="当前未登录。" />
-        <TextBox x:Name="StatusBox" Grid.Row="3" Margin="0,10,0,0" IsReadOnly="True"
-                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+        </Grid>
+
+        <!-- 右侧登录区 -->
+        <Grid Grid.Column="1" Margin="44,30,44,26">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                <TextBlock x:Name="SessionText" VerticalAlignment="Center" Foreground="#5B6B82"
+                           FontSize="12" MaxWidth="340" TextTrimming="CharacterEllipsis"
+                           Text="当前未登录。" />
+                <Button x:Name="ValidateButton" Content="校验会话" Style="{StaticResource SecondaryButton}"
+                        Height="32" Padding="12,0" Margin="12,0,0,0" IsEnabled="False"
+                        Click="ValidateButton_Click" />
+                <Button x:Name="LogoutButton" Content="退出登录" Style="{StaticResource LinkButton}"
+                        Margin="14,0,0,0" IsEnabled="False" Click="LogoutButton_Click" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Margin="0,14,0,0">
+                <TextBlock Text="账户中心" Foreground="#14233B" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="登录仅用于账户相关能力；本地管制、语音和记录功能无需登录即可运行。"
+                           Foreground="#66768E" FontSize="13" Margin="0,8,0,0" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                    <RadioButton x:Name="LoginTab" Content="登录" GroupName="AccountMode"
+                                 Style="{StaticResource TabButton}" Checked="ModeTab_Checked" />
+                    <RadioButton x:Name="RegisterTab" Content="注册" GroupName="AccountMode"
+                                 Style="{StaticResource TabButton}" Margin="6,0,0,0"
+                                 Checked="ModeTab_Checked" />
+                    <RadioButton x:Name="RecoverTab" Content="找回密码" GroupName="AccountMode"
+                                 Style="{StaticResource TabButton}" Margin="6,0,0,0"
+                                 Checked="ModeTab_Checked" />
+                </StackPanel>
+            </StackPanel>
+
+            <Border Grid.Row="2" Margin="0,16,0,0" Background="White" CornerRadius="14"
+                    Padding="26,22">
+                <Border.Effect>
+                    <DropShadowEffect Color="#1B3A5C" Opacity="0.14" BlurRadius="24"
+                                      ShadowDepth="6" Direction="270" />
+                </Border.Effect>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock x:Name="ModeTitleText" Foreground="#14233B" FontSize="18"
+                                   FontWeight="SemiBold" Text="使用账号登录" />
+                        <TextBlock x:Name="ModeHintText" Foreground="#66768E" FontSize="12"
+                                   Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="输入离线账号的手机号或邮箱与密码。" />
+
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="渠道" Foreground="#5B6B82" FontSize="12" Margin="0,0,0,6" />
+                            <TextBlock Grid.Column="1" Text="手机号或邮箱" Foreground="#5B6B82"
+                                       FontSize="12" Margin="16,0,0,6" />
+                            <ComboBox x:Name="ChannelCombo" Grid.Row="1" Style="{StaticResource InputCombo}"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="手机号" />
+                                <ComboBoxItem Content="邮箱" />
+                            </ComboBox>
+                            <TextBox x:Name="IdentifierBox" Grid.Row="1" Grid.Column="1" Margin="16,0,0,0"
+                                     Style="{StaticResource InputBox}" />
+                        </Grid>
+
+                        <StackPanel x:Name="DisplayNamePanel" Margin="0,14,0,0"
+                                    Visibility="Collapsed">
+                            <TextBlock Text="显示名（可选）" Foreground="#5B6B82" FontSize="12"
+                                       Margin="0,0,0,6" />
+                            <TextBox x:Name="DisplayNameBox" Style="{StaticResource InputBox}" />
+                        </StackPanel>
+
+                        <StackPanel Margin="0,14,0,0">
+                            <TextBlock x:Name="PasswordLabel" Text="密码" Foreground="#5B6B82"
+                                       FontSize="12" Margin="0,0,0,6" />
+                            <PasswordBox x:Name="PasswordBox" Style="{StaticResource InputPassword}" />
+                        </StackPanel>
+
+                        <Grid x:Name="CodePanel" Margin="0,14,0,0" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="验证码" Foreground="#5B6B82" FontSize="12"
+                                           Margin="0,0,0,6" />
+                                <TextBox x:Name="CodeBox" MaxLength="6"
+                                         Style="{StaticResource InputBox}" />
+                            </StackPanel>
+                            <Button x:Name="RequestCodeButton" Grid.Column="1" Content="获取验证码"
+                                    Style="{StaticResource SecondaryButton}" Height="38"
+                                    VerticalAlignment="Bottom" Margin="12,0,0,0"
+                                    Click="RequestCodeButton_Click" />
+                        </Grid>
+
+                        <ComboBox x:Name="PurposeCombo" Visibility="Collapsed" SelectedIndex="0">
+                            <ComboBoxItem Content="注册验证" />
+                            <ComboBoxItem Content="找回密码" />
+                        </ComboBox>
+
+                        <TextBlock x:Name="StatusBox" Margin="0,14,0,0" TextWrapping="Wrap"
+                                   Foreground="#1F6FEB" FontSize="13" />
+
+                        <StackPanel x:Name="LoginPanel">
+                            <Button x:Name="LoginButton" Content="登 录" Margin="0,14,0,0"
+                                    Style="{StaticResource PrimaryButton}" Click="LoginButton_Click" />
+                            <DockPanel Margin="0,10,0,0">
+                                <Button DockPanel.Dock="Right" Content="忘记密码？"
+                                        Style="{StaticResource LinkButton}"
+                                        Click="SwitchToRecover_Click" />
+                                <Button Content="还没有账号？立即注册" Style="{StaticResource LinkButton}"
+                                        HorizontalAlignment="Left" Click="SwitchToRegister_Click" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="RegisterPanel" Visibility="Collapsed">
+                            <Button x:Name="RegisterButton" Content="注册账号" Margin="0,14,0,0"
+                                    Style="{StaticResource PrimaryButton}" Click="RegisterButton_Click" />
+                            <Button x:Name="VerifyButton" Content="完成验证" Margin="0,10,0,0"
+                                    Style="{StaticResource SecondaryButton}" Height="38"
+                                    Click="VerifyButton_Click" />
+                            <TextBlock Foreground="#8A97A8" FontSize="11" Margin="0,10,0,0"
+                                       TextWrapping="Wrap"
+                                       Text="流程：注册账号 → 获取验证码 → 输入验证码 → 完成验证。离线验证码会在结果中显示。" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="RecoverPanel" Visibility="Collapsed">
+                            <Button x:Name="RecoverButton" Content="重置密码" Margin="0,14,0,0"
+                                    Style="{StaticResource PrimaryButton}" Click="RecoverButton_Click" />
+                            <TextBlock Foreground="#8A97A8" FontSize="11" Margin="0,10,0,0"
+                                       TextWrapping="Wrap"
+                                       Text="流程：获取验证码 → 输入验证码 → 填写新密码 → 重置密码。" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Row="3" Background="#FFF4E5" BorderBrush="#E7B84B" BorderThickness="1"
+                    CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                <TextBlock Foreground="#6B5200" FontSize="11" LineHeight="17" TextWrapping="Wrap"
+                           Text="本窗口连接本地离线参考账号服务：不会发送短信或邮件，验证码仅在结果中显示。请勿输入真实账号密码。真实云端账号与短信/邮件服务、系统受保护会话持久化及跨设备撤销仍需电脑验证。" />
+            </Border>
+        </Grid>
     </Grid>
 </Window>
