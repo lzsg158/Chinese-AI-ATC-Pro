@@ -1428,3 +1428,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 ## R04.09 · Host 飞行员接管入口（离线范围）
 - `HostPilotTakeoverFactory.CreateDefault(HostSessionWorkspace workspace, GlobalAudioManager audio, Func<DateTimeOffset>? clock = null)` 返回 `HostPilotTakeoverCoordinator`，默认接入 `HostVoiceRadarGuidanceCoordinator`、`HostAutopilotLinkageCoordinator`、`HostApproachSequenceCoordinator`、`HostApproachGuidanceCoordinator`、`HostRunwayConflictCoordinator`；工厂只组合对象，不馈入遥测、不产生许可或转频。
 - `MainWindow` 顶部提供“飞行员接管/解除接管”按钮，对所选会话调用 `EngageTakeover` 与 `ReleaseTakeover(explicitPilotConfirmation: true)`，结果写入日志与仪表板；解除不会重新启用自动驾驶联动或恢复已撤销语音引导。真实 MSFS 自动驾驶、语音输出与实机接管仍属 PC-09/PC-10。
+
+## Host 自动化联动控制台（离线入口）
+
+- `HostPilotTakeoverFactory.CreateDefaultSet(HostSessionWorkspace workspace, GlobalAudioManager audio, Func<DateTimeOffset>? clock = null)` 返回 `HostAutomationCoordinators`，一次创建共享的统一接管、语音雷达引导、自动驾驶联动、进近排序、进近引导、跑道冲突、滑行引导协调器；`CreateDefault` 返回同一集合中的 `Takeover`，保证桌面按钮与控制台操作同一实例。
+- `HostAutomationConsoleWorkspace.Execute(string? aircraftKey, HostAutomationConsoleAction action, bool manual, string? payloadJson)`：支持 `AutopilotEnable`/`AutopilotDisable`/`AutopilotManualControl`/`ApproachManualGoAround`（无需载荷）及 `AutopilotLinkage`/`VoiceGuidance`/`ApproachSequence`/`ApproachGuidance`/`RunwayConflict`/`TaxiGuidance`（严格 JSON 载荷，字段分别对应 `Host*Update` 模型）。来源固定按 `AircraftObservationTrust.OperatorConfirmed` 传入；解析/参数失败时 `Processed=false`，协调器业务拒绝仍如实返回结果 JSON 与消息。控制台不推断数据、不执行真实联动、语音或渲染。
+- `AutomationConsoleWindow(HostAutomationConsoleWorkspace console, HostSessionWorkspace sessions, string? preferredAircraftKey = null)`：桌面离线控制台，选择会话与动作、可选手动入口、输入 JSON 载荷并显示协调器结果与“离线”提示；`MainWindow` 的“自动化联动...”按钮打开它。

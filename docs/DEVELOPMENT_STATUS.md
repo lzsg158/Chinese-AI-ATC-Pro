@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 · MOD-06/07/08/10 Host 自动化联动控制台（离线范围）
+
+- 新增 `HostAutomationCoordinators` 与 `HostPilotTakeoverFactory.CreateDefaultSet`，共享统一接管与各自动化协调器实例；`HostAutomationConsoleWorkspace` 提供严格 JSON 载荷的 10 个离线操作（联动开关/手动操纵、联动评估、语音引导、进近排序、进近引导、手动复飞、跑道冲突、滑行引导），来源固定 `OperatorConfirmed`。
+- 新增 `AutomationConsoleWindow` 与主窗口“自动化联动...”入口；不连接 MSFS/COM，不执行真实联动/语音/渲染；JSON 内容需操作员提供。
+- 新增 Host.Core 测试 6 项；本地 Host.Core **345/345**（Core 未改动，最近全量 1588/1588）、WPF Host Release **0 警告 0 错误**。提交 `c013b57`；GitHub Actions [51902491603](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51902491603) Linux/Windows 均 success。
+- 清单状态保持：MOD-06/07/08/10 及各子项仍 🔄（离线入口接入，真实/实机待验）；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 项 ☑️72/🔄66/⚠️1/☐1；电脑验证 0/20，完整产品验收 0/44。
+
 ## 2026-12-26 · MOD-30 R14.04 Host ATIS 离线播放入口与快照载入（离线范围）
 
 - 新增 `HostAtisSnapshotJson`：严格读取操作员选择的 ATIS 快照 JSON（未知成员/注释/尾逗号拒绝、≤1 MiB、UTF-8 BOM 兼容），仅解析；有效期、机场一致和版次由 `AtisInformationManager.Sample` 校验。

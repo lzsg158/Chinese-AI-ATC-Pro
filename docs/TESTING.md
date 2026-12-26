@@ -1985,3 +1985,7 @@ WPF Host 新增“通话与复诵历史”窗口，支持调用查询、复诵�
 - `tests/ChineseAiAtc.Host.Core.Tests/HostAtisSnapshotJsonTests.cs`（3 项）：合法快照解析机场/天气/跑道字段；未知成员与坏 JSON 拒绝；缺失/空/超过 1 MiB 拒绝（含 UTF-8 BOM 兼容路径）。
 - 本地 Host.Core **339/339**（Core 未改动，最近全量 **1588/1588**）、WPF Host Release **0 警告 0 错误**；提交 `6fe3a09`，GitHub Actions [51900436707](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51900436707) 的 Linux、Windows 作业均 success。仅离线快照读取/窗口构建与队列逻辑验证，不证明真实 TTS、音量/设备或实机播报。
 
+## 2026-12-26 · Host 自动化联动控制台测试
+- `tests/ChineseAiAtc.Host.Core.Tests/HostAutomationConsoleTests.cs`（6 项）：共享联动协调器开启/关闭、手动操纵解除联动、统一接管阻断共享实例联动开启、坏 JSON 不调用协调器、无会话由协调器拒绝、手动复飞经既有阶段转换。
+- 本地 Host.Core **345/345**（Core 未改动，最近全量 1588/1588）、WPF Host Release **0 警告 0 错误**；提交 `c013b57`，GitHub Actions [51902491603](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51902491603) Linux、Windows 作业均 success。仅离线协调器调用与窗口构建，不证明真实交通/遥测/音频/自动驾驶或实机渲染。
+

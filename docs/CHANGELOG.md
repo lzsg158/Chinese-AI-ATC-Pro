@@ -9,6 +9,10 @@
 
 # Changelog
 
+## 2026-12-26 — MOD-06/07/08/10 Host 自动化联动控制台（离线范围）
+- 新增共享协调器集合 `HostAutomationCoordinators`、`HostPilotTakeoverFactory.CreateDefaultSet`、严格 JSON 的 `HostAutomationConsoleWorkspace`（10 个操作）和 `AutomationConsoleWindow`；主窗口增加“自动化联动...”入口。来源固定为操作员确认，不连接真实系统。
+- Host.Core 测试 345/345（Core 未改动，最近 1588/1588）、WPF Host Release 0 警告 0 错误；提交 `c013b57`，GitHub Actions [51902491603](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51902491603) Linux/Windows 均 success。相关协调器项目仍为 🔄，统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 0/20，产品验收 0/44）。
+
 ## 2026-12-26 — MOD-30 R14.04 Host ATIS 离线播放入口（离线范围）
 - 新增 `HostAtisSnapshotJson`（严格快照 JSON 读取，≤1 MiB、拒绝未知字段/注释/尾逗号、BOM 兼容）和 `AtisPlaybackWindow`（加载快照、显示版次中英文文本，手动/自动播报经 `HostAtisPlaybackWorkspace` 进入共享队列；默认适配器不真实播放）。`MainWindow` 增加“ATIS播报...”按钮并复用共享 `GlobalAudioManager`。
 - Host.Core 测试 339/339（Core 未改动，最近 1588/1588）、WPF Host Release 0 警告 0 错误；提交 `6fe3a09`，GitHub Actions [51900436707](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51900436707) Linux/Windows 均 success。R14.04/MOD-30 保持 🔄，统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 0/20，产品验收 0/44）。
