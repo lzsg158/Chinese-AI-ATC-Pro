@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$BridgePath = (Join-Path $PSScriptRoot 'out\ChineseAiAtcBridge.exe'),
     [string]$OutputPath = (Join-Path $PSScriptRoot 'out\msfs-airport-scan.jsonl'),

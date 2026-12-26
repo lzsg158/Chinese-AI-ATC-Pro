@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][string]$IsccPath,
     [string]$Version = "0.1.0"
 )

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][string]$FeedUrl,
     [Parameter(Mandatory = $true)][string]$CurrentVersion,
     [switch]$WhatIfOnly

@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$BridgePath = (Join-Path $PSScriptRoot '..\sdk\out\ci-native\ChineseAiAtcBridge.exe'),
     [string]$OutputRoot = (Join-Path $PSScriptRoot '..\sdk\out\ci-native'),
