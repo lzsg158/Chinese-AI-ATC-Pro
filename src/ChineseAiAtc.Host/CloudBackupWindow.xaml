@@ -1,0 +1,35 @@
+<Window x:Class="ChineseAiAtc.Host.CloudBackupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="云备份目录（可选）" Height="560" Width="820" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="可选云备份只把本机航班记录导出到您指定的本地或已同步文件夹；程序不连接云服务，也不确认云同步成功。"
+                       TextWrapping="Wrap" Foreground="#555555" Margin="0,0,0,8"/>
+            <TextBlock Text="备份目录（例如已由网盘客户端同步的本地文件夹）"/>
+            <TextBox x:Name="BackupDirectoryBox" Margin="0,2,0,6"/>
+            <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="EnabledCheckBox" Content="启用可选云备份" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <TextBlock Text="每航班保留份数（1-50）" VerticalAlignment="Center"/>
+                <TextBox x:Name="KeepBox" Width="50" Margin="6,0,16,0" Text="5"/>
+                <Button Content="保存设置" Click="SaveButton_Click" Padding="10,3"/>
+                <Button Content="刷新列表" Click="RefreshButton_Click" Padding="10,3" Margin="6,0"/>
+                <Button Content="备份全部本地航班" Click="BackupAllButton_Click" Padding="10,3"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock Text="指定航班 ID" VerticalAlignment="Center"/>
+                <TextBox x:Name="FlightIdBox" Width="180" Margin="6,0,12,0"/>
+                <Button Content="备份该航班" Click="BackupFlightButton_Click" Padding="10,3"/>
+                <Button Content="恢复选中备份到..." Click="RestoreButton_Click" Padding="10,3" Margin="12,0"/>
+                <TextBox x:Name="RestorePathBox" Width="260" Margin="6,0" ToolTip="恢复目标文件路径"/>
+            </StackPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="备份文件列表（来自当前备份目录）" Margin="0,6,0,2"/>
+            <ListBox x:Name="BackupsList" Height="120"/>
+            <TextBlock x:Name="StatusText" Text="" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#1F4E79"/>
+        </StackPanel>
+        <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" Margin="0,8,0,0"/>
+    </DockPanel>
+</Window>

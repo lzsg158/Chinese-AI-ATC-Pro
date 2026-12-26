@@ -16,7 +16,9 @@ public enum ModulePageAction
     Readback,
     FlightRecords,
     Replay,
-    Diagnostics
+    Diagnostics,
+    Account,
+    CloudBackup
 }
 
 public partial class ModulePagesWindow : Window
@@ -50,7 +52,7 @@ public partial class ModulePagesWindow : Window
             ModulePageId.AirportAndRadar =>
                 "机场地图与雷达渲染尚未接通；当前可打开覆盖面板与外部航班入口。",
             ModulePageId.AccountAndUpdate =>
-                "账户与更新桌面窗口尚未接入；离线不强制登录。",
+                "账户窗口已接入（离线参考服务）；自动更新流程仍需 Windows/MSVC 与发布服务验证。",
             ModulePageId.Voice =>
                 "语音设置与控制入口可打开；真实 STT/TTS 与 COM 音频仍需电脑验证。",
             _ => "以下动作会关闭本页并打开对应的现有桌面入口。"
@@ -109,7 +111,12 @@ public partial class ModulePagesWindow : Window
             ModulePageId.RecordsAndReplay =>
             [
                 ("航班记录...", ModulePageAction.FlightRecords),
-                ("航班回放...", ModulePageAction.Replay)
+                ("航班回放...", ModulePageAction.Replay),
+                ("云备份目录...", ModulePageAction.CloudBackup)
+            ],
+            ModulePageId.AccountAndUpdate =>
+            [
+                ("账户（离线参考）...", ModulePageAction.Account)
             ],
             ModulePageId.Diagnostics =>
             [

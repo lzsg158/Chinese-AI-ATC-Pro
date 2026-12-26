@@ -79,7 +79,7 @@ public partial class MainWindow : Window
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
-    private readonly IAiIntentCandidateProvider _demoAiProvider = new DemoAiIntentCandidateProvider();
+    private readonly IAiIntentCandidateProvider _demoAiProvider = BuildAiProvider();
     private readonly ObservableCollection<HostTrafficDisplayRow> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private bool _isSending;
@@ -91,6 +91,36 @@ public partial class MainWindow : Window
     private Guid? _lastBridgeProcess;
     private ulong? _lastFlightSequence;
     private bool _loadingPhraseologyLanguage;
+
+    private static IAiIntentCandidateProvider BuildAiProvider()
+    {
+        var model = Environment.GetEnvironmentVariable("CHINESE_ATC_AI_MODEL");
+        if (string.IsNullOrWhiteSpace(model))
+            return new DemoAiIntentCandidateProvider();
+        var endpoint = Environment.GetEnvironmentVariable("CHINESE_ATC_AI_ENDPOINT");
+        var settings = new AiProviderSettings
+        {
+            Model = model.Trim(),
+            Endpoint = string.IsNullOrWhiteSpace(endpoint)
+                ? new AiProviderSettings().Endpoint
+                : endpoint.Trim(),
+            ApiKeyEnvironmentVariable =
+                Environment.GetEnvironmentVariable("CHINESE_ATC_AI_API_KEY_VARIABLE")
+                    is { Length: > 0 } keyVariable
+                    ? keyVariable
+                    : "CHINESE_ATC_AI_API_KEY"
+        };
+        if (AiProviderSettingsValidator.Validate(settings).Count > 0)
+            return new DemoAiIntentCandidateProvider();
+        try
+        {
+            return new HttpAiIntentCandidateProvider(settings);
+        }
+        catch (ArgumentException)
+        {
+            return new DemoAiIntentCandidateProvider();
+        }
+    }
 
     public MainWindow()
     {
@@ -1054,8 +1084,14 @@ public partial class MainWindow : Window
             case ModulePageAction.Replay:
                 FlightReplayButton_Click(this, new RoutedEventArgs());
                 break;
+            case ModulePageAction.CloudBackup:
+                CloudBackupButton_Click(this, new RoutedEventArgs());
+                break;
             case ModulePageAction.Diagnostics:
                 DiagnosticsButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.Account:
+                new AccountWindow { Owner = this }.ShowDialog();
                 break;
         }
     }
@@ -1315,6 +1351,21 @@ public partial class MainWindow : Window
         {
             StatusText.Text = $"航班回放不可用：{error.Message}";
             AppendLog(StatusText.Text);
+        }
+    }
+
+    private void CloudBackupButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var window = new CloudBackupWindow { Owner = this };
+            window.ShowDialog();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                                           or ArgumentException or NotSupportedException
+                                           or InvalidOperationException)
+        {
+            AppendLog("无法打开云备份窗口：" + exception.Message);
         }
     }
 

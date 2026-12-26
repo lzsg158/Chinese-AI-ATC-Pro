@@ -245,6 +245,8 @@
                                     Content="天气面板..." Click="WeatherButton_Click" />
                             <Button x:Name="FlightRecordsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="航班记录..." Click="FlightRecordsButton_Click" />
+                            <Button x:Name="CloudBackupButton" Margin="8,0,0,0" Padding="10,4"
+                                    Content="云备份目录..." Click="CloudBackupButton_Click" />
                             <Button x:Name="CrewEventsButton" Margin="8,0,0,0" Padding="10,4"
                                     Content="飞行事件..." Click="CrewEventsButton_Click" />
                             <Button x:Name="FlightReplayButton" Margin="8,0,0,0" Padding="10,4"
