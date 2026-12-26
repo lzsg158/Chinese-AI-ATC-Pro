@@ -250,6 +250,43 @@ public sealed class AccountServiceTests
         Assert.IsTrue(continuity.Snapshot().LocalBasicAtcAvailable);
     }
 
+    [TestMethod]
+    public async Task UsernameRegistrationIsDirectAndAcceptsArbitraryNames()
+    {
+        var now = new DateTimeOffset(2026, 12, 27, 9, 0, 0, TimeSpan.Zero);
+        var service = new OfflineAccountService(() => now, () => "123456");
+        var client = new AccountClient(service);
+
+        var register = await client.RegisterAsync(AccountChannel.Username, "  机长小王 !  ", "password123", "小王");
+        Assert.AreEqual(AccountOperationStatus.Succeeded, register.Status);
+        Assert.IsNotNull(register.Session);
+        Assert.AreEqual("机长小王 !", register.Session!.Identifier);
+        Assert.AreEqual("小王", register.Session.DisplayName);
+        Assert.AreEqual(register.Session.AccountId, client.CurrentAccountId);
+        Assert.IsNotNull(client.CurrentSession);
+
+        var code = await client.RequestVerificationCodeAsync(AccountChannel.Username, "机长小王 !", AccountVerificationPurpose.Register);
+        Assert.AreEqual(AccountOperationStatus.AlreadyVerified, code.Status);
+
+        var wrong = await client.LoginAsync(AccountChannel.Username, "机长小王 !", "password000");
+        Assert.AreEqual(AccountOperationStatus.InvalidCredentials, wrong.Status);
+
+        var duplicate = await client.RegisterAsync(AccountChannel.Username, "机长小王 !", "password456");
+        Assert.AreEqual(AccountOperationStatus.AccountExists, duplicate.Status);
+
+        Assert.AreEqual(AccountOperationStatus.Succeeded, (await client.LogoutAsync()).Status);
+        var login = await client.LoginAsync(AccountChannel.Username, " 机长小王 ! ", "password123");
+        Assert.AreEqual(AccountOperationStatus.Succeeded, login.Status);
+        Assert.AreEqual(register.Session.AccountId, login.Session!.AccountId);
+
+        Assert.AreEqual(AccountOperationStatus.InvalidIdentifier,
+            (await client.RegisterAsync(AccountChannel.Username, "   ", "password123")).Status);
+        Assert.AreEqual(AccountOperationStatus.InvalidIdentifier,
+            (await client.RegisterAsync(AccountChannel.Username, new string('a', 33), "password123")).Status);
+        Assert.AreEqual(AccountOperationStatus.InvalidPassword,
+            (await client.RegisterAsync(AccountChannel.Username, "pilot", "short")).Status);
+    }
+
     private sealed class ThrowOnLogoutAccountService : IAccountService
     {
         private readonly IAccountService _inner;

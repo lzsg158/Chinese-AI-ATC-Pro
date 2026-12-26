@@ -1,13 +1,15 @@
 namespace ChineseAiAtc.Core.Models;
 
 /// <summary>
-/// Account contact channel for R16.09. A phone identifier is a mainland China mobile
-/// number; an email identifier is a normalized mailbox address.
+/// Account identifier channel for R16.09. <see cref="Username"/> is the default
+/// user-chosen name (no phone or email verification); phone and email are kept for
+/// provider adapters that still support verified contact identifiers.
 /// </summary>
 public enum AccountChannel
 {
     Phone,
-    Email
+    Email,
+    Username
 }
 
 public enum AccountVerificationPurpose

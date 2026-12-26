@@ -41,7 +41,7 @@ public sealed class AccountClient
         CancellationToken cancellationToken = default)
     {
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return InvalidIdentifier();
+            return InvalidIdentifier(channel);
         return await CallAsync(
             () => _service.RequestVerificationCodeAsync(channel, normalized, purpose, cancellationToken),
             cancellationToken).ConfigureAwait(false);
@@ -55,12 +55,15 @@ public sealed class AccountClient
         CancellationToken cancellationToken = default)
     {
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return InvalidIdentifier();
+            return InvalidIdentifier(channel);
         if (!AccountValidation.IsValidPassword(password))
             return InvalidPassword();
-        return await CallAsync(
+        var result = await CallAsync(
             () => _service.RegisterAsync(channel, normalized, password, displayName, cancellationToken),
             cancellationToken).ConfigureAwait(false);
+        if (result.Status == AccountOperationStatus.Succeeded && result.Session is not null)
+            ApplySession(result.Session);
+        return result;
     }
 
     public async Task<AccountResult> VerifyAsync(
@@ -70,7 +73,7 @@ public sealed class AccountClient
         CancellationToken cancellationToken = default)
     {
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return InvalidIdentifier();
+            return InvalidIdentifier(channel);
         var result = await CallAsync(
             () => _service.VerifyAsync(channel, normalized, code, cancellationToken),
             cancellationToken).ConfigureAwait(false);
@@ -86,7 +89,7 @@ public sealed class AccountClient
         CancellationToken cancellationToken = default)
     {
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return InvalidIdentifier();
+            return InvalidIdentifier(channel);
         var result = await CallAsync(
             () => _service.LoginAsync(channel, normalized, password, cancellationToken),
             cancellationToken).ConfigureAwait(false);
@@ -103,7 +106,7 @@ public sealed class AccountClient
         CancellationToken cancellationToken = default)
     {
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return InvalidIdentifier();
+            return InvalidIdentifier(channel);
         if (!AccountValidation.IsValidPassword(newPassword))
             return InvalidPassword();
         var result = await CallAsync(
@@ -238,10 +241,10 @@ public sealed class AccountClient
             CloudFailureKind.NetworkFailure,
             "账号服务不可达；本地基础管制继续。");
 
-    private static AccountResult InvalidIdentifier() => new()
+    private static AccountResult InvalidIdentifier(AccountChannel channel) => new()
     {
         Status = AccountOperationStatus.InvalidIdentifier,
-        Message = "手机号或邮箱格式不正确。"
+        Message = AccountValidation.InvalidIdentifierMessage(channel)
     };
 
     private static AccountResult InvalidPassword() => new()

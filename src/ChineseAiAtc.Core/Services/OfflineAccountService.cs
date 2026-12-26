@@ -21,7 +21,7 @@ public sealed class OfflineAccountService : IAccountService
     private const int PasswordHashBytes = 32;
 
     private readonly object _gate = new();
-    private readonly Dictionary<string, AccountRecord> _accountsByKey = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AccountRecord> _accountsByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AccountRecord> _accountsById = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SessionRecord> _sessions = new(StringComparer.Ordinal);
     private readonly Func<DateTimeOffset> _clock;
@@ -40,8 +40,16 @@ public sealed class OfflineAccountService : IAccountService
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (channel == AccountChannel.Username)
+        {
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.AlreadyVerified,
+                Message = "用户名账号无需验证码，直接注册或登录即可。"
+            });
+        }
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return Task.FromResult(InvalidIdentifier());
+            return Task.FromResult(InvalidIdentifier(channel));
         if (!Enum.IsDefined(purpose))
             return Task.FromResult(new AccountResult { Status = AccountOperationStatus.InvalidIdentifier, Message = "未知的验证码用途。" });
 
@@ -104,14 +112,42 @@ public sealed class OfflineAccountService : IAccountService
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return Task.FromResult(InvalidIdentifier());
+            return Task.FromResult(InvalidIdentifier(channel));
         if (!AccountValidation.IsValidPassword(password))
             return Task.FromResult(InvalidPassword());
 
         lock (_gate)
         {
+            if (channel == AccountChannel.Username)
+            {
+                if (FindAccount(channel, normalized) is not null)
+                    return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountExists, Message = "该用户名已注册。" });
+
+                var usernameNow = _clock();
+                var usernameSalt = RandomNumberGenerator.GetBytes(16);
+                var usernameAccount = new AccountRecord
+                {
+                    AccountId = Guid.NewGuid().ToString("N"),
+                    Channel = channel,
+                    Identifier = normalized,
+                    DisplayName = string.IsNullOrWhiteSpace(displayName) ? normalized : displayName.Trim(),
+                    Verified = true,
+                    PasswordSalt = usernameSalt,
+                    PasswordHash = HashPassword(password, usernameSalt)
+                };
+                _accountsByKey[Key(channel, normalized)] = usernameAccount;
+                _accountsById[usernameAccount.AccountId] = usernameAccount;
+                var session = CreateSession(usernameAccount, usernameNow);
+                return Task.FromResult(new AccountResult
+                {
+                    Status = AccountOperationStatus.Succeeded,
+                    Message = "注册成功，已自动登录。用户名可自行设置，无需手机号或邮箱验证。",
+                    Session = session
+                });
+            }
+
             if (FindAccount(channel, normalized) is not null)
-                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountExists, Message = "该手机号或邮箱已注册。" });
+                return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountExists, Message = "该账号已注册。" });
 
             var salt = RandomNumberGenerator.GetBytes(16);
             var account = new AccountRecord
@@ -141,8 +177,16 @@ public sealed class OfflineAccountService : IAccountService
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (channel == AccountChannel.Username)
+        {
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.AlreadyVerified,
+                Message = "用户名账号注册即完成验证，无需输入验证码。"
+            });
+        }
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return Task.FromResult(InvalidIdentifier());
+            return Task.FromResult(InvalidIdentifier(channel));
 
         lock (_gate)
         {
@@ -179,7 +223,7 @@ public sealed class OfflineAccountService : IAccountService
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return Task.FromResult(InvalidIdentifier());
+            return Task.FromResult(InvalidIdentifier(channel));
         if (!AccountValidation.IsValidPassword(password))
             return Task.FromResult(new AccountResult { Status = AccountOperationStatus.InvalidCredentials, Message = "账号或密码不正确。" });
 
@@ -210,8 +254,16 @@ public sealed class OfflineAccountService : IAccountService
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (channel == AccountChannel.Username)
+        {
+            return Task.FromResult(new AccountResult
+            {
+                Status = AccountOperationStatus.InvalidIdentifier,
+                Message = "用户名账号不提供离线找回密码，请使用注册时的用户名和密码登录。"
+            });
+        }
         if (!AccountValidation.TryNormalizeIdentifier(channel, identifier, out var normalized))
-            return Task.FromResult(InvalidIdentifier());
+            return Task.FromResult(InvalidIdentifier(channel));
         if (!AccountValidation.IsValidPassword(newPassword))
             return Task.FromResult(InvalidPassword());
 
@@ -340,10 +392,10 @@ public sealed class OfflineAccountService : IAccountService
         return CryptographicOperations.FixedTimeEquals(candidate, account.PasswordHash);
     }
 
-    private static AccountResult InvalidIdentifier() => new()
+    private static AccountResult InvalidIdentifier(AccountChannel channel) => new()
     {
         Status = AccountOperationStatus.InvalidIdentifier,
-        Message = "手机号或邮箱格式不正确。"
+        Message = AccountValidation.InvalidIdentifierMessage(channel)
     };
 
     private static AccountResult InvalidPassword() => new()

@@ -13,6 +13,12 @@ public static class AccountValidation
     public const int MinimumPasswordLength = 8;
     public const int MaximumPasswordLength = 128;
     public const int VerificationCodeLength = 6;
+    public const int MinimumUsernameLength = 1;
+    public const int MaximumUsernameLength = 32;
+
+    public static string InvalidIdentifierMessage(AccountChannel channel) => channel == AccountChannel.Username
+        ? $"用户名不能为空，长度须为 {MinimumUsernameLength}–{MaximumUsernameLength} 个字符且不能包含控制字符。"
+        : "手机号或邮箱格式不正确。";
 
     public static bool TryNormalizeIdentifier(AccountChannel channel, string? raw, out string normalized)
     {
@@ -21,6 +27,14 @@ public static class AccountValidation
             return false;
 
         var value = raw.Trim();
+        if (channel == AccountChannel.Username)
+        {
+            if (value.Length is < MinimumUsernameLength or > MaximumUsernameLength || value.Any(char.IsControl))
+                return false;
+            normalized = value;
+            return true;
+        }
+
         if (channel == AccountChannel.Phone)
         {
             if (value.StartsWith("+86", StringComparison.Ordinal))
