@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
+
+- 新增 Core 话术模型 `AtcPhraseologyModels` 与离线确定性服务 `AtcPhraseologyTemplateService.Generate`，覆盖放行、推出/滑行、进跑道等待/起飞、离场、区调、进近/着陆、复飞/取消、复诵纠错及信息类场景；仅已校验许可上下文可生成许可措辞，`Reported*` 与 `Authorized*` 结构化分离，缺数据/未授权/未知航线/无下一段不猜测、不编造，返回稳定问题码和保守等待/人工接管话术，对外播报不含内部/免责声明禁用字样。
+- 与 2-1 管制链联动：不硬编码单位名/频率；调用方传入 `FrequencyPlan` 解析出的 `RealAtcRouteResolution` 和当前段索引，下一段存在时生成移交话术与复诵项；两条样板航线（含区调多段移交）可由数据驱动生成黄金话术。`AtcResponseEngine.GeneratePhraseology` 提供新入口，旧 `Generate` 兼容不变。
+- 新增 14 项 Core 测试，定向 14/14；Core 全量 **1656/1656**、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 Core 测试工程 CS1998 警告）。新增 `docs/ATC_PHRASEOLOGY.md` 并同步 API_REFERENCE/TESTING/CHANGELOG/HANDOFF。
+- 未改 `frequency-plan.json`、`real-atc-airspace.json` 或 2A-2 数据/模型/生成器，不改 Host/UI/`AtcSession`/状态机/账户/广播/安装/统计与 PC_VERIFICATION；未做 2-3、未接 COM/MSFS/语音/网络/PC 验证。统计不变：44 模块 17/26/1/0；140 项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
 
 - 新增独立 Core 数据 `data/real-atc-airspace.json`：仅覆盖 `CN-APT-0017`→`CN-APT-0074` 与 `CN-APT-0033`→`CN-APT-0035` 两条样板航线（22 个单位、21 个内部段、21 个项目自有频点、2 条路线）；现实单位名称与公开来源链接录入数据，城市级 ACC 不作为现实区调来源，官方扇区编号/边界不编造，未核实项单列。项目机场 ID 从机场目录取用，不用 ICAO 冒充。

@@ -3,6 +3,12 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
+
+- 新增 `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` **14 项**：两条 2-1 黄金航线（北京首都→上海虹桥 10 段、广州白云→长沙黄花 11 段及区调多段移交）；单位名/频率由数据驱动而非话术常量；放行/滑行/进跑道/起飞/离场/区调/进近/着陆/复飞/取消/复诵纠错/信息类模板；缺字段、空上下文、未验证/拒绝上下文、未知航线、无下一段不编造；复诵错误纠正；广播不含“城市级 ACC/项目模拟/模拟频率/这不是许可”；相同输入确定性一致；缺起飞跑道与风数据不生成起飞许可。
+- 定向测试 **14/14**；Core 全量 **1656/1656**（由 1642+14）；Host.Core 全量 **364/364**；Python `tests/test_review_bridge_report.py` **11/11**；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。本机 Linux/proot 用 mstest-lite 运行器（测试 DLL 绝对路径，运行目录先复制 data 与 LiveBridgeFixture/ScanFixture）；未写入仓库。未做 UI 截图或 PC 验证。
+- 边界：只新增 Core 模型/服务/测试与文档；未改 `frequency-plan.json`、`real-atc-airspace.json`、2A-2 数据/模型/生成器、Host/UI/会话状态机/账户/广播/安装/统计或 PC_VERIFICATION；未接 COM/MSFS/语音/网络。代码提交 `021add21e1fac4a760a6002d0bc41b09176261c0`；CI 运行 [52134079584](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52134079584) Linux job `161207503826`、Windows job `161207503655` 均 success。
+
 ## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
 
 - 新增 `tests/ChineseAiAtc.Core.Tests/RealAtcAirspaceTests.cs` 9 项：数据校验通过且不与 2A-2 频率冲突；北京首都→上海虹桥 10 段顺序与真实单位名；广州白云→长沙黄花 11 段顺序及广州区调/长沙区调多段内部移交；未覆盖航线返回 `Unavailable` + `ROUTE_NOT_VERIFIED` 不编造；ICAO 输入被拒绝且不被当作项目机场 ID；空/缺失/非法计划、缺起降 ID 不抛异常；与现有频率计划冲突时报告并阻止解析；重复 ID、空链、非法城市级 ACC/来源、保留或重复频率等非法数据拒绝；相同输入结果确定且不依赖网络/外部数据。

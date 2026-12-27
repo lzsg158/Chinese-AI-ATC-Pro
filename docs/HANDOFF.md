@@ -4576,7 +4576,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 代码提交 `56189558aca5c478abc7592680a03668edc59555`（`[windows-test] 阶段一2A-1：全国频率分角色重编（区域唯一、去顺序化）`）；GitHub Actions 运行 [52113250538](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52113250538)：Windows acceptance 作业 `161140885860` 与 Linux acceptance 作业 `161140886078` 均 **success**；文档 `[skip ci]` 提交后统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。
 - 仍未解决/待后续：2A-2 扇区结构与相邻关系、实际航线责任区自动解析、真实频率以外的模拟器/导航/COM/MSFS 适配与 PC 验证仍待后续；本次只重编并确定性生成项目原创模拟频率，不导入真实频率。
 
-<a id="latest"></a>
+<a id="atc-airspace-v1"></a>
 ## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
 
 - 执行任务卡 2-1：建立现实 ATC 管制单位/内部扇区/航线链数据模型与解析器，仅覆盖 `CN-APT-0017`（北京首都 ZBAA）→`CN-APT-0074`（上海虹桥 ZSSS）与 `CN-APT-0033`（广州白云 ZGGG）→`CN-APT-0035`（长沙黄花 ZGHA）两条样板航线；未改 ATC 引擎/话术、Host/UI/会话状态机、`data/frequency-plan.json` 或 2A-2 模型/生成器、账户/广播/安装/统计、44 模块/140 追踪项状态与统计、PC_VERIFICATION；未导入真实频率、未做 PC 验证。
@@ -4585,4 +4585,16 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 `tests/ChineseAiAtc.Core.Tests/RealAtcAirspaceTests.cs` 9 项（两条航线顺序、区调多段移交、未知航线不编造、ICAO 拒绝、缺失/非法计划不崩溃、频率冲突检测、非法数据/重复 ID/空链拒绝、确定性）；测试项目复制新数据。本地验证：Core **1642/1642**、Host.Core **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图/PC 验证。
 - 新增 `docs/ATC_AIRSPACE.md`（层级、数据格式、各公开来源链接、解析规则、与 2A-2 的关系、未核实项清单）；同步 `docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/CHANGELOG.md`、`docs/DEVELOPMENT_STATUS.md`。代码提交 `7cb71ae9209f79b370832f3fbe31e4c57d68fc04`（`[windows-test] 阶段二2-1：新增真实管制区划与航线链数据层`）；GitHub Actions 运行 [52127075405](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52127075405)：Linux acceptance 作业 `161184993737` 与 Windows acceptance 作业 `161184994097` 均 **success**（运行 conclusion `success`）。文档 `[skip ci]` 提交不改变统计。
 - 未解决/遗留风险：公开来源链接和席位合并/开放时间细则仍需持续人工复核；官方区调扇区编号/边界、真实 AIP 频率、进离场程序/高度/雷达引导不提供；其余机场/航线未覆盖时明确返回不可用；本层仅为离线数据/解析，未接 ATC 话术/Host 会话/UI/COM/MSFS/网络，也未做任何 PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。收到主控审查结论前不继续做 2-2。
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
+
+- 执行任务卡 2-2：新增 Core 离线确定性中文 ATC 话术模型/服务、与 2-1 现实管制单位链的交接联动与测试；保留旧 `AtcResponseEngine.Generate` 与旧 `AtcResponse` 字段兼容。未改 Host/UI/`AtcSession`/会话状态机、账户/广播/安装/统计或 PC_VERIFICATION；未改 `data/frequency-plan.json`、`data/real-atc-airspace.json` 或 2A-2 数据/模型/生成器；未导入真实频率，未做 2-3，未做/未声称 PC 验证。
+- 新增 `src/ChineseAiAtc.Core/Models/AtcPhraseologyModels.cs`：`AtcPhraseologyTemplateRequest`（现有 `AtcRequest`、可选 `ClearanceContext`、`RouteResolution`、`CurrentSegmentIndex`、`ReadbackCase`、显式 `Scenario`）、`AtcPhraseologyResult`（有序 `Lines`/`Text`、`ExpectedReadbacks`、`Issues`、当前/下一管制单位与频率、`RequiresOperationalValidation`、`SafetyNote`、`ReportedValues` 与 `AuthorizedValues`）、结构化安全说明及 `AtcPhraseologyIssueCodes`。只有 `ClearanceValidationStatus.ValidatedForControllerReview` 可作为授权；`Reported*` 仅复述/提示，`UsesReportedValuesAsAuthorization` 恒为 false。
+- 新增 `src/ChineseAiAtc.Core/Services/AtcPhraseologyTemplateService.cs`：`Generate(AtcPhraseologyTemplateRequest?)` 纯离线确定性生成，覆盖放行申请/许可（目的地、航路或离场程序、初始高度、应答机）、推出/滑行申请与指令（滑行路线/等待点/跑道）、进跑道等待/起飞、离场爬升/航向/频率移交、区调上升/下降/直飞/航向/速度/频率移交、进近引导/着陆、复飞/取消许可、复诵错误纠正（复用 `ReadbackCorrectionBuilder`）及信息类场景。缺字段/空上下文/未验证或拒绝上下文/未知航线/无下一段返回“数据不完整/待核实/保持/待人工接管”并带稳定问题码，不猜测数值、不编造下一单位、不抛异常；对外 Lines/Text 不含“城市级 ACC/项目模拟/模拟频率/这不是许可”，来源与安全说明只放 `SafetyNote`/结构化字段。
+- 2-1 联动：不硬编码单位名或频率；调用方以从 `data/frequency-plan.json` 加载的 `FrequencyPlan` 调用 `RealAtcRouteResolver.Resolve`，把 `RealAtcRouteResolution` 与 `CurrentSegmentIndex` 传入。`Available` 且 `Issues` 为空时使用当前段/下一段真实显示名与频率；下一段存在时追加“联系{单位}，频率{频率}”移交行与 `NextController`/`NextFrequency` 复诵项；解析不可用、`Issues` 非空、无下一段或索引/交接链异常时不生成联系下一单位话术，降级为待人工接管。两条样板航线（北京首都→上海虹桥 10 段、广州白云→长沙黄花 11 段含区调多段内部移交）可由数据驱动生成黄金话术。
+- `AtcResponseEngine.GeneratePhraseology(AtcPhraseologyTemplateRequest?)` 提供新入口；旧 `Generate` 行为与旧意图测试全部通过。新增 `docs/ATC_PHRASEOLOGY.md`（模板范围、缺数据降级规则、2-1 联动、限制），同步 `docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/CHANGELOG.md`、`docs/DEVELOPMENT_STATUS.md`。
+- 新增 `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` **14 项**：两条黄金链路、区调多段移交、数据驱动单位名/频率、各类模板、缺字段/空上下文/未授权/未知航线/无下一段不伪造、复诵纠错、禁播文本、确定性；定向 **14/14**；Core 全量 **1656/1656**、Host.Core **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图或 PC 验证。
+- 代码提交 `021add21e1fac4a760a6002d0bc41b09176261c0`（`[windows-test] 阶段二2-2：新增现实 ATC 话术模板层`）；GitHub Actions 运行 [52134079584](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52134079584)：Windows acceptance 作业 `161207503655`、Linux acceptance 作业 `161207503826` 均 **success**（运行 conclusion `success`）。
+- 未解决/遗留风险：模板仅覆盖本项目定义的离线场景，不是完整民航/ICAO 话术库；程序/高度/雷达引导细节、真实许可判定、导航数据库校验、真实天气与 AI 候选仍不在本层；2-1 仅覆盖两条样板航线，其余航线仍明确不可用/待人工接管；未接 Host/UI/COM/MSFS/TTS/STT/网络，未做 PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。完成即停，等待主控审查，不开始 2-3。
 

@@ -9,6 +9,18 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
+
+- 范围：新增 Core 离线中文 ATC 话术模型/服务、与阶段二 2-1 现实管制单位链的交接联动及测试；保留旧 `AtcResponseEngine.Generate` 公开行为和字段兼容。未改 Host/UI/`AtcSession`/会话状态机/账户/广播/安装/统计，未改 `data/frequency-plan.json`、`data/real-atc-airspace.json` 或 2A-2 数据/模型/生成器，未导入真实频率，未做 2-3，未做 PC 验证。
+- 新增 `src/ChineseAiAtc.Core/Models/AtcPhraseologyModels.cs`：场景、状态、行类型、输入/输出、`ReportedValues` 与 `AuthorizedValues`、结构化 `SafetyNote`、稳定问题码；`AtcPhraseologyIssueCodes` 覆盖空请求、许可上下文缺失/未验证、各许可字段缺失、路由与下一段不可用、复诵输入无效、禁播文本等。
+- 新增 `src/ChineseAiAtc.Core/Services/AtcPhraseologyTemplateService.cs`：`Generate(AtcPhraseologyTemplateRequest?)` 纯离线确定性格式化。仅 `ClearanceValidationStatus.ValidatedForControllerReview` 上下文可作为授权；`Reported*` 只用于复述/提示，永不作为许可依据；覆盖放行、推出/滑行、进跑道等待/起飞、离场、区调、进近/着陆、复飞/取消、复诵纠错及信息类共 8 大类场景；缺关键字段输出“数据不完整/待核实/保持”并带问题码，不猜测数值或编造下一单位。
+- 2-1 联动：不硬编码单位名或频率；调用方以 `data/frequency-plan.json` 加载 `FrequencyPlan` 调用 `RealAtcRouteResolver.Resolve`，再把结果与 `CurrentSegmentIndex` 传入；下一段存在时生成“联系{单位}，频率{频率}”移交行及 `NextController`/`NextFrequency` 复诵项；解析不可用/Issues 非空/无下一段时不生成联系下一单位话术，降级为待人工接管。两条样板航线（含广州区调/长沙区调多段内部移交）可由数据驱动跑通。
+- `AtcResponseEngine.GeneratePhraseology(AtcPhraseologyTemplateRequest?)` 委托新服务；旧 `Generate` 与旧意图测试全部通过。对外 Lines/Text 阻止“城市级 ACC/项目模拟/模拟频率/这不是许可”，来源/安全说明仅进入 `SafetyNote` 与结构化字段。
+- 新增 `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` **14 项**（黄金链路、数据驱动、缺字段/空上下文/未授权/未知航线/无下一段、复诵纠错、禁播文本、确定性）。本地验证：定向 14/14；Core **1656/1656**、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 新增 `docs/ATC_PHRASEOLOGY.md`（模板范围、缺数据降级规则、2-1 联动、已知限制），同步 `docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/DEVELOPMENT_STATUS.md`、`docs/HANDOFF.md`。
+- 代码提交 `021add21e1fac4a760a6002d0bc41b09176261c0`（`[windows-test] 阶段二2-2：新增现实 ATC 话术模板层`）；GitHub Actions 运行 [52134079584](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52134079584)：Windows acceptance 作业 `161207503655`、Linux acceptance 作业 `161207503826` 均 **success**（运行 conclusion `success`）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。仍未接 Host/UI/COM/MSFS/语音/网络，未完成 2-3。
+
 ## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
 
 - 范围：只新增 Core 真实管制区划/航线链数据、模型、校验器、解析器和测试，以及文档；不改 Host/UI、ATC 引擎、`data/frequency-plan.json` 或 2A-2 既有模型/生成器，不改账户/广播/安装/统计与追踪项，不改 PC_VERIFICATION，只使用 main，不导入真实频率或编造现实单位。
