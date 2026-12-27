@@ -378,6 +378,20 @@ public sealed class AtcSessionClearanceReviewTests
     }
 
     [TestMethod]
+    public async Task ApprovedPhraseology_ApprovalIdCannotBeReusedForAnotherProposal()
+    {
+        var authority = new ApprovalAuthority(request => Approve(request) with { ApprovalId = "SAME-APPROVAL" });
+        var session = CreateTakeoffSession(FreshGate(), authority: authority);
+        var first = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(),
+            CreateTakeoffProposal(session), "ZSSS");
+        Assert.IsTrue(first.SafetyNote.IsClearanceAuthorized);
+        var second = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(),
+            CreateTakeoffProposal(session), "ZSSS");
+        Assert.IsFalse(second.SafetyNote.IsClearanceAuthorized);
+        Assert.IsNull(second.ClearanceApprovalId);
+    }
+
+    [TestMethod]
     public async Task ApprovedPhraseology_IdentityChangeDuringApprovalInvalidatesDecision()
     {
         AtcSession? session = null;

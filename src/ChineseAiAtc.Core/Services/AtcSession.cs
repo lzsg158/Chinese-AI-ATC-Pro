@@ -28,6 +28,7 @@ public sealed class AtcSession
     private readonly OperationalClearanceGate _operationalClearanceGate;
     private readonly IAtcPhraseologyClearanceAuthority? _phraseologyClearanceAuthority;
     private readonly HashSet<string> _consumedPhraseologyProposals = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _consumedPhraseologyApprovals = new(StringComparer.Ordinal);
     private long _phraseologyIdentityRevision;
     private readonly List<AtcSessionEvent> _eventJournal = [];
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
@@ -1027,6 +1028,8 @@ public sealed class AtcSession
             || !string.Equals(fields.GroundRouteId, proposal.GroundRouteId, StringComparison.Ordinal))
             return Denied();
 
+        if (request.RouteResolution is null && request.CurrentSegmentIndex is not null)
+            return Denied();
         if (request.RouteResolution is { } resolved)
         {
             if (!RealAtcRouteResolver.IsVerifiedForBroadcast(resolved)
@@ -1041,9 +1044,12 @@ public sealed class AtcSession
                 || state.ActiveStation == AtcStation.Apron)
                 return Denied();
             // A repeated station type at the opposite airport is not the same seat.
-            if (scenario == AtcPhraseologyScenario.LandingInstruction && index != resolved.Segments.Count - 2
-                || scenario != AtcPhraseologyScenario.LandingInstruction && index > 2)
-                return Denied();
+            // Derive departure/arrival occurrence from the verified chain, not fixed indices.
+            var matching = Enumerable.Range(0, resolved.Segments.Count)
+                .Where(i => resolved.Segments[i].UnitKind == kind);
+            var expected = scenario == AtcPhraseologyScenario.LandingInstruction
+                ? matching.Last() : matching.First();
+            if (index != expected) return Denied();
         }
 
         // Copy only fields relevant to this scenario; a pushback approval never
@@ -1110,7 +1116,11 @@ public sealed class AtcSession
 
         lock (_consumedPhraseologyProposals)
         {
-            if (!_consumedPhraseologyProposals.Add(proposal.ProposalId)) return Denied();
+            if (_consumedPhraseologyProposals.Contains(proposal.ProposalId)
+                || _consumedPhraseologyApprovals.Contains(decision.ApprovalId))
+                return Denied();
+            _consumedPhraseologyProposals.Add(proposal.ProposalId);
+            _consumedPhraseologyApprovals.Add(decision.ApprovalId);
         }
         var result = formatter.FormatVerifiedClearance(candidate);
         if (result.Status != AtcPhraseologyStatus.Ready || !result.SafetyNote.IsClearanceAuthorized)
