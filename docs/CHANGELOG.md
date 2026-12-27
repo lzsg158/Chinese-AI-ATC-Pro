@@ -9,6 +9,11 @@
 
 # Changelog
 
+## 2026-12-27 · R01.04 当前机场自动识别与项目频率数据加载
+
+- 新增 `HostCurrentAirportWorkspace`：基于已核验 MSFS 映射账本和 5 海里内、10 秒新鲜的本机遥测识别当前机场，歧义/过期/未审核/范围外均明确返回状态；识别后自动加载项目原创席位、城市 ACC 扇区与相关交接路线，不自动换席或改 COM。
+- 新增 `HostAirportMappingLedgerStore`：优先加载 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json`，校验失败明确提示并回退内置基线；当前基线 0/270 已核验，不会猜测机场。`MainWindow` 仪表板与“当前机场...”窗口接入。Host.Core 测试 357/357、WPF 0 警告 0 错误；提交 `7c97016`，CI 运行 [52031294848](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52031294848) Linux acceptance、Windows acceptance 均 success。统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 3/20，完整产品验收 0/44）。
+
 ## 2026-12-27 · R01.04 Bridge 机场清单行步长修复与 PowerShell BOM
 
 - 修复 PC-01 机场清单解析：`sdk/inventory.hpp` 接受 36/40/41 字节行步长（36 数据字节+可选尾部），新增 `rowStride()` 与 `decodeAirportInventoryRow`；`sdk/bridge.cpp` 按固定偏移解码，不再使用编译器 `sizeof` 作为行宽。新增 41/40 步长与字段偏移离线断言；`sdk/README.md` 更新。

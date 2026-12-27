@@ -3,6 +3,12 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · R01.04 当前机场自动识别与映射账本选择
+
+- 新增 `HostCurrentAirportWorkspaceTests` 7 项：已核验映射识别与席位/区调/路线加载、缺/过期遥测、映射未审核、超出范围、等距歧义、高空飞越、无频率计划不编造数据；`Observe` 结果不自动改席或 COM。
+- 新增 `HostAirportMappingLedgerStoreTests` 3 项：用户账本缺失使用内置基线、合法用户账本加载、损坏用户账本明确报告后回退内置基线且说明不会猜测机场。
+- 本地 Host.Core 全量 **357/357**、WPF Host Release **0 警告 0 错误**；提交 `7c97016`，GitHub Actions 运行 [52031294848](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52031294848) Linux acceptance、Windows acceptance 均 success。真实 MSFS 遥测、已审核映射导入与自动加载属于 PC-01/PC-03/PC-04 后续电脑验证。
+
 ## 2026-12-27 · MOD-39 / R16.09 账号持久化、找回密码与记住登录
 
 - 新增 `UsernameRecoveryAndAccountStorePersistAcrossRestart` 回归：离线账号文件可跨 `OfflineAccountService` 实例读取，文件只保存账号标识、显示名、验证状态、随机盐和 PBKDF2 密码哈希；用户名找回密码后旧会话失效，新密码可登录，错误用户名、短密码和空标识均拒绝，明文密码不会出现在文件中。

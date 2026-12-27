@@ -20,7 +20,7 @@ Last updated: 2026-12-27
 
 | ID | 相关项 | 在电脑上验证什么 | 前置 | 状态 |
 |---|---|---|---|---|
-| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-27 首次尝试失败：清单 74 包全部因行宽校验被拒，`sdk_timeout`；修复 `27253a0`/`ad2d21b` 待新 Bridge 复测） |
+| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-27 首次尝试失败：清单 74 包全部因行宽校验被拒，`sdk_timeout`；修复 `27253a0`/`ad2d21b` 待新 Bridge 复测。另：审核后的 `verified` 映射账本可放入 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json` 供 Host 自动识别当前机场并加载项目频率数据；当前内置基线 0/270 已核验，不会猜测） |
 | PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界；离线手调检测器与无线电面板显示已开发完成（R03.03 离线范围），真实读取、驾驶舱手调识别与自动流程撤权未验证 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-04 | R17.03、R05.02、R05.04、V02 | 核对机场设施详情：跑道、滑行节点/路径、机位、廊桥；区分设施可读、地景包来源和画面可见性 | Windows、MSFS 2024；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
 | PC-20 | V01 | 用真实 OpenAI 兼容端点与凭据验证 AI 候选提供方：候选受确定性校验约束、失败回退离线规则、审计不含密钥；核对 Host 环境配置与中文候选注入 | 真实端点与凭据；Host 开发预览 | ☐ 未验证 |

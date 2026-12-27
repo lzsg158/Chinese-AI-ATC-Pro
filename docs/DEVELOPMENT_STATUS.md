@@ -2,6 +2,11 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · R01.04 当前机场自动识别与项目频率数据加载（离线范围）
+
+- 新增 `HostCurrentAirportWorkspace`（`src/ChineseAiAtc.Host.Core`）：仅使用 `matchStatus == verified-match` 且 `facilityVerificationStatus == verified` 的项目机场；以 5 海里内、10 秒新鲜的本机遥测匹配，歧义（两个候选相距 <1 海里）或非空中高于机场标高 5000 英尺的高空飞越不识别；缺遥测/过期/映射未审核/范围外返回明确状态，不猜测。识别后按项目 `airportRecordId` 从 `frequency-plan.json` 自动加载 6 类席位、所属城市 ACC 扇区和相关交接路线，**不自动选择活动席位或改 COM**。
+- 新增 `HostAirportMappingLedgerStore`：优先用户映射账本 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json`，校验失败明确提示并回退内置基线（当前 0/270 已核验，因此不会把候选当已识别机场）；`CurrentAirportWindow` 显示映射来源，`MainWindow` 仪表板与按钮已接入。新增 Host.Core 测试 10 项；本地 Host.Core **357/357**、WPF Host Release **0 警告 0 错误**；提交 `7c97016` 已推送，CI 运行 [52031294848](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52031294848) Linux acceptance、Windows acceptance 均 success。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。仍需 PC-01 审核映射导入与 Windows/MSFS 实机验证。
+
 ## 2026-12-27 · R01.04 Bridge 机场清单行步长修复与 PowerShell BOM（PC-01 阻塞修复）
 
 - `sdk/inventory.hpp` 新增 `rowStride()` 与 `decodeAirportInventoryRow`：`InventoryProgress::packet` 按 payload 字节数接受 36/40/41 字节行步长（`rowBytes` 为 36 数据字节，41=36+5 尾部），其余步长整包拒绝；`sdk/bridge.cpp` 的 `inventoryPacket` 改用固定偏移（Ident@0/9 字节、Region@9/3 字节、Lat/Lon/Alt@12/20/28）读取，不再依赖 `sizeof(SIMCONNECT_DATA_FACILITY_AIRPORT)`，修复 MSFS 2024 机场清单 74 包全部被拒的问题。`sdk/inventory_test.cpp` 增加 41/40 步长与偏移解码断言；`sdk/README.md` 同步说明。

@@ -1449,3 +1449,11 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 
 - 原生 Bridge 输出与所有有效引用统一为 `ChineseAiAtcBridge.exe`，SimConnect 应用名为 `Chinese AI ATC Pro Bridge`；`LiveAirportBridgeHost`、`SystemDiagnosticsService.BridgeFileName` 与 `tools/review_bridge_report.py` 均以新名为准。构造 `LiveAirportBridgeHost` 时文件名不是 `ChineseAiAtcBridge.exe` 会抛出 `ArgumentException`。
 - 未改 Bridge/无线电协议；真实 MSFS/COM/音频验证边界不变，见 `docs/PC_TEST_GUIDE.md`。
+
+
+<a id="current-airport-identification"></a>
+## 当前机场自动识别与项目频率数据加载（R01.04 离线整合）
+
+- `HostCurrentAirportWorkspace`（`src/ChineseAiAtc.Host.Core/HostCurrentAirportWorkspace.cs`）：构造参数为 `AirportCatalog`、`MsfsAirportMappingLedger`、可选 `FrequencyPlan`、5 海里识别半径、10 秒遥测新鲜度和映射来源文本；只有 `verified-match` 且设施审核 `verified` 的机场才参与识别。`Observe(AircraftSnapshot?, DateTimeOffset)` 返回 `HostCurrentAirportObservation`（`State`：`NoTelemetry/StaleTelemetry/MappingUnavailable/Unmatched/Ambiguous/Identified`，以及机场项目键、ICAO、距离、说明消息和数据集合）。`Ambiguous` 为两个合格候选相距不足 1 海里；非空中高于机场标高 5000 英尺视为飞越不算进入机场；识别成功后从频率计划按 `airportRecordId` 载入席位的 `Station/DisplayName/Frequency/Spacing/Enabled`、城市 ACC 扇区、相关交接路线；不选择活动席位、不写 COM。
+- `HostAirportMappingLedgerStore`：`DefaultFilePath = %LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json`；`LoadActive(catalog, bundledLedger, out sourceText, userLedgerPath?)` 在用户账本存在时反序列化并执行 `MsfsAirportMappingLedgerValidator.Validate`，任何读取/JSON/结构问题都会明确报“用户映射账本不可用，已使用内置基线”并回退，不会用损坏账本识别。当前内置基线 0/270 已核验，因此运行时会诚实报告 `MappingUnavailable`，需在 PC-01 审核映射后向用户文件导入已审核账本（后续发布可随安装包提供）。
+- `CurrentAirportWindow` 每秒显示 `Current`，展示席位/区调/交接路线三个只读表和映射来源；`MainWindow` 的仪表板“当前机场”状态与“当前机场...”按钮已接入。判定与加载为离线逻辑，不连接 MSFS/COM，不自动转频或换席。

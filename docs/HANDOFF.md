@@ -631,7 +631,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br> ☑️ R01.04 飞行阶段和多机会话（离线范围完成，实机待验） <br> ☑️ R01.09 通话与复诵历史（原清单范围完成；Core 保留清理、Host 日期筛选与保留清理已接入） <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，Host 离线审核预览已接入，生产证据来源与实机待验） <br> ☑️ V01 AI 候选意图接入（Core 安全边界、Host 离线演示入口与 OpenAI 兼容 HTTP 候选提供方已接入；仅候选、不绕过确定性校验，真实模型/网络与语音待验） |
+| MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br> ☑️ R01.04 飞行阶段和多机会话（离线范围完成；当前机场自动识别与项目频率/席位/区调/交接路线加载入口已接入，实机待验） <br> ☑️ R01.09 通话与复诵历史（原清单范围完成；Core 保留清理、Host 日期筛选与保留清理已接入） <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，Host 离线审核预览已接入，生产证据来源与实机待验） <br> ☑️ V01 AI 候选意图接入（Core 安全边界、Host 离线演示入口与 OpenAI 兼容 HTTP 候选提供方已接入；仅候选、不绕过确定性校验，真实模型/网络与语音待验） |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析、Host 预览、放行/改航状态入口、SimBrief OFP 航路规范化与当前已确认计划放行入口已合入；完整航路点/扇区解析、真实 COM/实机待完成） |
@@ -4431,6 +4431,15 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：PC-16（离线账户/云备份）→ PC-20（真实 AI 端点）→ PC-17（Windows 安装/打包）与 PC-18，然后 Bridge+MSFS 的 PC-01→PC-04 等。
 
 <a id="latest"></a>
+## 2026-12-27 · R01.04 当前机场自动识别与项目频率数据加载（离线范围）
+
+- 新增 `HostCurrentAirportWorkspace`：只有 `data/msfs-airport-mapping.json`（或用户映射账本）中同时满足 `matchStatus == verified-match` 与 `facilityVerificationStatus == verified` 的项目机场才可作为识别对象；用 5 海里内、10 秒内有效的本机遥测位置匹配，多个候选相距不足 1 海里报歧义，非空中且高于机场标高 5000 英尺按高空飞越排除；缺遥测、过期、映射未审核、范围外或歧义时给出明确原因，不猜测机场、不加载其他机场数据。
+- 识别成功后自动从 `frequency-plan.json` 加载该机场项目原创的 6 类席位、所属城市 ACC 扇区及与这些席位/扇区直接相关的交接路线，并显示在“当前机场...”窗口；**不自动选择当前活动席位、不改动 COM 频率**，加载内容仅供管制员核对。
+- 新增 `HostAirportMappingLedgerStore.LoadActive`：优先读取 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json` 的用户映射账本，校验失败时明确提示并回退到内置 `data/msfs-airport-mapping.json`（当前基线 0/270 已核验，因此不会把未审核候选当成已识别机场）；窗口显示映射来源。审核后的 verified 账本需由 PC-01 映射流程生成后放入该用户文件（或后续随安装包发布）；在此之前真实运行会诚实显示“映射未审核”。
+- `MainWindow` 仪表板新增 `DashboardAirportText` 与“当前机场...”按钮；连接时加载映射与频率计划，遥测无效/断线时重置显示。新增 `HostCurrentAirportWorkspaceTests` 7 项、`HostAirportMappingLedgerStoreTests` 3 项；本地 Host.Core **357/357**、WPF Host Release **0 警告 0 错误**。
+- 提交 `7c97016` 已推送；GitHub Actions 运行 [52031294848](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52031294848) 的 Linux/Windows 作业结果：Linux acceptance、Windows acceptance 均 success。
+- 清单状态不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**；完整产品验收 0/44。自动识别仍需已审核映射导入与 Windows/MSFS 实机验证（PC-01/PC-03/PC-04）。
+
 ## 2026-12-27 · R01.04 Bridge 机场清单行步长修复与 PowerShell BOM（PC-01 重测前置）
 
 - 用户（m12784）要求“修好” PC-01 的 Bridge 清单解析阻塞。修复 `sdk/inventory.hpp`/`sdk/bridge.cpp`：不再用 `sizeof(SIMCONNECT_DATA_FACILITY_AIRPORT)`/结构体 `memcpy` 作为行宽；改为固定偏移解码（Ident[9]@0、Region[3]@9、Latitude@12、Longitude@20、Altitude@28），按 `m.dwArraySize` 与总字节数接受 **36/40/41 字节**行步长（41=36 数据+5 尾部），其他步长整包拒绝；`InventoryProgress` 保留原有 count/index/rows/重复包/零行/总数一致校验，暴露 `rowStride()` 供写入端使用；新增 `decodeAirportInventoryRow` 供离线单测。`sdk/inventory_test.cpp` 增加 41/40 步长、未知步长拒绝与字段偏移解码断言（35 字节短行拒绝）。
