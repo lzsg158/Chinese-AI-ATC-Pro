@@ -1,0 +1,144 @@
+<Window x:Class="ChineseAiAtc.Host.FlightPlanConfirmationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="飞行计划确认（离线）" Height="900" Width="1120"
+        MinHeight="680" MinWidth="920" WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+                   Text="本窗口只做离线飞行计划确认：读取调用方传入的 SimBrief 计划与项目频率计划，不联网、不解析 .pln/.flt/FMS 文件、不读取机模内部数据、不调用 SimConnect/COM、不改 Host 会话状态，也不会触发无线电、交接或 ATC 动作。" />
+
+        <WrapPanel Grid.Row="1" Margin="0,10,0,0">
+            <TextBlock x:Name="SessionText" Margin="0,3,24,3" FontWeight="SemiBold" />
+            <TextBlock x:Name="SimBriefTopText" Margin="0,3,24,3" FontWeight="SemiBold" />
+            <TextBlock x:Name="PlanDataStatusText" Margin="0,3,0,3" Foreground="#0B5394" />
+        </WrapPanel>
+
+        <GroupBox Grid.Row="2" Header="项目机场编号（显式选择，不根据 ICAO 猜测）" Margin="0,10,0,0" Padding="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="起飞机场项目编号" VerticalAlignment="Center" />
+                <ComboBox x:Name="OriginCombo" Grid.Column="1" Margin="6,3,18,3"
+                          DisplayMemberPath="DisplayName" SelectionChanged="AirportCombo_SelectionChanged" />
+                <TextBlock Grid.Column="2" Text="降落机场项目编号" VerticalAlignment="Center" />
+                <ComboBox x:Name="DestinationCombo" Grid.Column="3" Margin="6,3,0,3"
+                          DisplayMemberPath="DisplayName" SelectionChanged="AirportCombo_SelectionChanged" />
+            </Grid>
+        </GroupBox>
+
+        <StackPanel Grid.Row="3" Margin="0,10,0,0">
+            <WrapPanel>
+                <Button x:Name="RefreshButton" Padding="10,4" Content="刷新"
+                        Click="RefreshButton_Click" />
+                <Button x:Name="SelectSimBriefButton" Margin="8,0,0,0" Padding="10,4"
+                        Content="选择 SimBrief 来源" Click="SelectSimBriefButton_Click" />
+                <Button x:Name="SelectFmsButton" Margin="8,0,0,0" Padding="10,4"
+                        Content="选择机模 FMS 来源" Click="SelectFmsButton_Click" />
+                <Button x:Name="SelectMsfsButton" Margin="8,0,0,0" Padding="10,4"
+                        Content="选择 MSFS 世界导航来源" Click="SelectMsfsButton_Click" />
+                <Button x:Name="ConfirmButton" Margin="16,0,0,0" Padding="10,4"
+                        Content="确认所选来源" Click="ConfirmButton_Click" />
+            </WrapPanel>
+            <TextBlock x:Name="SelectionStatusText" Margin="0,8,0,0" TextWrapping="Wrap"
+                       Foreground="#0B5394" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="4" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <GroupBox Grid.Column="0" Header="SimBrief" Margin="0,0,8,0" Padding="8">
+                        <TextBlock x:Name="SimBriefSourceText" TextWrapping="Wrap" />
+                    </GroupBox>
+                    <GroupBox Grid.Column="1" Header="机模 FMS" Margin="0,0,8,0" Padding="8">
+                        <TextBlock x:Name="FmsSourceText" TextWrapping="Wrap" />
+                    </GroupBox>
+                    <GroupBox Grid.Column="2" Header="MSFS 世界导航" Padding="8">
+                        <TextBlock x:Name="MsfsSourceText" TextWrapping="Wrap" />
+                    </GroupBox>
+                </Grid>
+
+                <GroupBox Header="确认状态与说明" Margin="0,10,0,0" Padding="8">
+                    <StackPanel>
+                        <WrapPanel>
+                            <TextBlock Text="状态：" FontWeight="SemiBold" />
+                            <TextBlock x:Name="StatusValueText" FontWeight="Bold" Foreground="#0B5394" />
+                        </WrapPanel>
+                        <TextBlock x:Name="SummaryText" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        <TextBlock x:Name="GuidanceText" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="#0B5394" />
+                        <TextBlock x:Name="DegradationText" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="#8A4B00" />
+                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#555"
+                                   Text="缺失数据不阻断流程；自动化不可确定时使用人工/雷达引导。导航航路点身份尚未经过独立导航数据库验证。" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="多源差异" Margin="0,10,0,0" Padding="8">
+                    <StackPanel>
+                        <TextBlock x:Name="DifferencesSummaryText" Margin="0,0,0,6" TextWrapping="Wrap" />
+                        <DataGrid x:Name="DifferencesGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                  CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                                  MinHeight="80" MaxHeight="220" GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="字段" Binding="{Binding Field}" Width="130" />
+                                <DataGridTextColumn Header="来源 A" Binding="{Binding SourceA}" Width="120" />
+                                <DataGridTextColumn Header="值 A" Binding="{Binding ValueA}" Width="150" />
+                                <DataGridTextColumn Header="来源 B" Binding="{Binding SourceB}" Width="120" />
+                                <DataGridTextColumn Header="值 B" Binding="{Binding ValueB}" Width="150" />
+                                <DataGridCheckBoxColumn Header="实质差异" Binding="{Binding IsSubstantive}" Width="75" />
+                                <DataGridTextColumn Header="说明" Binding="{Binding Message}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox x:Name="ConfirmedPlanGroup" Header="已确认计划摘要" Margin="0,10,0,0"
+                          Padding="8" Visibility="Collapsed">
+                    <TextBox x:Name="ConfirmedPlanText" IsReadOnly="True" TextWrapping="Wrap"
+                             AcceptsReturn="True" BorderThickness="0" Background="Transparent"
+                             FontFamily="Consolas" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                </GroupBox>
+
+                <GroupBox x:Name="AtcChainGroup" Header="ATC 链路（只读说明，不触发动作）" Margin="0,10,0,0"
+                          Padding="8" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock x:Name="AtcChainSourceText" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBox x:Name="AtcChainText" Margin="0,6,0,0" IsReadOnly="True"
+                                 TextWrapping="Wrap" AcceptsReturn="True" BorderThickness="0"
+                                 Background="Transparent" FontFamily="Consolas" MaxHeight="320"
+                                 VerticalScrollBarVisibility="Auto" />
+                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#555"
+                                   Text="本窗口显示的 ATC 链路仅为只读说明；不会调谐无线电、不会触发交接或 ATC 会话动作。" />
+                    </StackPanel>
+                </GroupBox>
+
+                <Border x:Name="UnconfirmedAtcNotice" Margin="0,10,0,0" Padding="10" Background="#FFF4E5"
+                        BorderBrush="#E0A040" BorderThickness="1" CornerRadius="4">
+                    <TextBlock TextWrapping="Wrap" Foreground="#7A4B00"
+                               Text="尚未确认来源：ATC 链路确认后才可用；当前不显示任何可用于正式计划的 ATC 链路。" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock x:Name="FooterStatusText" Grid.Row="5" Margin="0,10,0,0"
+                   TextWrapping="Wrap" Foreground="#555" />
+    </Grid>
+</Window>

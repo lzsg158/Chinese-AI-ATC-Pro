@@ -1037,6 +1037,39 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void FlightPlanConfirmationButton_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = SessionGrid.SelectedItem as AtcSessionSummary;
+        var aircraftKey = selected?.AircraftKey;
+        var window = new FlightPlanConfirmationWindow(
+            aircraftKey,
+            () => _workspace.GetActiveFlightPlan(aircraftKey ?? string.Empty)?.Plan,
+            LoadFrequencyPlanForConfirmation(),
+            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+    }
+
+    private static FrequencyPlan? LoadFrequencyPlanForConfirmation()
+    {
+        try
+        {
+            var path = Path.Combine(
+                HostCoverageWorkspace.DefaultDataDirectory, "frequency-plan.json");
+            if (!File.Exists(path))
+                return null;
+            return FrequencyPlanJson.Deserialize(File.ReadAllText(path));
+        }
+        catch (Exception error) when (error is IOException or JsonException
+            or InvalidDataException or ArgumentException or UnauthorizedAccessException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
     private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
     {
         var previewSession = SessionGrid.SelectedItem as AtcSessionSummary;

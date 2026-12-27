@@ -906,6 +906,8 @@
                                                 Content="手动计划..." Click="ManualRouteButton_Click" />
                                         <Button Style="{StaticResource ToolButton}" Content="SimBrief 导入..."
                                                 Click="SimBriefButton_Click" />
+                                        <Button x:Name="FlightPlanConfirmationButton" Style="{StaticResource ToolButton}"
+                                                Content="飞行计划确认..." Click="FlightPlanConfirmationButton_Click" />
                                         <Button x:Name="RoutePreviewButton" Style="{StaticResource ToolButton}"
                                                 Content="航线预览..." Click="RoutePreviewButton_Click" />
                                         <Button x:Name="CoverageButton" Style="{StaticResource ToolButton}"
