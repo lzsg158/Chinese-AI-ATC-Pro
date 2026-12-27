@@ -1,5 +1,5 @@
-Warning: truncated output (original token count: 158984)
-Total output lines: 4652
+Warning: truncated output (original token count: 159184)
+Total output lines: 4659
 
 # Project Handoff
 
@@ -805,7 +805,1286 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 
 ## 2026-12-16 · R02.07 批次航线覆盖核对
 
-🔄 按 [ROUTE-COV-01 第 4 节](ROUTE_…108984 tokens truncated…呼号、机场、席位/阶段、申请意图与证据输入；未提供 policy 时默认不信任任何观测来源，METAR 必须可解析并同时提供观测时间。审核通过真实 `OperationalClearanceGate` 与临时 `AtcSession`（使用 `OfflineOperationalClearanceEvidenceProvider`）执行；结果仅表示可提交管制员复核，不表示已发出许可。
+🔄 按 [ROUTE-COV-01 第 4 节](ROUTE_COVERAGE_DESIGN.md#4-分开计数不把图可达当完成) 增加已声明航线逐条核对和分类统计。能单列缺配、冲突、重复或无效项，不能通过删除待配航线来缩小同批次分母。大兴至济南的三条既有离线样本用于回归；没有新增正式航线、频率、输入格式或运行时功能。MOD-04 未打勾，实机仍为 0/270。后续依正式清单补齐并审核模拟交接路线，再验证实机。
+
+## 2026-12-16 · R02.07 第二批模拟交接路线
+
+🔄 [第二批样本](../data/simulation-pilot-02/README.md) 编排北京大兴至长沙黄花的两套模拟区调走法及独立返程，3 条路线、16 个区调航段、15 次不同的有向交接关系。沿用两批共有席位及频道，新席位仅用项目原创模拟频道；正式主表未改。只验证 ARCH-202 草案中的方向衔接和离线样本覆盖，不代表真实航迹、沿途行政城市清单、MSFS 机场已映射或实机管制可用。MOD-04 不打勾，机场实机验收仍 0/270。后续按清单继续审核交接路线与实机相容性，不增设清单外接口。
+
+## 2026-12-16 · R02.07 同一区调下不同机场
+
+🔄 [第三批离线样本](../data/simulation-pilot-03/README.md) 用北京大兴与北京首都的双向计划核对：两条路线共享北京区调，但保持各机场独立离场、进近和原创模拟频道。只换机场或任一末端席位不匹配审核路线；撤掉首都进近交接仅阻断该方向，不影响大兴进近。仅验证既有离线工具与合成数据，不改 Core、生产频率或实机验收门槛。MOD-04 未打勾，机场实机仍 0/270。
+
+## 2026-12-16 · R02.07 首批正式待验登记
+
+🔄 [正式待验批 B01](R02_07_ACCEPTANCE_BATCH_01.md) 固定 8 项测试请求、4 座候选机场。当前 0/8 请求形成已审核航线版本、0/8 实机通过，全部请求仍保留。三批离线样本只作回归；不替代 MSFS 2024 设施、实际计划与导航版本、逐段区调和原创频道审批。下一步按 AIRMAP-001 现有流程先核验大兴和济南设施，随后从首项请求形成可核对的真实模拟器计划证据。全国实机保持 0/270，不给 MOD-04 或 R02.07 打勾。
+
+
+## 2026-12-16 · ARCH-204 评审细化交接
+
+本轮从 main 基线 c2a4c381 继续，完成 ARCH-204 备用交接设计的第二轮细化。重新核对 ARCH_202_AIRPORTS.csv、ARCH_202_LINKS.csv 和正式频率主表，确认 270 个唯一机场键、260 个节点、570 条有向边、229 个单连接节点、236 条关联机场记录、472 个方向审查单元；正式频率主表仍为空，正式备用规则为 0 条。
+
+- 已补充：明确故障证据与禁止触发类型；备用规则版本/审核/证据/机场或航段身份/故障域/能力字段；唯一直接备用候选的判定顺序；交接、电台、联系、控制权四轴状态；手动调频与飞行员接管的边界；审计字段；未来离线验收矩阵。
+- 未做：未写 Core/Bridge 运行代码，未创建备用规则或频率，未接入实际 COM，未执行实机测试。
+- 状态不变：44 个正式模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113；机场实机 0/270；R02.07-B01 已审核路线 0/8、实机通过 0/8。
+- 本轮只完成 ARCH-204 的评审细化，ARCH-204 仍 🔄，不把设计稿当成最终批准或功能完成。
+
+下一项：继续阶段二，明确权威 PrimaryPositionUnavailable / DirectedLinkUnavailable 事件来源、Bridge 的 COM 能力和在途命令收束契约，以及目标席回应与 handoffId 的关联方式。随后再完成 ARCH-204 最终评审；正式实现按项目授权流程执行。R02.07-B01 及 AIRMAP 实机任务继续等待 Windows + MSFS 2024 环境。
+
+
+## 2026-12-16 · COM Bridge 能力审查交接
+
+基于提交 80204c61 继续阶段二 API/架构核查。检查了 C++ Bridge、无线电协议、.NET 无线电模型/接口/协调器，并核对 Microsoft MSFS 2024 SDK。
+
+关键发现：
+- Bridge 目前只读 COM1/COM2 活动频率；COM1/2/3 发射选择可读。没有备用频率读回。
+- 当前 TUNE 命令映射 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ，属于直接设置活动频率。不能接入 IRadioController.TuneStandbyAsync。
+- 尚无备用写入、备用读回、交换事件、COM3 频率调谐、COM AVAILABLE / COM STATUS / COM SPACING MODE 能力检测。
+- 当前守卫只接受 25 kHz 网格，并要求飞机离地；8.33 kHz 和地面阶段均不能据此宣称支持。
+- accepted / submitted_wait_for_readback 只代表事件已提交；必须等同代次的新鲜频率观测。COM TRANSMIT 只代表发射选择，不代表目标席回应。
+- 目标席回应尚无与 handoffId 关联的独立来源；没有可靠证据时联系状态必须未知。
+
+本轮仅完成源码与官方 SDK 文档核对，无代码改动、无实机测试、无功能勾选变化。具体差距和未来测试计划见 ARCH_203_HANDOFF.md、ARCH_204_FALLBACK.md、API_REFERENCE.md、TESTING.md。
+
+下一项：完成 RadioCapabilitySnapshot、操作回执/在途命令收束和 ControllerContactObservation 的接口设计；在架构审查完成前，不接线当前活动频率直写命令，不启用自动备用。B01 / AIRMAP / LIVE 实机仍等待 Windows + MSFS 2024 环境。
+
+
+## 2026-12-16 · V2 异步交接上下文审查交接
+
+确认现有 Core 并非没有 handoffId：AtcSession.PendingHandoffId 已存在，事件 CorrelationId 也记录该 ID。真正缺口是 RadioHandoffCoordinator 没有将原始 handoffId、positionId、planVersion、connectionGeneration 和 sequence 固定传递到每个异步操作；确认 API 仍主要使用 AtcStation 角色。RadioState / RadioOperationResult 也缺少能力快照、代次/序号和 Submitted/Unknown 等非终态。
+
+已在 ARCH_203_HANDOFF.md 与 API_REFERENCE.md 增补 V2 设计草案：不可变 HandoffOperationContext、逐 COM RadioCapabilitySnapshot、操作回执生命周期、ControllerContactObservation、ControllerAvailabilityObservation 和未来离线验收场景。没有修改现有 Core API 或运行代码。
+
+下一项：继续评审上述 V2 契约的字段和依赖，尤其是用户手调检测、操作收束、控制权 epoch 和位置身份来源；待阶段二架构确认后再安排代码实现。现有 M1-09 仍按其已验收范围保留。
+
+
+## 2026-12-16 · 最新 CI 与接手状态
+
+当前 main HEAD：b36dabfbd2e6cfc42f53bda29320b374a5c64dc8。
+
+- [精确提交 CI 49787732979](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49787732979)：成功。
+- Release 构建：0 警告、0 错误。
+- Core 测试：334/334 通过。
+- Windows simulation-pilot smoke：成功。
+- 最近连续文档提交均在 main；没有创建分支。当前仍未修改运行代码，以上 CI 不计作 ARCH-203/204 功能验收。
+- 44 个模块和 140 个追踪任务的完成数未改变；机场实机映射 0/270；R02.07-B01 精确路线 0/8、实机通过 0/8。
+
+下一项：继续阶段二，完成 V2 RadioCapabilitySnapshot、HandoffOperationContext、命令提交/读回/未知状态和 ControllerContactObservation 的最终 API 评审；ARCH-204 的主席失效证据与备用规则审批流程仍未关闭。随后才安排对应实现任务。Windows/MSFS 2024 实机项目继续等待实际环境。
+
+
+## 2026-12-16 · 最终接手快照
+
+最后核验的 main 基线为 25ba1691e846d03d7aed120d3f1487fec94da6c5；精确 CI [49788069955](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49788069955) 成功（Release 0 警告/0 错误、334 Core tests passed、Windows simulation-pilot smoke passed）。SDK portable tests 与 Windows/Ubuntu scanner recovery 的最近一次完整通过记录为 [49787187291](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49787187291)。
+
+当前接手重点：
+1. ARCH-203：完成 RadioCapabilitySnapshot、HandoffOperationContext、命令提交/读回/Unknown 状态和 ControllerContactObservation 的最终 API 评审。
+2. ARCH-204：确定权威主席失效证据来源、备用规则审核/撤销流程与故障域约束。
+3. 实机任务：AIRMAP 全国设施 0/270；R02.07-B01 精确路线 0/8、实机 0/8，等待 Windows + MSFS 2024。
+
+本轮没有代码变更、没有功能验收勾选。44 个模块：☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项：☑️ 0、🔄 26、⚠️ 1、☐ 113。此快照是本次文档更新前的最后核验基线；下一窗口仍须先读取 main 最新 HANDOFF 和 DEVELOPMENT_STATUS，再继续，不得使用旧提交号覆盖新 HEAD。
+
+<a id="v2-regression-current"></a>
+## 2026-12-16 · ARCH-203/204 最新 V2 回归记录
+
+🔄 [a2d6e00](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a2d6e004fd9db344152555b6e970e5c1f2bb7192) 修复 [f809e77 构建失败](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49792486280)。测试不再引用不存在的 CanCommit。确认 Unknown 回执可关联、已终止但不能认定已生效。新增同目标重试的旧交接号和旧操作号隔离，以及计划与频率版本不匹配的失效证据拒绝测试。
+
+[精确提交 CI 49798591908](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49798591908) 通过。Release 构建 0 警告、0 错误，Core 367/367 通过，Windows simulation-pilot 离线冒烟测试通过。当前 main 已含 V2 模型、适配器接口和校验器。本轮仅修复与增加测试并同步文档，未改运行逻辑。[接口核对及备用规则审批建议](API_REFERENCE.md#v2-review-current) 仍待评审。
+
+下一项沿 ARCH-203/204 验证飞行员接管后旧 ControlEpoch 的迟到回执不能改变会话、Unknown 操作不能重复交换，核对 Host 最新恢复事件对失效证据的撤销。当前单次校验无法替代会话状态核对。未启用备用规则或真实 COM 写入。实机映射 0/270，R02.07-B01 精确路线 0/8、实机 0/8。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。最新文档提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="handoff-sequence-current"></a>
+## 2026-12-16 · ARCH-203/204 事件顺序复核
+
+🔄 [e80c689](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e80c689bcd7f5e4d22d829b67e659710de72ff79) 的 [CI 49800105016](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800105016) 通过。Release 零警告、零错误，Core 372/372，Windows simulation-pilot 离线检查通过。新增 5 项[时序检查](TESTING.md#handoff-sequence-tests)，覆盖接管、重复回执、未决交换及席位与连接恢复。测试专用模型使用现有 V2 校验器。未改正式运行代码，未执行实际转频，未启用备用规则。
+
+下一项仍属 ARCH-203/204。验证旧请求的交换结果未知时，新交接不能绕过同一 COM 的在途操作限制。区分命令已结束与设备实际已收束，再核对重连与接管的迟到结果。真实 Host 证据、会话接入和实机回归待验。实机映射 0/270，R02.07-B01 精确路线和实机验证均为 0/8。44 模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。最新提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="v2-recovery-ledger"></a>
+## 2026-12-16 · V2 新窗口核对结果与待安排任务
+
+**当前停在项目交接。** 已按原仓库 main 的 [6ea8460](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6ea8460990836ee030116072feaa13c77a627f10) 核对九份文档。该提交更新 CHANGELOG、DEVELOPMENT_STATUS、HANDOFF 和 TESTING 四份文档。[CI 49800435520](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49800435520) 两次构建均为 0 警告、0 错误，Core 372 项通过，0 失败、0 跳过，Windows 离线模拟航线检查通过。此次只更新 `docs/HANDOFF.md`，提交见[文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。未写产品代码、未做实机测试、未改变验收状态。
+
+### 清单核对
+
+[逐项清单](#44-个模块与逐项状态)的编号继续沿用。[需求](REQUIREMENTS.md)中 17 节的 126 个产品复选框均未勾选，逐一匹配 126 个 R 编号，另有 14 个 V 编号，无重复或遗漏。
+
+| 范围 | ☑️ 已验收 | 🔄 进行中 | ⚠️ 待处理 | ☐ 未开始 |
+|---|---:|---:|---:|---:|
+| 完整产品模块 | 0 | 6 | 1 | 37 |
+| 产品追踪项 | 0 | 26 | 1 | 113 |
+
+- 🔄 MOD-01、02、03、05、18、44。工程 Phase 0、[Phase 1 独立 Core](PHASE_1_ACCEPTANCE_REPORT.md)、机场身份目录、QA-001 与五项 AIRMAP 离线子任务按原范围保留验收。
+- ⚠️ MOD-19 / R03.04。现有 Bridge 不能完整执行备用频率写入、读回、交换及活动频率确认。V2 接口、模型、校验器与离线测试已存在，尚未接入真实会话及电台。
+- ☐ MOD-04、06 至 17、20 至 43。MOD-04 / R02.07 已有三批离线样本和预检工具，正式区调配置仍未开始。正式频率表的大区、城市、机场、交接路线均为空。
+- [机场目录](../data/airport-catalog.json)与[实机账本](../data/msfs-airport-mapping.json)的 270 个唯一编号一致。全部待采集，证实不可用 0，实机核验 0/270。[B01](R02_07_ACCEPTANCE_BATCH_01.md) 仍保留 8 个请求，已审核精确航线 0/8，实机通过 0/8。[实机清单](PHASE_GATES.md#deferred-live-checks)中 AIRMAP-001 至 003、LIVE-01 至 05 等待实测，AIRMAP-004 待实测后汇总。
+
+### 技术边界与下一项
+
+沿用方案 A 的 MSFS 机场和地景来源，独立编制所有管制数据与原创频率。方案 B 允许 V2 阶段二设计与离线核验先行，发布前仍须完成实机验收。Windows Host 统一编排，独立 SimConnect Bridge 对接模拟器，.NET 8 Core 决定许可，豆包语音经适配器接入全局调度。保留飞行员优先、缺失数据降级及本地基础管制。发行仍限家庭与网吧共用的 `Chinese-AI-ATC-Pro-Setup.exe`。
+
+1. 等用户安排后续工作。当前启动指令仅用于恢复。进入正式开发须用户明确发送「需求确认完成，开始开发」。
+2. 建议接续 [ARCH-203/204](#handoff-sequence-current)。同一 COM 的旧交换结果未知时，核查新交接能否绕过在途操作限制。分别验证命令结束、设备状态确认以及重连或飞行员接管后的迟到回执。保留[已有五项离线检查](TESTING.md#handoff-sequence-tests)，避免重复开发。
+3. [待评审](API_REFERENCE.md#v2-review-current)事项包括 Host 权威失效与恢复事件来源、备用规则签发和撤销、并席与正式频率分配。计划与 AIRAC 冲突处理、机模和多人可见范围、豆包授权与音频中断恢复、桌面 UI、更新流程、国内云额度及短信成本仍待核定。
+4. 实机先按 AIRMAP-001 获取完整设施证据，优先核对大兴和济南。下个窗口先读取 main 最新交接记录及开发状态，再核对提交与 CI。
+
+<a id="radio-write-handoff"></a>
+## 2026-12-16 · V2 阶段三启动与 ARCH-203-W01 离线验收
+
+用户已明确发送「需求确认完成，开始开发」。当前为 V2 阶段三，按依赖逐项开发。保留方案 A 的 MSFS 机场来源、方案 B 的实测安排及原五项验收规则。换窗口先阅读 main 本节、[开发状态](DEVELOPMENT_STATUS.md)和[完整清单](#44-个模块与逐项状态)，按最新提交复核。
+
+☑️ ARCH-203-W01　[同一 COM 跨请求写入隔离](API_REFERENCE.md#radio-write-v2)通过[离线验收](TESTING.md#radio-write-regression)。只验收使用模拟适配器的 .NET 8 Core 组件。[977fd92](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/977fd92f96ae43dba762e364cb8007ce415e1663) 的 [CI 49805066311](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311) 通过。Ubuntu Release 两次构建均为 0 警告、0 错误，Core 386/386 通过。Windows 离线航线检查及 [14 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49805066311/job/153446900973) 通过。两平台均无失败或跳过。Windows 重跑的是上述 386 项中的 14 项。
+
+- [cd7736f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd7736f044e23249b6943388961df0f30702e05a) 增加 Core 协调器和测试。[462676e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/462676e85a7fff262a72f817fab5a383edccbcd3) 补齐取消处理、回归及契约。[977fd92](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/977fd92f96ae43dba762e364cb8007ce415e1663) 更新 Windows CI 和测试矩阵。验收文档提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+- [技术边界](ARCH_203_HANDOFF.md)为每个 Bridge 共享一个协调器。未确认的调谐或交换阻断同一 COM 的新写入。只有旧操作已无法再改变设备且取得更晚的主备实读，才可解除占用。撤权或结果未知时不得追认，不得据此换席。W01 验收时尚未接入会话。下文 W02 已接入离线 AtcSession，实际设备仍待验证。
+- ⚠️ MOD-19 / R03.04 仍缺实际 Bridge 主备读写和交换验证。未写入模拟器，未改变正式频率或启用备用规则。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 已审核精确路线 0/8、实机 0/8。
+
+☑️ ARCH-203-W02 离线会话接入。仅验收受控适配器下的 Core 路径。[17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 增加 RadioHandoffSessionV2、协调器按请求撤权和 6 项回归。[CI 49806963869](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869) 通过。Ubuntu Release 0 警告、0 错误，Core 392/392。Windows 离线航线检查及同一测试集中的 [20 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49806963869/job/153453513120) 通过，均无失败或跳过。
+
+[离线会话契约](API_REFERENCE.md#offline-session-v2)及[回归范围](TESTING.md#offline-session-tests)已更新。这里的通知只交给本地待取接口，未接入音频播放。未改变 M1-09。44 个模块与 140 个产品追踪项统计不变，MOD-19 仍为 ⚠️。最新文档见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+🔄 ARCH-203/204 下一项核对连续区调的同角色不同席位交接。现有 AtcSession 仍按飞行阶段预期角色限制目标，须先确保具体有向边、覆盖和目标席位身份有效，保留未授权路径拒绝测试。Host 事件、实际手调检测、目标席回应、备用规则审批与 LIVE-01/02 仍待验。
+
+保留[其他未决事项](#v2-recovery-ledger)。实机按 AIRMAP-001 先核对大兴及济南。唯一发行文件仍为 `Chinese-AI-ATC-Pro-Setup.exe`，尚未达到发布条件。
+
+<a id="handoff-after-w02"></a>
+## 2026-12-16 · W02 后的新窗口交接
+
+**V2 阶段三已获授权。本次仅恢复项目并核对进度，等待用户安排下一项任务。** 换窗口先读 main 最新交接末节，再查[开发状态](DEVELOPMENT_STATUS.md)与[提交历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。本轮只更新 `docs/HANDOFF.md`，没有代码或验收变动。
+
+已核对 [e71daaa](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e71daaadbde41c7e9258b06af36ceb20468becc8) 的九份指定文档。该提交在 [17310d6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17310d65f8d3ad208c10e9a3f864bb4c5269be60) 后补充 W02 验收记录。[CI 49807438921](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49807438921) 两次 Release 构建 0 警告、0 错误，Ubuntu Core 392/392，Windows 离线航线检查通过，并重跑其中 20 项电台测试，均无失败或跳过。
+
+- ☑️ ARCH-203-W01、W02 均限离线验收。Windows Host 负责授权与事件，独立 SimConnect Bridge 负责设备接口，.NET 8 Core 校验管制许可。[RadioHandoffSessionV2](API_REFERENCE.md#offline-session-v2) 已封装 AtcSession，使用共享写入协调器。换席通知仅供本地取用，尚无实际语音播放或目标席回应确认。
+- [逐项清单](#44-个模块与逐项状态)与[需求](REQUIREMENTS.md)一致。126 个 R 编号与 14 个 V 编号无重复、无缺项。44 个完整模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。⚠️ MOD-19 / R03.04 保留实机主备频率读写、交换和手调检测待验状态。
+- 机场目录与账本的 270 个编号一致，全部待采集，实机 0/270，证实不可用 0。正式频率表四类集合均为空。[B01](R02_07_ACCEPTANCE_BATCH_01.md) 已审核精确路线 0/8、实机 0/8。沿用方案 A 和 B，实机先按 AIRMAP-001 核对大兴及济南，发布前完成[实机清单](PHASE_GATES.md#deferred-live-checks)。
+- ☐ ARCH-203-W03 为本次给上一节既定下一项补记的工程编号，归属 ARCH-203/204。核对连续区调中两个不同席位同为 Center 时的交接。验证源席、目标席、当前航段覆盖和有向交接权限，保留拒绝未授权路径的回归。尚未实施，不增加产品清单分母。
+- 待评审事项包括 Host 失效与恢复证据、备用规则审批撤销、并席和原创频率分配，以及[计划与 AIRAC、机模、音频、UI 和国内云服务细节](#v2-recovery-ledger)。保留全部已确认需求和统一安装程序要求。
+
+<a id="handoff-after-w03"></a>
+## 2026-12-16 · ARCH-203-W03 连续区调离线验收
+
+V2 阶段三。保留原仓库 main、方案 A 和 B、五项验收要求与唯一安装程序。换窗口先读本节和[开发状态](DEVELOPMENT_STATUS.md)，再核对 [main 最新提交](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+☑️ ARCH-203-W03　[连续区调交接](ARCH_203_HANDOFF.md#center-session-w03)完成离线验收。巡航和下降时，同为 Center 的不同席位可按生效航线逐段交接。错误方向、缺失覆盖、身份不匹配、越席、撤权及旧激活标识均不能推进交接。已核对重复席位下的改航起点与进度。
+
+[60d12ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/60d12ecc32c114a9f6e7472f2fd755f6670afadc) 加入连续换席和测试。[acafb99](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/acafb99215cc8759ec3c24281d47782bb4b78493) 增加改航发布保护。[CI 49810572058](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 400/400。Windows 离线航线检查通过，另重跑其中的 [28 项电台测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49810572058/job/153466211271)。两平台均无失败或跳过。
+
+[接口](API_REFERENCE.md#center-boundary-v2)由可信 Host 提供已核实的边界和频道，W01 管理设备写入，W02 管理会话，W03 复核生效计划与相邻区调。此次采用模拟适配器，未连接真实 MSFS。
+
+[功能清单](#44-个模块与逐项状态)保留原编号。MOD-04 的正式配置仍为 ☐，MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线和实机均为 0/8。未改正式频率表。
+
+☐ ARCH-203-W04 建议下一步核对目标席回应。在已确认换席后按会话、交接编号、目标席、COM、来源、代次和时序关联可信回应，拒绝迟到、重复或错席消息。当前换席通知只交给本地待取接口。Host 事件来源、实际手调与主备读写、音频、备用规则审批及 LIVE-01/02 仍待验。实机仍从 AIRMAP-001 核对大兴和济南开始。
+
+<a id="handoff-after-w04"></a>
+## 2026-12-16 · ARCH-203-W04 目标席回应离线验收
+
+V2 阶段三继续。原仓库只使用 main。新窗口先核对本节、[开发状态](DEVELOPMENT_STATUS.md)和[最新提交](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。保留方案 A 和 B、五项验收规则及唯一安装程序。
+
+☑️ ARCH-203-W04　[目标席回应核验](API_REFERENCE.md#controller-contact-v2)已通过[13 项新增离线回归](TESTING.md#controller-contact-tests)。主备频率读回、逻辑换席和通信确认分别记录。只有换席后收到与本次交接及可信来源一致的新回应，联系状态才为 Confirmed。超时和来源撤销均不能触发备用或重复写入。
+
+[cb9a089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cb9a089579b99ba182b07b9a094e70da8b504bc7) 的 [CI 49813696487](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 413/413。Windows 离线航线检查通过，并重跑其中的 [41 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49813696487/job/153477251678)。两平台均无失败、无跳过。
+
+[会话说明](ARCH_203_HANDOFF.md#contact-session-w04)沿用 W01 设备隔离、W02 会话与 W03 连续区调路径，W04 使用合成消息和测试适配器。未连接真实 Host、模拟器和音频系统。换席通知本身不确认目标席已回应。[逐项清单](#44-个模块与逐项状态)保持原编号。MOD-05、MOD-18 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线和实机各 0/8。正式频率和备用规则均未改动。
+
+☐ ARCH-204-W01 建议将已有的席位及有向连接健康事件校验接入离线会话。按授权来源、代次、三个计划版本、对象和方向选择最新事件，防止旧故障在恢复后重新生效。只判断证据是否有效，不启用备用规则。沉默、音频失败或通信未确认均不得视为主目标失效。
+
+真实 Host 信任来源、手调检测、主备读写、机模和音频仍待 LIVE-01/02/04 核验。机场实测从 AIRMAP-001 大兴、济南开始。
+
+<a id="handoff-after-204-w01"></a>
+## 2026-12-16 · ARCH-204-W01 席位与有向连接健康事件离线验收
+
+V2 阶段三继续。原仓库只使用 main。换窗口先核对本节、[开发状态](DEVELOPMENT_STATUS.md)及[最新提交](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。保留方案 A、方案 B、原五项验收要求和统一安装程序。
+
+☑️ ARCH-204-W01　[待交接目标席与有向连接状态核验](API_REFERENCE.md#availability-session-v2)已通过[15 项新增离线测试](TESTING.md#availability-tests)。按授权来源、代次、计划版本、覆盖版本、频率版本、对象与方向隔离事件，分别保留最高序号。恢复、未知、冲突、过期及摘要不符均不会重新采用旧故障。
+
+[ee24b52](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee24b52c4045e9e35963f306844666bccb2fc952) 的 [CI 49815599433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433) 通过。Ubuntu 两次 Release 构建均为 0 警告、0 错误，Core 428/428。Windows 离线航线检查通过，并重跑其中的 [56 项电台回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49815599433/job/153483915971)。两平台均无失败或跳过。
+
+[技术范围](ARCH_204_FALLBACK.md#availability-w01)限于使用合成事件的待交接会话。Host 授权及证据原文绑定仍需真实接入。健康事件、联系确认和设备状态分开处理。未启用备用、未自动写入或换席，未连接 MSFS。[逐项清单](#44-个模块与逐项状态)保留原编号。MOD-05 仍为 🔄，MOD-19 / R03.04 仍为 ⚠️。44 个完整模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个产品追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 已审核精确路线与实机各 0/8。无已批准的备用规则，正式频率表未改动。
+
+☐ ARCH-204-W02 建议按[备用交接评审稿](ARCH_204_FALLBACK.md)实现只读的备用候选资格核验。用合成规则检查审批、撤销、版本、有效期、方向、唯一直连和故障域隔离。核对 472 个无已批准备用的机场方向，确保零自动写入、零换席。不得将离线样本发布为运行许可。
+
+实机按 AIRMAP-001 先核对大兴及济南。真实主备读写、手调、机模与音频继续由 LIVE-01/02/04 跟踪。
+
+
+<a id="handoff-after-204-w02"></a>
+## 2026-12-16 · ARCH-204-W02 备用候选资格离线实现
+
+V2 阶段三，继续只使用原仓库 `main`。本次执行有用户明确授权。最新代码提交：[ff3ae87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ff3ae8776150c9e8c2321820bd42b0516cd58ea4)。
+
+☑️ ARCH-204-W02 只读备用候选资格核验已通过离线验收。代码提交：[ff3ae87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ff3ae8776150c9e8c2321820bd42b0516cd58ea4)；文档与 Windows 测试筛选器提交：[6fcdb80](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6fcdb805ad91c6c8ac8b40140df6cfb3f9f30a2b)。精确 CI [49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 通过：Ubuntu Release 0 警告、0 错误，Core 460/460；Windows Release 0 警告、0 错误，电台与 W02 组合回归 88/88。
+
+实现文件：
+- `src/ChineseAiAtc.Core/Models/FallbackHandoffV2Models.cs`
+- `src/ChineseAiAtc.Core/Services/FallbackCandidateQualificationV2.cs`
+- `tests/ChineseAiAtc.Core.Tests/FallbackCandidateQualificationV2Tests.cs`
+- `tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj`
+
+已更新：API_REFERENCE、TESTING、ARCH_204_FALLBACK、DEVELOPMENT_STATUS、CHANGELOG、DECISIONS、HANDOFF 和 Windows CI 工作流。资格核验只返回唯一候选供进一步审核；结果始终禁止创建新交接、写 COM 或改变活动席位。零候选、多候选、无审核、撤销、过期、版本/身份不符、反向/多跳、目标禁用、故障域重叠、接管、旧命令未收束或能力未知均拒绝。
+
+### 472 方向审查
+测试从 ARCH-202 CSV 重算：270 条机场记录、570 条有向边、260 个节点、229 个单连接节点、236 条相关机场记录。236 × 2 = 472 个方向全部使用空规则集，全部 ManualOnly、无候选、无新交接请求、无电台写入、无活动席变更。这是离线草案拓扑核验，不是实机机场映射或运行网络验收。
+
+### 尚未完成的边界
+- 正式 Approved 备用规则仍为 0，正式频率主表未改动。
+- 规则审核摘要只做格式检查；签名、审核方认证、撤销服务真实性和发布流程仍待设计。
+- 真实 Host 权威失效事件、Bridge 主备读写/手调/命令收束、目标席回应来源仍待接入。
+- 未连接 MSFS 2024，未做真实 COM 或机模兼容测试。
+- MOD-19 / R03.04 仍为 ⚠️；44 个模块 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机 0/270，B01 精确路线及实机均 0/8。
+
+### 下一步
+1. ☑️ ARCH-204-W02 离线候选资格子任务已通过；不改变 44 个产品模块及 140 个追踪项的完成统计。
+2. 下一项先评审真实规则审核/撤销权威来源、签名摘要校验和发布链；确认可信来源前不创建正式备用规则，不启用自动备用。
+3. 随后再设计 Host 将当前权威故障证据、规则审批快照和撤销事件接入会话的边界。
+4. 真实运行验证仍按 LIVE-01/02/04 和 AIRMAP-001 进行。
+
+
+<a id="handoff-after-204-official-verification"></a>
+## 2026-12-17 · ARCH-204 官方签名与撤销验证范围校正
+
+用户已明确同意移除本地管理员二次确认及其独立任务记录。V2 阶段三继续，只使用原仓库 `main`。本次范围仅限 ARCH-204，不修改原始 44 个模块、140 个追踪项、五项验收标准或开发阶段规则。
+
+### 当前保留的实现
+
+- `src/ChineseAiAtc.Core/Models/FallbackRuleVerificationV3Models.cs`
+- `src/ChineseAiAtc.Core/Services/FallbackRuleOfficialVerificationGateV3.cs`
+- `tests/ChineseAiAtc.Core.Tests/FallbackRuleOfficialVerificationGateV3Tests.cs`
+
+保留规则规范化 SHA-256 摘要、官方 ECDSA P-256 / SHA-256 / IEEE P1363 签名、可信公钥/authority/密钥有效期与撤销校验、审批序号防回退、官方签名撤销快照、24 小时有效期、精确规则撤销项和只读候选资格边界。
+
+### 已移除的额外设计
+
+- 本地管理员二次确认记录及其管理员主体/设备 ID/OS 保护证明。
+- 本地管理员身份与设备绑定证明验证接口。
+- 本地停用审批门及其专属失败状态和测试。
+- 之前新增的独立子任务编号、独立完成记录和独立验收身份。
+
+本次范围校正不重写历史提交；原始提交历史保留。官方签名与撤销验证作为 ARCH-204 原有审核/撤销/发布设计的一部分，不新建产品模块或追踪项。
+
+### 当前技术边界
+
+- 通过官方验证门只返回 `EligibleForCandidateQualification`，仍禁止激活运行时、创建交接、写 COM 或改变活动席位。
+- 仓库不含官方私钥或生产公钥；当前传入的信任库对象本身不是信任根。
+- 生产根信任引导、官方签名工具/发布服务、撤销快照发布服务、最高已见审批/撤销序号持久化及真实 Host 集成尚未实现。
+- 正式 Approved 备用规则仍为 0，频率主表未改变；没有连接 MSFS 2024 或执行真实 COM 操作。
+- 精确提交 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 的 [GitHub Actions 49843320208](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843320208) 已通过：Ubuntu Release 构建 0 警告、0 错误，Core 476/476；Windows Release 构建 0 警告、0 错误，定向电台/备用资格/官方签名与撤销回归 104/104；Windows simulation-pilot 构建及离线路线验证通过。两平台均 0 失败、0 跳过。
+- 此前 CI 49831046613 测试的是包含本地审批机制的旧版本，不能作为本次范围校正的验收证据。
+
+### 项目状态
+
+44 个模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37；140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。机场实机核验仍为 0/270，正式备用规则仍为 0。ARCH-204 继续作为既有架构评审范围，不再另设独立子任务。
+
+### 下一步
+
+本次清理和精确提交 CI 验证完成后，等待用户安排下一项原始清单任务；不得自行创建其他清单外独立任务。
+
+
+<a id="checklist-audit-current"></a>
+## 2026-12-17 · V2 开发清单复核与电脑验收安排
+
+V2 阶段三授权有效。换窗口先读原仓库 [main 最新记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)、本节、[开发状态](DEVELOPMENT_STATUS.md)和[逐项清单](#44-个模块与逐项状态)。本轮核查基线为 [eb5e3e1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/eb5e3e1cffe1e2a5f90bbfdf5c523a1c06f9abb4)，九份指定文档均在库。本次只更新 `docs/HANDOFF.md`，提交见[本文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。未新增功能、编号或勾选，未执行实机测试。
+
+### 清单与范围
+
+[原需求](REQUIREMENTS.md)的 126 个 R 项全部有对应编号，加上 14 个 V 项共 140 项，无缺号或重复。保留 44 模块、12 项核心原则和唯一安装程序 `Chinese-AI-ATC-Pro-Setup.exe`。完整功能须同时具备代码、功能测试、兼容性测试、技术文档和 main 提交证据才能勾选。
+
+| 层级 | ☑️ 完成 | 🔄 开发中 | ⚠️ 待处理 | ☐ 未开始 |
+|---|---:|---:|---:|---:|
+| 44 个产品模块 | 0 | 6 | 1 | 37 |
+| 140 个产品追踪项 | 0 | 26 | 1 | 113 |
+
+- 🔄 MOD-01 中文管制、02 机场库、03 原创机场频率、05 七席位、18 三种复诵、44 交接管理。
+- ⚠️ MOD-19 / R03.04。[Bridge](../sdk/README.md) 仅有活动频率观测及受限的空中 COM1/2 活动频率直写，尚缺完整主备读写、交换回读和驾驶舱手调验证。
+- ☐ MOD-04、06–17、20–43。MOD-04 / R02.07 的三批离线样本和预检工具用于回归。[正式频率表](../data/frequency-plan.json)的大区、城市、机场和交接路线均为空。
+- 已有工程成果包括 Phase 0、M1-01 至 03、04A、05 至 09、QA-001、AIRMAP-001-O1/O2、003-O1/O2、004-O1、ARCH-203-W01 至 W04 和 ARCH-204-W01/W02。覆盖文本管制与复诵、机场工具、电台写入隔离、会话及连续区调交接、目标席回应、健康事件和只读备用候选资格。W02 按验收正文及 [CI 49826565406](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49826565406) 已通过离线验收，开发状态中的旧标题仍写待核验。不得重复开发或计作完整产品验收。
+- 核对源码、测试和历史勾选后，未发现仍在运行路径中独立于原清单的新增产品功能。控制台和手机离线演示已有 [Phase 0 记录](ROADMAP.md)，不作发行版本。M1-04B1/B2 城市关联研究已归档，不计实机覆盖。曾超出的本地管理员二次确认、设备绑定和本地停用审批已随 [7cc1b6e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7cc1b6e6b907952fb38aa5b304df3b729ab59087) 移除，本轮未见相应实现或测试残留。保留的[官方签名与撤销校验](#handoff-after-204-official-verification)归 ARCH-204，只允许进入候选核验。正式备用规则 0，不能据此发起交接、写电台或换席。
+- 基线 [CI 49843894605](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49843894605) 日志显示 Ubuntu Core 476/476、Windows 定向 104/104 通过。两组有重叠，均为离线测试。
+
+### 技术边界和待确认事项
+
+沿用 [Windows Host、独立 x64 SimConnect Bridge、.NET 8 确定性 Core](ARCHITECTURE.md)。计划由豆包 STT/TTS 适配器接入统一语音调度，保留飞行员最高控制权、缺数降级和断云本地管制要求。方案 A 使用 MSFS 设施与地景，管制频率由项目原创。方案 B 允许实测后置，发布前仍须完成。
+
+待定事项包括机场及航线稳定标识、并席与终端/区调拓扑、原创频率分配、飞行计划与 AIRAC 冲突处理、机型及多人可见范围、豆包音色与抢播恢复、界面与更新流程、国内云和短信方案。官方信任根、签名与撤销发布、序号持久化和真实 Host 接入尚未完成。上述事项均不自动转为新增开发任务。
+
+### 需要电脑验证的原清单任务
+
+按[发布前实机清单](PHASE_GATES.md#deferred-live-checks)留存环境、提交、步骤、预期、实测及证据。优先采集机场数据，其他场景待对应功能具备后联调。
+
+| 原编号 | 验证内容 |
+|---|---|
+| ⚠️ AIRMAP-001/002/003 | Windows x64、MSVC、官方 SimConnect SDK 和运行中的 MSFS 2024。先核对大兴、济南，再逐项核对全国设施、默认与第三方地景、跑滑道、机坪、机位和廊桥。目录与账本 270 个唯一编号一致，实测 0/270，确认不可用 0。 |
+| ☐ AIRMAP-004 | 实测后汇总缺项、冲突、覆盖和证据，完成阶段验收。 |
+| ☐ R02.07 | [B01](R02_07_ACCEPTANCE_BATCH_01.md) 精确路线审核 0/8、实飞 0/8。取得正式航路和频率证据后逐条验证全程交接。 |
+| ⚠️ LIVE-01 | 连接、重连、遥测、主备读写与交换、驾驶舱手调、三种复诵与两种转频的六种组合及失败降级。 |
+| ⚠️ LIVE-02 | 默认、付费及兼容修改版机模，飞行员接管、导航周期差异、飞行计划和自动驾驶。 |
+| ⚠️ LIVE-03 | 雷达、可枚举交通和多人飞机、地图与滑行提示、实时气象和 ATIS。 |
+| ⚠️ LIVE-04 | 麦克风及音频输出、角色播报与打断、检查单、记录回放和着陆分析。 |
+| ⚠️ LIVE-05 | 家庭及网吧环境下的自动检测、安装更新、配置保存、安全退出、卸载和断云本地管制。 |
+
+**下一步** 等待用户指定原清单编号。未安排新开发任务。实测首项仍为 AIRMAP-001，未满足发布条件。
+
+
+<a id="r0304-standby-readback"></a>
+## 2026-12-17 · MOD-19 / R03.04 · COM1/2 备用频率只读遥测
+
+本轮按[原清单](#44-个模块与逐项状态)优先处理已有阻塞项。V2 阶段三已获授权，阶段二待审事项沿用[上次复核](#checklist-audit-current)。只在原仓库 main 开发。⚠️ MOD-19 / R03.04 保持待处理。44 个模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37，140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。未新增任务，未变更正式频率或启用备用调谐、交换及自动换席。
+
+[代码 5c2c9ac](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5c2c9ac9617e6151cee43a122edb545fc083694d) 在 [Bridge](../sdk/bridge.cpp) 中单独订阅 COM1 和 COM2 备用频率，增加可空的 `com1StandbyKhz`、`com2StandbyKhz`。单路缺值、格式异常、过期或无法准确转换为整数 kHz 时输出 null。保留原有活动频率、发射选择和 TUNE 限制。独立读数不能证明主备同步、手调或交换成功。
+
+代码提交的 [SDK 离线测试](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992865) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49873992951) 通过，Ubuntu Core 476/476，Windows 定向 104/104。[1b92617](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1b9261736e30520ea758f2ba2149ec5696d782dd) 仅更新 `.github/workflows/sdk-portable-tests.yml`，新增的 [Windows MSVC x64 电台协议测试步骤](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49874268654/job/153692487983) 已通过。尚未用官方 SDK 编译完整 Bridge 或接入 MSFS 2024。
+
+- Windows Host、独立 SimConnect Bridge 和 .NET 8 Core 分工不变。当前只改 Bridge 读取及其离线测试，未接入 IRadioController。见[能力表](ARCH_203_HANDOFF.md)、[测试步骤](TESTING.md)和[开发状态](DEVELOPMENT_STATUS.md#r0304-standby-readback)。
+- 下一步仍按 R03.04 核对机模可用性与主备读数的有效性，再接入 Host。按 [LIVE-01/02](PHASE_GATES.md#deferred-live-checks) 用官方 SDK、Windows x64 和 MSFS 2024 对照驾驶舱，逐路手调备用频率、手动交换并检查缺一路、切换机型与重连。保留每种机模的版本、读数和证据。未经验证不得接通写入或换席。
+- 机场实测仍从 AIRMAP-001 的大兴、济南开始，实测 0/270。B01 正式路线审核 0/8，实飞 0/8。正式备用规则 0，未满足发布条件。
+- 本次交接只更新 `docs/HANDOFF.md`、`docs/DEVELOPMENT_STATUS.md` 和 `docs/CHANGELOG.md`，最新提交见[原仓库 main 记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="arch201-current"></a>
+## 2026-12-17 · V2 阶段二 · ARCH-201 机场标识复核
+
+**当前顺序**　当前按用户要求先完成 V2 阶段二技术架构，暂停阶段三正式开发。保留已有实现和历史验收记录，阶段二完成并经用户确认后再恢复编码。本节取代上节继续开发 R03.04 的安排。换窗口先看本节、[阶段规则](PHASE_GATES.md)、[开发状态](DEVELOPMENT_STATUS.md#arch201-current)及[原清单](#44-个模块与逐项状态)。原仓库仅用 main。
+
+- 🔄 [ARCH-201 复核](ARCHITECTURE.md#arch201-review)。本轮完成文档与只读数据比对，未定稿。目录、账本、节点草案各 270 个唯一机场键，集合一致。北京首都和大兴共用一个节点，必须按机场分别识别。重排后按行号重发 ID 有误绑风险。
+- **待确认**　建议冻结 v1 目录编号，换版逐项核对身份。新版频率计划保留原机场与席位 ID，单列目录键。账本、安装环境与设施证据重新核对后才允许建立运行绑定。v1 主表、架构接口及正式数据均未改变。
+- **保留边界**　Windows Host、独立 SimConnect Bridge、.NET 8 Core 和统一音频调度架构不变。方案 A 沿用 MSFS 设施及地景和项目原创频率，方案 B 仅保留发布前实测安排。机场实测 0/270，B01 精确路线审核与实飞各 0/8，正式备用规则 0。电脑实测先按 AIRMAP-001 采集大兴、济南，LIVE-01/02 电台及机模兼容仍待验。
+- **进度**　44 个模块保持 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项保持 ☑️ 0、🔄 26、⚠️ 1、☐ 113。⚠️ MOD-19 / R03.04 不变。已有代码保留，未新增任务或勾选。
+- **下一项**　按 ARCH-202 复核[全国节点与席位草案](ARCH_202_NETWORK.md)，先检查同节点双机场、并席时具体席位的归属、连接方向和缺失覆盖的处理。ARCH-201 建议保持待确认，不能直接写入正式配置。
+- **提交**　前次交接 [47b556c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/47b556c4be7dd6c19cffd828e753e293888a5f18)。本次仅更新文档，见[最新 main 提交及文件清单](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="stage2-review"></a>
+## 2026-12-17 · V2 阶段二技术设计送审
+
+**当前状态**　V2 阶段二技术设计与离线复核已完成，等待用户确认。阶段三暂停，保留既有实现，不自动恢复编码。本节取代“下一项 ARCH-202”的历史安排。换窗口先看原仓库 [main 最新记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)、[送审稿](STAGE_2_REVIEW.md)、[进度](DEVELOPMENT_STATUS.md#stage2-review)、[原清单](#44-个模块与逐项状态)和[阶段规则](PHASE_GATES.md)。不建分支、不重复已验收的工程工作、不自动添加任务。
+
+- **设计范围**　保留独立原生 SimConnect Bridge、.NET 8 Core、Windows Host、豆包 STT/TTS 与统一音频调度。已复核 [ARCH-201](ARCHITECTURE.md#arch201-review)、[202](ARCH_202_NETWORK.md#stage2-review)、[203](ARCH_203_HANDOFF.md#stage2-review)、[204](ARCH_204_FALLBACK.md#stage2-review)。送审选择包括冻结已有机场编号、计划独立关联目录键、同机场显式并席、精确航段责任席、设备操作和联系确认分离、未授权备用仅人工。详见[待确认项](STAGE_2_REVIEW.md#decision)。
+- **清单**　44 个产品模块仍为 ☑️ 0、🔄 6、⚠️ 1、☐ 37。140 个追踪项仍为 ☑️ 0、🔄 26、⚠️ 1、☐ 113。设计矩阵与 126 个 R 项及 14 个 V 项逐一对照，无重复、漏项或归属变化。未新增产品功能。历史工程验收不变。
+- **实测与外部依赖**　机场 0/270，B01 精确路线审核和实飞各 0/8，正式备用规则 0。按 AIRMAP-001 先看大兴、济南，随后按 [LIVE-01 至 05](PHASE_GATES.md#deferred-live-checks) 验设备、机模、地图、交通、语音、安装和断云。豆包资源与音色授权、云商实际免费额度和短信费用、官方生产信任根与撤销服务尚未核实或部署。没有签发运行授权。
+- **验证记录**　[设计提交 e73c12c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e73c12cf35ebfd7daaab35079df2f957759be8ba) 的 [CI 49878990720](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49878990720) 已通过。Ubuntu Core 476/476，Windows 定向 104/104，均无失败或跳过。另见[只读复核](TESTING.md)。本次交接提交仅同步项目总览、阶段规则、路线图、进度、测试、变更日志和本文件。完整文件名见[本文件提交历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。
+- **下一步**　等待用户确认阶段二。确认恢复阶段三后，优先沿用原任务 ⚠️ MOD-19 / R03.04，核对 COM 可用性、状态、频道间隔与主备读数有效性。官方变量表与现有 Hz 请求的单位换算要用实机证明，不重写已有只读遥测，不接通直接调频。未满足五项验收要求不得勾选。
+
+<a id="r0503-live"></a>
+## 2026-12-17 · MOD-09 / R05.03 实时机场读取与故障隔离
+
+**当前安排**　用户在阶段二评审后明确要求开始开发，并优先保障航班连续运行。按此恢复 V2 阶段三，先处理原清单 MOD-09 / R05.03 的实时机场设施读取。本节取代前文阶段三暂停或优先继续 R03.04 的历史安排。当前仅在[原仓库 main](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)工作，换窗口先看本节、[进度](DEVELOPMENT_STATUS.md#r0503-live)和[原清单](#44-个模块与逐项状态)。
+
+- **清单**　🔄 MOD-09 / R05.03 进入开发。44 个模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36。140 个追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。只更新一个原追踪项及其所属模块，没有新增编号或提前打勾。
+- **架构**　保留 Windows Host、原生 C++ x64 SimConnect Bridge、.NET 8 Core 和统一语音调度设计。带机场参数的实时 Bridge 在连接及首个有效遥测后请求设施。失败最多重试两次，单次 15 秒，分别等待 1 秒及 3 秒。通过列表校验后才输出同一请求的数据，明确缺滑行数据时允许保留完整的其他设施记录。专用写线程隔离慢输出并限制缓存。管道完全堵塞时仍可能收不到数据，输出失败或控制消息严重积压时结束隔离连接，Host 需要负责恢复。见[实时协议](../sdk/README.md#live-facility)。没有重启游戏、写入模拟器或改变扫描证据格式。
+- **证据**　[代码 9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0) 的 [SDK 离线检查](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235031) 和 [.NET 回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49884235051) 已通过，含 Linux C++、Windows MSVC x64 电台和设施恢复、Windows 实际匿名管道停读、两平台机场扫描回归、Ubuntu Core 476/476 及 Windows 定向 104/104。本次进度及文档提交见[交接文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。每次提交消息列出修改文件。
+- **待测**　[实机验证](TESTING.md#r0503-live)需官方 SDK、Windows x64 和 MSFS 2024。先测大兴、济南的场景切换和故障恢复，再测完整航程。机场实测 0/270，B01 审核 0/8、实飞 0/8，正式备用规则 0。离线检查不能证明整航班不会卡死。方案 A、B 及唯一安装程序要求不变。
+- **下一步**　沿用 R05.03，在 Host 侧按进程实例、机场、飞行代次及请求号接收完整批次，校验当前地景和设施证据，防止旧包覆盖新数据。R05.05、R05.09 的规划与重算依赖可靠路网和许可，未执行。R03.04 仍为 ⚠️，主备读数及单位须实测。
+
+<a id="v2-window-recovery-1217"></a>
+## 2026-12-17 · 新窗口恢复核对（V2）
+
+已从 [main 快照 51f1bb4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/51f1bb4291ab826e4d89716957ed20aeacea26d2) 读回九份指定文档。项目总览在根目录，其余八份在 `docs/`。原需求、12 项原则和唯一 Windows 安装程序 `Chinese-AI-ATC-Pro-Setup.exe` 沿用；本次只更新本交接文件，不改代码、不新增任务、不改勾选。最新提交另见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+- **状态**：[逐项清单](#44-个模块与逐项状态)复数为 44 个模块（☑️ 0、🔄 7、⚠️ 1、☐ 36）、140 个追踪项（☑️ 0、🔄 27、⚠️ 1、☐ 112）。工程里程碑 0 和离线 Core 里程碑 1 已验收，不等同完整产品模块。上轮功能代码为 [9113c2f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9113c2f9b269c32f483359aaba97d2678ed00de0)。恢复基线的 [SDK 离线 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49885151000) 和 [.NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49885151122) 均通过，不是实机验收。
+- **架构**：Windows Host、独立 x64 SimConnect Bridge、.NET 8 确定性 Core，豆包接入统一音频调度仍按设计推进。沿用 MSFS 设施与地景及项目原创频率。机场实测 0/270，B01 正式路线审核及实飞均为 0/8；正式频率主表为空。
+- **待确认**：机场编号跨版本迁移、并席及全程区调拓扑与正式赋频、飞行计划及 AIRAC 冲突、机模及联机可见性、运行信任来源、豆包音色与资费、云服务和安装更新方案。阶段二送审稿不等于批准所有候选投入运行。
+- **下一项**：等待用户安排。继续时仍走原清单 [MOD-09 / R05.03](#r0503-live)，在 Host 侧核对进程实例、机场、飞行代次及请求号，验证完整设施批次、拒绝过期数据。Bridge 已有离线验证，不重复开发。实机先验大兴、济南；R03.04 的 COM 主备读数、单位与机模兼容仍待验证。
+
+<a id="r0503-receiver-next"></a>
+## 2026-12-17 · MOD-09 / R05.03 接收组件与下一步
+
+原仓库仍只用 main。已在现有 .NET 8 Core 项目加入 [实时机场设施接收组件](API_REFERENCE.md#r0503-receiver)，并为同一[离线专项](TESTING.md#r0503-receiver-test)增加 Windows CI 步骤。只接受完成核对的本次设施批次，旧进程、旧代次、旧请求、过期遥测、重复或截断的记录不能覆盖当前设施。不以设施读取控制独立遥测、基础管制、电台或飞行员手动操作；缺滑行数据不产生引导。
+
+局部 Linux Release 专项 28/28 通过，并经独立源码复核。[代码及测试提交 94872a3](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/94872a3d36f68bff489f357138dc7b35b3308f0a) 的 [GitHub Actions 49889532343](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49889532343) 通过：Ubuntu Release 构建通过、Core 全量 504/504，Windows 接收专项 28/28、既有电台及相关回归 104/104，均无失败或跳过。生产 Windows Host 和当前地景证据源尚未接入；6 秒超时是 Host 侧自接收遥测开始计时，不是模拟器发出时间。断流应标明 EOF 或显式关闭，恢复后须使用新的进程令牌。没有借测试记录更新正式机场设施账本、频率或授权。
+
+44 模块为 ☑️ 0、🔄 7、⚠️ 1、☐ 36；140 追踪项为 ☑️ 0、🔄 27、⚠️ 1、☐ 112。实机机场 0/270，B01 审核和实飞均 0/8。当前仍是 R05.03 开发中，待后续在实际 Host 接线，按原任务先核验大兴、济南，不能把合成记录当实测。不重复本组件，不调用模拟器写入。提交文件与 CI 见 [main 记录](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="r0503-host-process"></a>
+## 2026-12-17 · MOD-09 / R05.03 进程接线与下一步
+
+原仓库只用 main。[启动和只读管道适配器](API_REFERENCE.md#r0503-process-host)复用上轮接收组件。允许有效机场绑定或仅遥测；标准输入关闭不发命令，标准输出有界、错误输出独立排空。连接未确认有启动上限，遥测过期不再供读取，重启使用新进程令牌。连接后的持续沉默不会自行重启。每次取得设施前由调用方提供新核实的当前地景证据；缺失、变化或撤销时作废设施快照，不影响独立遥测。进程完成本身不是实机验收。见[子进程回归](TESTING.md#r0503-process-host-test)。
+
+[进程接线提交 2d8248e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2d8248e29cc959bc610b1f047974675cab2fd408) 经独立源码审查和离线回归。[首轮 .NET CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891074678) 的 Windows 临时文件清理失败，修复测试夹具后，[提交 905099a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/905099ad4634f764c906459ac99310ecbddb0955) 的 [精确 CI 49891781941](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891781941) 通过：Ubuntu Release 全量 514/514，Windows 子进程专项 10/10、设施接收 28/28、既有回归 104/104，均无失败或跳过。进程接线提交的 [SDK 便携回归](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49891074750) 也通过。测试使用真实管道与合成子进程，不是官方原生 Bridge 或 MSFS 运行。没有修改正式机场、区调频率、管制许可、电台或自动驾驶。44 模块保持 0/7/1/36、140 追踪项保持 0/27/1/112（完成/开发中/待处理/未开始），机场实测 0/270，B01 正式审核和实飞均为 0/8。
+
+**下一步** 仍沿原清单 R05.03：用可运行的 Windows Host 接线及独立的当前地景证据，配合官方 SDK 在 MSFS 2024 核验大兴、济南。现有仓库未交付完整桌面 Host，不能用运行适配器代替实机或擅自启动其他模块。未达到五项验收，不打勾。提交记录见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+<a id="r0504-offline"></a>
+## 2026-12-17 · 阶段三 · MOD-11 / R05.04 机位识别
+
+当前继续原清单阶段三。机场设施接线 [R05.03](#r0503-host-process) 的实机验收仍后置。R05.04 仅新增[当前机位证据核对](API_REFERENCE.md#r0504-r0505-offline)及离线回归：不把车道索引当机位索引，不把没有廊桥当作远机位，真实连桥状态不推断。独立审查及局部离线验证通过；Windows/Ubuntu Actions 及提交见 [main 历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+44 个模块为 ☑️ 0、🔄 8、⚠️ 1、☐ 35，140 个追踪项为 ☑️ 0、🔄 28、⚠️ 1、☐ 111。未改正式地景、数据和频率，未新增任务。仍需可信的实际地景机位证据及 MSFS 2024 验收。离线开发沿原清单 R05.05 处理规划及验证，不把未经验证的设施索引当可滑行路线。
+
+<a id="r0505-offline"></a>
+## 2026-12-17 · 阶段三 · MOD-09 / R05.05 离线滑行规划
+
+[离线规划器](API_REFERENCE.md#r0505-offline)只使用审核过的分类、有向边、权限与有效期，若无连续可用路径不发布残缺方案。它可停在等待点，但不穿过等待点、跑道或中途机位，也不自行猜测无类型的 MSFS 原始索引。独立源码复核及局部 Linux 6/6 通过，[专项验收说明](TESTING.md#r0505-offline)。不接通真实管制、引导或 R05.09 重算。
+
+本窗口 [R05.04 提交 4d682d0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/4d682d05d55c81ea2e039b292c2982e698356491) 的 [GitHub CI 49894076928](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49894076928) Ubuntu Release 525/525 及 Windows 机位专项 11/11 通过，仍待可信实机机位、地景和真实连桥状态。
+
+44 模块为 ☑️ 0、🔄 8、⚠️ 1、☐ 35；140 项为 ☑️ 0、🔄 29、⚠️ 1、☐ 110。阶段三仍进行，不报告整体完成。实机场证据仍 0/270，B01 审核与实飞均 0/8。本轮未新建清单任务、不改正式机场和频率。R05.03、R05.04、R05.05 保持开发中，实机后置；实际 Windows Host、当前地景及许可来源均仍未接通。下一轮先按原清单做可离线独立验证的子任务，不建设超出清单的界面或产品。用户要求阶段三完成后再汇报。
+
+<a id="r0602-manual"></a>
+## 2026-12-17 · 阶段三 · MOD-13 / R06.02 手动航线草稿入口
+
+仍只在原仓库 main、严格按原清单开发。新入口为[手动计划草稿](API_REFERENCE.md#r0602-manual)：保留声明导航版本、两端机场目录键、航点和航路，未核实的航点只作草稿。不读取 .PLN/EFB、SimBrief 或其他外部计划，不替换现有会话或触发自动管制。真实导航版本、桌面交互及整版审核/替换仍需后续验证。
+
+前一项 [R05.05 提交 997bfba](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/997bfbadf9a9aa8204575a4c499298f86fb8d195) 的[精确 GitHub CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49894544271) Ubuntu 全量 531/531、Windows 路线专项 6/6，其他专项均通过。仍没有实机路网、占用或许可提供方。R05.03 至 R05.05 待实机，R06.02 待完整交互与兼容性验收，任何一项都没有打勾。
+
+44 模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 项为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。机场实测 0/270，B01 仍未审核或实飞。不新增或改动清单范围、不重做已有功能。下一步沿原清单继续手动草稿与已审草稿的逐项差异和整版提交（R06.02），不激活未解析数据；待有可信导航输入才核对 R06.05–07。用户要求阶段三全部完成才汇报，未完成不能当正式版。
+
+<a id="r0602-edit"></a>
+## 2026-12-17 · 阶段三 · MOD-13 / R06.02 手动草稿审阅和整版提交
+
+沿用原仓库 main 和原清单。本轮补上[仅会话内的草稿审阅和整版替换](API_REFERENCE.md#r0602-edit)。差异按输入位置显示，不以标签推断真实航点；只有确认当前版本的准确草稿才整体替换。不写活动计划、不读取 .PLN/EFB、不激活自动管制。扩大既有 Windows 手动草稿测试集，[测试说明](TESTING.md#r0602-edit)。上一提交 `5f35728` 的[精确 GitHub CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49895685620) Ubuntu 全量 535/535、Windows 专项 4/4 通过。最新提交及文件清单见 [main](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/待处理/未开始）。下一步先核对本次 main CI，再按原清单继续现有桌面交互和可离线核验项；不得用合成样本代替可信导航数据或实际兼容性验收，也不为了草稿另造 UI。机场实测仍 0/270，B01 正式审核与实飞仍 0/8。用户要求阶段三完成后再汇报。
+
+<a id="airmap004-mutable-ledger"></a>
+## 2026-12-17 · 阶段三 · AIRMAP-004 全国报告回归修正
+
+修正两个既有检查将正式账本写死为“已核验 0、待处理 270”的问题。原 270 个稳定目录键、证据校验及空账本工厂测试不变；自带的单机场合成扫描只用于检验覆盖从零变为非零。没有导入或改写正式地景、设施、映射或频率。见[测试说明](TESTING.md#airmap004-mutable-ledger)与 [main 历史及 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。
+
+正式实测仍 0/270。AIRMAP-004 仍未验收；先按 AIRMAP-001/002/003 取得大兴、济南的真实证据，再做正式导入。R06.02 仍为 🔄，不改变[上节](#r0602-edit)安排。清单统计不变，阶段三不作提前汇报。
+
+<a id="r0602-review-entry"></a>
+## 2026-12-17 · 阶段三 · R06.02 原手动入口接线
+
+只做原清单 R06.02。复用既有 [`route-manual`](API_REFERENCE.md#r0602-review-entry) 与编辑组件：原参数继续仅预览；编辑时先核对整份差异，再由明确确认替换未解析草稿。取消、输入结束或无变化均保留原稿。不新增桌面界面、外部文件导入或自动管制，不改计划与模拟器。新增 Ubuntu、Windows 原入口回归，[测试说明](TESTING.md#r0602-review-entry)。
+
+原 [R06.02 编辑核心 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49896605505) Ubuntu 539/539、Windows 草稿专项 8/8 通过；[AIRMAP-004 回归修正 CI](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49896983635) 双平台通过。新提交及文件清单见 [main](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/)。44 模块 0/9/1/34、140 项 0/30/1/109（完成/开发中/待处理/未开始）。机场实测 0/270，B01 正式审核与实飞仍 0/8。
+
+[提交 51159ae 的 GitHub Actions 49899527939](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49899527939) 已通过：Ubuntu 原命令入口回归、Core 全量测试及 Windows 手动输入确认与取消专项均成功。未修改验收勾选；本次仅补录离线证据。R06.02 完整桌面交互须等正式桌面 Host 提供现有航班输入位置，真实导航周期及兼容性也未验；不另造界面填补依赖，不提前勾选。原清单顺序、实机验收后置和只用 main 的约束继续有效。
+
+
+<a id="mod19-auto-frequency"></a>
+## 2026-12-17 · MOD-19 正常自动转频简化方案确认
+
+**用户决定**　用户明确接受简化方案：正常情况下由系统自动判断转频时机、选择下一管制席位的项目原创频率、自动切换飞机电台、联系下一席位并在后台完成交接。正常流程不要求飞行员逐项点击确认。
+
+**正式设计原则**
+- 自动转频为默认模式；手动转频保留为兼容或备用操作。
+- 飞行员始终拥有最高控制权。飞行员手动操作或接管时，自动流程立即撤销后续写入。
+- 后台负责设备状态核对、交接关联和异常恢复；仅在结果明确且安全时自动重试。
+- 操作结果未知时不得盲目重复切换；下一席位未确认接收前，不释放原管制责任。
+- 设备不支持或无法安全核实时，进入明确的手动兼容处理，不虚报成功。
+- 复杂安全校验保留在后台，不转化为正常流程中的逐项人工确认。项目频率仍全部原创。
+
+**清单状态**　本次为设计决议，不是代码开发或验收。MOD-19 / R03.04 仍为 ⚠️；COM 主备读写、交换、手调检测和机模兼容仍须按原任务验证。未新增任务编号、未调整开发顺序、未修改任何完成勾选。44 个模块保持 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 个追踪项保持 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+
+**本次变更**　只更新 DECISIONS、ARCH_203_HANDOFF、DEVELOPMENT_STATUS、CHANGELOG 和 HANDOFF；没有修改代码或频率数据，没有运行测试。后续窗口应先读取本节及最新 ARCH-203 设计决议。
+
+
+<a id="r0207-user-selected-flights"></a>
+## 2026-12-17 · R02.07 · 取消固定八条航线，改为用户自由选择实机测试
+
+**用户决定**　原 R02.07-B01 的八条固定测试路线全部取消。用户将在 MSFS 2024 游戏内自行选择想飞的路线进行测试，不再要求按大兴—济南、大兴—长沙、首都—大兴等预设路线完成测试。
+
+**当前执行规则**
+- B01 已取消，不再是活跃测试批次，不设 8 条固定路线的验收分母，也不作为开发前置条件。
+- 用户每次在模拟器中自行选择实际飞行计划；实机测试记录以当次实际计划、模拟器环境和运行证据为准。
+- R02.07 通用航线能力仍保留：解析用户实际计划，核对航点、航段、逐段责任席位和项目原创频率。
+- 路线未覆盖、导航数据不足或频率未审核时必须如实提示；不猜测、不伪造，不把缺项说成通过。
+- 取消固定八条路线不等于取消航线覆盖功能、全国原创区调网络、机场映射或实机验收。
+
+**历史记录**　原八条 B01 请求只作为取消前的历史记录保留，不再计数。此前文档中的“B01 精确路线 0/8、实机 0/8”均为历史状态；本决议生效后不再作为当前进度指标。
+
+本次仅更新文档，不改代码、不新增功能编号、不改变 44 个模块和 140 个追踪任务的完成状态。
+
+<a id="user-approved-product-principles"></a>
+## 2026-12-17 · 用户确认产品原则：用户专注飞行，软件处理技术问题
+
+**用户决定**　用户明确同意：不再要求用户逐项决定机场编号、机场席位合并、全国区调划分、AIRAC 数据兼容或备用管制。上述事项全部由项目内部完成。产品应避免让用户在游戏中处理故障、冲突和技术配置。
+
+**当前执行规则**
+- 正常游戏不主动制造故障、转频失败、数据冲突或故障模拟玩法；故障注入仅用于隔离自动化测试。
+- 机场编号稳定且不因目录排序变化；机场职责默认独立，通信组按明确项目规则审核共享；全国终端区和 ACC 网络由项目原创设计。
+- 支持的 AIRAC / 导航数据版本由软件自动识别、映射和标准化，保持用户当前有效计划的航路意图，不静默篡改航路、不伪造未知航点、不要求用户手动选择技术版本。
+- 正常转频默认全自动；恢复和安全降级留在后台。备用席位必须已审核、已授权且当前有效。
+- 正常界面隐藏内部技术细节。只有外部环境实际限制当前功能时，才显示简短状态，不要求用户诊断或配置。
+- 飞行员始终拥有最高控制权。
+
+**可靠性边界**　发布前目标为消除已知软件缺陷和未解决的数据冲突，并通过自动化、集成、兼容性和实机测试验证。无法承诺 MSFS、Windows、网络或第三方机模永远没有外部故障；软件必须自动恢复或安全降级，不得伪造数据或将排障责任交给用户。隔离测试可以模拟故障，但不得将故障注入正常游戏流程。
+
+**架构决议状态**　ARCH-201 至 ARCH-204 与 AIRAC 兼容不再等待用户逐项确认；按上述产品原则由项目内部完成设计、实现和验收。此前阶段二送审文档中的“等待用户确认五项方案”均视为历史状态，以本节为准。
+
+**项目状态**　本次只更新文档，不改代码、不新增任务编号、不改变 44 个模块或 140 个追踪任务的任何勾选，不改变当前阶段三及原清单开发顺序。当前原任务仍按最新开发状态和交接记录执行。
+
+<a id="r0109-event-journal-persistence"></a>
+## 2026-12-17 · MOD-01 / R01.09 · 本地持久化事件历史离线子任务
+
+**实现**　新增可选 IAtcSessionEventJournalSink、AtcSessionEventJournalFileStore 和 AtcSessionEventJournalPersistenceStatus。Host 可注入本地目录；每个 ATC 会话追加到独立版本化 JSONL 文件。支持列出会话摘要及按会话读取完整事件历史。事件包含现有通话、管制回复、复诵、纠正、阶段和席位交接记录。
+
+**保护**　严格校验 GUID 身份、单调序号、非递减 UTC 时间戳、重复事件 ID、字符串枚举、JSON 重复字段、UTF-8、事件/会话容量及完整换行。损坏或截断文件整段拒绝，不返回部分历史。持久化失败不会中断 ATC 会话；会话状态标为 Degraded，停止继续向该会话存储写入，内存日志继续工作。
+
+**代码与验证**
+- 初始实现：[139e26e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/139e26e2249fd8d2a107221d6453b8c7275d266d)。
+- 追加顺序、重复 ID、时间戳和容量边界修正：[b072ace](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b072ace2f1642b9d0f8f0c5a7172aafa7c81de8b)。
+- 精确 GitHub Actions：[49925208700](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49925208700) 已通过 Ubuntu Release/Core 全量和 Windows 定向事件日志测试。
+
+**未完成边界**　当前没有生产 Windows Host，故存储尚未在最终桌面应用中默认启用。搜索、导出、保留策略、加密和 UI 查询仍未完成；无云备份、无 MSFS 写入、无实机测试。本子任务不代表 R01.09 或 MOD-01 完成。
+
+**项目统计**　44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。没有新增任务编号或改变完成勾选。下一轮继续原清单中不依赖用户电脑的工作；实机和 Host 依赖继续单独保留。
+
+
+<a id="r0109-call-readback-history"></a>
+## 2026-12-17 · MOD-01 / R01.09 · 通话与复诵历史查询
+
+**本轮代码**　[提交 e93286c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e93286c9460924d31a4c3a56a8ad28b9e30dac8e)。
+
+**新增能力**
+- `AtcSessionEventJournalFileStore.ReadCallHistory(sessionId)`：用相关 ID 配对飞行员通话和管制回复；按原始序号排列。若飞行员通话已保存但回复尚未保存，仍保留该条记录并把回复字段留空。
+- `ReadReadbackHistory(sessionId)`：完整返回复诵模式变化、指令分配、等待触发、复诵分发/拒绝、核验和中文纠正事件。
+- 查询结果均为只读集合。空/重复关联编号、无原始通话的管制回复、回复早于原始通话及大小写不同的重复 JSON 字段均拒绝。
+- 所有查询先执行完整会话文件校验，不绕过已有身份、序号、时间戳、格式和截断检查。
+
+**精确验证**　[GitHub Actions 49926746688](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49926746688) 全部通过：Ubuntu Release/Core 553/553；Windows 定向事件日志 14/14；无失败、无跳过。
+
+**未完成边界**　生产 Windows Host 接线、UI 查询界面、文本搜索/导出、记录保留策略、加密和 MSFS 2024 实机验证仍未完成。不能把本轮离线 Core 查询能力等同于完整 R01.09 验收。
+
+**清单状态**　R01.09 / MOD-01 继续 🔄；44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新任务编号、无完成勾选变化。下一步仍按 R01.09 原要求推进 Host/界面集成；依赖用户电脑或 MSFS 的部分继续后置，不要求用户排障。
+
+<a id="r0109-search-export"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.09 · 通话搜索与事件导出
+
+**本轮代码提交**：[a7719fc](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a7719fcfce019f4ede59617a1cc974f2e5957a4a)。只在原仓库 `main` 分支提交，没有创建分支或新仓库。
+
+**新增 Core 能力**
+1. `SearchCallHistory(AtcCallHistorySearchQuery)`：跨全部会话或指定会话搜索；支持呼号精确匹配（忽略大小写）、飞行员/管制文本包含匹配、管制席位、起止 UTC 时间过滤；默认 500 条、上限 10,000 条；最新通话优先，返回只读结果。
+2. `WriteSessionJsonLines(sessionId, destination)`：导出完整且经过验证的版本化 JSONL 事件历史；源日志不被修改；目标流由调用方负责关闭。
+3. 数据保护：时间边界必须为 UTC，拒绝倒置时间范围、非法过滤条件和越界结果数；搜索遇到任何损坏或截断会话时整体失败，不返回部分结果；导出先完整读取并验证，再写目标流。
+
+**精确验证**：[GitHub Actions 49928813622](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49928813622) 已完成并成功。Ubuntu Release/Core 全量测试 559 通过、0 失败、0 跳过；Windows 定向事件日志测试 20 通过、0 失败、0 跳过。两个 CI job 均成功。此前 CI 曾发现本地时区依赖的测试假设，已改为明确 +08:00 偏移并由最终 CI 验证通过。
+
+**本轮文件**
+- `src/ChineseAiAtc.Core/Models/AtcSessionEventJournalModels.cs`
+- `src/ChineseAiAtc.Core/Services/AtcSessionEventJournalFileStore.cs`
+- `tests/ChineseAiAtc.Core.Tests/AtcSessionEventJournalPersistenceTests.cs`
+
+**未完成边界**：生产 Windows Host 尚未建立/接线；UI 搜索和导出操作、记录保留策略、静态数据加密及 MSFS 2024 实机验证仍未完成。当前交付是 Core API，不代表完整桌面产品验收。R01.09 / MOD-01 继续 🔄，不得打勾。
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增编号、无完成状态变化。
+
+**下一步**：继续原清单 MOD-01 的安全许可校验 R01.10 离线 Core 子任务；R01.09 的 Host/UI 集成仍归入桌面产品集成范围，后续在 Windows Host 建立后接线，不用空界面冒充完成。
+
+
+<a id="r0110-clearance-gate"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 确定性安全许可审核门
+
+**代码提交**：[7823e6c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7823e6cc0a62391ea4463fdeead3247f3bfe8d64)。
+
+**实现**
+- 新增结构化 `OperationalClearanceProposal`、可信上下文和证据快照、`IOperationalClearanceEvidenceProvider`、`OperationalClearanceGate`。
+- 支持推出、滑行、起飞、着陆四类候选。
+- 校验会话、呼号、机场、席位、飞行阶段；要求活动电台已核实和 UTC 证据新鲜度（默认 5 秒）。
+- 推出要求机位周边清空且推出路线有效；滑行要求路线有效且跑道穿越不需要许可或已有授权；起飞/着陆要求跑道匹配且空闲、气象在许可范围、交通间隔已确认。
+- 缺少证据提供器、空证据、异常、过期/未来数据、未知状态或上下文不一致均拒绝。
+- 结果只有 `ValidatedForControllerReview`，仅可呈交管制员复核；不代表许可已发出，不调用 TTS、COM 或 SimConnect。
+- AI/NLU 不得作为可信证据提供器。当前尚无生产证据提供器，默认无提供器时所有候选 fail-closed。
+
+**精确验证**：[GitHub Actions 49930834125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49930834125) 成功：Ubuntu Release/Core 575/575；Windows 定向许可审核 16/16；两项 job 均成功。
+
+**未完成**：生产证据提供器、AtcSession/事件日志接线、Host 用户界面及真实 MSFS/COM 兼容性验收。R01.10 / MOD-01 继续 🔄，不得打勾。
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增编号、无完成状态变化。
+
+**下一步**：在原 R01.10 范围内，将许可审核结果接入 AtcSession 和可持久化审计事件，再由 Host 提供受信任的模拟器/项目数据证据。没有可靠证据时继续保持拒绝，不允许 AI 绕过审核。
+
+
+
+<a id="r0110-session-audit"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · AtcSession 接线、持久化审计与证据新鲜度
+
+**代码提交**：[6c7758b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6c7758b13d4211231cfd71b4e10d4ffc4a4873eb)（会话接线）；[90325ec](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/90325ec3093eca3b53590f36decefa4beb5e34f2)（证据新鲜度修正）。均提交到原仓库 `main` 分支。
+
+**实现**
+- AtcSession 可注入 `OperationalClearanceGate`；未注入时默认使用无证据提供器的审核门，所有需要证据的申请 fail-closed。
+- `ReviewOperationalClearanceAsync` 使用会话内部的 SessionId、Aircraft.Callsign、ActiveStation 和 CurrentFlightPhase 形成可信上下文；机场 ID 由 Host/模拟器适配器传入，不能由 NLU 编造。
+- 申请事件与完成/取消事件使用同一个关联 ID；完成事件记录结构化候选、审核状态、拒绝原因、证据快照 ID 和结构有效的完整证据快照。
+- 异步取证期间如会话呼号、当前席位或飞行阶段变化，即使审核门原先返回通过，也会强制降级为拒绝。
+- 新增 `ReadClearanceReviewHistory(sessionId)`。
+- 本地 JSONL schema 升级为 V2，继续读取历史 V1 文件；新写入和导出使用 V2。
+- 证据新鲜度以证据提供器返回后的决策时刻核验，计入异步取证耗时；取证期间超过有效期的快照拒绝通过。
+- 正向结果仍只有 `ValidatedForControllerReview`，不会签发许可、播放语音、调谐 COM 或写入 MSFS。
+
+**精确验证**
+- [GitHub Actions 49934211075](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934211075) 成功：Ubuntu Release/Core 581 通过；Windows 会话审核定向测试 5/5；完整 Windows job 成功。
+- [GitHub Actions 49934924009](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49934924009) 成功：Ubuntu Release/Core 582 通过、0 失败、0 跳过；Windows 许可审核 17/17、会话审核 5/5、持久化日志 21/21；完整 Windows job 成功。
+
+**修改文件**
+- `.github/workflows/dotnet.yml`
+- `src/ChineseAiAtc.Core/Models/AtcSessionEvent.cs`
+- `src/ChineseAiAtc.Core/Models/OperationalClearanceModels.cs`
+- `src/ChineseAiAtc.Core/Services/AtcSession.cs`
+- `src/ChineseAiAtc.Core/Services/AtcSessionEventJournalFileStore.cs`
+- `src/ChineseAiAtc.Core/Services/OperationalClearanceGate.cs`
+- `tests/ChineseAiAtc.Core.Tests/AtcSessionClearanceReviewTests.cs`
+- `tests/ChineseAiAtc.Core.Tests/AtcSessionEventJournalPersistenceTests.cs`
+- `tests/ChineseAiAtc.Core.Tests/OperationalClearanceGateTests.cs`
+
+**未完成边界**：生产证据提供器尚未实现，Windows Host/UI 尚未接线；尚无 MSFS/COM 实机验收。日志存储仍为可选注入，最终桌面产品默认目录、保留策略和加密仍待 Host 集成。R01.10 / MOD-01 继续 🔄，不得打勾。
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增任务编号或完成状态变化。
+
+**当前证据源边界（后续开发必须遵守）**
+- `AirportStandClassifier` 只识别机位类型；`JetwayAttached` 当前固定为未知。它不测量机位周边是否清空，不能据此批准推出。
+- `OfflineTaxiRoutePlanner` 使用经审核的静态滑行图。图中的 `ClearOfTraffic` / `ClearOfRunway` 是图输入的审核标记，不是当前实时交通传感器读数，不能直接当作当前交通间隔证明。
+- `LiveAirportFacilityReceiver` 提供机场静态设施几何（跑道、滑行点、停机位、廊桥等），不提供当前跑道占用或飞机间隔。
+- 当前 `LiveAirportBridgeHost` 遥测包含本机飞机的位置、高度、速度、地面状态、航向/航迹、模拟速率、暂停状态、气压/气压设置和 COM 状态；目前没有周边 AI/多人飞机清单，也没有足够的风、能见度、云底和跑道占用数据。
+- 因此，现有静态机位/滑行图和本机遥测不能拼凑成完整的安全许可证据。缺少动态数据时继续拒绝，禁止用默认值或推测补齐。
+
+**下一步**：先扩展官方 SimConnect Bridge 与 Host 的可信实时数据接收，获取带时间戳和新鲜度的周边交通/飞机位置及所需气象数据，再映射跑道占用、交通间隔和运行天气状态；随后实现生产 `IOperationalClearanceEvidenceProvider`。不把静态设施数据冒充实时占用，不绕过审核。
+
+
+
+
+<a id="r0110-weather-telemetry"></a>
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Bridge 环境天气观测扩展
+
+**代码提交**：[87a3843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/87a3843c7f986515910c1c42e2238abc4e083f14)。随后修正 SimConnect 布尔测试断言：[3f50902](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3f5090240ba5c21d93ef766fa15fd73b5832cb6d)。
+
+**精确验证**
+- [.NET CI 49941076053](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076053) 成功：Ubuntu Release/Core 586/586；Windows 完整 job 成功，其中 `LiveAirportBridgeHostTests` 14/14、许可审核 17/17、会话审核 5/5、持久化日志 21/21。
+- [SDK CI 49941076071](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49941076071) 成功：Linux/Windows 可移植组件测试与机场扫描恢复测试均通过；新增天气字段校验测试通过。
+
+**本轮实现**
+- 扩展官方 SimConnect Bridge 天气定义：在已有气压字段之外，增加环境风速、风向、环境粒子可见度、环境温度、降水率和降水状态掩码。
+- 每个天气样本携带采样位置、Bridge 单调采样时刻和样本年龄；天气独立于本机位置遥测采集。
+- 新增可移植 `sdk/weather.hpp` 范围校验。各字段独立验证；非法、未知或越界值保持 null，不使用默认值。
+- `LiveAirportBridgeHost` 新增强类型 `LatestWeather`，绑定 Bridge 进程实例、generation、telemetry sequence，并检查样本坐标和年龄；Host 使用本机单调时钟继续计算样本年龄。进程停止、遥测过期、换代或当前行没有天气样本时清除旧天气。
+- 新增 Linux/Windows 可移植天气解析测试及 Host 管道接收测试。
+
+**必须保留的限制**
+- `AMBIENT VISIBILITY` 是 MSFS 文档定义的环境粒子可见度，不是机场气象能见度或 RVR。
+- 风、温度、压力和降水数据采样于用户飞机当前位置；飞机离开机场时不能当作该机场天气。
+- 本轮不提供 METAR、RVR、云底、跑道天气、跑道占用或周边交通；不据此生成 `WeatherOperationalStatus.WithinLimits`。许可门仍 fail-closed。
+- 本轮仅新增 Bridge 源码与离线协议/Host 测试；官方 SDK 原生 Windows 编译和 MSFS 实机采样尚未完成。
+
+**修改文件**
+- `sdk/weather.hpp`
+- `sdk/weather_test.cpp`
+- `sdk/bridge.cpp`
+- `sdk/README.md`
+- `.github/workflows/sdk-portable-tests.yml`
+- `src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`
+- `tests/ChineseAiAtc.Core.Tests/LiveAirportBridgeHostTests.cs`
+- `docs/API_REFERENCE.md`
+- `docs/TESTING.md`
+- `docs/CHANGELOG.md`
+- `docs/DEVELOPMENT_STATUS.md`
+- `docs/HANDOFF.md`
+- `PROJECT_MASTER.md`
+
+**项目统计**：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。无新增任务编号或完成勾选。R01.10 / MOD-01 继续 🔄。
+
+**下一步**：在同一 Bridge/Host 数据链路中实现 SimConnect 附近飞机对象枚举，先可靠输出有边界的原始飞机位置样本和完整性标记，再考虑交通间隔算法。未收到完整且新鲜的飞机数据时，不认定交通已分离。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 周边飞机采集首轮
+
+**本轮代码范围**：sdk/traffic.hpp、sdk/traffic_test.cpp、sdk/bridge.cpp、LiveAirportBridgeHost.cs 和 Host 管道回归。按 SDK dwentrynumber/dwoutof 组装 100 km 内飞机对象快照，单批最多 256 个目标。
+
+**输出契约**
+- trafficTarget：目标位置/运动/身份字段、临时 object ID、entry number、reported count、request ID、generation、base telemetry sequence 和 Bridge 接收时间。
+- trafficSnapshot：expected/received/target/user/invalid/duplicate 计数、enumerationComplete、complete、truncated、protocolError 和 reason。
+- Host LatestTraffic：绑定本进程实例、generation 和 request ID；仅保留五秒内摘要。Host 发现漏行或字段不合法时会把本来完整的 Bridge 摘要降为不完整。
+- ExpectedCount=null 表示无响应/未知，不能解释为零架飞机。部分目标只可诊断或显示，不能作为交通间隔证据。
+
+**代码提交链**：[ac53f83](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ac53f83a524756d4ce718a4e222fac9019848575) Bridge 枚举与 C++ 批次校验；[c027fe9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c027fe9dc70c6ce184d49926f29074ec6e4826a5) Host 接收；[2f670f5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2f670f567f995b9052fe15e3a650c79b79168b4d) Host 回归；[6058023](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6058023c82eff938e72333e20e8d3d0e91f6bfa9) 严格 JSON/代次校验；[fdb9f2e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fdb9f2eb30cb31ab9e47406ccd7ffc87a1e323bb) 请求 ID 隔离及失败退避；[c05d448](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c05d44866f3a1e3fc09bb59167d48c809f93ac93) 修正垂直速度单位。代码验证基线：c05d44866f3a1e3fc09bb59167d48c809f93ac93；其后的 main 提交仅同步 DEVELOPMENT_STATUS、HANDOFF、TESTING、CHANGELOG 文档，没有改动运行时代码。
+
+**精确 CI**：[.NET CI 49945652400](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652400) success（Ubuntu Core 全量、Windows 离线 Host/许可审核/审计及机场航线回归）；[SDK Portable CI 49945652513](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49945652513) success（Ubuntu + Windows/MSVC 便携测试，新增 traffic batch 测试通过）。
+
+**验证边界**：Portable CI 不编译官方 SimConnect.h Bridge；没有运行 MSFS 2024 实机。不得把本轮标成 R01.10 或 MOD-01 完成。
+
+**下一步**：先核对本轮 .NET 与 SDK portable CI；修复全部失败项。随后继续 R01.10：核对原生 SDK 定义/编译与实机返回行为；再基于新鲜且完整的目标样本实现确定性的交通间隔与跑道占用证据，最后接入生产 IOperationalClearanceEvidenceProvider。静态滑行图和本机位置仍不得代替实时周边交通。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 真地速航迹与交通冲突投影
+
+**运行时代码基线**：0969d77f7c51b066afe87c3f2647049bfd92a049；其后的 main 提交仅更新文档，不改运行时代码。关键实现：Bridge/Host 真地速航迹与样本时刻链路（f74c1fb、6f9ddd1）；交通投影引擎（946be2d）；当前评估时刻投影回归（851f4c7）；覆盖半径保守边界（0969d77）。
+
+**本轮完成**
+- Bridge 使用 GPS GROUND TRUE TRACK radians，转为 degrees；移动目标缺航迹时不接受为有效样本；静止目标（≤1 kt）无航迹时使用零向量。
+- 修正 VERTICAL SPEED 单位为 feet per minute；固定十个数值字段和 58 个 8 字节定义元素。
+- Host 保存每个目标的 Bridge elapsed 采样时刻、样本年龄，以及 traffic request/observation elapsed；自机遥测对象增加 Host 单调接收时间。
+- TrafficSeparationEvaluator 使用显式 TrafficSeparationPolicy，无默认最小间隔；核验完整/新鲜/同进程同代次样本、唯一自机、计数和时间；对全部飞机对计算水平和垂直冲突时间区间交集。
+- 结果类型是 TrafficProjectionStatus，与放行审核的 TrafficSeparationStatus 分离。不能把 NoConflictWithinProjection 当成许可证据；当前没有生产提供器接线。
+- 覆盖半径不足以支持最大验证相对速度、预测时域和请求至评估年龄时，结果保持 Unknown。
+
+**精确 CI**
+- [.NET CI 49976980373](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976980373)：success，607 passed / 0 failed / 0 skipped；Windows 离线 simulation-pilot job 成功。
+- [SDK Portable CI 49976674660](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49976674660)：success，Linux 与 Windows/MSVC 便携组件、扫描恢复测试成功。
+
+**必须保留的边界**
+- CI 没有使用官方 MSFS SDK 编译 sdk/bridge.cpp，也没有连接 MSFS 2024 实机；不能宣称 SimConnect 原生链路已实机验收。
+- 枚举只覆盖当前 SimConnect SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT 返回的对象；没有证明所有外部多人联机提供器或地面车辆都在集合内。
+- 当前投影是恒定地速航迹/垂直速度模型，不是法规间隔计算，不包含转弯、风场预测、复杂机动和所有外部流量。
+- 测试阈值不是已批准的项目阈值，不得默认应用于生产。
+- 尚无跑道占用、机场本地天气证据或生产 IOperationalClearanceEvidenceProvider；放行门保持 fail-closed。
+
+**下一项开发**：实现跑道占用投影。先核验已审核机场设施批次中的 runway 行字段、跑道端标识、中心坐标、方向、长度和宽度；建立唯一跑道匹配和几何边界。只有设施身份可信、跑道匹配唯一、交通快照完整新鲜且目标位置/接地状态有效时才可判定“当前样本中发现占用”；任何缺项、歧义或过期都为 Unknown。静态滑行图不能替代动态跑道占用。随后再完善机场本地气象证据，最后才接生产证据提供器。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 跑道占用观测首轮（CI 通过）
+
+**代码范围**：实现提交 [fd07bc7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd07bc7b3f57d0f65bff356a424e0a16a65f1812)。新增 RunwayOccupancyEvaluator 与 RunwayOccupancyEvaluatorTests；加强 LiveAirportFacilityReceiver 的 runway 行几何和端标识校验；扩展设施接收测试夹具以覆盖多跑道机场；.NET Windows CI 新增跑道观测回归步骤。
+
+**实现**
+- 仅消费经 LiveAirportFacilityReceiver.TryBind 审核绑定的机场设施批次，并在每次评估时重新调用 Current(currentEvidence) 检查撤销和新鲜度。
+- 跑道设施行必须与机场根记录声明的数量一致，索引唯一且完整；验证中心坐标、标高、heading、length、width、主/次端编号、designator 和关闭/起降标志。
+- 将申请的跑道端编号与 primary/secondary 精确匹配；重复匹配、缺失、歧义或无效几何均为 Unknown。
+- 使用 runway 中心、heading、length、width 建立几何矩形；大圆距离/方位投影为沿跑道和横跑道坐标，显式 margin 只由 RunwayOccupancyPolicy 提供。
+- 同时检查用户飞机与 traffic targets。接地飞机在矩形内为 AircraftOnRunway；未接地但 AGL 不高于显式阈值为 LowAircraftWithinRunwayFootprint。
+- 只有当整条跑道矩形及 margin 完全位于以用户飞机为中心的 traffic observation radius 内，并且 traffic/user/facility 同进程、同代次、完整、新鲜且时间对齐时，才可能给出负向观测。
+
+**必须保留的语义边界**
+- RunwayObservationStatus 与 operational RunwayOccupancyStatus 分离。
+- NoSurfaceOrLowAircraftDetectedWithinObservedSet 仅表示本次完整 SimConnect 飞机对象集合中未检测到接地或低 AGL 飞机，不是 RunwayOccupancyStatus.Clear，不能填入许可审核证据。
+- 高于低 AGL 阈值的飞机不计作地面/低空占用；地面车辆、所有外部多人联机提供器及静态地景车辆不在当前覆盖声明内。
+- 目前未接入 IOperationalClearanceEvidenceProvider，不产生起飞/着陆放行；无真实生产间隔或低空策略阈值。
+- [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433) 成功：Core 626/626；Windows RunwayOccupancyEvaluatorTests 19/19，完整 Windows simulation-pilot job 成功。
+- [SDK Portable CI 49991883365](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883365) 成功：Linux、Windows/MSVC 便携测试及扫描恢复 job 均通过。
+- 官方 SDK 原生 Windows 编译及 MSFS 实机采样仍未完成。
+
+**下一步**：等待并核对本轮 .NET/Windows CI，修复全部失败项。通过后继续机场本地气象证据设计与验证；最后才把已独立验证的跑道、天气和交通证据组合进生产 IOperationalClearanceEvidenceProvider。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 机场本地环境天气观测首轮（CI 通过）
+
+**代码提交**：[9f4b94e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9f4b94e9af90735326179272f056ddc5c2d8782b)。
+
+**本轮实现**
+- Host 在 BridgeWeatherObservation 中保存 SampleElapsedSeconds；ReadWeather 校验 weatherAgeSeconds 与 elapsedSeconds - weatherObservedElapsedSeconds 的差值，超过容差时拒绝天气样本但保留普通遥测。
+- 新增 AirportAmbientWeatherEvaluator 和 18 项离线测试；要求经审核的当前机场设施 evidence、天气与自机遥测同进程/同代次/同序号、样本新鲜、用户飞机接地且低于显式 AGL 阈值、天气采样点接近自机并位于机场参考坐标半径内。
+- Windows CI 新增 AirportAmbientWeatherEvaluatorTests 定向步骤。
+- 输出仅为 LocalAmbientSampleAvailable 或 Unknown，不映射到 WeatherOperationalStatus.WithinLimits。
+
+**官方接口边界**
+- MSFS 2024 SimConnect API 将 WeatherRequestObservationAtStation、WeatherRequestInterpolatedObservation 等天气请求函数标为 deprecated；不使用它们作为受支持依赖。
+- AMBIENT 天气 SimVar 按用户飞机位置计算，无法据此宣称可查询任意机场坐标。
+- AMBIENT VISIBILITY 是粒子能见度，不是 METAR 能见度或 RVR。当前没有 METAR、RVR、云底或正式机场地面天气证据。
+
+**安全边界**：用户飞机不在机场附近、未接地、样本过期、序号不一致、机场证据撤销或样本时间不一致时必须 Unknown。LocalAmbientSampleAvailable 只是机场附近的地面环境观测，不是天气放行标准，也不接入生产许可门。
+
+**验证**：本轮精确提交 CI 全部通过：[.NET CI 49993348125](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348125) 成功，Core 645/645；Windows LiveAirportBridgeHostTests 20/20、AirportAmbientWeatherEvaluatorTests 18/18，完整 Windows simulation-pilot job 成功。[SDK Portable CI 49993348173](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49993348173) 的 Linux、Windows/MSVC 便携测试及扫描恢复 job 全部成功。前一轮跑道观测也已通过 [.NET CI 49991883433](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49991883433)（Core 626/626、Windows runway 19/19）。这些均为离线测试，不等于 MSFS 实机验收。
+
+**下一步**：核对本轮 .NET/Windows CI。通过后，研究 MSFS 2024 中受支持的机场级 METAR/RVR/云底来源；若无可信来源，生产天气证据继续 Unknown，不调用已弃用的天气请求 API，不把环境粒子能见度当作 RVR。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR/SPECI 解析器首轮（CI 通过）
+
+**代码提交**：[f4f9c9d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f4f9c9dc596bdf115752a4a100ceb6c9f4a29ed7)。
+
+**代码范围**：新增 MetarReportParser 与 24 项 MetarReportParserTests；.NET Windows CI 增加 METAR 解析专项步骤。
+
+**解析能力**
+- 解析 METAR/SPECI 头、ICAO 站点和 DDHHMMZ；兼容 provider 只返回站点+时间的原始文本。
+- 解析风、阵风、可变风向、米/英里能见度、CAVOK、RVR、天气代码、云层/云底、温度/露点、QNH/Altimeter 和 RMK。
+- 保留 M/P 限值、RVR 米/英尺、可变 RVR 与 U/D/N 趋势。
+- 未识别 token 不猜测，保留在 UnparsedTokens；缺失字段保持 null。
+
+**来源调查**
+- MSFS Coherent call index 列出 GET_METAR_BY_IDENT 和 GET_METAR_BY_LATLON；相关 listener 文档标记为 Work In Progress，未给出稳定的参数/返回 schema。
+- 暂时不调用该 API，也不接入外部天气源。它是候选的模拟器内数据入口，必须在 MSFS 2024 实机验证 listener 注册、返回对象结构、metarString、更新频率和与 .NET Host 的传输方式后才可实现。
+- Parser 只接受原始文本，不解析 DDHHMMZ 的年月，也不判断报告新鲜度；不产生 WeatherOperationalStatus.WithinLimits。
+
+**验证**：本轮 [.NET CI 49996203126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49996203126) 成功：Core 669/669，Windows METAR parser 24/24、Host 20/20，完整 Windows simulation-pilot job 成功。前置机场附近 ambient weather CI 也通过（Core 645/645、ambient evaluator 18/18）。SDK Portable CI 49996203017 在提交 5b9bd6ef1db1b971a20453467fb1583a751cb6bc 上成功：Linux、Windows/MSVC portable component 与 scanner-recovery 全部通过。
+
+**下一步**：先实现 DDHHMMZ 的 UTC 日期解析与报告新鲜度检查（必须拒绝未来时间、非法日历日期和过期报告）；随后设计隔离的 Coherent METAR source adapter 与 panel-to-Host transport。Coherent listener 的参数/返回 schema 仍需 MSFS 2024 实机核验。未实机确认前，机场 METAR/RVR/云底仍保持 Unknown，不把解析器输出直接接入放行审核。
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR UTC 日期与新鲜度首轮
+
+**代码提交**：timestamp resolver 与 freshness evaluator 已提交，当前验证目标为 [cbfd5cd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cbfd5cd12153975bf2c71d82909a5405b1b47819)。
+
+**实现**
+- 新增 MetarReportTimestampResolver：根据 DDHHMMZ 在 UTC 前一月、本月、后一月寻找最近的有效日历时刻；支持月末和…59184 tokens truncated…项完成：自动阶段应用接线（HostFlightAutomationCoordinator，手动优先暂停）、自动交通准入（仅可信来源、歧义/容量拒绝）、可信初始席位（InitialStationAssignmentService，无可信数据不猜）、跨进程飞行身份/会话恢复（FlightIdentityJournalFileStore，损坏 fail-closed）。新增 Core 24 项、Host.Core 14 项测试。
+- R17.01：合入芝芝台账导入冲突校验（bundle 提交 `51caf14`），新增 5 项测试；真实设施映射仍 0/270，R17.01 保持 🔄。
+- 合并后本地 Core **1198 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **117/117**、Python **11/11**。Windows 验证 TeamCity Cloud。
+- 实机边界：Bridge 真遥测管线接线、WPF 开关界面、MSFS 多机验收、真实重启场景未做。R01.04 是否打勾待用户决定；统计暂不变：模块 4/16/1/23，追踪项 20/47/1/72；电脑验证 0/19，完整验收 0/44。
+
+## 2026-12-23 · MOD-01 / R01.04 打勾
+
+- 用户明确决定 R01.04 按离线完成范围打勾 ☑️。实机边界保留记录：Bridge 真遥测管线接线、WPF 开关界面、MSFS 多机验收、真实重启场景未做，属电脑验证（0/19）与完整验收范围，不因打勾冒充完成。
+- 开发统计更新：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 21、🔄 46、⚠️ 1、☐ 72。电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-23 · MOD-02 / R17.02 + R17.03 + V02 离线子步
+
+- R17.02 地景来源及可用性：来源记录/校验/冲突降级/覆盖统计，270 机场如实全未知；新增 6 项测试。保持 🔄。
+- R17.03 几何能力（芝芝 bundle `df83797`）：校验与 readable/partial/unknown 分级，270 行全 unknown；新增 7 项测试。保持 🔄。
+- V02 机坪独立记录（旁聊 bundle `36660a6`）：APRON/GND 合并一致性校验与机坪覆盖统计；新增 7 项测试。保持 🔄，实机来源未验证。
+- 合并本地 Core **1218 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **117/117**、Python **11/11**。Windows 验证 TeamCity，通过后才考虑打勾。
+- 统计不变：模块 4/16/1/23，追踪项 21/46/1/72；电脑验证 0/19，完整验收 0/44。
+
+## 2026-12-23 · R17.04 + R04.01 + R04.04 离线子步
+
+- R17.04 区调按飞行计划航路逐段交接（长沙→武汉→郑州→石家庄→北京直达链，绕远拒绝）；新增 7 项。保持 🔄。
+- R04.01 自机目标与飞行条（芝芝 355399b）；新增 7 项。保持 🔄。
+- R04.04 飞行参数与航迹记录（旁聊 51344d1）；新增 11 项。保持 🔄。
+- 合并本地 Core **1243 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **117/117**、Python **11/11**。TeamCity 验证通过前不打勾。
+- lin 更正：航路点冲突要全自动替代并明说（MOD-14 设计），开发派工必须先问 lin。
+- 统计不变：模块 4/16/1/23，追踪项 21/46/1/72；电脑验证 0/19，完整验收 0/44。
+
+- 2026-12-24 R01.04 真实入口接入提交 fb8129e，TeamCity Run #12 Success（Host.Core 127/127，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/25）。电脑验证仍 0/19。
+- 2026-12-24 R04.07 跑道占用及地空冲突提交 1f09da3，TeamCity Run #14 Success（Host.Core 132/132，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/29）。R04.07 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 R14.04 ATIS 播放 Host 入口离线提交 96bbed7，TeamCity Run #15 Success（Host.Core 136/136，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/31）。真实音频/语音未接，R14.04 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 R04.06 审核修复（芝芝只读对抗审核两条中等+四条低）：跑道与着陆许可证据来源改受信白名单（TrustedSimulator/OperatorConfirmed，随便填的来源按未知/无许可）；稳定门以上继续进近附带未稳定原因、话术降级明说不得着陆；跑道占用门上硬警告、门下及高度未知仍必复飞；复飞无高度时按公布复飞程序话术、不编造高度；协调器空航空器标识统一拒绝不抛空引用。交接塔台不等于落地许可。R04.06 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 R04.06 审核修复提交 47964b1，TeamCity Run #16 Success（Host.Core 137/137，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/33）。R04.06 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 V06 进近排序离线判定+Host入口合入（复用 R04.07 进近记录与 90 秒最小落地间隔，按预计落地时间排序、间隔不足累计延后建议、排序明说不是着陆许可，来源白名单/时效/绑定 fail-closed，手动经协调器）。新增 Core 12 项、Host 入口集成 4 项。Bridge 无真实进近 ETA 数据、界面未调用、实机未验。V06 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 V06 进近排序提交 0003cc6，TeamCity Run #17 Success（Host.Core 141/141，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/35）。V06 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 MOD-07/08 三项离线入口合入：R04.08 语音雷达引导（R04.05 校验后中文文本入统一音频队列，优先级/过期/同通道防重叠，来源白名单/时效 fail-closed，默认适配器如实未播放 ActuallyPlayed=false）；V07 可选自动驾驶联动（默认关闭、飞行员显式开启才联动，手动操作/接管立即解除，数据不可信/过期拒绝，指令模型明说未执行）；R04.09 统一接管协调（Core 注册表为权威状态，传播到已接入协调器的既有 SetPilotTakeover，手动功能保留，恢复自动须显式确认，未接入协调器逐名列出不冒充已停）。新增 Core 20 项、Host 入口集成 10 项。真实 TTS/自动驾驶/Bridge 数据、界面调用、实机均未接未验。R04.08/V07/R04.09 保持 🔄 不打勾；统计更新为模块 ☑️4/🔄19/⚠️1/☐20、追踪项 ☑️21/🔄55/⚠️1/☐63，电脑验证仍 0/19。
+- 2026-12-24 MOD-07/08 提交 b7dca07，TeamCity Run #18 Success（Host.Core 151/151，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/37）。R04.08/V07/R04.09 保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 MOD-09/10 六项离线入口合入：R05.01 地图图层组装（跑道/滑行道/机坪/机位图层、缩放平移状态、图层开关，无可靠几何空图层标注不编造坐标，WPF 真渲染未接）；R05.02 地景来源识别（默认/第三方一致才认定，冲突/未知降级不猜）；R05.09 按可靠几何重算（新几何重算滑行路线、旧路线失效标注，不可靠拒绝重算保留旧值标注失效）；R05.06/R05.07/R05.08 游戏内引导离线模型（绿色箭头方位/距离、HUD 文本、滑行道名/转弯/等待点/偏航判定，位置过期或不可信拒绝引导，默认如实未显示 ActuallyDisplayed=false）。新增 Core 9 项、Host 入口集成 5 项。真实几何/位置数据、WPF 与游戏内渲染、实机均未接未验。六项保持 🔄 不打勾；统计更新为模块 ☑️4/🔄20/⚠️1/☐19、追踪项 ☑️21/🔄61/⚠️1/☐57，电脑验证仍 0/19。
+- 2026-12-24 MOD-09/10 提交 8ac9f0b，TeamCity Run #19 Success（Host.Core 156/156，OFFICIAL_SDK_NATIVE_BUILD=PASS，LIVE_MSFS_VALIDATION=NOT_RUN，https://lzsg158.teamcity.com/pipeline/ChineseAIATCPro_ChineseAiAtcPro/39）。六项保持 🔄 不打勾，电脑验证仍 0/19。
+- 2026-12-24 MOD-12/14/15 十一项离线入口合入：R06.01/R06.03 SimBrief 离线解析（未授权/过期/撤销拒绝读取，凭据只存引用不入日志，合成样本标注，字段缺失标注不猜，未接真实网络 ActuallyFetchedFromSimBrief=false）；R06.05/R06.06/R06.07 AIRAC 兼容（周期不一致冲突提示不静默选边，航点缺失明说，单一替代自动替换并明说替了什么，多候选须飞行员确认，无候选保留原航点不伪造）；R07.01–R07.06 机模兼容（默认/付费/修改版分类，FMS/电台/自动驾驶/襟翼/起落架/状态检测能力档案，未知按不可用，单项缺失隔离降级不拖停 ATC，付费授权不绕过、修改版未核实降级）。新增 Core 11 项、Host 入口集成 3 项。真实 SimBrief 网络、真实导航数据、实机均未接未验。十一项保持 🔄 不打勾；统计更新为模块 ☑️4/🔄23/⚠️1/☐16、追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证仍 0/19。另修 CI 过滤器：Host 测试类不在 Core.Tests 工程，原 Host 类过滤无匹配，已移除（Host.Core 全量运行覆盖）。
+
+## 2026-12-24 · MOD-12/14/15 审查整改第一批
+
+- R06.01/R06.03：新增 SimBrief 官方 latest OFP HTTPS 读取适配器，显式用户操作和同意、无密码、固定端点、取消/超时、禁 DTD、有限响应大小；WPF 主窗口按选定会话打开预览。原文航路 token 不充作已解析导航点；非法 AIRAC 明示未知；异步结果会话代次变化时拒绝。仅预览、不激活、不写电台。公开接口并非账号所有权认证；真实账号网络待验证。
+- R06.05–07：三来源独立周期、逐出现位置导航身份与航段证据；新旧周期可兼容，名称列表不能冒充证据，替代歧义/身份冲突/航段缺失整条原计划保留，非连续重复保留。实际导航适配器、可信映射及区调接线仍待开发。
+- R07.01–06：未知及缺档机模保留基础 ATC，免费第三方分类，通用接口能力和受保护专用能力隔离；真实机型探测和实际功能控制仍待开发/实机。
+- 新增/改写离线回归及 Host 会话预览入口；TeamCity 尚待本提交验证，未执行实机；11 项仍为 🔄，不改变既有开发统计与电脑验证清单。
+
+## 2026-12-24 · MOD-12 / R06.01、R06.03 飞行计划接入第二批
+
+- Host SimBrief 网络/离线预览统一经 ReviewPreview：绑定当前航空器键、会话 ID，复用航司目录呼号标准化，呼号不一致拒绝导入预览，不覆盖原会话。读取既有机场目录及 MSFS 映射账本，复用两个验证器；仅唯一已审核设施 ICAO 可转换为项目机场 ID。WPF SimBrief 窗口显示起降及备降匹配结果。未匹配保留预览，不能激活；账本身份匹配不等于当前地景可用。
+- 新增跨呼号与未审核/异常账本回归，尚待对应 TeamCity 构建结果。现有映射 0/270，真实航路解析、AIRAC 适配、自动区调责任、机模探测及实机仍未完成；11 个追踪项继续 🔄，统计不变。未新增清单编号。
+
+## 2026-12-24 · CI 平台统一
+
+- lin 确认 TeamCity 为唯一正式自动构建与验收平台。CircleCI 工作流在仓库配置中禁用（`when: false`），保留历史测试定义及共享 SDK 构建脚本，不删除测试、不降低 TeamCity 验收标准。历史 CircleCI 结果仅作历史记录。
+- CircleCI 服务端项目连接未解除，可能仍产生空流水线或旧任务通知；已启动的任务不受本提交影响。TeamCity 最新提交验收结果需独立核实，不提前标记通过。
+
+## 2026-12-24 · MOD-12 / R06.03 航路语法解析（离线子范围）
+
+- 新增 `SimBriefRouteParser` 与结构化航路模型：`SimBriefRouteElementKind`、`SimBriefRoutePointKind`、`SimBriefProcedureKind`、`SimBriefRouteRestriction`、`SimBriefRoutePoint`、`SimBriefRouteElement`、`SimBriefRouteLeg`、`SimBriefProcedureReference`、`SimBriefRouteParseResult`；`SimBriefPlanResult` 增加 `RouteAnalysis`。
+- 航路 token 按语法区分为航点、坐标、航路、DCT、速度/高度限制、SID/STAR 程序与未知项；SID/STAR 只校验名称语法，不冒称程序有效；未知 token 保留原文并报告，不猜测为航点。
+- 不跨未知项或程序边界伪造直飞航段；无可用航段或末尾的限制/航路报告问题，不静默丢弃、不猜测归属。`NavigationValidated` 始终为 false，原始 tokens 保留；计划仍仅预览、不激活、不写电台。
+- Host `ReviewPreview` 增加航路语法摘要与审计；WPF SimBrief 窗口显示航路结构、问题与航段前 12 项。起降机场匹配、呼号绑定和未匹配保留预览的既有策略不变。
+- 新增 7 项 Core 测试与 1 项 Host 路由预览/不激活测试；本地 Core 1358/1358、Host.Core 161/161、Python 11/11、WPF Host Release 0 警告 0 错误。首次全量 Core 运行命中既有 Bridge open-ack 超时（`LiveAirportBridgeHostTests`），重跑全量通过。代码提交 `6a9cfb5` 已推送；GitHub 状态经已认证 `gh` 查询为 success：TeamCity 主构建 [#51](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/51) 和 [Job 1 #52](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/52) 均成功；日志页面仍需 TeamCity 登录。
+- R06.03 保持 🔄：可信导航身份、真实航路数据、完整交互、真实 SimBrief 网络与实机均未做。开发统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-24 · MOD-12 / R06.03 SimBrief OFP 导航日志解析（离线子范围）
+
+- 新增 `SimBriefNavlogParser` 与 `SimBriefNavlogFix`、`SimBriefNavlogParseResult`；解析 `<navlog><fix>` 的标识、名称、类型、OFP 坐标和入向航路。最多 5000 点；缺失导航日志、缺失标识、缺失/非法坐标和截断均报告 `SIMBRIEF_NAVLOG_*` 问题，不猜测、不补值。
+- `SimBriefLatestPlanProvider.ParseDocument` 在既有解析后附加导航日志；导航日志问题把 `Parsed` 降为 `ParsedWithWarnings`，拒绝结果仍优先。`SimBriefImportWindow` 显示点数、前 6 个原值点和“未与导航数据库核对”提示。
+- 新增 4 项 `SimBriefNavlogParserTests`；本地验证：Core **1362/1362**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。未执行真实 SimBrief 网络、真实导航数据、真实 COM、Windows 桌面操作或 MSFS 2024；电脑验证仍 0/19。
+- R06.03 保持 🔄：可信导航身份、程序有效性、完整计划激活与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。代码提交 `3217544` 已推送；GitHub 状态经已认证 `gh` 查询为 success：TeamCity 主构建 [#55](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/55) 和 [Job 1 #56](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/56) 均成功；日志页面仍需 TeamCity 登录。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 待确认替代结构化
+
+- 新增 `AiracPendingConfirmation`（`OriginalWaypoint`、`ResolvedWaypoint`、`Candidates`）与 `AiracCompatibilityResult.PendingConfirmations`。多候选择代且未经飞行员确认时保留原计划，返回结构化待确认信息（原航点、证据确定目标、去重非空候选）。
+- 通过 `PilotConfirmedSubstitutes` 确认证据目标后结果为 `Compatible` 且待确认清空；确认错误仍拒绝；单一明确候选自动替代并明说、无候选保留原航点等既有规则不变。
+- 新增 1 项 Core 测试；本地 Core **1363/1363**、Host.Core **161/161**、Python **11/11**、WPF Host Release **0 警告 0 错误**。未接真实导航数据或实机；R06.06 保持 🔄，统计不变。代码提交 `956a41f` 已推送；GitHub 状态经已认证 `gh` 查询为 success：TeamCity 主构建 [#59](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/59) 和 [Job 1 #60](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/60) 均成功；日志页面仍需 TeamCity 登录。
+
+## 2026-12-24 · MOD-14 / R06.07 候选证据必须包含已核验目标
+
+- 替代时若调用方候选列表非空但不含证据确定的已核验目标，返回 `AIRAC_TARGET_NOT_CANDIDATE` 并保留原航路；`PilotConfirmedSubstitutes` 确认该目标也不能绕过。未提供或空候选列表保持既有单一证据目标自动并明说规则。
+- 新增 1 项 Core 测试；本地 Core **1364/1364**、Host.Core **161/161**、WPF Host Release **0 警告 0 错误**。未接真实导航数据或实机；R06.07 保持 🔄，统计不变。代码提交 `68dc497` 已推送；GitHub 状态经已认证 `gh` 查询为 `success`：TeamCity 主构建 [#63](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/63) 与 [Job 1 #64](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/64) 均成功；日志页面仍需 TeamCity 登录。
+
+
+## 2026-12-24 · MOD-14 / R06.05–07 OFP 兼容预览绑定（离线子范围）
+
+- HostFlightPlanCoordinator.CheckPreviewAirac 新增会话、OFP 航路语法、导航日志顺序及 SimBrief 周期一致性校验，再复用 AiracCompatibilityEvaluator；保留既有 CheckAirac 接口。结果仅预览，不激活、不写 COM。新增 Host 拒绝路径回归测试。
+- 本次未运行本地测试，TeamCity 待核实；真实导航适配器、可信证据来源、界面调用及同会话预览版本管理仍待完成。R06.05–07 保持开发中，不改变统计。
+
+## 2026-12-24 · MOD-14 / R06.05–07 同会话预览版本与过期阻断（离线子范围）
+
+- `HostFlightPlanResult` 新增 `PreviewVersion`（0 表示无已接受预览）。`HostFlightPlanCoordinator` 在每次接受预览时分配单调递增版本并记录该航空器键当前会话的最新版本；`CheckPreviewAirac` 只接受当前会话最新版本，旧版本、跨会话版本及手工构造的无版本预览均被拒绝。被拒绝的 OFP 不覆盖或使当前已接受预览失效。
+- `SimBriefImportWindow` 显示预览版本号；仍仅预览，不激活计划、不写电台/COM、不改会话阶段或席位。
+- 新增/更新 4 项 Host.Core 测试；本地 Core **1364/1364**、Host.Core **165/165**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。
+- 补记：提交 `922f058` 的 TeamCity 主构建 #69 与 Job 1 #70 均 success；本次提交 `f55b51f` 已推送，TeamCity 主构建 [#73](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/73) 与 [Job 1 #74](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/74) 均 success；日志页面仍需 TeamCity 登录。
+- R06.05–R06.07 保持 🔄：真实导航适配器、可信周期证据、飞行员替代确认界面、真实 SimBrief 网络与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44；未新增清单编号。
+- 下一项：继续 MOD-12/14/15 中可离线推进的项，优先把同会话预览版本接入真实界面 AIRAC 检查/待确认替代流程；真实导航数据缺口保持待定，不得伪造证据。
+
+## 2026-12-24 · MOD-12 / R06.01 SimBrief 用户名可选本机保存（账号配置离线子范围）
+
+- 新增 `HostSimBriefSettingsWorkspace`：`%LOCALAPPDATA%/ChineseAiAtcPro/simbrief-settings.json`，schema v1 仅保存 `version` 与可选 `username`；用户名 1–128 个非控制字符，两端空白去除；不保存密码、令牌、OAuth 凭据或跨会话授权。缺失文件不告警；损坏、超限、版本不支持或无效用户名被忽略并告警；`SaveUsername` 原子写入，`Clear` 删除。
+- `SimBriefImportWindow` 增加“在本机记住 SimBrief 用户名”选项，加载已存用户名，取消勾选时清除；授权仍只对本次读取有效，每次读取必须重新勾选。仍仅预览，不激活计划、不写电台/COM。
+- 新增 8 项 Host.Core 回归；本地 Core **1364/1364**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。
+- R06.01 保持 🔄：真实 SimBrief 网络、账号所有权验证、完整授权管理、真实界面人工测试与实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44；未新增清单编号。提交 `b71a0df` 已推送，TeamCity 主构建 #77 / Job 1 #78 均 success。
+- 下一项：继续 MOD-12/14/15 中可离线推进的业务；账号设置下一步需要确认 SimBrief 官方授权能力，不能用公开用户名接口冒充账号归属认证；AIRAC 真实 FMS/MSFS 适配器与飞行员替代确认界面仍待解决。
+
+## 2026-12-24 · MOD-15 / R07.01–06 机模标题自动读取与兼容声明入口（离线子范围）
+
+- 新增 `BridgeAircraftIdentityReader`（Core.Services）与 `BridgeAircraftIdentity`（Core.Models）：只从当前 Bridge 遥测顶层 `aircraft` 字段读取 SimConnect `TITLE`，约 6 秒内且格式合法才采用；不沿用过期标题，不据此推断默认/付费/修改版分类或任何能力。非法/缺失字段显式给出提示。
+- 新增 WPF `AircraftCompatibilityWindow`（Host）：打开时尝试读取当前会话的实时机模标题，也可手动输入；分类、付费许可、修改版核实及六类专用/通用能力由操作员显式声明，调用现有 `HostFlightPlanCoordinator.CheckAircraft` 显示降级结果。主窗口新增“机模兼容...”入口；仅声明与检查，不探测受保护接口、不激活计划、不改会话阶段或电台。
+- 新增 5 项 `BridgeAircraftIdentityReaderTests`（Core）：合法标题、缺失/非法 JSON、控制字符/超长、过期/未来时间戳、当前遥测。未新增任何真实机模探测、真实 COM/接口控制、真实 SimBrief/导航数据或实机验证。
+- 本地验证：Core **1369/1369**、Host.Core **173/173**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。全量 Core 曾两次出现既有 Bridge 时序测试失败（单测通过），最终全量通过。
+- R07.01–R07.06 保持 🔄：真实机模分类、付费授权确认、修改版核实、能力探测、实际接口调用、真实界面人工点击及 Windows/MSFS 2024 实机验收仍未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。提交 `210e67e` 已推送；GitHub 状态为 success：TeamCity 主构建 #81、Job 1 #82 均成功（日志页面仍需 TeamCity 登录）。
+
+
+## 2026-12-24 · MOD-15 / R07.05–06 机模身份/连接代次变化清理旧声明（离线子范围）
+
+- `BridgeAircraftIdentity` 增加 `ProcessInstance`、`Generation` 与 `SourceKey`；`BridgeAircraftIdentityReader` 从当前 Bridge 遥测携带进程/代次。`AircraftCompatibilityWindow` 每 2 秒刷新当前身份：标题、Bridge 进程或连接代次变化，或遥测缺失/过期/格式非法时，清空旧的分类、付费许可、修改版核实、六类专用/通用能力声明和检查结果，并清空旧标题；相同身份保留操作员声明，避免旧机模/旧连接声明被继承。
+- 新增/更新 `BridgeAircraftIdentityReaderTests` 共 6 项；定向测试 **6/6** 通过；Core Release 与 WPF Host Release 均 **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。未执行真实 Windows 桌面点击、真实机模探测、受保护接口、真实 COM 或 MSFS 2024。
+- R07.01–R07.06 保持 🔄：真实机模分类、付费授权取得、修改版核实、接口能力探测、实际功能控制与实机验收未完成。统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
+- 提交 `e679870` 已推送；GitHub 状态为 success：TeamCity 主构建 [#85](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/85)、[Job 1 #86](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/86) 均成功（日志页面仍需 TeamCity 登录）。
+- 下一项：继续 MOD-12/14/15 中可离线推进的业务；当前机模声明的持久化跨版本/跨连接档案仍不得自动继承，真实适配器与实机项目保持待定。
+
+## 2026-12-24 · MOD-12 / R06.01 本机 OFP XML 离线导入（离线子范围）
+
+- 新增 `HostFlightPlanCoordinator.ImportOfflineOfpFile(string? aircraftKey, string? filePath, bool userConfirmed)`：仅处理操作员本机保存的 SimBrief OFP XML，要求显式确认文件归属；文件上限 8,000,000 字节、禁用 DTD、响应字符上限 8,000,000，经 `SimBriefLatestPlanProvider.ParseDocument` 进入既有 `ReviewPreview`。不发起网络请求、不声称来自 SimBrief 网络，不激活计划、不写电台/COM。
+- WPF `SimBriefImportWindow` 增加离线 OFP 读取入口与本次文件授权勾选；解析结果仍显示导航日志、航路语法、AIRAC/机场匹配等既有预览信息。
+- 新增 2 项 Host.Core 回归 `OfflineOfpXmlFileParsesNavlogOnlyWithConsent`、`OfflineOfpFileRejectsMissingAndInvalidXml`；本地 Host.Core **175/175**、WPF Host Release **0 警告 0 错误**。未执行真实 SimBrief 网络、账号所有权验证、Windows 桌面点击或 MSFS 2024；R06.01 保持 🔄，统计不变。
+- 代码提交 `f4ba2f4` 已推送；GitHub 状态为 success：TeamCity 主构建 [#89](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/89)、[Job 1 #90](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/90) 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-14 / R06.05–07 AIRAC 替代人工复核界面（离线子范围）
+
+- 新增 `HostAiracReviewWorkspace`：复核始终丢弃调用方预置确认，由操作员通过 `Confirm(originalWaypoint, selectedWaypoint)` 逐个确认证据目标；只接受待确认列表中的原航点及其已核验目标，`Reset()` 清空确认并重新评估。预览/会话绑定失效时清空基线，避免沿用旧确认。
+- 新增 `HostAiracEvidenceFile.Load(string? filePath)`：读取操作员提供的 AIRAC 证据 JSON（上限 262,144 字节，拒绝未知成员）；只做内部一致性评估输入，不验证来源真实性、不作为真实导航适配器证据。
+- 新增 WPF `AiracReviewWindow`（Host），支持读取证据文件、展示待确认替代并确认/重置；仍仅预览，不激活计划、不写电台/COM。
+- 新增 4 项 Host.Core 回归（待确认确认与重置、过期预览清理基线、严格 JSON 拒绝未知成员、超大文件拒绝）；本地 Host.Core **179/179**、WPF Host Release **0 警告 0 错误**。真实 FMS/MSFS 导航适配器、可信映射与实机未接；R06.05–R06.07 保持 🔄，统计不变。
+- 代码提交 `e5947e7` 已推送；GitHub 状态为 success：TeamCity 主构建 [#91](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/91)、[Job 1 #92](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/92) 均成功（日志页面仍需 TeamCity 登录）。
+
+## 2026-12-24 · MOD-15 / R07.05–06 机模能力声明本机档案（离线子范围）
+
+- 新增 `HostAircraftProfileWorkspace`：`%LOCALAPPDATA%/ChineseAiAtcPro/aircraft-profiles.json`，schema v1，最多 100 条；严格 JSON（拒绝未知成员）、文件上限 256 KiB、原子写入。只保存机模标题、类型、分类和六类能力声明，**不保存付费授权或修改版核实**；加载时两项一律为未确认，找到档案后仍需操作员重新确认。损坏/超限/未知字段/无效记录按条忽略并告警；无合法档案时 fail-closed。
+- `AircraftCompatibilityWindow` 增加按当前机模标题保存、加载、删除能力档案的入口；加载后清空旧的检查结果及已确认标记，保留新的身份变化/连接代次清理逻辑。仍仅本地声明和降级检查，不探测接口、不激活计划、不写 COM。
+- 新增 5 项 `HostAircraftProfileWorkspaceTests`；本地 Host.Core **184/184**、WPF Host Release **0 警告 0 错误**（Core 测试构建保留既有 CS1998 警告）。R07.01–R07.06 保持 🔄：真实机模探测、付费授权取得、修改版核实、接口能力探测、实际功能控制与实机验收未完成；统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
+- 提交 `22ea6b8` 已推送；GitHub 状态显示 TeamCity 主构建 [#95](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/95) 与 [Job 1 #96](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/96) 为 **failure**。TeamCity 日志需登录、当前环境 401，失败原因未确认；该子范围不能视为已通过 CI，需结合后续累计构建或重新触发构建复核。未改变模块/追踪项勾选。
+
+## 2026-12-24 · MOD-12 / R06.01 SimBrief 本机授权授予/撤销（离线子范围）
+
+- 新增 `HostSimBriefAuthorizationWorkspace`：`%LOCALAPPDATA%/ChineseAiAtcPro/simbrief-authorization.json`，schema v1，严格 JSON、上限 16 KiB、原子写入；仅保存用户名派生的授权引用、授予/到期/撤销时间，**不保存密码、令牌或用户名**。`Grant(username, grantedAtUtc, validity)` 有效期 1 分钟至 365 天；`Revoke` 记录撤销时间并保留撤销状态；`Clear` 删除；加载过期/撤销/无效记录时拒绝使用，`GetAuthorizationFor` 返回明确状态。有效期在授予时固定，后续修改 `ExpiresAtUtc` 不影响本机拒绝判定。
+- `SimBriefAuthorizationReference.TryBuild/IsValidReference`（Core）统一生成引用；网络 `FetchAsync` 现在必须收到非空 `SimBriefAuthorization`，先验证状态/UTC 到期/撤销，再验证引用与当前用户名匹配（`SIMBRIEF_AUTHORIZATION_ACCOUNT_MISMATCH`），失败不发送 HTTP 请求。授权引用只是公开用户名的本地校验值，不是账号所有权证明；真实 SimBrief 网络仍未验证。
+- 此前网络读取用无授权字段的合成标记，现已改为真实授权；离线 OFP 解析仍使用 `local-ofp-preview` 合成标记且不声称来自网络。`SimBriefImportWindow` 显示授权状态，支持授予 30 天、撤销、清除，并继续要求每次读取勾选同意。`HostFlightPlanCoordinator.FetchSimBriefPlanAsync` 增加 `SimBriefAuthorization?` 参数传递。
+- 新增/更新 4 项 `SimBriefLatestPlanProviderTests` 与 4 项 `HostSimBriefAuthorizationWorkspaceTests`；本地 Core **1372/1372**、Host.Core **188/188**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。R06.01 保持 🔄：真实账号归属、真实网络成功路径、真实界面人工操作与实机验收未完成；统计不变。
+- 提交 `5572dd8` 已推送；GitHub 状态为 **success**：TeamCity 主构建 [#97](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/97)、[Job 1 #98](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/98) 均成功（日志页面仍需 TeamCity 登录）。`22ea6b8` 的 #95/#96 仍为失败，原因未取得，不写成通过。
+- 下一项：继续 MOD-12/14/15 可离线子范围；先补齐上述两个提交的 CI 结果、复核 `22ea6b8` failure，再继续真实网络/导航/机模之外的离线业务，不得用离线测试代替电脑验证。
+
+
+## 2026-12-24 · MOD-12 / R06.01 已预览计划的人工确认与接入（离线子范围）
+
+- `FlightPlanActivationRequest(PreviewVersion, PilotConfirmed, Callsign, Plan)` 与 `ActiveFlightPlan(PreviewVersion, Callsign, AircraftType, OriginIcao, DestinationIcao, RouteTokens, Sid, Star, AiracCycle, RouteSyntaxValid, NavigationIdentityValidated=false, Message, ActivatedAtUtc)`；`FlightPlanActivationResult` 明确表示接受/拒绝与原因。
+- `AtcSession.TryActivateFlightPlan(FlightPlanActivationRequest)` 只有在飞行员确认、预览版本大于当前版本、计划已接受、AIRAC 已接受、机模兼容结果继续、计划呼号与会话呼号一致时，才把计划作为会话计划上下文；不创建或替换 `RoutePlan`，不校验导航身份，不调频、不改席位/阶段、不发许可。`AtcSession.UpdateAircraft` 呼号变化时清空已激活计划；会话摘要增加计划版本、起降机场和计划标签。
+- `HostFlightPlanCoordinator` 保存预览的会话绑定和版本；`CheckPreviewAirac` 对当前预览写入 AIRAC 结果，缺失/非法证据按失败处理；`ActivatePreview(string? aircraftKey, long previewVersion, bool pilotConfirmed)` 必须完成人工确认且版本仍为当前值。WPF `SimBriefImportWindow` 增加确认复选框和激活按钮，新预览会清空确认，激活成功后禁用；主窗口会话表新增计划标签列。
+- 本地验证：Core **1374/1374**、Host.Core **190/190**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `6789668` 已推送；GitHub/TeamCity 状态为 **success**：主构建 [#101](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro/101)、Job 1 [#102](https://lzsg158.teamcity.com/buildConfiguration/ChineseAIATCPro_ChineseAiAtcPro_virtual_Job1_V__1/102)。R06.01 保持 🔄；真实 SimBrief 账号验证、FMS 真实计划、导航身份核验、计划真实生效和实机验证仍未完成。
+
+## 2026-12-24 · MOD-14 / R06.05–07 SID/STAR 同名内容冲突拒绝（离线子范围）
+
+- `AiracCompatibilityStatus` 增加 `ProcedureConflict`；新增 `AiracProcedureEvidence`（来源、类型、名称和航段身份序列）；`AiracCompatibilityRequest` 增加 `RequestedSid`、`RequestedStar`、`Procedures`。`AiracCompatibilityEvaluator` 要求 FMS、MSFS、SimBrief 三源对每个已请求 SID/STAR 的航段身份序列一致；缺证据、来源/类型/名称/航段序列非法或同名不同内容均拒绝并保留原计划，不自动替换。
+- `HostAiracReviewWorkspace` 从绑定的计划预览读取 `Sid`/`Star` 作为核对对象，不信任证据文件里的请求名称；冲突或证据缺失时不会把整条计划标记为已兼容。
+- 新增/更新 Core 与 Host.Core 回归：同名同内容通过、缺失/非法证据拒绝、同名不同内容拒绝、Host 绑定预览程序名、冲突阻断。本地 Core **1377/1377**、Host.Core **192/192**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。R06.06 保持 🔄；统计不变：模块 ☑️4/🔄23/⚠️1/☐16，追踪项 ☑️21/🔄72/⚠️1/☐46，电脑验证 0/19，完整验收 0/44。
+- 提交 `47d1be2` 已推送；TeamCity 状态待核实：主构建 #105、Job 1 #106 当前 pending。
+- 下一项：继续 MOD-12/14/15 可离线子范围；真实导航数据缺口保持待定，不得伪造证据。
+
+## 2026-12-24 · MOD-12 / R06.01 计划来源与 AI 参与声明
+
+- `SimBriefPlanResult` 增加 `Source`、`AiInvolved`、`SourceDisclosure`、`AiInvolvementDisclosure`；网络读取、合成样本、操作员离线 OFP 与未知来源分别显示，AI 参与单独声明。`SimBriefPlanParser` 将输入来源写入结果；WPF 预览在预览版本前显示来源和 AI 参与声明。
+- 新增 `SourceDisclosureSeparatesOfflineAndNetworkFetch` 并扩展合成样本断言；本地 Core **1378/1378**、Host.Core **192/192**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- 提交 `b6c51e7` 已推送；TeamCity 状态待核实：主构建 #107、Job 1 #108 当前 pending。声明不证明真实 SimBrief 网络、AI 内容质量或实机验收；R06.01 保持 🔄，统计不变。
+
+
+## 2026-12-25 · MOD-16 R08.01/R08.08/R08.02 离线安全配置、密钥保护与普通话转写闸门
+
+- **R08.01 安全配置**：新增 `DoubaoSpeechSettings`、`DoubaoSttSettingsValidator`、`DoubaoSttSettingsStore`、`SpeechSecretRedactor`、`HostDoubaoSttSettingsWorkspace` 和 WPF `SpeechSettingsWindow`。仅保存端点、资源 ID、认证模式和**环境变量引用名**，不保存 API Key/Access Key；校验官方 WSS 端点与变量名，界面只显示环境变量是否存在；拒绝把密钥写入配置文件。真实豆包连接未发起。
+- **R08.08 密钥与日志保护**：配置文件无密钥；`SpeechSecretRedactor` 可清理已知密钥、认证头和查询参数中的凭据；未知或含密钥的敏感值不能通过设置校验进入持久化。真实云端日志与账号权限审计未验证。
+- **R08.02 普通话识别和航空术语规范化**：新增 PTT 单轮转写闸门与普通话航空文本规范化器，保留原文与规范化文本，部分字幕不冒充最终文本，过期/取消/断开/新轮次的迟到结果拒绝，低置信度与残留中文数字单位要求人工复核；不记录凭据或原始音频。
+- 代码提交：`2c4925f`、`a862ea3`、`0d66cb8`（均已推送 main）。本地 Core **1392/1392**、Host.Core **195/195**、Python **11/11**、WPF Host Release **0 警告 0 错误**（C# 测试工程保留既有 CS1998 警告）。TeamCity 上述提交状态仍为 pending；未取得通过证据前三项保持 🔄，不计开发完成。
+- 统计：44 模块 ☑️4/🔄24/⚠️1/☐15；140 追踪项 ☑️21/🔄75/⚠️1/☐43；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-25 · MOD-17 R08.03 豆包 TTS 安全配置（离线子范围）
+
+- 新增 `DoubaoTtsSettings`、`DoubaoTtsSettingsValidator`、`DoubaoTtsSettingsStore`、`HostDoubaoTtsSettingsWorkspace` 与 WPF `TtsSettingsWindow`，并在主窗口增加“语音合成...”入口。只保存端点、资源 ID、认证模式和**环境变量引用名**（`DOUBAO_TTS_*`），不保存或读取 API Key/AccessKey 值。
+- 校验官方端点 `wss://openspeech.bytedance.com/api/v3/tts/bidirection`、443 端口、无 user-info/query/fragment、资源 ID 与变量名格式；设置文件严格拒绝未知字段、超大/损坏文件和原始密钥。真实豆包 TTS 连接、授权音色和云端额度未验证。
+- 本地：Core **1399/1399**（含 7 项 TTS 设置测试）、Host.Core **198/198**（含 3 项 Host 工作区测试）、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `c4cafa1` 已推送；CI 仍 pending，R08.03 保持 🔄。
+- 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄76/⚠️1/☐42；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-25 · MOD-17 R08.04 授权音色 ID 允许清单（离线子范围）
+
+- `DoubaoTtsSettings.AuthorizedVoiceTypes` 保存操作员本机登记的授权音色 ID 允许清单；`DoubaoTtsSettingsValidator` 限制最多 128 项、每项 1–128 位字母/数字/点/短横线/下划线并拒绝重复；存储文件持久化该清单但不含任何密钥。
+- `TtsSettingsWindow` 增加多行“已授权音色 ID（每行一个）”输入框，支持换行/逗号/分号分隔、去重与校验；仅保存用户登记的本地清单，不自动拉取或断言豆包云端授权。
+- 本地：Core **1400/1400**（含新增语音清单测试）、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**。提交 `3d092e3` 已推送；CI 仍 pending，R08.04 保持 🔄。
+- 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄77/⚠️1/☐41；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-25 · MOD-17 R08.05/R08.06/R08.07 分角色音色分配与未验证状态（离线子范围）
+
+- `TtsVoiceAssignment` 支持按 `AudioRole` 与 `AtcStation`（放行/地面/机坪/塔台/离场/进近/区调）配置音色 ID、音量 0–100、语速 0.5–2.0 和风格（最多 64 字符）；校验要求音色必须来自本机授权清单、角色/席位组合唯一、非管制角色不得绑定席位。分配随 TTS 非密钥设置持久化，不包含凭据。
+- 新增 `TtsVoiceAssignmentsWindow`：可编辑 13 个本机角色/席位槽位并保存；`TtsSettingsWindow` 增加入口。试听按钮明确提示真实音频未接入，不能播放。
+- 新增 `DoubaoTtsStatusEvaluator` 与 `DoubaoTtsServiceStatus`，显示模型/资源 ID、本机音色与分配数量、凭据环境变量是否设置；模型/音色可用性固定为“未验证”、额度固定为“未知”，绝不从本地配置推断云端成功。
+- 本地：Core **1402/1402**、Host.Core **198/198**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998）。提交 `b6331ff`、`b4ead9a` 已推送，CI 仍 pending；R08.05/R08.06/R08.07 保持 🔄。
+- 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄80/⚠️1/☐38；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-18 R01.05–R01.08/V18 Host 离线复诵控制台与 PTT 设置（离线子范围）
+
+- 新增 `HostReadbackWorkspace`：在现有 `AtcSession`/`ReadbackDispatchCoordinator`/`ReadbackVerifier`/`ReadbackCorrectionBuilder`/播报生命周期之上提供 Host 侧模式切换、点击/PTT 触发、文本核对、中文纠错与播报开始/完成/失败/取消入口；不接真实音频、TTS/STT、COM 或许可发出。
+- 新增 `ReadbackWindow` 与主窗口“复诵控制...”按钮：界面明示“演示指令不构成管制许可、不调谐电台、不播放声音”；展示待复诵、分发、核对、纠错和播报状态。
+- 新增 `HostReadbackTriggerSettingsStore`：以严格 JSON 保存复诵模式和演示 PTT 键（默认自动/F8，支持 F8–F12/RightCtrl/LeftCtrl 的窗口内演示；不保存凭据）。全局键盘、摇杆 PTT、真实音频输出与实机验收仍待电脑验证。
+- 本地：Core **1402/1402**、Host.Core **214/214**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `f95f545` 已推送；CI 仍 pending。
+- R01.05/R01.06/R01.07/R01.08/V18 仍为 🔄；统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄80/⚠️1/☐38；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-25 · MOD-19 / V19 复诵与转频独立配置及六种组合（离线子范围）
+
+- `AtcSession` 新增独立的频率转频模式（默认自动、可切换人工）与人工转频授权状态；人工模式下必须由点击、快捷键或驾驶舱手调等明确触发授权后才允许确认转频，授权前保持待授权，重复授权、错误触发、无待交接和旧代次均被拒绝。重配置转频模式会清除旧授权，待交接期间禁止切换模式；完成、取消和阶段变化清空转频授权。自动模式保持默认且不要求逐项人工确认，飞行员的点击/按键/手调入口优先于自动流程。
+- 新增 `HandoffInteractionModels` 接口模型；`HostReadbackTriggerSettingsStore` 升为 schema v2 并兼容 v1，保存独立复诵模式和转频模式；`HostReadbackWorkspace` 暴露设置与人工授权入口；WPF 复诵窗口显示并保存两种独立配置，标注演示入口不构成真实调谐。
+- 仅离线状态机、设置和界面；不执行真实 COM 自动调谐、系统级点击/快捷键绑定、驾驶舱手调检测、实际自动转频/席位切换或实机验证。R03.01–R03.07 原有边界不变；V19 从 ☐ 进入 🔄，因尚无对应 CI 证据不勾选 ☑️。
+- 本地：Core **1421/1421**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。完整 Core 一次出现既有时间敏感用例 `OperationalClearanceGateTests.ValidateAsync_EvidenceMustStillBeFreshWhenProviderReturns` 偶发失败，单独及整轮复跑均通过，未改其产品代码。提交 `833a878` 已推送；TeamCity CI 仍待核实。
+- 统计：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-25 · 自动构建平台迁移中（AppVeyor，未实测）
+
+> 后续：AppVeyor 账号不可用，此路径已放弃；请以最新 GitHub Actions 实测记录为准。
+
+- 用户报告 TeamCity 免费构建额度超限，并要求更换构建平台（m05925）。仓库新增 `.appveyor.yml` 与 `tools/ci/linux-acceptance.sh`：AppVeyor 的 `Ubuntu` 作业复现迁移前的 Linux 离线验收，`Visual Studio 2022` 作业复用 `tools/ci/windows-acceptance.ps1`，包含 WPF Host、Host.Core、Python、Core 回归、MSVC/SDK 测试、官方 MSFS 2024 SDK 原生编译和 Bridge 监控程序打包。
+- **仅配置就绪，尚未实测**：当前没有 AppVeyor 账号/API token，项目尚未在 AppVeyor 创建，也没有触发过任何 AppVeyor 构建。因此不得写成“AppVeyor 已验收”；CircleCI 历史配置和记录继续保留，TeamCity 仅按用户要求暂停新触发，不能写成已停用。
+- 需要用户在 AppVeyor 用 GitHub 登录后添加 `lzsg158/Chinese-AI-ATC-Pro`，再对 `main` 做一次非 `[skip ci]` 构建或手动 New build。首次构建必须同时核对 Ubuntu 与 Windows 两个作业；Windows 还需核对 `OFFICIAL_SDK_NATIVE_BUILD=PASS`、`LIVE_MSFS_VALIDATION=NOT_RUN` 以及原生编译日志/产物。任何一项未真实运行前，相关结果保持 pending。
+- 本次迁移提交按 AppVeyor 规则使用 `[skip ci]`，避免触发 TeamCity 额度；不修改模块/追踪项/电脑验证统计。
+- 统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。MOD-21 的离线检查单文件仍未提交，另行继续。
+
+
+<a id="ci-github-actions"></a>
+## 2026-12-25 · 自动构建平台迁移完成（GitHub Actions，已实测）
+
+- 用户报告 TeamCity 免费构建额度超限并要求更换平台（m05925）；AppVeyor 账号不可用后（m06046）改用 GitHub Actions。提交 `2e75c3d` 已推送：新增 `.github/workflows/windows-linux-ci.yml`，移除 `.appveyor.yml`，保留 `tools/ci/linux-acceptance.sh`。TeamCity 暂停新触发但未停用；CircleCI 历史配置保留；AppVeyor 路径因账号不可用放弃。
+- 首次实际运行：[Acceptance CI #51669480035](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51669480035)（提交 `2e75c3d`）：Linux 验收 success，Windows 验收 failure。失败发生在官方 MSFS 2024 SDK 1.8.3 已安装、`cl.exe` 编译链接成功之后：`sdk/build.ps1` 在 Windows PowerShell 子进程中调用 `Get-FileHash` 报 “not recognized”。这是构建脚本兼容性问题，不是 SDK 或 MSVC 失败。
+- 修复提交 `90f9903`（`[windows-test] Fix SDK build hash for Windows PowerShell`）：将 `sdk/build.ps1` 的哈希计算改为 .NET `SHA256`。复跑：[Acceptance CI #51670233358](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51670233358)（提交 `90f9903`）：**Linux acceptance success、Windows acceptance success**。
+- Windows 运行日志证据：`OFFICIAL_SDK_NATIVE_BUILD=PASS`、`BRIDGE_SHA256=64D678F4EC5239729EBE0221D67889B3F61F91B23A4CEDFAACF4A6A909906493`、`LIVE_MSFS_VALIDATION=NOT_RUN (requires a running MSFS 2024 simulator session.)`；生成并校验 `ChineseAiAtcPro-BridgeMonitor-win-x64.zip`（构建产物，不是第二安装程序），上传工件 `airport-coverage-report.zip` 与 `windows-native-evidence.zip`。
+- 结论：GitHub Actions 是当前可用且已实测通过的自动构建平台。该 CI 通过不等于 Windows 桌面人工验证、MSFS 2024 实机、真实 COM、真实音频或安装程序验收；电脑验证仍 0/19，完整产品验收 0/44。
+- 统计不变：44 模块 ☑️4/🔄25/⚠️1/☐14；140 追踪项 ☑️21/🔄81/⚠️1/☐37；电脑验证 0/19，完整产品验收 0/44。MOD-21 离线检查单文件仍待提交，另行继续。
+
+<a id="mod21-core"></a>
+## 2026-12-25 · MOD-21 R09.01/R09.03/R09.05 离线检查单引擎（离线子范围）
+
+- 新增 `CopilotChecklistModels`、`CopilotChecklistLibrary`、`CopilotChecklistSession`：4 类机型（单发活塞、双发活塞、涡桨、喷气）×10 个阶段（航前、启动、滑行、起飞、爬升、巡航、下降、进近、着陆、关车）的原创通用检查单，共 160 项；读取只进入 `ReadOut`，不会自动确认；允许手动逐项确认；阶段回退清除该阶段及后续阶段的确认；进近/着陆存在未确认项时显示着陆构型提醒；复飞重置进近和着陆；切换机型类别清空已有确认。
+- 本次只有 Core 内容与状态机，不接机模探测、真实音频/TTS、全局快捷键、Host/WPF 界面、模拟器数据或自动播报。R09.01/R09.03/R09.05 从 ☐ 进入 🔄，R09.02 保持 ☐；均未勾选 ☑️。
+- 本地：Core **1430/1430**、Host.Core **219/219**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。提交 `ca17d19` 已推送；GitHub Actions 运行 [#51671274498](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51671274498) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️4/🔄26/⚠️1/☐13；140 追踪项 ☑️21/🔄84/⚠️1/☐34；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-21 R09.03/R09.05 Host 检查单窗口与手动确认（离线子范围）
+
+- 新增 `HostCopilotChecklistWorkspace`：封装 Core 检查单状态机的机型类别、阶段、读取、手动确认、重置、复飞和快照操作，不接模拟器遥测、音频或自动确认。
+- 新增 WPF `CopilotChecklistWindow` 并在 `MainWindow` 增加“检查单...”入口：可选择 4 类机型和 10 个阶段，读取/人工确认当前项、重置当前阶段、报告复飞、前后切换阶段；显示逐项状态、进度、当前期望回答和着陆构型提醒。窗口明确标注不连接机模/模拟器、不播放真实音频、不自动确认。
+- 新增 4 项 `HostCopilotChecklistWorkspaceTests` 覆盖读取不确认、换机型清空、着陆提醒与复飞重置、非法阶段拒绝。本地：Core **1430/1430**、Host.Core **223/223**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- R09.03（手动操作及逐项确认）与 R09.05（着陆构型提醒）按项目“开发完成”规则进入 ☑️；R09.01 仍为 🔄（4 类通用模板不等同全部机型，自动读项/机模联动未完成），R09.02 自动播报仍为 ☐。☑️ 不代表 Windows/MSFS、真实音频或实机验证通过。
+- 提交 `e08d5b4` 已推送；GitHub Actions 运行 [#51672817089](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51672817089) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️4/🔄26/⚠️1/☐13；140 追踪项 ☑️23/🔄82/⚠️1/☐34；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-22 R09.04/R09.06 起飞性能与构型文字播报（离线子范围）
+
+- 新增 Core `TakeoffPerformanceModels`、`TakeoffPerformanceValidator`、`TakeoffCalloutEngine`、`TakeoffCalloutFormatter`：只接受飞行员输入的 V1/VR/V2 与速度单位，未填写的 V 值跳过对应播报；校验 40–250 节、V1≤VR≤V2、单位换算与飞行员确认。按起飞尝试去重，支持 V1、VR、V2、抬轮、正上升率（≥300 英尺/分钟）、起落架及襟翼状态变化的中英文文字事件；中止或新尝试清除旧基线/去重状态，上一航班数据不沿用。
+- 新增 `HostTakeoffPerformanceWorkspace`、WPF `TakeoffPerformanceWindow` 和主窗口“性能播报...”入口：手动输入性能数据和遥测，显示文字播报历史；结束本次航班会清除性能数据。不读取 MSFS/COM 遥测，不推断机型性能，不播放真实音频；“已验证机型性能数据适配器”未实现。
+- 新增 Core 6 项、Host 5 项测试；本地 Core **1436/1436**、Host.Core **228/228**、Python **11/11**、WPF Host Release **0 警告 0 错误**（C# 测试工程保留既有 CS1998 警告）。
+- R09.04、R09.06 进入 ☑️，MOD-22 的两个追踪项均达到开发完成条件；真实遥测、真实音频、经验证的机型性能数据、Windows 人工交互和 MSFS 2024 实机验收仍待电脑验证。
+- 提交 `99f93b6` 已推送；GitHub Actions 运行 [#51674376780](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51674376780) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️5/🔄26/⚠️1/☐12；140 追踪项 ☑️25/🔄82/⚠️1/☐32；电脑验证 0/19，完整产品验收 0/44。
+
+
+<a id="mod23"></a>
+## 2026-12-25 · MOD-23 R11.01–R11.05 AI 机长广播（离线子范围）
+
+- 新增 Core `CaptainAnnouncementModels`、`CaptainAnnouncementService`、`CaptainAnnouncementText`：按飞行阶段自动生成入队广播，支持手动当前阶段、暂停/恢复/停止/重播和上一条重复，支持中英双语、Captain 音色角色以及延误、颠簸、备降场景；已验证输入和自动/手动去重，场景失效后清空旧内容；仅向统一 Global Audio Manager 入队，不合成或播放真实音频。
+- 新增 `HostCaptainAnnouncementWorkspace`、WPF `CaptainAnnouncementWindow` 和主窗口“机长广播...”入口；主窗口持有广播工作区并随窗口关闭释放，自动阶段广播在工作区存续期间持续入队。窗口显示待播/活动队列与手动控制，明确标注不接真实 TTS/音频、场景输入需人工核实。
+- 新增 Core 10 项、Host 4 项（共 2 个测试类）回归；本地 Core **1446/1446**、Host.Core **232/232**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- R11.01–R11.05 进入 ☑️，MOD-23 转为 ☑️；真实 TTS/音色合成、真实音频输出、全局音频优先级/中断联动、Windows 人工交互和 MSFS 2024 实机验收仍待电脑验证，电脑验证 0/19。
+- 提交 `f59abbe` 已推送；GitHub Actions 运行 [#51677589674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51677589674) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️6/🔄26/⚠️1/☐11；140 追踪项 ☑️30/🔄82/⚠️1/☐27；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-24 R12.01/R12.05/V24 AI 客舱广播（离线子范围）
+
+- 新增 Core `CabinAnnouncementModels`、`CabinAnnouncementText`、`CabinAnnouncementService`：按起飞前/滑行/巡航/下降阶段自动映射欢迎、安全须知、空中服务和到达准备广播；支持中文、英文和双语。双语广播由 `Purser`/`CabinCrew` 两个角色和两种语言组成 4 个片段，同一广播仅一个片段处于活动状态。
+- 支持手动开始、暂停、恢复、停止、重播、中断和恢复被中断广播；手动与自动共享当前广播状态并去重；阶段变化会取消旧广播。音频请求只使用 `AudioRole.Purser`/`AudioRole.CabinCrew` 进入统一 `GlobalAudioManager`，不合成或播放真实音频。
+- 新增 `HostCabinAnnouncementWorkspace`、WPF `CabinAnnouncementWindow` 及主窗口“客舱广播...”入口；与机长广播共享同一个 `GlobalAudioManager`。窗口可演示音频队列的开始/完成步骤，明确标注未接真实 TTS/音频与模拟器。
+- 新增 Core 7 项、Host.Core 6 项回归；本地 Core **1453/1453**、Host.Core **238/238**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。仅离线逻辑、队列与 WPF 编译验证，不代表真实音色、音频输出、Windows 人工交互或 MSFS 2024 实机。
+- R12.01、R12.05、V24 进入 ☑️，MOD-24 转为 ☑️；真实 TTS/音色合成、真实音频输出、全局音频优先级/中断联动、Windows 人工交互和 MSFS 2024 实机验收仍待电脑验证，电脑验证 0/19。
+- 提交 `80ae63a` 已推送；GitHub Actions 运行 [#51683164060](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51683164060) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️7/🔄26/⚠️1/☐10；140 追踪项 ☑️33/🔄82/⚠️1/☐24；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-25 R12.02–R12.04 送餐广播（离线子范围）
+
+- 新增 Core `MealServiceModels`、`MealServiceSession`、`MealServiceText`：巡航阶段可自动开始（可关闭，手动开始始终允许），手动与自动共享同一送餐状态；支持餐饮、饮料、特殊餐三类广播入队，以及手动暂停/恢复、颠簸/安全暂停、原因清除、结束和下一航班重置。颠簸/安全暂停未清除前拒绝手动恢复；结束为终止状态，晚到的自动阶段不会再启动。暂停、安全提示使用对应音频优先级并取消未播内容，请求统一使用乘务员角色进入 `GlobalAudioManager`，只入队，不合成或播放真实音频。
+- 新增 `HostMealServiceWorkspace`、WPF `MealServiceWindow` 和主窗口“送餐广播...”入口：按飞机隔离服务，订阅已接受的飞行阶段变化，可演示队列开始/完成；不接真实 TTS/音频、真实颠簸/安全数据源或模拟器。
+- 新增 Core 8 项、Host.Core 7 项回归；本地 Core **1461/1461**、Host.Core **245/245**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- R12.02、R12.03、R12.04 进入 ☑️，MOD-25 转为 ☑️；真实 TTS/音频输出、真实颠簸/安全事件源、Windows 人工交互和 MSFS 2024 实机验收仍待电脑验证，电脑验证 0/19。
+- 提交 `8288cf5` 已推送；GitHub Actions 运行 [#51685348274](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51685348274) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️8/🔄26/⚠️1/☐9；140 追踪项 ☑️36/🔄82/⚠️1/☐21；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-26 R12.06 目的地介绍（离线子范围）
+
+- 新增 Core `DestinationIntroductionModels`、`DestinationIntroductionLibrary`、`DestinationIntroductionService`：仅在已确认的 Descent 进近前窗口、目的地明确、本航班未播且存在文案时，向统一 `GlobalAudioManager` 加入乘务长介绍；队列开始信号作为离线“首个音频帧”记为本航班已播；进入 Approach 撤销未播余量；同一会话内目的地变化、复飞不重置已播标记；新会话按新航班处理；缺文案明确跳过、不抓取或编造。内置 5 个目的地（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY）的项目原创中英文城市与地标文案，不做导航数据库或 MSFS 设施映射声明。
+- 新增 `HostDestinationIntroductionWorkspace`、WPF `DestinationIntroductionWindow` 和主窗口“目的地介绍...”入口；按飞机/会话隔离，订阅已接受阶段与飞行计划变化自动同步；可演示音频队列开始/完成，不接真实 TTS、音频输出或模拟器。
+- 新增 Core 8 项、Host.Core 4 项回归；本地 Core **1469/1469**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- R12.06 进入 ☑️，MOD-26 转为 ☑️；真实 TTS/音频、真实“首个音频帧”检测、Windows 人工交互和 MSFS 2024 实机验收仍待电脑验证；电脑验证 0/19。
+- 提交 `bf4b0d8` 已推送；GitHub Actions 运行 [#51689298241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51689298241) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️37/🔄82/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-27 R13.06 分角色音频设置接入统一队列（离线子范围）
+
+- 新增 `AudioSynthesisSettings` 与 `AudioRequest.Synthesis`：`GlobalAudioManager` 可在入队时按 `GlobalAudioSettings` 的当前角色配置，把当前语言对应的音色、音量、语速、风格与默认输出通道固化到请求；请求显式通道优先，已入队请求不受后续设置修改影响；无效角色/语言仍按既有校验拒绝。
+- Host 主窗口先加载 `HostAudioSettingsWorkspace`，再用同一 `GlobalAudioSettings` 构造共享 `GlobalAudioManager`，传给机长、客舱、送餐与目的地介绍工作区；`AudioSettingsWindow` 的修改作用于后续入队请求。未接真实 TTS 合成/试听/物理输出或模拟器。
+- 新增 Core 5 项回归；本地 Core **1474/1474**、Host.Core **248/248**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。仅队列配置传播与快照验证，不代表真实音色、音频输出或 Windows/MSFS 验收。
+- R13.06、MOD-27 保持 🔄；真实 TTS 合成、试听、物理播放、全局暂停恢复与历史联动仍待开发/电脑验证；电脑验证 0/19。
+- 提交 `0c3434b` 已推送；GitHub Actions 运行 [#51694879843](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51694879843) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️37/🔄82/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-27 R13.07 手动暂停恢复与播放历史 Host 接入（离线子范围）
+
+- `GlobalAudioManager` 新增 `PendingRequests`（返回待播请求快照副本，不改变调度顺序）。新增 `HostAudioPlaybackWorkspace`，在 Host 层封装共享管理器的开始下一条、暂停、恢复、完成、失败、取消、移除待播和清除历史，并提供活动播报/待播/历史快照。
+- 新增 WPF `AudioPlaybackWindow` 与主窗口“音频控制台...”入口：可创建不同角色/优先级/通道的离线演示请求，选择活动播报手动暂停/恢复/完成/失败/取消，显示待播请求、活动播报与内存播放历史，并清理历史。仅驱动逻辑状态机，不合成语音、不打开声卡，也不声称真实音频已暂停或播放。
+- 新增 Core 1 项、Host.Core 3 项回归；本地 Core **1475/1475**、Host.Core **251/251**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- R13.07 进入 ☑️（离线子范围），MOD-27 继续保持 🔄（R13.01/R13.06 与真实 TTS、物理输出待完成）；真实音频暂停/恢复、真实播放历史采集、Windows 人工交互和 MSFS 2024 实机仍待电脑验证；电脑验证 0/19。
+- 提交 `91e9fe8` 已推送；GitHub Actions 运行 [#51697004713](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51697004713) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️38/🔄81/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-28 抢占/过期 Host 控制台接入（离线子范围）
+
+- `HostAudioPlaybackWorkspace` 扩展：按通道启动下一条、确认宿主停止（`ConfirmStopped`）、按请求设置取消/重播中断策略与 UTC 过期时间；快照的停止确认状态汇总全部逻辑通道。WPF 音频控制台加入启动通道、中断策略、过期秒数、“确认已停止”按钮，并在待播/活动/历史视图中显示相关状态。
+- 新增 Host.Core 2 项回归，覆盖 Restart 中断后重排队、Cancel 丢弃、精确 playbackId 校验、过期请求清理和非默认通道抢占确认；本地 Host.Core **253/253**、Core **1475/1475**（未改 Core，沿用同次验证）、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。仅验证离线逻辑队列，不代表真实音频、PTT 或 Windows 人工验收。
+- 提交 `2be0f97` 已推送；GitHub Actions 运行 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- R13.02/R13.03/R13.04/R13.05/R13.08 仍保持 🔄；Host 控制台已可操作抢占与过期，但 PTT 打断、从已播片段继续、真实音频停止确认和实机验证仍未完成。统计不变：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️38/🔄81/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-28 R13.05 消息过期完成审计（离线范围）
+
+- 复核 `GlobalAudioQueue` 的绝对 UTC 过期检查与清理，以及本轮 `2be0f97` 在 `HostAudioPlaybackWorkspace`/WPF 音频控制台加入的过期秒数、过期请求不启动和测试 `HostAudioPlaybackWorkspaceTests`；离线代码、回归、文档与 CI 证据均具备。
+- 将 **R13.05 消息过期** 置为 ☑️（离线子范围）；真实音频/物理播放期间过期仍需电脑验证。MOD-28 继续保持 🔄（R13.02/R13.03/R13.04/R13.08 及真实音频/PTT 片段继续待完成）；统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️39/🔄80/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 证据：`2be0f97`（GitHub Actions [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 成功），文档提交 `db60d96`。
+
+## 2026-12-25 · MOD-32 R15.02 副驾驶与客舱事件记录 Host 接入（离线范围）
+
+- 新增 `HostCrewEventRecorder`：仅在用户启动飞行记录后，将副驾驶检查单/客舱广播事件通过 `FlightRecorder` 写入；飞行 ID 不匹配、未启用对应开关或记录失败时返回 null，不补造时间戳或阶段。
+- 新增 `HostCrewEventSettingsStore`（`crew-event-settings.json`，两个独立开关）、WPF `CrewEventRecordingWindow` 与主窗口“机组事件记录...”入口，可启停记录、切换开关并显示事件。
+- `HostCabinAnnouncementWorkspace` 在已接受的广播开始事件上报客舱事件；`CopilotChecklistWindow` 在检查单读项/确认时上报副驾驶事件；均不连接真实语音、MSFS/COM。
+- 新增 Host.Core 6 项 `HostCrewEventRecorderTests` 与 2 项客舱广播开始事件测试；本地 Core **1475/1475**、Host.Core **261/261**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- 提交 `1d0848e` 已推送；GitHub Actions 运行 [#51710723285](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51710723285) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 将 R15.02 置为 ☑️（离线范围）；MOD-32 保持 🔄（R15.01/R15.08、可选云备份及真实机组语音、Windows/MSFS 实机待做）；统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️40/🔄79/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+
+## 2026-12-25 · MOD-21 R09.02 自动播报（离线子范围）
+
+- `HostCopilotChecklistWorkspace` 增加可选 `GlobalAudioManager`、`AutoReadEnabled`（默认开启）与 `LastAudioMessage`：切换机型类别/阶段、确认、重置和复飞后自动把当前读项文本入统一队列（`AudioRole.Copilot`，中文，`AudioPriority.Routine`，取消旧提示，30 秒过期）；读取只进入 ReadOut，不自动确认。显式读取始终可入队；阶段完成或替换提示时移除旧待播请求。
+- WPF `CopilotChecklistWindow` 增加自动读项开关、初始读取和入队状态显示；主窗口将共享音频管理器传入。无真实 TTS、物理音频输出或模拟器联动。
+- 新增 Host.Core 4 项回归；本地 Core **1475/1475**、Host.Core **265/265**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- 提交 `e366d77` 已推送；GitHub Actions 运行 [#51712984118](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51712984118) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 将 R09.02 自动播布置为 ☑️（离线子范围）；R09.01 仍 🔄（机模联动未完成），MOD-21 保持 🔄；真实 TTS/音频、Windows 人工交互和 MSFS 2024 实机仍待电脑验证；电脑验证 0/19。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️41/🔄78/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-27 R13.01 全角色共享队列与 Host 管制回复消费者（离线子范围）
+
+- `HostAudioPlaybackWorkspace.EnqueueControllerReply(AtcPilotMessageRoutingResult?)`：仅把已处理且文本/语言有效的管制回复以 `AudioRole.AtcController`、`AudioPriority.High`、原回复语言、取消策略和唯一 `atc-reply-` 编号入共享队列；未处理结果、空文本、无效语言被拒绝且不入队。`MainWindow` 在记录管制文本后调用该入口，入队失败只追加日志，不影响会话处理。
+- 该队列现已覆盖 ATC（含管制回复与语音雷达引导）、副驾驶、机长、客舱/送餐、目的地介绍、ATIS/试听与系统警报角色；系统警报/演示请求由 Host 音频控制台入队。仅离线排队与状态，不合成语音、不打开声卡、不声称真实音频或系统级告警源已验证。
+- 新增 Host.Core 2 项回归；本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**（测试工程保留既有 CS1998 警告）。
+- 提交 `0c9f824` 已推送；GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146) 已成功（Linux acceptance、Windows acceptance 均 success）。
+- 将 R13.01 置为 ☑️（离线范围）；MOD-27 保持 🔄（R13.06 与真实 TTS/物理输出待验）；统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️42/🔄77/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-28 R13.02/R13.03/R13.08 离线完成审计
+
+- 复核 `GlobalAudioQueue`/`GlobalAudioManager` 与 Host 音频控制台：优先级顺序为 SafetyCritical → High → Normal → Routine、同级 FIFO；安全关键请求抢占同通道活动播报时必须先收到 `InterruptionRequired`，宿主确认停止后才能开始；不同逻辑通道各自只允许一条活动播报、可并行，同通道禁止重叠。Host 控制台和测试覆盖停止确认、通道启动与抢占范围。
+- 回归证据：`GlobalAudioQueueTests`（优先级/FIFO、通道选择及非法通道）、`GlobalAudioManagerTests`（抢占需确认、确认后停止/重排、同通道互斥、跨通道并行、暂停时抢占）与 `HostAudioPlaybackWorkspaceTests`（控制台确认停止、通道抢占）。本地 Core **1475/1475**、Host.Core **267/267**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 代码状态在 `0c9f824`；对应 GitHub Actions 运行 [#51716937146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51716937146)（Linux/Windows 均 success）；前置抢占与过期控制台提交 `2be0f97` 的 [#51698586790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51698586790) 亦成功。
+- 将 **R13.02、R13.03、R13.08** 置为 ☑️（离线逻辑队列范围）；R13.04 仍 🔄（音频片段续播及真实音频播放未验），MOD-28 保持 🔄；真实音频停止、物理通道绑定、PTT 打断与 Windows/MSFS 实机仍待电脑验证（PC-12/PC-13，0/19）。
+- 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️45/🔄74/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-25 · MOD-13 R06.02 Host 手动计划草稿航点级编辑（离线范围）
+
+- `HostManualRouteWorkspace` 新增 `PreviewInsertWaypoint`、`PreviewReplaceWaypoint`、`PreviewRemoveWaypoint`、`PreviewMoveWaypoint`，复用 `ManualRouteDraftEditor` 生成整版差异审阅；非法位置/标签/首航点入向航路直接拒绝，旧基线返回 `null`，原草稿不变。
+- WPF `ManualRouteWindow` 新增航点级编辑区（位置、标签、入向航路、插入/替换/删除/上移/下移）；每步先看整版差异，明确确认后才替换当前草稿；窗口仅内存状态，关闭丢弃，不写飞行计划文件。
+- 新增 4 项 `HostManualRouteWorkspaceTests`；本地 Core **1475/1475**、Host.Core **272/272**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `8e71022` 已推送；GitHub Actions 运行 [#51737687152](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51737687152) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 **R06.02** 置为 ☑️（按原清单范围：手动输入航路和航点；真实导航数据、Windows 桌面人工操作与实机仍属电脑验证，不计入开发完成）；MOD-13 置为 ☑️；不解析真实导航、不激活计划、不连接 MSFS/COM。统计：44 模块 ☑️10/🔄25/⚠️1/☐8；140 追踪项 ☑️47/🔄72/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序继续其余未完成项中可离线验证的部分；最先为 MOD-09 R05.01 的 WPF 机场地图渲染（仅渲染已核验要素与空态，不伪造地图几何或真实设施数据；R05.02/R05.03/R05.05/R05.09 仍待真实地景/设施证据与实机验证）。MOD-12/14/15 离线可验证部分已完成，不重复作为离线项。
+
+## 2026-12-25 · MOD-32 R15.01 Host 自动飞行事件记录（离线范围）
+
+- 用户启动飞行记录后，`HostCrewEventRecorder` 在 `FlightStarted`/`FlightEnded` 生命周期内按飞行 ID 写入状态、阶段、航线、管制回复、复诵核对和席位/频率变化；仍复用 `FlightRecorder` 校验与 JSONL 写入，不推断缺失值，记录失败不阻断基础管制。
+- `MainWindow` 在 Bridge 遥测（约 1 秒节流状态、捕获阶段/航线事件）、已处理报文（管制事件和席位变化）与 `ReadbackWindow.Verify`（复诵事件）处调用自动记录器；`HostSessionWorkspace.GetLatestCompletedHandoff` 仅提供已完成交接记录用于频率/电台。WPF 入口为“飞行事件...”。不包含真实 COM 调谐、真实音频或 MSFS 实机。
+- 生命周期回归与自动事件测试：`HostCrewEventRecorderTests` 覆盖状态/航向归一、阶段、航线、管制、复诵、转频、错误飞行 ID 忽略及结束写入；本地 Core **1475/1475**、Host.Core **268/268**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `8287b9b` 已推送；GitHub Actions 运行 [#51732013814](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51732013814) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 **R15.01** 置为 ☑️（离线范围）；MOD-32 保持 🔄（R15.08 可选云备份、真实 MSFS/COM 与实机验证待做）；统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️46/🔄73/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：MOD-12/14/15 的离线可验证部分已完成，整体仍为 🔄（剩余为真实 SimBrief 网络/账号、可信导航数据与 FMS/MSFS 适配器、机模接口及实机验证），不得重复作为离线开发项；下一窗口应按清单从其余未完成项中继续可离线验证的部分。
+
+## 2026-12-25 · MOD-39 R16.09 手机及邮箱注册登录、验证与找回（离线账号边界）
+
+- 新增 `AccountModels`、`AccountValidation`、`IAccountService`、`OfflineAccountService`、`AccountSessionVault`（`IAccountSessionVault`、`InMemoryAccountSessionVault`、`AccountScopedDataStore`）与 `AccountClient`：离线参考服务管理验证码 10 分钟有效、60 秒重发冷却、最多 5 次尝试、PBKDF2-SHA256 100000 次凭据、30 天会话与退出/找回撤销；手机号/邮箱注册、验证、登录、找回和退出；重复提交、过期/错误验证码和未知会话返回明确状态。
+- 客户端只保存最小会话信息（令牌不含密码），会话仅存进程内存 vault；切换账号/离线退出清空 `AccountScopedDataStore`；离线退出返回 `SignedOutLocally` 且本地 ATC 继续；服务不可达返回 `ServiceUnavailable` 并保留当前会话；账号云特性状态经 `CloudServiceContinuity` 上报。
+- 新增 `AccountServiceTests` 8 项（含跨账号隔离、离线退出、服务不可达、会话过期）。本地 Core **1519/1519**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `7a49114` 已推送；GitHub Actions 运行 [#51771978541](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51771978541) 两个作业 success。
+- R16.09 置为 ☑️（离线范围）；MOD-39 置为 ☑️（离线账号边界）。真实云账号/短信/邮件、OS 受保护持久化会话、WPF 账号界面与 Windows 实机验证仍属电脑验证；统计：44 模块 ☑️12/🔄24/⚠️1/☐7；140 追踪项 ☑️57/🔄62/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序推进 MOD-35 / R06.04、R16.01 实时航线地图的离线可验证部分（Core 计划线/自机/实飞轨迹/航段进度与失效标注；真实 MSFS 遥测与 Windows 地图渲染仍归 PC-09）。
+
+## 2026-12-25 · MOD-40 R16.10 国内云成本记录与 R16.12 云故障本地管制边界（离线范围）
+
+- 新增 `CloudServiceEvaluation`/`CloudServiceProvider`/`CloudServiceFreeTier`/`CloudServicePrice`/`CloudServiceEvaluationSource`、`CloudServiceEvaluationValidator` 与 `CloudServiceEvaluationJson`，配套 [data/cloud-service-evaluation.json](../data/cloud-service-evaluation.json) 和 [schema](../data/cloud-service-evaluation.schema.json)。记录腾讯云与阿里云国内短信（验证码/通知）的公开套餐价、阶梯价、免费额度条件、来源、抓取日期与限制；未登录账号、未开通服务、未核对实名/企业认证资格与实际账户报价，仅作候选资料，不选定供应商。腾讯云首次开通个人认证 100 条/企业认证 200 条国内验证码/通知短信、3 个月有效；阿里云“100 条免费短信”仅限中国境外，不计入国内免费额度；CloudBase 短信/邮箱额度未取得可核实明细。
+- 新增 `CloudServiceContinuity`：账号、短信验证、云备份、语音合成四类可选云特性独立报告；`LocalBasicAtcAvailable` 恒为 true；未知/故障状态不可用，可用状态清除故障；不发起网络调用，不阻塞本地基础管制。
+- 新增 Core `CloudServiceEvaluationTests` 8 项、`CloudServiceContinuityTests` 5 项，Host.Core `CloudOutageLocalAtcTests` 2 项（全部云特性故障时本地 ATC 仍处理报文，恢复不改变本地会话状态）。本地 Core **1511/1511**、Host.Core **279/279**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `f795dda`、`4a4b873`、`60c0c46` 已推送；GitHub Actions 运行 [#51757846741](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51757846741) 两个作业 success，运行 [#51758815874](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51758815874)（`60c0c46`）两个作业 success。
+- 将 R16.10、R16.12 置为 ☑️（离线范围）；MOD-40 保持 🔄（R16.09 未完成；真实云账号/短信/云备份、实际账户资格与 Windows 实机未验）。统计：44 模块 ☑️11/🔄25/⚠️1/☐7；140 追踪项 ☑️56/🔄63/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序做 MOD-39 / R16.09 手机及邮箱注册登录、验证与找回的离线账号边界（服务端规则、客户端受保护会话、换账号与离线退出数据隔离；真实国内云账号/短信/邮件和 Windows 验证仍待电脑验证）。
+
+## 2026-12-25 · MOD-20 全国航司呼号目录与识别（离线范围；R10.02 仍 🔄）
+
+- `AirlineCallsignCatalog` 由 10 家扩展为 54 家国内公共运输承运人（2026-10 公开航司清单口径）：新增北京航空（BJN/CA，京华，AIR JINGHUA）与中航货运航空（CCO/ZY，远望，AVIC CARGO），移除国航内蒙古（CNM，蒙元/MENGYUAN）。每条记录含中文名、中文简称、中文无线电台呼号、英文名、ICAO、IATA、英文无线电呼号、经交叉核对的英文别名（`RadioAliases`）与来源（`Source`）；ICAO、中文名、中文呼号和英文无线电呼号全目录唯一。
+- 目录增加 `FindAllByIataCode` 返回全部同码航司（CA 4 家：CCA/CCD/BJN/CAO；CZ 2 家：CSN/CSG）；IATA 仅用于识别与冲突说明，仍不参与语音呼号解析。`AtcIntentParser`、`TryResolveCallsign`/`TryNormalizeCallsign` 与 `AirlineCallsignReadout` 覆盖 54 家并保留前导零与尾字母读法。
+- 更新 `AtcAirlineAndRouteRecognitionTests`：目录数 54，ICAO/中文名/中文呼号/英文无线电呼号唯一、字段完整且来源非空，CA/CZ 冲突查询、英文别名（Shanghai Air/China United/Bo Hai/Shunfeng）、中文别名（浪花）、CNM 不存在、BJN/CCO 识别与中英文读法。本地 Core **1498/1498**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `f2a96da` 已推送；GitHub Actions 运行 [#51753147964](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51753147964) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R10.01、R10.03、R10.04、R10.05 置为 ☑️（离线范围）；R10.02 保持 🔄（54 家已用 FAA JO 7340.2P、CAAC 公告与公开航司清单交叉核对，逐家最终核实与真实语音/发音验收未完成）；MOD-20 保持 🔄。统计：44 模块 ☑️11/🔄24/⚠️1/☐8；140 追踪项 ☑️54/🔄65/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：R10.02 剩余为逐家官方来源核实与真实语音/发音验收，不再作为离线代码项。按清单顺序复核 MOD-21 R09.01 与 MOD-27–MOD-38 的剩余项后，确认它们均依赖真实机模/MSFS/COM/音频/外部来源；下一项可离线推进的是 MOD-39 R16.09 账号离线边界或 MOD-40 R16.10/R16.12（国内云成本记录、云故障时保留本地基础管制），以最新交接为准；MOD-42/43 依赖 Windows 安装环境。
+
+## 2026-12-25 · MOD-34 R15.05–R15.07 Host 着陆分析入口（离线范围）
+
+- 新增 `HostLandingAnalysisWorkspace` 与 WPF `LandingAnalysisWindow`，主窗口增加“着陆分析...”入口；只读分析操作员选择的着陆请求 JSON（采样、跑道几何、气象与评分规则取自文件）；`Samples` 为空时按 `FlightId` 从本机航班记录读取 `StatusObserved` 事件构造样本，只使用实际记录到的字段。不连接 MSFS/COM，不改变飞行或电台状态。
+- 请求文件超过 2 MiB、JSON/形状无效、缺少时间策略、无可用样本或归档检索有问题时显式报告，不生成未经验证的合格结论；姿态、构型等未记录字段仍标注缺测。报告展示每次接地的指标/缺测原因、弹跳/再次着陆、评分与规则、复飞。
+- 新增 5 项 `HostLandingAnalysisWorkspaceTests`；本地 Core **1475/1475**、Host.Core **277/277**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
+- 提交 `c997cab` 已推送；GitHub Actions 运行 [#51739517735](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51739517735) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R15.05、R15.06、R15.07 置为 ☑️（离线范围）；MOD-34 置为 ☑️；真实 MSFS/COM、真实天气/机型/跑道规则数据、Windows 桌面人工操作与实机验证仍属电脑验证。统计：44 模块 ☑️11/🔄24/⚠️1/☐8；140 追踪项 ☑️50/🔄69/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：MOD-09 R05.01 的 WPF 地图渲染缺少已核验的机场地图要素数据源，离线阶段无法真实呈现，不重复作为离线项；按清单顺序最先可离线推进的是 MOD-20 R10.01–R10.05 的全国航司目录、英文无线电名称与呼号读音/航班号匹配（真实语音、发音验收与 Windows 实机仍待电脑验证）。MOD-12/14/15 离线可验证部分已完成，不重复作为离线项。
+
+## 2026-12-25 · MOD-35 R06.04、R16.01 离线航线地图与 Host 只读显示（离线范围）
+
+- 新增 `RouteMapModels`、`RouteMapService`：计划线、实际轨迹、自机与已核实进度分层；缺少坐标的航点不猜测、不跨缺口连线；位置过期时停更进度并把自机标记为失效；按计划版本与航点序号推进，不跳到后续同名航点；改版重置进度但保留已飞轨迹。
+- Host 新增“航线地图...”只读窗口和 Canvas 投影图层，`MainWindow` 从 Bridge 遥测写入 `FlightTrackRecorder`，`HostSessionWorkspace.GetActiveFlightPlan` 提供活动计划；不连接 MSFS/COM，不修改飞行或电台状态。
+- 新增 `RouteMapServiceTests` 7 项与 `HostFlightPlanTests.ActiveFlightPlanAccessorReturnsActivatedPlanOnly` 1 项；本地 Core **1526/1526**、Host.Core **280/280**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `82f657b` 已推送；GitHub Actions 运行 [51780774618](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51780774618) 的 Linux acceptance、Windows acceptance 均 success。
+- R06.04、R16.01 置为 ☑️（离线范围）；MOD-35 置为 ☑️（离线核心与 Host 只读显示）。真实 MSFS 计划/遥测接入、Windows 地图窗口人工操作与实机验证仍属 PC-09；统计：44 模块 ☑️13/🔄23/⚠️1/☐7；140 追踪项 ☑️59/🔄60/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序推进 MOD-41 / R16.05、V41 主界面与模块 UI、无线电面板的离线可验证部分（真实 COM/音频与 Windows 实机仍归 PC-15）；MOD-36/37、MOD-38 R16.04 需 MSFS 或真实外部来源，MOD-42/43 需 Windows 安装与兼容环境。
+
+## 2026-12-25 · MOD-41 V41 无线电面板与快捷键冲突检查（离线范围）
+
+- 新增 `RadioPanelModels` 与 `RadioPanelService`（含 `RadioPanelShortcutAnalyzer`）：从当前会话与无线电状态构建只读面板快照，显示 COM1/COM2 主备频率、可用/过期/缺测状态、模拟器发射选择与面板判定发射电台、当前/预期下一/待转频席位、联系状态、待确认复诵与最近发送结果；缺少或过期数据显式标注，不猜测频率、不调谐电台。
+- PTT、复诵、转频快捷键使用统一设置 `HostRadioPanelShortcutStore`（`radio-panel-shortcuts.json`，默认 F8/F9/F10）；无效键或同一按键绑定多个动作（尤其复诵与转频）为硬冲突并在保存前拒绝，问题和冲突在面板显示。该设置不注册全局快捷键。
+- Host 新增“无线电面板...”只读窗口；`MainWindow` 从 Bridge 遥测解析 `com1Khz`/`com2Khz`/主备频率与 `transmitRadio`，断连或无效遥测时清除/保持未知；未接入真实 COM、音频、全局按键捕获或自动改频。
+- 新增 Core `RadioPanelServiceTests` 7 项、Host.Core `HostRadioPanelWorkspaceTests` 7 项；本地 Core **1533/1533**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `f32a5b7` 已推送；GitHub Actions 运行 [#51783851057](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51783851057) 的 Linux acceptance（job 160089300653）、Windows acceptance（job 160089300303）均 success。
+- 将 V41 置为 ☑️（离线范围）；R16.05 仍为 ☐（仪表板与完整功能页未开始），MOD-41 由 ☐ 调整为 🔄。统计：44 模块 ☑️13/🔄24/⚠️1/☐6；140 追踪项 ☑️60/🔄59/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序推进 MOD-41 R16.05 的离线可验证部分（主仪表板/功能页统一会话快照与入口）；真实 COM/音频、全局快捷键注册与 Windows 实机验证归 PC-15。MOD-42/43 需 Windows 安装与兼容环境，MOD-36/37、MOD-38 R16.04 等需 MSFS 或真实外部来源。
+
+## 2026-12-25 · MOD-41 R16.05 仪表板与功能页（离线范围）
+
+- 新增 `DesktopShellModels` 与 `MainDashboardService`：固定仪表板合成连接、当前席位、收发、电台与人工接管状态，缺失/过期/等待转频显式标注并对问题去重；内置七个功能页目录（计划与导航、机场与雷达、机组与客舱、语音、记录与回放、账户与更新、诊断），标明可用/部分可用/不可用；不编造遥测、不强制登录。
+- `MainWindow` 增加顶部固定仪表板与“功能页...”入口；`ModulePagesWindow` 将页面动作路由到现有桌面入口；账户与更新、机场与雷达等未接入部分明确标注；不连接真实 COM/音频、不注册全局快捷键。
+- 新增 Core `MainDashboardServiceTests` 6 项；本地 Core **1539/1539**、Host.Core **287/287**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `901e4d0` 已推送；GitHub Actions 运行 [51787605701](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51787605701) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R16.05 置为 ☑️（离线范围）；MOD-41 由 🔄 调整为 ☑️（离线范围；真实 COM/音频、全局快捷键与 Windows 界面人工操作仍属 PC-15，账户/更新窗口归 PC-16/PC-17 对应项）。统计：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️61/🔄58/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：复核剩余未完成项（MOD-36/37 模拟器交通与联机、MOD-38 R16.04 真实外部来源、MOD-42/43 Windows 安装与兼容环境、R01.10 实机证据、R10.02 发音与语音、V01 真实模型、MOD-40 云服务提供方等）均需 Windows/MSFS 2024、真实 COM/音频或外部来源；离线可验证部分已按清单顺序完成，等待用户提供 Windows 测试环境后按 [PC_VERIFICATION.md](PC_VERIFICATION.md) 统一验证。
+
+## 2026-12-26 · MOD-04 R17.04 Host 离线放行/改航状态入口（离线子范围；MOD-04 仍 🔄）
+
+- 新增 `HostRouteReleaseCoordinator`（Host.Core）与 `RoutePreviewWindow` “放行 / 改航”页：按会话键持有独立 `RouteReleaseGate`；审核航线包按原字节固定独立 SHA-256；支持激活、锚点改航、取消待处理改航；拒绝保留当前快照并返回稳定错误码；不接 COM/MSFS/AtcSession，不生成许可或转频。
+- `MainWindow`、`CoverageWindow` 共享同一协调器并传当前会话 ID；无选中会话时使用 `__preview__` 预览键。
+- 新增 `HostRouteReleaseCoordinatorTests` 6 项；本地 Core **1539/1539**、Host.Core **293/293**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `11b94c7` 已推送；GitHub Actions 运行 [51853620585](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51853620585) 的 Linux acceptance、Windows acceptance 均 success。
+- R17.04、MOD-04 保持 🔄（完整航路点/扇区解析、实际飞行计划接入、真实 COM 与实机仍待完成）；统计不变：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️61/🔄58/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序推进 MOD-09 / R05.01 独立机场地图的剩余离线部分（现有离线图层组装与 Host 入口已具备，缺少 WPF 真渲染/窗口；真实设施数据与实机仍归 PC-04/PC-05）。之后处理 MOD-43 / R16.08 安全退出与凭据清理的离线部分；MOD-36/37/42、MOD-38 R16.04、R01.10 实机、R10.02 语音等仍依赖 Windows/MSFS/真实 COM/外部来源。
+
+## 2026-12-26 · MOD-09 R05.01 独立机场地图离线渲染（离线范围）
+
+- 新增 `HostAirportMapWorkspace`：严格 JSON 读取操作员选择的机场地图请求（2 MiB 上限，拒绝重复属性/未知成员），按可信来源、同一机场、UTC 30 秒内、要素集合完整与唯一要素 ID 调用 `AirportMapService.BuildMapView`；评估时间默认主机 UTC，也可显式提供 UTC 快照时间；不可靠几何保留但清空坐标，不画到 (0,0)。
+- 新增 WPF `AirportMapWindow` 与主窗口“机场地图...”入口：以 Canvas 按东向/北向 mm 绘制可靠点要素，支持跑道/滑行道/机坪/机位图层开关；显示图层说明、要素清单、未绘制要素和问题；不连接 MSFS/COM 或实时交通。
+- `AirportMapService` 地图说明改为“供独立地图窗口渲染，不代表实时模拟器数据”。
+- 新增 `HostAirportMapWorkspaceTests` 5 项；本地 Core **1539/1539**、Host.Core **298/298**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `51c552c` 已推送；GitHub Actions 运行 [51854879532](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51854879532) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R05.01 置为 ☑️（离线范围）；MOD-09 保持 🔄（R05.02/R05.03/R05.05/R05.09 的实时设施证据与实机验证未完成）。统计：44 模块 ☑️14/🔄23/⚠️1/☐6；140 追踪项 ☑️62/🔄57/⚠️1/☐20；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单顺序推进 MOD-43 / R16.08 安全退出与凭据/会话文件清理的离线可验证部分；真实 MSFS/COM、Windows 安装/兼容环境与外部服务验证继续挂起在 PC 清单。
+
+## 2026-12-26 · MOD-43 R16.08 安全退出、凭据与会话文件清理（离线范围）
+
+- 新增 `HostSafeExitService`：应用数据目录下 `active-session.json` 会话标记（schema v1，进程编号+进程启动时间）；`session-policy.json` 持久化网吧模式；网吧模式正常退出清理凭据/账号设置（`simbrief-authorization.json`、`simbrief-settings.json`、`doubao-stt-settings.json`、`doubao-tts-settings.json`）及会话文件（`processed-events.jsonl`、`flight-identities.jsonl`、`history/`、`flights/`），保留音频/机模/回读等非敏感偏好；家庭模式保留本地数据。
+- 启动时 `RecoverPreviousSession` 先于历史/航班存储创建：上一会话进程仍存活则保留标记，进程已死亡按标记或当前策略清理；无效标记只报告、不删除；清理限制在应用数据目录、拒绝重解析点、失败保留标记下次重试。`MainWindow` 增加“网吧模式（退出时清理凭据与会话文件）”复选框，`OnClosed` 在停采集/释放 Bridge 后调用 `CompleteSession`。
+- 新增 `HostSafeExitServiceTests` 9 项；本地 Core **1539/1539**、Host.Core **307/307**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `230c278` 已推送；GitHub Actions 运行 [51856831909](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51856831909) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R16.08 置为 ☑️（离线范围）；MOD-43 由 ☐ 调整为 🔄（R16.13 发布打包、兼容矩阵与验收记录未完成；Windows 安装/网吧环境未验）。统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️63/🔄57/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：复核并推进剩余可离线子项（先评估 MOD-19 / R03.03 驾驶舱手调检测的离线检测子范围）；MOD-36/37 交通与联机、MOD-42 安装程序、MOD-43 R16.13、R16.04 真实来源、R01.10 实机证据等需 Windows/MSFS/外部环境。
+
+## 2026-12-26 · MOD-19 R03.03 驾驶舱手调检测（离线范围）
+
+- 新增 `CockpitManualTuningDetector` 与 `CockpitManualTuningModels`：比较同一 COM 的连续观测，支持调用方传入预期的活动/备用频率；未匹配预期的变化返回 `ManualChange`，匹配预期返回 `ExpectedChange`，不可用/缺测重置基线，过期或重复时间戳的观测被忽略。检测器只报告变化，不调谐电台、不取消命令或改变会话；调用方命中后停止自动流程、重读设备并转人工确认。
+- `HostRadioPanelWorkspace.ObserveTelemetry` 解析 Bridge 遥测后对 COM1/COM2 运行检测，手调命中写入面板 `Issues`；`ClearTelemetry`、基线与不可用状态清除提示。无线电面板仍为只读，不连接真实 COM/音频。
+- 新增 Core `CockpitManualTuningDetectorTests` 9 项、Host.Core `HostRadioPanelWorkspaceTests` 1 项；本地 Core **1548/1548**、Host.Core **308/308**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留 1 个既有 CS1998 警告）。
+- 提交 `bdc43b0` 已推送；GitHub Actions 运行 [51858133566](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51858133566) 的 Linux acceptance、Windows acceptance 均 success。
+- 将 R03.03 置为 ☑️（离线范围）；MOD-19 保持 ⚠️（R03.04 真实主备读回及实机手调、自动流程撤权与六种组合仍待 PC-03/LIVE-01/02 验证）。统计：44 模块 ☑️14/🔄24/⚠️1/☐5；140 追踪项 ☑️64/🔄56/⚠️1/☐19；电脑验证 0/19，完整产品验收 0/44。
+- 下一项：按清单复核剩余开发项的可离线子范围；安装/发布（R16.13）、云备份（R16.06/R16.07）、真实来源（R16.04）、交通与联机（R04.02/R16.02/R16.03/R04.03）及实机/语音项当前依赖 Windows、MSFS 2024、外部服务或真实设备，按电脑验证清单挂起，不因等待而虚构完成。
+
+## 2026-12-26 · MOD-01 R01.10 Host 离线许可审核预览（离线子范围；MOD-01 仍 🔄）
+
+- 新增 `HostClearanceReviewWorkspace`：操作员选择请求 JSON，显式声明呼号、机场、席位/阶段、申请意图与证据输入；未提供 policy 时默认不信任任何观测来源，METAR 必须可解析并同时提供观测时间。审核通过真实 `OperationalClearanceGate` 与临时 `AtcSession`（使用 `OfflineOperationalClearanceEvidenceProvider`）执行；结果仅表示可提交管制员复核，不表示已发出许可。
 - 新增 WPF `ClearanceReviewWindow` 与主窗口“许可审核...”入口：只读显示审核结果、失败原因、证据快照；不接 MSFS/COM/网络，不改变会话、电台或航班记录。
 - 新增 Host.Core `HostClearanceReviewWorkspaceTests` 7 项；本地 Core **1548/1548**、Host.Core **315/315**、Python **11/11**、WPF Host Release **0 警告 0 错误**。
 - 提交 `57a7b26` 已推送；GitHub Actions 运行 [51859522146](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51859522146) 的 Linux acceptance、Windows acceptance 均 success。
@@ -1164,3 +2443,10 @@ MOD-05、MOD-18、MOD-19 和 V19 不增加验收，模块总数和实机进度�
 - Windows acceptance 已加入该测试类，Linux acceptance 继续跑全量 Core。
 - 验收边界：这是离线 Core 会话安全修复，不包含 Bridge 自动身份发现、Host 生命周期接线或真实 MSFS 2024 验证。
 - 本轮未关闭 R01.04、2-2 或启动 2-3。
+
+<a id="r0104-identity-invalidation-ci81"></a>
+## 2026-12-28 · R01.04 身份清理 CI #81 完成
+
+提交 `5c993b5` 修正同一呼号的规范化比较。呼号大小写或首尾空白变化不会清理状态，真实身份变化仍会撤销旧计划、复诵、播报、交接和转频授权。GitHub Actions [CI #81](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52172928408) 的 Linux/Windows 双作业均 success。Linux Core 1677/1677、Host.Core 364/364、Python 11/11；Windows 定向回归、WPF 构建、官方 SDK Bridge 编译/链接及 Bridge Monitor 打包均通过。
+
+这仍是离线 Core 安全修复。Bridge 自动身份发现、Host 生命周期完整接线、COM/TTS 链和真实 MSFS 2024 验证没有完成，因此 R01.04、2-2 和 2-3 的总体状态不变。

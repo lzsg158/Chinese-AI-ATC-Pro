@@ -1,10 +1,7 @@
-Warning: truncated output (original token count: 65458)
-Total output lines: 1549
-
 
 ## 2026-12-28 · R01.04 会话身份变化清理
 
-- `AtcSession.UpdateAircraft` 检测到呼号变化时，立即清除旧飞行计划、待复诵指令、活动复诵播报、待交接目标和转频授权。
+- `AtcSession.UpdateAircraft` 检测到规范化呼号发生变化时（大小写和首尾空白不算变化），立即清除旧飞行计划、待复诵指令、活动复诵播报、待交接目标和转频授权。
 - 旧活动播报写入 `ReadbackPlaybackCancelled`，旧待复诵写入 `ReadbackInstructionCancelled`，旧交接写入 `ControllerHandoffCancelled`，状态为 `CancelledByIdentityChange`。旧 playbackId、handoffId 和 instructionId 在身份变化后均不能继续完成或确认。
 - 相同呼号的遥测更新不清理现有状态。该清理只解决 Core 会话内的身份绑定，不代表 Bridge 自动发现或 MSFS 实机验收。
 # API and Integration Reference
@@ -609,7 +606,426 @@ Confirmed 只说明本次换席已取得一条有效应答。真实 Host 订阅�
 1. 只接受当前 W01 状态为 Current、序号与观察一致且由当前请求验证的明确主目标/主连接 Unavailable 证据。Unknown、Available、过期、错对象或错序号均拒绝。
 2. 必须仍由当前源席持有交出权；飞行员接管、控制代次变化或旧电台操作未明确收束时拒绝。
 3. 规则必须为 Approved，具有审核记录、审核方、64 位十六进制 SHA-256 格式摘要及不晚于当前时刻的审核时间；Draft 和 Revoked 永远不能候选。有效期采用起始包含、结束不包含。
-4. planVersion、co…15458 tokens truncated…unwayDesignator` 和带非空 `EvidenceReference`、合法阈值/单位的 `LandingScoringRule`。引擎不内置通用机型限值；异机/异跑道、空证据、空规则、非法范围或单位时 `LandingScoringStatus.Unavailable`，无规则时只返回指标和问题。
+4. planVersion、coverageVersion、frequencyPlanVersion、airportRecordId、routeKey、legIndex、sourcePositionId、primaryTargetPositionId、失败类型/对象、飞行阶段和 COM 必须与当前请求精确一致。
+5. 备用目标不得等于源席或主目标。只查找规则指定 ID 的唯一直接有向边，要求 source → fallback 方向、当前覆盖版本、连接启用、目标席启用。反向边、多跳、缺边、重复边或复用主连接 ID 均拒绝。
+6. 规则中的主故障域必须与当前权威拓扑快照完全一致；规则备用依赖必须与当前备用直连的依赖集合完全一致；两组集合不得相交。缺失、冲突或共享故障域均拒绝。
+7. 规则必须明确列出全部 12 项当前安全电台能力，且当前同一 COM、同一连接代次的能力快照必须全部 Supported 并且新鲜。跨 COM 能力不作推断。
+
+唯一合格规则的结果仅为 `SingleCandidateAvailableForReview`。它不是运行许可、不是自动备用授权，也不能创建新 handoffId。结果对象的 `MayCreateHandoffRequest`、`MayWriteRadio`、`MayChangeActivePosition` 永远为 false。零候选或多候选一律 ManualOnly，不会按顺序挑选第一条。
+
+**信任边界：** 当前代码检查审核字段完整性和摘要格式，但不验证签名、审核方身份或撤销服务真实性。Approved 是规则数据的声明，不等于可信授权。真实 Host 审核/撤销发布服务仍须另行设计和验证。此接口没有接入运行时，也没有任何正式备用规则。
+
+
+<a id="fallback-rule-official-verification-v3"></a>
+## ARCH-204 · 官方签名、规则摘要与撤销验证（离线验证门）
+
+实现入口：
+
+- `FallbackRuleCanonicalizerV3`：固定字段顺序、UTF-8、BinaryWriter 长度前缀和域分离的规范化二进制编码。规则 SHA-256 摘要覆盖规则身份、官方审批元数据、机场/航段、方向、席位、故障对象、版本、故障域、飞行阶段、COM 能力和有效期；仅排除摘要字段本身，避免递归。
+- `OfficialFallbackRuleSignatureV3` / `SignedFallbackRulePackageV3`：官方签名信封。固定算法为 ECDSA P-256、SHA-256、IEEE P1363 64 字节签名；签名绑定规则摘要、AuthorityId、KeyId、签署时间和审批序号。
+- `FallbackRuleTrustStoreV3`：由受信任应用启动链固定/注入的官方公钥集合。每个 KeyId 唯一，验证 authority、曲线、有效期及撤销状态。传入的信任库对象本身不是信任根。
+- `OfficialFallbackRevocationSnapshotV3`：官方签名撤销快照，包含单调递增序号、签发时间、失效时间及精确 ruleId/ruleVersion/digest 撤销项。
+- `FallbackRuleOfficialVerificationGateV3.Evaluate`：验证官方规则签名和最新撤销快照；只有全部检查通过才返回 `EligibleForCandidateQualification`。
+
+强制规则：
+
+1. 规则内容或审批字段任何一字节变化都会改变规范化摘要，原官方签名随即失效。
+2. 官方签名只接受受信任公钥；签署时间必须处于密钥有效期，并与规则 `ReviewedAtUtc` 一致。规则审批序号不得低于调用方持久化的最低已见序号。
+3. 必须取得官方签名的撤销快照。快照最长有效 24 小时；过期、未来、签名无效、authority 不符或序号回退均拒绝。当前 Core 接收最低撤销序号参数，Host 持久化最高已见序号尚未实现。
+4. 官方撤销按 ruleId、ruleVersion 和精确摘要匹配。命中撤销项即拒绝，不存在本地管理员二次确认或本地停用审批门。
+5. 规则尚未生效、已经过期、未获官方批准或规则对象自带撤销元数据时拒绝。
+6. 任一环节缺失或未知都不能降级为“已批准”；没有新鲜撤销快照时不允许进入候选资格核验。
+7. 门禁通过仅允许进入后续只读候选资格核验。结果的 `MayActivateRuntime`、`MayCreateHandoffRequest`、`MayWriteRadio` 和 `MayChangeActivePosition` 永远为 false。
+
+**尚未完成的信任边界：** 仓库不包含官方私钥或生产公钥。生产公钥必须通过受信任应用更新/根密钥引导固定，不能从普通网络响应直接信任。官方签名工具、正式发布服务、撤销快照发布服务、撤销/审批最高序号持久化及真实 Host 集成尚未实现。当前 Core 接口和测试只证明离线密码学验证逻辑，不代表生产签名与撤销服务已上线。
+
+<a id="r0503-live"></a>
+## 2026-12-17 · MOD-09 / R05.03 实时机场读取与故障隔离
+
+[实时协议](../sdk/README.md#live-facility)只扩展带 ICAO 参数的飞行会话。新增 facilityRetry 通知，facility 与 facilityResult 增加 generation、requestId、attempt。每次重试单独编号，成功行先于对应结果。最终结果的 taxiData 区分存在记录、缺少滑行数据和未知。缺字段或缺少对应完成结果时禁止自动启用引导。导入账本仍只使用原专用扫描证据，禁止将实时输出当作完整扫描。该接口未实现地图、机位匹配、滑行路线重算或驾驶舱控制。
+
+<a id="r0503-receiver"></a>
+## R05.03 · 实时机场设施接收组件
+
+`LiveAirportFacilityReceiver` 是供 Windows Host 调用的 .NET 接收层，不是桌面进程。它按已验证的机场目录、设施账本和当前 Host 证据创建。Host 必须为每次 Bridge 启动发放独立进程令牌，并独立确认该安装的机场设施键、扫描及逐机场证据摘要、当前地景包和地景审核摘要。不能从 Bridge 输出反推地景已审核或适用。
+
+Host 串行传入刚读取的私有标准输出行和当前证据，流结束时传 EOF，每次使用前查当前快照。只在同次完整批次通过请求、机场、区域、代次、列表数量及唯一索引核对后提供只读快照。失去证据、旧连接、遥测过期、换代或缺完整结束不能启用旧设施。缺滑行网络时，其余已核验记录可保留，不能据此发布滑行路线；机坪未读到仍为未知。组件不写电台、自动驾驶、台账或许可，独立遥测与基础管制路径不以设施快照为前置条件。
+
+<a id="r0503-process-host"></a>
+## R05.03 · Bridge 进程接线
+
+`LiveAirportBridgeHost` 是 .NET 宿主进程适配器，不是桌面可执行程序。它持有配置指向的独立 Bridge 进程和只读输出通道，按进程令牌接收独立的遥测和设施记录；设施需要当前有效的设施与地景审核证据。进程本身以及输出都不是地景审核来源。Host 的实际部署仍须提供受信安装路径和当前地景证据，不得根据包目录存在就声称已加载。
+
+断流、退出或换会话须停止使用该进程的旧设施快照。设施降级不应撤销独立的新鲜遥测。组件只供当前会话读取，不接管电台、自动驾驶、席位或许可。保留现有离线扫描和正式频率表。
+
+<a id="r0504-r0505-offline"></a>
+## R05.04 · 机位类型与实际连桥分开
+
+对当前通过核验的设施批次，以机场目录编号和所选停机位的 SDK 名称、后缀、编号进行精确识别。只有完整的机位列表中名称和后缀唯一、廊桥明确指向该名称和后缀、且引用的滑行点真实存在，才可认作廊桥机位。同机场同名同后缀的两个编号不共用结论。[MSFS 2024 官方设施字段](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/facilities/simconnect_addtofacilitydefinition/)中的 `JETWAY.PARKING_SPOT` 是滑行点索引，不是停车号，也不是机位列表索引。
+
+没有廊桥记录、机位记为机坪类型都不证明是远机位。远机位需要调用方独立核验的该机位说明，并绑定当前设施批次和地景证据；矛盾、缺记录或失效时返回未知。机位类型不表示舷梯已连接；当前 Bridge 未采集实际连桥状态。官方[实时廊桥数据接口](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/facilities/simconnect_requestjetwaydata/)另有机位索引，不能混用。
+
+<a id="r0505-offline"></a>
+## R05.05 · 离线滑行规划与校验
+
+`ReviewedTaxiGraph` 只接受独立核验、有明确类型和方向的模拟滑行路网。地景、进程、设施请求、路网审核及权限由调用方提供当前版本，对应有效期。不能把 SDK 原始 START/END 同号值猜成滑行点或机位。关闭、非航空器通行、跑道、未获许可或占用未知的路段不生成方案。规划使用明确起终点，不穿过等待点、中间机位或跑道，可在等待点结束。仅给出完整的离线规划候选，不发放许可；再次使用前依当前版本、时间、起终点和有向边重新校验，不复用旧结果。没有生产路网或许可提供方，本接口不做偏航重算（R05.09）。
+
+<a id="r0602-manual"></a>
+## R06.02 · 手动飞行计划草稿
+
+`route-manual <起飞机场目录编号> <到达机场目录编号> <导航版本> <航点> [via:航路] <航点> ...` 是现有演示程序的离线入口，仅接收手工参数。机场目录来自程序附带的数据，不读取用户指定文件。航空数据仍未核验，返回 `source=manual`、`isResolved=false` 的不可变草稿。保留声明版本、原始航点标签、顺序、同一标签出现次数及选填入向航路；不修改大小写，不猜位置，无效输入整单拒绝。草稿不是 `RoutePlan`，不导入 .PLN/EFB、不使用 SimBrief、不核准 AIRAC、不写模拟器、不激活飞行计划。
+
+<a id="r0602-edit"></a>
+## R06.02 · 审阅并整体替换手动草稿
+
+`ManualRouteDraftEditor` 仅保存会话内未解析草稿。编辑端先保留 `Current` 快照，再提交同目录、同版本的新草稿供 `PreviewEdit` 对照。审阅项包含两端机场和声明导航版本的变化，以及按输入位置对照的航点增删和变更（含原始标签、出现次数及入向航路）；位置对照不是导航点等价匹配。用户确认后才对该审阅调用 `TryCommit`。当前版本已变或无变化则不提交，成功时一次替换整版；不改活动计划，不发出管制指令。目录版本改变时重新核对初始草稿，不迁移旧审阅。
+
+<a id="r0602-review-entry"></a>
+## R06.02 · 现有手动入口的审阅与确认
+
+现有 `route-manual` 无附加参数时仍只输出一行原草稿 JSON。输入一整份原草稿后，可附 `--review <起飞编号> <到达编号> <导航版本> <航点> ...` 输入一整份候选草稿。先验证两份输入，再输出 `stage=review`（原草稿、候选稿及按位置列出的差异）。若有变化，先显示差异再从标准输入读取一行；只有准确输入 `confirm` 才在本次进程内替换整份草稿。其他输入、空行或 EOF 不改变草稿。最后用 `stage=result` 回报确认结果与当前草稿版本。无变化不等待输入，不增加版本。两份草稿均未解析，不保存文件，也不写活动飞行计划或模拟器。
+
+<a id="r0109-event-journal-persistence"></a>
+## R01.09 · 本地持久化 ATC 会话事件历史
+
+IAtcSessionEventJournalSink 是 ATC 会话与持久化层之间的可选边界。AtcSession 可通过 eventJournalSink 注入本地存储；未注入时继续使用内存事件日志，并报告 NotConfigured。注入后，每个事件先进入会话内存日志，再交给存储层追加。持久化失败只将会话记录状态置为 Degraded，后续不再尝试写入该会话；不会回滚内存事件，也不会中断管制会话的处理。
+
+AtcSessionEventJournalFileStore 的数据格式与约束：
+
+- Host 显式提供本地目录；每个会话写入一个 <SessionId>.jsonl 文件，每行包含版本化信封（当前 schemaVersion=3，读取器接受 schemaVersion=1、2、3）和一个完整事件。
+- 使用稳定会话/事件 GUID、单调递增序号、UTC 非递减时间戳及字符串枚举。当前写入 schemaVersion=3；读取器同时接受 schemaVersion=1、2、3。
+- 单事件上限 64 KiB、单会话上限 32 MiB、单会话最多 100,000 个事件。
+- 追加时拒绝序号跳跃/重复、重复事件 ID、时间倒退、非法身份及超限记录。
+- ReadSession 严格检查版本、UTF-8、JSON 重复字段、事件身份、顺序、时间戳和完整行；发现损坏或截断时拒绝返回部分历史。
+- ListSessions 返回目录中经过完整校验的会话摘要。
+
+Core 的 `AtcSessionEventJournalFileStore` 不自行选择目录。当前 Windows Host 开发预览把新会话写入 `%LOCALAPPDATA%\ChineseAiAtcPro\history`，并只在该会话创建时注入 sink；已经存在于管理器中的会话不会被重新接线。Host 不访问云服务，不写入 MSFS。保留策略、静态加密、真实窗口运行验收和最终产品 UI 仍未完成；这是 R01.09 的离线开发预览，不代表完整产品功能已验收。
+
+
+### R01.09 · 通话历史与复诵历史查询
+
+`AtcSessionEventJournalFileStore.ReadCallHistory(sessionId)` reconstructs conversation turns from `PilotMessageReceived` and `ControllerResponseGenerated` events sharing a correlation ID.
+
+- Each entry includes session/correlation IDs, callsign, pilot message, received UTC timestamp and sequence, optional controller response, optional response UTC timestamp and sequence, and controller station.
+- A pilot message remains visible when the session ends before its response is durably recorded; the response fields are null rather than silently dropping the call.
+- Duplicate/blank correlation IDs, controller responses without a matching pilot message, and responses recorded before their pilot message are rejected as invalid history.
+- Results are ordered by the original pilot-message sequence and exposed through a read-only collection.
+
+`ReadReadbackHistory(sessionId)` returns all readback lifecycle events in original event order: mode changes, instruction assignment, waiting for a trigger, dispatch, dispatch rejection, verification, correction, and the separate playback started/completed/failed/cancelled states. The returned collection is read-only and retains the original event IDs, instruction IDs, statuses, timestamps and sequence numbers.
+
+Both methods first call `ReadSession`, so they inherit full file-integrity, schema, event identity, ordering and truncation checks. The WPF Host preview now calls these APIs in a local history window; production UI acceptance, retention policy and encryption remain outstanding.
+
+### R01.09 · 通话历史搜索与 JSONL 导出
+
+`AtcSessionEventJournalFileStore.SearchCallHistory(AtcCallHistorySearchQuery)` supports:
+- Optional session ID; when omitted, search all locally persisted sessions.
+- Exact callsign match, case-insensitive.
+- Case-insensitive substring search across pilot message and controller response.
+- Exact controller-station filter.
+- Inclusive UTC receipt-time bounds (`FromUtc` / `ToUtc`).
+- Bounded result count: default 500, allowed range 1–10,000.
+- Results ordered newest-first and returned as a read-only collection.
+
+Search validates all session files before returning. If any session file is malformed, truncated or inconsistent, the operation fails closed rather than returning partial or misleading results. Time bounds must be explicit UTC offsets; inverted ranges and invalid filters are rejected.
+
+`WriteSessionJsonLines(sessionId, destination)` exports the complete validated session as canonical schema-versioned JSONL. It validates the entire source journal before writing, leaves destination-stream ownership with the caller, and does not mutate the stored source journal. Stream write errors propagate to the caller; export is an explicit host action and is not part of ATC message processing.
+
+These are Core data APIs. The WPF Host preview now exposes a searchable history window and whole-session JSONL export, but no user-facing time-range filter, retention/encryption implementation, Windows runtime acceptance or MSFS live acceptance is implied.
+
+
+### R01.09 · Host 本地历史接入与查询窗口（开发预览）
+
+- `HostSessionWorkspace` 构造函数可接收可选 `IAtcSessionEventJournalSink`，只用于之后通过 `AddAircraft` 新建的会话；已注册会话的持久化配置不在后台被替换。
+- `HostHistoryWorkspace` 封装一个本地目录：提供会话列表、通话搜索、复诵历史读取和整会话 JSONL 导出。默认目录为 `%LOCALAPPDATA%\ChineseAiAtcPro\history`；用户可注入其他目录。
+- 文件导出先校验完整会话，在目标目录写入临时文件，完成后再替换目标。导出目标不能位于通话历史目录内，避免覆盖活动会话文件或在该目录写入无法识别的 `.jsonl` 文件。
+- WPF Host 增加“通话历史...”窗口：可按会话、呼号、内容关键词和管制席位查询通话，自动加载最近最多 500 条；复诵页按所选会话加载；可导出所选会话的完整事件日志。目录初始化失败时会话仍可在内存模式处理，所选会话显示历史存储状态和错误码。
+- 该窗口只读取本地记录，不删除、不修改源文件；搜索或导出遇到损坏文件时拒绝返回部分历史。界面尚未经过 Windows 桌面人工验收，也不包含保留策略、静态加密或云备份。
+
+### R01.10 · 确定性安全许可审核门
+
+`OperationalClearanceGate.ValidateAsync(proposal, context, nowUtc)` accepts only structured candidates for pushback, taxi, takeoff and landing. It does not create spoken clearance text, issue an operational clearance, tune COM or write to MSFS.
+
+The gate obtains current data only through the trusted host boundary `IOperationalClearanceEvidenceProvider`. AI/NLU code must not supply or implement this provider. A missing provider, null snapshot, provider exception, invalid identity, stale/future timestamp, unknown state or conflicting evidence is rejected.
+
+Context checks bind the proposal to the current session, callsign, airport, active controller position role and flight phase:
+- Pushback: GND/APRON while Parked.
+- Taxi: GND while Parked or Pushback.
+- Takeoff: TWR while Taxi.
+- Landing: TWR while Approach.
+
+All four require a verified active radio and a UTC evidence snapshot no older than five seconds by default (the configured maximum is bounded to one minute). Pushback requires a clear stand area and validated ground route. Taxi requires a validated route and runway crossing marked NotRequired or Authorized. Takeoff/landing require an exact runway match, clear runway occupancy, weather marked WithinLimits and traffic separation marked Satisfied.
+
+The only positive result is `ValidatedForControllerReview`; this means the candidate may be presented for controller review, not that a clearance has been issued. AtcSession integration and durable audit events are described below; a production evidence provider and Windows Host integration are still absent, so the default no-provider configuration always fails closed.
+
+
+
+### R01.10 · AtcSession 接线与持久化审核事件
+
+`AtcSession` accepts an optional `OperationalClearanceGate` in its constructor. When omitted, it creates a gate with no evidence provider, so reviews fail closed by default.
+
+`ReviewOperationalClearanceAsync(proposal, airportId, nowUtc, cancellationToken)` builds the trusted session context from the session's own ID, current aircraft callsign, active controller station and flight phase. The airport ID must be supplied by the host/simulator adapter, not by NLU. The method records a `OperationalClearanceReviewRequested` event before validation, then records either `OperationalClearanceReviewCompleted` or `OperationalClearanceReviewCancelled` with the same correlation ID. A session identity, active station or flight-phase change while the evidence provider is running forces a rejected result.
+
+Completed audit events retain the bounded proposal, validation status, every rejection reason, evidence snapshot ID and the complete structurally valid evidence snapshot. Structurally invalid evidence is not copied into the audit payload. `ReadClearanceReviewHistory(sessionId)` returns request/completion/cancellation events in original sequence.
+
+Evidence freshness is evaluated at decision time, including the elapsed duration of the asynchronous evidence-provider lookup; a snapshot that was fresh when requested but too old when returned is rejected.
+
+The only positive result is `ValidatedForControllerReview`; neither this method nor the audit log issues a clearance, plays speech, tunes COM or writes to MSFS. Local journal schema V2 writes the new fields and continues to read V1 and V2 records. Production evidence-provider and Windows Host integration remain outstanding.
+
+
+## R01.10 · SimConnect ambient weather observation
+
+The read-only Bridge telemetry may include a separate ambient-weather sample with the fields documented in `sdk/README.md`: sample latitude/longitude, Bridge sample age, wind velocity/direction, ambient particle visibility, temperature, precipitation rate/state and pressure. The .NET `LiveAirportBridgeHost.LatestWeather` property exposes a typed sample bound to the Bridge process instance, generation and telemetry sequence. Individual invalid fields remain unknown; a stale sample or sample without valid coordinates is not exposed.
+
+This is an observation contract only. It does not provide airport METAR, RVR, cloud base, runway occupancy or traffic separation, and it does not create `WeatherOperationalStatus.WithinLimits`. In particular, MSFS documents `AMBIENT VISIBILITY` as particle visibility, not a substitute for meteorological visibility/RVR. Airport-specific weather evidence and operating-limit policy remain outstanding.
+
+## R01.10 · SimConnect nearby-aircraft observation
+
+The live Bridge uses SimConnect_RequestDataOnSimObjectType with SIMCONNECT_SIMOBJECT_TYPE_AIRCRAFT and a 100 km radius. The request response's dwentrynumber and dwoutof fields define the 1-based position and total count of the returned object set. The Bridge limits a batch to 256 objects and validates the fixed data-definition layout before parsing each row.
+
+Each trafficTarget contains process-local object ID, a process-local stable `trafficToken`, request/generation/base-telemetry provenance, entry index, callsign/airline/flight number/title, position, altitude, ground speed, vertical speed, heading, AGL and on-ground state. The Bridge assigns the token from object ID plus callsign/airline/flight-number/title continuity; a complete traffic enumeration retires absent tokens, incomplete enumerations do not, and flight/model changes reset the registry. Tokens are never reused after retirement/reset within the Bridge process and do not survive a process restart. The Host requires a positive token unique within each batch. A following trafficSnapshot reports expected, received, valid target, user-aircraft, invalid and duplicate counts, enumeration completeness, truncation and protocol-error flags.
+
+LiveAirportBridgeHost.LatestTraffic exposes the typed snapshot. The Host independently validates row bounds, duplicate IDs/indices, request/generation binding, counters and receipt-time freshness. IsComplete is true only if both Bridge and Host completeness checks pass. Incomplete rows remain diagnostic/display observations only and cannot be used as traffic-separation evidence. A no-response batch has ExpectedCount = null and means unknown, not zero traffic.
+
+This is raw aircraft-object telemetry only. It does not yet derive separation, runway occupancy, conflict state or a positive operational-clearance evidence snapshot. The first implementation does not claim all multiplayer providers, helicopters, ground traffic or external flight data are covered. Native official-SDK Windows compilation and live MSFS validation remain outstanding.
+
+## R01.10 · Deterministic traffic conflict projection
+
+TrafficSeparationEvaluator.Evaluate(userTelemetry, trafficSnapshot, policy) returns a TrafficSeparationAssessment. The evaluator requires an explicit TrafficSeparationPolicy containing the required coverage radius, airborne horizontal/vertical thresholds, ground horizontal threshold, prediction horizon, maximum snapshot/sample ages, maximum time alignment and minimum speed for requiring a track vector. No default minima are supplied.
+
+Before evaluating pairs, it verifies:
+- the user telemetry and traffic snapshot share the same Bridge process instance and flight generation;
+- the user telemetry sequence is at or after the snapshot's base telemetry sequence and remains within the allowed sequence window;
+- the traffic enumeration is complete, untruncated, non-protocol-error, has exactly one user-aircraft row, consistent counters and the expected number of target rows;
+- each target has a unique object ID and enumeration entry, valid position/altitude/speed/vertical rate, a valid sample time and a fresh sample;
+- user and target samples can be aligned to the current assessment instant;
+- the observed radius covers the maximum validated relative closing distance over the configured horizon plus the assessment age and horizontal threshold.
+
+The evaluator projects every sample to the current assessment instant using a great-circle range/bearing calculation, then a local tangent-plane position with constant true ground track, ground speed and vertical rate. It evaluates every aircraft pair. A projected airborne conflict exists only when the time interval inside the horizontal threshold overlaps the time interval inside the vertical threshold. A ground-ground pair uses its separately configured horizontal threshold.
+
+The projection result uses TrafficProjectionStatus.Unknown, NoConflictWithinProjection or ConflictPredicted. This type is intentionally distinct from the operational TrafficSeparationStatus; the evaluator is not wired to IOperationalClearanceEvidenceProvider and cannot itself produce a positive clearance. The projection assumes constant ground track and vertical rate over the configured horizon and covers only the supplied complete SimConnect aircraft-object enumeration. It does not claim external multiplayer-provider coverage or certify regulatory separation.
+
+The test policy's numeric values are synthetic regression inputs only. No project-wide or regulatory separation minima have been approved. Production policy, runway occupancy, airport-local weather evidence, official SDK native build and live MSFS validation remain open.
+
+## R01.10 · Runway occupancy observation
+
+RunwayOccupancyEvaluator.Evaluate(facilityReceiver, currentEvidence, userTelemetry, trafficSnapshot, requestedRunway, policy) returns a RunwayOccupancyAssessment. It requires a LiveAirportFacilityReceiver previously created through TryBind using the reviewed airport mapping/scenery ledger, and calls Current(currentEvidence) again before consuming its published batch. A missing, stale, revoked or mismatched evidence binding returns Unknown.
+
+RunwayOccupancyPolicy is explicit and has no production defaults. It supplies maximum traffic/user/sample ages, maximum sample-time alignment, an aircraft reference-point geometry margin and a low-aircraft AGL threshold. Invalid policy values return Unknown.
+
+The evaluator validates:
+- exact airport/process/generation binding between facility receiver, user telemetry and traffic snapshot;
+- fresh user telemetry and a complete, non-truncated, non-protocol-error traffic enumeration with exactly one user-aircraft row and consistent counts;
+- target object IDs and entry numbers are unique, sample positions/AGL and sample times are valid, and every sample is fresh;
+- the airport root's runway count equals the complete set of unique runway rows;
+- runway center, heading, length, width, both runway-end identifiers/designators and operational flags are in range;
+- the requested runway designation matches exactly one primary or secondary runway end;
+- the entire runway rectangle plus explicit margin fits within the traffic observation radius around the user aircraft.
+
+The runway rectangle uses the facility center coordinate, true heading, length and width. Aircraft points are projected with great-circle range/bearing into along-runway and cross-runway coordinates. The user aircraft and nearby targets are both checked. An on-ground aircraft within the rectangle returns AircraftOnRunway; an airborne aircraft at or below the configured low-AGL threshold returns LowAircraftWithinRunwayFootprint; otherwise the result is NoSurfaceOrLowAircraftDetectedWithinObservedSet.
+
+The result uses RunwayObservationStatus, intentionally distinct from operational RunwayOccupancyStatus. In particular, NoSurfaceOrLowAircraftDetectedWithinObservedSet is not proof of runway clearance and cannot populate OperationalClearanceEvidenceSnapshot.RunwayOccupancy = Clear. The evaluator only covers the complete supplied SimConnect aircraft-object set; it does not establish ground-vehicle or external multiplayer-provider coverage. It is not wired to IOperationalClearanceEvidenceProvider.
+
+The numeric values used in tests are synthetic regression fixtures, not approved operational policy. Native official-SDK Windows compilation, live MSFS sampling, broader traffic-provider coverage and production evidence-provider integration remain open.
+
+## R01.10 · Airport-local ambient weather observation
+
+AirportAmbientWeatherEvaluator.Evaluate(facilityReceiver, currentEvidence, userTelemetry, weatherSample, policy) returns an AirportAmbientWeatherAssessment. It consumes a LiveAirportFacilityReceiver bound through the reviewed airport/scenery evidence path and rechecks Current(currentEvidence) before using the airport reference coordinate.
+
+AirportAmbientWeatherPolicy explicitly supplies maximum weather age, maximum user-telemetry age, maximum sample-to-user distance, maximum distance from the airport reference coordinate and maximum user AGL. It has no production defaults. Invalid policy values return Unknown.
+
+The evaluator requires:
+- current airport evidence and a complete airport root row with matching ICAO/region and valid coordinates;
+- same Bridge process instance and flight generation for facility evidence, telemetry and weather;
+- exact weather/telemetry sequence equality;
+- fresh weather and telemetry with aligned Bridge elapsed time, including a cross-check between weatherAgeSeconds and weatherObservedElapsedSeconds;
+- user aircraft on the ground and below the explicit AGL limit;
+- weather sample position close to the user aircraft and within the configured airport-reference radius;
+- at least one valid ambient weather field, with each supplied value in range.
+
+The result uses AirportAmbientWeatherStatus.LocalAmbientSampleAvailable or Unknown. It returns the raw BridgeWeatherObservation and sample distances for diagnostics. It does not calculate weather minima and does not create WeatherOperationalStatus.WithinLimits.
+
+MSFS 2024's ambient weather SimVars are calculated at the user aircraft position. The legacy SimConnect weather station/interpolated-observation functions are marked deprecated in the 2024 API. AMBIENT VISIBILITY is particle visibility only, not meteorological visibility or RVR. The observation therefore cannot be treated as airport METAR, RVR, cloud base or certified surface weather. A remote or airborne sample remains Unknown.
+
+## R01.10 · METAR/SPECI report parser
+
+MetarReportParser.Parse(rawReport) returns MetarReportParseResult. It accepts METAR/SPECI reports with an explicit report-type prefix, and provider raw reports beginning with a four-character station identifier. It validates the station identifier and DDHHMMZ group before producing a MetarObservation.
+
+The parser extracts:
+- wind direction, speed, gust and variable direction; KT, MPS and KMH are normalized to knots;
+- prevailing visibility in metres or statute miles, preserving Exact/AtLeast/LessThan qualifiers;
+- runway visual range by a valid runway designator (01–36 with optional L/C/R), preserving metre/feet units, minimum/maximum values, qualifiers and optional U/D/N trend in ICAO appended-suffix form or U.S. slash-suffix form; invalid runway numbers/designators remain unparsed;
+- present-weather codes, cloud layers, vertical visibility, lowest BKN/OVC/VV ceiling, temperature/dew point and QNH/altimeter setting;
+- AUTO/COR modifiers and RMK remarks.
+
+Unrecognized groups remain in UnparsedTokens. Missing fields remain null. Invalid statute-mile fractions (zero, improper, zero-denominator or overflowing values) are not accepted as visibility and remain unparsed. CAVOK combined with a separate prevailing-visibility or RVR group is rejected regardless of token order; its existing conflicts with separate present-weather or cloud groups are also rejected. A report with an invalid header, invalid station/time group, NIL marker or contradictory CAVOK groups fails parsing. DDHHMMZ is preserved as day/hour/minute only; the parser does not guess month/year or freshness.
+
+This parser is source-independent. It does not call Coherent APIs, retrieve METAR data, fetch external weather or produce WeatherOperationalStatus.WithinLimits. The simulator Coherent call index lists GET_METAR_BY_IDENT and GET_METAR_BY_LATLON, but its listener documentation is Work In Progress; provider integration remains a separate, runtime-verified task.
+
+## R01.10 · METAR UTC timestamp resolution and freshness
+
+MetarReportTimestampResolver.Resolve(observation, now) resolves the METAR DDHHMMZ day/hour/minute group to the nearest valid UTC calendar occurrence in the previous, current or next month. It validates the day/time fields, handles month rollover and leap days, converts the supplied clock to UTC, rejects future observations and reports ambiguous or unresolvable calendar groups without guessing.
+
+MetarReportFreshnessEvaluator.Evaluate(observation, now, policy) applies an explicit MetarFreshnessPolicy.MaximumAge. The policy has no production default; non-positive or excessively large limits are invalid. The exact maximum age is accepted; reports older than the configured limit are Stale. Future reports, invalid date groups and invalid policies remain distinct statuses.
+
+The resolver only has DDHHMMZ, not a year/month. Its bounded adjacent-month rule is deterministic but cannot establish source authenticity or infer a missing publication timestamp. The evaluator does not fetch METAR data and does not produce WeatherOperationalStatus.WithinLimits.
+
+## R01.10 · Exact runway-specific METAR RVR qualification
+
+MetarRunwayVisualRangeEvaluator.Evaluate(rawReport, expectedAirportIdent, requestedRunway, now, freshnessPolicy) returns an observation-only assessment. It requires a canonical uppercase four-character airport identifier, a valid 01–36 runway designator with optional L/C/R, a syntactically valid report whose station exactly matches the expected airport identifier, and an explicit freshness policy. It selects exactly one RVR group for the requested runway. Missing or duplicate same-runway groups, stale/future/invalid report times, airport mismatch, invalid inputs or invalid policy return Unknown without an RVR observation.
+
+An available result proves only that the supplied report contains one fresh syntactically valid RVR group for the requested runway designator. It does not prove the report sender/source is authentic, that the runway exists in the airport's reviewed facility data, or that RVR/weather satisfies any operating minima. It does not produce WeatherOperationalStatus.WithinLimits and is not connected to the clearance gate.
+
+## R01.10 · Reviewed airport-facility binding for METAR RVR
+
+MetarRunwayFacilityEvidenceEvaluator.Evaluate(receiver, currentEvidence, rawReport, requestedRunway, now, freshnessPolicy) first requires the current LiveAirportFacilityReceiver batch still be available under the same out-of-band LiveAirportEvidence binding. It validates the complete airport runway list and maps the requested METAR runway designator to exactly one physical runway record. Only then does it call MetarRunwayVisualRangeEvaluator for the facility's ICAO identifier and return the RVR observation.
+
+A missing/stale/withdrawn facility batch, incomplete runway rows, nonexistent or ambiguous runway identity, airport-station mismatch, missing/duplicate RVR group, stale/future report or invalid policy returns Unknown with no RVR observation. The receiver's verified mapping/scene/process/generation checks remain authoritative; this evaluator does not replace them.
+
+An available result proves only a fresh, exact RVR observation tied to one runway end in the currently reviewed facility batch. It still does not prove METAR sender/source authenticity, runway operational availability, or compliance with operating minima. It does not produce WeatherOperationalStatus.WithinLimits and is not connected to the clearance gate.
+
+
+## R01.10 · Coherent METAR panel-to-Host transport (first implementation)
+
+The panel result adapter publishes a versioned JSON envelope using the documented MSFS 2024 JavaScript CommBus API:
+
+- Event name: `ChineseAiAtc.Metar.Result.v1`
+- Fields: `schemaVersion=1`, `messageType=metarReport`, `requestId` (GUID), `airportIdent` (four uppercase alphanumeric characters), and `rawReport` (printable ASCII).
+- Raw report limit: 512 characters; complete JSON payload limit: 1024 bytes.
+- Panel sends are serialized. The native Bridge subscribes with `SimConnect_SubscribeToCommBusEvent` and accepts only a single CommBus packet. Multi-packet events are rejected because the SDK packet metadata does not provide a cross-sender message correlation token; joining interleaved fragments could corrupt reports.
+- Before reading CommBus event fields, the Bridge verifies that the received byte count reaches the SDK-defined `rgData` offset. It then locates the NUL terminator only within the received packet length; truncated headers, missing terminators, empty payloads and oversized payloads are rejected.
+- The Bridge forwards the JSON envelope to the Windows Host as a `coherentMetar` line. The Host validates the exact outer line shape (`type`, `source`, `payload`) and exact inner payload schema, rejects duplicate/unknown properties at both layers, validates the GUID and airport identifier, parses the raw METAR and requires its station identifier to equal `airportIdent`. Duplicate request IDs are ignored within the bounded per-process replay window.
+
+The `GET_METAR_BY_IDENT` listener call remains a separately injected provider: the official Coherent listener page is Work In Progress and does not publish a stable parameter or response schema. Do not hardcode a guessed invocation or result field. A provider must be verified in a live MSFS 2024 session before it is connected.
+
+`LatestMetar` is a parsed observation with a Host receipt timestamp, not proof of report freshness, sender authenticity, official weather provenance or operational suitability. The timestamp resolver/freshness evaluator still requires an explicit policy, and this transport does not produce `WeatherOperationalStatus.WithinLimits` or connect to a clearance gate.
+
+## R01.10 · Coherent METAR observation lifecycle
+
+The Host clears its cached `LatestMetar` observation when the Bridge reports stale telemetry and whenever the simulator telemetry generation advances. A cached report therefore cannot silently carry across a flight reload, reposition or simulator-generation reset. This is a conservative cache invalidation rule; it does not authenticate the Coherent sender, prove the provider response schema, or establish weather minima. A new report must arrive through the current Bridge process and pass the existing payload, station-identity and report-freshness checks.
+
+## R01.10 · Coherent METAR provider timeout boundary
+
+The injected Coherent source adapter has a configurable local timeout (default 10 seconds; allowed 1–60 seconds). Provider timeout/rejection is returned to the caller without publishing a METAR envelope. A late provider resolution after timeout is ignored because extraction/publication occur only after the provider promise wins the timeout race. This bounds the caller's wait but does not forcibly cancel an injected provider that ignores cancellation; the adapter does not claim to know the WIP SDK listener's cancellation semantics or response schema.
+
+
+## Live Bridge process supervision (R01.10)
+
+- `ILiveAirportBridgeSession` exposes one Bridge child lifetime, its unique `ProcessInstance`, completion task and latest telemetry/weather/traffic/METAR observations.
+- `LiveAirportBridgeHost` implements this session contract.
+- `LiveAirportBridgeSupervisor` accepts a factory that must create a fresh Host/session for every attempt. It supervises only one child at a time and restarts after an unexpected child exit or startup exception using delays of 1, 2, 5, 10, 30 and then 60 seconds repeatedly.
+- Before every retry, the old session is removed from `CurrentSession` and disposed. The supervisor exposes no prior-session snapshots during the reconnect gap; a new Host receives a new process-instance ID and its own sequence/generation scope.
+- Disposing the supervisor cancels the retry loop and disposes only the owned Bridge session. It never terminates MSFS.
+- `State=Running` means a child session exists; it is not proof that SimConnect has acknowledged `OPEN`. Consumers must continue to require fresh Bridge connection and telemetry evidence.
+- This is process-level restart orchestration and offline-tested lifecycle behavior. It does not prove live MSFS reconnection, CommBus delivery or Coherent provider compatibility. The desktop Host must supply the factory and current approved scene when integrating this service.
+
+
+## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
+OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
+提供器应迅速返回 Task，响应传入的关联令牌并自行清理资源。WaitAsync 终止对未完成 Task 的等待，无法强制终止同步阻塞或不合作的后台工作。用户取消通过原始令牌抛出 OperationCanceledException。未改日志格式。
+
+## R01.10 · 遥测中断后的观测有效期
+
+`LiveAirportBridgeHost` 在读取观测、接收交通和 METAR、处理下一条有效遥测时检查自机遥测。收到 `telemetry_stale`、距上次有效遥测已达 6 秒或飞行代次更新时，清除旧遥测、环境天气、交通、未完成交通批次及 METAR。暂停期间连接可保持打开。恢复仍须满足原进程序号递增和代次不回退的条件。
+
+- 交通目标行和摘要的 `baseTelemetrySequence` 均须落在当前连续遥测区间，且距最新序号不超过 10。恢复前的序号即使代次相同也不再有效。
+- 缺少新鲜遥测时不发布 METAR。此时收到并校验通过的消息 ID 仍进入原有的 128 项进程内去重窗口。恢复后首次到达的未知 ID 无法证明请求发起时间，仍须独立核验来源、报告时效与运行条件。
+
+## 2026-12-18 · MOD-01 / R01.10 · 诊断观测同次读取
+
+Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测、环境天气、交通和 METAR，按同一时刻检查各自有效期。不再因采集线程碰上暂停、恢复或重载，把不同读取轮次的数据写成一组。观测本身可以有不同采样时间，不证明来源真实性或运行适用性，不进入生产放行。 `CaptureDiagnosticSnapshot()` 仍为只读；SimConnect 保持连接但遥测无效时，不返回附属观测。
+
+
+## R16.11 · 一键系统诊断 API
+
+- Core `IDiagnosticsService.Run(SystemDiagnosticsOptions)` 由 `SystemDiagnosticsService` 实现：离线检查运行环境、程序版本、数据目录、机场目录、原创频率计划、MSFS 机场映射账本、音频设置、Bridge 安装文件与本地存储；逐项状态为 Passed/Warning/Failed/NotTested/NoPermission，单个文件损坏只影响自身检查。
+- `SystemDiagnosticsReport`（schema v1）含脱敏环境/版本、检查汇总、逐项检查、数据文件元数据与校验问题、可用能力、限制与处置建议；不含用户名、机器名、绝对路径、Voice ID 或凭据。
+- `SystemDiagnosticsReportExporter` 提供 `ToJson`、`ToMarkdown` 与原子 `Export`；导出拒绝覆盖受保护输入文件，未显式确认时拒绝覆盖已有报告。
+- Host.Core `HostDiagnosticsWorkspace` 绑定 Host 默认数据/存储/音频设置位置与用户所选 Bridge 路径；WPF Host 以“一键诊断...”按钮运行并经保存对话框导出。
+- Demo CLI：`diagnostics [--data-dir <目录>] [--storage-dir <目录>] [--audio-settings <文件>] [--bridge <ChineseAiAtcBridge.exe>] [--output <报告.json|.md>] [--json|--markdown] [--overwrite]`；无失败退出 0，有失败/无权限退出 2，用法错误 64，导出错误 65。
+- 边界：不连接 MSFS、不读取遥测、不识别机模、不启动 Bridge、不访问/调谐真实 COM、不播放音频、不调用 STT/TTS；这些项目记为 NotTested，不改变电脑验证状态。
+
+
+## R17.04 · Host 航线区调预览 API
+
+- `HostRoutePreviewWorkspace(string dataDirectory)` 读取 `data/frequency-plan.json`；`Load()` 校验并保留正式 `FrequencyPlan`，失败时 `HadLoadWarning=true`、`Plan=null`，`LoadStatus` 给出中文说明。
+- `PreviewFiles(string? routePath, string? claimsPath)` 最多读取每个 2 MiB 的严格 UTF-8 JSON 文件，再调用 `Preview`。
+- `Preview(string? routeJson, string? claimsJson)` 使用严格 camelCase JSON 反序列化：拒绝未知属性、重复属性和超出深度限制的文档。路线格式遵循 `RoutePlan`；责任席格式为 `{"claims":[{"legIndex":0,"positionId":"ACC-..."}]}`。
+- 返回 `HostRoutePreviewResult(IsReady, PlanId, PlanVersion, RouteKey, OriginAirportId, DestinationAirportId, Segments, Handoffs, Issues)`。输入错误码包括 `ROUTE_FILE_REQUIRED`、`CLAIMS_FILE_REQUIRED`、`ROUTE_FILE_READ`、`CLAIMS_FILE_READ`、`ROUTE_JSON_INVALID`、`CLAIMS_JSON_INVALID`；缺失/未知/错误席位及交接问题沿用解析器问题码。
+- 解析器失败时 `Segments` 与 `Handoffs` 为空；路线键仅在路线文档成功解析并可用时返回。该 API 不连接 MSFS、不接收遥测、不调谐 COM、不生成许可。
+- WPF `RoutePreviewWindow` 由主窗口“航线预览...”和覆盖面板“航线预览...”打开；界面只做离线展示，Windows 桌面人工操作不属于本 API 单元测试范围。
+### R17.04 · Host 离线放行/改航状态（开发预览）
+
+- `HostRouteReleaseCoordinator` 在 Host.Core 按会话键持有独立 `RouteReleaseGate`：`ActiveRoute(flightKey)`、`ActivateFiles(flightKey, routePath, catalogPath, expectedSha256)`、`Activate(flightKey, routeJson, catalogJson, expectedSha256)`、`RerouteFiles(flightKey, expectedStamp, activeLegIndex, confirmedFixId, confirmedPositionId, revisedRoutePath, catalogPath, expectedSha256)`、`Reroute(...)`、`CancelReroute(flightKey, expectedStamp)`；返回 `HostRouteReleaseResult(Accepted, Code, Message, Active, Diagnostics)`。
+- 路线采用严格 `RoutePlan` JSON；审核包调用 `ReviewedRouteCatalog.Load(ReadOnlyMemory<byte>, expectedSha256, out diagnostic)` 按原始文件字节校验独立 SHA-256（每个输入最大 2 MiB）。成功码为 `ACTIVE`、`REROUTED`、`CANCELLED`；拒绝保留当前快照并返回稳定错误码（如 `ALREADY_ACTIVE`、`ANCHOR_MISMATCH`、`STALE_ACTIVATION`、`PREFIX_MISMATCH`、`ROUTE_JSON_INVALID`、`CATALOG_FILE_REQUIRED`）。
+- 协调器只表示离线放行状态：不连接 COM、MSFS 或 `AtcSession`，不生成 ATC 许可、复诵或频率转移，不写文件。`RoutePreviewWindow` 的“放行 / 改航”页由 `MainWindow`/`CoverageWindow` 共享；无选中会话时键为 `__preview__`。
+
+
+## MOD-32 / R15.01 · 离线航班自动记录（Core 基础与 Host 自动采集）
+
+- Core `IFlightRecorder` 由 `FlightRecorder` 实现：按飞行隔离记录状态、阶段、航线、管制、复诵和转频事件；注入 UTC 时钟，维护每架航空器的单调事件序号。每个 `FlightRecordEvent`（schema v1）含飞行 ID、呼号、序号、UTC 时间戳、事件类型和阶段。
+- 调用方通过 `FlightRecordEventDraft` 只提供已观测值；缺失字段保持缺失（JSON 中省略），记录器不推断、不补齐。`FlightRecordEventValidator` 严格校验身份、序号、UTC 时间戳、阶段、数值范围、频率与各事件类型的必要观测字段。
+- `JsonlFlightRecordStore` 以本地 JSONL 追加持久化（逐行 flush）；写入失败时原始错误上抛，事件不发布、序号不消耗，不产生半条记录或伪事件。
+- `FlightRecordRecovery.Load` 重新加载 JSONL：按飞行+序号去重（保留首次）、明确报告序号缺口与损坏/无效行，不伪造缺失事件；`FlightRecorder.Restore` 可在恢复后继续记录。
+- `HostCrewEventRecorder` 增加 `FlightStarted`/`FlightEnded` 生命周期与自动记录方法：`RecordStatusObserved`、`RecordPhaseChanged`、`RecordRouteObserved`、`RecordControllerEvent`、`RecordReadbackEvent`、`RecordFrequencyChanged`。每个方法校验活动飞行 ID；航向 360 归一为 0；写入失败返回 null 并保留 `LastError`，不补造事件。
+- Host 主窗口在用户启动记录后从 Bridge 遥测（状态约 1 秒节流）、工作区阶段/航线事件、已处理消息（管制回复与席位变化）及 `ReadbackWindow.Verify`（复诵结果）调用上述方法。`HostSessionWorkspace.GetLatestCompletedHandoff(string aircraftKey)` 只返回最近一次已完成交接记录，用于附带已观测的频率/电台；不做频率推断。
+- 边界：本轮完成 R15.01 的离线 Core 格式与 Host 自动采集（状态、阶段、航线、管制、复诵、席位/频率变化）。不接真实 COM 调谐、MSFS/Bridge 真实飞行、回放、着陆分析或云备份；记录失败不阻断基础管制，但不宣称磁盘满缺口已在界面呈现。R15.01 置 ☑️（离线范围），MOD-32 因 R15.08 可选云备份保持 🔄。
+
+## MOD-01 / V01 · AI 候选意图接入边界
+
+- `IAiIntentCandidateProvider` 提供 `string ProviderId { get; }` 与 `Task<AiIntentCandidate?> TryGetCandidateAsync(AiIntentCandidateContext, CancellationToken = default)`。实现只能返回候选；接口不授予签发许可、写频率或改变会话状态的权限。
+- `AiIntentCandidateContext` 包含原始通话、当前会话呼号、活动席位、飞行阶段和通话语言；`AiIntentCandidate` 可提议呼号、意图、高度、速度、航向、跑道、航路和置信度。候选字段是审核元数据，不会覆盖确定性解析结果。
+- `AiIntentCandidateGate.Evaluate(request, candidate, providerId)` 对候选做确定性安全检查，返回 `AiIntentCandidateEvaluation`；`Apply` 仅在 Accepted 时把意图和置信度写入副本。默认门槛 0.8，默认供应商超时 3 秒，最大 30 秒。已知意图或存在不可信字段时返回不调用/拒绝，不调用供应商。
+- `AtcSession.ProcessPilotMessageWithAiCandidateAsync(message, provider, providerTimeout?, cancellationToken?)` 返回 `AiIntentCandidateProcessingResult(Evaluation, EffectiveRequest, Response)`。供应商异常转 `ProviderFailed`，超时转 `ProviderTimedOut`，调用方取消继续传播；失败回退确定性请求。
+- 咨询供应商时记录 `AtcSessionEventType.AiIntentCandidateEvaluated`，其 `AiIntentCandidateEvaluation` 包含有界 ProviderId、状态、提议/最终意图和提议置信度；事件日志 schema v3，字段可选，旧日志兼容。`AtcSessionEventJournalFileStore` 拒绝结构非法的 AI 审核事件及其他事件夹带评估。
+- `AtcSessionManager.ProcessPilotMessageWithAiCandidateAsync(...)` / `ProcessPilotMessageByCallsignWithAiCandidateAsync(...)`：在管理器消息门内解析目标，释放门调用供应商，再回门内校验并处理会话；呼号歧义、路由失败或目标不可用不调用供应商。`AtcPilotMessageRoutingResult` 增加可选 AI 评估。
+- Host.Core `HostSessionWorkspace.SendPilotMessageByAircraftKeyWithAiCandidateAsync(...)` 与 `SendPilotMessageByCallsignWithAiCandidateAsync(...)` 包装管理器异步路径并在完成后刷新。`DemoAiIntentCandidateProvider`（`ProviderId=offline-demo`）只识别“挪一下/移个位/move over”并提议“申请滑行”，置信度 0.9；不是真实模型。
+- WPF 主窗口提供“AI 候选（离线演示）”复选框和候选状态显示；勾选后仅在确定性意图未识别时调用演示供应商，显示供应商、状态、提议意图和最终意图；异步发送期间禁用发送按钮。未勾选时保持原同步确定性路径。
+- 当前没有真实 AI 模型、语音适配器、STT/TTS、COM、MSFS 或云端调用；这是 V01 的离线 Core 边界和 Host 演示入口，不是完整 AI 候选对话功能。未连接 MSFS、COM、自动转频或许可签发。
+## R14.02/R14.03 · ATIS 信息版本与中英文文本（离线 Core）
+
+`AtisInformationManager` 管理单个机场的 ATIS 信息版次，输入为调用方提供的 `AtisSnapshot`（机场、气象、跑道/运行信息、观测与有效时间）；不连接 MSFS、网络或天气服务，不接真实播报/TTS，不使用真实机场 ATIS 频率或真实 ATIS 文本，模板为项目原创模拟内容。不改变会话、席位、COM、许可或飞行阶段状态。
+
+- 情报代码规则：版次序号从 1 单调递增、永不跳号，代码为序号映射到 A–Z 循环（1=A … 26=Z，27=A），序号区分复用的字母，全部版次保留在 `History` 可追溯。
+- 同一有效内容重复采样不换代码（内容哈希判定，含四舍五入后的规范值）；只有有效内容变化才推进下一版。上一版已过期后同内容重新采样按新版次发布并推进代码。有效期不同但内容相同不静默延长原版次有效期。
+- 中文 `TextZh` 与英文 `TextEn` 始终属于同一版次、同一代码。
+- 缺测、单位冲突（双单位换算不一致）、越界/矛盾字段、未知或未核实跑道均显式标为暂无数据/不可用/未知并记录 `AtisIssue`，不编造、不静默择一。跑道须格式合法且在调用方提供的已知跑道清单内才播报为确定跑道。
+- 已过期或尚未生效的快照被拒绝，不进入有效播报状态、不推进代码；`GetBroadcastable(now)` 只在有效期内返回当前版。时间源可注入（构造器时钟或 `Sample` 的 `now` 参数）。
+- 内容哈希按带长度前缀的字段和显式空值标记编码，字段中的分隔符或字面量“-”不会造成不同内容同哈希。
+- 不做 R14.04 自动/手动/语音播放、实时天气接入、Host 界面与云端服务；R14.04 仍未实现，MOD-30 继续 🔄。
+
+## MOD-32 / R15.08 · 本地记录检索、导出与保留（本地部分）
+
+- Core `FlightRecordArchive` 基于 R15.01 JSONL 格式提供本地检索：按飞行 ID、呼号、UTC 时间范围 [FromUtc, ToUtc)、事件类型和阶段筛选，结果按时间/飞行/序号稳定排序，不修改源日志；损坏、半行、缺失目录与重复记录以问题列表报告，不误读为有效观测、不悄悄丢弃。
+- `ExportFlight` 导出单次飞行完整记录（JSON 文档，schema v1），保持事件顺序并保留缺口与重复/问题信息，缺测不补成正常事件；`LoadExport` 可读回校验。导出原子写入，默认拒绝覆盖且不能覆盖源日志；飞行不存在时不写文件。
+- `ApplyRetention` 按注入的保留策略（最多文件数、最大年龄、总字节上限）清理顶层 JSONL，边界为恰好到期保留；正在写入的活动文件永不删除或改动；删除失败保留原文件并在结果中报告。目录、时钟与策略均可注入。
+- 导出目标不能位于源记录目录内，也不能覆盖源日志；导出文档默认拒绝覆盖已有目标。
+- 边界：仅本地部分，不接云备份、Host 界面、MSFS、COM 或真实飞行数据；R15.02 副驾驶/客舱事件接口后续另行加入（见下节），云备份仍未实现，R15.08 继续 🔄。
+
+## MOD-29 / R14.01 · 模拟器气象输入适配（离线）
+
+- `StructuredWeatherObservation` 含 `Kind`（`LocalAmbient`、`InstrumentSetting`、`AirportObservation`）、`Status`（`Available`、`PartiallyMissing`、`Expired`、`RemoteLocation`、`Unavailable`、`Unverified`）、来源、观测时间、采样范围/位置、机场 ID/距离、机场 QNH、本机环境气压、仪表气压设定、风/阵风/能见度/温度/露点/云层/天气现象/降水及问题列表。单位由字段名固定，QNH 只允许机场观测；缺失保持 null。
+- `SimulatorWeatherInputPolicy(TimeSpan MaximumAge, double MaximumAirportDistanceMeters)` 默认 30 分钟、10 公里；`IsValid` 限制策略范围。
+- `SimulatorWeatherInputAdapter.FromBridgeAmbient(BridgeWeatherObservation?, receivedAt, now, source, policy?, airportLatitude?, airportLongitude?, airportId?)`：将调用方已取得的桥接环境样本转为观测，观测时间 = 接收时间 - 样本年龄；本机气压表示仪表设定，环境气压表示局部大气压，均不写成机场 QNH；露点/云况保持缺测。
+- `SimulatorWeatherInputAdapter.FromAirportMetar(MetarObservation?, observedAt, now, source, expectedAirportId?, policy?)`：转换已解析 METAR；站点与期望机场不符时为 `RemoteLocation` 且 QNH 不可用；过期/无来源/未来时间/无效策略不静默升级。
+- `SimulatorWeatherInputAdapter.ToAtisWeatherInput(StructuredWeatherObservation)` 返回 `WeatherAtisInputResult(Weather, Issues)`；只接受可用/部分缺失的观测；本机环境只贡献风、能见度、温度等，不贡献 QNH、露点或云况；`InstrumentSetting` 被拒绝。
+- 不连接 MSFS/COM/网络/天气服务，不猜测跑道，不调用 TTS。
+
+## MOD-32 / R15.02 · 副驾驶与客舱事件时间戳（离线）
+
+- `FlightRecordEventType` 追加 `CopilotEvent`、`CabinEvent`；`FlightRecordActorRole`（含 `PilotFlying`、`PilotMonitoring`、`Copilot`、`Captain`、`CabinCrew` 等）和 `FlightRecordEventSource`（手动、检查单、客舱内话、广播、系统、导入等）为新增枚举。
+- `FlightRecordEventDraft` / `FlightRecordEvent` 增加可选 `ActorRole`、`EventSource`、`CrewEventCode`、`EventText`；旧记录缺这些字段仍加载为 null。新增事件类型要求明确的副驾驶/监控飞行员或客舱角色、非 Unknown 来源，且事件代码或文本至少一项有值。
+- `FlightRecordCrewEvents.Copilot(...)` / `Cabin(...)` 生成草稿；`RecordCopilotEvent(...)` / `RecordCabinEvent(...)` 扩展 `IFlightRecorder` 记录并返回事件。复用飞行级单调序号和注入 UTC 时钟；非法时钟或缺失字段被拒绝，不补造时间戳。
+- Core 事件/时间戳部分不含 Host、真实机组语音、MSFS/COM、云端或回放。
+- Host 侧新增 `HostCrewEventRecorder`（`Begin(flightId, callsign)`、`End()`、`RecordCopilotChecklist(...)`、`RecordCabinBroadcast(...)`、`IsRecordingFlight(...)`、`Snapshot()`、`UpdateSettings(...)`）与 `HostCrewEventSettingsStore`（`Load()`/`Save()`，默认 `crew-event-settings.json`，未知字段拒绝）；`HostCrewEventSettings` 分别控制是否记录副驾驶检查单事件和客舱广播事件。
+- WPF `CrewEventRecordingWindow` 提供启停、开关和事件列表；`HostCabinAnnouncementWorkspace` 在已接受广播的开始事件中回调，`CopilotChecklistWindow` 在读项/确认时回调。仍不接真实语音、MSFS/COM 或云端。
+
+## MOD-34 / R15.05–R15.07 · 离线着陆分析 API
+
+- `LandingAnalysisService.Analyze(LandingAnalysisRequest)` 返回 `LandingAnalysisReport`。请求包含飞行/呼号/机型/机场/跑道、可选 `LandingRunwayGeometry`、可选 `StructuredWeatherObservation`、`IReadOnlyList<LandingAnalysisSample>`、`LandingAnalysisPolicy` 和可选 `LandingScoringRuleSet`。
+- `LandingAnalysisSample` 包含 UTC 时间、阶段、`IsOnGround`、高度、离地高度、V/S、地速、俯仰/滚转、经纬度、起落架/襟翼/扰流板状态。分析器按 UTC 升序排序；每次 airborne→on-ground 转换需有正时间间隔且不超过 `MaximumTransitionGapSeconds`（默认 5 秒）。`GoAround` 阶段每次单独报告；接地后 `BounceWindowSeconds`（默认 8 秒）内再次接地且无复飞为 `Bounce`，超过窗口为 `SubsequentLanding`。
+- `LandingTouchdownReport` 保留 `PreviousAirborneSample`、`TouchdownSample`、`EvidenceGapSeconds`、`GoAroundAfterTouchdown`，并给出 `LandingMetricReport` 列表。指标 `LandingMetricKind` 为 V/S、地速、俯仰、滚转、接地经纬度、跑道纵向距离、中线偏差、起落架、襟翼、扰流板；`LandingMetricAvailability`/`LandingMetricMissingReason` 区分可用、未观测、非法值及跑道几何不可用/非法/不匹配。中线偏差用局部等距圆柱投影相对跑道中心线计算，正值在进近方向右侧。
+- `LandingAnalysisPolicy` 有默认 5 秒转换上限和 8 秒弹跳窗口，并校验上限范围；`LandingRunwayGeometry` 必须含机场、跑道、阈值经纬度、真航向、长度和宽度，全部有效才计算坐标指标。
+- `LandingScoringRuleSet` 必须声明 `RuleSetId`、`RuleVersion`、`AircraftType`、`RunwayDesignator` 和带非空 `EvidenceReference`、合法阈值/单位的 `LandingScoringRule`。引擎不内置通用机型限值；异机/异跑道、空证据、空规则、非法范围或单位时 `LandingScoringStatus.Unavailable`，无规则时只返回指标和问题。
 - 评分按 `Safety`、`Trajectory`、`Touchdown` 分层，层 `Score = PassedRules / (PassedRules + FailedRules)`，`OverallScore` 取最低层；必需指标缺测时状态 `Incomplete`；`Passed` 仅在所有必需规则通过时为 true，安全层失败另标 `SafetyFailed`。
 - 气象上下文只接受匹配机场且 `IsUsableForAtis` 的 `AirportObservation`；QNH 只取机场观测的 `QnhHectopascals`，不把本机环境或仪表气压当作机场 QNH。不可用、缺测、非机场观测或机场不匹配时 `LandingWeatherContext.Usable=false`，保持 `Observation` 并给出原因。
 - 不读取 FlightRecorder、回放、MSFS、COM、Host 或云；不签发许可、不改变飞行状态、不补造缺失观测或跑道几何。
