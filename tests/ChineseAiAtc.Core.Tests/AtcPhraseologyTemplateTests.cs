@@ -1,0 +1,583 @@
+using System.Globalization;
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace ChineseAiAtc.Core.Tests;
+
+[TestClass]
+public sealed class AtcPhraseologyTemplateTests
+{
+    private readonly AtcPhraseologyTemplateService _service = new();
+
+    [TestMethod]
+    public void GoldenRoute_ZbaaToZsss_UsesResolvedUnitsFrequenciesAndOrderedHandoffs()
+    {
+        AssertGoldenRoute("CN-APT-0017", "CN-APT-0074", 10);
+    }
+
+    [TestMethod]
+    public void GoldenRoute_ZgggToZgsha_SupportsMultiSegmentAreaControlHandoffs()
+    {
+        var resolution = AssertGoldenRoute("CN-APT-0033", "CN-APT-0035", 11);
+
+        var areaSegments = resolution.Segments
+            .Where(segment => segment.UnitKind == AtcAirspaceUnitKind.AreaControl)
+            .ToList();
+        Assert.IsTrue(areaSegments.Count >= 4, "广州—长沙样板航线应包含多段区调移交。");
+        Assert.IsTrue(
+            areaSegments.Zip(areaSegments.Skip(1), (left, right) => left.DisplayName == right.DisplayName
+                && left.FrequencyMHz != right.FrequencyMHz).Any(pair => pair),
+            "同一区调的多段移交应使用不同数据频点。");
+    }
+
+    [TestMethod]
+    public void MissingClearanceFields_DegradesWithoutFabricatingClearance()
+    {
+        var context = new AtcPhraseologyClearanceContext
+        {
+            Status = ClearanceValidationStatus.ValidatedForControllerReview,
+            Scenario = AtcPhraseologyScenario.ClearanceInstruction
+        };
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.RequestTakeoff),
+            Scenario = AtcPhraseologyScenario.ClearanceInstruction,
+            ClearanceContext = context
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+        Assert.IsFalse(result.Text.Contains("放行许可，目的地", StringComparison.Ordinal));
+        Assert.IsFalse(result.Text.Contains("应答机", StringComparison.Ordinal));
+        Assert.IsFalse(result.Text.Contains("初始高度", StringComparison.Ordinal));
+        StringAssert.Contains(result.Text, "数据不完整");
+        StringAssert.Contains(result.Text, "保持等待");
+        Assert.IsTrue(result.Issues.Any(issue =>
+            issue.Code == AtcPhraseologyIssueCodes.ClearanceDestinationMissing));
+        Assert.IsTrue(result.Issues.Any(issue =>
+            issue.Code == AtcPhraseologyIssueCodes.ClearanceRouteMissing));
+        Assert.IsTrue(result.Issues.Any(issue =>
+            issue.Code == AtcPhraseologyIssueCodes.ClearanceInitialAltitudeMissing));
+        Assert.IsTrue(result.Issues.Any(issue =>
+            issue.Code == AtcPhraseologyIssueCodes.ClearanceSquawkMissing));
+    }
+
+    [TestMethod]
+    public void MissingClearanceContext_DoesNotGrantTakeoffOrLanding()
+    {
+        foreach (var scenario in new[]
+                 {
+                     AtcPhraseologyScenario.TakeoffInstruction,
+                     AtcPhraseologyScenario.LandingInstruction
+                 })
+        {
+            var result = _service.Generate(new AtcPhraseologyTemplateRequest
+            {
+                Request = Request(AtcIntent.RequestTakeoff),
+                Scenario = scenario,
+                ClearanceContext = null
+            });
+
+            Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+            Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+            Assert.IsNull(result.AuthorizedValues);
+            Assert.IsFalse(result.Text.Contains("可以起飞", StringComparison.Ordinal));
+            Assert.IsFalse(result.Text.Contains("可以着陆", StringComparison.Ordinal));
+            StringAssert.Contains(result.Text, "保持等待");
+            Assert.IsTrue(result.Issues.Any(issue =>
+                issue.Code == AtcPhraseologyIssueCodes.ClearanceContextMissing));
+        }
+    }
+
+    [TestMethod]
+    public void MissingTakeoffRunwayAndWind_DegradesWithoutClearance()
+    {
+        var context = new AtcPhraseologyClearanceContext
+        {
+            Status = ClearanceValidationStatus.ValidatedForControllerReview,
+            Scenario = AtcPhraseologyScenario.TakeoffInstruction
+        };
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.RequestTakeoff),
+            Scenario = AtcPhraseologyScenario.TakeoffInstruction,
+            ClearanceContext = context,
+            RouteResolution = Resolve("CN-APT-0017", "CN-APT-0074"),
+            CurrentSegmentIndex = 2
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+        Assert.IsFalse(result.Text.Contains("可以起飞", StringComparison.Ordinal));
+        StringAssert.Contains(result.Text, "数据不完整");
+        StringAssert.Contains(result.Text, "待核实");
+        StringAssert.Contains(result.Text, "保持等待");
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == AtcPhraseologyIssueCodes.RunwayMissing));
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == AtcPhraseologyIssueCodes.WindMissing));
+    }
+
+    [TestMethod]
+    public void RejectedAuthorizationContext_IsNotTreatedAsPermission()
+    {
+        var context = new AtcPhraseologyClearanceContext
+        {
+            Status = ClearanceValidationStatus.Rejected,
+            Scenario = AtcPhraseologyScenario.TakeoffInstruction,
+            Runway = "36",
+            WindDirectionDegrees = 360,
+            WindSpeedKnots = 5
+        };
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.RequestTakeoff),
+            Scenario = AtcPhraseologyScenario.TakeoffInstruction,
+            ClearanceContext = context
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+        Assert.IsFalse(result.Text.Contains("可以起飞", StringComparison.Ordinal));
+        Assert.IsTrue(result.Issues.Any(issue =>
+            issue.Code == AtcPhraseologyIssueCodes.ClearanceNotValidated));
+    }
+
+    [TestMethod]
+    public void ReportedValues_AreNeverUsedAsAuthorization()
+    {
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = new AtcRequest
+            {
+                RawText = "国航1501，高度3000，跑道36，申请起飞",
+                Callsign = "CCA1501",
+                Intent = AtcIntent.RequestTakeoff,
+                ReportedAltitudeFeet = 3000,
+                ReportedSpeedKnots = 180,
+                ReportedHeadingDegrees = 360,
+                ReportedRunway = "36",
+                ReportedRoute = "A1"
+            },
+            Scenario = AtcPhraseologyScenario.TakeoffInstruction
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsFalse(result.SafetyNote.UsesReportedValuesAsAuthorization);
+        Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+        Assert.AreEqual(3000, result.ReportedValues.ReportedAltitudeFeet);
+        Assert.AreEqual("36", result.ReportedValues.ReportedRunway);
+        Assert.IsNull(result.AuthorizedValues);
+        Assert.IsFalse(result.Text.Contains("可以起飞", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void UnknownRoute_ReturnsUnavailableWithoutFabricatedNextUnit()
+    {
+        var frequencyPlan = LoadFrequencyPlan();
+        var airspace = LoadAirspacePlan();
+        var resolution = RealAtcRouteResolver.Resolve(airspace, "CN-APT-0017", "CN-APT-0033", frequencyPlan);
+        Assert.AreEqual(RealAtcRouteStatus.Unavailable, resolution.Status);
+
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.CenterInstruction,
+            ClearanceContext = CenterContext(AtcPhraseologyScenario.CenterInstruction),
+            RouteResolution = resolution,
+            CurrentSegmentIndex = 0
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == RealAtcRouteResolver.RouteNotVerifiedCode));
+        Assert.IsNull(result.NextControllerUnitDisplayName);
+        Assert.IsNull(result.NextFrequencyMHz);
+        Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsFalse(result.Text.Contains("联系", StringComparison.Ordinal));
+        StringAssert.Contains(result.Text, "待人工接管");
+    }
+
+    [TestMethod]
+    public void RouteResolutionWithIssues_NeverGeneratesContactNextUnit()
+    {
+        var valid = Resolve("CN-APT-0017", "CN-APT-0074");
+        Assert.AreEqual(RealAtcRouteStatus.Available, valid.Status);
+        var invalid = new RealAtcRouteResolution(
+            RealAtcRouteStatus.Available,
+            valid.RouteId,
+            valid.OriginAirportId,
+            valid.DestinationAirportId,
+            valid.Segments,
+            new[] { new AtcAirspaceIssue("TEST_ROUTE_ISSUE", "测试链路问题") });
+
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.CenterInstruction,
+            ClearanceContext = CenterContext(AtcPhraseologyScenario.CenterInstruction),
+            RouteResolution = invalid,
+            CurrentSegmentIndex = 4
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "TEST_ROUTE_ISSUE"));
+        Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsNull(result.NextControllerUnitDisplayName);
+        Assert.IsFalse(result.Text.Contains("联系", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void MissingNextSegment_OutputsManualTakeoverWithoutGuessingNextUnit()
+    {
+        var valid = Resolve("CN-APT-0017", "CN-APT-0074");
+        var single = new RealAtcRouteResolution(
+            RealAtcRouteStatus.Available,
+            "ROUTE-SINGLE",
+            valid.OriginAirportId,
+            valid.DestinationAirportId,
+            new[] { valid.Segments[^1] },
+            Array.Empty<AtcAirspaceIssue>());
+
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.RequestTaxi),
+            Scenario = AtcPhraseologyScenario.TaxiInstruction,
+            ClearanceContext = ContextFor(AtcPhraseologyScenario.TaxiInstruction),
+            RouteResolution = single,
+            CurrentSegmentIndex = 0
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsTrue(result.Issues.Any(issue =>
+            issue.Code == AtcPhraseologyIssueCodes.NextSegmentUnavailable));
+        Assert.IsNull(result.NextControllerUnitDisplayName);
+        Assert.IsNull(result.NextFrequencyMHz);
+        Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        StringAssert.Contains(result.Text, "待人工接管");
+    }
+
+    [TestMethod]
+    public void RouteDataDrivesUnitNameAndFrequency_NotHardcoded()
+    {
+        var resolution = new RealAtcRouteResolution(
+            RealAtcRouteStatus.Available,
+            "ROUTE-SYNTHETIC",
+            "CN-APT-TEST-A",
+            "CN-APT-TEST-B",
+            new[]
+            {
+                new RealAtcResolvedSegment(
+                    1,
+                    "SEG-SYNTHETIC-1",
+                    "UNIT-SYNTHETIC-1",
+                    AtcAirspaceUnitKind.AreaControl,
+                    "测试区调单位甲",
+                    "CN-TEST",
+                    null,
+                    134.125m,
+                    25m,
+                    "project-authored",
+                    "SEG-SYNTHETIC-2"),
+                new RealAtcResolvedSegment(
+                    2,
+                    "SEG-SYNTHETIC-2",
+                    "UNIT-SYNTHETIC-2",
+                    AtcAirspaceUnitKind.Approach,
+                    "测试进近单位乙",
+                    "CN-TEST",
+                    null,
+                    135.500m,
+                    25m,
+                    "project-authored",
+                    null)
+            },
+            Array.Empty<AtcAirspaceIssue>());
+
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.CenterInstruction,
+            ClearanceContext = CenterContext(AtcPhraseologyScenario.CenterInstruction),
+            RouteResolution = resolution,
+            CurrentSegmentIndex = 0
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status);
+        Assert.AreEqual("测试区调单位甲", result.ControllerUnitDisplayName);
+        Assert.AreEqual(134.125m, result.FrequencyMHz);
+        Assert.AreEqual("测试进近单位乙", result.NextControllerUnitDisplayName);
+        Assert.AreEqual(135.500m, result.NextFrequencyMHz);
+        var broadcast = result.Lines.First(line => line.Kind == AtcPhraseologyLineKind.Broadcast);
+        Assert.AreEqual("测试区调单位甲", broadcast.ControllerUnitDisplayName);
+        Assert.AreEqual(134.125m, broadcast.FrequencyMHz);
+        StringAssert.Contains(result.Text, "联系测试进近单位乙");
+        StringAssert.Contains(result.Text, "135.500");
+        Assert.IsFalse(result.Text.Contains("北京区调", StringComparison.Ordinal));
+        Assert.IsFalse(result.Text.Contains("上海区调", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void ReadbackError_IsCorrectedDeterministically()
+    {
+        var instruction = new ReadbackInstruction
+        {
+            Id = "RB-1",
+            Callsign = "CCA1501",
+            AltitudeFeet = 3000
+        };
+        var verification = new ReadbackVerificationResult
+        {
+            InstructionId = instruction.Id,
+            Status = ReadbackStatus.Incorrect,
+            Mismatches = new[]
+            {
+                new ReadbackMismatch(ReadbackField.Altitude, "3000", "3600", false)
+            }
+        };
+        var request = new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.ReadbackCorrection,
+            ReadbackCase = new AtcPhraseologyReadbackCase(instruction, verification)
+        };
+
+        var first = _service.Generate(request);
+        var second = _service.Generate(request);
+
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, first.Status);
+        Assert.AreEqual(first.Text, second.Text);
+        Assert.IsTrue(first.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.ReadbackCorrection));
+        StringAssert.Contains(first.Text, "3000");
+        StringAssert.Contains(first.Text, "3600");
+        StringAssert.Contains(first.Text, "复诵");
+        Assert.IsFalse(first.SafetyNote.IsClearanceAuthorized);
+    }
+
+    [TestMethod]
+    public void MissingReadbackCase_DegradesWithoutCorrection()
+    {
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.ReadbackCorrection
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == AtcPhraseologyIssueCodes.ReadbackCaseMissing));
+        StringAssert.Contains(result.Text, "数据不完整");
+    }
+
+    [TestMethod]
+    public void BroadcastText_ContainsNoInternalDisclaimerWords()
+    {
+        var resolution = Resolve("CN-APT-0017", "CN-APT-0074");
+        var scenarios = new[]
+        {
+            AtcPhraseologyScenario.ClearanceRequest,
+            AtcPhraseologyScenario.ClearanceInstruction,
+            AtcPhraseologyScenario.PushbackRequest,
+            AtcPhraseologyScenario.PushbackInstruction,
+            AtcPhraseologyScenario.TaxiRequest,
+            AtcPhraseologyScenario.TaxiInstruction,
+            AtcPhraseologyScenario.LineUpAndWaitInstruction,
+            AtcPhraseologyScenario.TakeoffInstruction,
+            AtcPhraseologyScenario.DepartureInstruction,
+            AtcPhraseologyScenario.CenterInstruction,
+            AtcPhraseologyScenario.ApproachInstruction,
+            AtcPhraseologyScenario.LandingInstruction,
+            AtcPhraseologyScenario.GoAroundReport,
+            AtcPhraseologyScenario.CancelClearance,
+            AtcPhraseologyScenario.ReadbackCorrection
+        };
+        var forbidden = new[] { "城市级 ACC", "项目模拟", "模拟频率", "这不是许可" };
+
+        foreach (var scenario in scenarios)
+        {
+            var result = _service.Generate(new AtcPhraseologyTemplateRequest
+            {
+                Request = Request(AtcIntent.ReportAltitude),
+                Scenario = scenario,
+                ClearanceContext = ContextFor(scenario),
+                RouteResolution = resolution,
+                CurrentSegmentIndex = 0
+            });
+
+            foreach (var word in forbidden)
+                Assert.IsFalse(result.Text.Contains(word, StringComparison.Ordinal),
+                    $"{scenario} 播报文本不得包含内部或免责声明字样：{word}");
+        }
+    }
+
+    private RealAtcRouteResolution AssertGoldenRoute(string origin, string destination, int expectedSegments)
+    {
+        var resolution = Resolve(origin, destination);
+        Assert.AreEqual(RealAtcRouteStatus.Available, resolution.Status);
+        Assert.AreEqual(0, resolution.Issues.Count);
+        Assert.AreEqual(expectedSegments, resolution.Segments.Count);
+
+        for (var index = 0; index < resolution.Segments.Count; index++)
+        {
+            var current = resolution.Segments[index];
+            var scenario = ScenarioForRouteIndex(index, resolution.Segments.Count);
+            var result = _service.Generate(new AtcPhraseologyTemplateRequest
+            {
+                Request = Request(AtcIntent.ReportAltitude),
+                Scenario = scenario,
+                ClearanceContext = ContextFor(scenario),
+                RouteResolution = resolution,
+                CurrentSegmentIndex = index
+            });
+
+            Assert.AreEqual(resolution.RouteId, result.RouteId);
+            Assert.AreEqual(current.SegmentId, result.CurrentSegmentId);
+            Assert.AreEqual(current.UnitId, result.ControllerUnitId);
+            Assert.AreEqual(current.DisplayName, result.ControllerUnitDisplayName);
+            Assert.AreEqual(current.FrequencyMHz, result.FrequencyMHz);
+            var broadcast = result.Lines.First(line => line.Kind == AtcPhraseologyLineKind.Broadcast);
+            Assert.AreEqual(current.UnitId, broadcast.ControllerUnitId);
+            Assert.AreEqual(current.DisplayName, broadcast.ControllerUnitDisplayName);
+            Assert.AreEqual(current.FrequencyMHz, broadcast.FrequencyMHz);
+            Assert.IsTrue(result.ExpectedReadbacks.Count > 0);
+            Assert.IsTrue(result.RequiresOperationalValidation);
+
+            if (index < resolution.Segments.Count - 1)
+            {
+                var next = resolution.Segments[index + 1];
+                Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status,
+                    $"第 {index} 段 {current.DisplayName} 应能生成已核实移交");
+                Assert.AreEqual(next.SegmentId, result.NextSegmentId);
+                Assert.AreEqual(next.DisplayName, result.NextControllerUnitDisplayName);
+                Assert.AreEqual(next.FrequencyMHz, result.NextFrequencyMHz);
+                Assert.IsTrue(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+                StringAssert.Contains(result.Text, $"联系{next.DisplayName}");
+                StringAssert.Contains(result.Text, next.FrequencyMHz.ToString("0.000", CultureInfo.InvariantCulture));
+                Assert.IsTrue(result.SafetyNote.IsClearanceAuthorized);
+            }
+            else
+            {
+                Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+                Assert.IsNull(result.NextControllerUnitDisplayName);
+                Assert.IsNull(result.NextFrequencyMHz);
+                Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+                StringAssert.Contains(result.Text, "待人工接管");
+                Assert.IsTrue(result.Issues.Any(issue =>
+                    issue.Code == AtcPhraseologyIssueCodes.NextSegmentUnavailable));
+            }
+        }
+
+        return resolution;
+    }
+
+    private RealAtcRouteResolution Resolve(string origin, string destination)
+    {
+        var resolution = RealAtcRouteResolver.Resolve(
+            LoadAirspacePlan(),
+            origin,
+            destination,
+            LoadFrequencyPlan());
+        return resolution;
+    }
+
+    private static string DataPath(string fileName) => Path.Combine(
+        Path.GetDirectoryName(typeof(AtcPhraseologyTemplateTests).Assembly.Location)!,
+        "data",
+        fileName);
+
+    private static FrequencyPlan LoadFrequencyPlan() =>
+        FrequencyPlanJson.Deserialize(File.ReadAllText(DataPath("frequency-plan.json")));
+
+    private static AtcAirspacePlan LoadAirspacePlan() =>
+        RealAtcAirspaceJson.Deserialize(File.ReadAllText(DataPath("real-atc-airspace.json")));
+
+    private static AtcRequest Request(AtcIntent intent) => new()
+    {
+        RawText = "国航1501，标准无线电检查",
+        Callsign = "CCA1501",
+        Intent = intent,
+        Station = AtcStation.Unknown,
+        Confidence = 0.9
+    };
+
+    private static AtcPhraseologyScenario ScenarioForRouteIndex(int index, int segmentCount) => index switch
+    {
+        0 => AtcPhraseologyScenario.ClearanceInstruction,
+        1 => AtcPhraseologyScenario.TaxiInstruction,
+        2 => AtcPhraseologyScenario.TakeoffInstruction,
+        3 => AtcPhraseologyScenario.DepartureInstruction,
+        _ when segmentCount == 10 && index == 7 => AtcPhraseologyScenario.ApproachInstruction,
+        _ when segmentCount == 10 && index == 8 => AtcPhraseologyScenario.LandingInstruction,
+        _ when segmentCount == 10 && index == 9 => AtcPhraseologyScenario.TaxiInstruction,
+        _ when segmentCount == 11 && index == 8 => AtcPhraseologyScenario.ApproachInstruction,
+        _ when segmentCount == 11 && index == 9 => AtcPhraseologyScenario.LandingInstruction,
+        _ when segmentCount == 11 && index == 10 => AtcPhraseologyScenario.TaxiInstruction,
+        _ => AtcPhraseologyScenario.CenterInstruction
+    };
+
+    private static AtcPhraseologyClearanceContext ContextFor(AtcPhraseologyScenario scenario) => scenario switch
+    {
+        AtcPhraseologyScenario.ClearanceInstruction => ClearanceContext(),
+        AtcPhraseologyScenario.PushbackInstruction => BaseContext(scenario) with
+        {
+            Stand = "A01",
+            TaxiRoute = "A1",
+            HoldShortPoint = "A1"
+        },
+        AtcPhraseologyScenario.TaxiInstruction => BaseContext(scenario) with
+        {
+            TaxiRoute = "A1",
+            HoldShortPoint = "A1",
+            Runway = "36"
+        },
+        AtcPhraseologyScenario.LineUpAndWaitInstruction => BaseContext(scenario) with { Runway = "36" },
+        AtcPhraseologyScenario.TakeoffInstruction => BaseContext(scenario) with
+        {
+            Runway = "36",
+            WindDirectionDegrees = 360,
+            WindSpeedKnots = 5
+        },
+        AtcPhraseologyScenario.DepartureInstruction => BaseContext(scenario) with
+        {
+            AssignedAltitudeFeet = 6000,
+            AltitudeInstruction = AtcPhraseologyAltitudeInstruction.Climb,
+            AssignedHeadingDegrees = 350
+        },
+        AtcPhraseologyScenario.CenterInstruction => CenterContext(scenario),
+        AtcPhraseologyScenario.ApproachInstruction => BaseContext(scenario) with
+        {
+            ApproachGuidance = "仪表进近",
+            Runway = "36"
+        },
+        AtcPhraseologyScenario.LandingInstruction => BaseContext(scenario) with
+        {
+            Runway = "36",
+            WindDirectionDegrees = 360,
+            WindSpeedKnots = 5
+        },
+        AtcPhraseologyScenario.CancelClearance => BaseContext(scenario) with
+        {
+            CancelledClearance = "起飞"
+        },
+        _ => null!
+    };
+
+    private static AtcPhraseologyClearanceContext ClearanceContext() => BaseContext(
+        AtcPhraseologyScenario.ClearanceInstruction) with
+    {
+        Destination = "上海虹桥",
+        RouteOrDepartureProcedure = "京沪航路A",
+        InitialAltitudeFeet = 3000,
+        Squawk = "3301"
+    };
+
+    private static AtcPhraseologyClearanceContext CenterContext(AtcPhraseologyScenario scenario) =>
+        BaseContext(scenario) with
+        {
+            AssignedAltitudeFeet = 9000,
+            AltitudeInstruction = AtcPhraseologyAltitudeInstruction.Climb
+        };
+
+    private static AtcPhraseologyClearanceContext BaseContext(AtcPhraseologyScenario scenario) => new()
+    {
+        Status = ClearanceValidationStatus.ValidatedForControllerReview,
+        Scenario = scenario
+    };
+}

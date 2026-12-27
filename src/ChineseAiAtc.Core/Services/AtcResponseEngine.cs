@@ -8,6 +8,15 @@ namespace ChineseAiAtc.Core.Services;
 /// </summary>
 public sealed class AtcResponseEngine
 {
+    private readonly AtcPhraseologyTemplateService _phraseologyTemplateService = new();
+
+    /// <summary>
+    /// 结构化话术模板入口：保留旧 <see cref="Generate"/> 的保守回复兼容行为，
+    /// 新调用方可用本方法传入已校验授权上下文和 2-1 现实管制链结果。
+    /// </summary>
+    public AtcPhraseologyResult GeneratePhraseology(AtcPhraseologyTemplateRequest? request) =>
+        _phraseologyTemplateService.Generate(request);
+
     public AtcResponse Generate(
         AtcRequest request,
         AircraftSnapshot? aircraft = null,
