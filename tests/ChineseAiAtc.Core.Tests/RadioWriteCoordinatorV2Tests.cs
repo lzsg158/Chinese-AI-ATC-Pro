@@ -84,6 +84,50 @@ public sealed partial class RadioWriteCoordinatorV2Tests
                 standby ?? (kind == Swap ? c.TargetFrequencyMHz : c.ExpectedStandbyFrequencyMHz)), cancellation);
     }
 
+    [TestMethod]
+    public void PhraseologyHandoff_OnlyCurrentOwnerMayFormatExactVerifiedRoute()
+    {
+        var data = Path.Combine(Path.GetDirectoryName(typeof(RadioWriteCoordinatorV2Tests).Assembly.Location)!, "data");
+        var frequencyPlan = FrequencyPlanJson.Deserialize(File.ReadAllText(Path.Combine(data, "frequency-plan.json")));
+        var airspace = RealAtcAirspaceJson.Deserialize(File.ReadAllText(Path.Combine(data, "real-atc-airspace.json")));
+        var resolved = RealAtcRouteResolver.Resolve(airspace, "CN-APT-0017", "CN-APT-0074", frequencyPlan);
+        Assert.IsTrue(resolved.IsAvailable);
+        var current = resolved.Segments[1];
+        var next = resolved.Segments[2];
+        var owner = new RadioHandoffSessionV2(coordinator, AtcStation.Ground, current.SegmentId,
+            new AircraftSnapshot { Callsign = "CCA1501" });
+        Assert.IsTrue(owner.Transition(FlightPhase.Unknown, FlightPhase.Parked));
+        Assert.IsTrue(owner.Transition(FlightPhase.Parked, FlightPhase.Taxi));
+        Assert.IsTrue(owner.Transition(FlightPhase.Taxi, FlightPhase.Takeoff));
+        var approved = new RadioRouteV2("P", "C", frequencyPlan.PlanVersion, resolved.RouteId!, 1,
+            current.SegmentId, next.SegmentId, AtcStation.Tower, RadioUnit.COM1,
+            current.FrequencyMHz, next.FrequencyMHz, next.SpacingKHz);
+        owner.SetRoute(approved);
+        var context = owner.Begin(approved, 7, 9, 100, next.FrequencyMHz);
+        Assert.IsNotNull(context);
+        var request = new AtcPhraseologyTemplateRequest
+        {
+            Request = new AtcRequest { Callsign = "CCA1501", Station = AtcStation.Ground },
+            Scenario = AtcPhraseologyScenario.Handoff, RouteResolution = resolved,
+            CurrentSegmentIndex = 1,
+            HandoffCondition = AtcPhraseologyHandoffCondition.AfterLanding
+        };
+        var result = owner.GenerateHandoffPhraseology(context!, request);
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status);
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.Immediate, result.HandoffCondition);
+        var line = result.Lines.Single(x => x.Kind == AtcPhraseologyLineKind.Handoff);
+        Assert.AreEqual(current.UnitId, line.ControllerUnitId);
+        Assert.AreEqual(current.FrequencyMHz, line.FrequencyMHz);
+        Assert.AreEqual(next.FrequencyMHz, result.NextFrequencyMHz);
+        Assert.IsFalse(owner.GenerateHandoffPhraseology(context!, request with
+        { Request = request.Request with { Callsign = "CCA1502" } }).Lines.Any(x => x.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsFalse(owner.GenerateHandoffPhraseology(context!, request with
+        { RouteResolution = resolved with { } }).Lines.Any(x => x.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsTrue(owner.ChangeControl(7, 10));
+        Assert.IsFalse(owner.GenerateHandoffPhraseology(context!, request).Lines.Any(x => x.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.AreEqual(0, adapter.Calls);
+    }
+
     [DataTestMethod]
     [DataRow(Status.Unknown)]
     [DataRow(Status.TimedOut)]

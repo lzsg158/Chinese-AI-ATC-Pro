@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Runtime.CompilerServices;
 using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
@@ -11,6 +12,15 @@ namespace ChineseAiAtc.Core.Services;
 public static class RealAtcRouteResolver
 {
     private static readonly Regex ProjectAirportIdRegex = new(@"^CN-APT-[0-9]+$", RegexOptions.CultureInvariant);
+    // Identity-based evidence: a public record, a with-copy or deserialized result
+    // cannot inherit the resolver's frequency-plan verification. Segment data is immutable.
+    private sealed record FrequencyVerification(string PlanVersion);
+    private static readonly ConditionalWeakTable<RealAtcRouteResolution, FrequencyVerification> Verified = new();
+
+    internal static bool IsVerifiedForBroadcast(RealAtcRouteResolution? resolution, string? expectedVersion = null) =>
+        resolution is not null && Verified.TryGetValue(resolution, out var proof)
+        && (expectedVersion is null || string.Equals(proof.PlanVersion, expectedVersion, StringComparison.Ordinal));
+
     public const string RouteNotVerifiedCode = "ROUTE_NOT_VERIFIED";
     public const string AirportIdNotProjectCode = "AIRPORT_ID_NOT_PROJECT";
     public const string AirportIdRequiredCode = "AIRPORT_PROJECT_ID_REQUIRED";
@@ -92,13 +102,19 @@ public static class RealAtcRouteResolver
                 HandoffToNextSegmentId: nextSegmentId));
         }
 
-        return new RealAtcRouteResolution(
+        var result = new RealAtcRouteResolution(
             RealAtcRouteStatus.Available,
             route.Id,
             origin,
             destination,
-            resolved,
+            resolved.AsReadOnly(),
             Array.Empty<AtcAirspaceIssue>());
+        // A resolution without a supplied, valid project catalogue is still useful
+        // for offline inspection, but is never proof for a radio broadcast.
+        if (existingFrequencyPlan is not null
+            && new FrequencyPlanValidator().Validate(existingFrequencyPlan).IsValid)
+            Verified.Add(result, new FrequencyVerification(existingFrequencyPlan.PlanVersion));
+        return result;
     }
 
     private static RealAtcRouteResolution Unavailable(

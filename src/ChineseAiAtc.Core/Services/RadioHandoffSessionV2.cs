@@ -20,7 +20,7 @@ public sealed record HandoffNoticeV2(string SessionId, string HandoffId, string 
 /// </summary>
 public sealed class RadioHandoffSessionV2
 {
-    private readonly AtcSession session = new();
+    private readonly AtcSession session;
     private readonly RadioWriteCoordinatorV2 writes;
     private object Gate => writes.SessionGate;
     private RadioRouteV2? route;
@@ -38,8 +38,10 @@ public sealed class RadioHandoffSessionV2
 
     public RouteReleaseGate CenterRoutes { get; }
 
-    public RadioHandoffSessionV2(RadioWriteCoordinatorV2 writes, AtcStation initial, string initialId)
+    public RadioHandoffSessionV2(RadioWriteCoordinatorV2 writes, AtcStation initial, string initialId,
+        AircraftSnapshot? aircraft = null)
     {
+        session = new AtcSession(aircraft);
         this.writes = writes ?? throw new ArgumentNullException(nameof(writes));
         ArgumentException.ThrowIfNullOrWhiteSpace(initialId);
         positionId = initialId;
@@ -223,13 +225,73 @@ public sealed class RadioHandoffSessionV2
 
     private bool Authorized(HandoffOperationContext c) =>
         c == pending && writes.Current(c) && c.HandoffId == session.PendingHandoffId
-        && session.PendingReadbackInstruction is null && c.FlightPhaseVersion == phaseVersion
+        && session.PendingReadbackInstruction is null && session.ActiveReadbackPlaybackId is null
+        && session.IsHandoffTransferAuthorized && c.FlightPhaseVersion == phaseVersion
         && c.FlightPhase == session.CurrentFlightPhase && c.SourcePositionId == positionId
         && c.SourceStation == session.ActiveStation && route is not null
         && c.TargetStation == route.Target && Expected(route)
         && c.PlanVersion == route.PlanVersion && c.CoverageVersion == route.CoverageVersion
         && c.FrequencyPlanVersion == route.FrequencyPlanVersion && c.RouteKey == route.RouteKey
         && c.LegIndex == route.LegIndex && c.TargetPositionId == route.TargetId;
+
+    /// <summary>
+    /// Formats an already authorized, current handoff, not a route-only preview.
+    /// Exact 2-1 segment identity is required; unit names are not position IDs.
+    /// The shared lock prevents a revoked context from being used during generation.
+    /// </summary>
+    public AtcPhraseologyResult GenerateHandoffPhraseology(HandoffOperationContext c,
+        AtcPhraseologyTemplateRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(c);
+        ArgumentNullException.ThrowIfNull(request);
+        var formatter = new AtcPhraseologyTemplateService();
+        // Strip all caller-selected timing and clearance metadata. The fallback
+        // cannot produce an operational handoff even if the request is forged.
+        var safe = request with
+        {
+            Scenario = AtcPhraseologyScenario.Handoff,
+            ClearanceContext = null,
+            HandoffCondition = null
+        };
+        lock (Gate)
+        {
+            if (!ReferenceEquals(c, pending) || !Authorized(c)
+                || safe.Request is not { } pilot
+                || !string.Equals(pilot.Callsign, session.Aircraft.Callsign, StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrWhiteSpace(pilot.Callsign) || pilot.Callsign == "未知呼号"
+                || pilot.UntrustedFields is not { Count: 0 }
+                || (pilot.Station != AtcStation.Unknown && pilot.Station != c.SourceStation)
+                || !RealAtcRouteResolver.IsVerifiedForBroadcast(safe.RouteResolution, c.FrequencyPlanVersion)
+                || safe.RouteResolution is not { } resolved
+                || resolved.RouteId != c.RouteKey || safe.CurrentSegmentIndex is not int index
+                || c.LegIndex != index || index < 0 || index >= resolved.Segments.Count - 1)
+                return formatter.Generate(safe);
+
+            var current = resolved.Segments[index];
+            var next = resolved.Segments[index + 1];
+            if (current.SegmentId != c.SourcePositionId || next.SegmentId != c.TargetPositionId
+                || current.FrequencyMHz != c.ExpectedActiveFrequencyMHz
+                || next.FrequencyMHz != c.TargetFrequencyMHz || next.SpacingKHz != c.TargetSpacingKHz
+                || StationFor(current.UnitKind) != c.SourceStation || StationFor(next.UnitKind) != c.TargetStation)
+                return formatter.Generate(safe);
+
+            // Begin/Authorized already require the expected phase and current
+            // control epoch. Do not infer an early transfer from an instruction
+            // or let a caller select a different condition.
+            return formatter.FormatVerifiedHandoff(safe);
+        }
+    }
+
+    private static AtcStation StationFor(AtcAirspaceUnitKind kind) => kind switch
+    {
+        AtcAirspaceUnitKind.ClearanceDelivery => AtcStation.ClearanceDelivery,
+        AtcAirspaceUnitKind.Ground => AtcStation.Ground,
+        AtcAirspaceUnitKind.Tower => AtcStation.Tower,
+        AtcAirspaceUnitKind.Departure => AtcStation.Departure,
+        AtcAirspaceUnitKind.Approach => AtcStation.Approach,
+        AtcAirspaceUnitKind.AreaControl => AtcStation.Center,
+        _ => AtcStation.Unknown
+    };
 
     public Task<bool> DispatchAsync(HandoffOperationContext c, string id, RadioOperationKind kind,
         RadioCapabilitySnapshot caps, RadioObservation before, CancellationToken token = default)

@@ -26,7 +26,21 @@ public sealed class AtcPhraseologyTemplateService
 
     private readonly ReadbackCorrectionBuilder _readbackCorrectionBuilder = new();
 
-    public AtcPhraseologyResult Generate(AtcPhraseologyTemplateRequest? request)
+    public AtcPhraseologyResult Generate(AtcPhraseologyTemplateRequest? request) =>
+        GenerateCore(request, preview: false, verifiedHandoff: false);
+
+    // Offline template fixtures only. Not exposed to Host, AI, TTS or COM callers.
+    // This path checks formatting but deliberately does not establish authorization.
+    internal AtcPhraseologyResult FormatPreview(AtcPhraseologyTemplateRequest? request) =>
+        GenerateCore(request, preview: true, verifiedHandoff: false);
+
+    // Only the V2 handoff owner calls this after its current-context checks under
+    // the shared radio lock. No caller-provided approval flag enters Generate.
+    internal AtcPhraseologyResult FormatVerifiedHandoff(AtcPhraseologyTemplateRequest request) =>
+        GenerateCore(request, preview: false, verifiedHandoff: true);
+
+    private AtcPhraseologyResult GenerateCore(AtcPhraseologyTemplateRequest? request,
+        bool preview, bool verifiedHandoff)
     {
         var issues = new List<AtcPhraseologyIssue>();
         var lines = new List<AtcPhraseologyLine>();
@@ -65,7 +79,7 @@ public sealed class AtcPhraseologyTemplateService
             && context.ValidationFailures is not { Count: > 0 };
         var authorized = contextValidated ? BuildAuthorized(context!, issues) : null;
 
-        var route = ResolveRoute(request, issues);
+        var route = ResolveRoute(request, issues, preview);
 
         var reported = new AtcPhraseologyReportedValues
         {
@@ -112,6 +126,14 @@ public sealed class AtcPhraseologyTemplateService
                     issues,
                     AtcPhraseologyIssueCodes.ClearanceNotValidated,
                     $"调用方上下文状态或场景不匹配{failures}，不能生成许可或通行指令。");
+                Hold($"{spokenCallsign}，{subject}尚未核验，{holdInstruction}。");
+                return false;
+            }
+
+            if (!preview)
+            {
+                AddIssue(issues, AtcPhraseologyIssueCodes.ClearanceNotValidated,
+                    "运行审核通过仅表示可提交复核；当前未提供已签发且与会话绑定的许可。");
                 Hold($"{spokenCallsign}，{subject}尚未核验，{holdInstruction}。");
                 return false;
             }
@@ -713,6 +735,14 @@ public sealed class AtcPhraseologyTemplateService
                     break;
                 }
 
+                if (!callsignKnown || (!preview && !verifiedHandoff))
+                {
+                    AddIssue(issues, "HANDOFF_AUTHORIZATION_MISSING",
+                        "缺少当前会话已核验且未撤销的交接授权。");
+                    Hold($"{spokenCallsign}，交接尚未核实，保持当前频率等待进一步指挥。");
+                    break;
+                }
+
                 var condition = ResolveHandoffCondition(request, route);
                 var conditionPrefix = condition switch
                 {
@@ -878,14 +908,20 @@ public sealed class AtcPhraseologyTemplateService
             readbacks.Clear();
             clearanceAuthorized = false;
             authorized = null;
+            appliedHandoffCondition = null;
         }
 
-        var requiresValidation = ScenarioRequiresOperationalValidation(scenario);
+        var requiresValidation = ScenarioRequiresOperationalValidation(scenario)
+            || (!preview && scenario == AtcPhraseologyScenario.Handoff && !route.NaturalEndpoint);
         var status = issues.Count > 0
             ? AtcPhraseologyStatus.Degraded
             : AtcPhraseologyStatus.Ready;
 
         var notes = new List<string>();
+        if (preview)
+            notes.Add("仅供离线模板测试，未签发许可或授权转频。");
+        if (scenario == AtcPhraseologyScenario.Handoff && verifiedHandoff && appliedHandoffCondition is not null)
+            notes.Add("移交文本由当前 V2 交接状态核验生成，不执行无线电写入。");
         if (scenario == AtcPhraseologyScenario.ReadbackCorrection)
             notes.Add("本话术仅纠正复诵，不改变待执行许可。");
         else if (requiresValidation)
@@ -1027,7 +1063,8 @@ public sealed class AtcPhraseologyTemplateService
 
     private static RouteBinding ResolveRoute(
         AtcPhraseologyTemplateRequest request,
-        List<AtcPhraseologyIssue> issues)
+        List<AtcPhraseologyIssue> issues,
+        bool preview)
     {
         var resolution = request.RouteResolution;
         if (resolution is null)
@@ -1039,6 +1076,13 @@ public sealed class AtcPhraseologyTemplateService
                 AddIssue(issues, issue.Code, issue.Message);
             if (resolution.Issues.Count == 0)
                 AddIssue(issues, AtcPhraseologyIssueCodes.RouteSegmentInvalid, "航线解析结果不可用。");
+            return new RouteBinding(true, resolution.RouteId, null, null, true);
+        }
+
+        if (!preview && !RealAtcRouteResolver.IsVerifiedForBroadcast(resolution))
+        {
+            AddIssue(issues, AtcPhraseologyIssueCodes.RouteSegmentInvalid,
+                "航线未绑定经正式频率计划校验的原始解析结果。");
             return new RouteBinding(true, resolution.RouteId, null, null, true);
         }
 
