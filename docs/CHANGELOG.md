@@ -9,6 +9,16 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段一1A 基础兜底数据与缺数据不阻断（离线 Core）
+
+- 对应追踪项：MOD-04/R17.04 为主，关联 MOD-03/R02.05、MOD-19/R03.07 子范围；仅实现阶段一 1A，不改 1B、ATC 话术/广播/自动推出/UI，不标记任何追踪项完成。
+- 只读审计：现有正式频率计划已覆盖 270 机场、267 城市/ACC、1620 逻辑席位（1350 通信组/标准席位）、1617 启用频率、2964 交接路线，校验 0 错误 0 警告；完整正式路径由既有 `FrequencyPlanCatalog`/`FormalFrequencyRouteResolver` 解析，无需重造。真实缺口是缺少计划/专属席位/频率/区调/交接边时没有独立的项目原创通用角色与频率池、没有有序默认链、没有结构化来源与降级标识，空计划/未知机场会要求调用方先有有效正式数据。
+- 新增 `src/ChineseAiAtc.Core/Models/BasicFrequencyFallbackModels.cs`、`src/ChineseAiAtc.Core/Services/BasicFrequencyFallbackService.cs`：7 个 `project-authored-fictional` 通用角色（DEL 126.500、APRON 126.600、GND 126.700、TWR 126.800、DEP 126.900、APP 127.000、CTR 127.100 MHz，COM1/25 kHz，与正式计划 1617 个启用频率无交集）。`ResolvePosition` / `ResolveOrderedChain` 只读、确定性、纯离线，完整正式数据原样走原路径；仅在缺失处填充“基础兜底”或“降级”结果并给出稳定问题代码，不依赖 PC-01 扫描、MSFS 映射、网络、Bridge/COM 或第三方机模。未改动 `data/frequency-plan.json` 或任何现有正式数据。
+- 新增 `tests/ChineseAiAtc.Core.Tests/BasicFrequencyFallbackTests.cs` 5 项：缺席位/停用席位/停用频率来源标识；缺区调与交接边的有序默认链；270 机场起飞/降落完整正式链不被兜底覆盖；空计划/未知机场/不支持席位不崩溃且明确降级；重复解析确定性及兜底池与正式频率无交集。
+- 验证：Core **1605/1605**、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 提交 `a557ba4deeaff2b3283e9c6024b307033a710cd9`；GitHub Actions 运行 [52071916737](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52071916737) 的 Linux acceptance（job `161008491728`）与 Windows acceptance（job `161008491999`）均 success。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1B 四源飞行计划确认、Host 接线、ATC 真实化与真实 COM/MSFS 验证仍未开始/待验证。
+
 ## 2026-12-27 · 主控制台与登录界面按设计图重做（离线 UI）
 
 - 按用户提供的 `主界面.png`、`登录.png`、`背景.webp`（Muse 生成设计稿）重做 Host 界面：`MainWindow` 改为无系统边框的深蓝控制台，左侧品牌/搜索/概览/五组功能入口/连接与网吧模式开关，右侧“管制台”含连接、当前机场、当前席位、电台、接管状态卡、通话记录区、蓝色 PTT 按钮、复诵 F9 / 转频 F10 入口与输入栏；原有全部功能按钮、会话/交通/诊断/环境控件保留在工具抽屉中，并支持侧栏搜索与分组切换。

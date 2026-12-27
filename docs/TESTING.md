@@ -1636,3 +1636,14 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - 本地验证命令：`dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1`，结果 **0 警告 0 错误**。Core/Host.Core 未改，最近全量 Core 1600/1600、Host.Core 357/357。
 - 已接线检查（需 Windows 人工确认）：侧栏“管制台/航线与计划/通话与广播/飞行工具/记录与分析/设置与诊断”切换；搜索过滤按钮；右上角“飞行员接管”“连接 MSFS 2024”与侧栏连接按钮；窗口拖动/最小化/最大化/关闭；空通话记录占位与发送后隐藏；网吧模式开关；工具抽屉内 Bridge 路径/席位/连接、SessionGrid、TrafficGrid、全部功能按钮；账户窗口塔台背景、用户名/密码、记住登录、找回密码/注册链接。
 - 不得以 WPF 编译通过替代 PC-15/PC-16 的 Windows 人工界面验收；视觉与入口复核仍待电脑验证。
+
+## 阶段一A · 基础频率兜底（离线 Core，2026-12-27）
+
+- `tests/ChineseAiAtc.Core.Tests/BasicFrequencyFallbackTests.cs`（5 项）：
+  1. `ResolvePosition_WhenDedicatedSeatOrFrequencyMissing_UsesBasicFallbackWithSourceLabel`：缺失塔台席位、停用席位、停用频率时均返回对应基础兜底角色，来源为 `基础兜底`、`UsedFallback=true`，问题代码分别为 `AIRPORT_POSITION_MISSING`、`AIRPORT_POSITION_DISABLED`、`AIRPORT_FREQUENCY_UNAVAILABLE`，频率备注含“非真实频率”。
+  2. `ResolveOrderedChain_WhenCenterAndHandoffRouteMissing_ReturnsOrderedFallbackChain`：清空机场所在城市区调并删除 TWR→DEP 交接边后，仍返回 6 个起飞席位（DEL/APRON/GND/TWR/DEP/CTR）和 5 条交接边，状态 `BasicFallback`、来源 `基础兜底`；缺区调席位与缺交接边分别带 `AIRPORT_CENTER_MISSING`、`HANDOFF_ROUTE_MISSING`、`HANDOFF_ENDPOINT_FALLBACK`，且不依赖扫描/外部数据。
+  3. `ResolveOrderedChain_WithCompleteFormalPlan_KeepsExistingFormalPathForAll270Airports`：全部 270 个正式机场的起飞与降落链均为 `FormalPlan`、来源 `正式计划`、`IsCompleteFormalChain=true`、无问题，不被兜底覆盖。
+  4. `MissingPlanUnknownAirportAndUnsupportedStation_DegradeWithoutThrowing`：`plan == null`、未知机场均返回含 6 个兜底席位的 `Degraded` 链而不抛异常；不支持的 `AtcStation.Unknown` 返回 `Degraded`、来源 `降级`、`UsedFallback=false`、频率禁用与 `UNSUPPORTED_STATION`。
+  5. `ResolveOrderedChain_IsDeterministicAndPoolUsesNoFormalOrRealFrequency`：相同输入重复解析的席位、频率与交接边完全一致；`Pool` 为 7 个唯一频率、25 kHz、均在 118.000–136.990 MHz 内、来源 `project-authored-fictional`，与正式计划全部机场/区调频率交集为空，备注含“非真实频率”。
+- 全量本地结果：Core **1605/1605**、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。Linux/proot 环境本地 vstest 需通过 LD_PRELOAD 使测试宿主识别 `dotnet`，不写入仓库；CI 不受影响。
+- 仅离线 Core 兜底 API 与测试，不改正式 `data/frequency-plan.json`、WPF/Host 会话、账户/安装/云/广播/检查单/性能或 PC_VERIFICATION；不替代真实 COM/MSFS 电脑验证。

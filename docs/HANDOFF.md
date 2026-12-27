@@ -4502,8 +4502,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 资源：`src/ChineseAiAtc.Host/Assets/login-background.png` 使用用户提供塔台图；`src/ChineseAiAtc.Host/Assets/main-background.png` 由 `背景 (1).webp` 转 PNG 并加入 `ChineseAiAtc.Host.csproj` 的 `Resource`。窗口支持拖动、最小化、最大化/还原、关闭；侧栏支持分组切换与按钮文字搜索；空通话记录显示占位文案。
 - 验证：WPF Host Release **0 警告 0 错误**；Core/Host.Core 未改动（最近 Core 1600/1600、Host.Core 357/357）；无自动化 UI 测试。提交 `2b22fbb` 已推送；GitHub Actions 运行 [52051974339](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52051974339) 的 Linux acceptance（job `160944920137`）与 Windows acceptance（job `160944920456`）均 success。。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**；完整产品验收 **0/44**。真实 Windows 界面人工验收与视觉/入口复核仍待 PC-15/PC-16；不能把离线构建通过当电脑验证通过。
-<a id="latest"></a>
-## 2026-12-27 · ATC 真实化重做方案与阶段一（待执行，尚未改代码）
+## 2026-12-27 · ATC 真实化重做方案与阶段一（阶段一整体待执行；1A 基础兜底已落地，见下方最新交接）
 
 - 用户指出既有 ATC/广播“不像真实航班”，要求重做；同时明确“不希望因为缺少任何数据导致无法正常飞行”。已确认的边界：项目原创频率/席位/程序；AI 只提候选、不绕过确定性校验；不伪造数值/位置/天气/许可；不破解、不修改第三方机模、不读取受保护内部数据。
 - 保留的基础：机场目录、原创频率基础、账号、UI 框架、GlobalAudioManager 队列、记录/回放/诊断、检查单/性能框架、云备份、安全退出、安装脚本、Bridge 协议与测试设施。需要重做或大改：ATC 通话与话术、区调/扇区/沿途有序路线、机模+SimBrief+MSFS 导航计划兼容、Host 交接接线、广播/ATIS 内容与角色、可选自动推出；真实 COM/音频/TTS/STT/SimBrief 账号/云/安装/MSFS 交通仍单列电脑验证。
@@ -4513,3 +4512,18 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 现状：main `88b5184`，工作区干净；电脑验证 **3/20**（PC-19、PC-15、PC-02 通过）；44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；完整产品验收 **0/44**。PC-01 仍为未通过（需用最新 Bridge 重新构建并复测）；PC-03/PC-04/PC-20 等待做。核心事实：现有 ATC 话术、区调路线和广播仅算骨架，用户已确认要重做，不能把“离线开发完成”当作真实航班体验通过。
 - 协作约束：主开发只设一个（本助手）；Muse 只出图；GPT/外部 AI 最多审查，不直接改 main。用户要求“每次都擅自执行 等我命令啊”——每个阶段实施前先给执行顺序，得到确认再动代码。用户当前使用“创造模式”，新窗口做项目开发建议切回“标准模式”。
 - 新窗口继续方式：优先右键本会话“分叉会话”（完整继承历史）；或新建标准模式会话，首句发送：`读取 docs/HANDOFF.md 最新交接，按阶段一继续；先贴执行顺序等我确认；不要重复 PC-15/PC-20。`
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段一1A 基础兜底数据与缺数据不阻断（离线 Core）
+
+- 执行任务卡 #001：仅做阶段一 1A（基础兜底层），未做 1B（SimBrief/机模/MSFS 四源计划确认）、ATC 话术、广播、自动推出或 UI 改造；未改 WPF/Host 会话状态机、账户/安装/云/广播/检查单/性能、PC_VERIFICATION，也未做/声称 Windows/MSFS 电脑验证。
+- 对应追踪项：**MOD-04/R17.04 为主**，关联 **MOD-03/R02.05** 与 **MOD-19/R03.07** 子范围；未新增清单外编号，未改任何追踪项状态（1A 不单独打勾）。
+- 只读审计现状：正式频率计划已有 270 机场、267 城市/ACC、1620 逻辑席位（1350 通信组/标准席位）、1617 启用频率、2964 交接路线，校验 0 错误 0 警告。完整正式席位/频率/区调/交接链已由 `FrequencyPlanCatalog`、`FormalFrequencyRouteResolver`、`RadioHandoffSessionV2` 解析，未重造；真实缺口是缺计划/专属席位/频率/区调/交接边时没有独立于 PC-01 扫描和 MSFS 映射的项目原创通用角色/频率池、没有有序默认链、没有结构化“正式计划/基础兜底/降级”来源与问题代码，空计划/未知机场路径会阻断调用方。
+- 改动文件：
+  - 新增 `src/ChineseAiAtc.Core/Models/BasicFrequencyFallbackModels.cs`：`BasicFallbackResolutionStatus`（`FormalPlan`/`BasicFallback`/`Degraded`）、`BasicFallbackPoolRole`、`BasicFallbackPositionResult`、`BasicFallbackHandoffResult`、`BasicFallbackChainResult`（含 `UsedFallback`/`IsCompleteFormalChain`）。
+  - 新增 `src/ChineseAiAtc.Core/Services/BasicFrequencyFallbackService.cs`：只读池 7 项 `project-authored-fictional` 角色（DEL 126.500、APRON 126.600、GND 126.700、TWR 126.800、DEP 126.900、APP 127.000、CTR 127.100 MHz，COM1/25 kHz，与正式计划 1617 个启用频率无交集）；`ResolvePosition(plan, airportRecordId, station)` 与 `ResolveOrderedChain(plan, airportRecordId, arrival=false)` 优先保留完整正式路径，仅在缺失席位/频率/区调/交接边处填充“基础兜底”或明确“降级”，返回稳定问题代码（如 `PLAN_MISSING`、`AIRPORT_NOT_FOUND`、`AIRPORT_POSITION_MISSING`、`AIRPORT_FREQUENCY_UNAVAILABLE`、`AIRPORT_CENTER_MISSING`、`HANDOFF_ROUTE_MISSING`、`HANDOFF_ENDPOINT_FALLBACK`、`UNSUPPORTED_STATION`），不抛异常、不阻断、不依赖网络/Bridge/COM/MSFS 映射/第三方机模。
+  - 新增 `tests/ChineseAiAtc.Core.Tests/BasicFrequencyFallbackTests.cs` 5 项（缺失席位/频率来源标识、缺区调与交接边有序链、270 机场完整正式链不被覆盖、空计划/未知机场/不支持席位降级不崩、确定性且兜底频率不与正式频率重复）。
+  - 更新 `docs/CHANGELOG.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md`；未改 `data/frequency-plan.json`，未改 `docs/DEVELOPMENT_STATUS.md`（统计未变化）。
+- 本地验证：Core **1605/1605**、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。Linux/proot 本地 vstest 需通过 LD_PRELOAD 识别 `dotnet`，未写入仓库；CI 正常通过。
+- 提交：`a557ba4deeaff2b3283e9c6024b307033a710cd9`（`[windows-test] feat(core): add phase 1A basic frequency fallback`）已推送 main；GitHub Actions 运行 [52071916737](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52071916737) 的 Linux acceptance（job `161008491728`）与 Windows acceptance（job `161008491999`）均 success。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**；完整产品验收 0/44。1A 仅为离线 Core 基础兜底，尚非完整阶段一；1B 四源飞行计划确认、Host 接线、ATC 真实化/广播/自动推出与真实 COM/MSFS 验证仍待后续确认与执行。

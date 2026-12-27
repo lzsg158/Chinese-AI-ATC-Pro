@@ -372,6 +372,22 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - 输出 `FormalRouteResolution`：isReady、planId/planVersion、routeKey、segments（席位、站别、频率、并席标记、是否需调谐）、handoffs（交接边编号、是否需调谐、是否 APRON/GND 并席交接）、issues。缺段（MISSING_SEGMENT）、未知责任席（UNKNOWN_POSITION）、重复/冲突声明、缺交接边、停用席、并席冲突、计划版本或结构问题均以稳定代码加中文原因逐项报告；未就绪时不返回部分 segments/handoffs。
 - 纯离线解析：不接真实 COM、不读 MSFS、不签发许可。真实电台调谐与实机交接仍属电脑验证范围。
 
+## 阶段一A · 基础频率兜底（离线 Core，关联 MOD-04/R17.04、MOD-03/R02.05、MOD-19/R03.07 子范围）
+
+- `src/ChineseAiAtc.Core/Models/BasicFrequencyFallbackModels.cs`：
+  - `BasicFallbackResolutionStatus`：`FormalPlan` / `BasicFallback` / `Degraded`。
+  - `BasicFallbackPoolRole(Station, RoleKey, PositionId, DisplayName, FrequencyMHz, SpacingKHz, RadioUnit, Origin)`。
+  - `BasicFallbackPositionResult(Status, Source, Station, RequestedPositionId, PositionId, DisplayName, Frequency, UsedFallback, IssueCode, Reason)`。
+  - `BasicFallbackHandoffResult(FromPositionId, ToPositionId, UsedFallback, Source, IssueCode, Reason)`。
+  - `BasicFallbackChainResult(Status, Source, RequestedAirportId, Positions, Handoffs, Issues)`，计算属性 `UsedFallback` 与 `IsCompleteFormalChain`。
+- `src/ChineseAiAtc.Core/Services/BasicFrequencyFallbackService.cs`：
+  - 常量：`FormalPlanSource = "正式计划"`、`BasicFallbackSource = "基础兜底"`、`DegradedSource = "降级"`、`FallbackOrigin = "project-authored-fictional"`、`FallbackFrequencyNote`。
+  - `Pool`（只读 7 项，确定性顺序）：DEL 126.500、APRON 126.600、GND 126.700、TWR 126.800、DEP 126.900、APP 127.000、CTR 127.100 MHz；25 kHz、COM1、来源 `project-authored-fictional`，为模拟用非真实频率，与正式计划 1617 个启用频率无交集。
+  - `ResolvePosition(FrequencyPlan? plan, string? airportRecordId, AtcStation station)`：正式计划存在启用席位且频率可用时，返回 `FormalPlan` 与原值克隆；缺计划、机场、席位、频率或区调时只在该缺失处返回项目原创通用角色。`plan == null`、未知机场/停用席位/缺区调属于结构化缺失，返回 `Degraded`（来源仍标 `基础兜底` 并带稳定 `IssueCode`）；不支持的 `AtcStation` 返回 `Degraded`、来源 `降级`、`UsedFallback=false` 且频率禁用。
+  - `ResolveOrderedChain(FrequencyPlan? plan, string? airportRecordId, bool arrival = false)`：优先原样输出正式有序链；起飞链为 DEL→APRON→GND→TWR→DEP→CTR，降落链为 CTR→APP→TWR→GND→APRON，交接边对应相邻席位。缺席位/频率/区调/交接边时，只填充缺失处并输出 `BasicFallback` 或 `Degraded` 有序链，来源标注 `基础兜底`，不冒充完整正式计划；完整正式链才返回 `FormalPlan`、`正式计划` 与 `IsCompleteFormalChain=true`。
+  - 稳定问题代码包括：`UNSUPPORTED_STATION`、`PLAN_MISSING`、`AIRPORT_NOT_FOUND`、`AIRPORT_POSITION_MISSING`、`AIRPORT_POSITION_DISABLED`、`AIRPORT_FREQUENCY_UNAVAILABLE`、`AIRPORT_CITY_MISSING`、`AIRPORT_CENTER_MISSING`、`AIRPORT_CENTER_UNAVAILABLE`、`AIRPORT_CENTER_AMBIGUOUS`、`HANDOFF_ROUTE_MISSING`、`HANDOFF_ENDPOINT_FALLBACK`。全部输入路径不抛异常、不阻断调用方。
+  - 只读、纯离线：不依赖 PC-01 扫描、MSFS 映射、网络、Bridge/COM 或第三方机模；当前未接入 Host UI/会话状态机，仅提供 Core API。不得将兜底结果当作完整正式计划或真实频率。
+
 ## ROUTE-COV-01 审核航线包与离线放行
 
 `dotnet run --project src/ChineseAiAtc.Demo -- route-release-test route.json reviewed-catalog.json <trusted-sha256>`
