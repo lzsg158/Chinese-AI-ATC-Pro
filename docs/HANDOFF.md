@@ -4558,6 +4558,16 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 仍未解决/待后续：真实 `.pln/.flt/FMS` 与受保护机模数据解析、FMS/MSFS 世界导航适配器接入、导航数据库身份验证、真实 COM/MSFS 与 PC-15/PC-16 界面人工/视觉验收；本次 1C 仅为离线界面/工作区接线，不把离线构建或测试通过当作电脑验证通过。
 
 <a id="latest"></a>
+## 2026-12-27 · 阶段一2A-2 区调多扇区结构与相邻关系
+
+- 执行任务卡 2A-2：在 main（基线 `66d5a75`）上扩展区调多扇区结构与相邻/交接关系；未导入真实频率或真实空域几何，未改 ATC 引擎、Host 会话状态机、账户/安装/云/广播/COM/MSFS/网络，未改 UI 布局/行为（Host 仅 `RoutePreviewWindow.xaml`/`.xaml.cs` 静态版本文字 0.5.0→0.6.0），未改 44 模块/140 追踪项统计或 PC_VERIFICATION。
+- `tools/generate_national_frequency_plan.py`：7 个区域枢纽城市各 4 个 ACC 扇区、其余 260 个城市/服务区各 2 个，共 548 个；主扇区 `ACC-{cityId}` 保留 2A-1 ID/名称/频率（兰州 `CN-CITY-0043` 主扇区仍 130.000 MHz），新增扇区 `-S2`/`-S3`/`-S4` 名称非空可区分；按既有城市邻接（枢纽—辐射 + 七枢纽环）生成同城两两相邻、相邻城市扇区完全二部图、对称/无自环/无重复的 `adjacentSectorIds`，`handoffTargetSectorIds` 覆盖全部相邻扇区，每个有向相邻对生成新的 handed route，旧 2964 条路线及 ID/语义全部保留。新增 ACC 频率使用固定种子确定性分配（COM1、25 kHz、130.000–136.975 MHz），同城与相邻扇区不重复、非相邻可复用；主扇区 267 频点全局唯一且保持 2A-1 不变；保留 121.500/122.800/123.450 与 1A 兜底 7 频点不分配。`planVersion=0.6.0`、`updatedAt=2026-12-27T12:00:00Z` 固定，两次生成字节一致，SHA-256 `fd1cc38a9b7fd27ee9ff12306456429c9fb8e6b3b0ed15d7fe0ce9379c7ecc45`；`.gitattributes` 固定 `data/frequency-plan.json` 为 LF。
+- `data/frequency-plan.json`：548 ACC 扇区、267 城市、270 机场、1620 逻辑席位、1350 机场通信组、1898 个启用通信频率（1350 机场通信组 + 548 ACC；含 270 个 APRON 共频逻辑行则 2168 个启用逻辑频率行）、7418 条交接路线（2430 机场/终端 + 4988 ACC；原 2964 全部保留）；全国不同频道值 668，ACC 不同频道值 273。全部为项目原创虚构频率，不对应真实频率/空域/电台。
+- Core：`FrequencyPlanValidator` 新增 schema v2 多扇区校验（主扇区存在/启用/频率有效、扇区 ID 归属/不重复、相邻对称/禁止自环/重复、同城互邻、handoff target 必须相邻且有对应有向 route、同城/相邻频点不重复、主扇区频点全局唯一）；`FormalFrequencyRouteResolver` 版本 0.6.0；`FlightPlanAccRouteResolver.Resolve(..., sectorClaims)` 支持可选逐段扇区声明，未声明时多扇区城市确定性采用主扇区并标注 `UsedDefaultPrimarySector`/“默认主扇区，未确定具体扇区”，显式声明校验存在/启用/频率有效/属于该航段城市，主扇区或声明不可用时 fail-closed 不自动换扇区；`InitialStationAssignmentService`、`BasicFrequencyFallbackService` 的 Center 角色同样只以主扇区作为城市级默认并明确标注，主扇区不可用时保留不阻断兜底/错误；相关覆盖与诊断测试同步 0.6.0/548/1898/7418。
+- 测试：Core 全量 **1633/1633**、Host.Core **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图或 PC 验证。
+- 代码提交 `b9ca2bba4ec2a81fa033746f8447db0af77175ed`（前序提交 `33d2d28` 在 Windows CI 因 `frequency-plan.json` 被 CRLF 检出导致哈希测试失败，本提交追加 `.gitattributes` 后修复）；GitHub Actions 运行 [52119014887](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52119014887)：Windows acceptance 作业 `161159296186` 与 Linux acceptance 作业 `161159296489` 均 **success**（运行 conclusion `success`）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。仍未解决/待后续：基于真实空域几何/航路点的具体扇区自动判定、真实频率以外的 MSFS/导航/COM 适配、实际航线逐段自动覆盖、UI/PC 实机验收；等待主控审查。
+
 ## 2026-12-27 · 阶段一2A-1 全国频率分角色重编（去顺序化）
 
 - 执行任务卡 2A-1：重编全国原创频率；主控补充允许 `FormalFrequencyRouteResolver.cs` 仅同步 `FormalPlanVersion` 0.4.0→0.5.0 及版本注释/错误文案（解析逻辑不变）、Host `RoutePreviewWindow.xaml`/`.xaml.cs`/`README.md` 仅同步静态版本文字、当前生效文档版本同步，并把 1A 兜底 7 个频点显式列入生成器不分配清单。未改统计、PC_VERIFICATION、44/140 状态；未改范围外 Core/Host 逻辑；未接真实频率/COM/MSFS/网络；未做 2A-2 扇区结构与相邻关系。

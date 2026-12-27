@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · 阶段一2A-2 区调多扇区结构与相邻关系
+
+- 全国原创频率计划升级为 schema v2 / planVersion 0.6.0：7 个枢纽城市各 4 个 ACC 扇区、其余 260 个城市各 2 个，共 548 个；主扇区 `ACC-{cityId}` 保留 2A-1 ID/名称/频率（兰州主扇区仍 130.000 MHz），新增扇区 `-S2`/`-S3`/`-S4`；城市邻接沿用枢纽—辐射+七枢纽环，同城两两相邻、相邻城市完全二部图，对称/无自环/无重复，每个有向相邻对均有交接路线；旧 2964 条路线全部保留，总路线 7418（2430 机场/终端 + 4988 ACC）。固定种子确定性分配新增 ACC 频率，主扇区 267 频点全局唯一且不变，同城/相邻不重复、非相邻复用，保留 10 个不分配频点；两次生成字节一致，SHA-256 `fd1cc38a9b7fd27ee9ff12306456429c9fb8e6b3b0ed15d7fe0ce9379c7ecc45`；`.gitattributes` 固定该数据为 LF。
+- `FrequencyPlanValidator` 增加 schema v2 多扇区拓扑/频率校验；`FlightPlanAccRouteResolver` 支持可选逐段 `sectorClaims` 并标注默认主扇区/选择依据，主扇区缺失/禁用/无效 fail-closed 不猜其他扇区；`InitialStationAssignmentService`、`BasicFrequencyFallbackService` 的 Center 角色仅在多扇区城市以主扇区作为默认并明确标注，主扇区不可用保留不阻断兜底；`FormalFrequencyRouteResolver` 与 Host 静态版本文字同步 0.6.0（Host 仅 `RoutePreviewWindow.xaml(.cs)` 字符串）。
+- Core **1633/1633**、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 Core 测试工程 CS1998 警告）；代码提交 `b9ca2bba4ec2a81fa033746f8447db0af77175ed`；CI 运行 [52119014887](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52119014887) Windows job `161159296186`、Linux job `161159296489` 均 success。
+- 边界与待后续：不导入真实频率/空域几何，不改统计/44/140/PC_VERIFICATION/UI 行为；真实空域几何与自动具体扇区判定、MSFS/COM/网络、UI 与实机验收仍待后续；等待主控审查。统计不变：44 模块 17/26/1/0；140 项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · 阶段一2A-1 全国频率分角色重编（去顺序化）
 
 - 按任务卡 2A-1 重编全国原创频率：生成器采用固定种子 + 角色/地区 SHA-256 派生洗牌、分角色频段、按项目 ID 排序、同地区唯一、ACC 必须包含 130.000 MHz 并与洗牌后的城市 ID 配对（当前分给兰州 CN-CITY-0043，不固定给排序首个，整体非连续）；显式把 121.500/122.800/123.450 与 1A 兜底 7 个频点列入不分配清单；`planVersion 0.5.0`、固定 `updatedAt`、两次输出字节一致（SHA-256 `b78cf59235e761f924d136b8cc83013b2bf2229b49938e5abb11828d02c5a630`）；结构保持 7/267/270/1620/1350/267/2964，启用频率 1617，全国不同分配值 662（TWR 60、GND/APRON 各 60、DEL 59、DEP 58、APP 158、ACC 267），各模拟大区唯一。

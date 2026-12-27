@@ -3,6 +3,14 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段一2A-2 区调多扇区结构与相邻关系
+
+- 新增/同步测试：`NationalAccBackboneTests` 覆盖 548 扇区（7 城×4 + 260 城×2）、主扇区 ID/名称/2A-1 频率保持（130.000 仍属兰州主扇区）、新增扇区命名唯一、同城两两相邻、相邻城市扇区完全二部图、相邻对称/无自环/无重复、每个有向 handoff target 均有 route、旧 2964 条路线全部保留、总路线 7418、AC/ACC 频率在 130.000–136.975 MHz/25 kHz/COM1 且同城/相邻不相同时非相邻允许复用、固定哈希 `fd1cc38a9b7fd27ee9ff12306456429c9fb8e6b3b0ed15d7fe0ce9379c7ecc45`，以及校验器负向用例（缺主扇区、非法扇区 ID、同城/相邻重复频率、不对称相邻、缺有向路线、重复主扇区频率）。`FormalFrequencyRouteResolverTests` 增加多扇区显式 claim、同城/跨城相邻交接、非相邻和禁用扇区阻断；`FlightPlanAccRouteResolverTests` 增加默认主扇区标记、显式次级扇区 claim、非法/禁用主扇区 fail-closed；`InitialStationAssignmentTests`、`BasicFrequencyFallbackTests` 增加多扇区默认主扇区和主扇区不可用兜底；`FrequencyPlanCoverageReportTests`、`SystemDiagnosticsServiceTests`、`HostCoverageWorkspaceTests`、`HostRoutePreviewWorkspaceTests` 同步 0.6.0/548/1898/7418 期望，未弱化断言。
+- 本地验证：Core 全量 **1633/1633**、Host.Core 全量 **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图或 PC 验证。
+- 数据与确定性：`tools/generate_national_frequency_plan.py` 连续两次输出 `data/frequency-plan.json` 字节一致，SHA-256 `fd1cc38a9b7fd27ee9ff12306456429c9fb8e6b3b0ed15d7fe0ce9379c7ecc45`；`planVersion=0.6.0`、固定 `updatedAt=2026-12-27T12:00:00Z`；548 扇区、267 城市、270 机场、1620 逻辑席位、1350 机场通信组、1898 启用通信频率（2168 启用逻辑频率行）、7418 路线，旧 2964 路线保留。`.gitattributes` 固定 `data/frequency-plan.json` 为 LF，确保 Windows checkout 与生成器字节哈希一致。
+- 代码提交 `b9ca2bba4ec2a81fa033746f8447db0af77175ed`（含 LF 属性修复；上一提交 `33d2d28` 的 Windows CI 因 CRLF 导致哈希测试失败）；GitHub Actions 运行 [52119014887](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52119014887) Windows acceptance 作业 `161159296186`、Linux acceptance 作业 `161159296489` 均 **success**。
+- 未导入真实频率、未接 MSFS/COM/网络/真实计划，未改统计、44 模块/140 追踪项状态或 PC_VERIFICATION；具体扇区自动判定、真实空域几何和实机验收仍待后续。
+
 ## 2026-12-27 · 阶段一2A-1 全国频率分角色重编（去顺序化）
 
 - 新增/同步测试：`tests/ChineseAiAtc.Core.Tests/NationalAirportFrequencyPlanTests.cs` 新增 3 项——结构/计数保持（7 地区/267 城市/270 机场/1620 逻辑席位/1350 通信组/267 ACC/2964 路线）、角色频段及 10 个保留/兜底频点未被分配（121.500/122.800/123.450 + 126.500–127.100）、按项目 ID 排序的 ACC 频率不递增；`ReservedFrequencies` 同步加入 7 个兜底频点。`FlightPlanAccRouteResolverTests`、`FormalFrequencyRouteResolverTests`、`FrequencyPlanCoverageReportTests`、`NationalAccBackboneTests`、`SystemDiagnosticsServiceTests`、`HostRoutePreviewWorkspaceTests` 仅同步 0.5.0 版本断言与重编后的确定性频点，未弱化断言。
