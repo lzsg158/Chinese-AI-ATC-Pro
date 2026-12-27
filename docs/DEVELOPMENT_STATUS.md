@@ -2,6 +2,11 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
+
+- 修复确认逻辑：仅 `SelectedSource == null` 时可用 `OperatorConfirmed` 确认唯一可用源；显式不可用来源保持未确认并保留 `SELECTED_SOURCE_UNAVAILABLE`，不切换来源。
+- 修复 SimBrief：缺项目机场编号时不把 ICAO 当机场项目编号传给 `SimBriefRoutePlanBuilder`，改走 `BuildNavigation` 仅提取航点且不构造 `RoutePlan`；快照仍可作导航源，AtcBinding 降级并明确 `AIRPORT_ID_MISSING`；新增 3 项测试，Core **1619/1619**、Host.Core **357/357**、Python **11/11**、WPF Host Release **0 警告 0 错误**；提交 `ec7760ba313753816316dc623094377685fa6397`，CI 运行 [52107494545](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52107494545) 双作业 success。统计与范围不变：44 模块 17/26/1/0；140 项 72/66/1/1；PC 3/20；产品验收 0/44；未改 UI/Host/数据/PC 验证。
+
 ## 2026-12-27 · 阶段一1B 四源飞行计划确认（离线 Core）
 
 - 新增 Core `FlightPlanConfirmationModels` / `FlightPlanConfirmationService.Confirm` 与 11 项测试：SimBrief 复用现有构建器，机模 FMS/MSFS 只接标准化快照，项目 ATC 先用 `FormalFrequencyRouteResolver`、缺席位/频率/区调/交接链时用 1A `BasicFrequencyFallbackService` 并标注基础兜底；多源差异/显式来源确认、AIRAC 非阻断警告、无源 Degraded+人工/雷达引导、航点坐标保持未验证不伪造、空机场 ID `AIRPORT_ID_MISSING`；不联网、不读文件/受保护机模/COM/MSFS，不改数据文件或 Host/UI。

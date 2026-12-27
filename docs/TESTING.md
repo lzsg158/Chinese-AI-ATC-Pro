@@ -3,6 +3,13 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
+
+- 新增组合测试：`Confirm_ExplicitUnavailableSourceWithOperatorConfirmed_StaysUnconfirmedAndPreservesIssue` 验证显式选择不可用 SimBrief、仅机模 FMS 可用且 `OperatorConfirmed=true` 时仍为 `NeedsConfirmation`、无 `ConfirmedPlan`、`SelectedSource=null` 并保留 `SELECTED_SOURCE_UNAVAILABLE`；移除显式选择后单可用源确认仍正常。
+- 新增缺失机场项目编号测试：`Confirm_SimBriefWithoutProjectAirportIds_KeepsNavigationButDegradesAtcBinding` 覆盖起降项目编号全缺/单缺，断言 SimBrief 快照仍可用且含 3 个航点、AtcBinding 为 `Degraded`/`AIRPORT_ID_MISSING`、无 `FormalRoute`/基础兜底/席位；`SimBriefRoutePlanBuilderTests.BuildNavigationExtractsWaypointsWithoutFabricatingRoutePlan` 验证导航专用路径返回航点但 `Plan == null`。
+- 验证：定向服务测试 **13/13**、构建器测试 **8/8**；Core 全量 **1619/1619**（首次本地全量出现既有 `LiveAirportBridgeHostTests` 超时，隔离与全量重跑均通过）、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 提交 `ec7760ba313753816316dc623094377685fa6397`；GitHub Actions 运行 [52107494545](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52107494545) Linux acceptance job `161122569959`、Windows acceptance job `161122570238` 均 success。未改 UI/Host/数据/统计/PC 验证。
+
 ## 2026-12-27 · 阶段一1B 四源飞行计划确认（离线 Core）
 
 - 新增 `tests/ChineseAiAtc.Core.Tests/FlightPlanConfirmationServiceTests.cs` 11 项：多源一致 `Consistent` 且无实质差异、重复结果一致；航点顺序/起降机场/跑道/巡航高度差异 `NeedsConfirmation` 并逐项列出；显式选择 FMS 或 MSFS 后确认对应来源，多源未选择时不擅自确认；单源作初步结果并列出缺失源、显式确认后才 `Confirmed`；空/null/部分源 `Degraded` 带人工/雷达引导说明；AIRAC 不一致/未知为非阻断警告且 `NavigationIdentityValidated=false`；无坐标/异常航点保留未知语义与问题码；正式 ATC 链走 `FormalFrequencyRouteResolver`；正式链不完整时走 1A 基础兜底并标注非真实频率且结果确定；空机场编号返回 `AIRPORT_ID_MISSING`；项目 ATC 数据不生成航路点。

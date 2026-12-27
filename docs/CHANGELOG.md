@@ -9,6 +9,14 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
+
+- 修复 `FlightPlanConfirmationService.cs` 确认逻辑：只有 `request.SelectedSource == null` 时，唯一可用源才允许凭 `OperatorConfirmed=true` 确认；显式选择不可用来源时保持未确认、`SelectedSource=null`、`ConfirmedPlan=null` 并保留 `SELECTED_SOURCE_UNAVAILABLE`，不会切换到其他来源。
+- 修复 `EvaluateSimBrief` / `SimBriefRoutePlanBuilder`：缺项目机场编号时不再把 SimBrief ICAO 当作 `OriginAirportRecordId`/`DestinationAirportRecordId`，改走新增 `SimBriefRoutePlanBuilder.BuildNavigation(plan, navigationVersion)` 仅提取航点、不构造 `RoutePlan`；SimBrief 快照仍可作导航源，但 ATC 绑定保持 `Degraded`、`AIRPORT_ID_MISSING`、无 `FormalRoute`/RoutePlan，`BuildRoutePlanForAtc` 也先校验项目机场编号。
+- 测试新增 3 项：显式不可用来源 + `OperatorConfirmed` 组合不确认且保留问题码；缺项目机场编号（全缺/单缺）时 SimBrief 仍可用、AtcBinding 降级与 `AIRPORT_ID_MISSING`、`BuildNavigation` 返回无 `Plan` 航点；`SimBriefRoutePlanBuilder.BuildNavigation` 不伪造 `RoutePlan`。Core 全量 **1619/1619**（服务测试 13、构建器测试 8）。
+- 其余本地验证：Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 提交 `ec7760ba313753816316dc623094377685fa6397`；GitHub Actions 运行 [52107494545](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52107494545) Linux acceptance job `161122569959`、Windows acceptance job `161122570238` 均 success。未改 UI/Host/数据/统计/PC 验证。
+
 ## 2026-12-27 · 阶段一1B 四源飞行计划确认与降级（离线 Core）
 
 - 范围：仅新增 Core 层四源飞行计划确认服务与测试，不解析原始 .pln/.flt/FMS/机模二进制文件，不接 Host/UI、不改 Host 状态机/ATC 引擎/账户/广播/安装/数据文件，不联网、不读 Bridge/COM/MSFS，不新增频率/席位/程序。

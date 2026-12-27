@@ -4527,7 +4527,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交：`a557ba4deeaff2b3283e9c6024b307033a710cd9`（`[windows-test] feat(core): add phase 1A basic frequency fallback`）已推送 main；GitHub Actions 运行 [52071916737](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52071916737) 的 Linux acceptance（job `161008491728`）与 Windows acceptance（job `161008491999`）均 success。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**；完整产品验收 0/44。1A 仅为离线 Core 基础兜底，尚非完整阶段一；1B 四源飞行计划确认、Host 接线、ATC 真实化/广播/自动推出与真实 COM/MSFS 验证仍待后续确认与执行。
 
-<a id="latest"></a>
 ## 2026-12-27 · 阶段一1B 四源飞行计划确认与降级（离线 Core）
 
 - 执行任务卡 1B：仅新增 Core 层四源飞行计划确认/降级服务及测试，不改 Host/WPF 界面或 Host 状态机，不改 ATC 引擎、账户/广播/安装/数据文件，不新增频率/席位/程序，不修改 44 模块/140 追踪项状态或统计、不改 PC_VERIFICATION；未做/未声称真实 SimBrief 网络、MSFS/COM、受保护机模读取或 Windows 实机验证。
@@ -4537,3 +4536,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 `tests/ChineseAiAtc.Core.Tests/FlightPlanConfirmationServiceTests.cs` 11 项，覆盖四源一致与确定性、实质差异、显式来源确认、单源初步与显式确认、全缺失/半缺失降级、AIRAC 非阻断、无坐标/异常航点、正式 ATC 链、缺席位 ATC 兜底与确定性/非真实频率、空机场编号、ATC 不造航路点。本地：Core **1616/1616**、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
 - 提交 `f89d8e9c435d79866ac4c3a894657f75b3ff76af`；GitHub Actions 运行 [52097244828](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52097244828) Linux acceptance job `161089656600`、Windows acceptance job `161089656857` 均 success（全部步骤成功）。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1C Host/UI 接线、真实 .pln/.flt/FMS/机模数据解析、导航数据库身份验证与真实 COM/MSFS 验证仍待后续任务/电脑验证。
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
+
+- 用户退回 1B 并要求只修两点，未改 UI/Host/数据/统计/PC 验证。
+- 确认逻辑：`FlightPlanConfirmationService.cs` 中 `OperatorConfirmed` 确认唯一可用源现在要求 `request.SelectedSource is null`；显式选择不可用来源时保持 `NeedsConfirmation`、未确认、`ConfirmedPlan=null`、`SelectedSource=null`，保留 `SELECTED_SOURCE_UNAVAILABLE`，不再切换到其他可用来源。
+- SimBrief 导航源：`EvaluateSimBrief` 缺项目机场编号时不再把 SimBrief ICAO 填入 `OriginAirportRecordId`/`DestinationAirportRecordId`；`SimBriefRoutePlanBuilder` 新增 `BuildNavigation(plan, navigationVersion)`（内部 `BuildCore(..., includeRoutePlan:false)`，默认 `Build` 行为和校验不变），仅提取航点、不构造 `RoutePlan`。SimBrief 快照仍可作为导航源，缺编号时 `BuildRoutePlanForAtc` 返回 null，AtcBinding 为 `Degraded` + `AIRPORT_ID_MISSING` + 无 `FormalRoute`/兜底席位。
+- 新增 3 项测试：显式不可用来源 + `OperatorConfirmed` 组合保持未确认并保留问题码；缺项目机场编号（全缺/单缺）SimBrief 仍可用但 ATC 绑定降级；`BuildNavigation` 返回航点且 `Plan == null`。本地 Core **1619/1619**（服务 13/13、构建器 8/8）、Host.Core **357/357**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 代码提交 `ec7760ba313753816316dc623094377685fa6397`；GitHub Actions 运行 [52107494545](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52107494545) Linux acceptance job `161122569959`、Windows acceptance job `161122570238` 均 success（全部步骤成功）。文档 `[skip ci]` 提交后不改变统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1C 与真实数据/COM/MSFS 验证仍未做。
