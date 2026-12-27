@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
@@ -29,6 +30,9 @@ public sealed class HostSessionWorkspace
     private readonly AtcSessionManager _manager;
     private readonly AtcIntentParser _recognizedFieldParser = new();
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
+    private readonly HostOperationalClearanceRuntime? _clearanceRuntime;
+    // Weak keys: do not retain retired responses or session histories.
+    private readonly ConditionalWeakTable<AtcResponse, object> _clearanceAttempts = new();
     private AtcPhraseologyLanguage _phraseologyLanguage;
 
     /// <summary>
@@ -40,13 +44,15 @@ public sealed class HostSessionWorkspace
     public HostSessionWorkspace(
         AtcSessionManager? manager = null,
         IAtcSessionEventJournalSink? eventJournalSink = null,
-        AtcPhraseologyLanguage phraseologyLanguage = AtcPhraseologyLanguage.Chinese)
+        AtcPhraseologyLanguage phraseologyLanguage = AtcPhraseologyLanguage.Chinese,
+        HostOperationalClearanceRuntime? clearanceRuntime = null)
     {
         if (!Enum.IsDefined(phraseologyLanguage))
             throw new ArgumentOutOfRangeException(nameof(phraseologyLanguage));
 
         _manager = manager ?? new AtcSessionManager();
         _eventJournalSink = eventJournalSink;
+        _clearanceRuntime = clearanceRuntime;
         _phraseologyLanguage = phraseologyLanguage;
         Refresh();
     }
@@ -126,7 +132,9 @@ public sealed class HostSessionWorkspace
         var session = new AtcSession(
             new AircraftSnapshot { Callsign = callsign.Trim() },
             eventJournalSink: _eventJournalSink,
-            phraseologyLanguage: _phraseologyLanguage);
+            operationalClearanceGate: _clearanceRuntime?.Gate,
+            phraseologyLanguage: _phraseologyLanguage,
+            phraseologyClearanceAuthority: _clearanceRuntime?.Authority);
         session.SetActiveStation(initialStation);
         var result = _manager.RegisterSession(aircraftKey, session);
         if (result.IsRegistered)
@@ -156,7 +164,9 @@ public sealed class HostSessionWorkspace
         var session = new AtcSession(
             new AircraftSnapshot { Callsign = callsign.Trim() },
             eventJournalSink: _eventJournalSink,
-            phraseologyLanguage: _phraseologyLanguage);
+            operationalClearanceGate: _clearanceRuntime?.Gate,
+            phraseologyLanguage: _phraseologyLanguage,
+            phraseologyClearanceAuthority: _clearanceRuntime?.Authority);
         var result = _manager.RegisterSession(aircraftKey, session);
         if (result.IsRegistered)
             Refresh();
@@ -227,7 +237,9 @@ public sealed class HostSessionWorkspace
         var session = new AtcSession(
             new AircraftSnapshot { Callsign = callsign.Trim() },
             eventJournalSink: _eventJournalSink,
-            phraseologyLanguage: _phraseologyLanguage);
+            operationalClearanceGate: _clearanceRuntime?.Gate,
+            phraseologyLanguage: _phraseologyLanguage,
+            phraseologyClearanceAuthority: _clearanceRuntime?.Authority);
         if (!session.TrySetInitialFlightState(initialPhase, station))
         {
             return new AtcSessionRegistrationResult
@@ -261,7 +273,9 @@ public sealed class HostSessionWorkspace
         var session = new AtcSession(
             new AircraftSnapshot { Callsign = identity.Callsign.Trim() },
             eventJournalSink: _eventJournalSink,
+            operationalClearanceGate: _clearanceRuntime?.Gate,
             phraseologyLanguage: _phraseologyLanguage,
+            phraseologyClearanceAuthority: _clearanceRuntime?.Authority,
             restoredSessionId: identity.SessionId);
         if (!session.TryRestoreFlightState(identity.Phase, identity.Station))
             throw new InvalidOperationException("恢复飞行状态失败，未注册会话。");
@@ -415,6 +429,127 @@ public sealed class HostSessionWorkspace
             cancellationToken);
         Refresh();
         return result;
+    }
+
+    /// <summary>
+    /// Attempts authorized text generation for the actual most recent, deterministically
+    /// routed pilot request. Use on the workspace UI thread. This is not a speech or
+    /// equipment dispatch API; the default desktop runtime remains fail-closed.
+    /// </summary>
+    public async Task<HostClearanceAttempt> GenerateCurrentClearancePhraseologyAsync(
+        AtcPilotMessageRoutingResult routed,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(routed);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!routed.IsProcessed || routed.Response is not { } response
+            || routed.AircraftKey is not { } key)
+            return new(HostClearanceAttemptStatus.NotApplicable);
+
+        var scenario = response.RecognizedIntent switch
+        {
+            AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackInstruction,
+            AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiInstruction,
+            AtcIntent.RequestTakeoff => AtcPhraseologyScenario.TakeoffInstruction,
+            AtcIntent.RequestLanding => AtcPhraseologyScenario.LandingInstruction,
+            _ => AtcPhraseologyScenario.Unknown
+        };
+        // The new deterministic template layer currently provides Chinese wording.
+        if (scenario == AtcPhraseologyScenario.Unknown
+            || response.Language != AtcPhraseologyLanguage.Chinese)
+            return new(HostClearanceAttemptStatus.NotApplicable);
+
+        if (!_manager.TryGetSession(key, out var session) || session is null
+            || session.History.Count == 0 || !ReferenceEquals(session.History[^1], response)
+            || session.EventJournal.LastOrDefault() is not
+                { Type: AtcSessionEventType.ControllerResponseGenerated } reply
+            || reply.CorrelationId is null)
+            return new(HostClearanceAttemptStatus.SessionChanged);
+        var pilotEvent = session.EventJournal.LastOrDefault(item =>
+            item.Type == AtcSessionEventType.PilotMessageReceived
+            && item.CorrelationId == reply.CorrelationId);
+        if (pilotEvent?.Text is not { } raw)
+            return new(HostClearanceAttemptStatus.SessionChanged);
+
+        // Re-parse the actual recorded call; do not use AI output as a clearance request.
+        var parsed = _recognizedFieldParser.Parse(raw, session.Aircraft);
+        if (parsed.Intent != response.RecognizedIntent || parsed.UntrustedFields.Count != 0
+            || response.Station != session.ActiveStation
+            || !string.Equals(response.Callsign, session.Aircraft.Callsign,
+                StringComparison.OrdinalIgnoreCase))
+            return new(HostClearanceAttemptStatus.NotApplicable);
+
+        if (_clearanceRuntime is null)
+            return new(HostClearanceAttemptStatus.RuntimeUnavailable);
+
+        if (_clearanceAttempts.TryGetValue(response, out _))
+            return new(HostClearanceAttemptStatus.AlreadyAttempted);
+        _clearanceAttempts.Add(response, new object());
+
+        var plan = session.ActiveFlightPlan;
+        var context = new HostClearanceInstructionContext(key, session.SessionId,
+            session.Aircraft.Callsign, session.ActiveStation, session.CurrentFlightPhase,
+            plan?.PreviewVersion, parsed.Intent);
+        bool Current() => _manager.TryGetSession(key, out var current)
+            && ReferenceEquals(current, session)
+            && session.History.Count > 0 && ReferenceEquals(session.History[^1], response)
+            && string.Equals(context.Callsign, session.Aircraft.Callsign, StringComparison.OrdinalIgnoreCase)
+            && context.Station == session.ActiveStation && context.Phase == session.CurrentFlightPhase
+            && session.PhraseologyLanguage == AtcPhraseologyLanguage.Chinese
+            && ReferenceEquals(plan, session.ActiveFlightPlan)
+            && session.PendingReadbackInstruction is null && session.ActiveReadbackPlaybackId is null
+            && session.PendingHandoffId is null;
+
+        HostClearanceInstructionCandidate? candidate;
+        try
+        {
+            if (!Current())
+                return new(HostClearanceAttemptStatus.SessionChanged);
+            candidate = _clearanceRuntime.Instructions.GetCandidate(context);
+        }
+        catch (Exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return new(HostClearanceAttemptStatus.CandidateUnavailable);
+        }
+
+        if (!Current() || !ReferenceEquals(session.EventJournal.LastOrDefault(), reply))
+            return new(HostClearanceAttemptStatus.SessionChanged);
+        if (candidate is null || !ReferenceEquals(candidate.Context, context)
+            || candidate.Fields is not { } fields || fields.Scenario != scenario
+            || string.IsNullOrWhiteSpace(candidate.AirportId))
+            return new(HostClearanceAttemptStatus.CandidateUnavailable);
+
+        var proposal = new OperationalClearanceProposal
+        {
+            SessionId = context.SessionId, Callsign = context.Callsign,
+            AirportId = candidate.AirportId, Intent = context.Intent,
+            RequestedByStation = context.Station,
+            Runway = fields.Runway, GroundRouteId = fields.GroundRouteId
+        };
+        var request = new AtcPhraseologyTemplateRequest
+        {
+            Request = parsed with { Callsign = context.Callsign, Station = context.Station },
+            Scenario = scenario, ClearanceContext = fields,
+            RouteResolution = candidate.RouteResolution,
+            CurrentSegmentIndex = candidate.CurrentSegmentIndex
+        };
+
+        try
+        {
+            var result = await session.GenerateApprovedPhraseologyAsync(
+                request, proposal, candidate.AirportId, cancellationToken, Current);
+            if (!Current())
+                return new(HostClearanceAttemptStatus.SessionChanged);
+            return result.SafetyNote.IsClearanceAuthorized
+                && result.ClearanceExpiresAtUtc is { } expires && expires > DateTimeOffset.UtcNow
+                ? new(HostClearanceAttemptStatus.Generated, result)
+                : new(HostClearanceAttemptStatus.Rejected);
+        }
+        finally
+        {
+            Refresh();
+        }
     }
 
     public void Refresh()

@@ -255,6 +255,8 @@ public sealed record AtcPhraseologyResult
     public string? ClearanceApprovalId { get; init; }
     public string? ClearanceProposalId { get; init; }
     public string? ClearanceEvidenceSnapshotId { get; init; }
+    // Delivery must revalidate current context and expiry; generation alone is not delivery.
+    public DateTimeOffset? ClearanceExpiresAtUtc { get; init; }
 
     /// <summary>
     /// Ordered broadcast text for a single speech turn. Lines remain available

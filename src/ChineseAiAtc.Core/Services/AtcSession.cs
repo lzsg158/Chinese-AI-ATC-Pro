@@ -932,7 +932,7 @@ public sealed class AtcSession
                 proposal,
                 context,
                 nowUtc ?? DateTimeOffset.UtcNow,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -997,7 +997,8 @@ public sealed class AtcSession
         AtcPhraseologyTemplateRequest request,
         OperationalClearanceProposal proposal,
         string airportId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<bool>? isCurrentSession = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(proposal);
@@ -1013,11 +1014,14 @@ public sealed class AtcSession
             _ => AtcPhraseologyScenario.Unknown
         };
         var identityRevision = _phraseologyIdentityRevision;
+        var language = PhraseologyLanguage;
         var plan = _activeFlightPlan;
         var state = new OperationalClearanceContext(SessionId, Aircraft.Callsign,
             airportId, ActiveStation, CurrentFlightPhase);
         var sequence = _nextEventSequence;
-        bool Current() => identityRevision == _phraseologyIdentityRevision
+        bool Current() => (isCurrentSession?.Invoke() ?? true)
+            && identityRevision == _phraseologyIdentityRevision
+            && language == PhraseologyLanguage
             && ReferenceEquals(plan, _activeFlightPlan)
             && string.Equals(Aircraft.Callsign, state.Callsign, StringComparison.OrdinalIgnoreCase)
             && ActiveStation == state.ActiveStation && CurrentFlightPhase == state.CurrentFlightPhase
@@ -1102,7 +1106,7 @@ public sealed class AtcSession
             return Denied();
 
         var review = await ReviewOperationalClearanceAsync(proposal, airportId,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            cancellationToken: cancellationToken);
         var reviewedAt = DateTimeOffset.UtcNow;
         if (!Current() || _nextEventSequence != sequence + 2
             || !review.CanPresentForControllerReview || review.Failures.Count != 0
@@ -1159,7 +1163,8 @@ public sealed class AtcSession
         {
             ClearanceApprovalId = decision.ApprovalId,
             ClearanceProposalId = proposal.ProposalId,
-            ClearanceEvidenceSnapshotId = evidence.SnapshotId
+            ClearanceEvidenceSnapshotId = evidence.SnapshotId,
+            ClearanceExpiresAtUtc = decision.ExpiresAtUtc
         };
     }
 

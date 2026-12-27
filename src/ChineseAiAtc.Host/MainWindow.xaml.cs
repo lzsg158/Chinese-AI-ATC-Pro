@@ -137,7 +137,11 @@ public partial class MainWindow : Window
         }
     }
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    // Trusted in-process composition only. The default desktop startup has no
+    // certified live instruction/evidence/approval sources yet.
+    public MainWindow(HostOperationalClearanceRuntime? clearanceRuntime)
     {
         InitializeComponent();
         MultiplayerStatusText.Text = BuildMultiplayerStatusText();
@@ -179,7 +183,8 @@ public partial class MainWindow : Window
                 Path.Combine(appDirectory, "processed-events.jsonl"));
             _workspace = new HostSessionWorkspace(
                 manager: new AtcSessionManager(dedupeStore),
-                eventJournalSink: history.Store);
+                eventJournalSink: history.Store,
+                clearanceRuntime: clearanceRuntime);
             historyStartupMessage = $"本地通话历史已启用：{history.DirectoryPath}";
         }
         catch (Exception error) when (error is ArgumentException or IOException
@@ -187,7 +192,7 @@ public partial class MainWindow : Window
             or NotSupportedException or System.Security.SecurityException)
         {
             _history = null;
-            _workspace = new HostSessionWorkspace();
+            _workspace = new HostSessionWorkspace(clearanceRuntime: clearanceRuntime);
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
 
@@ -702,6 +707,7 @@ public partial class MainWindow : Window
             summary => summary.SessionId,
             summary => summary.ActiveStation);
         AtcPilotMessageRoutingResult result;
+        HostClearanceAttempt clearance;
         try
         {
             result = useAi
@@ -713,6 +719,7 @@ public partial class MainWindow : Window
                 : byCallsign
                     ? _workspace.SendPilotMessageByCallsign(message)
                     : _workspace.SendPilotMessageByAircraftKey(selectedAircraftKey!, message);
+            clearance = await _workspace.GenerateCurrentClearancePhraseologyAsync(result);
         }
         catch (ArgumentException error)
         {
@@ -738,12 +745,34 @@ public partial class MainWindow : Window
 
         if (result.IsProcessed)
         {
-            TryRecordProcessedMessage(result, stationsBefore);
-            AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
-            var speech = _audioPlayback.EnqueueControllerReply(result);
-            if (!speech.IsEnqueued)
-                AppendLog($"管制语音入队失败：{speech.Message}");
-            StatusText.Text = $"已处理；目标会话 {result.AircraftKey}。";
+            if (clearance.Status == HostClearanceAttemptStatus.SessionChanged)
+            {
+                // A permission attempt may have yielded while the aircraft was replaced.
+                // Do not send the stale response to the replacement aircraft or speech queue.
+                AppendLog("通话后会话已变化，旧许可及回复未播报。");
+                StatusText.Text = "会话已变化，请按当前会话重新申请。";
+            }
+            else
+            {
+                TryRecordProcessedMessage(result, stationsBefore);
+                if (clearance is { Status: HostClearanceAttemptStatus.Generated, Phraseology: { } authorized })
+                {
+                    // Delivery lifecycle (expiry/readback/COM/audio) is a separate task.
+                    // Do not queue an authorized phrase or contradictory waiting reply yet.
+                    AppendLog($"许可话术（{result.AircraftKey}，已授权生成，未播报）：{authorized.Text}");
+                    StatusText.Text = "许可话术已授权生成；尚未播报或执行。";
+                }
+                else
+                {
+                    AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
+                    var speech = _audioPlayback.EnqueueControllerReply(result);
+                    if (!speech.IsEnqueued)
+                        AppendLog($"管制语音入队失败：{speech.Message}");
+                    StatusText.Text = clearance.Status == HostClearanceAttemptStatus.RuntimeUnavailable
+                        ? "已处理；当前未接入可信许可来源，未签发许可。"
+                        : $"已处理；目标会话 {result.AircraftKey}。";
+                }
+            }
             MessageInput.Clear();
         }
         else
