@@ -185,6 +185,83 @@ public sealed class FlightPlanConfirmationServiceTests
     }
 
     [TestMethod]
+    public void Confirm_ExplicitUnavailableSourceWithOperatorConfirmed_StaysUnconfirmedAndPreservesIssue()
+    {
+        var request = new FlightPlanConfirmationRequest
+        {
+            AircraftFms = Snapshot(["ALPHA", "BRAVO"]),
+            NavigationVersion = "NAV-TEST-1",
+            SelectedSource = FlightPlanNavigationSourceKind.SimBrief,
+            OperatorConfirmed = true
+        };
+
+        var result = FlightPlanConfirmationService.Confirm(request);
+
+        Assert.AreEqual(FlightPlanConfirmationStatus.NeedsConfirmation, result.Status);
+        Assert.IsFalse(result.IsConfirmed);
+        Assert.IsNull(result.ConfirmedPlan);
+        Assert.IsNull(result.SelectedSource);
+        Assert.IsTrue(result.RequiresExplicitConfirmation);
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "SELECTED_SOURCE_UNAVAILABLE"));
+        Assert.IsTrue(result.Sources.Single(item =>
+            item.Source == FlightPlanNavigationSourceKind.AircraftFms).IsUsable);
+
+        var confirmed = FlightPlanConfirmationService.Confirm(
+            request with { SelectedSource = null });
+        Assert.AreEqual(FlightPlanConfirmationStatus.Confirmed, confirmed.Status);
+        Assert.IsTrue(confirmed.IsConfirmed);
+        Assert.AreEqual(FlightPlanNavigationSourceKind.AircraftFms, confirmed.SelectedSource);
+        Assert.IsNotNull(confirmed.ConfirmedPlan);
+    }
+
+    [TestMethod]
+    public void Confirm_SimBriefWithoutProjectAirportIds_KeepsNavigationButDegradesAtcBinding()
+    {
+        string?[][] cases =
+        {
+            new string?[] { null, null },
+            new string?[] { OriginRecord, null },
+            new string?[] { null, DestinationRecord }
+        };
+
+        foreach (var airportIds in cases)
+        {
+            var request = FormalRequest(LoadPlan()) with
+            {
+                OriginAirportRecordId = airportIds[0],
+                DestinationAirportRecordId = airportIds[1],
+                SelectedSource = FlightPlanNavigationSourceKind.SimBrief
+            };
+
+            var result = FlightPlanConfirmationService.Confirm(request);
+            var simBrief = result.Sources.Single(item =>
+                item.Source == FlightPlanNavigationSourceKind.SimBrief);
+
+            Assert.IsTrue(simBrief.IsUsable);
+            Assert.AreEqual(3, simBrief.OrderedWaypoints.Count);
+            Assert.AreEqual(FlightPlanAtcSource.Degraded, result.AtcBinding.Status);
+            Assert.AreEqual(BasicFrequencyFallbackService.DegradedSource, result.AtcBinding.Source);
+            Assert.AreEqual(airportIds[0], result.AtcBinding.OriginAirportRecordId);
+            Assert.AreEqual(airportIds[1], result.AtcBinding.DestinationAirportRecordId);
+            Assert.IsNull(result.AtcBinding.FormalRoute);
+            Assert.IsFalse(result.AtcBinding.UsedFormalRouteResolver);
+            Assert.IsFalse(result.AtcBinding.UsedBasicFallback);
+            Assert.AreEqual(0, result.AtcBinding.Positions.Count);
+            Assert.AreEqual(0, result.AtcBinding.Handoffs.Count);
+            Assert.IsTrue(result.AtcBinding.Issues.Any(issue => issue.Code == "AIRPORT_ID_MISSING"));
+            Assert.IsTrue(result.Issues.Any(issue => issue.Code == "AIRPORT_ID_MISSING"));
+        }
+
+        var simBriefPlan = FormalRequest(LoadPlan()).SimBrief;
+        var navigationOnly = SimBriefRoutePlanBuilder.BuildNavigation(
+            simBriefPlan,
+            "NAV-TEST-1");
+        Assert.IsNull(navigationOnly.Plan);
+        Assert.IsFalse(navigationOnly.IsUsable);
+        Assert.IsTrue(navigationOnly.Waypoints.Count >= 2);
+    }
+
+    [TestMethod]
     public void Confirm_NullOrEmptyRequest_ReturnsDegradedWithManualRadarGuidance()
     {
         var nullResult = FlightPlanConfirmationService.Confirm(null);

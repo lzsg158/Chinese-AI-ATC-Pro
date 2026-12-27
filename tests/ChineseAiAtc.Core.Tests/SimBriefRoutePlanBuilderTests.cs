@@ -51,6 +51,26 @@ public sealed class SimBriefRoutePlanBuilderTests
     }
 
     [TestMethod]
+    public void BuildNavigationExtractsWaypointsWithoutFabricatingRoutePlan()
+    {
+        var navlog = new[]
+        {
+            Fix("AAA", 30.0, 114.0),
+            Fix("BBB", 31.0, 115.0)
+        };
+
+        var result = SimBriefRoutePlanBuilder.BuildNavigation(
+            Plan(["AAA", "W1", "BBB"], navlog: navlog),
+            "NAV-V1");
+
+        Assert.IsNull(result.Plan);
+        Assert.IsFalse(result.IsUsable);
+        Assert.AreEqual(2, result.Waypoints.Count);
+        Assert.AreEqual("FIX:AAA", result.Waypoints[0].FixId);
+        Assert.AreEqual("FIX:BBB", result.Waypoints[1].FixId);
+    }
+
+    [TestMethod]
     public void BuildAttachesRestrictionToExactNavlogLegOnly()
     {
         var navlog = new[]

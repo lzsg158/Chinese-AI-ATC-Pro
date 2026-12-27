@@ -34,20 +34,61 @@ public static class SimBriefRoutePlanBuilder
         string? departurePositionId = null,
         string? approachPositionId = null)
     {
+        return BuildCore(
+            plan,
+            originAirportId,
+            destinationAirportId,
+            navigationVersion,
+            departurePositionId,
+            approachPositionId,
+            includeRoutePlan: true);
+    }
+
+    /// <summary>
+    /// 仅从已接受的 SimBrief 离线计划提取归一化航点声明，不构造
+    /// RoutePlan，也不接收或猜测机场项目编号；用于机场项目编号缺失时
+    /// 保留 SimBrief 作为导航源，同时避免用 ICAO 冒充机场项目编号。
+    /// </summary>
+    public static RoutePlanBuildResult BuildNavigation(
+        SimBriefPlanResult? plan,
+        string? navigationVersion)
+    {
+        return BuildCore(
+            plan,
+            originAirportId: null,
+            destinationAirportId: null,
+            navigationVersion,
+            departurePositionId: null,
+            approachPositionId: null,
+            includeRoutePlan: false);
+    }
+
+    private static RoutePlanBuildResult BuildCore(
+        SimBriefPlanResult? plan,
+        string? originAirportId,
+        string? destinationAirportId,
+        string? navigationVersion,
+        string? departurePositionId,
+        string? approachPositionId,
+        bool includeRoutePlan)
+    {
         var issues = new List<SimBriefPlanIssue>();
         RoutePlanBuildResult Failed() => new(null, [], issues.AsReadOnly(), false);
 
-        if (!IsId(originAirportId) || !IsId(destinationAirportId))
+        if (includeRoutePlan)
         {
-            issues.Add(new("ROUTE_AIRPORTS_INVALID",
-                "起降机场项目编号缺失或非法，不能形成航线。"));
-            return Failed();
-        }
-        if (originAirportId == destinationAirportId)
-        {
-            issues.Add(new("ROUTE_AIRPORTS_SAME",
-                "起飞与目的机场相同，需独立计划，不能作为普通航线。"));
-            return Failed();
+            if (!IsId(originAirportId) || !IsId(destinationAirportId))
+            {
+                issues.Add(new("ROUTE_AIRPORTS_INVALID",
+                    "起降机场项目编号缺失或非法，不能形成航线。"));
+                return Failed();
+            }
+            if (originAirportId == destinationAirportId)
+            {
+                issues.Add(new("ROUTE_AIRPORTS_SAME",
+                    "起飞与目的机场相同，需独立计划，不能作为普通航线。"));
+                return Failed();
+            }
         }
         if (!IsId(navigationVersion))
         {
@@ -194,15 +235,17 @@ public static class SimBriefRoutePlanBuilder
                 {
                     AltitudeBandId = bands[i]
                 });
-            var route = new RoutePlan(
-                originAirportId!,
-                destinationAirportId!,
-                navigationVersion!,
-                legs.AsReadOnly())
-            {
-                DeparturePositionId = departurePositionId,
-                ApproachPositionId = approachPositionId
-            };
+            var route = includeRoutePlan
+                ? new RoutePlan(
+                    originAirportId!,
+                    destinationAirportId!,
+                    navigationVersion!,
+                    legs.AsReadOnly())
+                {
+                    DeparturePositionId = departurePositionId,
+                    ApproachPositionId = approachPositionId
+                }
+                : null;
             return new(route, claims.AsReadOnly(), issues.AsReadOnly(), complete);
         }
 
@@ -259,15 +302,17 @@ public static class SimBriefRoutePlanBuilder
             });
         }
 
-        var resultPlan = new RoutePlan(
-            originAirportId!,
-            destinationAirportId!,
-            navigationVersion!,
-            planLegs.AsReadOnly())
-        {
-            DeparturePositionId = departurePositionId,
-            ApproachPositionId = approachPositionId
-        };
+        var resultPlan = includeRoutePlan
+            ? new RoutePlan(
+                originAirportId!,
+                destinationAirportId!,
+                navigationVersion!,
+                planLegs.AsReadOnly())
+            {
+                DeparturePositionId = departurePositionId,
+                ApproachPositionId = approachPositionId
+            }
+            : null;
         return new(resultPlan, pointClaims.AsReadOnly(), issues.AsReadOnly(),
             issues.Count == 0);
     }

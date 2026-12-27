@@ -119,7 +119,9 @@ public static class FlightPlanConfirmationService
             {
                 confirmed = true;
             }
-            else if (request.OperatorConfirmed && usable.Length == 1)
+            else if (request.SelectedSource is null
+                && request.OperatorConfirmed
+                && usable.Length == 1)
             {
                 selectedSource = usable[0];
                 confirmed = true;
@@ -218,10 +220,10 @@ public static class FlightPlanConfirmationService
             : null;
         var builderOriginId = IsValidId(request.OriginAirportRecordId)
             ? NormalizeId(request.OriginAirportRecordId)
-            : origin;
+            : null;
         var builderDestinationId = IsValidId(request.DestinationAirportRecordId)
             ? NormalizeId(request.DestinationAirportRecordId)
-            : destination;
+            : null;
         var builderNavigationVersion = navigationVersion ?? UnknownNavigationVersion;
 
         if (!plan.IsAccepted)
@@ -232,11 +234,15 @@ public static class FlightPlanConfirmationService
                 FlightPlanIssueSeverity.Error);
         }
 
-        var build = SimBriefRoutePlanBuilder.Build(
-            plan,
-            builderOriginId,
-            builderDestinationId,
-            builderNavigationVersion);
+        var build = builderOriginId is not null && builderDestinationId is not null
+            ? SimBriefRoutePlanBuilder.Build(
+                plan,
+                builderOriginId,
+                builderDestinationId,
+                builderNavigationVersion)
+            : SimBriefRoutePlanBuilder.BuildNavigation(
+                plan,
+                builderNavigationVersion);
         foreach (var buildIssue in build.Issues)
             SourceIssue(buildIssue.Code, buildIssue.Message);
 
@@ -250,7 +256,7 @@ public static class FlightPlanConfirmationService
             SourceIssue("ROUTE_AIRPORTS_SAME", "起飞与降落机场相同，不能作为普通飞行计划。", FlightPlanIssueSeverity.Error);
         }
 
-        var waypoints = build.IsUsable
+        var waypoints = build.Waypoints.Count > 0
             ? build.Waypoints
                 .Select(waypoint => new FlightPlanWaypoint(
                     NormalizeSimBriefIdentifier(waypoint.FixId),
@@ -266,8 +272,7 @@ public static class FlightPlanConfirmationService
 
         var cruiseAltitude = NormalizeCruiseAltitude(plan.CruiseAltitudeFeet, SourceIssue);
         var airac = NormalizeAirac(plan.AiracCycle, SourceIssue);
-        var usable = build.IsUsable
-            && origin is not null
+        var usable = origin is not null
             && destination is not null
             && !string.Equals(origin, destination, StringComparison.OrdinalIgnoreCase)
             && waypoints.Length >= 2;
@@ -744,12 +749,12 @@ public static class FlightPlanConfirmationService
     {
         if (source is null)
             return null;
+        if (!IsValidId(request.OriginAirportRecordId)
+            || !IsValidId(request.DestinationAirportRecordId))
+            return null;
         if (source.SimBriefRouteResult?.Plan is { } simBriefPlan)
             return simBriefPlan;
         if (source.Snapshot.Source == FlightPlanNavigationSourceKind.SimBrief)
-            return null;
-        if (!IsValidId(request.OriginAirportRecordId)
-            || !IsValidId(request.DestinationAirportRecordId))
             return null;
 
         var originId = NormalizeId(request.OriginAirportRecordId);
