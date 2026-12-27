@@ -278,7 +278,10 @@ public sealed class RadioHandoffSessionV2
             // Begin/Authorized already require the expected phase and current
             // control epoch. Do not infer an early transfer from an instruction
             // or let a caller select a different condition.
-            return formatter.FormatVerifiedHandoff(safe);
+            return formatter.FormatVerifiedHandoff(safe with
+            {
+                HandoffCondition = AtcPhraseologyHandoffCondition.Immediate
+            });
         }
     }
 

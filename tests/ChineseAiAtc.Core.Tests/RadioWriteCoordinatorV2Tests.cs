@@ -128,6 +128,48 @@ public sealed partial class RadioWriteCoordinatorV2Tests
         Assert.AreEqual(0, adapter.Calls);
     }
 
+    [TestMethod]
+    public void PhraseologyHandoff_TowerToDepartureAfterClimbIsImmediate()
+    {
+        var data = Path.Combine(Path.GetDirectoryName(typeof(RadioWriteCoordinatorV2Tests).Assembly.Location)!, "data");
+        var frequencyPlan = FrequencyPlanJson.Deserialize(File.ReadAllText(Path.Combine(data, "frequency-plan.json")));
+        var airspace = RealAtcAirspaceJson.Deserialize(File.ReadAllText(Path.Combine(data, "real-atc-airspace.json")));
+        var resolved = RealAtcRouteResolver.Resolve(airspace, "CN-APT-0017", "CN-APT-0074", frequencyPlan);
+        Assert.IsTrue(resolved.IsAvailable);
+        const int index = 2;
+        var current = resolved.Segments[index];
+        var next = resolved.Segments[index + 1];
+        Assert.AreEqual(AtcAirspaceUnitKind.Tower, current.UnitKind);
+        Assert.AreEqual(AtcAirspaceUnitKind.Departure, next.UnitKind);
+
+        var owner = new RadioHandoffSessionV2(coordinator, AtcStation.Tower, current.SegmentId,
+            new AircraftSnapshot { Callsign = "CCA1501" });
+        Assert.IsTrue(owner.Transition(FlightPhase.Unknown, FlightPhase.Parked));
+        Assert.IsTrue(owner.Transition(FlightPhase.Parked, FlightPhase.Taxi));
+        Assert.IsTrue(owner.Transition(FlightPhase.Taxi, FlightPhase.Takeoff));
+        Assert.IsTrue(owner.Transition(FlightPhase.Takeoff, FlightPhase.Climb));
+        var approved = new RadioRouteV2("P", "C", frequencyPlan.PlanVersion, resolved.RouteId!, index,
+            current.SegmentId, next.SegmentId, AtcStation.Departure, RadioUnit.COM1,
+            current.FrequencyMHz, next.FrequencyMHz, next.SpacingKHz);
+        owner.SetRoute(approved);
+        var context = owner.Begin(approved, 7, 9, 100, next.FrequencyMHz);
+        Assert.IsNotNull(context);
+
+        var result = owner.GenerateHandoffPhraseology(context!, new AtcPhraseologyTemplateRequest
+        {
+            Request = new AtcRequest { Callsign = "CCA1501", Station = AtcStation.Tower },
+            RouteResolution = resolved,
+            CurrentSegmentIndex = index,
+            HandoffCondition = AtcPhraseologyHandoffCondition.AfterTakeoff
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status);
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.Immediate, result.HandoffCondition);
+        Assert.IsTrue(result.Lines.Any(x => x.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsFalse(result.Text.Contains("起飞后联系", StringComparison.Ordinal));
+        Assert.AreEqual(0, adapter.Calls);
+    }
+
     [DataTestMethod]
     [DataRow(Status.Unknown)]
     [DataRow(Status.TimedOut)]
