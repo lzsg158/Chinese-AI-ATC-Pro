@@ -4430,7 +4430,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 证据：`C:\PC-evidence\PC-15-20261226-retest\`（截图 01–49、日志、诊断 JSON/Markdown、哈希清单、summary.md）；PC-19 未重跑；测试后 Host 正常关闭并归档删除 `%LOCALAPPDATA%\ChineseAiAtcPro`。详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)：PC-16（离线账户/云备份）→ PC-20（真实 AI 端点）→ PC-17（Windows 安装/打包）与 PC-18，然后 Bridge+MSFS 的 PC-01→PC-04 等。
 
-<a id="latest"></a>
 ## 2026-12-27 · MOD-39 深蓝图塔台登录界面重做（离线）
 
 - 按用户提供的 `B深蓝电台.png` 重做 `src/ChineseAiAtc.Host/AccountWindow.xaml(.cs)` 与 `src/ChineseAiAtc.Host/Assets/login-background.png`：无系统标题栏的深蓝黄昏塔台背景、居中 ATC 圆标与标题、左对齐用户名/密码表单、右上角最小化/关闭、白色未登录/已登录状态条；登录/注册/找回密码三态通过链接切换，保留密码占位、`记住用户名和密码（本机）` 勾选和`忘记密码？`入口，窗口按工作区收缩并可滚动。
@@ -4495,3 +4494,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 修复提交 `eaf5b12`：`sdk/bridge.cpp` 将 `ATC ID` STRING32 作为可选字段并入每秒用户遥测定义（`identityInDefinition`），`telemetry()` 在 TITLE 后读取 ATC ID 并写入 `userCallsign`；保留独立的 `userIdentityDefinition/userIdentityRequest` 请求作为补充，空值不覆盖已有呼号；`resetTracks()` 不再清空呼号，仅在机型标题变化或 `FlightLoaded` 时清空；`sdk/README.md` 与 `docs/API_REFERENCE.md` 同步说明。
 - 验证：本地无 MSVC，未本地编译 C++；GitHub Actions 运行 [51974766572](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/51974766572)（Linux acceptance job `160697502399`、Windows acceptance job `160697502089`）均 success（Linux 全量 Core 测试；Windows acceptance 构建与测试）。Windows 原生产物 `windows-native-evidence` 来自该运行，需下载后复测 PC-02；此前 51958916797 的旧 Bridge 仍含呼号缺陷。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **2/20**；完整产品验收 **0/44**。下一步：下载 51974766572 的 `windows-native-evidence`，用其中新 `ChineseAiAtcBridge.exe` 复测 PC-02（验证 `callsign=ASXGS`、`sim:user` 创建及清理），再按 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md) 做 PC-01/PC-03/PC-04。
+
+<a id="latest"></a>
+## 2026-12-27 · 主控制台与登录界面按 Muse 设计图重做（离线 UI）
+
+- 用户提供 `主界面.png`、`登录.png`、`背景.webp` 并要求 UI 与图一致。`src/ChineseAiAtc.Host/MainWindow.xaml(.cs)` 重做为无边框深蓝控制台：左侧品牌/搜索/概览/五组功能入口/连接与网吧模式；右侧“管制台”状态卡（连接/当前机场/当前席位/电台/接管）、通话记录、蓝色 PTT、复诵 F9 / 转频 F10 与输入栏。原全部功能按钮（含 SessionGrid、TrafficGrid、Bridge 路径、功能页、账户、云备份、诊断等）保留在工具抽屉中，点击侧栏分组或搜索可打开，不删功能。
+- `src/ChineseAiAtc.Host/AccountWindow.xaml(.cs)` 按 `登录.png` 更新：塔台背景、ATC 圆标、玻璃卡片、用户名/密码输入、绿色记住登录开关、忘记密码/立即注册入口与底部状态条；保留登录/注册/找回密码逻辑、密码占位与 DPAPI 记住登录。
+- 资源：`src/ChineseAiAtc.Host/Assets/login-background.png` 使用用户提供塔台图；`src/ChineseAiAtc.Host/Assets/main-background.png` 由 `背景 (1).webp` 转 PNG 并加入 `ChineseAiAtc.Host.csproj` 的 `Resource`。窗口支持拖动、最小化、最大化/还原、关闭；侧栏支持分组切换与按钮文字搜索；空通话记录显示占位文案。
+- 验证：WPF Host Release **0 警告 0 错误**；Core/Host.Core 未改动（最近 Core 1600/1600、Host.Core 357/357）；无自动化 UI 测试。提交 `2b22fbb` 已推送；GitHub Actions 运行 [52051974339](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52051974339) 的 Linux acceptance（job `160944920137`）与 Windows acceptance（job `160944920456`）均 success。。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**；完整产品验收 **0/44**。真实 Windows 界面人工验收与视觉/入口复核仍待 PC-15/PC-16；不能把离线构建通过当电脑验证通过。

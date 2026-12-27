@@ -9,6 +9,14 @@
 
 # Changelog
 
+## 2026-12-27 · 主控制台与登录界面按设计图重做（离线 UI）
+
+- 按用户提供的 `主界面.png`、`登录.png`、`背景.webp`（Muse 生成设计稿）重做 Host 界面：`MainWindow` 改为无系统边框的深蓝控制台，左侧品牌/搜索/概览/五组功能入口/连接与网吧模式开关，右侧“管制台”含连接、当前机场、当前席位、电台、接管状态卡、通话记录区、蓝色 PTT 按钮、复诵 F9 / 转频 F10 入口与输入栏；原有全部功能按钮、会话/交通/诊断/环境控件保留在工具抽屉中，并支持侧栏搜索与分组切换。
+- `AccountWindow` 按登录图更新：塔台照片背景、ATC 圆标、标题、玻璃登录卡片、用户名/密码输入、绿色“记住用户名和密码（本机）”开关、忘记密码与立即注册入口、底部未登录状态条。
+- 背景资源：`Assets/login-background.png` 使用用户提供的塔台图；`Assets/main-background.png` 由用户提供的 `背景 (1).webp` 转 PNG 并加入 `ChineseAiAtc.Host.csproj` 的 Resource。
+- WPF Host Release **0 警告 0 错误**；窗口拖动、最小化/最大化/关闭、侧栏搜索与工具分组已接线；Core/Host.Core 未改动（最近 Core 1600/1600、Host.Core 357/357）。提交 `2b22fbb`；GitHub Actions 运行 [52051974339](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52051974339) 的 Linux acceptance（job `160944920137`）与 Windows acceptance（job `160944920456`）均 success。。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。界面人工/视觉验收仍需 PC-15/PC-16。
+
+
 ## 2026-12-27 · MOD-39 深蓝图塔台登录界面重做（离线）
 
 - 按设计图重做 `AccountWindow`：无边框深蓝塔台背景（`src/ChineseAiAtc.Host/Assets/login-background.png`）、ATC 圆标、用户名/密码表单、记住勾选、忘记密码、主按钮、立即注册与返回登录链接、白色未登录/已登录状态条；保留登录/注册/找回密码三态、密码占位、窗口工作区收缩和滚动。

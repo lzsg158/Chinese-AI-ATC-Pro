@@ -1631,3 +1631,8 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - `sdk/scan-airports.ps1` 等 5 个含中文 PowerShell 脚本补 UTF-8 BOM，避免 PowerShell 5.1 按 GBK 误读；不影响脚本逻辑。
 - PC-01 首次电脑验证（2026-12-27）记录在 `docs/PC_VERIFICATION.md`：失败原因 `expectedPackets=74/receivedPackets=0/rejectedPackets=74/sdk_timeout`，未生成 JSONL/账本；本次修复后需重新构建 Bridge 复测，不能据此打勾。
 
+## 主控制台与登录界面重做（离线 UI，2026-12-27）
+
+- 本地验证命令：`dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1`，结果 **0 警告 0 错误**。Core/Host.Core 未改，最近全量 Core 1600/1600、Host.Core 357/357。
+- 已接线检查（需 Windows 人工确认）：侧栏“管制台/航线与计划/通话与广播/飞行工具/记录与分析/设置与诊断”切换；搜索过滤按钮；右上角“飞行员接管”“连接 MSFS 2024”与侧栏连接按钮；窗口拖动/最小化/最大化/关闭；空通话记录占位与发送后隐藏；网吧模式开关；工具抽屉内 Bridge 路径/席位/连接、SessionGrid、TrafficGrid、全部功能按钮；账户窗口塔台背景、用户名/密码、记住登录、找回密码/注册链接。
+- 不得以 WPF 编译通过替代 PC-15/PC-16 的 Windows 人工界面验收；视觉与入口复核仍待电脑验证。
