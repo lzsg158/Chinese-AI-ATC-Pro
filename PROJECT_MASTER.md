@@ -18,6 +18,8 @@
 
 2026-12-26 PC-02 首次电脑验证未通过（Bridge `callsign` 恒为 `null`，`sim:user` 未创建），修复提交 `eaf5b12` 将可选 `ATC ID` 并入每秒用户遥测定义并保留独立请求兜底；CI 运行 51974766572 Linux/Windows 均 success。2026-12-27 PC-02 第二次电脑验证仍未通过：呼号 `ASXGS` 与首次 `sim:user` 创建已修复，但重连、重载飞行（`flightSequence` 1→2）及重启 Bridge 后复用旧 SessionId，历史 `Degraded / SEQUENCE_MISMATCH`；修复提交 `3068880` 在 `HostFlightAutomationCoordinator.ObserveUserTelemetry` 删除自动 `RecoverSession`，始终创建新 `sim:user` 会话（手动 `RecoverSession` 保留为显式路径），本地 Host.Core 347/347、WPF Host Release 0 警告 0 错误，CI 运行 51977473454 Linux/Windows 均 success。2026-12-27 PC-02 第三次电脑验证通过：用 main `3068880` 重新构建并 self-contained 发布的 Host 与 CI 51974766572 的 Bridge 复测，呼号始终 `ASXGS`，首次连接、断开重连、重载飞行（`flightSequence` 1→2）、重启 Bridge（新 PID，`flightSequence` 重置 1）四阶段 `sim:user` SessionId 全部新建且历史存储均为 `Healthy`、无 `SEQUENCE_MISMATCH`（证据为用户上传的 `summary(4).md`、5 张截图与 `state-*.txt`）；电脑验证更新为 3/20（PC-19、PC-15、PC-02），完整产品验收仍 0/44。
 
+2026-12-27 最新：MOD-39 Host 账户窗口按用户提供的深蓝图塔台设计重做为无边框背景图界面（登录/注册/找回密码三态、账号文件持久化、用户名找回密码、Windows DPAPI 记住登录；核心账号逻辑未改；WPF Host Release 0 警告 0 错误，账户测试 10/10，提交 23e69dc、fe53811，CI [52041371012](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52041371012) 结果 Linux acceptance、Windows acceptance 均 success）。电脑验证仍为 3/20，完整产品验收 0/44。
+
 ## Mission
 Build a Chinese-language AI air traffic control companion for MSFS 2024. The deterministic ATC core owns operational validation. AI may interpret natural language and help phrase messages, but must never bypass safety checks or fabricate simulator data.
 

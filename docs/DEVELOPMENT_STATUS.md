@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · MOD-39 深蓝图塔台登录界面重做（离线）
+
+- 按用户提供的 `B深蓝电台.png` 重做 Host 账户窗口：`AccountWindow.xaml` 使用无系统边框窗口、`Assets/login-background.png` 深蓝黄昏塔台背景、ATC 圆标、标题副标题、用户名/密码输入、记住勾选、忘记密码、蓝色主按钮、立即注册链接和白色会话状态条；登录/注册/找回密码三态以链接切换，密码占位符随输入显示/隐藏，窗口按工作区收缩并保留滚动。
+- 账号核心逻辑未改（任意用户名注册即登录、离线账号持久化、用户名找回密码、DPAPI 记住登录）；`AccountWindow.xaml.cs` 保留 `AccountClient`、`LoadRememberedLogin`、`UpdateRememberedLogin`、恢复成功清理记住文件；手机/邮箱兼容边界仍在 Core。
+- 本地 WPF Host Release **0 警告 0 错误**；账户测试 **10/10**；Host.Core 未改动（最近 357/357）。提交 `23e69dc`、`fe53811` 已推送；CI 运行 [52041371012](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52041371012) 的 Linux/Windows acceptance 结果 Linux acceptance、Windows acceptance 均 success。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。真实 Windows 界面人工验收仍待 PC-16。
+
 ## 2026-12-27 · R01.04 当前机场自动识别与项目频率数据加载（离线范围）
 
 - 新增 `HostCurrentAirportWorkspace`（`src/ChineseAiAtc.Host.Core`）：仅使用 `matchStatus == verified-match` 且 `facilityVerificationStatus == verified` 的项目机场；以 5 海里内、10 秒新鲜的本机遥测匹配，歧义（两个候选相距 <1 海里）或非空中高于机场标高 5000 英尺的高空飞越不识别；缺遥测/过期/映射未审核/范围外返回明确状态，不猜测。识别后按项目 `airportRecordId` 从 `frequency-plan.json` 自动加载 6 类席位、所属城市 ACC 扇区和相关交接路线，**不自动选择活动席位或改 COM**。

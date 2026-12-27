@@ -9,6 +9,11 @@
 
 # Changelog
 
+## 2026-12-27 · MOD-39 深蓝图塔台登录界面重做（离线）
+
+- 按设计图重做 `AccountWindow`：无边框深蓝塔台背景（`src/ChineseAiAtc.Host/Assets/login-background.png`）、ATC 圆标、用户名/密码表单、记住勾选、忘记密码、主按钮、立即注册与返回登录链接、白色未登录/已登录状态条；保留登录/注册/找回密码三态、密码占位、窗口工作区收缩和滚动。
+- 账号核心未改：任意用户名注册即登录、离线账号持久化、用户名找回密码、DPAPI 记住登录；WPF Host Release 0 警告 0 错误、账户测试 10/10、Host.Core 最近 357/357。提交 `23e69dc`、`fe53811`，CI 运行 [52041371012](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52041371012) 结果 Linux acceptance、Windows acceptance 均 success。统计不变（44 模块 17/26/1/0，140 项 72/66/1/1，电脑验证 3/20，完整产品验收 0/44）。
+
 ## 2026-12-27 · R01.04 当前机场自动识别与项目频率数据加载
 
 - 新增 `HostCurrentAirportWorkspace`：基于已核验 MSFS 映射账本和 5 海里内、10 秒新鲜的本机遥测识别当前机场，歧义/过期/未审核/范围外均明确返回状态；识别后自动加载项目原创席位、城市 ACC 扇区与相关交接路线，不自动换席或改 COM。

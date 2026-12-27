@@ -3,6 +3,11 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · MOD-39 深蓝图塔台登录界面重做（离线 UI）
+
+- 重做 `AccountWindow` 为无边框深蓝背景图塔台登录界面，保留登录/注册/找回三态、密码占位、记住用户名和密码（DPAPI）与白色状态条；账号 Core 与服务无改动。
+- 本地 WPF Host Release **0 警告 0 错误**；Core `AccountServiceTests` **10/10** 通过；Host.Core 未改动（最近 357/357）。提交 `23e69dc`、`fe53811`，GitHub Actions 运行 [52041371012](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52041371012) 结果 Linux acceptance、Windows acceptance 均 success。真实 Windows 界面人工验收仍属 PC-16。
+
 ## 2026-12-27 · R01.04 当前机场自动识别与映射账本选择
 
 - 新增 `HostCurrentAirportWorkspaceTests` 7 项：已核验映射识别与席位/区调/路线加载、缺/过期遥测、映射未审核、超出范围、等距歧义、高空飞越、无频率计划不编造数据；`Observe` 结果不自动改席或 COM。
