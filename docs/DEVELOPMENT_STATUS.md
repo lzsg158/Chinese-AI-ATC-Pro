@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · 阶段一1B 四源飞行计划确认（离线 Core）
+
+- 新增 Core `FlightPlanConfirmationModels` / `FlightPlanConfirmationService.Confirm` 与 11 项测试：SimBrief 复用现有构建器，机模 FMS/MSFS 只接标准化快照，项目 ATC 先用 `FormalFrequencyRouteResolver`、缺席位/频率/区调/交接链时用 1A `BasicFrequencyFallbackService` 并标注基础兜底；多源差异/显式来源确认、AIRAC 非阻断警告、无源 Degraded+人工/雷达引导、航点坐标保持未验证不伪造、空机场 ID `AIRPORT_ID_MISSING`；不联网、不读文件/受保护机模/COM/MSFS，不改数据文件或 Host/UI。
+- 本地 Core **1616/1616**、Host.Core **357/357**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 1 个 CS1998 警告）。提交 `f89d8e9c435d79866ac4c3a894657f75b3ff76af`；GitHub Actions 运行 [52097244828](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52097244828) Linux job `161089656600`、Windows job `161089656857` 均 success。
+- 仅阶段一 1B Core 离线范围；1C Host/UI 接线、真实数据解析、导航数据库身份验证与真实 COM/MSFS 电脑验证未做。统计不变：44 模块 17/26/1/0；140 追踪项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · 主控制台与登录界面按设计图重做（离线 UI）
 
 - 用户提供 Muse 生成的 `主界面.png`、`登录.png`、`背景.webp` 并要求界面与其一致。`MainWindow` 重做为无边框深蓝控制台：左侧品牌区、搜索框、概览“管制台”、五组功能入口（航线与计划/通话与广播/飞行工具/记录与分析/设置与诊断）、连接与网吧模式开关；右侧管制台状态卡（连接/机场/席位/电台/接管）、通话记录空态、大号 PTT 按钮、复诵 F9 与转频 F10 快捷按钮、输入栏与发送按钮。原有功能按钮、会话表、交通目标表、诊断/环境面板全部保留在工具抽屉（点击侧栏分组或搜索打开），不删功能。

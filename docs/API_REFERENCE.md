@@ -388,6 +388,23 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
   - 稳定问题代码包括：`UNSUPPORTED_STATION`、`PLAN_MISSING`、`AIRPORT_NOT_FOUND`、`AIRPORT_POSITION_MISSING`、`AIRPORT_POSITION_DISABLED`、`AIRPORT_FREQUENCY_UNAVAILABLE`、`AIRPORT_CITY_MISSING`、`AIRPORT_CENTER_MISSING`、`AIRPORT_CENTER_UNAVAILABLE`、`AIRPORT_CENTER_AMBIGUOUS`、`HANDOFF_ROUTE_MISSING`、`HANDOFF_ENDPOINT_FALLBACK`。全部输入路径不抛异常、不阻断调用方。
   - 只读、纯离线：不依赖 PC-01 扫描、MSFS 映射、网络、Bridge/COM 或第三方机模；当前未接入 Host UI/会话状态机，仅提供 Core API。不得将兜底结果当作完整正式计划或真实频率。
 
+<a id="r1b-plan-confirmation"></a>
+## 阶段一1B · 四源飞行计划确认与降级（离线 Core）
+
+- `src/ChineseAiAtc.Core/Models/FlightPlanConfirmationModels.cs`：
+  - `FlightPlanNavigationSourceKind`：`SimBrief` / `AircraftFms` / `MsfsWorldNavigation`。
+  - `FlightPlanConfirmationStatus`：`Degraded` / `NeedsConfirmation` / `Consistent` / `Confirmed`；`FlightPlanIssueSeverity`：`Info` / `Warning` / `Error`；`FlightPlanAtcSource`：`NotRequested` / `FormalPlan` / `BasicFallback` / `Degraded`。
+  - `FlightPlanWaypoint(Identifier, LatitudeDegrees?, LongitudeDegrees?)`；`FlightPlanNavigationSnapshot`（OriginIcao、DestinationIcao、OrderedWaypoints、CruiseAltitudeFeet、DepartureRunway、ArrivalRunway、AiracCycle）；`FlightPlanConfirmationRequest`（SimBrief、AircraftFms、MsfsWorldNavigation、OriginAirportRecordId、DestinationAirportRecordId、FrequencyPlan、NavigationVersion、AtcRouteClaims、SelectedSource、OperatorConfirmed）。
+  - 结果模型：`FlightPlanSourceSnapshot`（IsProvided/IsUsable/IsPartial、字段、MissingFields、Issues、来源说明）、`FlightPlanDifference`（Field、SourceA/B、ValueA/B、IsSubstantive、Message）、`FlightPlanConfirmedSnapshot`（所选来源快照、NavigationIdentityValidated）、`FlightPlanAtcPosition`/`FlightPlanAtcHandoff`/`FlightPlanAtcBinding`、`FlightPlanConfirmationResult`（Status、IsConfirmed、IsDegraded、RequiresExplicitConfirmation、RequiresSourceSelection、RequiresManualEditing、Sources、NotProvidedSources、PartialSources、Differences、HasSubstantiveDifferences、Issues、AtcBinding、SelectedSource、ConfirmedPlan、DegradationReason、ManualRadarGuidance、Summary）。
+- `src/ChineseAiAtc.Core/Services/FlightPlanConfirmationService.cs`：
+  - 公开常量：`NavigationVerificationNote`、`DegradedGuidance`、`PendingGuidance`、`UnknownNavigationVersion = "UNVERIFIED"`；入口 `FlightPlanConfirmationResult Confirm(FlightPlanConfirmationRequest? request)`，null 按空请求处理，纯函数、确定性、无文件/网络/时间/Bridge/COM/MSFS 依赖。
+  - 源解析：SimBrief 复用 `SimBriefRoutePlanBuilder.Build`（不重写 OFP 解析），机模 FMS 与 MSFS 世界导航只接受调用方标准化快照；每源提供 `SourceDisclosure`，缺 origin/destination/有序航路点或字段非法时该源 `IsUsable=false` 并在 `MissingFields`/`Issues` 中列出，不猜字段；无坐标航点保持坐标 null。
+  - 状态：无可用源（null、空输入、缺起降机场/航路点、全部部分源）返回 `Degraded`，附可读原因与 `ManualRadarGuidance`；单可用源或多源有实质差异且未显式确认返回 `NeedsConfirmation`；多可用源且无实质差异返回 `Consistent`；显式 `SelectedSource`（必须为可用源）或仅一个可用源且 `OperatorConfirmed=true` 才返回 `Confirmed` 并带 `ConfirmedPlan`；多源未选来源时即使 `OperatorConfirmed=true` 也不擅自挑选来源。
+  - 差异与警告：对可用源两两比较 origin、destination、有序航路点序列、巡航高度以及双方均有值时的起飞/落地跑道，输出字段、双方值、是否实质与中文说明；AIRAC 周期不一致/非法/未知仅记录 `AIRAC_CYCLE_MISMATCH`、`AIRAC_CYCLE_INVALID`、`AIRAC_CYCLE_UNKNOWN` 等 `Warning`，不阻断；结果始终 `NavigationIdentityValidated=false` 并携带“尚未经过导航数据库身份验证”的说明。
+  - ATC 绑定：空/缺失起飞机场或降落机场项目编号返回 `AIRPORT_ID_MISSING` 并使绑定为 `Degraded`，不当作已匹配机场；有效编号时优先调用 `FormalFrequencyRouteResolver.Resolve(plan, routePlan, AtcRouteClaims)`，正式链完整则来源 `FormalPlan`；正式数据缺席位/频率/区调/交接边、缺计划或 claims 不完整时使用 1A `BasicFrequencyFallbackService.ResolveOrderedChain`，逐段标注 `基础兜底`/`降级` 与 `BasicFrequencyFallbackService.FallbackNote`、`FallbackFrequencyNote`（非真实频率），不把兜底冒充完整正式计划；异常捕获为明确降级问题；项目 ATC 数据不生成航路点/坐标。
+  - 稳定问题代码包括：`NO_USABLE_NAVIGATION_SOURCE`、`SOURCE_PARTIAL`、`SOURCE_SELECTION_REQUIRED`、`EXPLICIT_CONFIRMATION_REQUIRED`、`SELECTED_SOURCE_UNAVAILABLE`、`ORIGIN_MISSING`、`ORIGIN_INVALID`、`DESTINATION_MISSING`、`DESTINATION_INVALID`、`ROUTE_AIRPORTS_SAME`、`WAYPOINTS_MISSING`、`WAYPOINTS_INSUFFICIENT`、`WAYPOINT_IDENTIFIER_MISSING`、`WAYPOINT_COORDINATE_INCOMPLETE`、`WAYPOINT_COORDINATE_INVALID`、`CRUISE_ALTITUDE_INVALID`、`SIMBRIEF_PLAN_REJECTED`、`SIMBRIEF_SOURCE_INCOMPLETE`、`AIRAC_CYCLE_*`、`AIRPORT_ID_MISSING`、`ATC_PLAN_MISSING`、`ATC_ROUTE_UNAVAILABLE`、`ATC_ROUTE_CLAIMS_MISSING`、`ATC_FORMAL_ROUTE_UNAVAILABLE`、`ATC_FORMAL_ROUTE_FAILED`、`ATC_FORMAL_*`、`ATC_BASIC_FALLBACK`、`ATC_FALLBACK`、`ATC_FALLBACK_FAILED` 等。
+  - 仅离线 Core API 与测试：不接 Host/UI、不读 SimBrief 网络、不访问 MSFS/COM/Bridge、不解析受保护机模文件、不改数据文件；真实导航数据库身份验证、Host 接线与电脑验证仍未完成。
+
 ## ROUTE-COV-01 审核航线包与离线放行
 
 `dotnet run --project src/ChineseAiAtc.Demo -- route-release-test route.json reviewed-catalog.json <trusted-sha256>`

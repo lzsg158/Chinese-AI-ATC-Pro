@@ -9,6 +9,16 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段一1B 四源飞行计划确认与降级（离线 Core）
+
+- 范围：仅新增 Core 层四源飞行计划确认服务与测试，不解析原始 .pln/.flt/FMS/机模二进制文件，不接 Host/UI、不改 Host 状态机/ATC 引擎/账户/广播/安装/数据文件，不联网、不读 Bridge/COM/MSFS，不新增频率/席位/程序。
+- 新增 `src/ChineseAiAtc.Core/Models/FlightPlanConfirmationModels.cs`：四源标识 `FlightPlanNavigationSourceKind`（SimBrief/AircraftFms/MsfsWorldNavigation）、确认状态 `FlightPlanConfirmationStatus`（Degraded/NeedsConfirmation/Consistent/Confirmed）、问题严重度、ATC 来源，以及标准化航点/快照、请求、来源快照、差异、已确认快照、ATC 绑定与结果模型。
+- 新增 `src/ChineseAiAtc.Core/Services/FlightPlanConfirmationService.cs`：纯函数、确定性、离线 `Confirm(FlightPlanConfirmationRequest?)`。直接复用现有 `SimBriefRoutePlanBuilder` 与 `FormalFrequencyRouteResolver`，正式频率数据缺失时调用 1A `BasicFrequencyFallbackService` 并标注“正式计划/基础兜底/降级”；不补造航路点/坐标/程序或频率。无源、空输入、null、缺起降机场/航路点均返回 Degraded 与人工/雷达引导降级说明，不抛异常。多源差异逐项列出字段、双方来源与值、是否实质；只有显式选择来源（或单可用源经显式确认）才生成 ConfirmedPlan，`NavigationIdentityValidated=false`；航线/程序/AIRAC 状态保留未验证语义，AIRAC 不一致或未知仅记 Warning 不阻断；空机场项目编号返回 `AIRPORT_ID_MISSING`。
+- 新增 `tests/ChineseAiAtc.Core.Tests/FlightPlanConfirmationServiceTests.cs` 11 项：多源一致与确定性；航点顺序/起降机场/跑道/巡航高度差异；显式选择 FMS/MSFS 形成对应已确认计划且多源未选来源不确认；单源初步计划与显式确认；全缺失/半缺失降级与引导；AIRAC 不一致/未知非阻断；无坐标/异常航点问题码；正式 ATC 链；缺席位 ATC 基础兜底与确定性和非真实频率标注；空机场编号；ATC 数据不生成航路点。
+- 验证：Core **1616/1616**、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 提交 `f89d8e9c435d79866ac4c3a894657f75b3ff76af`；GitHub Actions 运行 [52097244828](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52097244828) 的 Linux acceptance（job `161089656600`）与 Windows acceptance（job `161089656857`）均 success。
+- 统计不变：44 模块 17/26/1/0；140 追踪项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。1C Host/UI 接线、真实数据解析、真实 COM/MSFS 与导航数据库身份验证仍待后续任务/电脑验证。
+
 ## 2026-12-27 · 阶段一1A 基础兜底数据与缺数据不阻断（离线 Core）
 
 - 对应追踪项：MOD-04/R17.04 为主，关联 MOD-03/R02.05、MOD-19/R03.07 子范围；仅实现阶段一 1A，不改 1B、ATC 话术/广播/自动推出/UI，不标记任何追踪项完成。

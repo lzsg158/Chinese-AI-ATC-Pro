@@ -4513,7 +4513,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 协作约束：主开发只设一个（本助手）；Muse 只出图；GPT/外部 AI 最多审查，不直接改 main。用户要求“每次都擅自执行 等我命令啊”——每个阶段实施前先给执行顺序，得到确认再动代码。用户当前使用“创造模式”，新窗口做项目开发建议切回“标准模式”。
 - 新窗口继续方式：优先右键本会话“分叉会话”（完整继承历史）；或新建标准模式会话，首句发送：`读取 docs/HANDOFF.md 最新交接，按阶段一继续；先贴执行顺序等我确认；不要重复 PC-15/PC-20。`
 
-<a id="latest"></a>
 ## 2026-12-27 · 阶段一1A 基础兜底数据与缺数据不阻断（离线 Core）
 
 - 执行任务卡 #001：仅做阶段一 1A（基础兜底层），未做 1B（SimBrief/机模/MSFS 四源计划确认）、ATC 话术、广播、自动推出或 UI 改造；未改 WPF/Host 会话状态机、账户/安装/云/广播/检查单/性能、PC_VERIFICATION，也未做/声称 Windows/MSFS 电脑验证。
@@ -4527,3 +4526,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 本地验证：Core **1605/1605**、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。Linux/proot 本地 vstest 需通过 LD_PRELOAD 识别 `dotnet`，未写入仓库；CI 正常通过。
 - 提交：`a557ba4deeaff2b3283e9c6024b307033a710cd9`（`[windows-test] feat(core): add phase 1A basic frequency fallback`）已推送 main；GitHub Actions 运行 [52071916737](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52071916737) 的 Linux acceptance（job `161008491728`）与 Windows acceptance（job `161008491999`）均 success。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 **3/20**；完整产品验收 0/44。1A 仅为离线 Core 基础兜底，尚非完整阶段一；1B 四源飞行计划确认、Host 接线、ATC 真实化/广播/自动推出与真实 COM/MSFS 验证仍待后续确认与执行。
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段一1B 四源飞行计划确认与降级（离线 Core）
+
+- 执行任务卡 1B：仅新增 Core 层四源飞行计划确认/降级服务及测试，不改 Host/WPF 界面或 Host 状态机，不改 ATC 引擎、账户/广播/安装/数据文件，不新增频率/席位/程序，不修改 44 模块/140 追踪项状态或统计、不改 PC_VERIFICATION；未做/未声称真实 SimBrief 网络、MSFS/COM、受保护机模读取或 Windows 实机验证。
+- 新增模型 `src/ChineseAiAtc.Core/Models/FlightPlanConfirmationModels.cs`：`FlightPlanNavigationSourceKind`、`FlightPlanConfirmationStatus`（Degraded/NeedsConfirmation/Consistent/Confirmed）、`FlightPlanIssueSeverity`、`FlightPlanAtcSource`、标准化航点/快照/请求、来源快照、差异、已确认快照、ATC 绑定与结果。新增服务 `src/ChineseAiAtc.Core/Services/FlightPlanConfirmationService.cs`：公开纯函数 `Confirm(FlightPlanConfirmationRequest?)`、常量 `NavigationVerificationNote`、`DegradedGuidance`、`PendingGuidance`、`UnknownNavigationVersion`。
+- 行为：SimBrief 直接复用 `SimBriefRoutePlanBuilder.Build`，不重写解析；机模 FMS/MSFS 世界导航只接调用方标准化快照，不读受保护文件/不连 SimConnect；缺源/空输入/null/缺起降机场或航路点时返回 Degraded 与人工/雷达引导说明，不抛异常不阻断；单源可形成初步结果、多源一致为 Consistent、差异逐项列出字段/双方来源与值/是否实质，只有显式选择可用来源（或单源经显式确认）才返回 ConfirmedPlan；`NavigationIdentityValidated=false`，AIRAC 不一致/未知只记 Warning，无坐标航点保持未知不补造；空机场项目编号返回 `AIRPORT_ID_MISSING`。
+- ATC 绑定：调用方给出起降机场项目编号和路线 claims 时优先 `FormalFrequencyRouteResolver.Resolve`；正式数据缺席位/频率/区调/交接链、缺计划或不完整时使用 1A `BasicFrequencyFallbackService.ResolveOrderedChain` 并明确标注基础兜底/非真实频率与稳定问题代码，不冒充完整正式计划；项目 ATC 数据不生成航路点/坐标。仅离线 Core，不访问网络/Bridge/COM/MSFS。
+- 新增 `tests/ChineseAiAtc.Core.Tests/FlightPlanConfirmationServiceTests.cs` 11 项，覆盖四源一致与确定性、实质差异、显式来源确认、单源初步与显式确认、全缺失/半缺失降级、AIRAC 非阻断、无坐标/异常航点、正式 ATC 链、缺席位 ATC 兜底与确定性/非真实频率、空机场编号、ATC 不造航路点。本地：Core **1616/1616**、Host.Core **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 提交 `f89d8e9c435d79866ac4c3a894657f75b3ff76af`；GitHub Actions 运行 [52097244828](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52097244828) Linux acceptance job `161089656600`、Windows acceptance job `161089656857` 均 success（全部步骤成功）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1C Host/UI 接线、真实 .pln/.flt/FMS/机模数据解析、导航数据库身份验证与真实 COM/MSFS 验证仍待后续任务/电脑验证。

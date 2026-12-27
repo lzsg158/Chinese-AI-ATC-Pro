@@ -3,6 +3,12 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段一1B 四源飞行计划确认（离线 Core）
+
+- 新增 `tests/ChineseAiAtc.Core.Tests/FlightPlanConfirmationServiceTests.cs` 11 项：多源一致 `Consistent` 且无实质差异、重复结果一致；航点顺序/起降机场/跑道/巡航高度差异 `NeedsConfirmation` 并逐项列出；显式选择 FMS 或 MSFS 后确认对应来源，多源未选择时不擅自确认；单源作初步结果并列出缺失源、显式确认后才 `Confirmed`；空/null/部分源 `Degraded` 带人工/雷达引导说明；AIRAC 不一致/未知为非阻断警告且 `NavigationIdentityValidated=false`；无坐标/异常航点保留未知语义与问题码；正式 ATC 链走 `FormalFrequencyRouteResolver`；正式链不完整时走 1A 基础兜底并标注非真实频率且结果确定；空机场编号返回 `AIRPORT_ID_MISSING`；项目 ATC 数据不生成航路点。
+- 验证命令与结果：Core 全量本地 **1616/1616**（`mstest-lite`；Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）、Host.Core 全量 **357/357**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**。
+- 提交 `f89d8e9c435d79866ac4c3a894657f75b3ff76af`；GitHub Actions 运行 [52097244828](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52097244828) Linux acceptance job `161089656600`、Windows acceptance job `161089656857` 全部步骤 success。仅离线 Core 服务/测试，不证明真实 SimBrief 网络、MSFS/COM、受保护机模读取或 Host 接线；不修改任何数据文件或 PC 验证记录。
+
 ## 2026-12-27 · MOD-39 深蓝图塔台登录界面重做（离线 UI）
 
 - 重做 `AccountWindow` 为无边框深蓝背景图塔台登录界面，保留登录/注册/找回三态、密码占位、记住用户名和密码（DPAPI）与白色状态条；账号 Core 与服务无改动。
