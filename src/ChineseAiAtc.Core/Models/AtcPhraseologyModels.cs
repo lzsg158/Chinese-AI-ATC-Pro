@@ -94,6 +94,8 @@ public sealed record AtcPhraseologyClearanceContext
     // Ground movement / runway data.
     public string? Stand { get; init; }
     public string? TaxiRoute { get; init; }
+    // Exact operational proposal route ID, not the spoken route description.
+    public string? GroundRouteId { get; init; }
     public string? HoldShortPoint { get; init; }
     public string? Runway { get; init; }
 
@@ -112,6 +114,25 @@ public sealed record AtcPhraseologyClearanceContext
 
     public IReadOnlyList<ClearanceValidationFailure>? ValidationFailures { get; init; }
 }
+
+/// <summary>
+/// Immutable snapshot presented to a trusted controller authority, only after
+/// the operational review succeeds. The authority must verify every spoken
+/// instruction field, not just the proposal's runway or ground-route ID.
+/// </summary>
+public sealed record AtcPhraseologyApprovalRequest(
+    OperationalClearanceProposal Proposal,
+    OperationalClearanceContext SessionContext,
+    ClearanceValidationResult Review,
+    AtcPhraseologyTemplateRequest Phraseology,
+    long? ActivePlanVersion,
+    DateTimeOffset RequestedAtUtc);
+
+public sealed record AtcPhraseologyApprovalDecision(
+    AtcPhraseologyApprovalRequest Request,
+    string ApprovalId,
+    DateTimeOffset ApprovedAtUtc,
+    DateTimeOffset ExpiresAtUtc);
 
 public sealed record AtcPhraseologyReadbackCase(
     ReadbackInstruction? Instruction,
@@ -231,6 +252,9 @@ public sealed record AtcPhraseologyResult
     public AtcPhraseologySafetyNote SafetyNote { get; init; } = new();
     public AtcPhraseologyReportedValues ReportedValues { get; init; } = new();
     public AtcPhraseologyAuthorizedValues? AuthorizedValues { get; init; }
+    public string? ClearanceApprovalId { get; init; }
+    public string? ClearanceProposalId { get; init; }
+    public string? ClearanceEvidenceSnapshotId { get; init; }
 
     /// <summary>
     /// Ordered broadcast text for a single speech turn. Lines remain available

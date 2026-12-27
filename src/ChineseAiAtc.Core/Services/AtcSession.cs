@@ -3,6 +3,17 @@ using ChineseAiAtc.Core.Models;
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
+/// Trusted controller/Host dependency. Must consume a current, explicit
+/// authorization for the exact immutable request, including all spoken fields.
+/// This is not an AI candidate provider or a pilot-supplied approval flag.
+/// No default authority is installed.
+/// </summary>
+public interface IAtcPhraseologyClearanceAuthority
+{
+    AtcPhraseologyApprovalDecision? ConsumeApproval(AtcPhraseologyApprovalRequest request);
+}
+
+/// <summary>
 /// 单架飞机的对话会话。管理飞行阶段、当前管制席位和待确认的席位交接。
 /// 当前阶段由显式事件推进；后续由 MSFS 2024 SimConnect Bridge 提供可信状态事件。
 /// </summary>
@@ -15,6 +26,9 @@ public sealed class AtcSession
     private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
     private readonly OperationalClearanceGate _operationalClearanceGate;
+    private readonly IAtcPhraseologyClearanceAuthority? _phraseologyClearanceAuthority;
+    private readonly HashSet<string> _consumedPhraseologyProposals = new(StringComparer.Ordinal);
+    private long _phraseologyIdentityRevision;
     private readonly List<AtcSessionEvent> _eventJournal = [];
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
     private long _nextEventSequence = 1;
@@ -59,7 +73,8 @@ public sealed class AtcSession
         IAtcSessionEventJournalSink? eventJournalSink = null,
         OperationalClearanceGate? operationalClearanceGate = null,
         AtcPhraseologyLanguage phraseologyLanguage = AtcPhraseologyLanguage.Chinese,
-        string? restoredSessionId = null)
+        string? restoredSessionId = null,
+        IAtcPhraseologyClearanceAuthority? phraseologyClearanceAuthority = null)
     {
         if (!Enum.IsDefined(phraseologyLanguage))
             throw new ArgumentOutOfRangeException(nameof(phraseologyLanguage));
@@ -76,6 +91,7 @@ public sealed class AtcSession
         Aircraft = aircraft ?? new AircraftSnapshot();
         _eventJournalSink = eventJournalSink;
         _operationalClearanceGate = operationalClearanceGate ?? new OperationalClearanceGate(null);
+        _phraseologyClearanceAuthority = phraseologyClearanceAuthority;
         PhraseologyLanguage = phraseologyLanguage;
         _readbackDispatchCoordinator.SetLanguage(phraseologyLanguage);
         EventJournalPersistenceStatus = eventJournalSink is null
@@ -105,7 +121,11 @@ public sealed class AtcSession
         Aircraft = snapshot;
         // A plan is bound to the session callsign. A changed identity must not
         // silently keep the previous pilot's plan active.
-        if (callsignChanged) _activeFlightPlan = null;
+        if (callsignChanged)
+        {
+            _activeFlightPlan = null;
+            _phraseologyIdentityRevision++;
+        }
     }
 
     /// <summary>
@@ -943,6 +963,164 @@ public sealed class AtcSession
             clearanceValidation: result);
 
         return result;
+    }
+
+    /// <summary>
+    /// Trusted Host entry, serialized with other session actions by the Host.
+    /// Review is not approval: only a separately consumed, exact controller
+    /// decision can authorize formatting. No simulator command is executed here.
+    /// Currently the operational gate supports pushback, taxi, takeoff and landing.
+    /// Other scenarios stay in the conservative public template path.
+    /// </summary>
+    public async Task<AtcPhraseologyResult> GenerateApprovedPhraseologyAsync(
+        AtcPhraseologyTemplateRequest request,
+        OperationalClearanceProposal proposal,
+        string airportId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(proposal);
+        var formatter = new AtcPhraseologyTemplateService();
+        AtcPhraseologyResult Denied() => formatter.Generate(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        var scenario = proposal.Intent switch
+        {
+            AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackInstruction,
+            AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiInstruction,
+            AtcIntent.RequestTakeoff => AtcPhraseologyScenario.TakeoffInstruction,
+            AtcIntent.RequestLanding => AtcPhraseologyScenario.LandingInstruction,
+            _ => AtcPhraseologyScenario.Unknown
+        };
+        var identityRevision = _phraseologyIdentityRevision;
+        var plan = _activeFlightPlan;
+        var state = new OperationalClearanceContext(SessionId, Aircraft.Callsign,
+            airportId, ActiveStation, CurrentFlightPhase);
+        var sequence = _nextEventSequence;
+        bool Current() => identityRevision == _phraseologyIdentityRevision
+            && ReferenceEquals(plan, _activeFlightPlan)
+            && string.Equals(Aircraft.Callsign, state.Callsign, StringComparison.OrdinalIgnoreCase)
+            && ActiveStation == state.ActiveStation && CurrentFlightPhase == state.CurrentFlightPhase
+            && PendingHandoffId is null && PendingReadbackInstruction is null
+            && ActiveReadbackPlaybackId is null;
+
+        if (_phraseologyClearanceAuthority is null || scenario == AtcPhraseologyScenario.Unknown
+            || !Current() || request.Scenario != scenario
+            || request.ClearanceContext is not { } fields || fields.Scenario != scenario
+            || fields.ValidationFailures is { Count: > 0 }
+            || request.Request is not { } pilot || pilot.Intent != proposal.Intent
+            || pilot.Station != state.ActiveStation || pilot.UntrustedFields is not { Count: 0 }
+            || !string.Equals(pilot.Callsign, state.Callsign, StringComparison.OrdinalIgnoreCase)
+            || proposal.SessionId != SessionId || proposal.RequestedByStation != state.ActiveStation
+            || !string.Equals(proposal.Callsign, state.Callsign, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(proposal.AirportId, airportId, StringComparison.OrdinalIgnoreCase))
+            return Denied();
+
+        lock (_consumedPhraseologyProposals)
+            if (_consumedPhraseologyProposals.Contains(proposal.ProposalId)) return Denied();
+
+        if (scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction)
+        {
+            if (!string.Equals(fields.Runway?.Trim(), proposal.Runway?.Trim(), StringComparison.OrdinalIgnoreCase))
+                return Denied();
+        }
+        else if (string.IsNullOrWhiteSpace(fields.GroundRouteId)
+            || !string.Equals(fields.GroundRouteId, proposal.GroundRouteId, StringComparison.Ordinal))
+            return Denied();
+
+        if (request.RouteResolution is { } resolved)
+        {
+            if (!RealAtcRouteResolver.IsVerifiedForBroadcast(resolved)
+                || request.CurrentSegmentIndex is not int index || index < 0 || index >= resolved.Segments.Count)
+                return Denied();
+            var endpoint = scenario == AtcPhraseologyScenario.LandingInstruction
+                ? resolved.DestinationAirportId : resolved.OriginAirportId;
+            var kind = resolved.Segments[index].UnitKind;
+            if (!string.Equals(endpoint, airportId, StringComparison.OrdinalIgnoreCase)
+                || (state.ActiveStation == AtcStation.Tower && kind != AtcAirspaceUnitKind.Tower)
+                || (state.ActiveStation == AtcStation.Ground && kind != AtcAirspaceUnitKind.Ground)
+                || state.ActiveStation == AtcStation.Apron)
+                return Denied();
+            // A repeated station type at the opposite airport is not the same seat.
+            if (scenario == AtcPhraseologyScenario.LandingInstruction && index != resolved.Segments.Count - 2
+                || scenario != AtcPhraseologyScenario.LandingInstruction && index > 2)
+                return Denied();
+        }
+
+        // Copy only fields relevant to this scenario; a pushback approval never
+        // carries taxi/hold-short/runway authorization into the result.
+        var bound = new AtcPhraseologyClearanceContext
+        {
+            Status = ClearanceValidationStatus.ValidatedForControllerReview,
+            Scenario = scenario,
+            ValidationFailures = Array.Empty<ClearanceValidationFailure>(),
+            GroundRouteId = fields.GroundRouteId,
+            Stand = scenario == AtcPhraseologyScenario.PushbackInstruction ? fields.Stand : null,
+            TaxiRoute = scenario == AtcPhraseologyScenario.TaxiInstruction ? fields.TaxiRoute : null,
+            HoldShortPoint = scenario == AtcPhraseologyScenario.TaxiInstruction ? fields.HoldShortPoint : null,
+            Runway = scenario == AtcPhraseologyScenario.PushbackInstruction ? null : fields.Runway,
+            WindDirectionDegrees = scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction
+                ? fields.WindDirectionDegrees : null,
+            WindSpeedKnots = scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction
+                ? fields.WindSpeedKnots : null
+        };
+        var candidate = request with
+        {
+            Request = pilot with { UntrustedFields = Array.Empty<AtcParsedField>() },
+            ClearanceContext = bound,
+            HandoffCondition = null,
+            ReadbackCase = null
+        };
+        // Check formatting before consuming approval. This internal result is
+        // never returned to the Host or to a speech/device path.
+        if (formatter.FormatPreview(candidate).Status != AtcPhraseologyStatus.Ready)
+            return Denied();
+
+        var review = await ReviewOperationalClearanceAsync(proposal, airportId,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        var reviewedAt = DateTimeOffset.UtcNow;
+        if (!Current() || _nextEventSequence != sequence + 2
+            || !review.CanPresentForControllerReview || review.Failures.Count != 0
+            || review.EvidenceSnapshot is not { } evidence
+            || review.EvidenceSnapshotId != evidence.SnapshotId
+            || !_operationalClearanceGate.IsEvidenceFresh(evidence, reviewedAt))
+            return Denied();
+
+        var approvalRequest = new AtcPhraseologyApprovalRequest(proposal, state,
+            review, candidate, plan?.PreviewVersion, reviewedAt);
+        AtcPhraseologyApprovalDecision? decision;
+        try
+        {
+            decision = _phraseologyClearanceAuthority.ConsumeApproval(approvalRequest);
+        }
+        catch (Exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Denied();
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        var now = DateTimeOffset.UtcNow;
+        if (decision is null || !ReferenceEquals(decision.Request, approvalRequest)
+            || string.IsNullOrWhiteSpace(decision.ApprovalId)
+            || decision.ApprovedAtUtc.Offset != TimeSpan.Zero || decision.ExpiresAtUtc.Offset != TimeSpan.Zero
+            || decision.ApprovedAtUtc < reviewedAt || decision.ApprovedAtUtc > now
+            || decision.ExpiresAtUtc <= now
+            || !_operationalClearanceGate.IsEvidenceFresh(evidence, now)
+            || !Current() || _nextEventSequence != sequence + 2)
+            return Denied();
+
+        lock (_consumedPhraseologyProposals)
+        {
+            if (!_consumedPhraseologyProposals.Add(proposal.ProposalId)) return Denied();
+        }
+        var result = formatter.FormatVerifiedClearance(candidate);
+        if (result.Status != AtcPhraseologyStatus.Ready || !result.SafetyNote.IsClearanceAuthorized)
+            return Denied();
+        return result with
+        {
+            ClearanceApprovalId = decision.ApprovalId,
+            ClearanceProposalId = proposal.ProposalId,
+            ClearanceEvidenceSnapshotId = evidence.SnapshotId
+        };
     }
 
     public AtcResponse ProcessPilotMessage(string message)

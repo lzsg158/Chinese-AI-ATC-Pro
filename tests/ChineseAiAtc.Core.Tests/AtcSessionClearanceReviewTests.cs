@@ -9,12 +9,14 @@ public sealed class AtcSessionClearanceReviewTests
 {
     private static AtcSession CreateTakeoffSession(
         OperationalClearanceGate? gate = null,
-        IAtcSessionEventJournalSink? sink = null)
+        IAtcSessionEventJournalSink? sink = null,
+        IAtcPhraseologyClearanceAuthority? authority = null)
     {
         var session = new AtcSession(
             new AircraftSnapshot { Callsign = "CCA1234" },
             sink,
-            gate);
+            gate,
+            phraseologyClearanceAuthority: authority);
         session.SetActiveStation(AtcStation.Tower);
         Assert.IsTrue(session.TryTransitionFlightPhase(
             FlightPhase.Unknown, FlightPhase.Parked).IsAccepted);
@@ -287,6 +289,109 @@ public sealed class AtcSessionClearanceReviewTests
                 CreateTakeoffProposal(session), "ZSSS", now, cancellation.Token));
         Assert.IsFalse(session.EventJournal.Any(item =>
             item.Type == AtcSessionEventType.OperationalClearanceReviewCompleted));
+    }
+
+    private static AtcPhraseologyTemplateRequest TakeoffPhraseology() => new()
+    {
+        Request = new AtcRequest { Callsign = "CCA1234", Intent = AtcIntent.RequestTakeoff,
+            Station = AtcStation.Tower, Confidence = 1 },
+        Scenario = AtcPhraseologyScenario.TakeoffInstruction,
+        ClearanceContext = new AtcPhraseologyClearanceContext
+        {
+            Status = ClearanceValidationStatus.ValidatedForControllerReview,
+            Scenario = AtcPhraseologyScenario.TakeoffInstruction,
+            Runway = "36", WindDirectionDegrees = 360, WindSpeedKnots = 5
+        }
+    };
+
+    private sealed class ApprovalAuthority(Func<AtcPhraseologyApprovalRequest, AtcPhraseologyApprovalDecision?> consume)
+        : IAtcPhraseologyClearanceAuthority
+    {
+        public int Calls { get; private set; }
+        public AtcPhraseologyApprovalDecision? ConsumeApproval(AtcPhraseologyApprovalRequest request)
+        {
+            Calls++;
+            return consume(request);
+        }
+    }
+
+    private static AtcPhraseologyApprovalDecision Approve(AtcPhraseologyApprovalRequest request) =>
+        new(request, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddSeconds(2));
+
+    private static OperationalClearanceGate FreshGate() => new(new DelegateEvidenceProvider((proposal, context, _) =>
+        Task.FromResult<OperationalClearanceEvidenceSnapshot?>(
+            CreateEvidence(proposal, context, DateTimeOffset.UtcNow.AddMilliseconds(-100)))));
+
+    [TestMethod]
+    public async Task ApprovedPhraseology_ConsumesExactApprovalAndRejectsReplay()
+    {
+        var authority = new ApprovalAuthority(request =>
+        {
+            Assert.AreEqual("36", request.Phraseology.ClearanceContext!.Runway);
+            Assert.AreEqual("CCA1234", request.SessionContext.Callsign);
+            Assert.AreEqual(5, request.Phraseology.ClearanceContext.WindSpeedKnots);
+            return Approve(request);
+        });
+        var session = CreateTakeoffSession(FreshGate(), authority: authority);
+        var proposal = CreateTakeoffProposal(session);
+        var first = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(), proposal, "ZSSS");
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, first.Status);
+        Assert.IsTrue(first.SafetyNote.IsClearanceAuthorized);
+        StringAssert.Contains(first.Text, "可以起飞");
+        Assert.AreEqual(proposal.ProposalId, first.ClearanceProposalId);
+        Assert.IsNotNull(first.ClearanceApprovalId);
+        Assert.IsNotNull(first.ClearanceEvidenceSnapshotId);
+        var replay = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(), proposal, "ZSSS");
+        Assert.IsFalse(replay.SafetyNote.IsClearanceAuthorized);
+        Assert.AreEqual(1, authority.Calls);
+    }
+
+    [TestMethod]
+    public async Task ApprovedPhraseology_NoAuthorityOrNoEvidenceCannotIssue()
+    {
+        var session = CreateTakeoffSession(FreshGate());
+        var noAuthority = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(),
+            CreateTakeoffProposal(session), "ZSSS");
+        Assert.IsFalse(noAuthority.SafetyNote.IsClearanceAuthorized);
+        var authority = new ApprovalAuthority(Approve);
+        var noEvidence = CreateTakeoffSession(authority: authority);
+        var result = await noEvidence.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(),
+            CreateTakeoffProposal(noEvidence), "ZSSS");
+        Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+        Assert.AreEqual(0, authority.Calls);
+    }
+
+    [TestMethod]
+    public async Task ApprovedPhraseology_WrongProposalOrReplayedDecisionIsRejected()
+    {
+        var authority = new ApprovalAuthority(request => Approve(request with { }));
+        var session = CreateTakeoffSession(FreshGate(), authority: authority);
+        var request = TakeoffPhraseology();
+        var wrongRunway = await session.GenerateApprovedPhraseologyAsync(request,
+            CreateTakeoffProposal(session) with { Runway = "18" }, "ZSSS");
+        Assert.IsFalse(wrongRunway.SafetyNote.IsClearanceAuthorized);
+        Assert.AreEqual(0, authority.Calls);
+        var wrongDecision = await session.GenerateApprovedPhraseologyAsync(request,
+            CreateTakeoffProposal(session), "ZSSS");
+        Assert.IsFalse(wrongDecision.SafetyNote.IsClearanceAuthorized);
+        Assert.AreEqual(1, authority.Calls);
+    }
+
+    [TestMethod]
+    public async Task ApprovedPhraseology_IdentityChangeDuringApprovalInvalidatesDecision()
+    {
+        AtcSession? session = null;
+        var authority = new ApprovalAuthority(request =>
+        {
+            session!.UpdateAircraft(new AircraftSnapshot { Callsign = "CCA5678" });
+            session.UpdateAircraft(new AircraftSnapshot { Callsign = "CCA1234" });
+            return Approve(request);
+        });
+        session = CreateTakeoffSession(FreshGate(), authority: authority);
+        var result = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(),
+            CreateTakeoffProposal(session), "ZSSS");
+        Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+        Assert.IsNull(result.ClearanceApprovalId);
     }
 
     private sealed class DelegateEvidenceProvider(

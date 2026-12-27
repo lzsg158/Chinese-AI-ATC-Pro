@@ -130,6 +130,11 @@ public sealed class OperationalClearanceGate
         };
     }
 
+    internal bool IsEvidenceFresh(OperationalClearanceEvidenceSnapshot evidence, DateTimeOffset nowUtc) =>
+        evidence.ObservedAtUtc != default && evidence.ObservedAtUtc.Offset == TimeSpan.Zero
+        && nowUtc.Offset == TimeSpan.Zero && nowUtc >= evidence.ObservedAtUtc
+        && nowUtc - evidence.ObservedAtUtc <= _maximumEvidenceAge;
+
     private void ValidateEvidence(
         OperationalClearanceProposal proposal,
         OperationalClearanceContext context,

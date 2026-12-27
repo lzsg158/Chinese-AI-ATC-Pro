@@ -27,20 +27,24 @@ public sealed class AtcPhraseologyTemplateService
     private readonly ReadbackCorrectionBuilder _readbackCorrectionBuilder = new();
 
     public AtcPhraseologyResult Generate(AtcPhraseologyTemplateRequest? request) =>
-        GenerateCore(request, preview: false, verifiedHandoff: false);
+        GenerateCore(request, preview: false, verifiedHandoff: false, verifiedClearance: false);
 
     // Offline template fixtures only. Not exposed to Host, AI, TTS or COM callers.
     // This path checks formatting but deliberately does not establish authorization.
     internal AtcPhraseologyResult FormatPreview(AtcPhraseologyTemplateRequest? request) =>
-        GenerateCore(request, preview: true, verifiedHandoff: false);
+        GenerateCore(request, preview: true, verifiedHandoff: false, verifiedClearance: false);
 
     // Only the V2 handoff owner calls this after its current-context checks under
     // the shared radio lock. No caller-provided approval flag enters Generate.
     internal AtcPhraseologyResult FormatVerifiedHandoff(AtcPhraseologyTemplateRequest request) =>
-        GenerateCore(request, preview: false, verifiedHandoff: true);
+        GenerateCore(request, preview: false, verifiedHandoff: true, verifiedClearance: false);
+
+    // Only AtcSession calls this after consuming exact, current controller approval.
+    internal AtcPhraseologyResult FormatVerifiedClearance(AtcPhraseologyTemplateRequest request) =>
+        GenerateCore(request, preview: false, verifiedHandoff: false, verifiedClearance: true);
 
     private AtcPhraseologyResult GenerateCore(AtcPhraseologyTemplateRequest? request,
-        bool preview, bool verifiedHandoff)
+        bool preview, bool verifiedHandoff, bool verifiedClearance)
     {
         var issues = new List<AtcPhraseologyIssue>();
         var lines = new List<AtcPhraseologyLine>();
@@ -130,7 +134,7 @@ public sealed class AtcPhraseologyTemplateService
                 return false;
             }
 
-            if (!preview)
+            if (!preview && !verifiedClearance)
             {
                 AddIssue(issues, AtcPhraseologyIssueCodes.ClearanceNotValidated,
                     "运行审核通过仅表示可提交复核；当前未提供已签发且与会话绑定的许可。");
@@ -926,7 +930,7 @@ public sealed class AtcPhraseologyTemplateService
             notes.Add("本话术仅纠正复诵，不改变待执行许可。");
         else if (requiresValidation)
             notes.Add(clearanceAuthorized
-                ? "指令话术依据调用方已核验的授权上下文生成，模板不自行判定许可。"
+                ? preview ? "测试夹具仅验证格式。" : "指令话术依据会话消费的管制授权生成，模板不自行判定许可。"
                 : "未生成许可或通行指令；缺少已核验授权上下文或关键数据时保持等待。");
         else
             notes.Add("本话术不包含飞行许可；模板不自行判定许可。");
@@ -963,16 +967,18 @@ public sealed class AtcPhraseologyTemplateService
             RequiresOperationalValidation = requiresValidation,
             SafetyNote = new AtcPhraseologySafetyNote
             {
-                Summary = clearanceAuthorized
-                    ? "已依据调用方核验的授权上下文生成指令话术，不自行判定许可。"
+                Summary = preview
+                    ? "离线模板测试预览，不代表许可已签发。"
+                    : clearanceAuthorized
+                    ? "已依据会话消费的管制授权生成指令话术，不自行判定许可。"
                     : requiresValidation
                         ? "缺少已核验授权上下文或关键数据，仅输出保守等待或人工接管话术。"
                         : "该话术为信息或确认类话术，不包含飞行许可。",
                 Notes = notes.ToArray(),
-                IsClearanceAuthorized = clearanceAuthorized
+                IsClearanceAuthorized = clearanceAuthorized && verifiedClearance && !preview
             },
             ReportedValues = reported,
-            AuthorizedValues = clearanceAuthorized ? authorized : null
+            AuthorizedValues = clearanceAuthorized && verifiedClearance && !preview ? authorized : null
         };
     }
 

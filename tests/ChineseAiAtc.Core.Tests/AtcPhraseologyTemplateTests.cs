@@ -655,7 +655,8 @@ public sealed class AtcPhraseologyTemplateTests
             Scenario = AtcPhraseologyScenario.PushbackInstruction,
             ClearanceContext = ContextFor(AtcPhraseologyScenario.PushbackInstruction)
         });
-        Assert.IsTrue(result.SafetyNote.IsClearanceAuthorized);
+        Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized, "模板测试不代表真实授权。");
+        Assert.IsNull(result.AuthorizedValues);
         StringAssert.Contains(result.Text, "推出后等待滑行指令");
         Assert.IsFalse(result.Text.Contains("沿A1", StringComparison.Ordinal));
         Assert.IsFalse(result.ExpectedReadbacks.Any(item => item.Field == "TaxiRoute" || item.Field == "HoldShortPoint"));
