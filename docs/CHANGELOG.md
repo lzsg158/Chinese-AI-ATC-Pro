@@ -1638,3 +1638,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `AiracCompatibilityStatus` 新增 `ProcedureConflict`，新增 `AiracProcedureEvidence`；评估器要求三源同名 SID/STAR 航段身份序列一致，缺失/非法证据与同名不同内容均拒绝并保留原计划，Host 复核绑定预览程序名。
 - 新增/更新 Core 与 Host.Core 回归；本地 Core 1377/1377、Host.Core 192/192、Python 11/11、WPF Host Release 0 警告 0 错误。R06.06 保持 🔄；提交 `47d1be2` 已推送，TeamCity #105/#106 当前 pending。
+
+## 2026-12-28 · 阶段二 2-2 / 待复诵身份与许可话术授权日志
+
+- `bbe49a9`：待复诵指令绑定规范化当前会话呼号；未知或跨飞机身份在取消旧状态前被拒绝；V2 保护当前待交接授权。新增 Core 4 项、Host.Core 1 项。
+- `0e512ee`：新增精确授权话术审计事件，保留独立审批、提案和证据关联；本地事件日志 schema v4 兼容读取 v1–v3；拒绝非法审批 ID 及不一致的审计事件。新记录只证明话术生成，不证明实际播报/设备动作。
+- CI #83 Linux/Windows 均 success；CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。2-2 仍未关闭；2-3 暂停。

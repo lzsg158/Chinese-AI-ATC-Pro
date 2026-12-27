@@ -692,8 +692,8 @@ IAtcSessionEventJournalSink 是 ATC 会话与持久化层之间的可选边界�
 
 AtcSessionEventJournalFileStore 的数据格式与约束：
 
-- Host 显式提供本地目录；每个会话写入一个 <SessionId>.jsonl 文件，每行包含版本化信封（当前 schemaVersion=3，读取器接受 schemaVersion=1、2、3）和一个完整事件。
-- 使用稳定会话/事件 GUID、单调递增序号、UTC 非递减时间戳及字符串枚举。当前写入 schemaVersion=3；读取器同时接受 schemaVersion=1、2、3。
+- Host 显式提供本地目录；每个会话写入一个 <SessionId>.jsonl 文件，每行包含版本化信封（当前 schemaVersion=4，读取器接受 schemaVersion=1、2、3、4）和一个完整事件。
+- 使用稳定会话/事件 GUID、单调递增序号、UTC 非递减时间戳及字符串枚举。当前写入 schemaVersion=4；读取器同时接受 schemaVersion=1、2、3、4。
 - 单事件上限 64 KiB、单会话上限 32 MiB、单会话最多 100,000 个事件。
 - 追加时拒绝序号跳跃/重复、重复事件 ID、时间倒退、非法身份及超限记录。
 - ReadSession 严格检查版本、UTF-8、JSON 重复字段、事件身份、顺序、时间戳和完整行；发现损坏或截断时拒绝返回部分历史。
@@ -1547,3 +1547,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - 状态卡由 `MainWindow.UpdateDashboard` 更新：`HeaderConnectionText`、`HeaderAirportText`、`HeaderStationText`、`HeaderRadioText`、`HeaderTakeoverText`、`SidebarConnectionText`、`Dashboard*Text`；顶部连接按钮与侧栏连接按钮都走 `QuickConnectButton_Click`。原有 `SessionGrid`、`TrafficGrid`、`BridgePathBox`/`BridgeStationCombo`/`ConnectBridgeButton`、`ModulePagesButton` 与全部功能按钮在 `ToolsPanel` 中保留，按 `ToolsGroup*` 分组显示。
 - `AccountWindow` 使用 `Assets/login-background.png` 全窗背景与半透明登录卡片；`UsernameBox`/`PasswordBox`/`RememberCheckBox`/`ForgotPasswordButton`/`LoginButton`/`RegisterButton`/`RecoverButton`/`SessionText` 等既有名称不变，`LoginSwitchPanel`/`RegisterSwitchPanel`/`RecoverSwitchPanel` 三态面板切换。保留任意用户名校验、离线账户文件、用户名找回与 DPAPI 记住登录。
 - 资源：`Assets/login-background.png` 与 `Assets/main-background.png` 均通过 `ChineseAiAtc.Host.csproj` 的 `Resource` 编入程序集；窗口背景不依赖网络或外部文件。
+
+## 2026-12-28 · 待复诵身份与许可话术授权审计
+
+- `AtcSession.SetPendingReadbackInstruction` 要求已知会话呼号、规范化后与指令呼号一致；未知身份或不匹配分别抛出 `InvalidOperationException` / `ArgumentException`，且不改变已有待复诵、活动播报、转频授权。V2 `RequireReadback` 在共享锁内首先调用相同验证，失败不会撤销已有交接。
+- `GenerateApprovedPhraseologyAsync` 只在成功消费当前独立审批并生成已授权话术后追加 `OperationalClearancePhraseologyAuthorized`。事件关联审批 ID、提案、运行审核及证据快照、精确话术文本；`AtcPhraseologyApprovalAudit` 保存审批 ID、场景、审批/到期 UTC 及可选激活计划版本。审批 ID 非空白、最多 128 字符且无控制字符。
+- JSONL 写入 schema v4，保留 v1–v3 读取能力；新事件不接受旧版信封，核对事件/审批/提案/证据身份、场景、审核结果、时间和运行证据字段，不允许其他事件夹带审批审计。历史读取 `ReadClearanceReviewHistory` 包含授权事件。审计只记录生成，不能用于重放审批、播报、调频、控制设备或证明真实执行；持久化仍遵循现有 degraded 机制。

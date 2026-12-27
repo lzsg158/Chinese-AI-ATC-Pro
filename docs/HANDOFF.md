@@ -4658,7 +4658,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 这仍是离线 Core 安全修复。Bridge 自动身份发现、Host 生命周期完整接线、COM/TTS 链和真实 MSFS 2024 验证没有完成，因此 R01.04、2-2 和 2-3 的总体状态不变。
 
-<a id="latest"></a>
+<a id="review-2-2-handoff-immediate-ci82"></a>
 ## 2026-12-28 · 2-2 · V2 实际移交话术时机复审
 
 - 基线 `416acd0`，代码提交 [`dd5c624`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/dd5c6248d7349d3c63020ca24b47fbf982774d53)。`RadioHandoffSessionV2.GenerateHandoffPhraseology` 在当前 pending 上下文、精确路线、阶段、控制代次和转频授权均通过时，固定使用 `Immediate` 时机。已进入爬升阶段的塔台交离场不会再由模板路由种类推断为“起飞后联系”，调用方仍不能覆盖时机。
@@ -4666,3 +4666,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - [CI #82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52174638270) Linux acceptance（job 161337606517）与 Windows acceptance（job 161337606220）均 success。Linux Core 1678/1678、Host.Core 364/364；Windows Host.Core 364/364、Core 定向全部通过、WPF 构建 0 警告 0 错误、官方 SDK Bridge 编译/链接及 Bridge Monitor 打包成功。`LIVE_MSFS_VALIDATION=NOT_RUN`。
 - 文档完整性：将上一版误写入的截断 `HANDOFF.md` 恢复为 `83bd9d4` 中的完整历史加此前身份修复及 CI #81 条目，保留全部历史，不猜补记录。`TESTING.md` 的旧截断仍按前述第 5 批待核实。
 - 2-2 仍未关闭，2-3 保持暂停；未接生产审批源、真实 Host/COM/TTS/MSFS 链，未改变模块或电脑验证统计。
+
+<a id="latest"></a>
+## 2026-12-28 · 2-2 · 待复诵身份绑定与许可话术授权审计
+
+- 基线 `73ea5a0`，代码提交 [`bbe49a9`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/bbe49a999befe3b6e79f5e6a0cf1fc74eeb190ec)。补齐第 1 轮记录的 R01.04 待复诵身份缺口。真实入口 `AtcSession.SetPendingReadbackInstruction` 先验证指令形状和已知当前规范化呼号，再允许取消旧播放和替换状态；`RadioHandoffSessionV2.RequireReadback` 在共享锁内先调用同一验证，拒绝外部指令不撤销合法交接。Host 复诵预览同样走现有会话入口。
+- 新增 Core 4 项、Host.Core 1 项，旧测试夹具补明确飞机身份。[CI #83](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52176398294) Linux 161343333021、Windows 161343333552 均 success；Linux Core 1682/1682、Host.Core 365/365、Python 11/11；Windows 定向回归、官方 SDK Bridge 编译链接及包生成通过，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 代码提交 [`0e512ee`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0e512ee30bd468253221aa8356f2aef7fabe359f)：在 `AtcSession.GenerateApprovedPhraseologyAsync` 的可信审批消费和精确话术生成成功之后写入 `OperationalClearancePhraseologyAuthorized`，带审批 ID/场景/批准和过期时间/计划版本、提案、审核证据及原文。更新 JSONL schema v4，继续读取 v1–v3；非法审批 ID、结构错误或不一致审计记录拒绝；WPF 日志标签明确为已授权（生成）。记录并不表示播报、复诵、COM/MSFS 动作或允许从历史恢复审批。[CI #84](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52177079977) Linux job 161345549757、Windows job 161345550171 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。
+- P0-01 的真实可信审批来源和受信运行证据供给仍缺；当前 Host 许可审查工作区为文件预览，不能提升为真实权威。P0-02/P1-09 前轮离线绑定保留；生产 Host、COM、TTS、MSFS 未验。R01.04、2-2 仍保持 🔄；2-3 暂停，不跳至后续批次。旧模块 B1-P1-02/03/04/05/06/08/10 及对应 P2 仍待核对；`TESTING.md` 历史截断保留待第 5 批恢复。统计不变。

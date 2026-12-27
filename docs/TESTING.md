@@ -1718,3 +1718,9 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 
 - `RadioWriteCoordinatorV2Tests.PhraseologyHandoff_TowerToDepartureAfterClimbIsImmediate`：使用正式频率计划解析项目路线；会话进入爬升且当前 V2 交接授权有效后，只接受即时联系话术，不输出“起飞后联系”，不会执行无线电写入。
 - 提交 `dd5c624` 的 [CI #82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52174638270) 双作业通过；Linux Core 1678/1678、Host.Core 364/364，Windows 定向 Core 回归、WPF 构建、官方 SDK Bridge 编译/链接、Bridge Monitor 打包均通过。`LIVE_MSFS_VALIDATION=NOT_RUN`。
+
+## 2026-12-28 · 2-2 复审（当前身份与授权事件）
+
+- CI #83 [52176398294](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52176398294)，提交 `bbe49a9`：Linux Core 1682/1682、Host.Core 365/365、Python 11/11；Windows success，官方 SDK Bridge 编译链接及打包成功，`LIVE_MSFS_VALIDATION=NOT_RUN`。新增测试覆盖未知呼号、跨飞机拒绝且保护旧播报、规范化匹配、V2 防止非法复诵撤销当前移交、Host 复诵入口保护。
+- CI #84 [52177079977](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52177079977)，提交 `0e512ee`：已有授权消费/防重放测试追加审计关联断言；新增授权事件持久化及非法审计拒绝、非法审批 ID 拒绝、schema v3 兼容读取用例。CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。
+- 当前环境没有 .NET SDK，不声称本地测试。真实 MSFS、真实播报和设备写入均未验证；此文件的历史截断仍待第 5 批原始 Git 证据恢复，不补猜历史结果。

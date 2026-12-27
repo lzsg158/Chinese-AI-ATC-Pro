@@ -2627,3 +2627,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - 依据 `GlobalAudioQueue` 的 UTC TTL、`2be0f97` 的 Host 过期设置与不启动行为、`HostAudioPlaybackWorkspaceTests` 回归及 CI #51698586790，将 R13.05 标记 ☑️（离线队列范围）。真实音频播放中的过期和物理停止仍属电脑验证。
 - 统计：44 模块 ☑️9/🔄26/⚠️1/☐8；140 追踪项 ☑️39/🔄80/⚠️1/☐20；电脑验证 0/19；完整产品验收 0/44。MOD-28 仍为 🔄（R13.02/R13.03/R13.04/R13.08 继续待完成）。
+
+## 2026-12-28 · 2-2 复审：身份绑定与许可话术审计
+
+- [`bbe49a9`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/bbe49a999befe3b6e79f5e6a0cf1fc74eeb190ec)：修复 R01.04 待复诵指令与当前飞机身份绑定。Core 拒绝未知及跨飞机呼号，规范化同一呼号允许；V2 在变更交接前验证，Host preview 入口随 Core 得到保护。使用现有接口，不另建控制器。
+- [CI #83](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52176398294) Linux / Windows 均 success，Linux Core 1682/1682、Host.Core 365/365、Python 11/11；Windows 定向回归、官方 SDK Bridge 编译链接及包生成成功（`LIVE_MSFS_VALIDATION=NOT_RUN`）。
+- [`0e512ee`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0e512ee30bd468253221aa8356f2aef7fabe359f)：独立授权成功后记录精确话术和绑定的审批/运行证据，schema v4 并保留旧版读取；补充结构拒绝与持久化回归。CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。
+- 生产批准源、真实 Host 会话数据、COM/TTS/MSFS 运行时仍未接完整；离线审核文件不能作为真实审批依据。R01.04 和 2-2 维持进行中，2-3 暂停；统计 44 模块 17/26/1/0、140 追踪项 71/67/1/1、电脑验证 3/20、完整产品验收 0/44 不变。
