@@ -9,6 +9,14 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段二2-2 主控审查修复（离线 Core）
+
+- 根据主控审查修复 2-2 移交话术：所有指令场景不再无条件追加移交，新增独立 `AtcPhraseologyScenario.Handoff` 与 `AtcPhraseologyHandoffCondition`（`Immediate`/`AfterTakeoff`/`AfterLanding`/`AfterEstablished`/`AfterGoAround`）；`AtcPhraseologyTemplateRequest.HandoffCondition` 可显式指定时机，起飞/落地/进近/复飞上下文强制对应条件前缀，不允许“立即联系”绕过。
+- 自然终点识别：最后一段且未声明移交时 `AtcPhraseologyResult.IsNaturalRouteEndpoint=true`，指令或 `Handoff` 仅提示“当前已是本航线最后管制段，无后续移交，等待进一步指挥”，不报 `NEXT_SEGMENT_UNAVAILABLE`、不要求人工接管；声明移交但缺下一段、交接链不一致或解析不可用时才降级并报 `HANDOFF_CHAIN_MISMATCH`/`NEXT_SEGMENT_UNAVAILABLE` 等。进跑道等待、穿越跑道、取消许可、推出缺滑行数据、普通区调指令、落地许可、复飞报告均不附带移交。
+- 同步 `docs/ATC_PHRASEOLOGY.md` 与黄金链路测试；`AtcPhraseologyTemplateTests` 由 14 项增至 **17 项**（自然终点、声明移交缺失、非移交指令、条件移交/复飞上下文回归及黄金链路指令/移交分离校验）。本地：定向 17/17；Core **1659/1659**、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 代码提交 `d103a7ea5271384671a0fab12f4410120aacb492`（`[windows-test] 阶段二2-2：解耦话术移交并修复自然终点`）；GitHub Actions 运行 [52137908090](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52137908090)：Linux acceptance 作业 `161219768977`、Windows acceptance 作业 `161219769245` 均 **success**（运行 conclusion `success`）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。未改 Host/UI/数据/统计/PC_VERIFICATION，未做 PC 验证。
+
 ## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
 
 - 范围：新增 Core 离线中文 ATC 话术模型/服务、与阶段二 2-1 现实管制单位链的交接联动及测试；保留旧 `AtcResponseEngine.Generate` 公开行为和字段兼容。未改 Host/UI/`AtcSession`/会话状态机/账户/广播/安装/统计，未改 `data/frequency-plan.json`、`data/real-atc-airspace.json` 或 2A-2 数据/模型/生成器，未导入真实频率，未做 2-3，未做 PC 验证。

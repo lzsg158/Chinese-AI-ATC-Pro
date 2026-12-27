@@ -4586,7 +4586,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 `docs/ATC_AIRSPACE.md`（层级、数据格式、各公开来源链接、解析规则、与 2A-2 的关系、未核实项清单）；同步 `docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/CHANGELOG.md`、`docs/DEVELOPMENT_STATUS.md`。代码提交 `7cb71ae9209f79b370832f3fbe31e4c57d68fc04`（`[windows-test] 阶段二2-1：新增真实管制区划与航线链数据层`）；GitHub Actions 运行 [52127075405](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52127075405)：Linux acceptance 作业 `161184993737` 与 Windows acceptance 作业 `161184994097` 均 **success**（运行 conclusion `success`）。文档 `[skip ci]` 提交不改变统计。
 - 未解决/遗留风险：公开来源链接和席位合并/开放时间细则仍需持续人工复核；官方区调扇区编号/边界、真实 AIP 频率、进离场程序/高度/雷达引导不提供；其余机场/航线未覆盖时明确返回不可用；本层仅为离线数据/解析，未接 ATC 话术/Host 会话/UI/COM/MSFS/网络，也未做任何 PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。收到主控审查结论前不继续做 2-2。
 
-<a id="latest"></a>
+<a id="atc-phraseology-v1"></a>
 ## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
 
 - 执行任务卡 2-2：新增 Core 离线确定性中文 ATC 话术模型/服务、与 2-1 现实管制单位链的交接联动与测试；保留旧 `AtcResponseEngine.Generate` 与旧 `AtcResponse` 字段兼容。未改 Host/UI/`AtcSession`/会话状态机、账户/广播/安装/统计或 PC_VERIFICATION；未改 `data/frequency-plan.json`、`data/real-atc-airspace.json` 或 2A-2 数据/模型/生成器；未导入真实频率，未做 2-3，未做/未声称 PC 验证。
@@ -4597,4 +4597,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` **14 项**：两条黄金链路、区调多段移交、数据驱动单位名/频率、各类模板、缺字段/空上下文/未授权/未知航线/无下一段不伪造、复诵纠错、禁播文本、确定性；定向 **14/14**；Core 全量 **1656/1656**、Host.Core **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图或 PC 验证。
 - 代码提交 `021add21e1fac4a760a6002d0bc41b09176261c0`（`[windows-test] 阶段二2-2：新增现实 ATC 话术模板层`）；GitHub Actions 运行 [52134079584](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52134079584)：Windows acceptance 作业 `161207503655`、Linux acceptance 作业 `161207503826` 均 **success**（运行 conclusion `success`）。
 - 未解决/遗留风险：模板仅覆盖本项目定义的离线场景，不是完整民航/ICAO 话术库；程序/高度/雷达引导细节、真实许可判定、导航数据库校验、真实天气与 AI 候选仍不在本层；2-1 仅覆盖两条样板航线，其余航线仍明确不可用/待人工接管；未接 Host/UI/COM/MSFS/TTS/STT/网络，未做 PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。完成即停，等待主控审查，不开始 2-3。
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段二2-2 主控审查修复（离线 Core）
+
+- 按主控审查意见修复 2-2：话术指令与移交解耦。`AtcPhraseologyModels.cs` 新增独立 `AtcPhraseologyScenario.Handoff`、`AtcPhraseologyHandoffCondition`（`Immediate`/`AfterTakeoff`/`AfterLanding`/`AfterEstablished`/`AfterGoAround`），`AtcPhraseologyTemplateRequest.HandoffCondition` 与 `AtcPhraseologyResult.IsNaturalRouteEndpoint`/`HandoffCondition` 为可选/结构化字段；旧 `AtcResponseEngine.Generate` 兼容不变。
+- `AtcPhraseologyTemplateService.cs`：移除所有指令分支无条件追加移交，所有指令场景只输出自身话术（进跑道等待、穿越跑道、取消许可、推出缺滑行数据、普通区调指令、落地许可、复飞报告、离场等均不自动“联系下一单位”）；`Handoff` 场景单独生成移交，按 `ClearanceContext.Scenario`（起飞/落地/进近/复飞强制对应条件前缀，不允许立即联系绕过）或显式 `HandoffCondition`、当前/下一单位类型推断时机。最后一段未声明移交识别为自然终点，指令与移交场景均提示“最后管制段，无后续移交”，不报 `NEXT_SEGMENT_UNAVAILABLE`、不要求人工接管；声明移交但缺下一段/交接链不一致/解析不可用/索引异常才降级并报 `HANDOFF_CHAIN_MISMATCH`/`NEXT_SEGMENT_UNAVAILABLE`/路由问题。
+- 更新 `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` 至 **17 项**：黄金链路逐段分别校验指令（无自动移交）与显式 `Handoff`（条件移交）；新增自然终点、声明移交但缺下一段、非移交指令（进跑道等待/穿越跑道/推出缺滑行/区调/落地/复飞/取消许可）、起飞后/落地后/建立后/复飞后条件移交及起飞上下文不能立即联系的回归覆盖。
+- 本地验证：定向 **17/17**；Core 全量 **1659/1659**、Host.Core **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图或 PC 验证。
+- 代码提交 `d103a7ea5271384671a0fab12f4410120aacb492`（`[windows-test] 阶段二2-2：解耦话术移交并修复自然终点`）；GitHub Actions 运行 [52137908090](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52137908090)：Linux acceptance 作业 `161219768977`、Windows acceptance 作业 `161219769245` 均 **success**（运行 conclusion `success`）。
+- 同步 `docs/ATC_PHRASEOLOGY.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/CHANGELOG.md`、`docs/DEVELOPMENT_STATUS.md`；未改 `data/frequency-plan.json`、`data/real-atc-airspace.json` 或 2A-2 模型/生成器、Host/UI/`AtcSession`/状态机/账户/广播/安装/统计与 PC_VERIFICATION；未做 2-3、未接 COM/MSFS/语音/网络/PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。修复完成后等待主控复审。
 

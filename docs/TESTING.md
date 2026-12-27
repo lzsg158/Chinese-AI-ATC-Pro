@@ -3,6 +3,13 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段二2-2 主控审查修复（离线 Core）
+
+- 修复内容：指令与移交解耦，所有指令场景不再自动追加移交；新增显式 `Handoff` 场景及 `HandoffCondition`（立即/起飞后/落地后/建立后/复飞后），起飞/落地/进近/复飞上下文强制条件前缀；最后一段未声明移交识别为自然终点，`IsNaturalRouteEndpoint=true`，不报 `NEXT_SEGMENT_UNAVAILABLE`、不要求人工接管；声明移交但缺下一段/交接链不一致才降级。黄金链路测试逐段分开校验指令场景与显式移交场景。
+- 新增/更新回归覆盖：自然终点不误报缺下一段；声明移交但缺下一段降级为交接链错误；进跑道等待/穿越跑道/推出缺滑行数据/区调普通指令/落地许可/复飞报告等非移交指令不附带“联系下一单位”；起飞后/落地后/建立后/复飞后条件移交及起飞上下文不能以立即联系绕过。`AtcPhraseologyTemplateTests` 共 **17 项**，定向 **17/17**。
+- 本地验证：Core 全量 **1659/1659**（由 1656+3）、Host.Core 全量 **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图或 PC 验证。
+- 边界：只改 Core 话术模型/服务、Core 测试与该话术文档/API/TESTING/CHANGELOG/DEVELOPMENT_STATUS/HANDOFF；未改 Host/UI/会话状态机、频率/空域数据、2A-2 模型/生成器、账户/广播/安装/统计或 PC_VERIFICATION；未接 COM/MSFS/语音/网络。代码提交 `d103a7ea5271384671a0fab12f4410120aacb492`；CI 运行 [52137908090](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52137908090) Linux job `161219768977`、Windows job `161219769245` 均 **success**。
+
 ## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
 
 - 新增 `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` **14 项**：两条 2-1 黄金航线（北京首都→上海虹桥 10 段、广州白云→长沙黄花 11 段及区调多段移交）；单位名/频率由数据驱动而非话术常量；放行/滑行/进跑道/起飞/离场/区调/进近/着陆/复飞/取消/复诵纠错/信息类模板；缺字段、空上下文、未验证/拒绝上下文、未知航线、无下一段不编造；复诵错误纠正；广播不含“城市级 ACC/项目模拟/模拟频率/这不是许可”；相同输入确定性一致；缺起飞跑道与风数据不生成起飞许可。

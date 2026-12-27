@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · 阶段二2-2 主控审查修复（离线 Core）
+
+- 修复移交耦合：指令场景与移交解耦，新增独立 `Handoff` 场景与 `HandoffCondition`；自然终点（最后一段且未声明移交）不再误报 `NEXT_SEGMENT_UNAVAILABLE` 或要求人工接管；声明移交但缺下一段/链路不一致才降级；起飞/落地/进近/复飞上下文移交强制条件前缀。
+- 黄金链路测试改为逐段分别校验指令（无自动移交）与显式 `Handoff`（条件移交）；新增自然终点、声明移交缺失、非移交指令、条件移交/复飞回归。定向 **17/17**；Core **1659/1659**、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 Core 测试工程 CS1998 警告）。代码提交 `d103a7ea5271384671a0fab12f4410120aacb492`；CI 运行 [52137908090](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52137908090) Linux job `161219768977`、Windows job `161219769245` 均 success。
+- 同步 `docs/ATC_PHRASEOLOGY.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/CHANGELOG.md`、`docs/HANDOFF.md`。未改 `frequency-plan.json`、`real-atc-airspace.json`、2A-2 数据/模型/生成器、Host/UI/会话状态机/账户/广播/安装/统计与 PC_VERIFICATION；未做 2-3、未接 COM/MSFS/语音/网络/PC 验证。统计不变：44 模块 17/26/1/0；140 项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · 阶段二2-2 现实 ATC 话术模板层（离线 Core）
 
 - 新增 Core 话术模型 `AtcPhraseologyModels` 与离线确定性服务 `AtcPhraseologyTemplateService.Generate`，覆盖放行、推出/滑行、进跑道等待/起飞、离场、区调、进近/着陆、复飞/取消、复诵纠错及信息类场景；仅已校验许可上下文可生成许可措辞，`Reported*` 与 `Authorized*` 结构化分离，缺数据/未授权/未知航线/无下一段不猜测、不编造，返回稳定问题码和保守等待/人工接管话术，对外播报不含内部/免责声明禁用字样。
