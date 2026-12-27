@@ -198,12 +198,93 @@ public sealed class FlightPlanAccRouteResolverTests
     }
 
     [TestMethod]
-    public void AccFrequencies_AreGloballyUniqueAcross267Sectors()
+    public void MultiSectorRoute_DefaultsToPrimaryAndMarksBasis()
+    {
+        var (route, waypoints) = DirectRoute();
+        var plan = LoadPlan();
+        var result = FlightPlanAccRouteResolver.Resolve(plan, route, waypoints);
+
+        Assert.IsTrue(result.IsReady,
+            string.Join("; ", result.Issues.Select(i => $"{i.Code}: {i.Reason}")));
+        Assert.AreEqual(5, result.SectorChain.Count);
+        foreach (var leg in result.SectorChain)
+        {
+            Assert.AreEqual($"ACC-{leg.CityId}", leg.SectorId);
+            Assert.IsTrue(leg.UsedDefaultPrimarySector);
+            Assert.IsNotNull(leg.SelectionBasis);
+            Assert.IsTrue(leg.SelectionBasis!.Contains("默认主扇区"));
+        }
+        Assert.AreEqual(plan.Cities.Count(c => c.AccSectors.Count == 4), 7);
+    }
+
+    [TestMethod]
+    public void MultiSectorRoute_ExplicitSecondaryClaimIsHonored()
+    {
+        var (route, waypoints) = DirectRoute();
+        var secondary = "ACC-CN-CITY-0069-S2";
+        var claims = new string?[] { null, secondary, null, null, null };
+        var result = FlightPlanAccRouteResolver.Resolve(
+            LoadPlan(), route, waypoints, sectorClaims: claims);
+
+        Assert.IsTrue(result.IsReady,
+            string.Join("; ", result.Issues.Select(i => $"{i.Code}: {i.Reason}")));
+        Assert.AreEqual("ACC-CN-CITY-0082", result.SectorChain[0].SectorId);
+        Assert.IsTrue(result.SectorChain[0].UsedDefaultPrimarySector);
+        Assert.AreEqual(secondary, result.SectorChain[1].SectorId);
+        Assert.IsFalse(result.SectorChain[1].UsedDefaultPrimarySector);
+        Assert.IsTrue(result.SectorChain[1].SelectionBasis!.Contains("显式声明"));
+        Assert.IsTrue(result.FormalResolution!.IsReady);
+    }
+
+    [TestMethod]
+    public void MultiSectorRoute_InvalidClaimsAndDisabledPrimaryFailClosed()
+    {
+        var (route, waypoints) = DirectRoute();
+
+        var wrongCity = new string?[] { "ACC-CN-CITY-0069", null, null, null, null };
+        AssertBlockedWith(
+            FlightPlanAccRouteResolver.Resolve(LoadPlan(), route, waypoints, sectorClaims: wrongCity),
+            "ACC_SECTOR_NOT_IN_CITY");
+
+        var unknown = new string?[] { "ACC-CN-CITY-9999", null, null, null, null };
+        AssertBlockedWith(
+            FlightPlanAccRouteResolver.Resolve(LoadPlan(), route, waypoints, sectorClaims: unknown),
+            "ACC_SECTOR_UNKNOWN");
+
+        var mismatch = new string?[] { null, null };
+        AssertBlockedWith(
+            FlightPlanAccRouteResolver.Resolve(LoadPlan(), route, waypoints, sectorClaims: mismatch),
+            "ACC_SECTOR_CLAIM_COUNT_MISMATCH");
+
+        var disabledSecondaryPlan = LoadPlan();
+        var secondaryCity = disabledSecondaryPlan.Cities.Single(c => c.Id == "CN-CITY-0082");
+        var secondaryIndex = secondaryCity.AccSectors.FindIndex(s => s.Id == "ACC-CN-CITY-0082-S2");
+        secondaryCity.AccSectors[secondaryIndex] =
+            secondaryCity.AccSectors[secondaryIndex] with { Enabled = false };
+        var explicitDisabled = new string?[] { "ACC-CN-CITY-0082-S2", null, null, null, null };
+        AssertBlockedWith(
+            FlightPlanAccRouteResolver.Resolve(disabledSecondaryPlan, route, waypoints, sectorClaims: explicitDisabled),
+            "ACC_SECTOR_DISABLED");
+
+        var disabledPrimaryPlan = LoadPlan();
+        var primaryCity = disabledPrimaryPlan.Cities.Single(c => c.Id == "CN-CITY-0082");
+        var primary = primaryCity.AccSectors.Single(s => s.Id == "ACC-CN-CITY-0082");
+        primaryCity.AccSectors[primaryCity.AccSectors.IndexOf(primary)] = primary with { Enabled = false };
+        AssertBlockedWith(
+            FlightPlanAccRouteResolver.Resolve(disabledPrimaryPlan, route, waypoints),
+            "ACC_PRIMARY_SECTOR_DISABLED");
+    }
+
+    [TestMethod]
+    public void AccFrequencies_RespectMultiSectorReuseAndAdjacencyConstraints()
     {
         var plan = LoadPlan();
         var sectors = plan.Cities.SelectMany(c => c.AccSectors).ToArray();
-        Assert.AreEqual(267, sectors.Length);
-        Assert.AreEqual(267, sectors.Select(s => s.Frequency.FrequencyMHz).Distinct().Count());
-        Assert.AreEqual(267, sectors.Select(s => s.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(548, sectors.Length);
+        Assert.IsTrue(sectors.Select(s => s.Frequency.FrequencyMHz).Distinct().Count() < sectors.Length);
+        Assert.AreEqual(548, sectors.Select(s => s.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(267, plan.Cities
+            .Select(c => c.AccSectors.Single(s => s.Id == $"ACC-{c.Id}").Frequency.FrequencyMHz)
+            .Distinct().Count());
     }
 }

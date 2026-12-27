@@ -154,6 +154,95 @@ public sealed class BasicFrequencyFallbackTests
     }
 
     [TestMethod]
+    public void ResolvePosition_MultiSectorCity_UsesPrimaryAndFallsBackOnlyWhenPrimaryUnavailable()
+    {
+        var plan = LoadPlan();
+        var airport = plan.Airports.First(item => !string.IsNullOrWhiteSpace(item.AirportRecordId)
+            && plan.Cities.Single(city => city.Id == item.CityId).AccSectors.Count > 1);
+        var airportId = airport.AirportRecordId!;
+        var city = plan.Cities.Single(item => item.Id == airport.CityId);
+        var primary = city.AccSectors.Single(sector => sector.Id == $"ACC-{city.Id}");
+
+        var formal = BasicFrequencyFallbackService.ResolvePosition(plan, airportId, AtcStation.Center);
+        Assert.AreEqual(BasicFallbackResolutionStatus.FormalPlan, formal.Status);
+        Assert.AreEqual(BasicFrequencyFallbackService.FormalPlanSource, formal.Source);
+        Assert.AreEqual(primary.Id, formal.PositionId);
+        Assert.AreEqual(primary.Frequency.FrequencyMHz, formal.Frequency.FrequencyMHz);
+        Assert.IsFalse(formal.UsedFallback);
+        Assert.IsNull(formal.IssueCode);
+        Assert.IsTrue(formal.Reason is not null && formal.Reason.Contains("默认主扇区"));
+
+        var secondaryDisabledPlan = plan with
+        {
+            Cities = plan.Cities
+                .Select(item => ReferenceEquals(item, city)
+                    ? item with
+                    {
+                        AccSectors = item.AccSectors
+                            .Select(sector => sector.Id == primary.Id
+                                ? sector
+                                : sector with { Enabled = false })
+                            .ToList()
+                    }
+                    : item)
+                .ToList()
+        };
+        var stillFormal = BasicFrequencyFallbackService.ResolvePosition(
+            secondaryDisabledPlan, airportId, AtcStation.Center);
+        Assert.AreEqual(BasicFallbackResolutionStatus.FormalPlan, stillFormal.Status);
+        Assert.AreEqual(primary.Id, stillFormal.PositionId);
+
+        var primaryDisabledPlan = plan with
+        {
+            Cities = plan.Cities
+                .Select(item => ReferenceEquals(item, city)
+                    ? item with
+                    {
+                        AccSectors = item.AccSectors
+                            .Select(sector => sector.Id == primary.Id
+                                ? sector with { Enabled = false }
+                                : sector)
+                            .ToList()
+                    }
+                    : item)
+                .ToList()
+        };
+        var disabled = BasicFrequencyFallbackService.ResolvePosition(
+            primaryDisabledPlan, airportId, AtcStation.Center);
+        Assert.AreEqual(BasicFallbackResolutionStatus.BasicFallback, disabled.Status);
+        Assert.AreEqual(BasicFrequencyFallbackService.BasicFallbackSource, disabled.Source);
+        Assert.IsTrue(disabled.UsedFallback);
+        Assert.AreEqual("AIRPORT_CENTER_MISSING", disabled.IssueCode);
+        Assert.AreEqual("BASIC-FALLBACK-CTR", disabled.PositionId);
+        Assert.AreEqual(FallbackFrequency(AtcStation.Center), disabled.Frequency.FrequencyMHz);
+        StringAssert.Contains(disabled.Reason ?? string.Empty, "不自动改用其他扇区");
+
+        var primaryFrequencyDisabledPlan = plan with
+        {
+            Cities = plan.Cities
+                .Select(item => ReferenceEquals(item, city)
+                    ? item with
+                    {
+                        AccSectors = item.AccSectors
+                            .Select(sector => sector.Id == primary.Id
+                                ? sector with
+                                {
+                                    Frequency = sector.Frequency with { Enabled = false }
+                                }
+                                : sector)
+                            .ToList()
+                    }
+                    : item)
+                .ToList()
+        };
+        var unavailable = BasicFrequencyFallbackService.ResolvePosition(
+            primaryFrequencyDisabledPlan, airportId, AtcStation.Center);
+        Assert.AreEqual(BasicFallbackResolutionStatus.BasicFallback, unavailable.Status);
+        Assert.AreEqual("AIRPORT_CENTER_UNAVAILABLE", unavailable.IssueCode);
+        Assert.AreEqual(FallbackFrequency(AtcStation.Center), unavailable.Frequency.FrequencyMHz);
+    }
+
+    [TestMethod]
     public void MissingPlanUnknownAirportAndUnsupportedStation_DegradeWithoutThrowing()
     {
         var noPlan = BasicFrequencyFallbackService.ResolveOrderedChain(null, "CN-APT-0001");

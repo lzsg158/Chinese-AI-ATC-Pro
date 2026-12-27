@@ -115,6 +115,49 @@ public sealed class InitialStationAssignmentService
                 continue;
             }
 
+            if (station == AtcStation.Center && candidates.Length > 1)
+            {
+                var primaryId = $"ACC-{airport.CityId}";
+                var primary = candidates.FirstOrDefault(position =>
+                    string.Equals(position.Id, primaryId, StringComparison.OrdinalIgnoreCase));
+                if (primary is null)
+                {
+                    return Unassigned(
+                        InitialStationAssignmentStatus.UnassignedAmbiguousPosition,
+                        Msg($"城市/服务区 '{airport.CityId}' 有多个区调扇区但缺少主扇区 {primaryId}，不猜测初始席位。",
+                            $"City {airport.CityId} has multiple ACC sectors but no primary sector {primaryId}; the initial station is not guessed."));
+                }
+
+                if (!primary.IsEnabled
+                    || !FrequencyPlanValidator.IsValidFrequencyAssignment(primary.Frequency, out var primaryError))
+                {
+                    basis.Add(Msg(
+                        $"多扇区城市主扇区 {primary.Id} 已禁用或频率无效，不自动改用其他扇区。",
+                        $"The primary sector {primary.Id} of the multi-sector city is disabled or has an invalid frequency; no other sector is selected."));
+                    return Unassigned(
+                        InitialStationAssignmentStatus.UnassignedPositionDisabled,
+                        Msg("所需的主扇区已禁用或频率无效，不分配初始席位。",
+                            "The required primary sector is disabled or has an invalid frequency; initial station is not assigned."));
+                }
+
+                basis.Add(Msg(
+                    $"多扇区城市采用默认主扇区 {primary.Id}（默认主扇区，未确定具体扇区）。",
+                    $"Multi-sector city uses default primary sector {primary.Id} (default primary sector; exact sector not determined)."));
+                return new InitialStationAssignment
+                {
+                    Status = InitialStationAssignmentStatus.Assigned,
+                    Phase = phase,
+                    Station = station,
+                    AirportRecordId = recordId,
+                    PositionId = primary.Id,
+                    Frequency = primary.Frequency,
+                    Basis = basis,
+                    Message = Msg(
+                        $"初始席位已分配为 {station}（默认主扇区）。",
+                        $"Initial station assigned as {station} (default primary sector).")
+                };
+            }
+
             var enabled = candidates.Where(position => position.IsEnabled).ToArray();
             if (enabled.Length == 0)
             {

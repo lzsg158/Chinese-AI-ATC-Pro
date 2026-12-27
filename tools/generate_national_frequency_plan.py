@@ -36,7 +36,7 @@ RING = ["CN-REGION-HB", "CN-REGION-DB", "CN-REGION-HD", "CN-REGION-ZN",
         "CN-REGION-XN", "CN-REGION-XB", "CN-REGION-XJ"]
 # Project-authored simulation frequency plan metadata. The fixed timestamp and
 # allocation seed keep repeated generator runs byte-for-byte reproducible.
-PLAN_VERSION = "0.5.0"
+PLAN_VERSION = "0.6.0"
 UPDATED_AT = "2026-12-27T12:00:00Z"
 ALLOCATION_SEED = 20261227
 FREQUENCY_STEP_KHZ = 25
@@ -68,6 +68,8 @@ ROLE_BAND_SPECS = (
 ACC_FREQUENCY_START_KHZ = 130_000  # 130.000 MHz
 ACC_FREQUENCY_END_KHZ = 136_975  # 136.975 MHz
 ACC_REQUIRED_FREQUENCY_KHZ = 130_000
+HUB_SECTOR_COUNT = 4
+DEFAULT_SECTOR_COUNT = 2
 
 
 def load_json(path: Path) -> dict:
@@ -106,11 +108,14 @@ def derive_rng(salt: str) -> random.Random:
 
 
 def allocate_acc_frequencies(cities: list[dict]) -> dict[str, int]:
-    """Assign globally unique original ACC frequencies with 130.000 included.
+    """Assign globally unique original primary ACC frequencies with 130.000 included.
 
-    The non-130.000 channels are shuffled, 266 are selected, then the combined
-    set is shuffled again and paired with shuffled city IDs so the assignment
-    is not ordered by city ID and never increases sequentially by city order.
+    These are the 267 primary-sector frequencies from plan 0.5.0, kept
+    unchanged in plan 0.6.0. The non-130.000 channels are shuffled, 266 are
+    selected, then the combined set is shuffled again and paired with shuffled
+    city IDs so the assignment is not ordered by city ID and never increases
+    sequentially by city order. Additional sectors reuse channels only when
+    non-adjacent, as allocated by allocate_additional_acc_frequencies.
     """
     channels = band_channels(ACC_FREQUENCY_START_KHZ, ACC_FREQUENCY_END_KHZ)
     if ACC_REQUIRED_FREQUENCY_KHZ not in channels:
@@ -125,6 +130,46 @@ def allocate_acc_frequencies(cities: list[dict]) -> dict[str, int]:
     city_ids = [city["id"] for city in cities]
     rng.shuffle(city_ids)
     return dict(zip(city_ids, selected))
+
+
+def allocate_additional_acc_frequencies(
+    cities: list[dict],
+    city_adjacency: dict[str, set[str]],
+    primary_frequency_by_city: dict[str, int],
+    sector_count_by_city: dict[str, int],
+) -> dict[tuple[str, int], int]:
+    """Assign deterministic frequencies for non-primary sectors.
+
+    Every city keeps its globally unique primary frequency. Same-city sectors
+    and all sectors in adjacent cities must differ; non-adjacent cities may
+    reuse a channel because 548 sectors exceed the 280 ACC channels. Iteration
+    is over sorted city IDs and fixed sector indices, with a SHA-256-derived
+    RNG per city/sector, so repeated generation is byte-for-byte stable and
+    independent of process hash seeds or call order.
+    """
+    channels = band_channels(ACC_FREQUENCY_START_KHZ, ACC_FREQUENCY_END_KHZ)
+    used_by_city = {
+        city["id"]: {primary_frequency_by_city[city["id"]]}
+        for city in cities
+    }
+    allocations: dict[tuple[str, int], int] = {}
+    for city in sorted(cities, key=lambda item: item["id"]):
+        city_id = city["id"]
+        for sector_index in range(2, sector_count_by_city[city_id] + 1):
+            forbidden = set(used_by_city[city_id])
+            for neighbor_id in city_adjacency[city_id]:
+                forbidden.update(used_by_city.get(neighbor_id, set()))
+            candidates = [khz for khz in channels if khz not in forbidden]
+            if not candidates:
+                raise SystemExit(
+                    f"ACC frequency band exhausted for {city_id} sector {sector_index}"
+                )
+            rng = derive_rng(f"ACC-MULTI:{city_id}:{sector_index}")
+            rng.shuffle(candidates)
+            chosen = candidates[0]
+            allocations[(city_id, sector_index)] = chosen
+            used_by_city[city_id].add(chosen)
+    return allocations
 
 
 def allocate_airport_frequencies(
@@ -228,35 +273,9 @@ def main() -> None:
     if len(airport_city_ids) != 270 or set(airport_city_ids) != set(airports):
         raise SystemExit("every airport must map to exactly one city/service-area node")
 
-    # 3. One ACC sector per node. ACC frequencies are globally unique in this
-    #    plan, include 130.000, and are assigned by a seeded, de-sequenced
-    #    project rule (see allocate_acc_frequencies).
-    acc_frequency_by_city = allocate_acc_frequencies(cities)
-    for city in cities:
-        frequency_khz = acc_frequency_by_city[city["id"]]
-        is_service_area = city["id"].startswith("CN-CITY-SVC-")
-        sector_name = (
-            f"{city['name'].removesuffix('服务区')}区调"
-            if is_service_area
-            else f"{city['name']}区调"
-        )
-        city["accSectors"].append({
-            "id": f"ACC-{city['id']}",
-            "name": sector_name,
-            "frequency": frequency_object(frequency_khz),
-            "enabled": True,
-            "adjacentSectorIds": [],
-            "handoffTargetSectorIds": [],
-        })
-
-    # 4. Regional hub-and-spoke backbone plus a seven-hub ring.
+    # 3. Regional hubs, city adjacency graph, multi-sector ACC structure and
+    #    frequencies. Primary sectors keep the exact 0.5.0 IDs/names/frequencies.
     regions = []
-    sector_by_city = {city["id"]: city["accSectors"][0]["id"] for city in cities}
-    sector_by_id = {
-        sector["id"]: sector
-        for city in cities
-        for sector in city["accSectors"]
-    }
     region_cities = {spec[1]: [] for spec in REGION_SPECS}
     for city in cities:
         region_cities[city["regionId"]].append(city)
@@ -275,6 +294,96 @@ def main() -> None:
             "cityIds": [city["id"] for city in region_city_list],
         })
 
+    city_adjacency: dict[str, set[str]] = {city["id"]: set() for city in cities}
+
+    def add_city_edge(first_city_id: str, second_city_id: str) -> None:
+        if first_city_id == second_city_id:
+            return
+        city_adjacency[first_city_id].add(second_city_id)
+        city_adjacency[second_city_id].add(first_city_id)
+
+    for region_id, region_city_list in region_cities.items():
+        hub = hubs[region_id]
+        for city in region_city_list:
+            if city["id"] != hub["id"]:
+                add_city_edge(hub["id"], city["id"])
+        ring_position = RING.index(region_id)
+        for neighbor_region in (
+            RING[(ring_position - 1) % len(RING)],
+            RING[(ring_position + 1) % len(RING)],
+        ):
+            if neighbor_region == region_id:
+                continue
+            add_city_edge(hub["id"], hubs[neighbor_region]["id"])
+
+    hub_city_ids = {hub["id"] for hub in hubs.values()}
+    sector_count_by_city = {
+        city["id"]: HUB_SECTOR_COUNT if city["id"] in hub_city_ids else DEFAULT_SECTOR_COUNT
+        for city in cities
+    }
+    if sum(sector_count_by_city.values()) != 548:
+        raise SystemExit("expected 548 ACC sectors across 267 cities/service areas")
+
+    primary_frequency_by_city = allocate_acc_frequencies(cities)
+    additional_frequency_by_sector = allocate_additional_acc_frequencies(
+        cities, city_adjacency, primary_frequency_by_city, sector_count_by_city
+    )
+    for city in cities:
+        city_id = city["id"]
+        is_service_area = city_id.startswith("CN-CITY-SVC-")
+        base_name = (
+            city["name"].removesuffix("服务区")
+            if is_service_area
+            else city["name"]
+        )
+        for sector_index in range(1, sector_count_by_city[city_id] + 1):
+            if sector_index == 1:
+                sector_id = f"ACC-{city_id}"
+                sector_name = f"{base_name}区调"
+                frequency_khz = primary_frequency_by_city[city_id]
+            else:
+                sector_id = f"ACC-{city_id}-S{sector_index}"
+                sector_name = f"{base_name}区调{sector_index:02d}扇区"
+                frequency_khz = additional_frequency_by_sector[(city_id, sector_index)]
+            city["accSectors"].append({
+                "id": sector_id,
+                "name": sector_name,
+                "frequency": frequency_object(frequency_khz),
+                "enabled": True,
+                "adjacentSectorIds": [],
+                "handoffTargetSectorIds": [],
+            })
+
+    # 4. Same-city sectors are mutually adjacent; adjacent cities form a
+    #    complete bipartite sector graph. Every ordered adjacent pair gets a
+    #    handed route, preserving all 2964 original route IDs/semantics.
+    sector_by_city = {city["id"]: city["accSectors"][0]["id"] for city in cities}
+    sector_ids_by_city = {
+        city["id"]: [sector["id"] for sector in city["accSectors"]]
+        for city in cities
+    }
+    sector_by_id = {
+        sector["id"]: sector
+        for city in cities
+        for sector in city["accSectors"]
+    }
+
+    for city in cities:
+        city_id = city["id"]
+        adjacent_sector_ids = sorted({
+            sector_id
+            for other_city_id in ({city_id} | city_adjacency[city_id])
+            for sector_id in sector_ids_by_city[other_city_id]
+        })
+        for sector in city["accSectors"]:
+            targets = [
+                target_id
+                for target_id in adjacent_sector_ids
+                if target_id != sector["id"]
+            ]
+            sector["adjacentSectorIds"] = targets
+            sector["handoffTargetSectorIds"] = targets
+
     routes = {}
 
     def add_route(route_id: str, from_position_id: str, to_position_id: str) -> None:
@@ -287,40 +396,14 @@ def main() -> None:
             "toPositionId": to_position_id,
         }
 
-    for region_id, region_city_list in region_cities.items():
-        hub = hubs[region_id]
-        hub_sector = sector_by_id[sector_by_city[hub["id"]]]
-        non_hub_sector_ids = [
-            sector_by_city[city["id"]]
-            for city in region_city_list
-            if city["id"] != hub["id"]
-        ]
-        ring_position = RING.index(region_id)
-        ring_neighbor_regions = {
-            RING[(ring_position - 1) % len(RING)],
-            RING[(ring_position + 1) % len(RING)],
-        }
-        hub_targets = sorted(set(non_hub_sector_ids) | {
-            sector_by_city[hubs[neighbor]["id"]]
-            for neighbor in ring_neighbor_regions
-        })
-        hub_sector["adjacentSectorIds"] = hub_targets
-        hub_sector["handoffTargetSectorIds"] = hub_targets
-        for city in region_city_list:
-            sector = sector_by_id[sector_by_city[city["id"]]]
-            if city["id"] == hub["id"]:
-                continue
-            target = [hub_sector["id"]]
-            sector["adjacentSectorIds"] = target
-            sector["handoffTargetSectorIds"] = target
-
     for city in cities:
-        sector = city["accSectors"][0]
-        for target_sector_id in sector["handoffTargetSectorIds"]:
-            add_route(
-                f"HO-{city['id']}-{target_sector_id.removeprefix('ACC-')}",
-                sector["id"],
-                target_sector_id)
+        for sector in city["accSectors"]:
+            from_slug = sector["id"].removeprefix("ACC-")
+            for target_sector_id in sector["handoffTargetSectorIds"]:
+                add_route(
+                    f"HO-{from_slug}-{target_sector_id.removeprefix('ACC-')}",
+                    sector["id"],
+                    target_sector_id)
 
     # 5. Project airport positions, original frequencies, terminal references
     #    and airport<->terminal<->ACC routes. These use the stable project
@@ -433,7 +516,8 @@ def main() -> None:
         handle.write("\n")
 
     print(
-        f"regions={len(regions)} cities={len(cities)} sectors={len(cities)} "
+        f"regions={len(regions)} cities={len(cities)} "
+        f"sectors={sum(len(city['accSectors']) for city in cities)} "
         f"airports={len(airport_output)} airportPositions={airport_positions} "
         f"routes={len(plan['handoffRoutes'])}"
     )

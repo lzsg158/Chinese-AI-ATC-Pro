@@ -29,4 +29,11 @@ public sealed record ResolvedAccSectorLeg(
     string CityName,
     string SectorId,
     string SectorName,
-    decimal FrequencyMHz);
+    decimal FrequencyMHz)
+{
+    /// <summary>True when a multi-sector city used its deterministic primary sector.</summary>
+    public bool UsedDefaultPrimarySector { get; init; }
+
+    /// <summary>How the responsible sector was selected (explicit claim or default primary).</summary>
+    public string? SelectionBasis { get; init; }
+}

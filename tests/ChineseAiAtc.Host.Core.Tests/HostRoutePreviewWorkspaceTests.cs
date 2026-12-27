@@ -50,7 +50,7 @@ public sealed class HostRoutePreviewWorkspaceTests
 
         Assert.IsTrue(result.IsReady,
             string.Join("; ", result.Issues.Select(issue => $"{issue.Code}: {issue.Reason}")));
-        Assert.AreEqual("0.5.0", result.PlanVersion);
+        Assert.AreEqual("0.6.0", result.PlanVersion);
         Assert.AreEqual("CN-APT-0001", result.OriginAirportId);
         Assert.AreEqual("CN-APT-0029", result.DestinationAirportId);
         Assert.IsTrue(result.RouteKey.Length > 0);

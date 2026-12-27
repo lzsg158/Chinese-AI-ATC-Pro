@@ -106,6 +106,9 @@ public sealed class FrequencyPlanValidator
         var positions = catalog.Positions.ToDictionarySafe(item => item.Id);
         var sectors = plan.Cities.SelectMany(city => city.AccSectors)
             .ToDictionarySafe(item => item.Id);
+        var routes = plan.HandoffRoutes
+            .Select(route => (From: route.FromPositionId.ToUpperInvariant(), To: route.ToPositionId.ToUpperInvariant()))
+            .ToHashSet();
 
         foreach (var region in plan.Regions)
         {
@@ -132,6 +135,23 @@ public sealed class FrequencyPlanValidator
                     Add("TERMINAL_POSITION_CITY_MISMATCH", $"cities/{city.Id}/terminalPositionIds", $"席位 '{positionId}' 不属于当前城市。");
             }
 
+            var primarySectorId = $"ACC-{city.Id}";
+            if (plan.SchemaVersion == 2)
+            {
+                var primarySector = city.AccSectors.FirstOrDefault(sector =>
+                    string.Equals(sector.Id, primarySectorId, StringComparison.OrdinalIgnoreCase));
+                if (primarySector is null)
+                    Add("ACC_PRIMARY_SECTOR_MISSING", $"cities/{city.Id}/accSectors",
+                        $"schemaVersion=2 城市/服务区 '{city.Id}' 必须包含主扇区 '{primarySectorId}'。");
+                else if (!primarySector.Enabled)
+                    Add("ACC_PRIMARY_SECTOR_DISABLED", $"cities/{city.Id}/accSectors/{primarySector.Id}/enabled",
+                        $"主扇区 '{primarySector.Id}' 必须启用。");
+            }
+
+            var citySectorIds = city.AccSectors
+                .Select(sector => sector.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
             foreach (var sector in city.AccSectors)
             {
                 ValidateFrequency(
@@ -140,13 +160,92 @@ public sealed class FrequencyPlanValidator
                     $"cities/{city.Id}/accSectors/{sector.Id}/frequency",
                     Add);
 
+                if (plan.SchemaVersion == 2 && !IsValidCitySectorId(city.Id, sector.Id))
+                    Add("ACC_SECTOR_ID_CITY_MISMATCH", $"cities/{city.Id}/accSectors/{sector.Id}/id",
+                        $"扇区 '{sector.Id}' 不属于城市 '{city.Id}'；主扇区应为 '{primarySectorId}'，新增扇区应为 '{primarySectorId}-S{{n}}'。");
+
+                var adjacentSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var adjacentId in sector.AdjacentSectorIds)
-                    if (!sectors.ContainsKey(adjacentId))
+                {
+                    if (!adjacentSet.Add(adjacentId))
+                    {
+                        Add("DUPLICATE_ADJACENT_SECTOR", $"cities/{city.Id}/accSectors/{sector.Id}/adjacentSectorIds",
+                            $"相邻扇区 '{adjacentId}' 重复。");
+                        continue;
+                    }
+
+                    if (string.Equals(adjacentId, sector.Id, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Add("SELF_ADJACENT_SECTOR", $"cities/{city.Id}/accSectors/{sector.Id}/adjacentSectorIds",
+                            "扇区不能与自身相邻。");
+                        continue;
+                    }
+
+                    if (!sectors.TryGetValue(adjacentId, out var adjacentSector))
+                    {
                         Add("UNKNOWN_ADJACENT_SECTOR", $"cities/{city.Id}/accSectors/{sector.Id}/adjacentSectorIds", $"找不到相邻扇区 '{adjacentId}'。");
+                        continue;
+                    }
+
+                    if (plan.SchemaVersion == 2
+                        && !adjacentSector.AdjacentSectorIds.Contains(sector.Id, StringComparer.OrdinalIgnoreCase))
+                    {
+                        Add("ASYMMETRIC_ADJACENT_SECTOR", $"cities/{city.Id}/accSectors/{sector.Id}/adjacentSectorIds",
+                            $"相邻关系 '{sector.Id}' → '{adjacentId}' 必须对称。");
+                    }
+                }
+
+                if (plan.SchemaVersion == 2)
+                {
+                    foreach (var sameCitySectorId in citySectorIds)
+                    {
+                        if (!string.Equals(sameCitySectorId, sector.Id, StringComparison.OrdinalIgnoreCase)
+                            && !adjacentSet.Contains(sameCitySectorId))
+                        {
+                            Add("SAME_CITY_SECTORS_NOT_ADJACENT",
+                                $"cities/{city.Id}/accSectors/{sector.Id}/adjacentSectorIds",
+                                $"同一城市/服务区扇区 '{sector.Id}' 与 '{sameCitySectorId}' 必须互相相邻。");
+                        }
+                    }
+                }
 
                 foreach (var targetId in sector.HandoffTargetSectorIds)
+                {
                     if (!sectors.ContainsKey(targetId))
                         Add("UNKNOWN_SECTOR_HANDOFF_TARGET", $"cities/{city.Id}/accSectors/{sector.Id}/handoffTargetSectorIds", $"找不到目标区调扇区 '{targetId}'。");
+                    else
+                    {
+                        if (plan.SchemaVersion == 2 && !adjacentSet.Contains(targetId))
+                            Add("HANDOFF_TARGET_NOT_ADJACENT", $"cities/{city.Id}/accSectors/{sector.Id}/handoffTargetSectorIds",
+                                $"交接目标 '{targetId}' 必须是相邻扇区。");
+
+                        if (plan.SchemaVersion == 2
+                            && !routes.Contains((sector.Id.ToUpperInvariant(), targetId.ToUpperInvariant())))
+                            Add("SECTOR_HANDOFF_WITHOUT_ROUTE", $"cities/{city.Id}/accSectors/{sector.Id}/handoffTargetSectorIds",
+                                $"交接目标 '{targetId}' 没有对应的 handoffRoutes 记录。");
+                    }
+                }
+            }
+
+            if (plan.SchemaVersion == 2)
+                ValidateMultiSectorFrequencies(city, sectors, Add);
+        }
+
+        if (plan.SchemaVersion == 2)
+        {
+            var primaryAssignments = plan.Cities
+                .Select(city => (CityId: city.Id, Sector: city.AccSectors.FirstOrDefault(sector =>
+                    string.Equals(sector.Id, $"ACC-{city.Id}", StringComparison.OrdinalIgnoreCase))))
+                .Where(item => item.Sector is not null)
+                .GroupBy(item => item.Sector!.Frequency.FrequencyMHz)
+                .Where(group => group.Count() > 1);
+            foreach (var group in primaryAssignments)
+            {
+                var primaryIds = string.Join(", ", group.Select(item => item.Sector!.Id));
+                foreach (var item in group)
+                    Add("DUPLICATE_PRIMARY_ACC_FREQUENCY",
+                        $"cities/{item.CityId}/accSectors/{item.Sector!.Id}/frequency/frequencyMHz",
+                        $"主扇区频率 {group.Key:0.000} MHz 必须全局唯一，重复：{primaryIds}。");
             }
         }
 
@@ -541,6 +640,7 @@ public sealed class FrequencyPlanValidator
 
         var activeAssignments = positions
             .Where(position => position.IsEnabled)
+            .Where(position => !(plan.SchemaVersion == 2 && position.IsAccSector))
             .GroupBy(position => (position.RegionId, position.Frequency.FrequencyMHz));
 
         foreach (var group in activeAssignments.Where(group => group.Count() > 1))
@@ -562,6 +662,56 @@ public sealed class FrequencyPlanValidator
                     $"positions/{position.Id}/frequency/frequencyMHz",
                     $"管制区域 '{group.Key.RegionId}' 内频率 {group.Key.FrequencyMHz:0.000} MHz 重复分配：{ids}。若为合并席位，请在 combinedWithPositionIds 中明确声明。",
                     FrequencyPlanIssueSeverity.Error);
+            }
+        }
+    }
+
+    private static bool IsValidCitySectorId(string cityId, string sectorId)
+    {
+        var primaryId = $"ACC-{cityId}";
+        if (string.Equals(sectorId, primaryId, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var prefix = $"{primaryId}-S";
+        return sectorId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(sectorId[prefix.Length..], out var index)
+            && index >= 2;
+    }
+
+    private static void ValidateMultiSectorFrequencies(
+        FrequencyCity city,
+        IReadOnlyDictionary<string, FrequencyAccSector> sectors,
+        Action<string, string, string, FrequencyPlanIssueSeverity> add)
+    {
+        foreach (var group in city.AccSectors
+            .GroupBy(sector => sector.Frequency.FrequencyMHz)
+            .Where(group => group.Count() > 1))
+        {
+            var ids = string.Join(", ", group.Select(sector => sector.Id));
+            foreach (var sector in group)
+                add(
+                    "DUPLICATE_SAME_CITY_ACC_FREQUENCY",
+                    $"cities/{city.Id}/accSectors/{sector.Id}/frequency/frequencyMHz",
+                    $"同一城市/服务区扇区频率 {group.Key:0.000} MHz 不得重复：{ids}。",
+                    FrequencyPlanIssueSeverity.Error);
+        }
+
+        foreach (var sector in city.AccSectors)
+        {
+            foreach (var adjacentId in sector.AdjacentSectorIds)
+            {
+                if (!sectors.TryGetValue(adjacentId, out var adjacent)
+                    || string.Compare(sector.Id, adjacentId, StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+
+                if (sector.Frequency.FrequencyMHz == adjacent.Frequency.FrequencyMHz)
+                {
+                    add(
+                        "DUPLICATE_ADJACENT_ACC_FREQUENCY",
+                        $"cities/{city.Id}/accSectors/{sector.Id}/frequency/frequencyMHz",
+                        $"相邻扇区 '{sector.Id}' 与 '{adjacent.Id}' 不得使用相同频率 {sector.Frequency.FrequencyMHz:0.000} MHz。",
+                        FrequencyPlanIssueSeverity.Error);
+                }
             }
         }
     }

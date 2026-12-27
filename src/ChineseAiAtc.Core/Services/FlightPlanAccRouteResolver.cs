@@ -29,7 +29,8 @@ public static class FlightPlanAccRouteResolver
         FrequencyPlan? plan,
         RoutePlan? route,
         IReadOnlyList<RouteWaypointClaim?>? waypoints,
-        IReadOnlyList<CityAccAnchor?>? anchors = null)
+        IReadOnlyList<CityAccAnchor?>? anchors = null,
+        IReadOnlyList<string?>? sectorClaims = null)
     {
         var issues = new List<FormalRouteIssue>();
         void Issue(string code, int? leg, string? positionId, string reason) =>
@@ -56,6 +57,12 @@ public static class FlightPlanAccRouteResolver
         {
             Issue("WAYPOINT_COUNT_MISMATCH", null, null,
                 $"航路点数量须为航段数+1（{route.Legs.Count + 1}），实际为 {waypoints?.Count ?? 0}，不补猜缺失航路点。");
+            return Blocked();
+        }
+        if (sectorClaims is not null && sectorClaims.Count != route.Legs.Count)
+        {
+            Issue("ACC_SECTOR_CLAIM_COUNT_MISMATCH", null, null,
+                $"区调扇区声明数量须与航段数一致（{route.Legs.Count}），实际为 {sectorClaims.Count}，不补猜缺失扇区。");
             return Blocked();
         }
 
@@ -170,33 +177,131 @@ public static class FlightPlanAccRouteResolver
         if (issues.Count != 0)
             return Blocked();
 
-        // ---- Per-leg responsible sector: the From waypoint's city ACC ----
+        // ---- Per-leg responsible sector: explicit claim or deterministic primary ----
         var chain = new List<ResolvedAccSectorLeg>();
         var claims = new List<FormalRouteSegmentClaim>();
         for (var leg = 0; leg < route.Legs.Count; leg++)
         {
             var city = cities[waypointCities[leg]!];
-            var sectors = (city.AccSectors ?? [])
-                .Where(s => s is not null && s.Enabled && s.Frequency is { Enabled: true })
+            var allSectors = (city.AccSectors ?? [])
+                .Where(sector => sector is not null)
                 .ToArray();
-            if (sectors.Length == 0)
+            FrequencyAccSector? selected = null;
+            var usedDefaultPrimary = false;
+            string? selectionBasis = null;
+            var claimedId = sectorClaims?[leg];
+            if (!string.IsNullOrWhiteSpace(claimedId))
             {
-                Issue("ACC_SECTOR_MISSING", leg, null,
-                    $"城市/服务区 '{city.Id}' 没有启用的 ACC 扇区，航段 {leg} 无责任席。");
-                continue;
+                claimedId = claimedId.Trim();
+                var claimed = allSectors.FirstOrDefault(sector =>
+                    string.Equals(sector.Id, claimedId, StringComparison.OrdinalIgnoreCase));
+                if (claimed is null)
+                {
+                    var existsElsewhere = (plan.Cities ?? [])
+                        .Where(otherCity => otherCity is not null
+                            && !string.Equals(otherCity.Id, city.Id, StringComparison.OrdinalIgnoreCase))
+                        .SelectMany(otherCity => otherCity.AccSectors ?? [])
+                        .Any(sector => sector is not null
+                            && string.Equals(sector.Id, claimedId, StringComparison.OrdinalIgnoreCase));
+                    if (existsElsewhere)
+                        Issue("ACC_SECTOR_NOT_IN_CITY", leg, claimedId,
+                            $"航段 {leg} 声明的扇区 '{claimedId}' 不属于城市/服务区 '{city.Id}'。");
+                    else
+                        Issue("ACC_SECTOR_UNKNOWN", leg, claimedId,
+                            $"航段 {leg} 声明的扇区 '{claimedId}' 不在正式频率计划中。");
+                    continue;
+                }
+
+                if (!claimed.Enabled)
+                {
+                    Issue("ACC_SECTOR_DISABLED", leg, claimed.Id,
+                        $"航段 {leg} 声明的扇区 '{claimed.Id}' 已禁用，不自动改用其他扇区。");
+                    continue;
+                }
+                if (claimed.Frequency is not { Enabled: true })
+                {
+                    Issue("ACC_SECTOR_UNAVAILABLE", leg, claimed.Id,
+                        $"航段 {leg} 声明的扇区 '{claimed.Id}' 频率已停用，不自动改用其他扇区。");
+                    continue;
+                }
+                if (!FrequencyPlanValidator.IsValidFrequencyAssignment(claimed.Frequency, out var frequencyError))
+                {
+                    Issue("ACC_SECTOR_UNAVAILABLE", leg, claimed.Id,
+                        $"航段 {leg} 声明的扇区 '{claimed.Id}' 频率不可用（{frequencyError}），不自动改用其他扇区。");
+                    continue;
+                }
+
+                selected = claimed;
+                selectionBasis = $"显式声明扇区 {claimed.Id}";
             }
-            if (sectors.Length > 1)
+            else
             {
-                Issue("ACC_SECTOR_AMBIGUOUS", leg, null,
-                    $"城市/服务区 '{city.Id}' 有 {sectors.Length} 个启用 ACC 扇区，航段 {leg} 责任席不唯一，不取第一条。");
-                continue;
+                var primaryId = $"ACC-{city.Id}";
+                var primary = allSectors.FirstOrDefault(sector =>
+                    string.Equals(sector.Id, primaryId, StringComparison.OrdinalIgnoreCase));
+                if (primary is not null)
+                {
+                    if (!primary.Enabled)
+                    {
+                        Issue("ACC_PRIMARY_SECTOR_DISABLED", leg, primary.Id,
+                            $"城市/服务区 '{city.Id}' 的主扇区 '{primary.Id}' 已禁用，航段 {leg} 不自动改用其他扇区。");
+                        continue;
+                    }
+                    if (primary.Frequency is not { Enabled: true })
+                    {
+                        Issue("ACC_PRIMARY_SECTOR_UNAVAILABLE", leg, primary.Id,
+                            $"城市/服务区 '{city.Id}' 的主扇区 '{primary.Id}' 频率已停用，航段 {leg} 不自动改用其他扇区。");
+                        continue;
+                    }
+                    if (!FrequencyPlanValidator.IsValidFrequencyAssignment(primary.Frequency, out var primaryFrequencyError))
+                    {
+                        Issue("ACC_PRIMARY_SECTOR_UNAVAILABLE", leg, primary.Id,
+                            $"城市/服务区 '{city.Id}' 的主扇区 '{primary.Id}' 频率不可用（{primaryFrequencyError}），航段 {leg} 不自动改用其他扇区。");
+                        continue;
+                    }
+
+                    selected = primary;
+                    if (allSectors.Length > 1)
+                    {
+                        usedDefaultPrimary = true;
+                        selectionBasis = $"多扇区城市采用默认主扇区 {primary.Id}（默认主扇区，未确定具体扇区）";
+                    }
+                }
+                else
+                {
+                    var usable = allSectors
+                        .Where(sector => sector.Enabled
+                            && sector.Frequency is { Enabled: true }
+                            && FrequencyPlanValidator.IsValidFrequencyAssignment(sector.Frequency, out _))
+                        .ToArray();
+                    if (usable.Length == 0)
+                    {
+                        Issue("ACC_SECTOR_MISSING", leg, null,
+                            $"城市/服务区 '{city.Id}' 没有启用的 ACC 扇区，航段 {leg} 无责任席。");
+                        continue;
+                    }
+                    if (allSectors.Length > 1 || usable.Length > 1)
+                    {
+                        Issue("ACC_PRIMARY_SECTOR_MISSING", leg, null,
+                            $"城市/服务区 '{city.Id}' 有多个 ACC 扇区但缺少主扇区 '{primaryId}'，航段 {leg} 不取第一条或其他扇区。");
+                        continue;
+                    }
+
+                    selected = usable[0];
+                }
             }
-            var sector = sectors[0];
+
+            if (selected is null)
+                continue;
             chain.Add(new ResolvedAccSectorLeg(
                 leg, route.Legs[leg].FromFixId, route.Legs[leg].ToFixId,
-                city.Id, city.Name, sector.Id, sector.Name,
-                sector.Frequency.FrequencyMHz));
-            claims.Add(new FormalRouteSegmentClaim(leg, sector.Id));
+                city.Id, city.Name, selected.Id, selected.Name,
+                selected.Frequency.FrequencyMHz)
+            {
+                UsedDefaultPrimarySector = usedDefaultPrimary,
+                SelectionBasis = selectionBasis,
+            });
+            claims.Add(new FormalRouteSegmentClaim(leg, selected.Id));
         }
         if (issues.Count != 0)
             return Blocked();

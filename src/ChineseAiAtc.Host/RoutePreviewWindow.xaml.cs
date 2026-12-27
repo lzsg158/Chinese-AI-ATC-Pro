@@ -28,7 +28,7 @@ public partial class RoutePreviewWindow : Window
         _workspace.Load();
         PlanStatusText.Text = _workspace.LoadStatus;
         SummaryText.Text = "尚未解析路线。请选择路线 JSON 和逐段责任席 JSON。";
-        StatusText.Text = "离线预览只读取正式频率计划 0.5.0，不连接 MSFS，不执行转频。";
+        StatusText.Text = "离线预览只读取正式频率计划 0.6.0，不连接 MSFS，不执行转频。";
         var activePlan = activePlanProvider?.Invoke();
         ActivePlanText.Text = activePlan is null
             ? "当前会话尚无已确认的飞行计划；请先在 SimBrief 窗口导入并确认计划。"

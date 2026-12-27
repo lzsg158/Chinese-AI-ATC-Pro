@@ -285,6 +285,47 @@ public static class BasicFrequencyFallbackService
             .Where(sector => sector.Enabled && IsUsableFrequency(sector.Frequency))
             .OrderBy(sector => sector.Id, StringComparer.Ordinal)
             .ToList();
+        var primaryId = $"ACC-{city.Id}";
+        var primary = sectors.FirstOrDefault(sector =>
+            string.Equals(sector.Id, primaryId, StringComparison.OrdinalIgnoreCase));
+        if (primary is not null)
+        {
+            var isPrimaryUsable = primary.Enabled && IsUsableFrequency(primary.Frequency);
+            if (isPrimaryUsable)
+            {
+                var primaryDisplayName = string.IsNullOrWhiteSpace(primary.Name)
+                    ? role.DisplayName
+                    : primary.Name;
+                var primaryReason = sectors.Count > 1
+                    ? $"多扇区城市采用默认主扇区 {primary.Id}（默认主扇区，未确定具体扇区）。"
+                    : null;
+                return (new BasicFallbackPositionResult(
+                    BasicFallbackResolutionStatus.FormalPlan,
+                    FormalPlanSource,
+                    AtcStation.Center,
+                    primary.Id,
+                    primary.Id,
+                    primaryDisplayName,
+                    CloneFrequency(primary.Frequency),
+                    false,
+                    null,
+                    primaryReason), false);
+            }
+
+            var primaryIssueCode = primary.Enabled
+                ? "AIRPORT_CENTER_UNAVAILABLE"
+                : "AIRPORT_CENTER_MISSING";
+            var reasonText = primary.Enabled
+                ? $"城市/服务区 '{city.Id}' 的主扇区 '{primary.Id}' 频率不可用，已使用基础兜底区调（默认主扇区，未确定具体扇区；不自动改用其他扇区）。"
+                : $"城市/服务区 '{city.Id}' 的主扇区 '{primary.Id}' 已禁用，已使用基础兜底区调（默认主扇区，未确定具体扇区；不自动改用其他扇区）。";
+            return (FallbackPosition(
+                AtcStation.Center,
+                role,
+                primary.Id,
+                BasicFallbackResolutionStatus.BasicFallback,
+                primaryIssueCode,
+                reasonText), false);
+        }
 
         if (usableSectors.Count == 0)
         {

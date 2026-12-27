@@ -60,15 +60,11 @@ public sealed class NationalAirportFrequencyPlanTests
     }
 
     [TestMethod]
-    public void AirportFrequencies_AreUniqueWithinEachRegionByCommunicationGroup()
+    public void AirportTerminalFrequencies_AreUniqueWithinEachRegionByCommunicationGroup()
     {
         var plan = LoadPlan();
         var cityRegion = plan.Cities.ToDictionary(city => city.Id, city => city.RegionId);
-        var frequenciesByRegion = plan.Cities
-            .SelectMany(city => city.AccSectors
-                .Where(sector => sector.Enabled)
-                .Select(sector => (city.RegionId, sector.Frequency.FrequencyMHz)))
-            .ToList();
+        var frequenciesByRegion = new List<(string RegionId, decimal FrequencyMHz)>();
 
         foreach (var airport in plan.Airports)
         {
@@ -113,7 +109,7 @@ public sealed class NationalAirportFrequencyPlanTests
         foreach (var airport in plan.Airports)
         {
             var city = cities[airport.CityId];
-            var acc = city.AccSectors.Single();
+            var acc = city.AccSectors.Single(sector => sector.Id == $"ACC-{city.Id}");
             var clearance = airport.Positions.ClearanceDelivery!;
             var ground = airport.Positions.Ground!;
             var apron = airport.Positions.Apron!;
@@ -143,7 +139,12 @@ public sealed class NationalAirportFrequencyPlanTests
         }
 
         Assert.IsTrue(plan.Cities.All(city => city.TerminalPositionIds.Count > 0));
-        Assert.AreEqual(2964, plan.HandoffRoutes.Count);
+        Assert.AreEqual(7418, plan.HandoffRoutes.Count);
+        var sectorIds = cities.Values.SelectMany(city => city.AccSectors)
+            .Select(sector => sector.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.AreEqual(2430, plan.HandoffRoutes.Count(route =>
+            !(sectorIds.Contains(route.FromPositionId) && sectorIds.Contains(route.ToPositionId))));
     }
 
     private static readonly decimal[] ReservedFrequencies =
@@ -168,7 +169,7 @@ public sealed class NationalAirportFrequencyPlanTests
 
         Assert.AreEqual(2, plan.SchemaVersion);
         Assert.AreEqual("CN-SIM-FREQ-PLAN", plan.PlanId);
-        Assert.AreEqual("0.5.0", plan.PlanVersion);
+        Assert.AreEqual("0.6.0", plan.PlanVersion);
         Assert.AreEqual("project-authored-fictional", plan.Origin);
         Assert.AreEqual(
             new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero),
@@ -179,9 +180,11 @@ public sealed class NationalAirportFrequencyPlanTests
         Assert.AreEqual(267, plan.Cities.Count);
         Assert.AreEqual(267, plan.Cities.Select(city => city.Id)
             .Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.AreEqual(267, sectors.Length);
-        Assert.AreEqual(267, sectors.Select(sector => sector.Id)
+        Assert.AreEqual(548, sectors.Length);
+        Assert.AreEqual(548, sectors.Select(sector => sector.Id)
             .Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(7, plan.Cities.Count(city => city.AccSectors.Count == 4));
+        Assert.AreEqual(260, plan.Cities.Count(city => city.AccSectors.Count == 2));
         Assert.AreEqual(270, plan.Airports.Count);
         Assert.AreEqual(270, plan.Airports.Select(airport => airport.Id)
             .Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -192,7 +195,14 @@ public sealed class NationalAirportFrequencyPlanTests
             .Count());
         Assert.AreEqual(1620, plan.Airports.Sum(airport => 6));
         Assert.AreEqual(1350, plan.Airports.Sum(airport => 5));
-        Assert.AreEqual(2964, plan.HandoffRoutes.Count);
+        foreach (var city in plan.Cities)
+        {
+            var primaryId = $"ACC-{city.Id}";
+            Assert.IsTrue(city.AccSectors.Any(sector => sector.Id == primaryId));
+            for (var index = 1; index < city.AccSectors.Count; index++)
+                Assert.AreEqual($"ACC-{city.Id}-S{index + 1}", city.AccSectors[index].Id);
+        }
+        Assert.AreEqual(7418, plan.HandoffRoutes.Count);
     }
 
     [TestMethod]
@@ -233,8 +243,14 @@ public sealed class NationalAirportFrequencyPlanTests
             accFrequencies.Add(sector.Frequency.FrequencyMHz);
         }
 
-        Assert.AreEqual(267, accFrequencies.Count);
-        Assert.AreEqual(267, accFrequencies.Distinct().Count());
+        Assert.AreEqual(548, accFrequencies.Count);
+        Assert.IsTrue(accFrequencies.Distinct().Count() < accFrequencies.Count,
+            "non-adjacent ACC sectors may reuse frequencies");
+        var primaryFrequencies = plan.Cities
+            .Select(city => city.AccSectors.Single(sector => sector.Id == $"ACC-{city.Id}").Frequency.FrequencyMHz)
+            .ToArray();
+        Assert.AreEqual(267, primaryFrequencies.Length);
+        Assert.AreEqual(267, primaryFrequencies.Distinct().Count());
         Assert.AreEqual(130.000m, accFrequencies.Min());
         Assert.IsTrue(accFrequencies.Max() <= 136.975m);
     }
@@ -245,7 +261,7 @@ public sealed class NationalAirportFrequencyPlanTests
         var plan = LoadPlan();
         var accByCityId = plan.Cities
             .OrderBy(city => city.Id, StringComparer.Ordinal)
-            .Select(city => city.AccSectors.Single().Frequency.FrequencyMHz)
+            .Select(city => city.AccSectors.Single(sector => sector.Id == $"ACC-{city.Id}").Frequency.FrequencyMHz)
             .ToArray();
         Assert.IsFalse(
             IsStrictlyIncreasing(accByCityId),

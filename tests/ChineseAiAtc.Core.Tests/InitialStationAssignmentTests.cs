@@ -149,6 +149,68 @@ public sealed class InitialStationAssignmentTests
     }
 
     [TestMethod]
+    public void Resolve_MultiSectorCityUsesPrimaryAndDoesNotGuessOtherSectors()
+    {
+        var basePlan = Catalog(accSectors: 2).Plan;
+        var city = basePlan.Cities[0];
+        var primaryId = $"ACC-{city.Id}";
+        var secondaryId = $"{primaryId}-S2";
+        var primary = city.AccSectors[0] with
+        {
+            Id = primaryId,
+            Name = "示例主扇区",
+            Frequency = new FrequencyAssignment { FrequencyMHz = 130.000m, Enabled = true, RadioUnit = RadioUnit.COM1 }
+        };
+        var secondary = city.AccSectors[1] with
+        {
+            Id = secondaryId,
+            Name = "示例第二扇区",
+            Frequency = new FrequencyAssignment { FrequencyMHz = 130.025m, Enabled = true, RadioUnit = RadioUnit.COM1 }
+        };
+        var plan = basePlan with { Cities = [city with { AccSectors = [primary, secondary] }] };
+
+        var assigned = new InitialStationAssignmentService(new FrequencyPlanCatalog(plan))
+            .Resolve(FlightPhase.Cruise, "REC-1");
+        Assert.AreEqual(InitialStationAssignmentStatus.Assigned, assigned.Status);
+        Assert.AreEqual(primaryId, assigned.PositionId);
+        Assert.AreEqual(130.000m, assigned.Frequency!.FrequencyMHz);
+        Assert.IsTrue(assigned.Basis.Any(line => line.Contains("默认主扇区")));
+
+        var primaryDisabledPlan = plan with
+        {
+            Cities =
+            [
+                city with
+                {
+                    AccSectors = [primary with { Enabled = false }, secondary]
+                }
+            ]
+        };
+        var disabled = new InitialStationAssignmentService(new FrequencyPlanCatalog(primaryDisabledPlan))
+            .Resolve(FlightPhase.Cruise, "REC-1");
+        Assert.AreEqual(InitialStationAssignmentStatus.UnassignedPositionDisabled, disabled.Status);
+        Assert.AreEqual(AtcStation.Unknown, disabled.Station);
+
+        var primaryMissingPlan = plan with
+        {
+            Cities =
+            [
+                city with
+                {
+                    AccSectors = [
+                        primary with { Id = "ACC-NOT-PRIMARY" },
+                        secondary
+                    ]
+                }
+            ]
+        };
+        var missing = new InitialStationAssignmentService(new FrequencyPlanCatalog(primaryMissingPlan))
+            .Resolve(FlightPhase.Cruise, "REC-1");
+        Assert.AreEqual(InitialStationAssignmentStatus.UnassignedAmbiguousPosition, missing.Status);
+        Assert.AreEqual(AtcStation.Unknown, missing.Station);
+    }
+
+    [TestMethod]
     public void Resolve_MultipleAccSectorsIsAmbiguous()
     {
         var result = new InitialStationAssignmentService(Catalog(accSectors: 2))

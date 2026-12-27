@@ -4,7 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ChineseAiAtc.Core.Tests;
 
-// R17.04 offline sub-scope only: formal plan 0.5.0 data, synthetic fix ids,
+// R17.04 offline sub-scope only: formal plan 0.6.0 data, synthetic fix ids,
 // no real COM and no MSFS evidence.
 [TestClass]
 public sealed class FormalFrequencyRouteResolverTests
@@ -46,7 +46,7 @@ public sealed class FormalFrequencyRouteResolverTests
 
         Assert.IsTrue(result.IsReady,
             string.Join("; ", result.Issues.Select(i => $"{i.Code}: {i.Reason}")));
-        Assert.AreEqual("0.5.0", result.PlanVersion);
+        Assert.AreEqual("0.6.0", result.PlanVersion);
         Assert.AreEqual(11, result.Segments.Count);
         CollectionAssert.AreEqual(
             new[]
@@ -193,6 +193,63 @@ public sealed class FormalFrequencyRouteResolverTests
         AssertBlockedWith(
             FormalFrequencyRouteResolver.Resolve(LoadPlan(), null, Claims(OriginAcc)),
             "INVALID_ROUTE");
+    }
+
+
+    [TestMethod]
+    public void MultiSectorClaims_ResolveAdjacentSectorsAndSameCityHandoff()
+    {
+        const string destinationSecondary = "ACC-CN-CITY-0010-S2";
+        var result = FormalFrequencyRouteResolver.Resolve(
+            LoadPlan(), Route(3), Claims(OriginAcc, destinationSecondary, DestinationAcc));
+
+        Assert.IsTrue(result.IsReady,
+            string.Join("; ", result.Issues.Select(i => $"{i.Code}: {i.Reason}")));
+        var enroute = result.Segments.Where(segment => segment.Kind == FormalRouteSegmentKind.Enroute).ToArray();
+        Assert.AreEqual(3, enroute.Length);
+        Assert.AreEqual(destinationSecondary, enroute[1].PositionId);
+        Assert.AreEqual(DestinationAcc, enroute[2].PositionId);
+        Assert.AreNotEqual(enroute[1].FrequencyMHz, enroute[2].FrequencyMHz);
+        Assert.IsTrue(result.Handoffs.Any(handoff =>
+            handoff.FromPositionId == destinationSecondary && handoff.ToPositionId == DestinationAcc));
+        Assert.IsTrue(result.Handoffs.Any(handoff =>
+            handoff.FromPositionId == OriginAcc && handoff.ToPositionId == destinationSecondary));
+    }
+
+    [TestMethod]
+    public void NonAdjacentSectorClaim_IsBlockedNotGuessed()
+    {
+        var plan = LoadPlan();
+        var originCity = plan.Cities.Single(city => city.AccSectors.Any(sector => sector.Id == OriginAcc));
+        var originSectorIds = originCity.AccSectors.Select(sector => sector.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var nonAdjacent = plan.Cities
+            .SelectMany(city => city.AccSectors)
+            .First(sector => !originSectorIds.Contains(sector.Id)
+                && !originCity.AccSectors.Any(origin => origin.AdjacentSectorIds.Contains(sector.Id, StringComparer.OrdinalIgnoreCase)));
+
+        var result = FormalFrequencyRouteResolver.Resolve(
+            plan, Route(2), Claims(OriginAcc, nonAdjacent.Id));
+
+        AssertBlockedWith(result, "MISSING_HANDOFF_EDGE");
+        Assert.IsTrue(result.Issues.Any(issue => issue.Code == "MISSING_HANDOFF_EDGE" && issue.LegIndex == 1));
+    }
+
+    [TestMethod]
+    public void DisabledSecondarySectorClaim_CannotTakeResponsibility()
+    {
+        var plan = LoadPlan();
+        var city = plan.Cities.Single(item => item.AccSectors.Any(sector => sector.Id == DestinationAcc));
+        var index = city.AccSectors.FindIndex(sector => sector.Id == DestinationAcc);
+        var secondaryId = $"{DestinationAcc}-S2";
+        var secondaryIndex = city.AccSectors.FindIndex(sector => sector.Id == secondaryId);
+        Assert.IsTrue(secondaryIndex >= 0);
+        city.AccSectors[secondaryIndex] = city.AccSectors[secondaryIndex] with { Enabled = false };
+
+        var result = FormalFrequencyRouteResolver.Resolve(
+            plan, Route(), Claims(OriginAcc, secondaryId));
+
+        AssertBlockedWith(result, "POSITION_DISABLED");
+        Assert.IsTrue(index >= 0);
     }
 
     [TestMethod]
