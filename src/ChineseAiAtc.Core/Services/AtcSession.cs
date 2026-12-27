@@ -117,15 +117,18 @@ public sealed class AtcSession
     public void UpdateAircraft(AircraftSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        var callsignChanged = !string.Equals(Aircraft.Callsign, snapshot.Callsign,
+        var previousCallsign = Aircraft.Callsign;
+        var callsignChanged = !string.Equals(previousCallsign, snapshot.Callsign,
             StringComparison.OrdinalIgnoreCase);
         Aircraft = snapshot;
-        // A plan is bound to the session callsign. A changed identity must not
-        // silently keep the previous pilot's plan active.
+        // Every instruction, playback attempt and pending handoff is bound to the
+        // identity that created it. A changed identity must invalidate all of them
+        // before the new snapshot can be used by any controller path.
         if (callsignChanged)
         {
             _activeFlightPlan = null;
             _phraseologyIdentityRevision++;
+            InvalidateIdentityBoundOperations(previousCallsign, snapshot.Callsign);
         }
     }
 
@@ -1397,7 +1400,9 @@ public sealed class AtcSession
         var eventType = status switch
         {
             ControllerHandoffStatus.PendingRadioVerification => AtcSessionEventType.ControllerHandoffStarted,
-            ControllerHandoffStatus.CancelledByOperator or ControllerHandoffStatus.CancelledByPhaseChange
+            ControllerHandoffStatus.CancelledByOperator
+                or ControllerHandoffStatus.CancelledByPhaseChange
+                or ControllerHandoffStatus.CancelledByIdentityChange
                 => AtcSessionEventType.ControllerHandoffCancelled,
             ControllerHandoffStatus.Completed => AtcSessionEventType.ControllerHandoffCompleted,
             _ => AtcSessionEventType.ControllerHandoffRejected
@@ -1534,6 +1539,71 @@ public sealed class AtcSession
         };
         LastReadbackPlayback = result;
         return result;
+    }
+
+    private void InvalidateIdentityBoundOperations(string previousCallsign, string newCallsign)
+    {
+        if (_activeReadbackPlayback is { } activePlayback)
+        {
+            var cancellation = PlaybackMessage(activePlayback.Language,
+                "航空器身份已变化，旧复诵播报已取消。",
+                "The aircraft identity changed; the previous readback playback was cancelled.");
+            RecordEvent(
+                AtcSessionEventType.ReadbackPlaybackCancelled,
+                correlationId: activePlayback.PlaybackId,
+                callsign: activePlayback.Callsign,
+                text: cancellation,
+                instructionId: activePlayback.InstructionId,
+                readbackPlaybackStatus: ReadbackPlaybackStatus.Cancelled);
+            _activeReadbackPlayback = null;
+            LastReadbackPlaybackStatus = ReadbackPlaybackStatus.Cancelled;
+            PlaybackAccepted(ReadbackPlaybackOperationStatus.Cancelled, cancellation, activePlayback);
+        }
+
+        if (PendingReadbackInstruction is { } instruction)
+        {
+            _readbackDispatchCoordinator.ClearPendingInstruction(instruction.Id);
+            PendingReadbackInstruction = null;
+            LastReadbackDispatch = null;
+            LastReadbackCorrection = null;
+            RecordEvent(
+                AtcSessionEventType.ReadbackInstructionCancelled,
+                correlationId: instruction.Id,
+                callsign: previousCallsign,
+                text: Msg("航空器身份已变化，旧待复诵指令已取消。",
+                    "The aircraft identity changed; the previous pending readback instruction was cancelled."),
+                instructionId: instruction.Id);
+        }
+
+        if (PendingHandoffStation is { } targetStation)
+        {
+            var frequency = PendingHandoffFrequency;
+            var handoffId = PendingHandoffId;
+            var reason = Msg("航空器身份已变化，旧席位交接已取消。",
+                "The aircraft identity changed; the previous controller handoff was cancelled.");
+            HandoffHistory.Add(new ControllerHandoffRecord(
+                ActiveStation,
+                targetStation,
+                ControllerHandoffStatus.CancelledByIdentityChange,
+                DateTimeOffset.UtcNow,
+                frequency?.FrequencyMHz,
+                frequency?.RadioUnit));
+            RecordEvent(
+                AtcSessionEventType.ControllerHandoffCancelled,
+                correlationId: handoffId,
+                callsign: previousCallsign,
+                fromStation: ActiveStation,
+                toStation: targetStation,
+                handoffStatus: ControllerHandoffStatus.CancelledByIdentityChange,
+                frequencyMHz: frequency?.FrequencyMHz,
+                radioUnit: frequency?.RadioUnit,
+                text: reason);
+            PendingHandoffStation = null;
+            PendingHandoffFrequency = null;
+            PendingHandoffStartedAt = null;
+            PendingHandoffId = null;
+            _handoffTransferAuthorized = false;
+        }
     }
 
     private void CancelActivePlaybackForReplacement()

@@ -29,7 +29,9 @@ public enum AtcSessionEventType
     // Appended last so existing numeric values do not shift.
     SessionRestored,
     // First admission with a trusted initial phase; distinct from recovery.
-    InitialFlightStateAssigned
+    InitialFlightStateAssigned,
+    // Appended last so persisted event values remain stable.
+    ReadbackInstructionCancelled
 }
 
 /// <summary>

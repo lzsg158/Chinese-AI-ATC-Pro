@@ -107,7 +107,9 @@ public enum ControllerHandoffStatus
     StaleRadioState,
     RadioTuneFailed,
     CancelledByOperator,
-    AwaitingManualTransferAuthorization
+    AwaitingManualTransferAuthorization,
+    // Appended last so persisted enum values remain stable.
+    CancelledByIdentityChange
 }
 
 public enum RadioUnit
