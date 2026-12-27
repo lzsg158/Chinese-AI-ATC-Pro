@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 159184)
-Total output lines: 4659
-
 # Project Handoff
 
 Last updated: 2026-12-28
@@ -1582,7 +1579,2217 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 **代码提交**：timestamp resolver 与 freshness evaluator 已提交，当前验证目标为 [cbfd5cd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cbfd5cd12153975bf2c71d82909a5405b1b47819)。
 
 **实现**
-- 新增 MetarReportTimestampResolver：根据 DDHHMMZ 在 UTC 前一月、本月、后一月寻找最近的有效日历时刻；支持月末和…59184 tokens truncated…项完成：自动阶段应用接线（HostFlightAutomationCoordinator，手动优先暂停）、自动交通准入（仅可信来源、歧义/容量拒绝）、可信初始席位（InitialStationAssignmentService，无可信数据不猜）、跨进程飞行身份/会话恢复（FlightIdentityJournalFileStore，损坏 fail-closed）。新增 Core 24 项、Host.Core 14 项测试。
+- 新增 MetarReportTimestampResolver：根据 DDHHMMZ 在 UTC 前一月、本月、后一月寻找最近的有效日历时刻；支持月末和闰日；拒绝未来、非法或歧义时间。
+- 新增 MetarReportFreshnessEvaluator：调用方显式提供最大报告年龄；没有默认生产阈值；超过限制为 Stale，未来为 FutureObservation。
+- 新增 9 项回归，覆盖月界、闰日、未来、无效日期、最大年龄边界、过期、无效策略及非零时区偏移。
+
+**CI**：[.NET CI 49997238241](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/49997238241) 在提交 cbfd5cd12153975bf2c71d82909a5405b1b47819 上成功：Core 678/678，0 失败、0 跳过；Windows METAR parser 33/33（包含时间解析与新鲜度回归），完整 Windows simulation-pilot job 成功。此轮没有改动 Coherent listener 或天气来源接线。
+
+**安全边界**：DDHHMMZ 不包含年份/月，resolver 只在相邻月份确定最近有效时刻；不证明来源真实性，不产生 WeatherOperationalStatus.WithinLimits，不连接放行门。
+
+**下一项**：CI 通过后，研究并设计隔离的 Coherent METAR source adapter 和 panel-to-Host transport contract。Coherent listener 文档仍为 Work In Progress；在实机验证前不得假定 GET_METAR_BY_IDENT / GET_METAR_BY_LATLON 的参数、返回对象或更新行为。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Coherent METAR panel-to-Host transport
+
+**本轮实现目标**：在不猜测 WIP METAR listener schema 的前提下，先建立官方 CommBus API 支持的传输层和 Host 校验边界。
+
+**新增代码**
+- `sdk/coherent_metar.hpp` / `sdk/coherent_metar_test.cpp`：单包长度、包序号、空内容与 NUL 校验；多包事件直接拒绝，避免不同发送者的分片被错误拼接。
+- `sdk/bridge.cpp`：订阅 `ChineseAiAtc.Metar.Result.v1`，接收 CommBus 事件并转为独立 JSONL 消息；订阅失败不影响原有遥测。
+- `panel/coherent-metar-result-adapter.mjs`：版本化 envelope、GUID/机场代码/ASCII 校验、串行发送和大小限制；provider 调用与 rawReport 提取作为依赖注入。
+- `CoherentMetarMessageParser.cs`：Host 校验 exact schema、请求 ID、机场标识、原始 METAR 语法和站点匹配。
+- `LiveAirportBridgeHost`：暴露带接收时间的 `LatestMetar`，并抑制重复 requestId。
+- 新增 C++、Node、C# parser 和 Host 集成测试及 CI 步骤。
+
+**官方接口依据**：MSFS 2024 CommBus 文档说明 JS `RegisterCommBusListener().callSimConnect`、C++ `SimConnect_SubscribeToCommBusEvent`、`SIMCONNECT_RECV_ID_COMM_BUS` 和 `SIMCONNECT_RECV_COMM_BUS`。但 `GET_METAR_BY_IDENT` / `GET_METAR_BY_LATLON` 所属 Coherent listener 文档仍为 Work In Progress，没有公开参数与返回结构；不允许猜测 provider schema。
+
+**未完成/不打勾**
+1. 精确提交 [.NET CI 50004940811](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940811) 与 [SDK portable CI 50004940829](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50004940829) 均已通过，离线回归未发现失败。
+2. 使用已安装 MSFS 2024 官方 SDK 编译完整 Bridge 尚未完成。
+3. MSFS 2024 实机上验证 Coherent provider 调用、返回对象和 raw report 字段尚未完成。
+4. METAR 新鲜度策略、来源真实性、机场天气适用性、RVR/云底/风运行限制尚未完成。
+5. 不产生 `WeatherOperationalStatus.WithinLimits`，不接入放行审核。
+
+**下一项**：先安排官方 SDK Windows 编译检查，确认 `SIMCONNECT_RECV_COMM_BUS` / `SimConnect_SubscribeToCommBusEvent` 在目标 SDK 版本中可编译。只有取得 MSFS 2024 实机调用与返回样本后，才可实现具体的 `GET_METAR_BY_IDENT` provider。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 官方 SimConnect CommBus SDK 构建前置检查
+
+**本轮完成**：为既有原生 Bridge 构建脚本增加官方 SDK 头文件契约检查。构建前核对 SimConnect_RequestAllFacilities、CommBus 订阅函数、接收事件 ID、接收结构、列表基类、payload 宏及其分包字段；缺失任何定义即停止，不使用替代头文件或模拟定义。
+
+**新增文件与修改**
+- sdk/build.ps1：官方头文件 CommBus 定义预检。
+- sdk/build.tests.ps1：缺失 token 逐项拒绝测试；完整 fixture 到达工具链检查。
+- .github/workflows/sdk-portable-tests.yml：Ubuntu 与 Windows PowerShell 前置检查回归；保留 Linux/Windows/MSVC 便携测试及扫描恢复。
+- sdk/README.md：说明构建预检与验证边界。
+- docs/TESTING.md：记录测试方法和精确 CI。
+
+**提交**：[95c002b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/95c002b5b2a8af207c71f3d7334608b2cab84aa6)，只提交到原仓库 main。
+
+**CI 证据**
+- [SDK Portable CI 50008176401](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176401) success：portable-tests、Windows scanner-recovery、Ubuntu scanner-recovery 全部通过；SDK build preflight 在 Ubuntu 与 Windows 均通过。
+- [.NET CI 50008176454](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50008176454) success：Release 构建 0 warnings / 0 errors，Core 685/685，Windows 离线 simulation-pilot 定向测试 297 项通过。
+
+**未完成/不得打勾**
+1. 尚未在安装的官方 MSFS 2024 SDK 上编译完整 sdk/bridge.cpp。
+2. 尚未在 MSFS 2024 实机验证 CommBus 订阅、Coherent provider 调用、返回对象及 raw METAR 字段。
+3. METAR 来源真实性、报告新鲜度生产策略、机场天气适用性、RVR/云底/风运行限制仍未完成。
+4. 不产生 WeatherOperationalStatus.WithinLimits，不接入放行审核。
+
+本轮只完成构建前置检查和跨平台离线回归，不改变 44 模块或 140 追踪项状态。MOD-01 / R01.10 继续 🔄。
+
+**下一项**：使用安装 MSFS 2024 官方 SDK 的 Windows x64 / MSVC 环境运行 sdk/build.ps1。完整 Bridge 编译通过后，再做 MSFS 2024 实机 CommBus/provider 验证。不能用合成 fixture、portable CI 或公开文档代替官方 SDK 编译与实机样本。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · Coherent METAR Host 外层信封加固
+
+**本轮范围**：只加固已有 panel→CommBus→Bridge→Host 传输契约，不新增产品功能编号、不扩展放行能力、不猜测 WIP Coherent provider schema。
+
+**实现**：Host 对 `coherentMetar` Bridge→Host JSONL 行增加独立 outer-envelope exact-schema 检查，必须且只能包含 `type`、`source`、`payload` 三个字段。inner payload 仍由既有 CoherentMetarMessageParser 完整校验。新增真实子进程管道回归，覆盖额外外层字段拒绝，以及同一 requestId 携带不同报告内容的重放不能覆盖第一条观测。
+
+**安全边界**：有限进程内 requestId 缓存只提供重放抑制，不是发送者身份认证。LatestMetar 仍只是解析后观测，不证明 METAR 来源真实性、新鲜度、机场运行适用性或放行条件；不接入生产许可门。
+
+**精确验收**：代码提交 [d19104a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d19104a9ef12597b3ecfcb586e6a969fa7db28bf) 的 [.NET CI 50012527112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50012527112) 成功。Release 构建 0 warnings / 0 errors；Ubuntu Core 687/687；Windows LiveAirportBridgeHostTests 24/24；完整 Windows simulation-pilot job 成功。
+
+**验收边界**：离线外层信封和重放回归通过，不代表发送者身份认证，也不代表官方 SDK 原生 Bridge 编译或真实 Coherent provider 已验证。MOD-01 / R01.10 继续 🔄；44 模块与 140 追踪项统计不变。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · CommBus 原生接收边界保护
+
+**实现**：Bridge 接收 CommBus 事件时，先检查 `size > offsetof(SIMCONNECT_RECV_COMM_BUS, rgData)`，再读取事件 ID 和分包元数据。payload 从整个接收包的有界 `string_view` 中解析，NUL 结束符必须位于实际收到的字节范围内。移除了通过 payload 指针与 packet base 相减推导偏移的旧方式。
+
+**回归**：新增 portable C++ 测试覆盖完整包、头部截断、偏移越界、无 NUL、空内容、超长内容和无效分包序号。代码提交 [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) 的 [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041) 与 [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884) 均成功，包含 Linux GCC、Windows/MSVC x64、完整 Windows 离线 simulation-pilot 和双平台扫描恢复回归。
+
+**边界**：本轮只验证便携接收边界 helper 和源代码改动；不等于完整官方 SDK Bridge 编译，不等于 MSFS 2024 实机接收。MOD-01 / R01.10 继续 🔄，44 模块和 140 追踪项统计不变。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · CommBus 原生接收边界保护 — CI 验收
+
+代码提交 [6b7c31e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6b7c31e662a43924e9c98ffca6394fd9e10a3e56) 已通过：
+- [.NET CI 50013673041](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013673041)：Core 构建/测试和完整 Windows 离线 simulation-pilot job 成功。
+- [SDK portable CI 50013672884](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50013672884)：Linux GCC/Node、Windows/MSVC x64 便携 C++、Linux/Windows scanner-recovery 全部成功。
+
+本轮便携接收边界 helper 和离线回归通过。完整官方 SDK Bridge 原生编译、MSFS 2024 实机 CommBus/provider 验证仍未完成；MOD-01 / R01.10 继续 🔄。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR 解析矛盾与分数边界加固
+
+**实现**：CAVOK 与单独能见度/RVR 组冲突时拒绝，覆盖先后两种 token 顺序。英里分数只接受正真分数，避免把分母为零、零分子、假分数或超大数字错误换算成可用能见度。非法能见度组留在 `UnparsedTokens`，不猜测修复。
+
+**回归**：新增 CAVOK 顺序冲突、CAVOK+RVR、假分数/零分数/溢出等离线测试。合法混合分数和原有解析能力保留。
+
+**精确验收**：代码提交 [7c91a5a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7c91a5a7d581983b3103ccb38b5c68dc348fc9b1) 的 [.NET CI 50015976842](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50015976842) 成功：Linux Core 690/690、Windows METAR parser 36/36、完整 Windows offline simulation-pilot job 成功，0 失败、0 跳过。
+
+**边界**：此项只属于 R01.10 parser 离线加固，不定义运行气象标准，不建立 Coherent 来源真实性，不接生产天气证据，不签发许可。官方 SDK Bridge 编译和 MSFS 2024 实机验证仍单独待办。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · ICAO RVR 趋势后缀兼容
+
+**实现**：RVR parser 同时接受 ICAO/WMO 公制组末尾直接附加 U/D/N 的形式，以及已有美制 FT 后斜杠趋势形式。新增公制可变 RVR 的直接 D 后缀回归；原有 slash-trend/no-trend 测试保留。
+
+**精确验收**：代码提交 [6535bce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/6535bce9f69659ae7de61eae7ac239d7abd152a5) 的 [.NET CI 50016864402](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50016864402) 成功：Linux Core 691/691、Windows METAR parser 37/37、完整 Windows offline simulation-pilot job 成功，0 失败、0 跳过。
+
+**边界**：仅解析 METAR 报告中的 RVR 观测格式，不定义跑道运行标准，不接入生产天气许可。完整官方 SDK Bridge 编译和 MSFS 2024 实机验证仍单独待办。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · METAR RVR 跑道编号边界校验
+
+**实现**：RVR parser 仅接受 01–36 跑道编号及可选 L/C/R 标识。无效编号/标识不被转成 RVR 数值，原始 token 留在 UnparsedTokens。新增 R00/R37/R99/R27X 拒绝回归，以及 01、36 边界有效回归。
+
+**精确验收**：[.NET CI 50019553470](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50019553470) passed for [a41715b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a41715bdff1c997e66318f21463d92c549a03842): Linux Release/Core 693/693; Windows METAR parser 39/39; full Windows offline simulation-pilot job succeeded; 0 failures and 0 skipped tests.
+
+**边界**：语法有效不代表该跑道在机场设施中存在；尚未建立 RVR 与经审核机场跑道设施的唯一匹配，也不计算运行最低标准。生产天气证据、官方 SDK 完整编译及 MSFS 2024 实机验证仍待完成。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · 精确跑道 RVR 观测资格核验
+
+**实现**：新增独立 RVR observation evaluator，要求显式新鲜度策略、规范机场 ICAO、有效跑道编号、METAR station 与目标机场精确一致，以及恰好一条请求跑道 RVR 组。报告过期/未来/日期无效、机场不匹配、跑道组缺失/重复或输入无效均返回 Unknown，不泄漏不确定的 RVR 值。
+
+**回归**：新增 8 项离线测试，覆盖成功提取、机场错配、过期、未来、缺少对应跑道、重复跑道组、非法机场/跑道/策略和非法报告时间。
+
+**精确验收**：[.NET CI 50022132055](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50022132055) passed for [8d4e86a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8d4e86a4c4060354cc660f37a4323c27bd566e96): Linux Release/Core 701/701; Windows METAR parser 39/39; Windows runway-specific RVR evaluator 8/8; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
+
+**边界**：不验证 Coherent sender/source 真实性，不验证跑道存在于审核设施批次，不计算运行最低标准，不产生 WithinLimits，不连接放行门。官方 SDK 完整编译和 MSFS 实机验证仍待完成。
+
+
+## 2026-12-17 · V2 阶段三 · MOD-01 / R01.10 · RVR 与审核机场跑道设施绑定
+
+**实现**：新增设施绑定层，先从当前 LiveAirportFacilityReceiver 获取仍有效且与站外 LiveAirportEvidence 一致的完整设施批次，再核验跑道列表，要求目标跑道端只对应一个物理跑道设施记录，最后才读取该机场 METAR 的唯一 RVR 组。
+
+**回归**：新增 7 项离线测试，覆盖成功绑定、跑道不存在、重复物理跑道身份、receiver 证据撤销、机场站点错配、RVR 缺失、非法跑道和不完整设施批次。
+
+**精确验收**：[.NET CI 50024312019](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50024312019) passed for [61670bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/61670bdc24c90da9ced7c6794d488ad0769e08cf): Linux Release/Core 708/708; Windows METAR parser 39/39; Windows runway RVR evaluator 8/8; Windows reviewed-facility RVR binding 7/7; full Windows offline simulation-pilot job succeeded. Zero failures and zero skipped tests.
+
+**边界**：设施身份/场景/进程/批次校验由现有 receiver 提供；本层不认证 METAR 来源，不判断跑道运行开放状态，不计算运行最低标准，不产生 WithinLimits，不接放行门。
+
+
+## 2026-12-17 · CI 成本优化交接
+
+- 仍使用原私有仓库 lzsg158/Chinese-AI-ATC-Pro、唯一 main 分支；未迁移仓库、未购买服务器、未接入第三方 CI。
+- .github/workflows/dotnet.yml：Markdown/docs-only 变更跳过 .NET 工作流；普通代码提交保留 Linux 全量 Core/机场工具测试；Windows 作业仅在 PR、手动运行或 main 提交说明含 [windows-test] 时执行。
+- .github/workflows/sdk-portable-tests.yml：保留现有 SDK/Panel 路径过滤；这些路径变更仍执行 Linux 与 Windows 矩阵测试，并使用并发取消和 10 分钟超时。
+- 两个工作流均使用 workflow/ref 并发组取消过时运行，并设置作业超时。
+- **验收纪律**：.NET 功能最终验收提交必须在 commit message 中加入 [windows-test]；确认 Windows job 通过后才可标记兼容性测试通过。SDK/Panel 变更仍自动执行 Windows 矩阵。普通提交即使 Linux 通过也不能打勾。
+- **费用纪律**：Pro 包含额度有限，不能称为无限免费。账户持有人需在 Billing 设置 Actions $0 额外预算/停止使用；额度用尽时 CI 暂停，禁止继续产生额外费用。
+- 本次策略变更后的 GitHub Actions run 结果待确认；确认前不得宣称配置验收通过。
+
+**下一步**：检查本次配置提交触发的 Linux/SDK CI；若通过，再以文档专用提交记录准确的 run ID 和结果。后续每个 .NET 功能验收提交按上述 [windows-test] 规则触发 Windows 回归；SDK/Panel 变更按路径过滤自动触发完整矩阵。
+
+## 2026-12-17 · CircleCI Free 替代构建环境交接（待首次授权/实跑）
+
+- 继续使用原私有仓库 lzsg158/Chinese-AI-ATC-Pro 和唯一 main；没有仓库迁移、分支创建、公开源码或服务器采购。
+- 已新增 .circleci/config.yml，包含 Linux .NET/Core 与机场映射/航线测试、Linux Node/C++ SDK 测试，以及 Windows .NET 兼容性、MSVC C++、PowerShell 扫描器测试。
+- Windows 作业只在 main commit subject 含 [windows-test] 或手动 pipeline 参数 run_windows_acceptance=true 时执行；普通提交运行 Linux 两项测试。
+- CircleCI Free 官方额度：30,000 credits/月、5 活跃用户、无需信用卡；Linux Docker medium 10 credits/min，Windows medium 40 credits/min。额度用尽时 Free 计划会阻止构建，不自动产生超额费用。额度/费率以官方页面为准。
+- **当前未完成**：用户尚未通过现有 GitHub 身份授权 CircleCI 访问私有仓库，故 config 尚未被 CircleCI 解析或实际执行。不能将 CircleCI 说成已接通或 CI 已通过。
+- 首次接通后必须检查 Linux 两项 job；再使用带 [windows-test] 的验收提交或参数 run_windows_acceptance=true 验证 Windows job。所有既有五项验收规则继续有效。
+- GitHub Actions 的 $0 预算/停止开关保持不变；不得为了绕过预算而恢复超额计费。
+
+**下一步**：完成一次 CircleCI ↔ GitHub 私有仓库授权后，触发 main pipeline，修复 config/环境问题，取得真实 Linux 与 Windows 运行记录，再更新本文件及 TESTING/DEVELOPMENT_STATUS。
+
+
+## 2026-12-17 · CircleCI Free 替代构建环境交接（待首次授权/实跑）
+
+- 继续使用原私有仓库 lzsg158/Chinese-AI-ATC-Pro 和唯一 main；没有仓库迁移、分支创建、公开源码或服务器采购。
+- 已新增 .circleci/config.yml，包含 Linux .NET/Core 与机场映射/航线 CLI 测试、Linux Node/C++ SDK 测试，以及 Windows .NET 兼容性、MSVC C++、PowerShell 扫描器测试。
+- Windows 作业只在 main commit subject 含 [windows-test] 或手动 pipeline 参数 run_windows_acceptance=true 时执行；普通提交运行 Linux 两项测试。
+- CircleCI Free 官方额度：30,000 credits/月、5 活跃用户、无需信用卡；Linux Docker medium 10 credits/min，Windows medium 40 credits/min。额度用尽时 Free 计划会阻止构建，不自动产生超额费用。额度/费率以官方页面为准。
+- **当前未完成**：用户尚未通过现有 GitHub 身份授权 CircleCI 访问私有仓库，故 config 尚未被 CircleCI 解析或实际执行。不能将 CircleCI 说成已接通或 CI 已通过。
+- 首次接通后必须检查 Linux 两项 job；再使用带 [windows-test] 的验收提交或参数 run_windows_acceptance=true 验证 Windows job。所有既有五项验收规则继续有效。
+- GitHub Actions 的 $0 预算/停止开关保持不变；不得为了绕过预算而恢复超额计费。
+
+**下一步**：完成一次 CircleCI ↔ GitHub 私有仓库授权后，触发 main pipeline，修复 config/环境问题，取得真实 Linux 与 Windows 运行记录，再更新本文件及 TESTING/DEVELOPMENT_STATUS。
+
+
+### CircleCI 配置提交记录
+
+- 初始配置与文档：44c4da56cbe65bebecf9f9d632a422d2a049f9ca（新增 .circleci/config.yml；更新 DEVELOPMENT_STATUS、HANDOFF、TESTING、CHANGELOG）。
+- Shell 测试换行字面量修正：ca0468ea48bb9b078f8e698abd554aeceb47049b。
+- Windows PowerShell Core 安装改为 .NET 全局工具回退，不依赖 Chocolatey 管理员权限：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 当前 main：835a3993bb0c9f2717d732e2378c73e7eec4afdb。
+- 以上提交只修改 CI 配置和项目交接/测试文档，不修改 ATC 产品代码；CircleCI 首次真实运行仍待 GitHub 授权，当前不得声称配置验收通过。
+
+
+## 2026-12-17 · 用户报告已完成 CircleCI 授权，触发首次 pipeline
+
+- 用户已明确报告完成 CircleCI 授权。
+- 为让授权后的 GitHub main 变更触发 CircleCI，已提交本记录作为首次触发提交。
+- **验收仍待证据**：需要读取 CircleCI 的 pipeline/job 结果；GitHub commit status/check-runs 目前尚未出现 CircleCI 检查，因此不能把 CI 标记为已运行或通过。
+- 若此提交后仍无 CircleCI 检查，说明 GitHub 授权本身尚未完成 CircleCI 项目启用/仓库关联，或 CircleCI 未收到 main push；再按实际错误定位，不让用户重新注册账号。
+
+
+## 2026-12-17 · CircleCI 项目启用确认（首次运行触发）
+
+- 用户已确认完成 CircleCI 项目 Set Up Project，选择 main 分支并启用 Push 触发。
+- 本提交用于在项目启用后向 main 再发送一次新 push，以触发 CircleCI 首次 pipeline；旧提交在项目启用前推送，不作为首次运行依据。
+- **验收状态仍待 CircleCI 实际回报**：必须看到 CircleCI job 运行记录和成功结论，才可判定替代 CI 接通。GitHub 检查状态无记录时不得推断构建成功或失败。
+
+
+## 2026-12-17 · CircleCI 首次真实构建结果（失败，待日志诊断）
+
+- CircleCI 已成功接通原私有仓库并自动响应 main push。
+- 触发提交：323b932566ed842c76d78b4fe51e8bfe9893f386。
+- Pipeline：c750ba6d-c8cd-42ab-9ed9-aba4855cf3af。
+- linux-dotnet：失败；任务链接：https://app.circleci.com/workflow/c750ba6d-c8cd-42ab-9ed9-aba4855cf3af/job/47dbe7f2-53bf-48c9-8954-b5afbed7a583
+- linux-sdk：失败；任务链接：https://app.circleci.com/workflow/c750ba6d-c8cd-42ab-9ed9-aba4855cf3af/job/03573eca-bdef-4cba-bfa5-4a41de413e22
+- GitHub commit status 给出的诊断提示为 CircleCI CLI failure report，但 ChatGPT 当前没有 CircleCI 日志/API 凭证，无法读取两个任务的具体失败步骤。
+- **验收状态：CircleCI 接通已确认；Linux 构建/测试未通过；Windows 任务尚未执行；不允许将任何产品功能标记为完成。**
+- 下一步需获取两个 job 页面中首个红色步骤的错误输出，再修复 config 或代码，并在 main 重新运行。
+
+
+## 2026-12-17 · CircleCI 日志访问限制及用户交互要求
+
+- 用户明确要求：不截图、不复制粘贴日志、不承担构建排障操作；后续不得再要求用户手动提供 CircleCI 截图或日志。
+- 当前 ChatGPT GitHub 连接可以读取 main 提交、GitHub commit statuses 和仓库文件，但没有 CircleCI API/CLI/MCP 连接，不能读取 CircleCI 私有 job 的 step 输出或 failure report。
+- CircleCI 官方 failure report 命令要求 CLI 已认证且当前身份有该 run 的访问权限；本会话没有 CircleCI API token，不能伪称已经读到日志。
+- 当前已确认：CircleCI 接入成功；触发提交 323b932566ed842c76d78b4fe51e8bfe9893f386 的 linux-dotnet 与 linux-sdk 均失败；Windows 验收任务尚未运行。失败根因未知。
+- 不允许在没有证据时盲目修改 ATC 产品代码或把测试标为通过。下一步应先建立无需用户手动传日志的安全诊断通道（受控的 CircleCI API/MCP 读取权限，或经审查的自动化失败摘要输出），再修复并重跑。
+
+
+## 2026-12-17 · CI failure triage (verified evidence)
+
+- The user's CircleCI screen confirms the main pipeline has two failed jobs: `linux-dotnet` and `linux-sdk`. GitHub commit statuses for source commit `323b932566ed842c76d78b4fe51e8bfe9893f386` confirm both contexts failed, but their descriptions contain only the generic message `Job failed`; this connection cannot access the private CircleCI job logs.
+- The last green GitHub Actions run for both Linux .NET and SDK portable tests was run `50032280718` / `50032280782` on commit `1fcf4d2e25e4bf2ad4ebd1786486264cfd4522f4`. The .NET build, airport mapping CLI/report checks, route checks, Core tests, portable SDK tests, and Windows scanner/MSVC checks in that run passed.
+- Comparing `1fcf4d2` to `835a399` shows the four intervening commits changed only `.circleci/config.yml` and project documentation; no ATC product source or test files changed.
+- GitHub Actions runs created by those later CI-only commits failed immediately before any step ran. The job API reports `runner_id: 0`, blank runner name, and an empty steps array. A direct retry (run `50039749186`, attempt 2) did the same. This is a runner-allocation/startup failure, not evidence of a source-code test failure.
+- Do not mark CircleCI as passed or infer its root cause from the generic status. Do not change ATC product code blindly. Do not ask the user for screenshots, copied logs, or manual troubleshooting. Continue only when a machine-readable CircleCI failure report or a functioning runner/log channel is available.
+
+
+## 2026-12-17 · CircleCI Docker image pull failure — configuration fix
+
+- User-provided CircleCI job logs now establish the immediate root cause before any project command or test ran:
+  - `linux-dotnet`: Docker daemon denied access while pulling `cimg/dotnet:8.0` (`requested access to the resource is denied`).
+  - `linux-sdk`: Docker daemon returned `manifest unknown` while pulling `cimg/node:20`.
+- Updated the .NET executor to Microsoft's official `mcr.microsoft.com/dotnet/sdk:8.0` image and the Node executor to the official `node:20-bookworm` image.
+- Removed `sudo` from apt package installation commands because these official SDK images run as root by default in the CircleCI Docker executor.
+- This is a CI environment configuration correction only; no ATC product source, requirements, or test expectations were changed.
+- **Acceptance remains pending** until CircleCI successfully pulls both images, runs the actual build/test steps, and reports success. Do not mark product features complete based on this config commit alone.
+- User must not be asked to capture or copy logs; retrieve results through connected platform APIs where available.
+
+
+## 2026-12-17 · Post-fix CI status for 074297d1da1ff50bf527409a977f3969e40fdf52
+
+- CircleCI `linux-sdk`: **success** (status context `ci/circleci: linux-sdk`).
+- CircleCI `linux-dotnet`: **pending** at last GitHub status poll; do not treat as passed.
+- CircleCI workflow links:
+  - SDK: https://app.circleci.com/workflow/2fafdcb3-be00-4508-8a03-1d265dda0b06/job/03501d8d-5aef-49f7-b9ca-cfbe8ce22a83
+  - .NET: https://app.circleci.com/workflow/2fafdcb3-be00-4508-8a03-1d265dda0b06/job/76c3cf5b-3a83-4ec1-b2df-9574270cd0d6
+- GitHub Actions fallback run `50048896231` failed before any job steps were recorded; `build-and-test` has an empty steps array. This is not a product test failure and is not used as the primary CI acceptance result.
+- Windows CircleCI acceptance remains skipped because this push did not request the `[windows-test]` trigger.
+- Overall acceptance remains **in progress**: the image-pull blocker is cleared for SDK; .NET and Windows acceptance are not yet verified.
+
+
+## 2026-12-17 · Linux CI recovered; Windows acceptance requested
+
+- On commit `074297d1da1ff50bf527409a977f3969e40fdf52`, CircleCI returned success for both `linux-dotnet` and `linux-sdk`. This confirms the Docker image pull configuration fix allowed both Linux jobs to complete.
+- The successful contexts are `ci/circleci: linux-dotnet` and `ci/circleci: linux-sdk`.
+- The current main push requests the existing Windows acceptance job using the repository's documented `[windows-test]` commit trigger. This does not modify ATC product source.
+- Windows compatibility remains pending until CircleCI reports the Windows job result. Do not mark overall CI acceptance complete before that result.
+
+
+## 2026-12-17 · Windows acceptance failed after Linux recovery
+
+- Latest tested main commit: `17471c4674a98da5ae480fcd366347a25a0ad9e2`.
+- CircleCI status contexts:
+  - `ci/circleci: linux-sdk`: **success**.
+  - `ci/circleci: linux-dotnet`: **success**.
+  - `ci/circleci: windows-acceptance`: **failure**.
+- Windows job URL: https://app.circleci.com/workflow/36f01c14-4412-4e7d-801e-70435f3fe019/job/8bc5b1d0-9eca-483b-9845-2f6a04e24078
+- GitHub commit status exposes only the generic failure report instruction and does not expose the failing Windows step or its output. The connected tools have GitHub repository/status access but no CircleCI job-log/API access. Do not invent the failure cause.
+- User explicitly does not want to capture screenshots, copy logs, or perform troubleshooting. Do not ask them to do so.
+- No product source or test expectations were changed in response to this failure. Windows acceptance remains failed/unresolved; Linux jobs remain passed. Next action is to establish a secure machine-readable CircleCI diagnostic channel or otherwise obtain the actual failing step output before making a targeted fix.
+
+
+## 2026-12-17 · Windows MSVC acceptance script correction
+
+- User-provided Windows job output shows the first failing command reports `%i was unexpected at this time.`
+- The failure is in the Windows CI script's CMD `for /f` loop used to discover Visual Studio, before MSVC SDK tests compile.
+- Replaced the CMD loop with PowerShell `vswhere.exe` discovery and an explicitly generated temporary `.cmd` file to initialize `VsDevCmd.bat` and run all six existing MSVC SDK compile/test pairs in one environment.
+- Kept every original C++ test executable and failure check. No test was removed or skipped; no ATC product source was modified.
+- Acceptance remains pending until the Windows job completes successfully on a subsequent `[windows-test]` main commit.
+
+
+## 2026-12-17 · Full CI acceptance passed on main
+
+Verified against GitHub commit status for `ffbad8a103957eb0d0c2d199120795c0473d513e` (current `main` HEAD at verification time):
+
+- `ci/circleci: linux-sdk`: **success**.
+- `ci/circleci: linux-dotnet`: **success**.
+- `ci/circleci: windows-acceptance`: **success**.
+- Combined commit status: **success**.
+- CircleCI workflow: https://app.circleci.com/workflow/7bef2bf1-86db-484f-90d1-398268cf18bf
+- The Windows MSVC acceptance script correction is therefore verified by a successful Windows job. The Linux Docker executor image corrections are also verified by successful Linux jobs.
+- Scope of this result: CI acceptance jobs passed for this commit. This does not mean all ATC product features or all project development phases are complete. Continue with the next item in the approved development checklist; do not skip ahead or mark unrelated features complete.
+
+
+## 2026-12-17 · V2 阶段三最新进度快照（与开发状态统计对齐）
+
+**当前阶段：V2 阶段三正式开发中，未完成。**
+
+### 正式清单统计
+- 44 个模块：☑️ 0 完成、🔄 9 开发中、⚠️ 1 待处理、☐ 34 未开始。
+- 140 个追踪项：☑️ 0 完成、🔄 30 开发中、⚠️ 1 待处理、☐ 109 未开始。
+- 开发中模块：MOD-01、MOD-02、MOD-03、MOD-05、MOD-09、MOD-11、MOD-13、MOD-18、MOD-44。
+- 待处理模块：MOD-19（R03.04 实际 COM 主备频率读写、交换和机模兼容验证）。
+- 以上为正式产品验收清单状态，不代表已写代码数量；已通过的工程子任务和离线测试不提前计为产品模块完成。
+
+### 已有部分离线实现（均未使所属模块完成）
+- MOD-01：R01.09 本地 JSONL 事件持久化、通话/复诵历史查询、搜索与导出；R01.10 fail-closed 许可审核门、AtcSession 审计接线、证据新鲜度校验，以及交通投影、跑道占用观测、机场邻近天气、METAR/SPECI 解析与 RVR-设施绑定等离线组件。
+- MOD-02：270 个候选机场身份目录及扫描/映射/覆盖工具；MSFS 2024 实机设施/地景匹配仍为 0/270。
+- MOD-03：原创频率数据模型和校验基础；全国正式机场频率尚未分配。
+- MOD-05：七类席位的中文管制话术与 Core 流程基础；逐机场席位配置未完成。
+- MOD-09：实时设施接收/Bridge 进程适配和离线滑行路线规划基础；官方 SDK 原生构建与 MSFS 实机读取待验，地图界面、绿色箭头/HUD 未完成。
+- MOD-11：机位证据离线核对；真实地景廊桥/远机位状态待验。
+- MOD-13：R06.02 手动飞行计划离线草稿、审阅和整版替换基础；完整桌面交互、真实导航数据和兼容性待验。
+- MOD-18：自动、手动、按键/PTT 复诵的 Core 文本调度与核对基础；实际 TTS 播放和全局音频调度未完成。
+- MOD-44：需求编号、交接与进度管理持续维护。
+
+### 最近一次 CI 结果
+- CircleCI commit `ffbad8a103957eb0d0c2d199120795c0473d513e`：Linux SDK、Linux .NET、Windows acceptance 三项均 success。
+- 该结果证明相应构建/测试作业通过，不代表全部产品模块、官方 SDK 完整实机链路或 MSFS 2024 飞行验收通过。
+- CI 修复提交没有修改 ATC 产品功能源代码。
+
+### 尚未跨越的主要验收门
+- 官方 MSFS 2024 SDK 下完整 Bridge 原生构建与实机 CommBus/Coherent METAR provider 行为验证。
+- 生产可信交通、跑道、机场天气证据提供器及许可门的完整运行时接线。
+- 270 个机场设施/地景实机映射仍 0/270。
+- 全国原创机场频率、城市终端/ACC 网络和逐段交接正式数据仍未完成。
+- COM 实际主备读写、机模兼容、STT/TTS 真实音频、雷达/地图/HUD、飞行记录与分析、统一安装程序均未完成最终验收。
+- 固定八条试飞路线已由用户取消；实机测试使用用户在 MSFS 中自行选择的航线，不再统计旧 B01 的 0/8。
+
+### 下一项开发顺序
+继续 MOD-01 / R01.10 既有任务：先用官方 SDK Windows x64/MSVC 环境执行 `sdk/build.ps1` 完整 Bridge 原生构建，再在 MSFS 2024 实机验证 CommBus 订阅和 Coherent METAR provider 的真实参数/返回；未验证来源前不得将 METAR/RVR 转为生产放行证据。若实机环境暂不可用，保持相应门槛为待验，不用合成数据冒充实机结果。
+
+## 2026-12-17 · R01.10 Coherent METAR lifecycle follow-up
+
+**Implemented:** `LiveAirportBridgeHost` now clears `LatestMetar` on simulator telemetry staleness and on every higher Bridge telemetry generation. Added real child-process pipe regressions for both invalidation paths. This prevents a report from a prior flight/reposition generation from remaining cached as the current Host observation.
+
+**Acceptance boundary:** offline Host lifecycle hardening only. The Coherent provider remains injected because `GET_METAR_BY_IDENT` parameter/return schema has not been verified in a live MSFS 2024 session. No sender authenticity, operational weather minima or production clearance evidence is claimed. Formal module counts remain unchanged.
+
+**Next:** continue the existing R01.10 sequence with official MSFS 2024 SDK Windows x64/MSVC Bridge build and live CommBus/Coherent provider verification when that environment is available. Do not replace this gate with portable tests.
+
+## 2026-12-17 · R01.10 Coherent METAR provider timeout hardening
+
+**Implemented:** the injected Coherent METAR source adapter now bounds provider wait time (10-second default; configurable 1–60 seconds). Timeout and provider rejection propagate without publishing a result; a late provider result after timeout is discarded. Added Node tests for defaults/range, never-resolving provider, late result and provider rejection.
+
+**Code commit:** `32594e5536f2f0bbc29b4b1987bb124e990941d2`.
+
+**CI at handoff:** CircleCI Linux SDK and Linux .NET passed; Windows acceptance was pending at the last poll. GitHub Actions fallback jobs had no executed steps and are not acceptance evidence.
+
+**Limitations:** this is an adapter contract, not a concrete GET_METAR_BY_IDENT implementation. The official listener schema remains WIP. Timeout is a project guardrail, not an MSFS API timing guarantee; it does not forcibly cancel a provider that ignores cancellation. No real MSFS data or production weather evidence is claimed. Formal module/task counts do not change.
+
+**Next:** continue R01.10 in order with the official MSFS 2024 SDK x64 native Bridge build and live CommBus/Coherent provider verification when that SDK/runtime is available. Portable CI remains separate from that acceptance gate.
+
+## 2026-12-17 · R01.10 provider timeout · final CI result
+
+The source-adapter timeout change is committed at `32594e5536f2f0bbc29b4b1987bb124e990941d2`. Exact-commit CircleCI status is now **success** for all three jobs: Linux SDK, Linux .NET and Windows acceptance. The Linux SDK job includes the Node adapter tests.
+
+The follow-up documentation-only commits on main record this result. This is an offline adapter/CI pass only; it does not complete the official SDK native Bridge build or live MSFS 2024 CommBus/Coherent provider verification.
+
+## 2026-12-17 · R01.10 official SDK build preflight hardening
+
+**Implemented:** build preflight now checks the MSVC x64 target architecture before looking for `cl.exe`. The PowerShell test suite covers missing SDK root, missing official header/library, each required API/CommBus symbol, wrong target architecture, and the missing-compiler gate.
+
+**Code commit:** `1d62a4244cc26cacb5fc04c4715a7f1397f5fe3c`.
+
+**CI at handoff:** CircleCI Linux SDK passed; Linux .NET and Windows acceptance were pending at the latest poll.
+
+**Acceptance boundary:** the SDK fixture tests validate preflight behavior only. They do not compile the native Bridge against the official SDK, verify its ABI, or connect to MSFS 2024. Keep the native build/live simulator gate open. Formal module/task counts remain unchanged.
+
+
+<a id="r0110-official-sdk-native-build"></a>
+## 2026-12-17 · R01.10 official SDK native Bridge CircleCI build
+
+Current main before this change: d76a751d3c99ddeb995fc920ec756fd8e9723c93.
+
+- GitHub Actions native-build run 50059723565 failed before any job step started; its job step list was empty and no logs were available. This is not a native compiler failure because the compile step never ran. The GitHub Actions fallback jobs on the same commit also failed before steps.
+- CircleCI Linux SDK and Linux .NET checks passed on d76a751d3c99ddeb995fc920ec756fd8e9723c93.
+- Moved the official SDK download/install/native build into the existing CircleCI windows-acceptance job, which has previously passed its MSVC x64 acceptance checks. The job now downloads the Core installer from the official MSFS 2024 SDK manifest, validates the MSI signature, installs the SDK on the temporary Windows runner and runs sdk/build.ps1.
+- Artifact storage was configured for the native build output, but artifact availability from the failing 834e4a9 run has not been independently verified.
+- The exact 834e4a9 Windows acceptance run failed in the native-build step. The screenshot shows only the wrapper exception; the root cause is unknown. Do not mark native compile/link complete.
+- Even after a successful native build, live MSFS 2024 SimConnect connection, CommBus delivery and Coherent METAR provider schema remain unverified until a real simulator session is available.
+- Formal counts remain unchanged: 44 modules = 0 complete / 9 in development / 1 pending / 34 not started; 140 tracked items = 0 complete / 30 in development / 1 pending / 109 not started.
+
+
+## 2026-12-17 · R01.10 Windows native-build diagnostic follow-up
+
+- Base main: 834e4a9fd1b3b670ccf7b455b86e942cb5a99d45.
+- The CircleCI screenshot confirms only the final wrapper-level error. It does not reveal the underlying SDK/install/compiler exception.
+- The current change adds stage-by-stage diagnostics and persists native-build.transcript.log, build-report.json, failure-details.txt, installer log, and native stdout/stderr logs under sdk/out/ci-native.
+- The CircleCI build now invokes the script directly in its existing PowerShell shell, preserving the original exception instead of hiding it behind a child powershell.exe exit code.
+- The run step uses CircleCI teardown to upload evidence on failure, cancellation or timeout.
+- Exact diagnostic commit `da4feae03a0426504b2869867634cb815d4b0f5f`: Linux SDK and Linux .NET passed; Windows Acceptance failed. The GitHub status only reports `Job failed` and does not disclose the failed step or original exception.
+- CircleCI's supplied failure-report command is `circleci run get 0d36b510-3c21-424f-8a0c-13cc2befd9e3 --failure-report`. Inspect that report and the job artifacts (`failure-details.txt`, `build-report.json`, transcript, installer log, native stdout/stderr) before changing SDK/build code.
+- GitHub Actions run `50064997349` on the same code commit also ended with empty job-step lists and no downloadable logs; it did not provide an alternate compiler result.
+- Do not infer that the new diagnostic script ran successfully or that the compiler was reached. The exact failure stage is still unknown.
+- Acceptance boundary: official SDK compile/link must pass first; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains separate and pending.
+
+
+## 2026-12-17 · R01.10 Windows native-build stage separation follow-up
+
+- Base main: d361a494bb91f1674d4df9984f2c7c63b7cccb97.
+- The user's CircleCI screenshot for the diagnostic Windows run shows the native-build wrapper error with child exit code 1. The script line that emits this text runs after Start-Process returns a nonzero exit code. This confirms the native command wrapper was invoked; it does not prove that cl.exe ran because the batch wrapper previously mapped both VsDevCmd and sdk/build.ps1 failures to exit code 1.
+- The current change separates those paths: batch exit 11 = Visual Studio x64 environment initialization; batch exit 21 = sdk/build.ps1. The SDK script emits named stage markers through compiler discovery and compile/link.
+- build-report.json and failure-details.txt now record native command stage, MSVC environment exit code, SDK build exit code, and the last SDK_BUILD_STAGE marker. stdout/stderr logs remain captured as artifacts.
+- PowerShell fixture tests verify the stage markers for SDK root/files, SimConnect API, CommBus API, architecture, and compiler discovery.
+- Next: inspect the exact new CircleCI Windows job. If it fails, its report now identifies whether failure occurred in VsDevCmd, SDK preflight/compiler discovery, or compile/link. Apply only the matching targeted fix.
+- Acceptance boundary remains unchanged: a successful official SDK compile/link is required before accepting R01.10 native build; live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains a separate pending gate.
+
+
+## 2026-12-17 · R01.10 Windows stage diagnostics — clean parser follow-up
+
+- The user's screenshot of the previous Windows run shows the native command wrapper returned exit code 1. That result alone does not distinguish VsDevCmd initialization from sdk/build.ps1 failure.
+- The diagnostic script is rebuilt from the last known-good version rather than layering another patch over the malformed intermediate parser. It now uses line-based marker extraction and report schema version 2.
+- Wrapper exit 11 means Visual Studio x64 environment initialization failed; exit 21 means sdk/build.ps1 failed. SDK_BUILD_STAGE then identifies SDK validation, compiler discovery, or compile/link.
+- Exact main commit containing this clean parser must pass CircleCI before its report is treated as valid. No official SDK compile/link acceptance is claimed yet.
+- Continue from the exact latest main commit; inspect the new Windows job and make only the fix indicated by its stage report.
+
+
+## 2026-12-17 · R01.10 exact-commit CI poll — b1af803
+
+- Latest code commit: b1af803158a877d74c6e413d427e59721e9662ad. The native build script was rebuilt from the last known-good diagnostic version; no repeated parser block remains (verified by repository read-back, 287 lines).
+- CircleCI Linux SDK passed, including SDK build preflight stage-marker assertions.
+- Linux .NET and Windows acceptance were pending at the latest poll. Windows job: https://app.circleci.com/workflow/f5abb7bf-7083-4abd-a63f-1546d1af2159/job/5b0ee8ce-9a23-488c-b6af-60694ceb158f
+- GitHub Actions fallback run 50071302586 returned failed jobs with null step lists and no logs; treat it as runner/workflow-start failure, not a compiler result.
+- Do not mark official SDK compile/link complete until CircleCI Windows acceptance passes. Live MSFS 2024 runtime validation remains a separate pending gate.
+- Latest status snapshot: ci/circleci: linux-dotnet: pending; ci/circleci: windows-acceptance: pending; ci/circleci: linux-sdk: success.
+
+
+## 2026-12-17 · R01.10 current handoff — Windows failure requires authenticated logs
+
+- Current main before this handoff: `4606e4c1e37c1de84839739daa14eeef7a770139`.
+- Latest diagnostic code commit: `b1af803158a877d74c6e413d427e59721e9662ad`.
+- Exact CircleCI result: Linux SDK PASS; Linux .NET PASS; Windows Acceptance FAIL. Workflow `f5abb7bf-7083-4abd-a63f-1546d1af2159`; failed Windows job `5b0ee8ce-9a23-488c-b6af-60694ceb158f`.
+- The screenshot/job-level exit code 1 does not identify the failed step. The Windows job includes several steps before native Bridge compile/link; do not assume the compiler was reached.
+- Current ChatGPT GitHub connection can read repository files and GitHub commit statuses, but cannot read authenticated CircleCI job logs/artifacts. No CircleCI connector/MCP is currently available in this session. Do not ask the user to paste secrets or an API token into chat.
+- Do not make another speculative source change or trigger another Windows run until the exact failed step and first underlying error are available. Retrieve CircleCI's authenticated failure report and the uploaded `sdk/out/ci-native` artifacts through an authorized CircleCI connection; then fix only the demonstrated cause.
+- R01.10 remains 🔄. Official SDK native compile/link is not accepted; live MSFS 2024 SimConnect/CommBus/Coherent validation remains pending and separate.
+- No task/module checkbox or formal progress count changes in this handoff.
+
+
+## 2026-12-17 · R01.10 handoff — artifacts uploaded, contents still required
+
+- Current main before this documentation recovery: `cff619f62c8383cfd5deaf256f6afdea494fd771`.
+- The user-provided screenshot confirms the red failed step **Build native Bridge against official MSFS 2024 SDK**, duration 1m16s, Windows job `5b0ee8ce-9a23-488c-b6af-60694ceb158f`.
+- The user then uploaded a CircleCI log excerpt confirming all six diagnostics were successfully uploaded to artifact destination `msfs2024-official-sdk-native-bridge`: `failure-details.txt` (1.6 KB), `build-report.json` (1.8 KB), `native-build.stdout.log` (3.2 KB), `native-build.stderr.log` (445 B), `native-build.transcript.log` (13 KB), and `sdk-install.log` (6.1 MB).
+- The uploaded text is only the artifact upload summary; it does not include file contents. Root cause remains unconfirmed.
+- Next action: retrieve and attach only `failure-details.txt` first (small, 1.6 KB). If that is insufficient, retrieve `build-report.json` (1.8 KB), then targeted stdout/stderr or installer log sections. Do not ask for another screenshot or any credentials/token.
+- No speculative source edit or retry. Fix only the demonstrated failure, then rerun and verify the exact commit. R01.10 remains 🔄; live MSFS 2024 runtime validation is a separate later gate.
+
+## 2026-12-17 · R01.10 handoff — MSVC reached compile/link and failed
+
+- User supplied failure-details.txt from CircleCI Windows job 5b0ee8ce-9a23-488c-b6af-60694ceb158f.
+- Confirmed fields: FAILURE_STAGE=sdk_compile_and_link; NATIVE_COMMAND_STAGE=run_sdk_build; MSVC_ENV_EXIT_CODE=0; SDK_BUILD_EXIT_CODE=1; SDK_BUILD_STAGE=compile_and_link.
+- Interpretation: the official SDK preflight and MSVC x64 environment setup passed. sdk/build.ps1 reached the compile_and_link stage and invoked cl.exe; the build command returned exit code 1. Do not continue investigating SDK installation or VsDevCmd initialization for this run.
+- Remaining evidence needed: native-build.stderr.log (445 B) first; native-build.stdout.log (3.2 KB) if stderr is not enough. The current report does not name the C++ source line, missing symbol, header, or library.
+- Do not patch speculatively. Identify the first compiler/linker diagnostic, make the smallest targeted correction, run local/static tests available, then rerun Windows acceptance on the exact commit.
+- R01.10 remains 🔄; successful native executable/hash and live MSFS 2024 runtime verification are still required separately.
+
+## 2026-12-17 · R01.10 handoff — cl.exe exit code 2 received
+
+- User provided native-build.stderr.log content: "MSVC native bridge compile/link failed: 2", raised from sdk/build.ps1 line 66.
+- Confirmed from the paired failure-details.txt: failure stage sdk_compile_and_link; command stage run_sdk_build; MSVC environment exit code 0; PowerShell SDK build exit code 1; SDK build stage compile_and_link.
+- sdk/build.ps1 line 65 invokes cl.exe with sdk/bridge.cpp, official SimConnect include/library, and Windows libraries. Line 66 throws the wrapper error if $LASTEXITCODE is nonzero. Thus cl.exe returned 2, but this message is not the actual compiler diagnostic.
+- Required next evidence is native-build.stdout.log (3.2 KB), which should contain cl.exe's compiler/linker output. Do not guess what exit code 2 means or patch source based only on the wrapper exception.
+- The current session's web reader cannot access the CircleCI artifact host. If direct artifact opening is possible in the user's browser, use: https://output.circle-artifacts.com/output/job/5b0ee8ce-9a23-488c-b6af-60694ceb158f/artifacts/0/msfs2024-official-sdk-native-bridge/native-build.stdout.log . The user can paste the text; no screenshot or token needed.
+- R01.10 remains 🔄; native compile/link and live MSFS 2024 validation are not accepted.
+
+
+## 2026-12-18 · R01.10 handoff — exact C2039 root cause fixed
+
+- User supplied native-build.stdout.log. It identifies exactly two compiler errors:
+  - sdk/bridge.cpp:568: Batch has no member enumerationComplete.
+  - sdk/bridge.cpp:863: Batch has no member enumerationComplete.
+- sdk/traffic.hpp defines Batch::enumeration_complete() at line 170. sdk/bridge.cpp already uses this correct spelling at line 819; this is a simple inconsistent method-name typo, not an SDK/API or linker incompatibility.
+- Source fix on main: both incorrect calls changed to trafficBatch.enumeration_complete(). No new Batch member, no SimConnect changes, no behavior change.
+- Existing sdk/traffic_test.cpp tests the declared method and the relevant batch completion states.
+- Next: inspect exact commit CI. Require portable tests and Windows official SDK compile/link to pass, and verify YunjiSimConnect.exe plus SHA-256. Only then may the native compile/link subtask be accepted. Live MSFS 2024 SimConnect/CommBus/Coherent runtime validation remains a separate pending gate.
+
+
+## 2026-12-18 · R01.10 handoff — trigger Windows acceptance after source fix
+
+- Corrected source commit: 34420b4b1eb6a4162b409b6a63aa1c13e460a150 (two trafficBatch.enumerationComplete() calls changed to enumeration_complete()).
+- CircleCI config only schedules windows-acceptance when the commit subject contains [windows-test] or the pipeline parameter is explicitly enabled. The source-fix commit omitted this token; its initial status showed only linux-dotnet and linux-sdk pending.
+- This follow-up documentation-only commit adds [windows-test] to its commit subject, triggering the Windows official SDK compile/link against the corrected main tree.
+- Do not interpret the trigger commit as a pass. Check exact-commit Windows result and build-report.json for nativeBuildStatus=passed, YunjiSimConnect.exe, and SHA-256 before accepting the native build. Live MSFS runtime validation remains separate.
+
+
+## 2026-12-18 · R01.10 最新交接 — 官方 SDK 原生 Bridge 编译已通过
+
+**当前阶段：V2 阶段三正式开发中。当前主线任务仍属于 MOD-01 / R01.10；本次只更新验收记录，不开启清单外任务。**
+
+### 最新 main 与精确 CI
+
+- 本轮开始时 main HEAD：`06727c7a8245ce327d49ff181f2e4723ee107086`。
+- 源码修复提交：`34420b4b1eb6a4162b409b6a63aa1c13e460a150`，修复 `sdk/bridge.cpp` 两处 `enumerationComplete()` 拼写错误，统一调用 `Batch::enumeration_complete()`。
+- 验收提交：`06727c7a8245ce327d49ff181f2e4723ee107086`，提交标题带 `[windows-test]`，触发官方 Windows 验收。
+- CircleCI workflow：<https://app.circleci.com/workflow/7d3fc362-368f-4418-bfbd-bb6d38c2a404>
+  - Linux SDK：success
+  - Linux .NET：success
+  - Windows Acceptance：success
+- Windows Acceptance 包含官方 SDK 下载、MSI 签名验证、安装、MSVC x64 初始化、`sdk/build.ps1` 官方 SimConnect/CommBus 头文件检查、`bridge.cpp` 编译/链接，以及生成文件存在性和 SHA-256 计算检查。成功路径写入 `build-report.json` 并输出 `YunjiSimConnect.exe`。
+- 结论：**官方 MSFS 2024 SDK Bridge 原生编译/链接子任务通过**。CI job 与脚本成功路径共同证明构建门通过；artifact 文件本身未能通过当前读取器打开，因此不要编造具体 SHA-256 值。
+
+### 尚未通过的验收门
+
+- R01.10 整体仍为 🔄，不得打勾。
+- 未运行真实 MSFS 2024：SimConnect 连接/重连与遥测、CommBus 事件订阅和真实收发、Coherent `GET_METAR_BY_IDENT` provider 参数/返回 schema 均待实机核验。
+- METAR parser、RVR 解析/设施绑定和 Coherent transport 目前只证明离线解析、消息契约和 Host 接收边界；不能据此生成生产天气放行证据。
+- 机场设施/地景实机匹配仍为 0/270；正式全国原创机场频率和城市终端/ACC 数据仍未建立。
+- 用户已取消固定八条试飞路线；实机测试使用用户在 MSFS 内自行选择的任意航线，不恢复旧 B01 0/8 统计。
+
+### 正式清单统计（本次不变）
+
+- 44 个模块：☑️ 0 完成、🔄 9 开发中、⚠️ 1 待处理、☐ 34 未开始。
+- 140 个追踪项：☑️ 0 完成、🔄 30 开发中、⚠️ 1 待处理、☐ 109 未开始。
+- 开发中模块：MOD-01、MOD-02、MOD-03、MOD-05、MOD-09、MOD-11、MOD-13、MOD-18、MOD-44。
+- 待处理模块：MOD-19（R03.04 实际 COM 主备频率读写、交换和机模兼容验证）。
+
+### 下一项原清单工作
+
+在真实 Windows + MSFS 2024 环境中完成 R01.10 的运行时验收：先验证 Bridge 连接/重连和真实遥测，再验证 CommBus 订阅/收发及 Coherent METAR provider 的真实参数、返回和生命周期。缺少实机环境时保留阻塞状态；不得以云端 CI、mock、fixture 或静态文档替代。无需用户截图或手动复制构建日志。
+
+本轮没有新增任务编号，没有改动产品代码、频率数据或模块完成状态。后续窗口必须先读本节及 main 最新状态，再按用户安排继续。
+
+
+## 2026-12-18 · R01.10 最新交接 — Bridge 进程监督实现
+
+**当前阶段：V2 阶段三正式开发。当前仍在 MOD-01 / R01.10；不切换模块，不把离线测试当作实机验收。**
+
+### 本轮实现
+- 新增 `ILiveAirportBridgeSession`，`LiveAirportBridgeHost` 实现该会话接口。
+- 新增 `LiveAirportBridgeSupervisor`：一个时刻最多监督一个 Bridge 子进程；异常退出或启动异常后按 1/2/5/10/30/60 秒退避创建新会话。
+- 每次重试必须创建新的 Host/Bridge 实例；旧会话先从当前引用移除并释放，重连期间不暴露旧 telemetry、weather、traffic 或 METAR。
+- supervisor 取消时停止重试并清理自己启动的 Bridge，不关闭 MSFS。单纯 `telemetry_stale` 不立即重启，允许同一 SimConnect 会话恢复采样。
+- 新增离线回归测试并加入 Windows CI。测试只证明生命周期状态机，不等于 MSFS 实机重连。
+
+### 仍待完成的验收
+- 真实 MSFS 2024 中 Bridge 首次连接、有效遥测和断线后自动重启/恢复。
+- CommBus 订阅和真实事件收发。
+- Coherent `GET_METAR_BY_IDENT` 的真实 listener 参数、返回对象、原始 METAR 字段、更新行为及生命周期。官方 listener 文档仍为 WIP，不允许猜测调用签名。
+- 桌面 Host 尚需接入 supervisor 并向工厂提供当前场景审核状态；这不改变当前 R01.10 实机验收边界。
+
+### 状态与下一步
+- R01.10 保持 🔄；不修改 44 模块 / 140 追踪项统计和任何产品完成勾选。
+- 下一步：核对本提交的 Linux SDK、Linux .NET、Windows Acceptance 精确 CI；通过后继续真实 MSFS 2024 运行时验证。实机不可用时如实保持待验。
+- 当前 canonical branch 仍为 `main`，不创建分支或新仓库。
+
+
+
+## 2026-12-18 · R01.10 最新交接 — Bridge 运行诊断入口
+
+**当前任务仍为 V2 阶段三 / MOD-01 / R01.10。没有切换模块，没有将 CI 或离线 fixture 当作实机验收。**
+
+### 本轮进展
+- 提交 `5805d2602ab85928bb9dd011fad6fa945468a6c4` 的 CircleCI 三项检查现已全部 success：Linux SDK、Linux .NET、Windows Acceptance。
+- 新增 Host `IsConnected`，单独表示 SimConnect OPEN acknowledgement；遥测 stale 不等于 SimConnect 断开，进程结束则连接状态清零。
+- 修复 supervisor 测试的替代会话等待竞态。
+- 新增 Demo 命令 `bridge-monitor`：以无场景授权模式启动监督器，观察 SimConnect 连接和实时遥测，记录进程重启以及收到的 weather/traffic/METAR 消息。报告自动写入 Windows LocalApplicationData 的 `ChineseAiAtcPro/diagnostics`，不需要截图或手工复制控制台日志。
+- Linux .NET 和 Windows Acceptance 均新增 help 冒烟测试。
+
+### 实机使用方式
+```powershell
+dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release -- bridge-monitor "C:\\你的Bridge目录\\YunjiSimConnect.exe" --duration-seconds 120
+```
+不指定时长则持续运行，按 Ctrl+C 停止。命令只读，不写 COM、不控制飞机、不关闭 MSFS；无有效遥测时以退出码 2 结束。报告路径会在启动时显示，并写入本机 LocalApplicationData。
+
+### 仍未完成的验收
+- 在真实 MSFS 2024 中观察 OPEN acknowledgement、实时遥测、暂停/加载期间 stale 行为及进程退出后的恢复。
+- 真实 CommBus 订阅和事件收发。
+- Coherent `GET_METAR_BY_IDENT` provider 的 listener 参数、实际返回对象、字段、更新及生命周期。官方 listener 文档仍为 WIP，禁止猜测调用签名。
+- 完整 WPF 桌面 Host 尚未建立；本轮 CLI 是临时诊断入口，不代表生产桌面集成。
+- 实机不可用时，保持上述门槛待验，不虚报通过。
+
+### 正式状态
+- 44 个模块：☑️ 0、🔄 9、⚠️ 1、☐ 34。
+- 140 个追踪项：☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- R01.10 保持 🔄；本轮不修改任何产品完成勾选。
+- 下一步：本提交先通过 Linux .NET、Windows Acceptance 和全量 Core 测试；随后用诊断命令在 MSFS 2024 中采集真实运行证据。再继续 CommBus/Coherent provider 的实机验收。
+
+
+## 2026-12-18 · R01.10 · Windows Bridge 免安装诊断包（本提交待 CI）
+
+### 上一提交验收结果
+- 提交 1992f7e13b03b3678f779858529a827a0f8734af 的 CircleCI 三项检查现已全部成功：Linux SDK、Linux .NET、Windows Acceptance。
+- 官方 MSFS 2024 SDK x64 原生 Bridge 编译/链接门槛已通过；这仍不等于 MSFS 实机运行验收。
+
+### 本轮新增
+- 新增 tools/package_bridge_monitor.ps1：校验官方 SDK build-report 的成功状态及 Bridge SHA-256，再发布 self-contained .NET 8 win-x64 诊断程序。
+- 将 YunjiSimConnect.exe、诊断程序、270 机场身份目录、机场映射账本、双击启动脚本和包清单组合为免安装 ZIP。
+- 打包脚本在生成 ZIP 前检查关键文件、哈希，并实际运行打包后的 bridge-monitor --help；同时检查 ZIP 中关键入口文件存在。
+- CircleCI Windows Acceptance 新增打包步骤，并上传 bridge-monitor-win-x64 artifact。该步骤必须在本提交 Windows job 成功后才算通过。
+
+### 验收边界
+- 包只包含本项目 Bridge 可执行文件和诊断程序，不包含微软 SDK 安装程序、头文件或 import library。
+- 该工具只读观察，不授予机场场景、不写 COM、不控制飞机、不关闭 MSFS。
+- CI 只能证明官方 SDK 编译、打包、文件校验和命令入口可运行；不能证明真实 MSFS 2024 的 SimConnect、CommBus 或 Coherent METAR provider 已工作。
+- 真实 MSFS 连接/遥测、进程退出恢复、CommBus 收发及 GET_METAR_BY_IDENT provider 仍须在运行中的模拟器里验证。
+- R01.10、MOD-01 保持开发中；不修改 44 模块 / 140 追踪项统计或任何产品完成勾选。
+
+### 下一步
+1. 检查本提交 Linux SDK、Linux .NET、Windows Acceptance。
+2. 下载 CI artifact，核对 ZIP 内容及 manifest 中的 Bridge SHA-256。
+3. 在真实 MSFS 2024 会话中运行诊断包并检查自动生成的 JSONL 证据。
+4. 继续 CommBus / Coherent METAR provider 的实机验证；没有真实证据不关闭 R01.10。
+
+
+## 2026-12-18 · R01.10 · Windows Bridge 打包诊断加固（本提交待 CI）
+
+### 已知验收状态
+- 上一提交 a1f600f9354fecc7d687d0621e44755d7913d6a7 的 Linux SDK 与 Linux .NET 通过，Windows Acceptance 失败。
+- CircleCI 的 Windows job 页面未能提供可读取的失败日志，因此不能把失败归因于具体代码行；本提交增加可保存的 package-report、failure-details 和 transcript，以便失败时仍能下载诊断证据。
+
+### 本轮调整
+- 将自包含 .NET 8 发布改为多文件布局，避免单文件打包与 native self-extract 的额外变量；仍然不需要用户安装 .NET Runtime。
+- 发布后逐项验证 apphost、managed assembly、deps/runtimeconfig、CoreCLR/hostfxr/hostpolicy 与两份机场数据。
+- 改用 .NET ZipFile 创建 ZIP，并验证压缩包中每一项关键运行文件和数据路径。
+- 增加分阶段 PACKAGE_STAGE、package-report.json、package-failure-details.txt、package-transcript.log；CircleCI 无论打包步骤成功或失败都会保存诊断 artifact。
+- 保持 Bridge 哈希与官方 SDK build-report 一致性检查；不放宽真实 SDK 依赖，不生成模拟 Bridge。
+
+### 验收边界
+- R01.10 / MOD-01 仍在开发中。CI 只能证明 Windows 包装及程序入口可运行，不能替代真实 MSFS 2024 SimConnect/CommBus/Coherent METAR 实机验证。
+- 不写 COM、不控制飞机、不自动批准机场或地景证据；不修改 44 模块 / 140 追踪项统计。
+
+### 下一步
+1. 检查本提交 Linux SDK、Linux .NET、Windows Acceptance。
+2. 如 Windows 再失败，下载 bridge-monitor-package-diagnostics artifact，按 PACKAGE_FAILURE_STAGE 与 ROOT_CAUSE 精确修复。
+3. 成功后下载 ZIP，核对 manifest 的 Bridge SHA-256。
+4. 运行 MSFS 2024 实机诊断并收集 JSONL 证据，再继续 CommBus 与 Coherent METAR provider 验证。
+
+
+## 2026-12-18 · R01.10 最新交接 — Windows 诊断包 CI 验收通过
+
+**当前阶段：V2 阶段三；当前主线仍为 MOD-01 / R01.10。没有切换模块，也没有把 CI 结果冒充实机验收。**
+
+### 精确提交与 CI
+- main HEAD：`e2819b916f8a51f10d4d7ad193d338205ffceca0`。
+- CircleCI 三项精确提交状态全部 success：`linux-sdk`、`linux-dotnet`、`windows-acceptance`。
+- Windows Acceptance 成功执行官方 MSFS 2024 SDK Bridge 构建，以及 `tools/package_bridge_monitor.ps1`。
+- 打包脚本核验官方 build-report 成功状态、Bridge SHA-256 一致性、自包含 .NET 8 多文件运行文件、机场目录/映射数据、打包后 `bridge-monitor --help` 和 ZIP 必需条目。
+- ZIP artifact 名称：`bridge-monitor-win-x64`；诊断 artifact：`bridge-monitor-package-diagnostics`。CircleCI 工作流：<https://app.circleci.com/workflow/662aee2c-6db3-44dc-9f50-0a4c57e83d7a>。
+- 本轮没有下载 artifact 本体，因此不抄录或推测包内 manifest 的 Bridge/package SHA-256。
+
+### 验收边界
+- 通过的是 CI 官方 SDK 编译/链接及 Windows 诊断包构建门槛。
+- 尚未在真实 MSFS 2024 中启动包；SimConnect OPEN acknowledgement、真实遥测、暂停/加载时 stale 行为、Bridge 异常退出后真实恢复、CommBus 实际事件收发、Coherent `GET_METAR_BY_IDENT` 的真实参数/返回/生命周期仍待实机。
+- GitHub Actions 辅助工作流本次没有可读取的 job steps/logs；不作为产品验收证据。配置的 CircleCI 三项验收均通过。
+- R01.10 / MOD-01 保持 🔄；不修改 44 模块 / 140 追踪项统计，不改变任何产品完成勾选。机场设施/地景实机匹配仍不能因本次构建通过而计数。
+
+### 下一步（原清单顺序）
+1. 从上述 CircleCI workflow 的 Artifacts 下载 `bridge-monitor-win-x64`。
+2. 在 Windows 上解压；启动 MSFS 2024 并进入任意用户自选航线/飞行。
+3. 双击 `Start-Bridge-Monitor.cmd`，建议先运行 120 秒；无需截图或复制控制台日志。
+4. 程序会自动生成 `%LOCALAPPDATA%\ChineseAiAtcPro\diagnostics\bridge-runtime-*.jsonl`。将该 JSONL 文件附到对话即可核验真实运行证据。
+5. 再继续真实 CommBus 与 Coherent METAR provider 验证。没有实机证据，不关闭 R01.10。
+
+本轮 CI 验收通过后，软件侧诊断包已具备；下一道门槛必须来自真实 MSFS 2024 运行环境，不能由云端继续模拟替代。
+
+
+<a id="v2-resume-20261218"></a>
+## 2026-12-18 · V2 新窗口恢复核对
+
+- 本次只更新 docs/HANDOFF.md。恢复基准为 main 提交 [1725045](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/17250451b0583ed4f0a104ae1497a796560e52a0)。已复核根目录 PROJECT_MASTER.md 和 docs 下八份主文档。历史阶段说明以最新交接和阶段规则为准。
+- [逐项清单](#44-个模块与逐项状态)已复核。126 个 R 项覆盖需求第 1 至 17 节的全部产品复选框，另有 14 个 V 项，140 个编号无重复。☑️ 0、🔄 30、⚠️ 1、☐ 109。44 个模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。唯一 ⚠️ 是 MOD-19 / R03.04，COM1/2 主备频率实际读回及兼容性待验。本轮未修改勾选。
+- 方案 A 沿用 MSFS 地景与原创管制数据，270 个候选机场实测匹配 0。方案 B 允许后置实测，发布前须补齐。保留原生 SimConnect Bridge、.NET 8 Core、Windows Host 和统一音频调度设计。[阶段二第七节](STAGE_2_REVIEW.md)已明确五项技术细节由项目内部负责。生产数据、服务授权和实机兼容仍待验证。正式交付仅 Chinese-AI-ATC-Pro-Setup.exe。
+- V2 阶段三当前仍为 🔄 MOD-01 / R01.10。已复核 e2819b9 的三项 CircleCI 状态均为 success。详细构建记录及实测步骤见上一节。下一项是取得真实 MSFS 2024 自选飞行的 Bridge JSONL，核验连接、遥测、旧数据隔离及恢复，再验证 CommBus 和 Coherent METAR。没有实机时保留待验，不用模拟数据替代。
+- 本轮未编码、未重跑测试。按用户本轮要求，等待下一项安排，严格沿用清单编号。
+
+
+## 2026-12-18 · MOD-01 / R01.10 · Bridge 运行报告离线核对
+新增只读工具 `python3 tools/review_bridge_report.py <报告路径>`。按 BridgeMonitorCli 的 JSONL 核对连接状态、进程归属、遥测来源、代次与序号、经纬度范围和结束摘要。读取报告无需联网，无需上传到 GitHub。工具仅用于开发核验，不随用户安装程序交付。
+本地 Python 3.12 合成样本测试 8/8 通过，开发提交 [7b6b5a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7b6b5a0b32b73608ade8a19268e4c98d523da90d) 的 [CircleCI](https://app.circleci.com/workflow/ae865b7b-5c34-49ef-93d4-7346d0377d8a) linux-dotnet、linux-sdk 均通过，未触发 Windows 验收。另以 20,000 帧合成输入核对计数通过。[GitHub Actions #437](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50143794089) 显示失败，步骤为空，日志 404，原因未确认。无新增实机证据。MOD-01 / R01.10 保持 🔄。44 模块和 140 项按 ☑️ / 🔄 / ⚠️ / ☐ 分别为 0/9/1/34 和 0/30/1/109。
+下一步按方案 B 保留实测。取得真实自选飞行报告后先核对文件，再复核暂停、加载与重启场景，以及 CommBus 和 Coherent METAR 实际收发。离线核对不能证明数据真实性、暂停原因或恢复质量。详见 [测试说明](TESTING.md)。
+
+<a id="v2-resume-checkpoint-1218"></a>
+## 2026-12-18 · V2 恢复检查点
+
+- 从 [main 7b6b5a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7b6b5a0b32b73608ade8a19268e4c98d523da90d) 恢复。本轮已读九份指定文档，并复核当前 126 条原需求逐项对应 R 编号，另有 14 个 V 项，140 个编号无遗漏或重复。44 模块为 0/9/1/34，140 项为 0/30/1/109（完成/开发中/待处理/未开始）。未改变任何勾选。
+- R01.10 仍为开发中。官方 SDK 原生编译及工程诊断包以 [e2819b9 的 CircleCI](https://app.circleci.com/workflow/662aee2c-6db3-44dc-9f50-0a4c57e83d7a) 三项成功为证；7b6b5a0 的报告核对脚本是独立离线子任务，精确 CI 以其提交检查为准。诊断 ZIP 仅为 CI 工程制品，不是第二种产品安装方式；正式交付仍只有 `Chinese-AI-ATC-Pro-Setup.exe`。
+- 下一项仍属 R01.10：按方案 B 后置实机；有真实 MSFS 2024 自选飞行报告时，核对连接、遥测、数据更新和重连，再验 CommBus 与机场天气接口。全国机场实测仍 0/270。保留全部原需求、架构与方案 A/B；本窗口不编码、不开分支、不恢复自动检查，等待用户安排。
+
+
+<a id="r0110-evidence-timeout"></a>
+## 2026-12-18 · MOD-01 / R01.10 · 许可审核异步等待与取消
+OperationalClearanceGate 增加独立的 evidenceLookupTimeout，默认 5 秒，可配置 1 毫秒至 1 分钟。超时拒绝本次审核，沿用 EvidenceProviderFailure，不发许可、不复用迟到快照。调用方取消优先，AtcSession 记录取消事件。后续申请重新取证。证据新鲜度仍单独核对。
+当前 🔄 MOD-01 / R01.10。[d91e86e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d91e86e9ca895644be32f6e06d5cfccc32f4369b) 的 [CircleCI](https://app.circleci.com/workflow/513a286d-7122-45cc-967e-8db1fc7c50ca) linux-dotnet（含 Core 回归）与 linux-sdk 均通过。本次未触发 CircleCI Windows 验收。[GitHub Actions](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50144837157) 辅助构建失败，无步骤且日志 404，原因未确认。44 模块、140 项按完成/开发中/待处理/未开始仍为 0/9/1/34、0/30/1/109。方案 B 继续后置真实连接、暂停、恢复、CommBus 和机场气象验证。下一步仍需验证生产证据接口及实机飞行报告，禁止用离线结果替代。
+
+<a id="v2-resume-194c856"></a>
+## 2026-12-18 · MOD-44 / V44c · V2 接手核查
+
+**当前停在 🔄 MOD-01 / R01.10 许可审核。** 项目此前已进入 V2 阶段三。本轮按用户要求核查原仓库 `main` 的 [194c856](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/194c856073bbba9261fa52ec4df35164b091f24b)，只更新 `docs/HANDOFF.md`，未编码、未重跑测试、未改变验收状态。等待用户安排下一项任务。提交见[本文件历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。
+
+### 清单核对
+
+九份指定文档齐全。[原需求](REQUIREMENTS.md)第 1 至 17 节的 126 项与 `3a3fe56` 快照逐项一致。对应 126 个 R 编号，另有 14 个 V 编号。[清单](#44-个模块与逐项状态)和[设计对应表](STAGE_2_REVIEW.md#matrix)归属一致，无重号、缺项或新增勾选。
+
+| 范围 | ☑️ 完成 | 🔄 正在开发 | ⚠️ 待处理 | ☐ 尚未开始 |
+|---|---:|---:|---:|---:|
+| 44 个模块 | 0 | 9 | 1 | 34 |
+| 140 个追踪项 | 0 | 30 | 1 | 109 |
+
+- 🔄 MOD-01、02、03、05、09、11、13、18、44。⚠️ MOD-19 / R03.04 仍缺 COM1/2 主备频率实机读写、交换、回读和机模兼容验证。其余 34 个模块沿用 ☐。
+- 已验收的[离线 Core](PHASE_1_ACCEPTANCE_REPORT.md)涵盖七席九意图、三种文本复诵、纠错、飞行阶段及逻辑交接，验收时 220/220 通过。R01.09 已有本地日志、查询、搜索和导出。R01.10 已有审核、取消和超时保护。交通、跑道和气象观测不能直接用于签发许可。
+- 已复核 [d91e86e 的 CircleCI](https://app.circleci.com/workflow/513a286d-7122-45cc-967e-8db1fc7c50ca) 两项 Linux 检查通过，未触发 Windows 验收。[GitHub Actions #438](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50144837157) 构建失败，原因未明。[e2819b9](https://app.circleci.com/workflow/662aee2c-6db3-44dc-9f50-0a4c57e83d7a) 的 Windows 验收覆盖官方 SDK 构建和工程诊断包，实机运行仍待验。
+
+### 已定方案与待验证事项
+
+- 保留 C++ x64 SimConnect Bridge、Windows Host、.NET 8 确定性 Core、豆包语音适配与 Global Audio Manager。AI 只提交候选，飞行员可随时接管。家庭与网吧只发行 `Chinese-AI-ATC-Pro-Setup.exe`。
+- 方案 A 以 MSFS 2024 已安装地景为准，管制网络及频率均由项目原创。[机场目录](../data/airport-catalog.json)与[映射账本](../data/msfs-airport-mapping.json)的 270 个编号一致，实机匹配 0/270，全部待采集。[正式频率表](../data/frequency-plan.json)的大区、城市、机场和交接路线均为空。
+- [已确认的决策](DECISIONS.md)继续有效。机场编号、并席、区调、AIRAC 和备用管制由项目处理。桌面与存储选型、语音中断恢复细则及着陆评分阈值仍需细化。豆包音色与额度、国内云免费额度与短信成本、机模与多人交通能力仍需验证。
+
+**R01.10 的下一项实机验证待安排。** 按方案 B 继续后置实测。取得 Windows 上 MSFS 2024 自选飞行的 Bridge JSONL 后，依[测试说明](TESTING.md)核验 SimConnect 连接、遥测、暂停与加载时旧数据失效、重启恢复，再核验 CommBus 收发和 Coherent METAR 的真实参数及返回。结合交通覆盖、跑道占用和机场气象，验证生产证据接口。证据不足时不得放行。固定八条试飞航线已取消，含位置和本地路径的原始报告不提交到仓库。
+
+<a id="r0110-gap"></a>
+## 2026-12-18 · MOD-01 / R01.10 · 遥测中断后的旧观测隔离
+
+- V2 阶段三按原清单继续。🔄 R01.10 的 Host 现在会在遥测中断时清除关联观测，拒绝过期期间的交通与 METAR，恢复后拒绝跨中断的旧交通序号。原有 METAR 去重窗口继续有效。对恢复后首次收到的陌生请求 ID，仍无法仅凭到达时刻证明消息属于本次飞行。未接通生产放行。
+- [本地测试](TESTING.md#r0110-gap-tests)通过，Linux Core 723/723，报告核对 8/8。提交前基线 [89fd4fb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/89fd4fbbdfb84f98579dfbab1ae76136f769595f)。[产品清单](#44-个模块与逐项状态)勾选不变。44 个模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34。140 个追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 保留上一节架构与方案 A、B。下一步仍属 R01.10，使用含本次修复的版本，在 Windows / MSFS 2024 自选飞行中核验 SimConnect 连接、遥测中断、恢复和重启，再核验 CommBus 与 Coherent METAR 及生产证据接口。实机数据缺失时保留待验。MOD-19 / R03.04 仍为 ⚠️，机场实测 0/270。
+
+[412122b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/412122b73fee3a158a2fc7b74f4a4b8fc33bbae5) 的 [CircleCI](https://app.circleci.com/workflow/04aa6064-92d7-4ca8-b819-0d2db3e1b22e) 两项 Linux 检查通过，Windows 验收失败。[Actions #439](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50147841516) 两项失败，步骤为空，日志返回 404。未取得失败步骤，不推定根因。对比确认 1725045 把工程诊断打包脚本和 Windows 打包步骤恢复到了 a1f600f 的旧版。本轮恢复 e2819b9 已通过的多文件打包与失败诊断，保留后续 Linux 测试。
+
+[b8fec97](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b8fec97741b89f5390c2f778122270347057523d) 的 [CircleCI 复验](https://app.circleci.com/workflow/e086ae21-7ccb-4884-856e-6f8fb1ecb67f) 中，linux-dotnet、linux-sdk、windows-acceptance 均通过。该提交保留 412122b 的全部源码和测试。Windows 覆盖离线回归、官方 SDK 原生构建及工程诊断包打包。未运行真实 MSFS 2024。[GitHub Actions #440](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/50149358646) 两个辅助作业失败，未返回步骤，日志 404，原因未明。
+
+<a id="r0110-diagnostic-snapshot"></a>
+## 2026-12-18 · MOD-01 / R01.10 · 诊断观测同次读取
+
+Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测、环境天气、交通和 METAR，按同一时刻检查各自有效期。不再因采集线程碰上暂停、恢复或重载，把不同读取轮次的数据写成一组。观测本身可以有不同采样时间，不证明来源真实性或运行适用性，不进入生产放行。
+
+继续原仓库 main，构建与测试以 CircleCI 为准。精确验收结果见下。方案 A/B 保留；R01.10 仍 🔄，44 模块为 0/9/1/34、140 项为 0/30/1/109（完成/开发中/待处理/未开始）。下一项仍属 R01.10：核对 Linux 与 Windows 验证，实机后置；有自选飞行报告后再核验连接、暂停、恢复、CommBus、真实机场天气及生产证据接口。
+
+[代码提交 f73c9ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f73c9ee265d8a0a38c03b4b2cad8c473a5543299) 的 [CircleCI](https://app.circleci.com/workflow/152d17dd-3e82-426d-9bd3-5073aa80e033) 已结束，`linux-sdk`、`linux-dotnet`、`windows-acceptance` 均为 success。Windows 验证包括离线回归、官方 SDK 构建和工程诊断打包。未运行 MSFS 2024，不增加产品验收勾选。
+
+<a id="v2-review-8ccb620"></a>
+## 2026-12-18 · MOD-44 / V44c · 新窗口交接核对
+
+**当前任务为 🔄 MOD-01 / R01.10 许可审核，等待用户安排。** 项目此前已进入 V2 阶段三。本次仅恢复清单并同步文档，未改代码、工作流、产品状态或测试数据。下次接手先核对原仓库 `main` 和[交接提交历史](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commits/main/docs/HANDOFF.md)。
+
+### 进度与证据
+
+- 本次读取的 [main 基线 8ccb620](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ccb6207eec48139272d0b902bb1c3540b71edec) 只补录测试结果。最近代码 [f73c9ee](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f73c9ee265d8a0a38c03b4b2cad8c473a5543299) 已实现[同一轮读取诊断观测](#r0110-diagnostic-snapshot)。复核 [CircleCI](https://app.circleci.com/workflow/152d17dd-3e82-426d-9bd3-5073aa80e033) 的 Linux .NET、Linux SDK 和 Windows 验收均通过。本轮未重跑。后续只按 [CircleCI](TESTING.md) 核对构建与测试，旧 GitHub Actions 通知不参与当前验收。
+- 九份指定文档齐全。[原需求](REQUIREMENTS.md)的 17 节 126 条复选项与 `3a3fe56` 逐条一致。加上 14 个 V 项，[清单](#44-个模块与逐项状态)与[设计对应表](STAGE_2_REVIEW.md#matrix)的编号和模块归属完全一致，无重复或遗漏。
+
+| 范围 | ☑️ 完成 | 🔄 正在开发 | ⚠️ 待处理 | ☐ 尚未开始 |
+|---|---:|---:|---:|---:|
+| 44 个模块 | 0 | 9 | 1 | 34 |
+| 140 个追踪项 | 0 | 30 | 1 | 109 |
+
+- 🔄 MOD-01、02、03、05、09、11、13、18、44。⚠️ MOD-19 / R03.04 还需实测 COM1/2 主备频率读写、交换、回读及机模兼容。☐ MOD-04、06–08、10、12、14–17、20–43。
+- 保留[已验收的离线 Core](PHASE_1_ACCEPTANCE_REPORT.md)、机场扫描回归、区调交接和备用资格核验成果。R01.09 已有本地历史查询、搜索与导出。R01.10 已有审核、审计、超时、旧观测隔离和只读诊断。上述工程成果未满足完整产品的五项验收条件。
+
+### 架构与下一项任务
+
+沿用独立 C++ x64 SimConnect Bridge、Windows Host 与 .NET 8 确定性 Core。AI 只提交候选，飞行员可随时接管。豆包 STT/TTS 与 Global Audio Manager 按原方案接入。家庭与网吧唯一发行文件为 `Chinese-AI-ATC-Pro-Setup.exe`，工程诊断包不作为用户发行版。
+
+- 方案 A 以 MSFS 2024 已安装地景为准。目录和账本的 270 个编号一致，全部待采集，实机匹配 0/270。正式频率表的大区、城市、机场、交接路线均为空。频率全部原创。
+- 机场身份、并席、全国区调、AIRAC 兼容和备用管制已明确由项目处理。桌面与存储选型、语音中断恢复和着陆评分阈值需细化。豆包音色及额度、国内云和短信费用、机模与联机交通能力需外部验证。
+- 方案 B 允许后置实机验证，发布前仍须完成。下一步仍属 R01.10。取得 Windows 上 MSFS 2024 自选飞行的 Bridge JSONL 后，按[测试说明](TESTING.md)核验连接、暂停、加载、恢复与重启，确认旧观测失效。再核验 CommBus 收发、Coherent METAR 的真实调用和返回，以及生产证据接口对交通覆盖、跑道占用与机场气象的判断。证据不足时拒绝放行。保留自选航线，不恢复固定八条试飞路线，不提交含位置和本地路径的原始报告。
+
+
+<a id="r0110-report-pause"></a>
+## 2026-12-22 · MOD-01 / R01.10 · Bridge 运行报告暂停、恢复与代次证据复核
+
+**当前任务仍是 🔄 MOD-01 / R01.10，未切换模块，未修改产品验收状态。**
+
+- `tools/review_bridge_report.py` 现在按 BridgeMonitorCli 的当前 JSONL 结构要求每帧遥测包含 `paused` 和 `simRate` 字段，分别校验布尔/空值与有限非负数值；同时核对每帧进程、代次、序号和既有摘要。
+- 新增只读统计：`pausedFrames`、`runningFrames`、`unknownPauseFrames`、按 Bridge 进程分别计算的 `pauseTransitions`、`pausedThenResumed` 和 `generationTransitions`。暂停/恢复和代次变化按进程隔离，不能由进程重启拼出跨进程的暂停恢复结论。
+- `liveAcceptance` 仍固定为 `not_assessed`；这些统计只供人工核对真实报告，不能证明暂停语义、加载语义、旧观测失效或实机放行资格。
+- 代码提交 [8ec2df7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8ec2df7e790d7e262e2228ee031cb3aaa1f397e3) 的 [CircleCI](https://app.circleci.com/workflow/6a6898f6-a579-410e-b81e-ed93f8672043) `linux-dotnet`（含 Python 报告回归）与 `linux-sdk` 均为 success；未触发 Windows 验收。本地 Python 11/11 通过；未运行真实 MSFS 2024。
+- 本地 Linux Release Core 基线 724/724 通过，本轮未改 Core 或放行逻辑。产品统计保持 44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+
+**下一项不变**：取得真实 Windows/MSFS 2024 自选飞行的 Bridge JSONL，按[测试说明](TESTING.md#r0110-pause-review)核验连接、暂停、加载、恢复、重启与旧观测隔离，再继续 CommBus / Coherent METAR 和实机证据验证。未取得实机证据前，生产证据提供器与放行门保持当前边界。
+
+
+<a id="r0104-session-manager"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 多航空器会话管理离线 Core
+
+**用户已授权在当前实机等待期间先推进 R01.04。本轮只完成其离线 Core 子任务，R01.04 / MOD-01 仍为 🔄。**
+
+### 本轮实现
+
+- 新增 `AtcSessionManager`、`AtcSessionRegistration*` 和 `AtcPilotMessageRouting*` 模型。
+- 以宿主提供的稳定飞行/航空器键登记和隔离 `AtcSession`；重复键、重复登记同一会话、未知键和 `CallsignMismatch` 均按结果返回，不替换或改动原会话。
+- 按稳定键路由是权威路径。按呼号路由在去除空白、忽略大小写后只允许唯一匹配；同呼号多机返回 `AmbiguousCallsign` 和匹配键列表，且不修改任何会话。
+- 可选 `eventId` 在同一管理器内有界去重（最近 4096 个）。相同会话和消息重放返回 `DuplicateEvent`；跨消息或跨会话复用返回 `EventConflict`，都不会产生新回复或事件。缓存不持久化。
+- 管理器内部串行化注册、查询和消息路由；调用方不得在管理器之外并发修改返回的会话。
+- `.circleci/config.yml` 的 Windows 定向回归过滤器已加入 `AtcSessionManagerTests`。代码提交 [0b91de5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0b91de58dda9ec775e4296c4f2f963afbc215c4b) 的 [CircleCI](https://app.circleci.com/workflow/6f298bfd-def3-4d22-9ae0-8d7350b92fa5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行新测试类。未运行真实 MSFS 2024。
+
+### 验证与边界
+
+- 本地新增 `AtcSessionManagerTests` 9 项，全量 Release Core 733/733 通过；Python 报告核对 11/11 通过。
+- 新增测试覆盖重复注册、跨会话隔离、同呼号多机澄清、显式键优先、呼号不匹配、呼号冲突、按呼号无匹配、重复事件幂等、事件 ID 冲突、大小写/空白归一化、并发提交及输入校验。
+- 这是 Core API，不是完整产品验收。Windows Host/UI 多会话路由、会话生命周期界面、持久化去重、多机实机测试和完整 R01.04 验收仍待完成。
+- 产品统计不变：44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。R01.10 的真实 MSFS 2024 报告门槛也仍然开放。
+
+### 下一项
+
+Core 侧 R01.04 已有可测试的多机隔离与路由能力。后续需要在 Windows Host/UI 中接入稳定航空器键、按呼号路由的歧义提示和持久化事件去重；同时保留 R01.10 的真实 MSFS 2024 运行报告作为实机门槛。等待用户安排下一项或提供实机报告。
+
+
+<a id="r0104-host-preview"></a>
+## 2026-12-22 · MOD-01 / R01.04 · Windows Host 会话工作区与 WPF 离线预览
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户要求继续后，本轮推进 Host/UI 接线；没有切换模块，没有修改产品验收勾选。**
+
+### 本轮实现
+
+- 为 `AtcSessionManager` 增加 `GetSessionSummaries()` 和 `AtcSessionSummary`：按稳定键排序，复制呼号、席位、阶段、待交接/待复诵状态、通话数、最近管制回复和事件数，供界面安全读取。
+- 新增 `ChineseAiAtc.Host.Core` 的 `HostSessionWorkspace`：管理离线/预览航空器会话，支持添加、移除、按稳定键或呼号发送，并维护绑定用的 `ObservableCollection<AtcSessionSummary>`。呼号、未知呼号、初始席位和重复键均有校验。
+- 新增 WPF `ChineseAiAtc.Host` 开发预览：可手动添加离线航空器、选择会话、查看呼号和阶段、发送通话、查看最近管制回复；按呼号路由遇到同呼号多机时显示匹配键且不改动会话。
+- 窗口顶部明确标注“离线开发预览、未连接 MSFS 2024 Bridge、不是最终产品 UI”；目前没有任何模拟器数据源，所有会话都由手动添加的离线测试数据创建。
+- `.circleci/config.yml` 增加 Linux Host 工作区测试，以及 Windows Host 构建与 Host 工作区测试。WPF 运行时交互尚未在当前环境人工验证。
+
+### 验证与边界
+
+- 本地 Release Core 734/734、Host 工作区 6/6、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 本轮只新增离线预览 Host 和摘要读取 API。真实 MSFS 2024 Bridge 数据源、自动创建航空器会话、飞行阶段/复诵/转频/许可的完整 Host 操作、会话生命周期管理、持久化事件去重和多机实机测试均未完成。
+- R01.04、MOD-41 均保持未勾选；产品统计保持 44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 代码提交 [9a196b5](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9a196b56ae194e8f154220e099025bd04214c0fa) 的 [CircleCI](https://app.circleci.com/workflow/b769bc69-3b78-4b52-bbe8-c0fab972aae7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024。
+
+### 下一步
+
+继续 R01.04 的 Host 实际数据接入：把稳定航空器键、Bridge 遥测/交通和目标会话接入 `HostSessionWorkspace`，补全会话生命周期 UI 与真实数据验证。取得 Windows/MSFS 2024 报告时，R01.10 的实机门槛仍按原要求执行。
+
+
+<a id="r0104-bridge-user-session"></a>
+## 2026-12-22 · MOD-01 / R01.04 · Bridge 本机呼号与 Host 自动会话
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮推进 Host 的本机 Bridge 数据源接入；未切换模块，未修改产品验收勾选。**
+
+### 本轮实现
+
+- Bridge 在必要遥测定义之外增加独立可选的 `ATC ID` STRING32 周期请求，读取本机呼号并以 `telemetry.callsign` 输出；重置跟踪上下文时清空缓存。该可选请求失败只报告 `user_callsign_unavailable`，不使必要遥测注册失败，也不影响既有遥测、交通或 METAR 数据。
+- Host.Core 新增 `BridgeTelemetryIdentity` 和 `BridgeUserAircraftSessionTracker`，以保留键 `sim:user` 创建/替换本机呼号会话。呼号匹配忽略空白和大小写；同一呼号不重置历史，呼号变化则移除旧会话并创建新会话；不接管或清理不属于跟踪器的同名会话。
+- WPF Host 增加实验性 Bridge 接入面板：选择 `YunjiSimConnect.exe` 和本机初始席位，加载随程序发布的机场目录/映射账本，启动现有 `LiveAirportBridgeSupervisor`，读取遥测、显示连接/遥测状态并自动创建本机会话。连接断开、进程变化或窗口关闭时清理自行创建的会话和子进程。
+- Host 明确标注当前不会自动导入模拟器交通目标；避免把交通对象的进程/代次内 ObjectId 当作稳定会话键。
+
+### 尚未完成
+
+- 交通目标到多航空器会话的稳定标识映射。
+- 独立飞行 ID，用于同一呼号重新加载/新航班时隔离会话。
+- 从飞行阶段或电台状态推断本机初始管制席位；当前由连接面板手动选择。
+- 用遥测持续更新会话的高度、位置、阶段、复诵、转频和许可状态。
+- WPF 桌面运行人工验收和真实 MSFS 2024 的 `ATC ID` / Bridge 连接验证。
+
+### 验证
+
+- 本地 Core 734/734、Host 工作区 14/14、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 新增 Host 测试覆盖有效/非法呼号解析、会话创建、同呼号不重置历史、呼号变化替换、清理所有权、外部保留键不接管、无效遥测忽略和非法初始席位。
+- 代码提交 [75746c0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/75746c089599f0a498331c37385ac15268a6bb2b) 的 [CircleCI](https://app.circleci.com/workflow/8006f7d0-b68e-40e1-b3e9-d10bfb9929f3) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024 实机验证。
+
+### 下一步
+
+继续 R01.04 的真实会话数据接入：先定义稳定飞行/航空器身份并接入交通目标会话，再解决席位的可信来源，最后在 Windows/MSFS 2024 中验证自动会话、重载隔离与断开恢复。R01.10 的真实 MSFS 2024 运行门槛保持开放。
+
+
+<a id="r0104-flight-sequence"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 本机飞行序列与同呼号重载隔离
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮为本机自动会话增加飞行序列隔离；未解决交通目标稳定身份，未修改产品验收勾选。**
+
+### 本轮实现
+
+- Bridge 遥测增加进程内 `flightSequence`：初值 1，`FlightLoaded` 或机型标题变化时递增；暂停、恢复、定位、遥测 stale 不递增；进程重启后从 1 重新开始。该序列只在当前 Bridge 进程内有意义。
+- Host 新增正整数字段校验，`BridgeUserAircraftSessionTracker` 要求有效 `flightSequence`。序列变化会清空其拥有的 `sim:user` 会话；新呼号到达后创建新会话，同呼号也不沿用旧历史。缺少或非法序列时不管理自动会话。
+- Host UI 仍在 Bridge 进程变化、断开和窗口关闭时清理自动会话；飞行序列变化由跟踪器处理。
+- 更新 [sdk/README.md](../sdk/README.md)、[Windows Host README](../src/ChineseAiAtc.Host/README.md) 和 [API 参考](API_REFERENCE.md)。
+
+### 验证
+
+- 本地 Core 734/734、Host 工作区 18/18、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。
+- 新增 4 项测试覆盖 `flightSequence` 解析、同呼号新序列替换、新序列缺呼号时先清理后恢复、缺少序列时忽略。
+- 代码提交 [7f88329](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7f88329f70535de8e0ce75101a5ddda7783cfb30) 的 [CircleCI](https://app.circleci.com/workflow/4060cc49-723b-4c87-bc6d-025bb253cc90) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已编译官方 SDK Bridge、构建 WPF Host 并运行 Host 工作区测试。未运行真实 MSFS 2024，`FlightLoaded` 和机型标题事件的实际时序仍未实机验证。
+
+### 尚未完成
+
+- 模拟器交通目标的稳定身份映射，以及交通目标到 ATC 会话的自动建立。
+- 跨 Bridge 进程的持久飞行身份/会话恢复。
+- 从飞行阶段或电台状态推断本机初始管制席位。
+- 用遥测持续更新会话高度、位置、阶段、复诵、转频和许可状态。
+- WPF 连接面板与 Bridge 的实机联合验收。
+
+### 下一步
+
+继续 R01.04 的交通目标会话接入前，先为交通目标定义不依赖进程/代次内 ObjectId 的稳定身份与缺席清理规则；没有足够证据时不得把交通对象 ID 当作跨代会话键。R01.10 的实机报告门槛仍保持开放。
+
+
+<a id="r0104-traffic-token"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标稳定 Token 与缺席清理
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮实现交通目标的稳定身份与缺席清理规则；尚未把交通目标映射为 ATC 会话，未修改产品验收勾选。**
+
+### 本轮实现
+
+- `sdk/traffic.hpp` 新增 `IdentityRegistry`。只有通过交通批次校验的 Target 才进入注册表；token 由 SimConnect 对象 ID 与 ATC ID、航司、航班号、机型标题的连续性决定。
+- 同一对象 ID 的身份字段变化会分配新 token；不再出现的对象只在完整枚举后被退休；没有完整结束、无法证明缺席的枚举不会退休目标。
+- `FlightLoaded` 或机型标题变化时清空交通身份映射；暂停、恢复、定位、遥测 stale 不复位该映射。token 在同一 Bridge 进程内不复用，跨进程不持久，Host 必须同时使用连接进程实例。
+- Bridge 的 `trafficTarget` 输出新增 `trafficToken`；Host 要求它是正整数，并在同一批次内唯一。`BridgeTrafficTarget` 已携带该值，供后续会话映射使用。
+- 这仍是身份与隔离规则，不代表对象 ID 已成为全局身份，也不证明目标连续或可用于放行证据。
+
+### 验证
+
+- 新增 portable `IdentityRegistry` 测试：不同对象同呼号获得不同 token、完整枚举退休缺席目标、不完整枚举保留目标、身份变化分配新 token、重置后不复用、用户航空器不分配 token。
+- 新增 Host 测试：重复 `trafficToken` 使批次在 Host 侧失败，不会被当作完整交通集合。
+- 本地 `sdk/traffic_test.cpp` 通过（本地缺少 UBSan 运行库，未带 sanitizer 运行；CircleCI 以 sanitizer 编译）；Core 735/735、Host 18/18、Python 报告核对 11/11 通过，WPF Host Release 构建 0 警告。
+- 代码提交 [96581d4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/96581d40239e29fcec75141d9090621c39ff978e) 的 [CircleCI](https://app.circleci.com/workflow/7c1d1771-04ac-4013-80b0-a134dba3bfef) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；CircleCI 已以 UBSan 编译并运行 portable 交通测试。未运行真实 MSFS 2024，交通对象 ID 复用与 `FlightLoaded` 实际时序仍需实机核对。
+
+### 尚未完成
+
+- 将 `trafficToken` 映射为 ATC 会话：需要定义交通会话准入、初始席位/席位来源、与用户会话及手动会话的冲突处理，以及基于完整交通快照的缺席清理。
+- 跨 Bridge 进程的持久会话或身份恢复。
+- 交通目标的 cockpit/radio 交互以及交通来源和代次的 UI 呈现。
+- WPF 与 Bridge 的实机联合验收。
+
+### 下一步
+
+原计划把 `processInstance + flightSequence + trafficToken` 作为同一 Bridge 进程内的稳定会话键；实际实现中 `trafficToken` 在 Bridge 进程内不复用，因此会话键采用 `processInstance + trafficToken`，`flightSequence` 仅用于清理同呼号本机会话。完整交通快照缺席清理由下一节实现；不得把 trafficToken 当作跨进程持久 ID。R01.10 的实机报告门槛仍保持开放。
+
+
+<a id="r0104-traffic-sessions"></a>
+## 2026-12-22 · MOD-01 / R01.04 · 交通目标会话准入与缺席清理
+
+**当前任务仍为 🔄 MOD-01 / R01.04。用户继续后，本轮把上一轮的交通 `trafficToken` 接入会话工作区；采用操作员显式准入，不自动创建全部交通会话，未修改产品验收勾选。**
+
+### 本轮实现
+
+- 新增 `BridgeTrafficSessionTracker`：只有完整交通快照中的目标可由操作员建立会话，且目标必须属于该快照；初始管制席位由操作员选择，不自动推断。
+- 交通会话键为 `sim:traffic:{processInstance:N}:{trafficToken}`，不把呼号或 SimConnect ObjectId 单独作为身份。同呼号不同 token 可同时存在，按呼号路由会返回歧义。
+- 完整快照缺席目标或 Bridge 进程变化时移除跟踪器拥有的会话；不完整/空快照不推断缺席；不会重建操作员手动移除的会话；不清理外部同名会话。
+- WPF Host 增加“Bridge 交通目标（完整快照）”面板、初始席位选择和“建立会话”按钮。目标列表只在当前完整交通快照时提供；进程变化、连接断开、飞行/机型变化或窗口关闭时清理交通会话。
+- Host 明确保留人工准入步骤，避免在自动身份和席位规则未经实机验证前为所有 AI 交通创建 ATC 会话。
+
+### 验证
+
+- 新增 7 项 Host 测试，覆盖完整快照/目标成员资格、稳定会话键、重复建立拒绝、非法呼号/席位、完整与不完整缺席清理、进程变化清理、空观测不清除、仅清理自有会话、同呼号独立会话与歧义路由。
+- 本地 Core 735/735、Host 25/25、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告。
+- 代码提交 [5131de4](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/5131de4a05138604ac78ecbedb8581a796b54a38) 的 [CircleCI](https://app.circleci.com/workflow/d4d96ad1-f96b-4fba-9bc5-3d8e8e9a4a2a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success。未运行真实 MSFS 2024，WPF 交通面板尚未人工验收。
+
+### 尚未完成
+
+- 自动交通会话准入策略及可信的初始席位来源。
+- 跨 Bridge 进程的持久会话恢复。
+- 交通目标列表的实际运行性能、状态刷新与操作员交互验收。
+- 交通会话的遥测高度/位置/阶段更新、复诵和许可操作。
+- MSFS 2024 实机中的 `FlightLoaded`、进程变化、完整交通快照和 token 生命周期核对。
+
+### 下一步
+
+继续 R01.04：优先在真实 Windows/MSFS 2024 中验证交通 token、完整快照和缺席退休的实际行为；再决定自动准入策略及初始席位来源，不能把操作员手动准入当作自动多机管制已完成。R01.10 实机报告门槛保持开放。
+
+
+<a id="completion-all-20261222"></a>
+## 2026-12-22 · 用户要求完成全部功能：当前结论与必需外部条件
+
+用户要求“完成所有”。不能在此环境中诚实地把 44 个模块或 140 个追踪项标记为全部完成；本轮未修改代码、未改变任何产品勾选，也未将未实测功能标为通过。
+
+当前正式状态仍是：
+
+- 44 个模块：☑️ 0、🔄 9、⚠️ 1、☐ 34。
+- 140 个追踪项：☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 当前主线 R01.04 和 R01.10 均未达到产品验收条件；R01.04 的交通 token、WPF 交通面板等均未经过真实 Windows/MSFS 2024 验收。
+- 其他未完成模块包括但不限于雷达与雷达引导、机场地图与滑行引导、飞行计划与 AIRAC、机模兼容、豆包 STT/TTS、复诵/转频的完整 Host 联动、副驾驶与客舱广播、Global Audio Manager、气象/ATIS、记录回放/着陆分析、交通与多人联机、账号与云服务、完整 UI 和唯一 Windows 安装程序。
+
+要完成全部功能，以下条件不能由当前 AArch64 Linux/Android 环境自行生成或替代：
+
+1. **真实 Windows + MSFS 2024 实机环境**（最好是可持续迭代的 Windows 11 测试机或远程访问）：用于官方 SDK Bridge 的真实 SimConnect/CommBus/METAR 运行验证、真实 COM 读写、机场设施与地景映射、交通目标生命周期、机模能力、WPF Host 实际操作和全航程验收。当前环境无法运行 MSFS 2024 或 Windows WPF。
+2. **豆包 STT/TTS 授权与额度**：模型、授权音色 ID、账户额度、服务凭据；需通过受保护配置提供，不在对话中明文发送。没有这些只能写适配器和假实现测试，不能完成语音功能验收。
+3. **AI 对话模型/服务与账号**：本机确定性 Core 不能替代真实 AI 对话；需明确可用模型、服务端、凭据、额度和国内可达方案。
+4. **国内云服务、短信验证和账号方案**：供应商、真实免费额度和短信成本、账户、验证码与数据合规方案；否则账号注册登录与云服务模块不能验收。
+5. **Windows 安装与兼容测试资源**：用于构建并在家庭电脑、网吧电脑上验收 `Chinese-AI-ATC-Pro-Setup.exe`、MSFS 自动检测、环境检测、自动更新、配置保存、安全退出和完整卸载的 Windows 环境。
+6. **SimBrief/AI 或其他服务的实际测试输入**：若对应模块需要真实账户或授权，需提供测试账户/计划或明确仅做接口适配器的验收边界。
+
+当前环境可以继续完成的是：不依赖 Windows/MSFS 和外部服务凭据的离线 Core 算法、确定性规则、数据验证、Host 适配层、测试、文档和 CI 能编译的代码。但这些工作不能关闭上述实机、外部服务、完整 UI、安装程序和全产品兼容性门槛。
+
+在用户提供上述资源之前，任何“全部完成”的结论都会违反原五项验收规则和“不得伪造/不得提前打勾”的项目约束。下一步需用户至少先提供第 1 项实机测试环境和第 2、3 项语音/AI 服务配置；否则只能按清单继续离线部分，不能完成全部。用户随后选择按清单继续离线开发，见下一节。
+
+
+<a id="r0109-host-history"></a>
+## 2026-12-22 · MOD-01 / R01.09 · Host 本地历史接入与查询窗口
+
+**用户确认按清单继续离线开发。本轮推进 R01.09 的 Host/UI 集成，不依赖 Windows/MSFS 2024 或外部服务凭据；R01.09 / MOD-01 继续 🔄，未修改任何产品勾选。**
+
+### 本轮实现
+
+- `HostSessionWorkspace` 构造函数新增可选 `IAtcSessionEventJournalSink`，只用于之后通过 `AddAircraft` 创建的会话；已有管理器会话的持久化配置不被静默替换。
+- `AtcSessionSummary` 增加 `EventJournalPersistenceStatus` 和 `EventJournalPersistenceErrorCode`，Host 在所选会话详情中显示历史存储状态及错误码。
+- 新增 `HostHistoryWorkspace`，以单个本地目录提供会话列表、通话搜索、复诵历史读取和整会话 JSONL 导出；默认目录 `%LOCALAPPDATA%\ChineseAiAtcPro\history`。文件导出先校验完整会话，写入临时文件后再替换目标；导出目标不得位于通话历史目录内，避免覆盖活动日志或污染历史目录。它不删除、不修改源文件，也不写云端。
+- WPF Host 增加“通话历史...”窗口：支持按会话、呼号、内容关键词和管制席位查询通话；打开时默认加载最近最多 500 条；复诵页按所选会话加载；导出只针对具体会话并重新校验完整事件日志。
+- 历史目录初始化失败时，Host 以内存模式继续运行并在日志中说明；所选会话会显示持久化降级及错误码。持久化失败不中断管制会话处理。
+- 历史窗口仅做本地读取；损坏或不完整文件不会作为部分历史展示。尚未加入日期范围筛选、记录保留/清理、静态加密、云备份或历史会话恢复。
+
+### 验证
+
+- 新增 4 项 Host 测试：
+  - 通过 Host 工作区创建会话、发送通话，重新打开历史目录后能列出会话、检索通话并导出完整事件日志；
+  - 历史目标路径不可写/被文件占用时，ATC 处理仍成功，会话摘要进入 Degraded 并带错误码；
+  - 本地历史可读出完整复诵生命周期；
+  - 文件导出拒绝写入通话历史目录，并可在其他目录生成可重新校验的会话日志。
+- 本地 Core 735/735、Host 29/29、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- WPF 历史窗口尚未在 Windows 桌面人工运行验收；代码提交 [cd8c859](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cd8c859688b5d41a74999cd4045bdfd9f8e6be7d) 的 [CircleCI](https://app.circleci.com/workflow/b604d06f-71d0-40f4-af8b-c5c1e8865c5f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 这是 R01.09 的离线 Host 预览集成，不是最终产品 UI 验收。保留策略、静态加密、云备份、历史会话恢复、界面日期范围筛选、WPF 运行验收和最终安装程序均未完成。
+- 当前 `main` 产品统计不变：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 下一步按清单继续未阻塞的离线任务；R01.04 的自动交通准入和跨进程身份仍等待实机验证，R01.09 的剩余生产 UI/保留策略与实机运行验收继续保留。不得因测试通过而提前打勾。
+
+
+<a id="r0101-english-mode"></a>
+## 2026-12-22 · MOD-01 / R01.01 · 可配置英文确定性通话模式
+
+**用户继续授权离线开发。本轮推进 R01.01 的可配置英文输出，不依赖 Windows/MSFS 2024 或外部服务凭据；R01.01 / MOD-01 继续 🔄，未修改任何产品勾选。**
+
+### 本轮实现
+
+- 新增 `AtcPhraseologyLanguage`（中文/English）。`AtcResponseEngine` 默认中文，可按语言生成九个 Core 意图的英文管制回复、英文冲突字段澄清和英文安全说明；起飞/着陆等未验证操作仍明确不是许可。
+- `AtcSession` 支持构造时指定语言与 `SetPhraseologyLanguage`；后续管制回复、待复诵分发文本和纠错文本使用所选语言，已有历史与已写事件不被改写。`AtcSessionManager` 在锁内切换全部活动会话，`AtcSessionSummary` 暴露语言。
+- `ReadbackDispatchCoordinator` / `ReadbackCorrectionBuilder` 支持英文复诵文本、英文纠错及英文状态消息，并在结果中携带语言；中文默认路径保持原输出。`AtcIntentParser` 增加英文 `runway ... left/right/center`、`maintain ... feet` / `report altitude ... feet` 字段识别，支撑英文复诵的生成—核对闭环。
+- WPF Host 顶栏增加全局“通话语言”选择器。切换会更新当前所有会话，后续手动、Bridge 本机呼号和交通目标新会话沿用当前语言；所选会话详情显示语言。英文模式只影响后续确定性管制回复、复诵和纠错文本，不改写历史。
+
+### 验证
+
+- 新增 23 项 Core 测试：默认中文；七个席位英文称谓；九意图英文安全文本；英文冲突字段澄清；英文复诵字段解析；英文复诵文本生成、正确核对和错误纠错；会话内语言切换；管理器全局切换；非法语言拒绝。
+- Host 新增 1 项语言切换测试，确认既有和后续会话都使用所选语言。
+- 本地 Core 758/758、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- WPF 通话语言选择器尚未在 Windows 桌面人工运行验收；代码提交 [349c03a](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/349c03ace571dd6ba03c1ce7978ca3253a724d49) 的 [CircleCI](https://app.circleci.com/workflow/9c3d93a8-5a78-446b-98ce-b7356bcdfd4c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 英文模式当前覆盖确定性管制回复、复诵分发文本和纠错文本；完整英文 UI、Core 状态/诊断文本、无线电交接诊断、AI 候选对话、STT/TTS 实际播放和实机验收仍未完成。
+- 本次没有修改任何放行门、许可语义、电台状态、飞行阶段或产品完成勾选。44 模块仍为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项仍为 ☑️ 0、🔄 30、⚠️ 1、☐ 109。
+- 下一步可继续 R01.01 的剩余英文覆盖面，或按清单推进 R01.03 的航司/航线识别与 Host 交互；实机依赖和外部服务的门槛保留。
+
+
+<a id="v18-readback-playback"></a>
+## 2026-12-22 · MOD-18 / V18 · 复诵播报生命周期（离线 Core）
+
+**用户继续离线开发。本轮实现 V18 的播报/失败/取消状态模型，不依赖 Windows/MSFS 2024 或外部语音服务。V18 从 ☐ 进入 🔄，产品完成勾选仍为 0。**
+
+### 本轮实现
+
+- 新增 `ReadbackPlaybackStatus`、`ReadbackPlaybackOperationStatus` 和 `ReadbackPlaybackResult`。`AtcSession` 增加 `StartReadbackPlayback`、`CompleteReadbackPlayback`、`FailReadbackPlayback`、`CancelReadbackPlayback`。
+- 每次播报分配独立 `playbackId`，同一会话同时只允许一个活动播报。播报开始要求当前待复诵指令和 `ReadyToSpeak` 分发文本的指令编号一致；旧 `playbackId` 不能完成、失败、取消或影响新的尝试。
+- 播报完成不把复诵标记为正确，也不清理待复诵指令；失败/取消同样保留待复诵指令，因此仍会阻止席位交接。新指令替换旧指令时会自动取消活动播报。播报消息按当前会话语言输出中文或英文。
+- 新增 `ReadbackPlaybackStarted`、`ReadbackPlaybackCompleted`、`ReadbackPlaybackFailed`、`ReadbackPlaybackCancelled` 事件类型和 `ReadbackPlaybackStatus` 字段；`ReadReadbackHistory` 纳入播报事件；WPF 历史窗口的复诵页增加对应标签。
+- 事件日志 `CurrentSchemaVersion` 升至 3，读取器兼容 1、2、3；新增 schemaVersion 2 兼容回归。旧版本历史仍可读取。
+- 未接入实际 TTS/音频播放器、Host 播报操作或自动播报联动；Host 目前只读取已持久化的播报事件，不能从界面发起播报。
+
+### 验证
+
+- 新增 8 项播报生命周期测试：开始/完成、重复播报拒绝、错误 playbackId、失败后重试不重复分发、取消并保持交接阻断、新指令替换自动取消、未分发拒绝、中英文消息、JSONL 持久化。
+- 新增 1 项 schemaVersion 2 兼容读取测试。
+- 本地 Core 767/767、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 代码提交 [f743e1d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f743e1d91af4cbcba5b6c2f0e06bb5e4e24595c3) 的 [CircleCI](https://app.circleci.com/workflow/b6f61e91-add4-4138-b2a0-97cb45f961c0) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024，未进行 WPF 窗口人工操作验收。
+
+### 边界与下一步
+
+- V18 仍是开发中：实际物理播报由未来的 TTS/音频适配器和 Audio Manager 驱动，当前只有 Core 状态机与事件记录。R01.05–R01.08 的实际音频、Host 交互和实机验收仍在。
+- 产品完成勾选仍为 0。44 模块为 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项为 ☑️ 0、🔄 31、⚠️ 1、☐ 108。V18 是首个从 ☐ 转入 🔄 的追踪项，未新增编号。
+- 下一步可把播报状态接入语音适配器（受豆包/音频资源限制），或在无外部资源时继续清单中的其他离线项；真实 Windows/MSFS 门槛不变。
+
+
+<a id="r0103-airline-route"></a>
+## 2026-12-22 · MOD-01 / R01.03 · 航司与英文航路识别（离线）
+
+**本轮继续 R01.03 的解析识别缺口。产品完成勾选仍为 0；R01.03 / MOD-01 保持 🔄。**
+
+### 本轮实现
+
+- 新增 `AtcRequest.ReportedAirline`。现有中文航司呼号正则现在捕获航司别名，并规范化为中国国际航空、中国东方航空、中国南方航空、海南航空、四川航空、厦门航空、深圳航空、山东航空、春秋航空、吉祥航空共 10 家。
+- 只有当前消息中唯一明确的航司呼号才会产生 `ReportedAirline`；冲突呼号不报告航司，拉丁呼号不猜航司，`AircraftSnapshot.Callsign` 回退也不猜航司。
+- 英文线路提取增加后续英文字段/请求边界，例如 `maintain 3000 feet`、`runway 36`、`ready for departure` 等；没有逗号分隔时也不再把这些字段吞进 `ReportedRoute`。
+- 没有修改任何许可、复诵、电台、飞行阶段或放行逻辑。
+
+### 验证
+
+- 新增 20 条中文航司别名/全称的数据行测试、拉丁呼号不猜航司、冲突呼号不报告航司、飞机快照回退不猜航司、英文路线边界、英文 runway 边界和 ready-for-departure 边界测试，共 26 项 Core 测试。
+- 本地 Core 793/793、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- 代码提交 [58cb330](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58cb330cebf45a5990e15bb18738395db54d997a) 的 [CircleCI](https://app.circleci.com/workflow/757c1e6b-484b-408e-8ac8-1bcfacf65be7) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host 并运行 Host 测试。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 本轮只完成中文航司别名识别；ICAO/IATA 代码到航司身份的核实映射、英文航司名、口头呼号读音、IATA/ICAO 区分和完整国内航司库属于 R10 / MOD-20，不得据本轮结果提前勾选。
+- Host 当前还未显示 `ReportedAirline`；R01.03 的统计与 Host 展示仍在后续任务范围。
+- 产品统计保持：44 模块 ☑️ 0、🔄 9、⚠️ 1、☐ 34；140 追踪项 ☑️ 0、🔄 31、⚠️ 1、☐ 108。
+- 下一步继续离线清单中的未阻塞任务；R01.03 的航司库/拉丁识别和 R10 需要更完整的数据与核实记录。
+
+
+<a id="r1301-shared-audio-queue"></a>
+## 2026-12-22 · MOD-27 / R13.01 · 全角色共享音频队列（离线 Core）
+
+**本轮开始 MOD-27。实现 Global Audio Manager 的第一块共享队列基础，不依赖 Windows/MSFS 2024 或豆包语音服务。MOD-27 从 ☐ 进入 🔄，R13.01 进入 🔄；产品完成勾选仍为 0。**
+
+### 本轮实现
+
+- 新增 `AudioRole`（ATC、Copilot、Captain、Purser、CabinCrew、SystemAlert，并预留 ATIS、Preview）、`AudioRequest`、`AudioQueueEnqueueStatus` / `AudioQueueEnqueueResult` 和 `GlobalAudioQueue`。
+- 所有角色共用同一个线程安全 FIFO 队列。入队校验角色、语言、请求编号和文本长度；拒绝待播报队列中已出现的请求编号；`TryDequeue` 按 FIFO 取出；`Snapshot` 返回副本；`Clear` 清空队列。
+- 约束为请求编号 1–128 字符、文本 1–4096 字符；请求编号只在当前待播报队列内唯一，出队后允许复用，直到后续加入播放历史/去重。
+- 未实现语音合成或实际播放、优先级与抢占、过期丢弃、分角色音色/音量设置、暂停/恢复、播放历史；Host、语音适配器和 V18 播报状态机尚未消费该队列。当前不能把该队列等同于可播放的 Global Audio Manager。
+
+### 验证
+
+- 新增 4 项 Core 测试：全部角色共享 FIFO、待播报重复编号不替换原请求、非法/超限请求与边界、Snapshot/Clear 不暴露队列内部状态。
+- Windows 核心回归过滤器新增最近语言、航司、播报和队列测试类，后续 Windows 验收会执行它们。
+- 本地 Core 797/797、Host 30/30、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [58c31de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/58c31de9ad9f5e4d278471febab4b262e6c5fed9) 的 [CircleCI](https://app.circleci.com/workflow/6acee239-66df-4a7c-9662-70fa6fbc64c2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已运行扩展后的 Core 回归（含最近语言、航司、播报和队列测试类）并构建 Host。
+- 未运行 MSFS 2024，也未进行 WPF 音频相关人工操作。
+
+### 边界与下一步
+
+- 产品统计更新为：44 模块 ☑️ 0、🔄 10、⚠️ 1、☐ 33；140 追踪项 ☑️ 0、🔄 32、⚠️ 1、☐ 107。MOD-27 / R13.01 由未开始进入开发中；MOD-28 及其余语音优先级项仍未开始。
+- 下一步可沿 R13 继续优先级、过期、抢占/恢复和播放历史，再接 V18 播报状态与未来 TTS 适配器；这些都需要补齐后才可验收 Global Audio Manager。
+
+
+<a id="r1302-priority-expiry"></a>
+## 2026-12-22 · MOD-28 / R13.02、R13.05、R13.08 · 音频优先级与过期（离线 Core）
+
+**本轮继续 R13，实现共享队列的优先级排序与过期丢弃。MOD-28 进入 🔄；但还没有活动播放、抢占或恢复，不能视为完整语音优先级模块。**
+
+### 本轮实现
+
+- `AudioPriority` 增加 Routine、Normal、High、SafetyCritical；`AudioRequest` 增加优先级和可选 UTC 过期时间。
+- `GlobalAudioQueue` 从 FIFO 升级为按优先级降序、同优先级 FIFO 的调度顺序。安全关键条目在队列排序上先于普通/客舱条目。
+- `TryDequeue(out request, nowUtc?)` 先清理已到期条目再取队首；`PruneExpired(nowUtc)` 单独清理；`Snapshot`/`Count` 在未提取时仍能看到待清理的过期条目。过期时间必须为有效 UTC，`default` 或非 UTC 偏移会被拒绝。
+- 没有实现活动播放抢占、同通道锁定、恢复/取消、分角色音色音量、暂停/恢复、播放历史、Host 或 TTS 消费。若已有音频正在播放，当前队列不能中断它；R13.02/R13.08 仅部分完成。
+- 3 项新增队列测试覆盖优先级与同级 FIFO、过期清理、取队首前清理；非法优先级和非法过期时间纳入既有校验测试。
+
+### 验证
+
+- 本地 Core 800/800、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误。
+- Windows 核心回归过滤器已包含 GlobalAudioQueueTests，后续 Windows 验收会执行新增测试。
+- 代码提交 [d3dc998](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d3dc99801e1cec3cba43e5a66038a42fe31fd06a) 的 [CircleCI](https://app.circleci.com/workflow/87814b4d-fbf1-461e-8570-70d18a025163) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 产品统计更新：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 35、⚠️ 1、☐ 104。R13.03/R13.04 仍未开始；产品完成勾选仍为 0。
+- 下一步沿 R13 继续活动播放/同通道锁定、抢占与恢复策略、角色音色音量、暂停/恢复和播放历史；之后接入 V18 播报状态和未来语音适配器。
+
+
+<a id="r1303-active-playback"></a>
+## 2026-12-22 · MOD-28 / R13.03、R13.04 · 活动播报与单输出防重叠（离线 Core）
+
+**本轮把共享队列接入活动播报管理，建立单输出下的不重叠保证。还没有通道级并发、抢占、暂停/恢复或实际 TTS。**
+
+### 本轮实现
+
+- 新增 `GlobalAudioManager`、`AudioPlayback`、`AudioPlaybackResult`、`AudioPlaybackOperationStatus`。管理器复用 `GlobalAudioQueue` 的优先级/过期队列。
+- `TryStartNext(nowUtc?)` 在没有活动播报时取出当前最高优先级、未过期请求；有活动播报时返回 `PlaybackAlreadyActive`，不会开始第二条，也不会改变待播报队列。
+- `CompletePlayback`、`FailPlayback`、`CancelPlayback` 必须使用当前活动的准确 playbackId；错误或旧 ID 返回 `PlaybackNotFound`，不影响活动播报。完成/失败/取消释放活动槽；下一条仍需显式 `TryStartNext`，不自动连播。
+- 当前采用一个逻辑输出，所有角色全局串行；没有通道级并发或角色到物理通道映射。活动播报完成后不保留历史记录。
+- 失败/取消原因裁剪到 256 字符，未提供时使用默认中文消息。Host、V18 状态机和未来 TTS 适配器尚未消费该管理器。
+
+### 验证
+
+- 新增 4 项 Core 管理器测试：单活动防重叠与准确完成、错误 ID 不影响活动播报、优先级和过期跳过、失败/取消释放后可开始下一条、无待播报/非法 ID 处理。
+- Windows Core 回归过滤器新增 `GlobalAudioManagerTests`。
+- 本地 Core 804/804、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [fd06a8c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/fd06a8c68463f0405b8dfe1168c87c582820633e) 的 [CircleCI](https://app.circleci.com/workflow/00a6ff83-b922-4e2b-b8c4-f99b77ed90be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 当前只有单逻辑输出；"同通道"尚未按通道建模。抢占、安全提示中断、暂停/恢复、播放历史、分角色音色/音量、设备断开检测和实际音频播放仍未实现。
+- 为避免把取消 API 误报为完整策略：R13.03、R13.04 进入 🔄；R13.04 缺少中断后的恢复/取消策略，R13.07 仍未开始。产品完成勾选仍为 0。
+- 44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 37、⚠️ 1、☐ 102。MOD-28 继续 🔄。
+- 下一步沿 R13 继续活动抢占/暂停恢复与通道模型，之后接入 V18 和真实 TTS/语音资源。
+
+
+<a id="r1302-preemption"></a>
+## 2026-12-22 · MOD-28 / R13.02、R13.04、R13.08 · 音频抢占与停止确认（离线 Core）
+
+**本轮在单输出活动播报之上加入严格优先级抢占请求、停止确认和取消/重排队策略。没有实际音频或 TTS；没有新增产品完成勾选。**
+
+### 本轮实现
+
+- `AudioRequest` 增加 `AudioInterruptionPolicy`：Cancel（默认，丢弃被中断请求）或 Restart（整段重新排队）。
+- `GlobalAudioQueue` 增加 `TryPeek`，在返回下一请求前清理过期条目；管理器同时占用活动播报 ID 与待播报 ID。
+- `GlobalAudioManager.TryStartNext`：
+  - 活动播报存在且待播报队首优先级严格更高时，返回 `InterruptionRequired`，不开始新音频；
+  - 重复调用返回 `WaitingForStopConfirmation`；
+  - 同优先级或低优先级不会抢占。
+- 宿主必须确认已物理停止当前活动播报并调用 `ConfirmStopped(playbackId)`；只有当前活动 ID 被接受。Cancel 丢弃被中断请求，Restart 将整段重新入队。确认后宿主需显式再次调用 `TryStartNext` 才能开始下一条。
+- 当前仍是一个逻辑输出的全局串行；没有通道级并发或角色通道映射。整段 Restart 不等于从已播片段继续的 Resume；PTT、物理停止验证、实际音频中断、分角色音色/音量、暂停/恢复、播放历史均未实现。
+
+### 验证
+
+- 新增 5 项测试：`TryPeek` 清理过期且不移除下一请求；活动 Routine 遇到 SafetyCritical 触发抢占请求并需要 ConfirmStopped；Restart 在更高优先级完成后重新播放；同/低优先级不抢占；无停止请求或错误 ID 的 ConfirmStopped 被拒绝。
+- 本地 Core 809/809、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [3dd505c](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/3dd505cc7105a10616ccc384b0a40730f0d41272) 的 [CircleCI](https://app.circleci.com/workflow/28cf3738-6019-4087-9105-8dc4e1696ad9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests 并构建 Host。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 当前实现的是“Host 驱动抢占请求 + 停止确认”的 Core 状态，不证明真实音频已被停止或实际播放已完成；`TryStartNext` 必须由宿主调用才能发现抢占需求。
+- R13.02/R13.04/R13.08 继续 🔄，因为缺少真实音频、通道模型、片段恢复、PTT 和恢复/取消策略的完整实现；R13.07 仍未开始。
+- 产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 37、⚠️ 1、☐ 102。下一步继续通道模型和角色音频设置/历史，或把 Core 播报状态接入未来语音适配器。
+
+
+<a id="r1307-pause-history"></a>
+## 2026-12-22 · MOD-27 / R13.07 · 手动暂停/恢复与播放历史（离线 Core）
+
+**本轮继续 R13，在活动播报管理器中加入手动暂停/恢复和终态播放历史。没有真实音频或 Host 接入。**
+
+### 本轮实现
+
+- `PausePlayback(playbackId)` / `ResumePlayback(playbackId)` 只接受当前活动 ID。暂停后仍占用单输出活动槽，`TryStartNext` 返回 `PlaybackPaused`；重复暂停/恢复分别返回 `AlreadyPaused`/`NotPaused`。
+- 抢占停止确认待处理时，暂停/恢复返回 `WaitingForStopConfirmation`，不能绕过停止确认。完成、失败、取消或确认停止会清除暂停状态。
+- `PlaybackHistory` 保存终态尝试（Completed、Failed、Cancelled、Stopped），包含请求、播放 ID、开始/结束 UTC、状态和消息，按终态顺序返回副本，最多 1024 条。`ClearPlaybackHistory` 清空历史。
+- 暂停/恢复是活动尝试的状态变化，不单独占历史条目；历史仅在内存中，不证明物理音频已播放。
+- 仍未实现实际音频暂停/恢复、片段级恢复、通道并发、角色音色/音量、Host 或 TTS 接入；历史也不持久化。
+
+### 验证
+
+- 新增 4 项测试：暂停/恢复准确 ID 与单输出活动槽保持；暂停态也能进入抢占停止确认流程；完成/失败/取消/停止四类终态历史、时间戳、清理；历史上限 1024 条丢弃最旧条目。
+- 本地 Core 813/813、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [f511e82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f511e8207d0e105bf281e2b84fd21a14798d649f) 的 [CircleCI](https://app.circleci.com/workflow/f052e67f-effa-4d22-9a40-5f7d618ceeb5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests 并构建 Host。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R13.07 进入 🔄（手动暂停/恢复与历史已具备 Core 状态/内存记录，但无实际音频与 Host 集成）；产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 38、⚠️ 1、☐ 101。
+- 下一步继续 R13 的通道模型、角色音色/音量与 Host/TTS 接入；R13.06 仍未开始。
+
+
+<a id="r1306-role-settings"></a>
+## 2026-12-22 · MOD-27 / R13.06 · 分角色音频设置（离线 Core）
+
+**本轮增加分角色音色/音量/语速/风格的配置存储与校验。没有授权音色或其他实际音频能力。**
+
+### 本轮实现
+
+- 新增 `GlobalAudioSettings`、`AudioRoleProfile`、`AudioSettingsUpdateStatus`、`AudioSettingsUpdateResult`。
+- 八个角色（ATC、副驾驶、机长、乘务长、客舱、系统警报、ATIS、试听）各自有配置：可选 VoiceId、音量 0–100、语速 0.5–2.0（仅本地输入范围）、可选 Style。默认 VoiceId/Style 为 null、音量 80、语速 1.0。
+- `UpdateProfile` 校验角色、音量、有限语速、音色 ID 最长 128、样式最长 64；裁剪可选文本，空白归一为 null；非法输入不改变已有配置。`GetProfile`、`Snapshot`、`Reset` 提供读取、快照和恢复默认。
+- VoiceId 只是调用方提供的字符串：没有授权音色列表、模型/参数支持或额度验证，不能据此声称豆包或其他供应商可用。未实现语言分支音色、通道映射、Host 设置界面、持久化或 TTS 消费；当前 `GlobalAudioManager` 不读取这些设置。
+
+### 验证
+
+- 新增 5 项 Core 测试：八角色默认值；文本归一与角色隔离；边界值；非法角色/音量/语速/长度不修改现有配置；Reset 恢复默认。
+- 本地 Core 818/818、Host 30/30、Python 报告核对 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [f974596](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f974596fc09e47d251183d97e2e1e648289c24ea) 的 [CircleCI](https://app.circleci.com/workflow/a40b602d-8b2c-448a-8190-aa171914899f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioSettingsTests 并构建 Host。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R13.06 进入 🔄，但所有 R13 项都仍为进行中；产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
+- 下一步继续通道模型与单输出/同通道不重叠的衔接、语言分支音色和供应商授权验证，再接入 Host/TTS；当前设置只能在未来由适配器读取，不能独立产生声音。
+
+
+<a id="r1306-host-audio-settings"></a>
+## 2026-12-22 · MOD-27 / R13.06 · 分角色音频设置的 Host 界面与本地保存（离线 Host）
+
+**本轮把分角色音频配置接入 WPF Host 和本机持久化，仍不产生实际语音。**
+
+### 本轮实现
+
+- 新增 `HostAudioSettingsWorkspace`：默认路径 `%LOCALAPPDATA%\ChineseAiAtcPro\audio-settings.json`，版本化 JSON；保存使用临时文件后替换。缺失文件使用默认配置；损坏、超大、版本不支持或含无效角色项时给出状态/告警，保留默认或有效项，不向 UI 抛异常。
+- Host 新增“音频设置...”窗口，支持八个角色（ATC、副驾驶、机长、乘务长、客舱、系统警报、ATIS、试听）的 VoiceId、音量、语速、风格编辑、应用保存与全部恢复默认。MainWindow 启动时加载设置并在日志记录状态。
+- 窗口明确标注：语音服务未接入，不能试听或产生真实语音；Voice ID 仅作本地输入，不验证供应商授权、模型或额度；通道映射、语言分支音色仍未实现。
+- 没有实际 TTS、语音列表、Host 播放/暂停控制、音频历史窗口或 MSFS 2024 实机验证。
+
+### 验证
+
+- 新增 4 项 Host.Core 测试：缺失文件使用默认；保存后重开加载并保留角色配置；损坏 JSON 回退默认并告警；无效角色项跳过而有效项加载。
+- 本地 Core 818/818、Host.Core 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [284ed3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284ed3b62208e0fd1a8b03bfd53c43ddc1dfce75) 的 [CircleCI](https://app.circleci.com/workflow/373a7ac4-df6d-4459-87a8-d7d4b93bd444) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+
+### 边界与下一步
+
+- R13.06 保持 🔄：真实语音服务、Provider 音色/额度验证、通道与语言分支、试听以及实际播放尚未实现。产品完成勾选仍为 0。
+- 产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
+- 下一步继续授权音色/供应商状态、通道模型和实际 TTS/播放控制接入；当前窗口只保存本地配置。
+
+
+<a id="r1306-language-voices"></a>
+## 2026-12-22 · MOD-27 / R13.06 · 中英文分支音色配置（离线 Host/Core）
+
+**本轮为角色音频配置增加中文/English 分支音色，仍不验证供应商音色，也不产生真实语音。**
+
+### 本轮实现
+
+- `AudioRoleProfile` 增加可选 `ChineseVoiceId` / `EnglishVoiceId`，默认 `VoiceId` 继续作为回退；`UpdateProfile` 校验三者长度并裁剪、空白归一为 null。
+- `GlobalAudioSettings.GetEffectiveVoiceId(role, language)`：中文使用 ChineseVoiceId，否则默认 VoiceId；English 使用 EnglishVoiceId，否则默认 VoiceId；无效角色、未配置或无效语言返回 null。没有供应商授权、模型、额度或实际可用性验证。
+- WPF“音频设置...”窗口增加中文/English Voice ID 输入；Host 本地 JSON 文件保持 schema v1，旧文件缺少新字段时按 null 读取；保存后三个音色字段往返保留。
+- 仍没有实际 TTS、试听、Provider 音色列表、通道映射或语言分支音色的真实服务验证。
+
+### 验证
+
+- 新增 1 项 Core 测试（6 项设置测试）：语言覆盖优先、默认回退、未配置/无效角色返回 null；Host 往返测试覆盖默认/中文/English 三个 Voice ID。
+- 本地 Core 819/819、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [022d3bd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/022d3bd52d98a47466f8ddffa7eaf6b533eeff0c) 的 [CircleCI](https://app.circleci.com/workflow/38fc0ccc-b341-43be-8768-2563a5acedd5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+
+### 边界与下一步
+
+- R13.06 保持 🔄；产品完成勾选仍为 0。语言分支只是配置层，不代表语音服务支持或音色已授权。
+- 产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
+- 下一步继续 Provider 授权/可用状态、通道模型、实际 TTS 适配器和 Host 播放控制；在 Windows/凭据就绪前不得把配置窗口当作可用语音功能。
+
+
+<a id="r1303-logical-channels"></a>
+## 2026-12-22 · MOD-28 / R13.03 · 逻辑输出通道与按通道播放（离线 Core）
+
+**本轮实现逻辑输出通道：每个通道至多一个活动播报，不同通道可并行。还没有角色通道设置、物理输出映射或真实音频。**
+
+### 本轮实现
+
+- `AudioRequest` 增加可选 `OutputChannel`（裁剪、最长 64 字符，空白表示默认通道，通道名按序数比较）。
+- `GlobalAudioQueue` 增加 `TryPeekForChannel` / `TryDequeueForChannel`：按通道选择最高优先级、最旧且未过期的请求，仍使用同一个共享待播队列。
+- `GlobalAudioManager` 改为每通道一个活动播报状态：
+  - 默认通道保留 `TryStartNext`、`ActivePlayback`、`IsStopConfirmationPending`、`IsActivePlaybackPaused` 兼容语义；
+  - 新增 `TryStartNextForChannel`、`ActivePlaybackForChannel`、`ActivePlaybacks` 和按通道的停止/暂停查询；
+  - 同通道已有活动播报时返回 `PlaybackAlreadyActive`，更高优先级请求只对同通道触发 `InterruptionRequired`；
+  - 抢占停止确认、暂停/恢复和完成/失败/取消仍只接受准确的 `playbackId`。
+- 不同通道允许并行，因此调用方必须把不同通道映射到互不相同的物理输出；Core 不验证物理设备。角色到通道的设置、Host/TTS 物理输出绑定、PTT 和片段级恢复仍未实现。
+
+### 验证
+
+- 新增 4 项测试：通道内优先级与空白/裁剪归一；跨通道并行且同通道互斥；抢占只作用于同通道；Restart 后保持原通道。
+- 本地 Core 823/823、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [44237b0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/44237b05174352e62abcdbcbaf592879af883919) 的 [CircleCI](https://app.circleci.com/workflow/cc3ac58e-9f18-4c17-93e6-f979e13719af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 GlobalAudioManagerTests/GlobalAudioQueueTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R13.03 继续 🔄：逻辑通道已实现，但角色通道配置、物理输出绑定、设备断线失败、实际音频和同通道实机验证仍未完成。产品完成勾选仍为 0。
+- 产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
+- 下一步把角色/通道映射接入 R13.06 设置和 Host，再接入实际 TTS/播放适配器。
+
+
+<a id="r1306-role-channel"></a>
+## 2026-12-22 · MOD-27 / R13.06 · 分角色输出通道配置（离线 Host/Core）
+
+**本轮把逻辑输出通道接入角色设置和 Host 本地配置。仍然没有物理设备绑定或真实音频。**
+
+### 本轮实现
+
+- `AudioRoleProfile` 增加可选 `OutputChannel`：裁剪后最长 64 字符，空白归一为 null，表示使用 `GlobalAudioManager` 的默认通道。`UpdateProfile` 新增 `InvalidOutputChannel`，非法输入不修改现有配置。
+- WPF“音频设置...”窗口增加“输出通道”输入；Host 本地 JSON 保存该字段，旧文件缺少字段时读取为 null（默认通道）。
+- 通道值只是配置中的逻辑标识。当前 `GlobalAudioManager` 仍从每个 `AudioRequest.OutputChannel` 获取通道，不读取角色设置；Host/TTS 尚未把角色通道复制到请求，也没有物理输出设备绑定或验证。
+
+### 验证
+
+- 扩展 Core 设置测试：默认通道为 null、裁剪/空白归一、最大 64 字符、超长拒绝且不修改；Host 保存/重开测试验证角色通道往返。
+- 本地 Core 823/823、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [7955286](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/795528641a68134e75082462faab1fcce37b7eee) 的 [CircleCI](https://app.circleci.com/workflow/e70d41d5-fe2e-4282-bbf4-c15e7e07bd8c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 Host 并运行 Host.Core 回归。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+
+### 边界与下一步
+
+- R13.06 继续 🔄；产品完成勾选仍为 0。产品统计不变：44 模块 ☑️ 0、🔄 11、⚠️ 1、☐ 32；140 追踪项 ☑️ 0、🔄 39、⚠️ 1、☐ 100。
+- 下一步在 Host/TTS 适配器里把角色通道复制到请求并绑定真实物理输出，随后接入授权音色和实际播放；在设备就绪前不能把不同通道并行当作已验收音频。
+
+
+<a id="r1001-airline-catalog"></a>
+## 2026-12-22 · MOD-20 / R10.01、R10.02、R10.05 · 初始航司呼号目录（离线 Core）
+
+**本轮开始 MOD-20，为已有的十家中文别名建立统一的航司身份目录，并让已知 ICAO 前缀的拉丁呼号能够回填规范航司名。**
+
+### 本轮实现
+
+- 新增 `AirlineCallsignCatalog` 与 `AirlineCallsign`。初始十家航司提供中文名、英文名、ICAO 三字码、IATA 二字码和英文无线电呼号：
+  - 中国国际航空 / Air China / CCA / CA / AIR CHINA
+  - 中国东方航空 / China Eastern Airlines / CES / MU / CHINA EASTERN
+  - 中国南方航空 / China Southern Airlines / CSN / CZ / CHINA SOUTHERN
+  - 海南航空 / Hainan Airlines / CHH / HU / HAINAN
+  - 四川航空 / Sichuan Airlines / CSC / 3U / SI CHUAN
+  - 厦门航空 / Xiamen Airlines / CXA / MF / XIAMEN AIR
+  - 深圳航空 / Shenzhen Airlines / CSZ / ZH / SHENZHEN AIR
+  - 山东航空 / Shandong Airlines / CDG / SC / SHANDONG
+  - 春秋航空 / Spring Airlines / CQH / 9C / AIR SPRING
+  - 吉祥航空 / Juneyao Airlines / DKH / HO / AIR JUNEYAO
+- `AtcIntentParser` 对拉丁呼号提取三字母前缀并查询 ICAO 目录，命中时设置 `ReportedAirline` 为规范中文名；旧的中文别名解析保持不变。两字母 IATA 前缀（如 CA1234）不作为语音呼号映射；未知三字码不猜测航司。
+- 这是十家航司初始子集。未实现完整全国航司库、英文无线电名称识别、中英文读法、航班数字读法与匹配、发音、音频和最终核实。R10.01/R10.02/R10.05 进入 🔄，R10.03/R10.04 仍未开始。
+
+### 数据来源交叉核对
+
+初始目录的代码和英文无线电呼号依据公开来源交叉核对，最终产品仍须用授权的完整数据核实：
+
+- [IATA Current Airline Members](https://www.iata.org/en/about/members/airline-list/)（Air China、China Eastern、China Southern、Shandong、Juneyao 官方成员页）
+- [CAAC 东航云南无线电呼号公示](http://www.caac.gov.cn/XXGK/XXGK/TZTG/201511/t20151103_10703.html)（CES / CHINA EASTERN）
+- [FAA JO 7340.2 Chapter 3](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_1.html)（CHINA EASTERN、HAINAN、SHANDONG、SI CHUAN、XIAMEN AIR、SHENZHEN AIR、AIR SPRING、AIR JUNEYAO 等）
+- [Xiamen Airlines 官方条件](https://cargo.xiamenair.com/Cargo/upload/files/CommonFiles/GCOCE_Xiamen%20Airlines%20General%20Conditions%20of%20Carriage%20for%20Cargo_V1R13.pdf)（MF / CXA）
+- [日本国土交通省春秋航空公示](https://www.mlit.go.jp/report/press/kouku04_hh_000056.html)（9C / CQH）
+- [List of airlines of China](https://en.wikipedia.org/wiki/List_of_airlines_of_China)（AIR CHINA 等公开呼号交叉核对；非最终官方核验）
+
+### 验证
+
+- 新增 11 个测试用例：十家航司的 ICAO 呼号识别；未知三字码与 IATA 前缀不虚构航司；目录区分 IATA/ICAO、大小写查询和呼号查询。本地 Core 834/834、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [00a233d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/00a233dbbaf02b38dc471d5d4b4d19e3a200da0b) 的 [CircleCI](https://app.circleci.com/workflow/624725f5-11fd-43a5-8c01-7c55bde44825) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 Windows 桌面 UI 人工操作或 MSFS 2024。
+- 未运行 Windows 桌面或 MSFS 2024；R10.02 仍只是部分核实/目录层实现，不能声称为完整发音或语音验收。
+
+### 边界与下一步
+
+- MOD-20 从 ☐ 进入 🔄；R10.01/R10.02/R10.05 进入 🔄；R10.03/R10.04 仍未开始。产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 42、⚠️ 1、☐ 97。
+- 下一步扩展完整国内航司数据、英文无线电名称与数字读法、语音呼号匹配和航司核实流程；音频真实 TTS 仍受外部服务阻塞。
+
+
+<a id="r1005-english-callsigns"></a>
+## 2026-12-22 · MOD-20 / R10.05 · 英文无线电呼号识别（离线 Core）
+
+**本轮继续 MOD-20，让已核对的英文无线电呼号进入解析器；尚未实现读法输出、航班号匹配或完整官方核实。**
+
+### 本轮实现
+
+- `AtcIntentParser` 从 `AirlineCallsignCatalog.RadioCallsign` 构建英文呼号识别，支持 `Air China 1234`、`China Eastern 2345`、`Xiamen Air 6789`、`Air Spring 9012` 等十家航司的英文口头呼号，并把 `ReportedAirline` 映射为规范中文名。
+- 英文名称匹配优先于其内部较短的拉丁呼号匹配，避免 `Xiamen Air 6789` / `Shenzhen Air 7890` 同时产生 `AIR6789` 候选而导致误判；仍只在唯一呼号对应唯一航司时报告，冲突时保持不可信。
+- `Callsign` 仍保留去掉空格的呼号表面形式（例如 `AIRCHINA1234`）；未做中英文读法输出、航班数字读音/匹配、别名到航空器会话呼号的规范化，也未完成十家航司全部官方核实。
+
+### 验证
+
+- 新增 10 个英文无线电呼号 DataRow 测试，并继续通过既有中文别名、ICAO、IATA 区分和冲突测试。
+- 本地 Core 844/844、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [1be4a85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/1be4a85ae5e2f2c99fb5a11a7c9538a422be1581) 的 [CircleCI](https://app.circleci.com/workflow/835676d4-8211-4a22-ad97-1f4ea5d86fc2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R10.02/R10.05 继续 🔄；R10.03/R10.04 仍未开始；R10.01 仍是十家初始子集。产品完成勾选仍为 0。
+- 产品统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 42、⚠️ 1、☐ 97。
+- 呼号来源仍以公开 IATA/CAAC/FAA 交叉核对为依据，最终产品须完成授权完整航司库与读音核实；同时应把别名规范化接入会话匹配。
+
+
+<a id="r1003-readout"></a>
+## 2026-12-22 · MOD-20 / R10.03、R10.04 · 呼号称读与规范化（离线 Core）
+
+**本轮增加呼号拆分/规范化键和中英文数字读法文本；没有接入 TTS，也没有改会话匹配。**
+
+### 本轮实现
+
+- 航司目录增加中文简称（沿用现有解析别名：国航、东航、南航、海航、川航、厦航、深航、山航、春秋、吉祥）。
+- `TryResolveCallsign` 支持 ICAO 三字码、中文全称/简称及英文无线电呼号前缀，拆分出航司和确切航班号；保留前导零和可选尾字母；IATA 二字码前缀不识别。
+- `TryNormalizeCallsign` 返回 `ICAO + 航班号` 规范化键，供未来呼号匹配使用。
+- `AirlineCallsignReadout.TryRead` 输出文本：中文示例 `国航幺两三四`（使用洞/幺/两等无线数字），English 示例 `AIR CHINA one two three four`。尾字母读法暂不支持，未接入 TTS。
+- `AtcSessionManager` 尚未使用规范化键匹配会话呼号，避免在未同步清理许可/复诵上下文前改变路由语义；别名匹配集成仍待后续。
+
+### 验证
+
+- 新增 22 个测试用例：11 种呼号形式规范化、IATA/未知/缺号拒绝、9 组中英文读法、IATA/未知/尾字母/无效语言拒绝；既有解析和会话测试继续通过。
+- 本地 Core 866/866、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [6545427](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/654542788f31ec5cbc8e6ebc688e990d2e080595) 的 [CircleCI](https://app.circleci.com/workflow/e24963a9-6a4e-4c1d-b088-01973d4f2d59) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R10.03/R10.04 进入 🔄；产品完成勾选仍为 0。产品统计：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。
+- 下一步将规范化键接入会话匹配并同步许可/复诵/审计链路的呼号一致性校验，补齐尾字母读音、官方中文无线电呼号核实和实际 TTS。
+
+
+<a id="r1004-alias-matching"></a>
+## 2026-12-22 · MOD-20 / R10.04 · 会话与复诵的航司别名匹配（离线 Core）
+
+**本轮把上一轮呼号规范化键接入会话路由和复诵校验，使同一航班的已知中文/英文/ICAO 呼号可互通。**
+
+### 本轮实现
+
+- `AtcSessionManager` 与 `ReadbackVerifier` 使用 `AirlineCallsignCatalog.TryNormalizeCallsign` 比较呼号；未知格式回退到去空白、忽略大小写。IATA 二字码前缀仍不匹配 ICAO。
+- `AtcSession.ProcessPilotMessage` 在请求呼号与航空器呼号规范化后相同的情况下，把解析出的请求呼号改写为会话的航空器呼号。响应的 callsign、历史、复诵和许可上下文因此保持一致。
+- `ReadbackVerifier` 接受中文/英文/ICAO 别名回读；不同航空器或不同航班仍判错。`AtcSessionManager` 按航空器键和按呼号路由都支持已知别名。
+- 运营许可门 `OperationalClearanceGate` 仍保持精确呼号安全检查；调用方仍需用会话呼号构造 proposal/evidence，不在此轮放宽。
+
+### 验证
+
+- 新增 4 个测试：别名经航空器键/呼号路由并返回会话呼号；中文注册呼号被 ICAO 别名匹配；IATA 前缀不匹配；中文和英文别名复诵均判正确。旧测试中将“国航1234”视为 CCA1234 错误呼号的预期已更新为不同航司叫错。
+- Windows 核心回归过滤器新增 `ReadbackVerifierTests`、`ReadbackCorrectionTests`。
+- 本地 Core 870/870、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [06fc93f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/06fc93f9283fd3d9ebbe9f8c591b419a6769c7bd) 的 [CircleCI](https://app.circleci.com/workflow/39f5a306-bd72-40fa-b1f6-68c7560a94fc) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 AtcSessionManagerTests、ReadbackVerifierTests、ReadbackCorrectionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R10.04 继续 🔄；R10.03 仍需官方中文无线电呼号及尾字母读音核实。产品完成勾选仍为 0。
+- 产品统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。
+- 下一步处理实际 TTS/音频适配、呼号尾字母读音和官方 AL 数据核实，并继续 MOD-20 的完整航司库。
+
+
+<a id="r1004-suffix-readout"></a>
+## 2026-12-22 · MOD-20 / R10.03、R10.04 · 航班号尾字母读法（离线 Core）
+
+**本轮补齐呼号称读中航班号尾部字母的 ICAO 标准读法；数字读法和前缀匹配沿用上一轮。**
+
+### 本轮实现
+
+- `AirlineCallsignReadout.TryRead` 的输入支持 `CCA1234A`、`国航0123Z`、`Air China 0123Z` 等含尾字母形式；尾字母按 ICAO 英语字母表（ALFA、BRAVO、…、ZULU）读出。
+- 数字继续按所选语言逐位发音并保留前导零：中文使用洞/幺/两等，English 使用 zero/one 等；尾字母在两种语言中都按 ICAO 英语标准读出。
+- 中文呼号前缀仍使用现有产品别名（国航/东航/…），不是最终官方中文无线电呼号核实；完整航司库、官方核实和真实 TTS 尚未完成。
+
+### 依据
+
+- [中国民航局无线电通话规范公开材料](http://www.caac.gov.cn/HDJL/YJZJ/202509/P020250916406588767854.pdf)及[民航无线电通话规范说明](http://ats.atmb.net.cn/UploadFiles/20220411100223500.pdf)：航班号字母按 ICAO 英语字母标准逐位读，数字按中文/English标准逐位读。
+- 这是 Core 文本规则，不代表 Windows 语音或已授权航司呼号已验证。
+
+### 验证
+
+- 新增 4 个读法 DataRow，并替换原先“尾字母不支持”的拒绝断言；新增尾字母的中文和 English 示例验证。
+- 本地 Core 874/874、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [41592a1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/41592a1e7e0081a34141b062f0261e68d00e5640) 的 [CircleCI](https://app.circleci.com/workflow/baf65b0b-6f69-40df-ab39-3d328957818c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R10.03/R10.04 继续 🔄；产品完成勾选仍为 0。统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。
+- 下一步扩展完整国内航司库、核实官方中文无线电呼号与英文发音、接入 TTS/音频；当前读法仍为文本规则。
+
+
+<a id="r1002-chinese-callsigns"></a>
+## 2026-12-22 · MOD-20 / R10.02、R10.03 · 中文无线电台呼号（离线 Core）
+
+**本轮纠正中文读法：把航司中文电台呼号与产品常用简称分开，并使用公开资料交叉核对的电台呼号。**
+
+### 本轮实现
+
+- `AirlineCallsign` 增加 `ChineseRadioCallsign`，保留 `ChineseShortName` 作为常用简称。十家初始航司的中文电台呼号：国航、东方、南方、海南、四川、白鹭、深圳、山东、春秋、吉航。
+- `AtcIntentParser` 的中文航司识别改为目录驱动，接受中文全称、常用简称及中文电台呼号（例如 `东方2345`、`南方3456`、`白鹭6789`、`吉航0123`）；既有的中文常用简称仍可解析。中文读法使用 `ChineseRadioCallsign`，例如 `CES2345` 中文读作 `东方两三四五`。
+- 英文无线电呼号、ICAO/IATA 区分、尾字母读法和会话/复诵别名匹配保持原规则。`FindByChineseAlias` 用于匹配中文全称、常用简称和电台呼号。
+
+### 数据来源与剩余核实
+
+- [中文维基百科中国大陆航空公司列表](https://zh.wikipedia.org/zh-cn/%E4%B8%AD%E5%9B%BD%E5%A4%A7%E9%99%86%E8%88%AA%E7%A9%BA%E5%85%AC%E5%8F%B8%E5%88%97%E8%A1%A8)列出十家航司的中文呼号。
+- [CAAC 关于东方航空云南有限公司的公示](http://www.caac.gov.cn/XXGK/XXGK/TZTG/201511/t20151103_10703.html)确认 CES 中文呼号“东方”、英文“CHINA EASTERN”；[民航资源网转载的吉祥航空许可公示](http://www.ccaonline.cn/hqtx/129256.html)记载中文呼号“吉航”（英文当时为 Juneyao Airlines；当前 FAA 资料为 AIR JUNEYAO）。
+- 公开资料对个别航司（如吉祥航空）存在差异，尚未取得针对全部十家的最终授权核实；R10.02/R10.03 继续 🔄。
+
+### 验证
+
+- 新增 20 个测试用例：8 个中文电台呼号解析 DataRow、3 个中文电台呼号规范化 DataRow、9 个中文读法 DataRow，以及目录中文别名查询扩展；总测试数 894。
+- 本地 Core 894/894、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [9d21674](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d21674e3c9d8066b530b99400e93a0a487f2d55) 的 [CircleCI](https://app.circleci.com/workflow/f0b11504-2f41-4098-bd19-0214214f5713) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 AtcAirlineAndRouteRecognitionTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- 产品统计不变：44 模块 ☑️ 0、🔄 12、⚠️ 1、☐ 31；140 追踪项 ☑️ 0、🔄 44、⚠️ 1、☐ 95。产品完成仍为 0。
+- 下一步完成官方中文/英文电台呼号最终核实、完整国内航司库，并接入 TTS/语音播放；当前仍为 Core 文本与匹配能力。
+
+
+<a id="acc-backbone-v1"></a>
+## 2026-12-22 · MOD-04 / R02.04、R17.04 · 全国原创区调骨干第一批（离线 Core 数据）
+
+**本轮开始 MOD-04。正式频率主数据第一次填充区调骨干层；机场和终端席位仍为空，不能视为全国区调完成。**
+
+### 本轮实现
+
+- `data/frequency-plan.json` 升级为 `planVersion=0.2.0`：
+  - 7 个模拟管制大区；
+  - 85 个既有候选城市 + 182 个机场服务区 = 267 个城市/服务区节点；
+  - 每个节点 1 个 ACC 区调扇区，共 267 个启用扇区；
+  - 267 个频率，130.000–136.650 MHz，25 kHz 步长，COM1，全局唯一；
+  - 534 条项目原创区调交接边；
+  - 机场和终端席位仍为 0，机场→终端→ACC 路线仍为 0。
+- 182 个未有城市标签的机场各建立项目定义的 `CN-CITY-SVC-*` 服务区节点；它不是真实行政城市或真实区调边界的认定。
+- 拓扑为七地区枢纽—辐射网络加七枢纽环：北京、沈阳、上海、广州、成都、西安、乌鲁木齐。详细规则、来源和限制见 [FREQUENCY_NETWORK_DESIGN.md](FREQUENCY_NETWORK_DESIGN.md)。
+- 新增可复现生成器 `tools/generate_national_frequency_plan.py`，只读取项目机场目录和城市候选文件；不访问真实频率数据库。
+- 生成结果通过 `FrequencyPlanValidator` 的 0 错误校验；唯一警告是 `CATALOGUE_NOT_POPULATED`（尚无机场/终端条目）。
+
+### 验证
+
+- 新增 4 项 `NationalAccBackboneTests`：7 地区/267 节点并覆盖 270 机场；267 条频率合规且全局唯一；534 条交接边连通且每个目标都有路由；验证器仅有预期的机场空缺警告。
+- 本地 Core 898/898、Host 34/34、Python 报告 11/11 通过；WPF Host Release 构建 0 警告、0 错误；代码提交 [02f561b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/02f561ba4a250f164c617911a9cbfb3d23f027b9) 的 [CircleCI](https://app.circleci.com/workflow/2a16fc47-b400-45ac-bdb5-37c08fbc76be) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器实际运行 NationalAccBackboneTests，Host 构建与 Host.Core 回归通过。未运行 Windows/MSFS 2024。未运行 Windows/MSFS 2024。
+
+### 边界与下一步
+
+- MOD-04 由 ☐ 进入 🔄；R02.04、R17.04 进入 🔄；R02.07 仍为 ☐（机场→终端→ACC 正式路线未建立）。产品完成勾选仍为 0。
+- 产品统计：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93。
+- 下一步验证 270 个模拟器机场标识并补机场/终端席位，再建立机场到区调的正式交接路线；当前枢纽和频率属于项目原创骨干，不是真实扇区或最终路由。
+
+
+<a id="frequency-coverage-report"></a>
+## 2026-12-22 · MOD-04 / R02.08 · 频率计划覆盖报告（离线 Core/CLI）
+
+**本轮补上正式频率计划的覆盖/缺项报告，避免把区调骨干误报成全国覆盖。**
+
+### 本轮实现
+
+- 新增 `FrequencyPlanCoverageReport`、`FrequencyPlanCoverageStage` 和 `FrequencyPlanCoverageReportBuilder`；报告覆盖阶段、目标/已登记机场、机场标准席位、城市/服务区节点、ACC 扇区、有效频率、未配置/无效频率、交接路线、校验问题。
+- Demo 新增 `frequency-coverage [--markdown]`，从应用输出目录读取 `data/frequency-plan.json` 并输出 JSON 或 Markdown。
+- 当前正式计划 0.2.0 报告为“仅区调骨干”：机场 0/270、机场标准席位 0/1350、城市/服务区节点 267、ACC 267、有效 ACC 频率 267、未配置/无效频率 0、区调交接路线 534、校验 0 错误/1 警告。
+- 报告明确写出“不表示 MSFS 2024 实机/Windows Host/真实 COM 可用”；`AccBackboneOnly` 不等于完整覆盖。
+
+### 验证
+
+- 新增 4 项测试：正式 ACC 骨干覆盖数字与部分阶段；样例计划完整时判 Complete；非法频率计数并阻断完整；Markdown 不冒充全国覆盖。
+- 本地 Core 902/902、Host 34/34、Python 报告 11/11 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误；代码提交 [ad8afbb](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ad8afbb72b8665ccc58a14c92f9e66fb26ffa20a) 的 [CircleCI](https://app.circleci.com/workflow/337e7b52-3a40-4cfc-aea5-1ecca772d5da) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAccBackboneTests 与 FrequencyPlanCoverageReportTests，Host 构建与 Host.Core 回归通过。未运行 MSFS 2024。未运行 MSFS 2024。
+
+### 边界与下一步
+
+- R02.08 继续 🔄；产品统计不变：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 46、⚠️ 1、☐ 93；产品完成 0。
+- 下一步仍需验证 270 个模拟器机场标识并加入机场/终端席位，随后建立机场→终端→ACC 正式交接路线；当前覆盖报告只能诚实显示骨干层。
+
+
+<a id="airport-frequency-v2"></a>
+## 2026-12-23 · R02.05、R02.07 · 机场频率与全国频率网络写入 schema v2
+
+**用户明确要求机场频率也要写入。** 频率编制不等待 MSFS 机场设施证据；模拟器绑定仍独立核验。此前把 `simAirportIdent` 必填和频率计划绑定是错误耦合，本轮纠正。
+
+### 本轮实现
+
+- 正式 [frequency-plan.json](../data/frequency-plan.json) 升级为 **schema v2 / planVersion 0.3.0**：
+  - 机场行使用项目机场目录 ID `airportRecordId`，`simAirportIdent` 可为空；
+  - 270 个机场、1350 个启用标准席位（每场 DEL/GND/TWR/DEP/APP）；
+  - 1350 个机场原创频率（118.000–125.100 MHz，25 kHz，COM1，同一地区内唯一，跨地区按规则复用）；
+  - 原有 267 个 ACC 扇区、267 个 ACC 频率（130.000–136.650 MHz，全局唯一）继续保留；
+  - 1617 个启用频率、2424 条交接路线（534 条区调 + 1890 条机场/终端）；
+  - 267 个城市/服务区全部引用各自机场的 DEP/APP 终端席位。
+- schema v2 要求 `airportRecordId`；v1 schema 保留，v1 机场仍要求模拟器标识；`FrequencyPlanValidator` 同时接受 v1/v2，并检查新字段唯一性。
+- 生成器更名为 [generate_national_frequency_plan.py](../tools/generate_national_frequency_plan.py)；生成器只读项目机场目录和城市节点候选，不读取真实频率或 MSFS 频率字段。
+- [频率网络设计](FREQUENCY_NETWORK_DESIGN.md)更新为完整机场/终端/区调网络的规则与边界。
+- 覆盖报告现在对频率计划范围报告 270/270 机场、1350/1350 标准席位、0 个未配置频率、0 错误/0 警告；MSFS 绑定账本仍为 0/270，不能将频率计划完整解释为实机验收。
+
+### 验证
+
+- 新增 6 项测试：3 项机场计划测试（项目键与五席位、地区频率唯一、机场/终端/ACC 路线与终端引用）和 3 项 schema 兼容测试（v2 无模拟器标识通过、v1 仍要求模拟器标识、v2 缺 `airportRecordId` 拒绝）。
+- 更新既有 ACC 骨干和覆盖报告测试。本地 Core **908/908**、Host **34/34**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误；代码提交 [9bd1167](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9bd1167934838e40b9713c27611aec188acceaf8) 的 [CircleCI](https://app.circleci.com/workflow/c688bff2-b1c0-4ef7-8403-7555a01cb931) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 NationalAirportFrequencyPlanTests，Host 构建与 Host.Core 回归通过。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 未新增产品检查项、未改变产品勾选边界。
+
+### 状态与边界
+
+- R02.05（MOD-03）与 R02.07（MOD-04）从 ☐ 进入 🔄；MOD-03、MOD-04 已是 🔄。R02.04、R17.04 继续 🔄。
+- 产品统计：44 模块 ☑️ 0、🔄 13、⚠️ 1、☐ 30；140 追踪项 ☑️ 0、🔄 48、⚠️ 1、☐ 91；产品完成仍为 0。
+- 频率数据完整不代表产品项全部验收：Host 读取正式计划、APRON/并席、按实际航线的逐段覆盖、真实 COM 和 MSFS 2024 实机兼容性仍待完成。
+
+
+<a id="development-acceptance-2026-12-23"></a>
+## 2026-12-23 · 开发/电脑验证双轨口径与首批开发验收
+
+用户确认把清单拆成两轨：**开发完成**与**电脑操作验证任务**。这样可以看出哪些功能已经写完，哪些必须拿到 Windows 电脑、MSFS 2024、真实 COM、豆包、云服务或安装环境中验证。
+
+### 开发验收口径
+
+- ☑️ 仅表示开发完成：实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和 CI 证据齐备。
+- ☑️ 不代表实机、模拟器、真实 COM、语音服务或外部账户验证通过。
+- 需要电脑操作的任务统一进入 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 **0/18 已验证**；其中 **4 项可开始**，其余等待开发完成。
+- 正式发布仍须完成 [PHASE_GATES.md#deferred-live-checks](PHASE_GATES.md#deferred-live-checks) 的 AIRMAP-001 至 004、LIVE-01 至 05。
+
+### 首批开发完成（2026-12-23）
+
+以下五项在最新代码/数据与 CI 证据下按开发口径验收；涉及实机读数的部分仍保持待电脑验证：
+
+| 项目 | 开发完成依据 |
+|---|---|
+| R02.01 大陆运输机场目录 | 270 条机场目录记录及目录校验/测试；MSFS 设施绑定另列 PC-01 |
+| R02.04 终端及 ACC 扇区 | 267 个城市/服务区终端引用、267 个 ACC 扇区和邻接/交接数据；实机交接另列电脑验证 |
+| R02.05 原创频率赋值 | 270 个机场、1350 个标准席位和 1617 个启用频率均为项目原创并通过验证；真实 COM 另列 PC-03/PC-06 |
+| R02.06 版本、频率间隔和冲突校验 | schema v1/v2、25 kHz/8.33 kHz 校验、地区重复与合并席位检查及回归测试 |
+| R02.07 机场至终端至区调的交接路线 | 1890 条机场/终端路线 + 534 条区调路线，终端引用与交接目标校验；实际航线和实机交接另列 PC-06/PC-07 |
+
+依据：main 提交 [`9bd1167`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9bd1167934838e40b9713c27611aec188acceaf8) 的 [CircleCI workflow c688bff2](https://app.circleci.com/workflow/c688bff2-b1c0-4ef7-8403-7555a01cb931) 三项成功；Core 908/908、Host 34/34、Python 11/11，WPF/Demo 构建 0 警告 0 错误。**这是开发验收，不是实机验收。**
+
+### 计数
+
+- 开发完成：44 个模块为 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 个追踪项为 ☑️ 5、🔄 43、⚠️ 1、☐ 91。
+- 电脑/外部验证：0/18 已验证；4 项可开始（PC-01 机场设施扫描、PC-02 Host/Bridge 连接、PC-03 COM 主备读回、PC-04 机场几何/地景）。
+- 完整产品验收仍为 0/44 模块；开发完成模块不等于发布验收模块。
+- 没有新增或删除需求编号，没有把实机验证任务算作已完成。
+
+
+<a id="r0208-coverage-panel"></a>
+## 2026-12-23 · MOD-02 / R02.08 · Host 缺项与覆盖面板
+
+**R02.08 完成开发验收。** 覆盖面板现已把正式频率计划和机场设施映射两份报告接入 Windows Host。
+
+### 本轮实现
+
+- 新增 `HostCoverageWorkspace`：从 Host 输出目录的 `data/frequency-plan.json`、`airport-catalog.json`、`msfs-airport-mapping.json` 独立读取并生成两份覆盖报告；任一文件缺失或损坏时只清除对应报告，另一份仍显示。
+- 新增 WPF `CoverageWindow`，包含“频率计划”和“机场设施映射”两页：
+  - 频率计划：阶段、机场/标准席位、城市/服务区、267 个 ACC、1617 个有效频率、未配置/无效频率、2424 条路线、校验错误/警告和问题列表；
+  - 机场设施映射：设施/场景核验与待处理数量、匹配状态、五类几何能力计数、未解决机场列表。
+- MainWindow 增加“覆盖面板...”入口；Host 工程复制正式频率计划到输出目录。
+- `FrequencyPlanCoverageReport` 增加 `AssignedFrequencyCount`，现为 1350 个机场频率 + 267 个 ACC 频率 = 1617；Markdown/JSON/CLI 同步显示。
+- 面板不连接 MSFS，不把 0/270 的 MSFS 设施绑定写成 0/270 机场频率；机场设施映射显示“未实机核验”，频率计划显示其自身数据完整。
+- 新增电脑验证任务 PC-19（Host 覆盖面板视觉核对），当前 0/19 已验证、5 项可开始。
+
+### 验证
+
+- 新增 3 项 `HostCoverageWorkspace` 测试：本地正式频率计划与映射账本生成两报告；缺失目录警告但不抛出；频率计划 JSON 损坏时保留机场映射报告。
+- 更新 Core 覆盖报告测试，加入总有效频率 1617。
+- 本地 Core **908/908**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40562d1](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40562d11ed37bd32395d314c5c6123f63592e4a9) 的 [CircleCI](https://app.circleci.com/workflow/849a0525-34c8-4c59-8124-29d6009ff42a) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows 桌面人工操作或 MSFS 2024。
+
+### 状态
+
+- R02.08 由 🔄 进入 ☑️（仅开发口径）；MOD-02 仍为 🔄。
+- 开发统计：44 模块 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 追踪项 ☑️ 6、🔄 42、⚠️ 1、☐ 91。
+- 电脑验证：0/19，已验证 0；5 项可开始（PC-01 至 PC-04、PC-19）。
+- 完整产品验收仍为 0/44 模块；PC-19 的界面视觉核对仍待用户 Windows 操作。
+
+
+<a id="r0203-seat-merge"></a>
+## 2026-12-23 · MOD-05 / R02.03 · APRON/GND 机坪合并席位
+
+**R02.03 完成开发验收。** 270 个机场现在具备六个逻辑席位，并以项目默认策略把 APRON 合并到 GND 通信组。
+
+### 本轮实现
+
+- 每个机场新增启用 APRON 席位；APRON 与 GND 使用同一项目频率、25 kHz/COM1，并双向声明 `combinedWithPositionIds`。
+- 机场席位链更新为 DEL→APRON→GND→TWR→DEP→ACC 和 ACC→APP→TWR→GND→APRON；每个机场 9 条交接路线。
+- 数据基线：270 机场、1620 个机场逻辑席位、1350 个机场通信组、267 ACC、1617 个启用频率、2964 条路线；机场通信组频率仍为每地区唯一，跨地区复用；总有效频率保持不变，APRON 不额外消耗频率。
+- `FrequencyPlanValidator` 增加合并组校验：同一机场、全部启用、双向互认、同一频率/间隔/COM 设备；拒绝单边合并、频率不一致、跨机场或含停用席位的组合。
+- `FrequencyPlanCoverageReport` 增加逻辑席位与通信组计数；Host 覆盖面板同步显示 1620 个逻辑席位、1350 个通信组和 1617 个有效频率。
+- 频率计划版本升至 0.4.0；schemaVersion 仍为 2。生成器更新后不读取真实频率或 MSFS 频率字段。
+
+### 验证
+
+- 新增 3 项合并组校验测试：单边合并、频率不一致、合并组含停用成员。
+- 更新机场规划和路线测试：每场 6 个逻辑席位、5 个通信组、9 条路线，APRON/GND 双向互认。
+- 本地 Core **911/911**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [23627c6](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/23627c621eb412ee8fe488eebaa46551a99506ef) 的 [CircleCI](https://app.circleci.com/workflow/afd8069c-705a-444d-a66c-6609a1de01ec) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
+
+### 状态
+
+- R02.03 由 ☐ 进入 ☑️（仅开发口径）；MOD-05 仍因 R01.02 进行中而保持 🔄。
+- 开发统计：44 模块 ☑️ 1、🔄 12、⚠️ 1、☐ 30；140 追踪项 ☑️ 7、🔄 42、⚠️ 1、☐ 90。
+- 电脑验证保持 0/19，5 项可开始；完整产品验收仍为 0/44 模块。
+- PC-06 已补充 APRON/GND 并席组不重复调谐、但保留逻辑交接的实机核对要求。
+
+
+<a id="r0102-seat-phraseology"></a>
+## 2026-12-23 · MOD-05 / R01.02 · 七类席位中文专业用语库
+
+**R01.02 完成开发验收。** 七个管制席位现在有明确的项目原创中文专业用语库，并接入 Core 首次联系回复。
+
+### 本轮实现
+
+- 新增 `SeatPhraseologyProfile`、`SeatPhraseologyExample` 和 `SeatPhraseologyLibrary`：
+  - DEL 放行、APRON 机坪、GND 地面、TWR 塔台、DEP 离场、APP 进近、ACC 区域管制；
+  - 每个席位有中文名、英文名、首次联系提示和至少两条飞行员/管制员标准用语示例；
+  - 示例全部为项目原创中文模拟通话，保留安全门控标记，不包含未经验证的起飞、着陆、推出或滑行许可。
+- `AtcResponseEngine` 的 CheckIn 回复按席位追加首次联系提示；原有“报告当前高度、位置及飞行意图”和英文模式保持兼容。
+- 用语库中的示例覆盖首次联系、离场许可申请、推出开车、滑行、准备起飞、复飞、离场/进近/区调联系和高度/速度报告。
+- 未新增虚构的 OPERATIONAL 许可、真实频率或第三方语音；实际 TTS 播放仍属后续电脑验证。
+- MOD-05 的两个子项 R01.02、R02.03 均完成，模块转为开发完成。
+
+### 验证
+
+- 新增 8 项 `SeatPhraseologyLibraryTests`：七席均由同一库覆盖、每席至少两条中文示例、控制员示例不伪造起飞/着陆许可、CheckIn 对七席分别追加对应提示。
+- 本地 Core **919/919**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [67f107d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/67f107d83826db335d61f86ce5bb9900261c206e) 的 [CircleCI](https://app.circleci.com/workflow/035e677d-7dc6-45fd-a57b-06258bcde37c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归（37/37）并执行 Core 定向回归。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 未新增电脑验证任务；七席实际语音播放仍由既有 PC 任务覆盖。
+
+### 状态
+
+- R01.02 由 🔄 进入 ☑️（仅开发口径）；MOD-05 由 🔄 进入 ☑️（开发口径）。
+- 开发统计：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 8、🔄 41、⚠️ 1、☐ 90。
+- 电脑验证保持 0/19，5 项可开始；完整产品验收仍为 0/44 模块。
+
+
+<a id="r0202-airport-status"></a>
+## 2026-12-23 · MOD-02 / R02.02 · 机场身份、省区、模拟器标识及状态
+
+**R02.02 完成开发验收。** 本轮是开发完成度审计并补充边界测试，未新增模拟器标识或定期航班数据。
+
+### 本轮核对
+
+- `AirportCatalogRecord` 具备稳定 ID、机场名称、省区/直辖市（`ProvinceOrMunicipality`）、民航地区（`CaacRegion`）、机场目录状态（`AirportStatus`）、定期航班状态（`ScheduledServiceStatus`）、模拟器标识（`SimulatorAirportIdent`）及模拟器匹配状态（`SimulatorMatchStatus`）。
+- `AirportCatalogValidator` 已校验：
+  - 270 个 ID 按目录顺序唯一，机场名称唯一；
+  - 省区和民航地区必须在项目允许列表中；
+  - 机场必须是 `licensed-transport-airport`；
+  - 定期航班状态只能为已通航、无定期航班或未逐机场核验；
+  - 模拟器匹配状态只能为未验证、已核验匹配或无匹配；
+  - `verified-match` 必须有模拟器标识，未验证记录不得预填标识；
+  - 保留来源页码和 URL，未核验城市映射不得预填城市/来源。
+- 当前数据：270 条机场身份记录；模拟器标识仍为 0/270；定期航班逐机场状态仍全部为 `not-individually-verified`；城市关联 88 条已核验、182 条未核验。它们是诚实的数据待验状态，不是编造值。实际 MSFS 设施绑定仍由 **PC-01** 电脑验证处理。
+- 新增 4 项 `AirportCatalogTests`：省区/民航地区/机场状态非法、定期航班/模拟器状态非法、`verified-match` 缺标识、单条验证记录可接受且不替其他机场填值。
+
+### 验证
+
+- 本地 Core **923/923**、Host.Core **37/37**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。代码提交 [40531a0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/40531a072aad4053ec7a2a6e41219fc1f4087aac) 的 [CircleCI](https://app.circleci.com/workflow/56ee7fff-1149-4a8d-854a-e1038fdd547c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已加入 AirportCatalogTests，Host 构建与 Host.Core 回归通过。未运行 Windows Host/COM 实机或 MSFS 2024。
+- 未新增电脑验证任务；R02.02 的实际 MSFS 标识/状态绑定仍属于既有 PC-01。
+
+### 状态
+
+- R02.02 由 🔄 进入 ☑️（仅开发口径）；MOD-02 仍为 🔄，剩余设施映射、地景来源、几何能力和机坪实机验证。
+- 开发统计：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 9、🔄 40、⚠️ 1、☐ 90。
+- 电脑验证保持 0/19，5 项可开始；完整产品验收仍为 0/44 模块。
+
+
+<a id="r1704-formal-route-resolver"></a>
+## 2026-12-23 · MOD-04 / R17.04 · 正式频率计划逐段路线解析子范围
+
+AI-A 通过 bundle 交付 `51f4bc7`，主控已完成代码审查、快进合并和全量测试。**R17.04 仍未完成，只合入离线逐段解析子范围。**
+
+### 本轮实现（来自 AI-A，已由主控复核）
+
+- 新增 `FormalFrequencyRouteResolver.Resolve(plan, route, claims)`：把正式频率计划 0.4.0 的机场、终端、ACC 席位与 APRON/GND 并席数据接入逐段解析。
+- 输入是已解析的 `RoutePlan` 和调用方逐段提供的 ACC 责任席声明；解析器不猜测路线、最近城市或第一条命中。
+- 机场链使用正式计划：起飞 DEL→APRON→GND→TWR→DEP；降落 APP→TWR→GND→APRON。APRON/GND 必须双向互认、同频/同间隔/同 RadioUnit，并保留不调谐的逻辑交接。
+- 每段 ACC 责任席必须存在、启用、频率有效；相邻交接必须在正式计划中有唯一有向边。相邻同席航段保留分段但不产生交接/调谐。
+- 稳定问题码覆盖：缺段、未知责任席、错误席位类型、重复/越界声明、缺/歧义交接边、停用席、频点冲突、并席已冲突、计划版本/结构不匹配等；未就绪时不发布部分结果。
+- 新增 9 项 `FormalFrequencyRouteResolverTests`，以正式计划 0.4.0 和合成航段/责任席声明测试机场链、ACC 跨段、并席和失败路径。
+- `docs/API_REFERENCE.md` 已由 AI-A 补充接口说明。
+
+### 边界
+
+- 责任 ACC 由调用方提供；尚未实现航路点/航图到 ACC 扇区的自动解析、SID/STAR/导航版本比较、实际飞行计划导入、自动转频、真实 COM 或 MSFS。
+- 这一子范围不代替 R17.04 的完整管制逻辑；R17.04 继续 🔄。真实航线和 COM 验证仍属于 PC-06/PC-07。
+- 未连接 MSFS、未读取遥测、未调谐电台、未签发许可。
+
+### 验证
+
+- 主控合并后本地 Core **932/932**、Host.Core **37/37**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。
+- Windows 核心回归过滤器已加入 `FormalFrequencyRouteResolverTests`。代码提交 [284a8ea](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/284a8ea313087b46ce1f63c320d23490d0ab8845)（包含 AI-A 交付 `51f4bc7`）的 [CircleCI](https://app.circleci.com/workflow/ba9f07ca-3a93-4215-b5c8-5d4b6d45dc66) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 FormalFrequencyRouteResolverTests，Host 构建与 Host.Core 回归通过。
+- 开发统计不变：44 模块 ☑️ 2、🔄 11、⚠️ 1、☐ 30；140 追踪项 ☑️ 9、🔄 40、⚠️ 1、☐ 90。电脑验证 0/19，5 项可开始；完整产品验收 0/44。
+
+
+## MOD-31 / R16.11 · 一键系统诊断与脱敏导出（AI-B 交付）
+
+- AI-B 通过 bundle 交付（bundle HEAD `b70283c`，基于 `1613b4b`）；主控合入 `main` 后新增离线一键诊断与报告导出。代码提交 [b82f8d7](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b82f8d74dd2aed445ffe30d27154efde5a843aee) 的 [CircleCI](https://app.circleci.com/workflow/7badd74f-7b74-4b8c-b45c-4304f9a18ac5) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 核心回归过滤器已包含 `SystemDiagnosticsServiceTests`，Host 构建与 Host.Core 回归通过。
+- 新增 `SystemDiagnosticsService`、`SystemDiagnosticsReportExporter`、`HostDiagnosticsWorkspace` 和 Demo `diagnostics` 入口；WPF Host 增加“一键诊断...”按钮。JSON/Markdown 报告包含环境/版本、本地数据文件校验与 SHA-256、运行/安装/数据/音频/存储检查、能力与限制、处置建议。
+- 诊断只读且离线：不连接 MSFS、不读取遥测、不访问或调谐 COM、不播放音频、不调用 STT/TTS；连接、遥测、机模、COM、音频输出、语音服务/账号和云服务保持未测，不改变任何 PC 任务状态。
+- 报告脱敏：不导出绝对路径、用户名、机器名、Voice ID 或凭据；导出使用临时文件后移动，并拒绝覆盖受保护的输入文件。
+- 新增 4 项 `SystemDiagnosticsServiceTests` 和 2 项 `HostDiagnosticsWorkspaceTests`；`SystemDiagnosticsServiceTests` 已加入 Windows 核心回归过滤器。
+- 本地验证：Core **936/936**、Host.Core **39/39**、Python **11/11**；WPF Host Release 与 Demo 构建 0 警告、0 错误；Demo `diagnostics` 在本机正式数据上可导出 JSON/Markdown。未运行 Windows 桌面人工操作，PC-15 仍待完成。
+- 开发统计变为 44 模块 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 追踪项 ☑️ 10、🔄 40、⚠️ 1、☐ 89。电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+<a id="r1704-host-route-preview"></a>
+## 2026-12-23 · MOD-04 / R17.04 · Host 航线区调预览接入（离线子范围）
+
+主控把既有 `FormalFrequencyRouteResolver` 接入 Host，允许操作员在 Windows 桌面离线核对路线、逐段 ACC 责任席、原始频率和交接链。**该接入不把 R17.04 视为完成。**
+
+### 实现
+
+- Host.Core 新增 `HostRoutePreviewWorkspace`：读取本机正式 `frequency-plan.json`（schema v2 / plan 0.4.0），把路线 JSON 与逐段责任席声明交给 `FormalFrequencyRouteResolver`；结果包含航段、交接边、稳定问题码和路线键。
+- 路线与责任席 JSON 采用严格反序列化：拒绝未知字段、重复属性、无效 UTF-8、超过 2 MiB 的输入文件；输入错误统一返回 `ROUTE_JSON_INVALID` / `CLAIMS_JSON_INVALID` 或文件错误码，未就绪时不发布部分结果。
+- 责任席由操作员明确提供（`{"claims":[{"legIndex":0,"positionId":"ACC-..."}]}`），缺失、重复、未知或非 ACC 席位由解析器逐段报告，Host 不猜测、不自动补全。
+- WPF Host 新增“航线区调预览（离线模拟）”窗口，显示航段/频率、交接边和问题；入口位于主窗口“航线预览...”和覆盖面板“航线预览...”。
+- 该预览只读取正式计划，不导入飞行计划、不连接 MSFS 2024、不读取遥测、不调谐真实 COM、不签发许可或自动转频。
+
+### 验收边界
+
+- 没有恢复已取消的 B01 固定八条测试路线；本功能使用调用方提供的路线和逐段责任席声明。
+- 尚未实现航路点/航图到 ACC 扇区的自动解析、SID/STAR/导航版本比较、实际飞行计划导入或完整全国管制逻辑；R17.04 继续 🔄。
+- WPF 窗口仅完成构建和离线 Host.Core 测试，Windows 桌面人工操作、真实 COM 和 MSFS 2024 验证仍未进行。
+
+### 验证
+
+- 本地 Core **936/936**、Host.Core **47/47**、Python 报告 **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。新增 8 项 Host 路线预览回归测试。
+- 代码提交 [7a26d4b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/7a26d4b44f40379a1ae880037949eecfa62fcbc3) 的 [CircleCI](https://app.circleci.com/workflow/e9ea4325-5b1a-4b15-bd70-5d35be488729) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 未运行 Windows 桌面人工操作或 MSFS 2024，未改变电脑验证和完整产品验收状态。开发统计不变：44 模块 ☑️ 3、🔄 11、⚠️ 1、☐ 29；140 追踪项 ☑️ 10、🔄 40、⚠️ 1、☐ 89；电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+<a id="r0103-report-heading"></a>
+## 2026-12-23 · MOD-01 / R01.03 · 报告航向与复合飞行参数识别
+
+- AI-A 通过 bundle 交付 commit `42ca08c`，基于 `dbf5ee0`；主控审查后 cherry-pick 为 `1b9d7ad`。`AtcIntent` 追加 `ReportHeading`（保持既有枚举数值不移动），解析器支持中文“报告航向/报告磁航向/航向”和英文 `report heading/reporting heading/magnetic heading/heading`，0–359 度有效，接受中文逐位读法（含“洞”“幺”）。
+- 复合高度/速度/航向报告保留各已观测字段；越界或冲突航向进入 `UntrustedFields`，不静默选值；报告航向不替代许可或复诵。中文/English 确定性响应均增加保守回复。
+- 本地新增/扩展 27 个测试用例，覆盖中英文形式、0/359 边界、360/720 越界、重复/冲突、复合参数、与其他意图的优先级及响应用语。合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `AtcIntentParserCoverageTests` 与 `AtcResponsePhraseologyCoverageTests`。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- R01.03 继续 🔄：本轮只补充报告航向与复合参数子范围，未宣称全部意图/语言/参数覆盖完成；电脑验证仍 0/19，完整产品验收仍 0/44。
+
+
+<a id="r1501-flight-recorder"></a>
+## 2026-12-23 · MOD-32 / R15.01 · 离线航班自动记录基础
+
+- AI-B 通过 bundle 交付 commit `afc607b`，基于 `dbf5ee0`；主控审查后 cherry-pick 为 `20e5299`。Core 新增 `IFlightRecorder`/`FlightRecorder`、`IFlightRecordStore`/`JsonlFlightRecordStore`、`FlightRecordEventValidator`、`FlightRecordJson` 和 `FlightRecordRecovery`。
+- 记录器按飞行隔离维护单调事件序号与注入 UTC 时钟；支持状态、阶段、航线、管制、复诵和转频事件。调用方只提供已观测值，缺失字段保持缺失；写入失败不发布事件、不消耗序号；恢复时按飞行+序号去重保留首次、报告序号缺口与损坏/无效行，不伪造事件。
+- 新增 9 项 `FlightRecorderTests`；合并后 Core **972/972**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 与 Demo 构建 0 警告、0 错误。Windows 核心回归过滤器已加入 `FlightRecorderTests`。
+- 代码合并提交 [ffa86de](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ffa86debb7d69a94cbc1e20a6e7845a8d97db705) 的 [CircleCI](https://app.circleci.com/workflow/feeee869-0c61-45fe-b676-2dc2fb2367f1) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 边界：仅离线 Core 基础，不接入 MSFS、Bridge、Host 或云端；不含自动采集、回放、着陆分析、云备份或实际飞行接入。R15.01 与 MOD-32 由 ☐ 调整为 🔄；开发统计变为模块 **☑️ 3、🔄 12、⚠️ 1、☐ 28**，追踪项 **☑️ 10、🔄 41、⚠️ 1、☐ 88**；电脑验证仍 0/19（5 项可开始），完整产品验收仍 0/44。
+
+<a id="v01-ai-candidate-boundary"></a>
+## 2026-12-23 · MOD-01 / V01 · AI 候选意图接入边界（离线）
+
+**V01 仍为 🔄。** 本轮只完成 Core 的 AI 候选意图接入边界、安全门和会话接线；没有接入真实 AI 服务、语音输入、Host 操作界面或云端模型，因此不能把“AI 候选意图”视为完整产品功能。
+
+### 本轮实现
+
+- 新增 `IAiIntentCandidateProvider` 供应商边界：实现只能返回 `AiIntentCandidate`，不能直接签发许可、写频率或修改会话状态；供应商 ID 有界并用于审核事件。没有厂商凭据依赖，离线测试使用确定性假实现。
+- 新增候选上下文、候选、评估和处理结果模型；`AiIntentCandidateStatus` 区分不调用、采用、无候选、非法意图/数值、低置信度、呼号不符、字段冲突、缺少确定性报告值、不可信输入和供应商失败/超时。
+- 新增 `AiIntentCandidateGate`：确定性意图已识别或输入含不可信字段时不调用 AI；只允许补全 `Unknown` 意图；置信度门槛为 0.8；候选呼号须与当前会话呼号规范匹配；候选报告字段必须与已识别的确定性字段一致且不得覆盖它们；高度/速度/航向报告须有确定性值；非法、越界、冲突或低置信度候选全部拒绝。
+- `AtcSession.ProcessPilotMessageWithAiCandidateAsync` 提供异步候选路径：默认供应商超时 3 秒（最大 30 秒），供应商失败或超时回退到确定性处理，调用方取消会继续传播；仅何时真正咨询了供应商才记录 `AiIntentCandidateEvaluated` 审核事件，原有确定性通话事件顺序和回复路径不变。
+- 审核事件保存供应商、状态、提议意图/置信度和最终意图；事件日志仍是 schema v3，新增字段为可选字段，旧日志仍可读取。事件存储重新校验 AI 审核结构，非法状态/枚举/置信度或非 AI 事件夹带评估会被拒绝。
+- 候选人字段只作为审核元数据，绝不写回 `AtcRequest`；被采用的候选仅贡献意图和置信度。没有新增真实 COM、MSFS、频率或自动转频能力。
+
+### 验证
+
+- 新增 17 项 `AtcAiIntentCandidateTests`，覆盖候选采用、字段不落地、已知意图不调用、非法意图、低置信度、非法字段、呼号不符、确定性字段冲突、缺少报告值、不可信输入、成功/失败/超时/取消的会话路径以及事件日志 round-trip。
+- 本地 Core **989/989**、Host.Core **47/47**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告，不在本轮新增路径。
+- Windows 核心回归过滤器已加入 `AtcAiIntentCandidateTests`。代码提交 [d635289](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/d6352899d67806dce2d80a97c5f9e62b5bef53f6) 的 [CircleCI](https://app.circleci.com/workflow/9779289d-679b-47a5-8ccd-b0e51229dc70) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 未运行真实 AI 服务、语音输入/输出、Windows 桌面人工操作、真实 COM 或 MSFS 2024。
+
+### 状态
+
+- V01 由 ☐ 调整为 🔄；MOD-01 仍为 🔄。开发统计：44 模块 ☑️ 3、🔄 12、⚠️ 1、☐ 28；140 追踪项 ☑️ 10、🔄 42、⚠️ 1、☐ 87。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。真实模型/**STT/TTS**/Host 界面与运行验收仍待后续任务。
+
+<a id="r1402-r1508-core"></a>
+## 2026-12-23 · MOD-30 / MOD-32 · ATIS 文本与本地记录归档（离线 Core）
+
+### 本轮实现
+
+- AI-A bundle `2f44ce5`（cherry-pick `85a9d98`）新增 `AtisInformationManager`：单机场情报版次，序号从 1 单调递增、情报代码 A–Z 循环；相同有效内容不换代码，内容变化才推进；过期或未生效快照拒绝，缺测、单位冲突、越界字段和未核实跑道显式标注，中英文文本使用同一版次。不连接天气、MSFS 或 TTS，不含 R14.04 播放。
+- 主控修正 ATIS 内容哈希：每个字段采用长度前缀，空值使用独立标记，避免调用方文本中的分隔符或字面量“-”造成哈希碰撞、从而漏掉应推进的版次。
+- AI-B bundle `4c8cff6`（cherry-pick `10b958b`）新增 `FlightRecordArchive`：对 R15.01 JSONL 做只读检索、单飞行 JSON 导出、查询校验与保留策略；损坏、半行、缺失目录和重复序列显式报告，不伪造事件；活动文件不删除，删除失败保留并报告。
+- 主控收紧导出边界：导出目标不能位于源记录目录内，防止导出文件被后续扫描当作日志；源日志不可覆盖。Windows 核心回归过滤器已加入 `AtisInformationManagerTests` 与 `FlightRecordArchiveTests`。
+- 本轮均为离线 Core，不连接 MSFS、Bridge、Host、云备份或真实飞行数据；R15.08 的可选云备份、Host 集成和 R14.04 播放入口仍未实现。
+
+### 验证
+
+- 合并后本地 Core **1022/1022**（ATIS 21 个执行、归档 12 项）、Host.Core **47/47**、Python **11/11**；WPF Host Release 与 Demo 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告。
+- 代码提交 [4b33b3b](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/4b33b3bb92de3b024195319cb5a1b2299c99c564) 的 [CircleCI](https://app.circleci.com/workflow/7dcd64e9-f7f4-487d-bf47-dc21286a522f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 未运行 Windows 桌面人工操作、真实 COM、MSFS 2024、真实天气/ATIS 播报或云备份。
+
+### 状态
+
+- R14.02、R14.03 由 ☐ 经 🔄 进入 ☑️（开发口径）；R15.08 调整为 🔄（本地检索/导出/保留已实现，云备份与 Host 集成未实现），MOD-30、MOD-32 继续 🔄。
+- 当前开发统计：44 模块 ☑️ 3、🔄 13、⚠️ 1、☐ 27；140 追踪项 ☑️ 12、🔄 43、⚠️ 1、☐ 84。电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+<a id="v01-host-candidate-ui"></a>
+## 2026-12-23 · MOD-01 / V01 · Host 离线 AI 候选演示入口
+
+**V01 仍为 🔄。** 本轮将已有 Core 安全边界接入 Host 和演示供应商，只验证离线候选路径；没有真实 AI 模型、STT/TTS、网络调用或正式对话界面。
+
+### 本轮实现
+
+- `AtcSessionManager` 新增按航空器键/唯一呼号的异步 AI 候选方法。管理器在消息门内解析目标，释放门调用供应商，再回门内校验并完成会话；呼号歧义、路由失败或不可用目标不调用供应商；供应商失败/超时回退确定性处理，调用方取消继续传播。`AtcPilotMessageRoutingResult` 增加 AI 评估。
+- Host.Core `HostSessionWorkspace` 增加异步发送方法并在完成后刷新；新增 `DemoAiIntentCandidateProvider`（`offline-demo`），只识别“挪一下/移个位/move over”并提议“申请滑行”，置信度 0.9。它不是真实模型，不能签发许可或改状态。
+- WPF 主窗口增加“AI 候选（离线演示）”复选框和候选状态显示；勾选后仅在确定性意图未识别时询问演示供应商，显示供应商、状态、提议意图和最终意图；异步发送期间禁用发送按钮。未勾选时保持原同步确定性路径。
+- 候选仍只补意图和置信度；高度、速度、航向、跑道和航路不写回。未接入真实模型、语音、COM、MSFS、转频或许可签发。
+
+### 验证
+
+- 新增 4 项 `HostAiIntentCandidateTests` 和 4 项 Core 管理器 AI 路由测试；Core `AtcAiIntentCandidateTests` 共 21 项。
+- 本地 Core **1026/1026**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告。
+- 未运行 Windows 桌面人工操作、真实模型/STT/TTS、COM 或 MSFS 2024。
+
+### 状态
+
+- 代码提交 [c0ec2f9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c0ec2f9bfe9f46c99493c761d7ee911b55f89de1) 的 [CircleCI](https://app.circleci.com/workflow/9723cf33-c102-457a-9bea-af72a0c0b6b2) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- V01、MOD-01 保持 🔄；开发统计不变：44 模块 ☑️ 3、🔄 13、⚠️ 1、☐ 27；140 追踪项 ☑️ 12、🔄 43、⚠️ 1、☐ 84。电脑验证 0/19（5 项可开始）；完整产品验收 0/44。
+
+<a id="r1401-r1502-weather-crew"></a>
+## 2026-12-23 · MOD-29 / MOD-32 · 天气输入适配与副驾驶/客舱事件时间戳（离线 Core）
+
+**R14.01 与 R15.02 均只进入 🔄。** 本轮实现离线输入适配和机组事件记录/校验，没有接入 MSFS/COM 天气读取、真实气象服务、用户设置界面或 Host 机组事件入口。
+
+### 本轮实现
+
+- AI-A bundle `b6d8258`（cherry-pick `30e593b`）新增 `StructuredWeatherObservation`、`WeatherObservationKind`、`WeatherObservationStatus`、`WeatherObservationIssue` 和 `WeatherCloudLayer`：固定单位并区分本机环境、仪表设定和机场观测；QNH 只允许来自机场观测，缺失、过期、异地、不可用和未验证状态分别记录，不补造天气或跑道。
+- 新增 `SimulatorWeatherInputAdapter.FromBridgeAmbient` 和 `FromAirportMetar`，将调用方已经取得的桥接环境样本或已解析 METAR 转为带来源、观测时间、采样范围/位置和单位的观测；再经 `ToAtisWeatherInput` 交给既有 ATIS 快照，只接受状态可用的观测。默认输入策略为 30 分钟内、距机场不超过 10 公里；可注入策略并校验。
+- 主控补强本机环境路径：即使调用方手工给本机观测附加云层，`ToAtisWeatherInput` 也不会把云况送入 ATIS；本机环境永远不提供机场 QNH、露点或云况。
+- AI-B bundle `449fabb`（cherry-pick `ec742fa`）新增 `CopilotEvent`、`CabinEvent` 事件类型、`FlightRecordActorRole`、`FlightRecordEventSource`，以及 `FlightRecorder` 上的 `RecordCopilotEvent`/`RecordCabinEvent` 扩展入口。事件复用每飞行单调序号和注入 UTC 时钟；副驾驶/客舱角色、来源、事件代码或文本、时间戳均有校验，缺测不推断，旧 JSONL 记录仍可加载。
+- Windows 核心回归过滤器已加入 `SimulatorWeatherInputAdapterTests` 和 `FlightRecordCrewEventTests`。没有真实天气服务、MSFS/COM、云端、TTS、Host 机组事件界面或用户事件记录设置。
+
+### 验证
+
+- 新增 18 项测试：`SimulatorWeatherInputAdapterTests` 13 项（气象输入/输出、来源与时间、过期/异地/未验证、QNH 隔离、缺测、ATIS 快照兼容及本机云况隔离）；`FlightRecordCrewEventTests` 5 项（角色/来源/时间戳、共享序号、缺失字段拒绝、非法时钟拒绝、JSONL 往返与旧记录兼容）。
+- 合并后本地 Core **1044/1044**、Host.Core **51/51**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。
+- 未运行 Windows 桌面人工操作、真实 COM、MSFS 2024、天气服务、ATIS 播报或云端；代码提交 [29f623e](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/29f623ed36c103ef099e66647286e92a6c56d4b1) 的 [CircleCI](https://app.circleci.com/workflow/b9f5471c-6e9e-477d-88ba-9da81ace4e45) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+### 状态
+
+- R14.01、R15.02 由 ☐ 调整为 🔄；MOD-29 由 ☐ 进入 🔄，MOD-32 保持 🔄。开发统计：44 模块 ☑️ 3、🔄 14、⚠️ 1、☐ 26；140 追踪项 ☑️ 12、🔄 45、⚠️ 1、☐ 82；电脑验证 0/19（5 项可开始）；完整产品验收 0/44。
+- R14.05/R14.06 继续保持 ☐，待天气读取、Host 展示和跨模块验收；R15.02 的用户设置、Host 入口和实际飞行采集仍待做。
+
+<a id="r1505-r1507-landing-analysis"></a>
+## 2026-12-23 · MOD-34 / R15.05–R15.07 · 离线着陆分析核心
+
+**R15.05、R15.06、R15.07 均由 ☐ 调整为 🔄，MOD-34 由 ☐ 进入 🔄。** 本轮实现离线 Core 的接地识别、指标采集、缺测标注和按机型/跑道规则的分层评分；尚未接入飞行记录/回放、Host、MSFS、COM 或真实机型/跑道规则数据，不视为完整产品验收。
+
+### 本轮实现
+
+- 新增 `LandingAnalysisService.Analyze(LandingAnalysisRequest)`：输入按时间升序规范化的 `LandingAnalysisSample`、可选跑道几何、项目规则集与气象观测，输出 `LandingAnalysisReport`。接地识别只接受有正时间间隔且不超过策略上限的 airborne→on-ground 转换；默认单次转换上限 5 秒，可按策略调整；缺少间隔、零间隔、逆向或重复窗口不被推断为接地。
+- 每次 `FlightPhase.GoAround` 单独报告为复飞；接地后默认 8 秒内再次接地且中间无复飞标为弹跳（`Bounce`），没有复飞但超过窗口的再次接地标为再次着陆（`SubsequentLanding`）。报告保留每次接地的前后样本，不用后一次接地覆盖前一次。
+- 按接地样本提取接地高度、经纬度、地速、跑道和中线偏差；姿态和构型优先接地样本、缺失时回退最近前序样本，并记录来源时刻。V/S 优先前序 airborne 样本，不能读取时保持缺测。
+- 跑道中线偏差由项目坐标系（局部等距圆柱投影，固定地球半径）相对跑道中心线和真航向计算，正值在进近方向右侧；几何缺失、非法、跑道/机场不匹配时保持不可用并给出原因，不按默认跑道补造。
+- `LandingAnalysisIssue` 标注缺测、非法值、单位错误、无姿态/构型/无天气/无跑道几何/无评分规则等原因；`FlightPhase` 缺失时使用 `Unknown`，指标 `Value` 为 null，不用 0 或“正常”补齐。
+- 气象上下文只接受 `AirportObservation` 且机场匹配、状态可用的 `StructuredWeatherObservation`；报告 QNH 只来自机场观测，不可用或过期状态由调用方在观测状态中体现，缺失时 `QnhHectopascals` 保持 null，并记录原因。
+- 新增项目机型/跑道规则模型：规则集必须指定 `AircraftType`、`RunwayDesignator`、`RuleVersion` 和每条规则的阈值/证据引用；不符合当前飞机/跑道、证据为空、阈值非法或单位不匹配时评分整体不可用。没有内置通用机型或真实跑道评分数据。启用规则时按 `Safety`、`Trajectory`、`Touchdown` 分层计算通过比例，整体分数取最低层；必需观测缺测时 `Incomplete`，不能声称完整或合格。
+- 边界：本轮不接 `FlightRecorder`/回放/遥测、Host、MSFS、COM、真实天气服务或云；尚未实现机型/跑道规则数据、图传/雷达显示和真实接地验证。
+
+### 验证
+
+- 新增 19 项 `LandingAnalysisServiceTests`，覆盖正常/多次接地、弹跳、复飞与再次着陆、接地前后样本、V/S/姿态/气象/几何缺测、非法值保留、预期中线偏差、规则集匹配/缺失/异机/异跑道、规则证据校验、缺测后的 `Incomplete` 与逐层评分及报告中的问题。
+- 本地 Core **1063/1063**、Host.Core **51/51**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建仍有一条既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows 核心回归过滤器已加入 `LandingAnalysisServiceTests`。代码提交 [ee0496f](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/ee0496f8814a69de1eb696ca47d4cce6c89b969d) 的 [CircleCI](https://app.circleci.com/workflow/00f216a7-fe55-423f-80e9-854deaeba015) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 未运行真实航电数据回放、Windows 桌面人工操作、真实 COM、MSFS 2024、真实机型/跑道规则或真实着陆验收。
+
+### 状态
+
+- R15.05、R15.06、R15.07 由 ☐ 调整为 🔄；MOD-34 由 ☐ 进入 🔄。开发统计：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 12、🔄 48、⚠️ 1、☐ 79。电脑验证 0/19（5 项可开始）；完整产品验收仍为 0/44。
+
+<a id="r0602-host-window"></a>
+## 2026-12-23 · MOD-13 / R06.02 · Host 手动计划草稿窗口（离线）
+
+R06.02 仍为 🔄。本轮只复用已有 Core 草稿和整版替换编辑器，新增 Host WPF 草稿窗口；不含导航数据库、真实航路解析、计划激活、飞行模拟器或其他桌面交互验收。
+
+### 本轮实现
+
+- 新增 `HostManualRouteWorkspace`：从 `data/airport-catalog.json` 读取 270 个机场供下拉选择；构造初始未解析草稿、按空白拆分航路/航点 token、调用 `ManualRouteDraftEditor` 生成整版差异审阅，再由显式确认提交。非法输入、取消和未提交的审阅不会改动已有的内存草稿；`Commit` 对已过期或重复使用的审阅直接拒绝。
+- 新增 `ManualRouteWindow` 及主窗口“手动计划...”入口：可填写起降机场、导航版本和 token 文本；新草稿覆盖草稿或替换前需要确认，确认时重新核对审阅签名。关闭窗口不会保存草稿，不读取或写入飞行计划文件。
+- 不解析导航数据，不激活计划，不推断真实航路，不连接 MSFS、Bridge、COM、云端或自动驾驶；没有 B01 固定路线或自动导入。
+- 新增 6 项 `HostManualRouteWorkspaceTests`，覆盖真实目录、未解析草稿/出现序号、整版预览与替换、过期审阅拒绝、非法输入保留、缺目录降级。本地 Host.Core **57/57**、Core **1063/1063**、Python **11/11** 通过；WPF Host Release 构建 0 警告/0 错误；Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作。
+- 代码提交 [0298acd](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0298acd92ed1c4bdc68e3c9a45da6d38e75ab9d3) 的 [CircleCI](https://app.circleci.com/workflow/5708470f-3a6e-45b4-8450-536e1d46f98f) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+### 状态
+
+- R06.02 保持 🔄；开发统计不变：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 12、🔄 48、⚠️ 1、☐ 79。电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。
+
+<a id="r1405-r1406-host-weather"></a>
+## 2026-12-23 · MOD-29 / R14.05–R14.06 · Host 天气观测面板（只读）
+
+- Host.Core 新增 `HostWeatherWorkspace`：读取 Bridge 最新本机环境采样和机场 METAR，复用 `SimulatorWeatherInputAdapter` 与 `MetarReportTimestampResolver`；本机采样与机场观测分栏，QNH 只在可用或部分缺测的机场观测中显示。
+- 机场 METAR 时间无法解析时，面板将观测标记为 `Unverified`、清空可用 QNH 并加入 `OBSERVATION_TIME_UNRESOLVED`，不猜测月份或年份；本机气压和气压表设定绝不当作机场 QNH，不根据天气推断跑道。
+- WPF Host 新增“天气面板...”及 `WeatherWindow`：显示状态、来源、观测时间、数据年龄、风、能见度、温度/露点、云况、天气现象、QNH 和问题；每秒只读刷新；Bridge 未连接或读取失败将显示不可用，不构造替代气象。
+- 新增 7 项 `HostWeatherWorkspaceTests`：本机单独不产生机场 QNH、有效机场 METAR、异地、过期、部分缺测、无法解析观测时间、无来源及不推断跑道。
+- 本地 Host.Core **64/64**、Core **1063/1063**（本轮未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告、0 错误；Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作、真实 MSFS 天气读取、COM、TTS 或云。
+- R14.05、R14.06 由 ☐ 进入 ☑️（开发口径，依赖只读 Host 展示和边界测试）；R14.01 仍为 🔄。开发统计：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 14、🔄 48、⚠️ 1、☐ 77；电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。
+- 代码提交 [a42ebd9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a42ebd967ee37c23e2df8ee177421d3207c53b68) 的 [CircleCI](https://app.circleci.com/workflow/4ffc5d67-3cb5-4fbc-a55e-1d5d7d505232) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+
+
+<a id="r1508-host-archive"></a>
+## 2026-12-23 · MOD-32 / R15.08 · Host 航班记录归档窗口（离线）
+
+R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导出和保留策略接入 Host WPF 归档窗口；可选云备份、录制器到 Host 的实际写入和 Windows 桌面人工操作仍未完成。窗口只读取本地 JSONL，不连接 MSFS、Bridge 或 COM，也不补写事件。
+
+### 本轮实现
+
+- 新增 `HostFlightRecordWorkspace`，默认目录为 `%LOCALAPPDATA%\ChineseAiAtcPro\flights`；把 `FlightRecordArchive` 的查询、单航班导出和保留策略暴露给 Host，路径由工作区确定，非法目录不静默降级。
+- 新增 `FlightRecordWindow` 和主窗口“航班记录...”入口：可按航班 ID、呼号和事件类型查询，分页签显示事件与文件问题，显示时间、序号、航班、呼号、类型、阶段、高度、地速和内容摘要；按航班导出独立 JSON 文档，保留序列缺口和文件问题。导出目标仍由 Core 拒绝写入记录目录；源 JSONL 不会被修改。
+- 保留清理支持填入最大文件数、最老天数或总大小（MB），至少填写一个规则；执行前二次确认，结果报告删除、保留、跳过活动文件、释放字节和失败文件。当前窗口无法识别正在写入的活动记录文件，因此界面明确要求用户先停止录制或确认没有活动记录；不会自动清理。
+- 列表空结果、文件问题、转换错误和无目录/无权限情况均显示为界面状态，不构造替代记录。窗口不修改 `FlightRecordEvent`、序号、时间戳或源文件。
+- 没有接入真实录制器、云备份、MSFS、COM、自动采集、回放或着陆分析联动。
+
+### 验证
+
+- 新增 4 项 `HostFlightRecordWorkspaceTests`：默认目录、带损坏行的检索与问题、拒绝导出到记录目录并写出目录外文件、按年龄保留清理；本地 Host.Core **68/68**、Core **1063/1063**（本轮未改 Core）、Python **11/11** 通过；WPF Host Release 构建 0 警告/0 错误。Core 测试构建保留既有 CS1998 警告。未运行 Windows 桌面人工操作或真实录制数据。
+- 代码提交 [b13aec9](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/b13aec968235c88e7338ede71370a65cf1a49be5) 的 [CircleCI](https://app.circleci.com/workflow/92a53acb-8de5-411c-9621-e700982480af) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。 R15.08 与 MOD-32 仍为 🔄。
+
+### 状态
+
+- 开发统计不变：44 模块 ☑️ 3、🔄 15、⚠️ 1、☐ 25；140 追踪项 ☑️ 14、🔄 48、⚠️ 1、☐ 77。电脑验证 0/19（5 项可开始）；完整产品验收仍 0/44。
+
+<a id="r1404-r1503-replay-cores"></a>
+## 2026-12-23 · MOD-30 R14.04 / MOD-33 R15.03–R15.04 · ATIS 播放编排与只读回放核心（离线）
+
+**R14.04、R15.03、R15.04 均保持 🔄。** 本轮只合入离线 Core 编排与只读回放核心，没有真实 TTS/STT、音频播放器、Host 播放入口、回放界面、真实记录接入或 Windows 桌面人工验收。MOD-30 继续 🔄；MOD-33 由 ☐ 进入 🔄。
+
+### 本轮实现
+
+- AI-A R14.04（bundle `92062ba`，主控 cherry-pick `9896dd6`）：新增 `AtisPlaybackCoordinator` 和播放模型。自动、手动、已识别语音请求统一生成稳定请求 ID，经现有 `GlobalAudioManager` 排队；同版次去重，旧版待播请求被新版本替换，过期/非播报版拒绝；ATIS 角色不抢占安全或更高优先级角色，也不抢占正在播放的内容。语音入口只接受调用方已识别好的文本/意图，不解析真实音频。真实音频合成/播放和语音识别不在本轮范围。
+- AI-B R15.03/R15.04（bundle `1137990`，主控 cherry-pick `382296e`）：新增 `FlightPlaybackTimeline` 和 `FlightPlaybackPlayer`。支持暂停/继续、定位、0.1–16 倍速；每次快照按回放时钟重新应用事件，生成重建状态、航迹点、文字消息和事件日志；序列缺口以断点列出且不补造，缺失区间不修改来源记录。暂停、定位、变速只影响回放时钟，不发送管制、频率、COM、自动驾驶或设备指令。
+- 这两个核心均未接入 Host 或 MSFS；回放界面、真实录制、语音请求入口和实机 COM 仍待接入。没有新增真实频率、许可签发或自动转频能力。
+
+### 验证
+
+- 新增 21 项测试：`AtisPlaybackCoordinatorTests` 11 项、`FlightPlaybackTests` 10 项；定向测试 21/21 通过。
+- 本地 Core **1084/1084**、Host.Core **68/68**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows 核心回归过滤器已加入 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`。提交 [9d4f766](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d4f766e3e9a649ed78a0ecea0d835a6deefa4e5) 的 [CircleCI](https://app.circleci.com/workflow/3db42aa2-cf3e-4a29-a6e1-cb3d0f90cf61) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归（含 `AtisPlaybackCoordinatorTests`、`FlightPlaybackTests`）。
+- 未运行真实 AI 服务、真实 TTS/STT、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 状态
+
+- R14.04、R15.03、R15.04 由 ☐ 进入 🔄；MOD-33 由 ☐ 进入 🔄。
+- 开发统计：44 模块 ☑️ 3、🔄 16、⚠️ 1、☐ 24；140 追踪项 ☑️ 14、🔄 51、⚠️ 1、☐ 74。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。
+
+<a id="r1503-host-replay"></a>
+## 2026-12-23 · MOD-33 R15.03–R15.04 · Host 只读回放窗口
+
+**R15.03、R15.04 与 MOD-33 进入 ☑️（开发口径）。** 本轮把上一轮合入的只读回放核心接入 Windows Host；真实录制器到 Host 的写入、真实飞行数据回放和 Windows 桌面人工验收仍不在本轮范围。
+
+### 本轮实现
+
+- 新增 `HostReplayWorkspace`：只读扫描本地 JSONL，按航班分组给出摘要，按 `flightId` 建立 `FlightPlaybackTimeline`/`FlightPlaybackPlayer`；空航班、损坏行和非法回放数据分别报告，载入失败时清空旧播放器。它不写、不删、不改原始记录。
+- 新增 `ReplayWindow`：候选航班载入、播放/暂停、回到起点/跳到结尾、0.1–16 倍速范围和位置滑块；100 ms 定时推进回放时钟，暂停、定位和变速只影响回放时钟。
+- 界面同步显示重建飞行状态、当前已重放航迹图与坐标点、文字消息、事件日志和序列断点；航迹只绘制到当前回放位置，缺口以断点表格和当前断点提示呈现，不插值或补造事件。
+- 主窗口新增“航班回放...”入口，默认使用 `%LOCALAPPDATA%\ChineseAiAtcPro\flights`；不连接 MSFS、Bridge、COM 或自动驾驶，不发送任何许可、频率或设备指令。
+- 新增 5 项 `HostReplayWorkspaceTests`：航班分组/排序、载入与回放控制且文件不变、缺失航班清理旧播放器、损坏行报告、控制参数校验。
+
+### 验证
+
+- 本轮本地 Host.Core **73/73**、Core **1084/1084**（未改 Core）、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- 代码提交 [c502327](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/c5023279350de3b01e788e7ce7c18ba650f421da) 的 [CircleCI](https://app.circleci.com/workflow/a2f16d0d-63d4-444e-9e83-266e80594393) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。 Windows 验收会构建 WPF Host 并运行全部 Host.Core 测试。
+- 未运行真实录制数据、Windows 桌面人工操作、COM、MSFS 2024 或真实回放数据。
+
+### 状态
+
+- R15.03、R15.04 由 🔄 进入 ☑️；MOD-33 由 🔄 进入 ☑️。
+- 开发统计：44 模块 ☑️ 4、🔄 15、⚠️ 1、☐ 24；140 追踪项 ☑️ 16、🔄 49、⚠️ 1、☐ 74。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。真实记录、着陆分析和真实数据回放仍待接入。
+
+
+<a id="r0410-external-lane"></a>
+## 2026-12-23 · MOD-38 / R04.10 · 外部真实航班接口与独立车道（离线）
+
+**R04.10 进入 ☑️（接口预留口径）。R16.04 与 MOD-38 保持 🔄。** 本轮完成只读外部真实航班输入接口、独立 Host 显示车道和空态/拒绝测试；没有接入真实外部航班服务或凭据，因此“真实与模拟目标分开显示”的实际真实数据路径仍未完成。
+
+### 本轮实现
+
+- 新增 `ExternalFlightTarget`、`ExternalFlightTrafficSnapshot` 和 `IExternalFlightTrafficSource`。外部目标记录来源、目标键、观测时间、呼号、机型、位置、高度、地速、航向和起降场；位置为可空字段，缺失时不会用 `(0,0)` 伪造位置。
+- 新增 `FlightTrafficLaneKeys`：模拟器稳定键与外部目标稳定键使用不同命名空间（`sim:` / `external:`），仅用于显示和追踪分离，不参与 ATC 会话路由。
+- 新增 `HostExternalFlightWorkspace`：默认空态、未接入状态、来源/快照完整性/观测龄校验、无效和重复目标计数、过期或未来数据不显示、隔离车道和只读快照应用；`RefreshAsync` 预留 provider 入口，失败时清空并显示读取失败，不抓取模拟器目标。
+- 新增 `ExternalTrafficWindow` 和主窗口“外部航班...”入口：显示图例、来源、观测时间、状态、外部目标列和独立车道说明；当前未安装 provider，因此始终显示未接入空态，不显示虚构航班。
+- 该车道不创建 ATC 会话、不修改频率或飞行状态、不调用 COM/MSFS，也不覆盖模拟器交通目标。
+
+### 验证
+
+- 新增 10 项 `HostExternalFlightWorkspaceTests`，覆盖默认空态、独立稳定键、来源/位置/范围校验、缺少位置拒绝、无效与重复目标、过期/边界观测龄、不完整快照、provider 成功与失败和清理。
+- 本地 Core **1084/1084**、Host.Core **83/83**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）；未运行 Windows 桌面人工操作。
+- 代码提交 [62947d0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/62947d0386f49e2a8df2fef2e345c3a9ba5a8135) 的 [CircleCI](https://app.circleci.com/workflow/5bdc2131-a8d4-40a5-b5dc-dba8fe496320) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归。
+
+### 状态
+
+- R04.10 由 ☐ 进入 ☑️（接口预留）；R16.04 由 ☐ 进入 🔄；MOD-38 由 ☐ 进入 🔄。真实外部来源、显示真实数据与电脑验收仍待完成。
+- 开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 17、🔄 50、⚠️ 1、☐ 72；电脑验证仍 0/19（5 项可开始），完整产品验收仍 0/44。
+
+<a id="r0101-r0103-language-parameters"></a>
+## 2026-12-23 · MOD-01 R01.01 / R01.03 · 英文输出闭包与口语参数识别（离线）
+
+**R01.01、R01.03 进入 ☑️（开发口径）。** 本轮没有接入真实 STT/TTS、豆包、云服务、完整英文 UI 或 MSFS 2024；电脑验证仍为 0/19。
+
+### 本轮实现
+
+- AI-A R01.01（bundle `63710fb`，主控 cherry-pick `a72b188`）：补全 Core 可配置英文输出，包括 AtcSession 状态、复诵、纠错、阶段、交接和播放状态，AtcSessionManager 通话路由诊断，RadioHandoffCoordinator 交接诊断，FlightPhaseStateMachine 拒绝原因，SeatPhraseologyLibrary 英文席位引导，AtcResponseEngine 英文回复和 AiIntentCandidateGate 候选拒绝文本。切换语言不改写既有历史事件。
+- AI-B R01.03（bundle `3a17d44`，主控 cherry-pick `690ddcb`）：AtcIntentParser 支持中文/英文逐位数字和百/千分组呼号、英文数字参数和 km/h→节换算；冲突的已知意图标记为不可信。新增 `AtcParsedField.Intent`。HostSessionWorkspace 新增只读 `LastRecognizedRequest` / `LastRecognizedSummary`，主窗口发送后显示呼号、航司、意图、跑道、航路、高度、航向、速度和不可信字段；该展示不改变路由、许可或会话状态。
+- 两个分支均未接入真实语音/云模型、最终英文 UI、MSFS 或 COM。
+
+### 验证
+
+- 新增 20 项测试：`AtcLanguageClosureTests` 11 项、`AtcParameterRecognitionCompletionTests` 7 项、`HostRecognizedFieldsTests` 2 项。
+- 合并后本地 Core **1102/1102**、Host.Core **85/85**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- Windows Core 回归过滤器已加入 `AtcLanguageClosureTests`、`AtcParameterRecognitionCompletionTests`；Host 验收运行全部 Host.Core 测试。代码提交 [460afb0](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/460afb04467fd6bd211bd3b00e12749163276824) 的 [CircleCI](https://app.circleci.com/workflow/9d5aa272-b9ce-457a-8c6f-fa8bcce9c13d) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行全部 Host.Core 测试并执行 Core 定向回归（含两个新测试类）。
+- 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 状态
+
+- R01.01、R01.03 由 🔄 进入 ☑️；MOD-01 因 R01.04、R01.09、R01.10、V01 仍未完成继续保持 🔄。开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。
+
+<a id="r0104-host-phase-control"></a>
+## 2026-12-23 · MOD-01 / R01.04 · 多会话飞行阶段 Host 接入
+
+**R01.04 仍为 🔄。** 本轮补齐 Core/Host 的飞行阶段转换入口与 WPF 操作，未接真实 MSFS 遥测、自动交通准入、跨进程飞行身份或持久化事件去重。
+
+### 本轮实现
+
+- `FlightPhaseTransitionStatus` 增加 `AircraftNotFound`；`AtcSessionManager.TryTransitionFlightPhase(aircraftKey, expectedCurrentPhase, nextPhase)` 在消息门与状态锁内调用单机阶段状态机，缺失航空器按管理器语言返回拒绝且不改变其他会话；`HostSessionWorkspace.TransitionFlightPhase` 包装后刷新摘要。
+- WPF 主窗口发送区增加“变更阶段”下拉框（十个已知阶段）与“应用阶段”按钮；选择会话时显示当前阶段，提交时携带界面观察到的期望阶段，过期、非法或不存在会话拒绝且不改变状态。成功后刷新会话摘要并重新选中同一稳定键；发送中禁用阶段操作。
+- 新增 5 项 `AtcSessionManagerFlightPhaseTests` 与 2 项 `HostSessionWorkspaceTests` 阶段覆盖。
+
+### 验证
+
+- 本地 Core **1107/1107**、Host.Core **87/87**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告。
+- Windows 核心回归过滤器已加入 `AtcSessionManagerFlightPhaseTests`。代码提交 [51fde25](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/51fde25aa2b492863a1c0cd89f0e7d6e4cbfb948) 的 [CircleCI](https://app.circleci.com/workflow/43c459c7-9cf6-419e-be59-c34f690fcc42) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 边界
+
+- 阶段来源仍为操作员显式选择；不从 Bridge 遥测自动推断或推进阶段。自动交通准入、可信初始席位来源、跨进程恢复/飞行身份、持久化事件去重和实机多机验收仍未完成。R01.04 保持 🔄；开发统计不变（44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72）。
+- 电脑验证保持 0/19（5 项可开始）；完整产品验收仍为 0/44 模块。
+
+<a id="r0104-multisession-acceptance-tests"></a>
+## 2026-12-23 · MOD-01 / R01.04 · 多会话隔离验收测试（测试合入）
+
+**R01.04 仍为 🔄。** 本轮只合入 AI-A 与 AI-B 交付的多会话验收测试，没有改变生产代码、界面、数据或产品勾选。
+
+### 本轮合入
+
+- AI-A `8c6d8cd`（bundle base `f721e36`，主控 cherry-pick `fb195dc`）：新增 `AtcMultiSessionIsolationAcceptanceTests` 10 项，覆盖同呼号不同键、呼号歧义、跨会话事件去重/冲突、重注册旧事件、阶段/复诵/交接隔离、语言切换、许可审核事件归属、并发通话与 AI 异步候选、AI 期间移除会话。
+- AI-B `f8514db`（主控 cherry-pick `ebdd7cd`）：新增 `HostMultiSessionIsolationTests` 7 项，覆盖歧义呼号不调用 AI、AI 异步按键只写目标会话、普通发送/刷新事件归属、语言切换不改写历史、移除同呼号对后路由、识别字段展示不重路由、歧义发送只读捕获。
+- Windows Core 回归过滤加入 `AtcMultiSessionIsolationAcceptanceTests`；Host 验收运行全部 Host.Core 测试。两个 bundle 均基于 `f721e36`，主控在阶段控制提交 `51fde25` 之后顺序合入，无冲突。
+
+### 验证
+
+- 新增测试定向：Core 10/10、Host 7/7。
+- 合并后本地 Core **1117/1117**、Host.Core **94/94**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+- 代码提交 [cf5ff4d](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/cf5ff4d27bf4563441415319f8be764b6dd473f2) 的 [CircleCI](https://app.circleci.com/workflow/cd15a152-0bf2-4af6-9df0-eae9438e497c) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 状态
+
+- 本轮为测试合入，未改变产品行为；R01.04 仍为 🔄。自动遥测阶段、自动交通准入、可信初始席位、跨进程飞行身份、持久化事件去重和实机验收仍未完成。
+- 开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72；电脑验证 0/19，完整产品验收 0/44 模块。
+
+<a id="r0104-durable-event-dedupe"></a>
+## 2026-12-23 · MOD-01 / R01.04 · 多会话事件 ID 持久去重（Core/Host）
+
+**R01.04 仍为 🔄。** 本轮只增加管理器级事件 ID 的本地持久去重，未接入自动遥测阶段、自动交通准入、可信初始席位、跨进程飞行身份或 MSFS 2024 实机。
+
+### 本轮实现
+
+- 新增 `AtcProcessedEventRecord`、`IAtcProcessedEventStore` 和 `AtcProcessedEventJournalFileStore`：JSONL schema v1，按追加顺序保存事件 ID、会话 ID、消息 SHA-256 和记录时间；只保存消息哈希，不把飞行员通话正文再写一份。单条记录上限 2048 字节、文件上限 16 MiB；内存最近记录上限 4096，文件超过 8192 条时后台压缩为最近的 4096 条，压缩使用同目录临时文件后替换。
+- `AtcSessionManager` 新增可选 `IAtcProcessedEventStore` 构造函数参数和 `ProcessedEventPersistenceStatus`/`ProcessedEventPersistenceErrorCode`。启动时加载最多最近的 4096 条记录；新事件处理成功后追加；重复/冲突仍按会话 ID 与消息哈希拒绝并返回 `DuplicateEvent` 或 `EventConflict`。加载、追加或压缩失败时状态转为 `Degraded`，继续使用有界内存去重，不中断 ATC 路由。
+- WPF Host 在本地通话历史可用时，把去重文件放在 `%LOCALAPPDATA%\ChineseAiAtcPro\processed-events.jsonl`，与 `history` 子目录分离；管理器由该存储构造后交给 `HostSessionWorkspace`。历史初始化失败时保留无持久存储的内存管理器。
+- 新增 5 项 `AtcProcessedEventPersistenceTests`（哈希写入、重启后事件冲突、同会话 ID 重启后重复事件、损坏文件降级、非法记录拒绝）和 1 项 Host 工作区重启重启去重测试；Windows 核心回归过滤器加入 `AtcProcessedEventPersistenceTests`。
+
+### 验证
+
+- 本地 Core **1122/1122**、Host.Core **95/95**、Python **11/11** 通过；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`）。
+- 代码提交 [2bf37e2](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2bf37e2799f792fa64f8b0809cf8a73d0ceef18f) 的 [CircleCI](https://app.circleci.com/workflow/cfe3c652-6568-4262-bb7f-752ef80db0e9) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 未运行真实语音、Windows 桌面人工操作、COM 或 MSFS 2024。
+
+### 边界
+
+- 持久去重不等同于持久会话身份：重启后新会话使用新的会话 ID，因此同一事件 ID 重放通常得到 `EventConflict` 而非 `DuplicateEvent`；两种状态都不会重复处理或写入历史。会话恢复、跨进程飞行 ID、自动交通准入、可信初始席位和实机验收仍待完成。
+- R01.04 保持 🔄；开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 19、🔄 48、⚠️ 1、☐ 72。电脑验证仍为 0/19，完整产品验收仍为 0/44 模块。
+
+<a id="r0109-retention-and-date-filter"></a>
+## 2026-12-23 · MOD-01 / R01.09 · 通话历史日期筛选与保留清理
+
+**R01.09 完成开发验收（☑️）；用户已明确要求按原清单打勾。** 原清单要求的通话历史、复诵历史和事件日志已实现并接入 Host；保留清理、日期筛选和活动会话保护也已完成。静态加密、云备份和历史会话恢复不在原清单验收范围内，未实现；Windows 桌面和 MSFS 2024 实机验证按用户决定暂缓。
+
+### 本轮实现
+
+- 合入 AI-A 保留清理实现（bundle 提交 `68ff47c`，主控 `221d92c`）：新增 `CallHistoryRetentionPolicy`、`CallHistoryRetentionService` 和报告模型。按最老天数、最多会话数或总大小上限清理经过完整校验的本地会话 JSONL；至少一个规则；删除前先校验每个文件，损坏、不完整、未知、非法命名和链接文件跳过并报告；删除失败按实际结果记录，不伪报释放字节；活动会话 ID 永不删除。
+- 合入 AI-B 日期筛选实现（bundle 提交 `e13eda7`，主控 `514e1e2`）：Core 通话搜索支持 UTC 日期/时间范围；Host 历史窗口增加开始/结束本地时间筛选，转换为 UTC 日期边界，结束日期按整天包含；不合法日期显示校验错误，查询仍按会话、呼号、内容、席位和上限执行，不返回损坏或部分历史。
+- 主控接线：`AtcSessionManager.GetRegisteredSessionIds`、`HostSessionWorkspace.ActiveSessionIds` 把当前活动会话作为保留清理的保护集合；`HostHistoryWorkspace.PreviewRetention`/`ExecuteRetention` 封装预演与执行；WPF 历史窗口新增“保留清理”页，可填年龄/会话数/总大小（MB），先预览，再二次确认执行；活动会话、未知/损坏文件不会删除；主窗口传入本工作区的活动会话集合。
+- 保留清理只在本地历史目录内按已验证会话文件操作，不建立跨进程文件锁。退出及多实例并发写入时的清理保护仍需实机验证，不能把当前活动集合当成权威锁。
+
+### 验证
+
+- 新增 `CallHistoryRetentionTests` 10 项、`HostHistoryTimeFilterTests` 6 项、Host 历史保留清理和活动会话保护测试 2 项；`CallHistoryRetentionServiceTests` 的 5 项目标验证先完成于主控临时实现，未合并重复生产代码。
+- 合并 AI 代码后本地 Core **1132/1132**、Host.Core **103/103**、Python **11/11**；WPF Host Release 构建 0 警告、0 错误。Core 测试构建保留既有 CS1998 警告（`tests/OperationalClearanceGateTests.cs:316`），AI-A 测试的 Unix 权限用例已用平台告警 pragma 限定。
+- Windows 核心回归过滤器已加入 `CallHistoryRetentionTests`。代码提交 [f9e5e30](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/f9e5e30b55fb40ea42b71a51a99ea8b8c7b6ab42) 的 [CircleCI](https://app.circleci.com/workflow/2ff311d3-cdbc-4e85-9a93-e30c65e28f47) `linux-sdk`、`linux-dotnet`、`windows-acceptance` 三项均 success；Windows 验收已构建 WPF Host、运行 Host.Core 回归并执行 Core 定向回归。
+- 未运行 Windows 桌面人工操作、真实音频/COM 或 MSFS 2024；静态加密、云备份和历史会话恢复未实现，不属本项原清单验收范围。
+
+### 状态
+
+- R01.09 由 🔄 进入 ☑️；原清单验收范围完成。静态加密、云备份、历史会话恢复未实现，不属本项原清单；Windows 桌面操作和实机验证暂缓。
+- 开发统计：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 20、🔄 47、⚠️ 1、☐ 72。电脑验证 0/19（用户已决定暂缓到网吧统一处理）；完整产品验收 0/44 模块。
+
+## 2026-12-23 · MOD-01 / R01.04 + R01.10 + V01 · 离线子步合并
+
+- R01.04：新增 `TelemetryFlightPhaseInferenceService` 自动遥测飞行阶段推断（Core），只建议转换、非法跳变拒绝、缺可信离地高度不猜进近、过期/异常遥测拒绝、3 样本防抖；新增 25 项测试。未接 Host/Bridge 遥测管线，自动交通准入、可信初始席位、跨进程飞行身份仍未完成，R01.04 保持 🔄。
+- R01.10：合入芝芝（AI-B）离线证据提供器组装（bundle 提交 `2a63134`），`OfflineOperationalClearanceEvidenceProvider` 严格 fail-closed；新增 7 项测试。生产证据真实来源、Host 接线与实机验证未完成，R01.10 保持 🔄。
+- V01：合入芝芝（AI-B）AI 候选意图离线收紧（bundle 提交 `53e7498`），参数校验收紧、冲突标不可信、超时降级、审核事件全记录；新增 6 项测试。真实模型/语音/云未接入，V01 保持 🔄。
+- 合并后本地验证：Core **1169 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **103/103**、Python **11/11**。Windows 验证改用 TeamCity Cloud（`tools/ci/windows-acceptance.ps1`），CircleCI 额度将尽不再触发。
+- 开发统计不变：44 模块 ☑️ 4、🔄 16、⚠️ 1、☐ 23；140 追踪项 ☑️ 20、🔄 47、⚠️ 1、☐ 72。电脑验证 0/19，完整产品验收 0/44。
+
+## 2026-12-23 · MOD-01 / R01.04 离线完成 + MOD-02 / R17.01 台账校验
+
+- R01.04 离线剩余四项完成：自动阶段应用接线（HostFlightAutomationCoordinator，手动优先暂停）、自动交通准入（仅可信来源、歧义/容量拒绝）、可信初始席位（InitialStationAssignmentService，无可信数据不猜）、跨进程飞行身份/会话恢复（FlightIdentityJournalFileStore，损坏 fail-closed）。新增 Core 24 项、Host.Core 14 项测试。
 - R17.01：合入芝芝台账导入冲突校验（bundle 提交 `51caf14`），新增 5 项测试；真实设施映射仍 0/270，R17.01 保持 🔄。
 - 合并后本地 Core **1198 通过 / 0 失败 / 1 既有 Inconclusive**、Host.Core **117/117**、Python **11/11**。Windows 验证 TeamCity Cloud。
 - 实机边界：Bridge 真遥测管线接线、WPF 开关界面、MSFS 多机验收、真实重启场景未做。R01.04 是否打勾待用户决定；统计暂不变：模块 4/16/1/23，追踪项 20/47/1/72；电脑验证 0/19，完整验收 0/44。
@@ -2411,7 +4618,7 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 - 未解决：P0-01 完整授权来源、会话/提案/字段/时效绑定（安全审核仅允许交管制员复核，不等于已签发许可）；P0-02 独立 Handoff 仍需消费已核验且未撤销的交接授权，校验复诵/飞行阶段/接管/确切链路；P1-09 来源标签不等于可信解析结果，仍须绑定经过正式频率计划核验的解析结果；其余 2-2 P2 逐项核验仍待完成。旧模块 B1-P1-02/03/04/05/06/08/10 与对应 P2 未修，第 2–5 批未开始。不能关闭 2-2 或启动 2-3。
 - R01.04 从 ☑️ 改回 🔄：基线及代码提交中的 `AtcSession.cs:100–109` 呼号变化仅清理活动计划，未撤销旧待复诵、播报、交接授权；`642–686` 待复诵设置未与当前身份绑定。这是离线缺陷，不是 PC 验证结果变更。当前 44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️71/🔄67/⚠️1/☐1；电脑验证 3/20（保持原记录），完整产品验收 0/44。
 
-<a id="latest"></a>
+<a id="review-2-2-round-2"></a>
 ## 2026-12-28 · 2-2 复审修复第 2 轮（Core 安全边界，待最新 CI）
 
 - 基线 `b06c5850626527ead90d22cb9e59dfc5d21d20ef`；只用 main。第 1 轮 `e12c7ce` 的 [CI #76](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52165736244) Linux/Windows 最终均通过；Linux Core 1665、Host.Core 364、Python 11 全部通过。
@@ -2450,3 +4657,12 @@ R06.02 仍为 🔄。44 模块 0/9/1/34；140 项 0/30/1/109（完成/开发中/
 提交 `5c993b5` 修正同一呼号的规范化比较。呼号大小写或首尾空白变化不会清理状态，真实身份变化仍会撤销旧计划、复诵、播报、交接和转频授权。GitHub Actions [CI #81](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52172928408) 的 Linux/Windows 双作业均 success。Linux Core 1677/1677、Host.Core 364/364、Python 11/11；Windows 定向回归、WPF 构建、官方 SDK Bridge 编译/链接及 Bridge Monitor 打包均通过。
 
 这仍是离线 Core 安全修复。Bridge 自动身份发现、Host 生命周期完整接线、COM/TTS 链和真实 MSFS 2024 验证没有完成，因此 R01.04、2-2 和 2-3 的总体状态不变。
+
+<a id="latest"></a>
+## 2026-12-28 · 2-2 · V2 实际移交话术时机复审
+
+- 基线 `416acd0`，代码提交 [`dd5c624`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/dd5c6248d7349d3c63020ca24b47fbf982774d53)。`RadioHandoffSessionV2.GenerateHandoffPhraseology` 在当前 pending 上下文、精确路线、阶段、控制代次和转频授权均通过时，固定使用 `Immediate` 时机。已进入爬升阶段的塔台交离场不会再由模板路由种类推断为“起飞后联系”，调用方仍不能覆盖时机。
+- 新增 `RadioWriteCoordinatorV2Tests.PhraseologyHandoff_TowerToDepartureAfterClimbIsImmediate`，使用仓库已核验项目频率解析链验证塔台→离场，确认即时联系、没有设备写入。原有定向筛选已覆盖此测试类。
+- [CI #82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52174638270) Linux acceptance（job 161337606517）与 Windows acceptance（job 161337606220）均 success。Linux Core 1678/1678、Host.Core 364/364；Windows Host.Core 364/364、Core 定向全部通过、WPF 构建 0 警告 0 错误、官方 SDK Bridge 编译/链接及 Bridge Monitor 打包成功。`LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 文档完整性：将上一版误写入的截断 `HANDOFF.md` 恢复为 `83bd9d4` 中的完整历史加此前身份修复及 CI #81 条目，保留全部历史，不猜补记录。`TESTING.md` 的旧截断仍按前述第 5 批待核实。
+- 2-2 仍未关闭，2-3 保持暂停；未接生产审批源、真实 Host/COM/TTS/MSFS 链，未改变模块或电脑验证统计。

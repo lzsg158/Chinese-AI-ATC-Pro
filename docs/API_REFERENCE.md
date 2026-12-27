@@ -12,7 +12,7 @@ This file distinguishes implemented Core contracts from planned integration boun
 
 - `AtcPhraseologyTemplateService.Generate` / `AtcResponseEngine.GeneratePhraseology` 不信任调用方审核状态；许可、非终点移交默认降级。内部 `FormatPreview` 只验证格式，不返回授权状态/字段。
 - `AtcSession.GenerateApprovedPhraseologyAsync(request, proposal, airportId, cancellationToken)`：仅受可信 Host 串行调用，先执行既有运行审核，后消费独立可信 `IAtcPhraseologyClearanceAuthority.ConsumeApproval` 返回的当前审批。精确绑定完整 `AtcPhraseologyApprovalRequest`、会话/机场/阶段/席位/提案、字段及证据；审批与提案 ID 单次消费，过期/撤销/无来源拒绝。仅推出/滑行/起飞/着陆，其他场景待相应运行授权来源。结果提供三项审批关联 ID；不直接播报或操作设备。
-- `RadioHandoffSessionV2.GenerateHandoffPhraseology(context, request)`：原始 pending 上下文、已验证的精确 2-1 路线、控制 epoch、阶段、复诵/播报、授权与源/目标频率绑定；使用当前单位发话，不接受调用方时机覆盖。
+- `RadioHandoffSessionV2.GenerateHandoffPhraseology(context, request)`：原始 pending 上下文、已验证的精确 2-1 路线、控制 epoch、阶段、复诵/播报、授权与源/目标频率绑定；使用当前单位发话；当前授权通过后固定为即时联系（`Immediate`），不接受调用方或路线种类推断的时机覆盖。
 - `RealAtcRouteResolver` 原始带有效项目频率计划的解析对象才可用于公开话术频率元数据；复制或反序列化需重新解析。生产可信目录、审批提供方和 Host/COM/MSFS 接入尚待实现/验证。详见 [当前接口](ATC_PHRASEOLOGY.md) 与 [最新交接](HANDOFF.md#latest)。
 
 > 2026-12-17 · [阶段二接口和数据](STAGE_2_REVIEW.md#contracts) · [官方资料与兼容性](STAGE_2_REVIEW.md#sources)。现有 Bridge 的 COM1/2 主备频率独立采样，设备读数须实测。SimBrief、豆包语音、云账号及其余规划接口仍待实际接入。

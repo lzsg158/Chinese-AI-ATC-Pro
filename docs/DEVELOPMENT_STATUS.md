@@ -1,5 +1,11 @@
 # Development Status
 
+## 2026-12-28 · 2-2 V2 当前移交话术时机修复
+
+- 提交 `dd5c624`：`RadioHandoffSessionV2.GenerateHandoffPhraseology` 在现有当前授权检查通过后固定 `Immediate`，不再由塔台→离场等路线种类推断已经过去的条件式联系时间。保留当前上下文、精确路线与控制代次校验。
+- 新增 1 项 Core 回归。GitHub Actions [CI #82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52174638270) Linux/Windows 双作业均 success；Linux Core 1678/1678、Host.Core 364/364，Windows 官方 SDK Bridge 编译、打包与定向测试通过。
+- 2-2 继续开发中；2-3 暂停；没有真实 MSFS 实机验证或清单状态变化。
+
 ## 2026-12-28 · R01.04 身份清理 CI 验收完成
 
 - 提交 `5c993b5` 修正呼号身份比较，使用规范化值判断大小写与首尾空白，避免同一航空器更新被误判为新身份。

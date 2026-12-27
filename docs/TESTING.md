@@ -1713,3 +1713,8 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 
 - 提交 `5c993b5` 的 CI #81 已完成。Linux Core 1677/1677、Host.Core 364/364、Python 11/11；Windows acceptance 成功完成定向 Core 回归、WPF 构建、官方 SDK Bridge 编译/链接和 Bridge Monitor 打包。
 - 本轮曾在 CI #80 发现同一呼号首尾空白被误判为身份变化，已在 `UpdateAircraft` 中改为规范化呼号比较，并由 CI #81 回归确认。
+
+## 2026-12-28 · 2-2 V2 当前移交时机回归（CI #82）
+
+- `RadioWriteCoordinatorV2Tests.PhraseologyHandoff_TowerToDepartureAfterClimbIsImmediate`：使用正式频率计划解析项目路线；会话进入爬升且当前 V2 交接授权有效后，只接受即时联系话术，不输出“起飞后联系”，不会执行无线电写入。
+- 提交 `dd5c624` 的 [CI #82](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52174638270) 双作业通过；Linux Core 1678/1678、Host.Core 364/364，Windows 定向 Core 回归、WPF 构建、官方 SDK Bridge 编译/链接、Bridge Monitor 打包均通过。`LIVE_MSFS_VALIDATION=NOT_RUN`。
