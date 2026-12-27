@@ -9,6 +9,16 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段一2A-1 全国频率分角色重编（去顺序化）
+
+- 范围：按任务卡 2A-1 重编全国原创频率；主控补充允许最小修改 `FormalFrequencyRouteResolver` 的版本常量/注释/错误文案 0.4.0→0.5.0、Host 静态版本文字（`RoutePreviewWindow.xaml`、`RoutePreviewWindow.xaml.cs`、`README.md`）及当前生效文档版本同步；只同步版本/文案，不改解析逻辑或界面布局。未改统计、PC_VERIFICATION、44/140 状态；未接真实频率、COM/MSFS 或网络，未做 2A-2 扇区结构。
+- `tools/generate_national_frequency_plan.py`：固定种子 `20261227` + 角色/地区标签 SHA-256 派生洗牌；按角色划分频段（TWR 118–119.475、GND/APRON 119.5–120.975、DEL 121–122.475、DEP 122.5–123.975、APP 124–129.975、ACC 130–136.975 MHz），分配前按项目 ID 排序，ACC 130.000 固定、其余不连续；把 121.500/122.800/123.450 与 1A 兜底 7 个频点 126.500/126.600/126.700/126.800/126.900/127.000/127.100 显式列入不分配清单。输出 `planVersion=0.5.0`、固定 `updatedAt=2026-12-27T12:00:00Z`，两次生成字节一致（SHA-256 `b78cf59235e761f924d136b8cc83013b2bf2229b49938e5abb11828d02c5a630`）；结构与计数保持 7 地区/267 城市/270 机场/1620 逻辑席位/1350 通信组/267 ACC/2964 路线。
+- `data/frequency-plan.json`：重编 1617 个启用频率；按角色唯一频道值 TWR 60、GND 60、APRON 60、DEL 59、DEP 58、APP 158、ACC 267，全国不同分配值 662；各模拟大区启用值唯一（DB 168、HB 221、HD 311、XB 144、XJ 168、XN 341、ZN 264）；保留及 1A 兜底频点 0 使用。数据仍为项目原创虚构频率，不对应真实空域/电台。
+- 测试：`NationalAirportFrequencyPlanTests` 新增 3 项（结构/计数保持、角色频段与 10 个保留频点未分配、按项目 ID 排序的 ACC 不递增）；同步版本断言 0.5.0 与重编后的路线/预览频点，不弱化断言。`FormalFrequencyRouteResolver` 版本常量/文案与 Host 静态版本文字同步 0.5.0。
+- 验证：Core 全量 **1622/1622**（新增 3 项）、Host.Core 全量 **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 代码提交 `56189558aca5c478abc7592680a03668edc59555`（`[windows-test] 阶段一2A-1：全国频率分角色重编（区域唯一、去顺序化）`）；GitHub Actions 运行 [52113250538](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52113250538)：Windows acceptance 作业 `161140885860` 与 Linux acceptance 作业 `161140886078` 均 **success**（运行 conclusion `success`）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。2A-2 扇区结构/相邻关系与后续真实验证仍待后续任务。
+
 ## 2026-12-27 · 阶段一1C 飞行计划确认 Host 离线接线
 
 - 范围：阶段一 1C 仅做离线 Host.Core 工作区、WPF“飞行计划确认”窗口与 MainWindow 入口；不改 ATC 引擎、会话状态机、无线电/COM 面板、广播、账户、安装、云备份、数据文件或映射，不改 44 模块/140 追踪项状态与统计，不改 PC_VERIFICATION；不解析任何 .pln/.flt/FMS 原始文件，不联网、不调用 SimConnect。

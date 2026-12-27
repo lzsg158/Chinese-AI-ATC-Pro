@@ -4546,7 +4546,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 代码提交 `ec7760ba313753816316dc623094377685fa6397`；GitHub Actions 运行 [52107494545](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52107494545) Linux acceptance job `161122569959`、Windows acceptance job `161122570238` 均 success（全部步骤成功）。文档 `[skip ci]` 提交后不改变统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1C 与真实数据/COM/MSFS 验证仍未做。
 
 
-<a id="latest"></a>
 ## 2026-12-27 · 阶段一1C 飞行计划确认 Host 离线接线
 
 - 执行任务卡 1C：把 1B 的“飞行计划确认”接到 Host 工作区与 WPF 界面（离线）。不改 ATC 引擎/AtcSessionManager/Host 会话状态机、无线电/COM 面板、广播、账户、安装、云备份、数据文件/airport-catalog/frequency-plan/mapping；不做 PC-01 映射；不改 44 模块/140 追踪项状态与统计，不改 PC_VERIFICATION，不声称 Windows/MSFS 电脑验证通过。
@@ -4557,3 +4556,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 本地验证：定向 7/7；Host.Core 全量 **364/364**（由 357+7）；Core 全量 **1619/1619**；Python `tests/test_review_bridge_report.py` **11/11**；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
 - 代码提交 `da2c42175fd2fa54e7dfe8cfe5d0460cbdf344f3`（`[windows-test] 阶段一1C：新增离线飞行计划确认工作区与窗口`）；GitHub Actions 运行 [52109578723](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52109578723)：Windows acceptance 作业 `161129198088` 与 Linux acceptance 作业 `161129198383` 均 **success**（运行 conclusion `success`）。文档 `[skip ci]` 提交后不改变统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。
 - 仍未解决/待后续：真实 `.pln/.flt/FMS` 与受保护机模数据解析、FMS/MSFS 世界导航适配器接入、导航数据库身份验证、真实 COM/MSFS 与 PC-15/PC-16 界面人工/视觉验收；本次 1C 仅为离线界面/工作区接线，不把离线构建或测试通过当作电脑验证通过。
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段一2A-1 全国频率分角色重编（去顺序化）
+
+- 执行任务卡 2A-1：重编全国原创频率；主控补充允许 `FormalFrequencyRouteResolver.cs` 仅同步 `FormalPlanVersion` 0.4.0→0.5.0 及版本注释/错误文案（解析逻辑不变）、Host `RoutePreviewWindow.xaml`/`.xaml.cs`/`README.md` 仅同步静态版本文字、当前生效文档版本同步，并把 1A 兜底 7 个频点显式列入生成器不分配清单。未改统计、PC_VERIFICATION、44/140 状态；未改范围外 Core/Host 逻辑；未接真实频率/COM/MSFS/网络；未做 2A-2 扇区结构与相邻关系。
+- `tools/generate_national_frequency_plan.py`：固定种子 `20261227` + 角色/地区 SHA-256 派生洗牌；按项目 ID 排序后分角色频段分配（TWR 118.000–119.475、GND/APRON 119.500–120.975、DEL 121.000–122.475、DEP 122.500–123.975、APP 124.000–129.975、ACC 130.000–136.975 MHz）；ACC 130.000 固定给排序首个城市/服务区，其余非连续；显式保留 121.500/122.800/123.450 与 1A 兜底 126.500/126.600/126.700/126.800/126.900/127.000/127.100 MHz。`planVersion=0.5.0`、`updatedAt=2026-12-27T12:00:00Z` 固定，连续两次生成 `data/frequency-plan.json` 字节一致（SHA-256 `b78cf59235e761f924d136b8cc83013b2bf2229b49938e5abb11828d02c5a630`）；结构/计数保持 7 地区/267 城市/270 机场/1620 逻辑席位/1350 通信组/267 ACC/2964 路线。
+- `data/frequency-plan.json`：重编 1617 个启用频率；角色唯一值 TWR 60、GND 60、APRON 60、DEL 59、DEP 58、APP 158、ACC 267，全国不同分配值 662；各模拟大区启用值唯一（DB 168、HB 221、HD 311、XB 144、XJ 168、XN 341、ZN 264）；10 个保留/兜底频点 0 使用。全部为项目原创虚构频率，不对应真实空域/电台。
+- 测试：`NationalAirportFrequencyPlanTests` 新增 3 项（结构/计数保持、角色频段与保留频点未分配、ACC 按 ID 非递增）；同步版本 0.5.0 断言与重编后的路线/预览频点。Core **1622/1622**（+3）、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 代码提交 `56189558aca5c478abc7592680a03668edc59555`（`[windows-test] 阶段一2A-1：全国频率分角色重编（区域唯一、去顺序化）`）；GitHub Actions 运行 [52113250538](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52113250538)：Windows acceptance 作业 `161140885860` 与 Linux acceptance 作业 `161140886078` 均 **success**；文档 `[skip ci]` 提交后统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。
+- 仍未解决/待后续：2A-2 扇区结构与相邻关系、实际航线责任区自动解析、真实频率以外的模拟器/导航/COM/MSFS 适配与 PC 验证仍待后续；本次只重编并确定性生成项目原创模拟频率，不导入真实频率。

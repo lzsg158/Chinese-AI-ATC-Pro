@@ -3,6 +3,14 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段一2A-1 全国频率分角色重编（去顺序化）
+
+- 新增/同步测试：`tests/ChineseAiAtc.Core.Tests/NationalAirportFrequencyPlanTests.cs` 新增 3 项——结构/计数保持（7 地区/267 城市/270 机场/1620 逻辑席位/1350 通信组/267 ACC/2964 路线）、角色频段及 10 个保留/兜底频点未被分配（121.500/122.800/123.450 + 126.500–127.100）、按项目 ID 排序的 ACC 频率不递增；`ReservedFrequencies` 同步加入 7 个兜底频点。`FlightPlanAccRouteResolverTests`、`FormalFrequencyRouteResolverTests`、`FrequencyPlanCoverageReportTests`、`NationalAccBackboneTests`、`SystemDiagnosticsServiceTests`、`HostRoutePreviewWorkspaceTests` 仅同步 0.5.0 版本断言与重编后的确定性频点，未弱化断言。
+- 本地验证：Core 全量 **1622/1622**（较 1C 的 1619 +3）；Host.Core 全量 **364/364**；Python `tests/test_review_bridge_report.py` **11/11**；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 数据与确定性：`tools/generate_national_frequency_plan.py` 连续两次输出 `data/frequency-plan.json` 字节一致，SHA-256 `b78cf59235e761f924d136b8cc83013b2bf2229b49938e5abb11828d02c5a630`；`planVersion=0.5.0`、`updatedAt=2026-12-27T12:00:00Z`；结构与 baseline 一致，1617 启用频率重编，角色唯一值 TWR 60、GND/APRON 各 60、DEL 59、DEP 58、APP 158、ACC 267，全国不同分配值 662；各模拟大区（DB/HB/HD/XB/XJ/XN/ZN）频点唯一，保留/兜底频点未分配。频率全部项目原创虚构，不对应真实空域/电台。
+- 提交 `56189558aca5c478abc7592680a03668edc59555`；GitHub Actions 运行 [52113250538](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52113250538) Windows acceptance 作业 `161140885860`、Linux acceptance 作业 `161140886078` 均 **success**（运行 conclusion `success`）。
+- 未做真实频率导入、网络、COM/MSFS、Windows 实机或 PC 验证；2A-2 扇区结构与相邻关系未做；统计不变：44 模块 17/26/1/0；140 项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · 阶段一1C 飞行计划确认 Host 离线接线
 
 - 新增 `tests/ChineseAiAtc.Host.Core.Tests/HostFlightPlanConfirmationWorkspaceTests.cs` 7 项：`NoSessionOrPlan_ReturnsDegradedWithoutThrowingAndHidesConfirmedChain`（无会话/无计划 Degraded、有引导、未确认无确认链）；`AcceptedSimBrief_WithAirportsAndNoClaims_ConfirmsOnlyAfterExplicitConfirmation`（待确认；未选项目编号确认后 `AIRPORT_ID_MISSING`/Degraded；选起降项目编号并确认后才基础兜底、标注非真实频率）；`MissingFrequencyPlan_DoesNotThrowAndShowsDegradedAtcBinding`（频率计划缺失确认后 ATC 绑定 Degraded，不崩溃）；`ConflictingSimBriefAndFms_RequiresSelectionAndResetsOnInputOrRefresh`（实质差异、显式选 FMS 只确认 FMS、换机场/刷新/换输入回到未确认）；`SelectingUnavailableSource_StaysUnconfirmedAndNeverFallsBack`（显式选不可用 FMS 保持未确认、保留 `SELECTED_SOURCE_UNAVAILABLE`、不切换来源、确认返回 false）；`UnconfirmedWorkspace_DoesNotExposeActionableAtcChain`（未确认不暴露可当正式计划使用的 ATC 链）；`LoadAirports_UsesProjectIdsNeverIcao`（项目机场 270 条且编号非 ICAO）。
