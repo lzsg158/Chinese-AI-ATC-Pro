@@ -1,3 +1,4 @@
 /data/simulation-pilot/*.json text eol=lf
 /data/simulation-pilot-02/*.json text eol=lf
 /data/simulation-pilot-03/*.json text eol=lf
+/data/frequency-plan.json text eol=lf
