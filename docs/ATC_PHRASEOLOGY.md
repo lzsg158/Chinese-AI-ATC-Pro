@@ -2,14 +2,14 @@
 
 本文件说明 `ChineseAiAtc.Core` 的离线中文 ATC 话术模板层。它把原来“收到申请/尚未授权/保持等待”的占位回复扩展为确定性、可复诵的话术，并可按阶段二 2-1 的真实管制单位链生成交接话术。本层只负责**格式化话术**，不自行判断是否允许许可，不写 Host/UI/COM/MSFS/语音，也不替换会话状态机。
 
-> **2026-12-28 复审状态：2-2 开发中，未验收。** 首轮修复见 `DEVELOPMENT_STATUS.md` 与 `HANDOFF.md` 最新交接；当前上下文状态仅是调用方声明，不是已经签发的许可。独立 Handoff 尚未绑定真实交接授权，频率来源标记也不等同于可信解析证明，禁止接入自动播报或 COM。2-3 暂停。
+> **2026-12-28 当前有效安全契约：** 2-2 修复中，2-3 暂停。公开 `Generate`/`GeneratePhraseology` 只允许信息/纠错或保守降级，不得凭调用者状态签发许可或独立移交。内部 `FormatPreview` 仅供测试格式，`IsClearanceAuthorized=false`、`AuthorizedValues=null`。真实许可格式化必须走 `AtcSession.GenerateApprovedPhraseologyAsync`，由可信注入的 `IAtcPhraseologyClearanceAuthority` 消费精确、当前的审批，且既有 `OperationalClearanceGate` 审核通过；当前只支持推出、滑行、起飞、着陆，其他场景降级。生产审批源未接入。移交仅从 `RadioHandoffSessionV2.GenerateHandoffPhraseology` 当前授权生成，不允许调用者声明时机绕过阶段/复诵/接管；授权生成不等于物理 COM 写入。频率元数据仅接受带通过校验的正式频率计划的原始解析对象，副本和反序列化对象需要重新解析。下文表格描述模板字段覆盖而非许可授权。详见 [最新交接](HANDOFF.md#latest)。
 
 ## 1. 范围与边界
 
 - 新增模型：`src/ChineseAiAtc.Core/Models/AtcPhraseologyModels.cs`。
 - 新增服务：`src/ChineseAiAtc.Core/Services/AtcPhraseologyTemplateService.cs`。
 - 兼容入口：`AtcResponseEngine.GeneratePhraseology(AtcPhraseologyTemplateRequest?)`；原有 `AtcResponseEngine.Generate(...)` 的行为与字段保持不变。
-- 纯离线、确定性、无网络/文件/时间依赖；不读取或修改 `data/real-atc-airspace.json`、`data/frequency-plan.json`、2A-2 数据，不调用 Host、Bridge、COM、MSFS 或语音服务。
+- 模板格式化纯离线、确定性、无网络/文件/时间依赖；会话审批消费验证 UTC 时效；不读取或修改 `data/real-atc-airspace.json`、`data/frequency-plan.json`、2A-2 数据，不调用 Host、Bridge、COM、MSFS 或语音服务。
 - 本层不声称电脑验证通过，不改 44 模块/140 追踪项状态与统计，不标任何未完成项为 ☑️。
 
 ## 2. API 与模型
@@ -21,12 +21,12 @@
 | 字段 | 说明 |
 | --- | --- |
 | `Request` | 现有 `AtcRequest`（呼号、意图、报告值等）。缺少可识别呼号时降级为通用称呼并返回 `CALLSIGN_MISSING`。 |
-| `ClearanceContext` | 可选的调用方已校验许可上下文（`AtcPhraseologyClearanceContext`）。当前离线格式化入口要求 `Status == ClearanceValidationStatus.ValidatedForControllerReview`、场景一致且无失败项；这仍不是可信授权证明，真实授权绑定待修复。 |
-| `RouteResolution` | 可选的 2-1 `RealAtcRouteResolution`。调用方应先从 `data/frequency-plan.json` 加载 `FrequencyPlan` 并传入 `RealAtcRouteResolver.Resolve`，不得传 `null` 频率计划。 |
+| `ClearanceContext` | 可选的调用方已校验许可上下文（`AtcPhraseologyClearanceContext`）。状态仅是输入字段，不是授权证明；实际许可由会话消费可信审批后生成，场景一致且无失败项。 |
+| `RouteResolution` | 可选的 2-1 `RealAtcRouteResolution`。必须是调用方从可信项目目录加载并传入有效 `FrequencyPlan` 后由 `RealAtcRouteResolver.Resolve` 返回的原始对象；with 副本、构造对象、反序列化对象、无目录解析均不可用于播报。 |
 | `CurrentSegmentIndex` | 当前管制段索引（从 0 开始）；提供路线时必须显式指定，缺失或非法索引返回 `CURRENT_SEGMENT_INDEX_INVALID`。 |
 | `ReadbackCase` | 复诵纠错所需的 `ReadbackInstruction` 和 `ReadbackVerificationResult`。 |
 | `Scenario` | 可选显式场景；省略时先用 `ClearanceContext.Scenario`，再按 `AtcRequest.Intent` 保守映射。 |
-| `HandoffCondition` | 仅显式 `Handoff` 场景使用的移交时机：`Immediate`/`AfterTakeoff`/`AfterLanding`/`AfterEstablished`/`AfterGoAround`。若 `ClearanceContext.Scenario` 是起飞/落地/进近/复飞，则强制使用对应的条件前缀（起飞后/落地后/建立后/复飞后），不允许以“立即联系”绕过；否则按显式值、当前/下一单位类型推断。 |
+| `HandoffCondition` | 仅显式 `Handoff` 场景使用的移交时机：`Immediate`/`AfterTakeoff`/`AfterLanding`/`AfterEstablished`/`AfterGoAround`。该字段仅用于内部格式夹具；正式 V2 所有者清除调用方声明，核验当前阶段与授权后按实际链路类型生成。 |
 
 `AtcPhraseologyClearanceContext` 保存调用方已核验的许可/指令字段：放行（目的地、航路或离场程序、初始高度、应答机）、场面（机位、滑行路线、等待点、跑道）、空中（指定高度及上升/下降/保持方向、航向、速度、直飞点、进近引导）、风和被取消许可类型，以及 `ValidationFailures`。这些字段**不是**由模板从 `Reported*` 推导出来的。
 
@@ -43,10 +43,10 @@
 - `NextControllerUnitId` / `NextControllerUnitDisplayName` / `NextFrequencyMHz`：来自已验证的下一段；无下一段或解析不可用时为空。
 - `CurrentSegmentId` / `NextSegmentId` / `RouteId`：来自解析结果。
 - `IsNaturalRouteEndpoint` / `HandoffCondition`：当前段是否为自然终点（最后一段且未声明后续移交），以及显式移交话术实际采用的条件。
-- `RequiresOperationalValidation`：该场景是否属于许可/通行指令类。
+- `RequiresOperationalValidation`：该场景是否属于许可/通行指令类，或非自然终点的正式移交。
 - `SafetyNote`：结构化安全说明，包含 `Summary`、`Notes`、`IsClearanceAuthorized`，且 `UsesReportedValuesAsAuthorization` 恒为 `false`。
 - `ReportedValues`：飞行员报告值（`ReportedAltitudeFeet`、`ReportedSpeedKnots`、`ReportedHeadingDegrees`、`ReportedRunway`、`ReportedRoute`）；只用于复述/提示，永不作为许可依据。
-- `AuthorizedValues`：仅由已校验上下文生成的授权字段副本；无有效上下文时为 `null`。
+- `AuthorizedValues`：仅由已消费的精确可信审批生成的相关字段副本；未授权或内部预览时为 `null`。同时返回 `ClearanceApprovalId`、`ClearanceProposalId`、`ClearanceEvidenceSnapshotId`。
 
 稳定问题码定义在 `AtcPhraseologyIssueCodes`，包括 `REQUEST_MISSING`、`CLEARANCE_CONTEXT_MISSING`、`CLEARANCE_NOT_VALIDATED`、`CLEARANCE_DESTINATION_MISSING`、`CLEARANCE_ROUTE_MISSING`、`CLEARANCE_INITIAL_ALTITUDE_MISSING`、`CLEARANCE_SQUAWK_MISSING`、`RUNWAY_MISSING`、`RUNWAY_INVALID`、`WIND_MISSING`、`WIND_INVALID`、`TAXI_ROUTE_MISSING`、`TAXI_HOLD_POINT_MISSING`、`ALTITUDE_INVALID`、`ALTITUDE_DIRECTION_MISSING`、`HEADING_INVALID`、`SPEED_INVALID`、`APPROACH_GUIDANCE_MISSING`、`ROUTE_RESOLUTION_MISSING`、`ROUTE_UNAVAILABLE`、`ROUTE_SEGMENTS_MISSING`、`CURRENT_SEGMENT_INDEX_INVALID`、`ROUTE_SEGMENT_INVALID`、`HANDOFF_CHAIN_MISMATCH`、`NEXT_SEGMENT_UNAVAILABLE`、`READBACK_CASE_MISSING`、`READBACK_VERIFICATION_INVALID`、`FORBIDDEN_BROADCAST_TEXT` 等。
 
@@ -61,7 +61,7 @@
 | 进跑道等待/起飞许可 | `LineUpAndWaitInstruction`、`TakeoffInstruction`、`ReadyForDeparture` | 进跑道等待需要跑道；起飞许可需要跑道、风向风速；缺跑道或风数据不生成“可以起飞”。 |
 | 离场爬升/航向 | `DepartureInstruction` | 需要已校验高度及方向或航向；只生成离场指令，不自动追加移交。 |
 | 区调上升/下降/直飞 | `CenterInstruction` | 支持高度及方向、直飞点、航向、速度；只生成区调指令，不自动追加移交。 |
-| 显式移交/联系下一单位 | `Handoff` | 独立于所有指令场景。非自然终点且有有效下一段时生成 `Handoff` 行与 `NextController`/`NextFrequency` 复诵；起飞/落地/进近/复飞上下文必须带对应条件前缀；最后一段自然终点只提示无后续移交，不要求人工接管；声明移交但缺下一段或链路不一致才降级。 |
+| 显式移交/联系下一单位 | `Handoff` | 独立于所有指令场景。非自然终点必须有 V2 当前已核验授权与原始解析对象，才能生成 `Handoff` 行与复诵；自然终点只提示无后续移交；缺授权/链路错误时降级。 |
 | 进近引导/着陆许可 | `ApproachInstruction`、`LandingInstruction` | 进近需要进近引导和跑道（可带高度/航向/速度）；着陆需要跑道和风；缺项保持等待；移交由独立 `Handoff` 场景处理。 |
 | 复飞/取消许可 | `GoAroundReport`、`CancelClearance` | 复飞报告确认并保持复飞航迹；取消许可必须有已校验上下文和 `CancelledClearance`；均不自动附带移交。 |
 | 复诵错误纠正 | `ReadbackCorrection` | 复用 `ReadbackCorrectionBuilder`；必须提供原始指令和已校验复诵结果，否则降级要求重新完整复诵。 |
@@ -69,11 +69,11 @@
 
 ## 4. 缺数据降级与安全规则
 
-1. **许可边界**：`ClearanceInstruction`、`PushbackInstruction`、`TaxiInstruction`、`LineUpAndWaitInstruction`、`TakeoffInstruction`、`DepartureInstruction`、`CenterInstruction`、`ApproachInstruction`、`LandingInstruction`、`RunwayCrossingInstruction`、`CancelClearance` 均要求 `ClearanceContext.Status == ValidatedForControllerReview`。`null` 上下文、拒绝/未验证上下文、呼号缺失、授权字段无法构造时，只输出“尚未核验/数据不完整/待核实/保持”类保守话术，`SafetyNote.IsClearanceAuthorized=false`。
+1. **许可边界**：公开入口不签发任何许可；可信会话入口对当前既有运行门支持的四种场景重新审核，消费独立审批，绑定身份、提案、机场、席位/阶段、相关字段、证据、计划、时效及原始解析对象。其他场景或缺审批时仅输出保守降级，不返回授权字段。
 2. **字段完整性**：跑道、风、高度、航路/离场程序、航向、滑行路线、等待点、进近引导、呼号等关键字段缺失或格式非法时，不猜测数值/文本，添加对应问题码并降级为保持/等待指令。
 3. **报告值不是许可**：`AtcRequest` 中的 `Reported*` 只进入 `ReportedValues` 或信息类复述，不用于生成“可以起飞/可以着陆/许可”等授权措辞；`AtcPhraseologySafetyNote.UsesReportedValuesAsAuthorization` 恒为 `false`。
 4. **内部用语隔离**：对外 `Lines`/`Text` 不出现“城市级 ACC”“项目模拟”“模拟频率”“这不是许可”等内部或免责声明字样；若输入数据导致违规，清空话术并返回 `FORBIDDEN_BROADCAST_TEXT` 降级提示。安全/来源说明只放在 `SafetyNote` 和结构化字段。
-5. **移交解耦与自然终点**：所有指令场景（放行、推出、滑行、进跑道等待、起飞、离场、区调、进近、着陆、穿越跑道、复飞、取消许可）本身绝不自动追加“联系下一单位”，避免“进跑道等待后联系离场”“穿越跑道后联系下一单位”“落地许可后立即联系地面”或“等待滑行指令同时联系下一单位”等不现实话术。需要移交时只能调用显式 `Handoff` 场景；最后一段且未声明后续移交是**自然终点**，输出“当前已是本航线最后管制段，无后续移交，等待进一步指挥”，不报 `NEXT_SEGMENT_UNAVAILABLE`、不要求人工接管。只有声明移交但缺下一段、当前段交接链不一致、解析不可用/有路由问题、当前段不存在/索引无效时，才不生成“联系下一单位”，报 `NEXT_SEGMENT_UNAVAILABLE` 或相应路由问题并降级为待人工接管。起飞/落地/进近/复飞上下文下的移交必须带“起飞后/落地后/建立后/复飞后”条件，不允许只输出“立即联系”。
+5. **移交解耦与自然终点**：所有指令不得自动追加移交。只有 V2 所有者持有精确、当前、未撤销的交接授权且复诵/播报、阶段、转频授权、control epoch、链路及频率计划版本均满足时，才生成正式移交，发送方为当前单位。公开 Handoff 缺授权返回 `HANDOFF_AUTHORIZATION_MISSING`；自然终点提示无后续移交，不误报缺段。
 6. **不抛异常**：空请求、空上下文、空管线/未知航线、非法复诵输入等均返回结构化降级结果或 `Unavailable`，不向调用方抛异常。
 
 ## 5. 与阶段二 2-1 管制链的联动
@@ -87,25 +87,25 @@
 行为：
 
 - 当前段的 `DisplayName`、`FrequencyMHz`、`UnitId`、`SegmentId` 来自解析结果；模板中不存在任何机场/单位/频率硬编码。
-- 指令场景只输出指令本身，不自动追加移交；解析结果的下一段仅作为结构化信息保留。真正需要移交时，调用方另以 `Scenario = Handoff` 调用，由 `HandoffCondition` 或上下文/单位类型确定时机，生成 `Handoff` 行“{呼号}，[起飞后/落地后/建立后/复飞后]联系{下一段 DisplayName}，频率{下一段 FrequencyMHz}。”及 `NextController`/`NextFrequency` 复诵项和结构化下一段字段。
-- 最后一段且未声明后续移交时为自然终点（`IsNaturalRouteEndpoint=true`）；指令与 `Handoff` 场景均输出最后管制段提示，不编造下一单位、不误报 `NEXT_SEGMENT_UNAVAILABLE`、不要求人工接管。声明移交但下一段缺失/交接链不一致/路由解析不可用时才降级。
+- 指令场景只输出指令本身，下一段仅作结构化预览。正式移交通过 `RadioHandoffSessionV2.GenerateHandoffPhraseology`，以当前授权、原始解析对象和确切索引生成，不接收调用者的时机授权声明。
+- 最后一段且未声明后续移交为自然终点；Handoff 只提示无后续移交，不编造下一单位。缺授权、链路不一致或数据不可用均降级。
 - 两条 2-1 样板航线可由数据驱动生成完整黄金话术：北京首都→上海虹桥（含济南区调、上海区调）、广州白云→长沙黄花（广州区调和长沙区调各两个内部段、不同频点实现多段移交）；黄金链路测试逐段分别校验指令场景（无自动移交）与显式 `Handoff` 场景（条件移交），外部测试中使用自定义数据验证单位名和频率来自输入数据而非代码常量。
 - `data/real-atc-airspace.json` 中频率为项目自有频点，不是真实 AIP 频率；本层不导入真实频率，也不修改 2-1/2A-2 数据。
 
 ## 6. 兼容性与测试
 
 - 旧 `AtcResponseEngine.Generate` 的 `AtcResponse` 字段、输出和旧意图测试保持不变；新能力通过新增 `GeneratePhraseology` 和独立服务提供。
-- 新增 `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` **17 项**，覆盖：
+- `tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs` 共 **26 项**，内部模板夹具与公开授权边界分离；另新增 V2 移交授权测试 1 项、会话审批消费测试 5 项。覆盖：
   - 放行、推出/滑行、进跑道/起飞、离场、区调、进近/着陆、复飞/取消、复诵纠错与信息类场景；
   - 两条 2-1 黄金链路及多段区调移交（指令场景与显式 `Handoff` 场景分开校验）；
   - 自然终点不报缺下一段/人工接管；声明移交但缺下一段降级；非移交指令不附带移交；起飞后/落地后/建立后/复飞后条件移交；
   - 缺字段、空上下文、未验证/拒绝上下文、未知航线、无下一段不编造；
   - 复诵错误纠正、频率和单位来自数据、广播不含禁用字样、相同输入确定性一致。
-- 本地验证见 `docs/TESTING.md` 最新条目；本层不替代真实 COM/语音/PC 验证。
+- 本轮没有本地 .NET 环境；实际 CI 链接和结果见 `DEVELOPMENT_STATUS.md`、`HANDOFF.md`。`TESTING.md` 的历史截断待第 5 批核实恢复。
 
 ## 7. 已知限制与待后续
 
 - 模板覆盖的是本项目当前定义的离线场景，不是完整中国民航/ICAO 标准话术库；程序名、高度层、速度限制、雷达引导细节和席位合并规则仍待后续核实与扩展。
-- 本层只接收已校验上下文和标准化数据，不负责许可判定、航迹冲突检测、导航数据库校验、真实天气获取或 AI 候选判定。
+- 格式化层不决定许可、冲突、导航、天气或 AI 候选；运行审核与独立可信审批消费由会话负责。生产审批源、未覆盖场景的核验规则和 Host 接线仍未完成。
 - 2-1 管制链仅覆盖两条样板航线，其余航线保持未知并按人工接管/降级处理；官方区调扇区编号/边界、真实 AIP 频率、进离场程序/高度/雷达引导未提供。
-- 未接 Host/UI、会话状态机、COM、MSFS、TTS/STT、网络或广播；未做 Windows 实机和 PC 验证，不声称电脑验证通过。
+- 已接离线会话审批消费与 V2 移交核验；未接生产 Host/UI、COM、MSFS、TTS/STT、网络或广播，未做 Windows 实机和 PC 验证。
