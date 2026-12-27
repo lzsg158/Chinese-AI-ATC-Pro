@@ -76,6 +76,7 @@ public sealed class AtcPhraseologyTemplateService
         };
 
         var clearanceAuthorized = false;
+        var appliedHandoffCondition = (AtcPhraseologyHandoffCondition?)null;
 
         void AddCurrentLine(AtcPhraseologyLineKind kind, string text) =>
             AddLine(lines, kind, text, route.Current);
@@ -132,17 +133,8 @@ public sealed class AtcPhraseologyTemplateService
             return true;
         }
 
-        void AppendHandoffOrManual()
+        void AppendHandoffFailure()
         {
-            if (route.Next is not null && IsValidSegment(route.Next))
-            {
-                AddNextLine(
-                    $"{spokenCallsign}，联系{route.Next.DisplayName}，频率{FormatFrequency(route.Next.FrequencyMHz)}。");
-                AddReadback(readbacks, "NextController", route.Next.DisplayName);
-                AddReadback(readbacks, "NextFrequency", FormatFrequency(route.Next.FrequencyMHz));
-                return;
-            }
-
             if (!route.ResolutionSupplied)
             {
                 AddIssue(
@@ -150,12 +142,14 @@ public sealed class AtcPhraseologyTemplateService
                     AtcPhraseologyIssueCodes.RouteResolutionMissing,
                     "未提供已验证的现实管制链，不能生成联系下一单位话术。");
             }
-            else if (!route.ChainIssueEncountered && route.Current is not null)
+            else if (route.Current is not null && route.Next is null)
             {
                 AddIssue(
                     issues,
                     AtcPhraseologyIssueCodes.NextSegmentUnavailable,
-                    "当前管制段没有已验证的下一段，不能编造下一单位。");
+                    route.ChainIssueEncountered
+                        ? "当前管制段声明有后续移交，但缺少已验证的下一段，不能编造下一单位。"
+                        : "当前管制段没有已验证的下一段，不能编造下一单位。");
             }
 
             AddCurrentLine(
@@ -229,7 +223,6 @@ public sealed class AtcPhraseologyTemplateService
                 AddReadback(readbacks, "RouteOrDepartureProcedure", auth.RouteOrDepartureProcedure!);
                 AddReadback(readbacks, "InitialAltitude", auth.InitialAltitudeFeet!.Value.ToString(Invariant));
                 AddReadback(readbacks, "Squawk", auth.Squawk!);
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -268,7 +261,6 @@ public sealed class AtcPhraseologyTemplateService
                         $"{spokenCallsign}，可以推出，滑行路线或等待点数据不完整，推出后等待滑行指令。");
                     AddReadback(readbacks, "Callsign", callsign);
                 }
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -320,7 +312,6 @@ public sealed class AtcPhraseologyTemplateService
                 AddReadback(readbacks, "TaxiRoute", auth.TaxiRoute!);
                 AddReadback(readbacks, "HoldShortPoint", auth.HoldShortPoint!);
                 AddReadback(readbacks, "Runway", auth.Runway!);
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -346,7 +337,6 @@ public sealed class AtcPhraseologyTemplateService
                 AddCurrentLine(AtcPhraseologyLineKind.Broadcast, $"{spokenCallsign}，{runwayText}，进跑道等待。");
                 AddReadback(readbacks, "Callsign", callsign);
                 AddReadback(readbacks, "Runway", authorized!.Runway!);
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -382,7 +372,6 @@ public sealed class AtcPhraseologyTemplateService
                 AddReadback(readbacks, "Runway", auth.Runway!);
                 AddReadback(readbacks, "WindDirection", auth.WindDirectionDegrees!.Value.ToString(Invariant));
                 AddReadback(readbacks, "WindSpeed", auth.WindSpeedKnots!.Value.ToString(Invariant));
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -451,7 +440,6 @@ public sealed class AtcPhraseologyTemplateService
                 }
                 if (auth.AssignedHeadingDegrees is not null)
                     AddReadback(readbacks, "Heading", auth.AssignedHeadingDegrees.Value.ToString(Invariant));
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -540,7 +528,6 @@ public sealed class AtcPhraseologyTemplateService
                     AddReadback(readbacks, "Heading", auth.AssignedHeadingDegrees.Value.ToString(Invariant));
                 if (auth.AssignedSpeedKnots is not null)
                     AddReadback(readbacks, "Speed", auth.AssignedSpeedKnots.Value.ToString(Invariant));
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -624,7 +611,6 @@ public sealed class AtcPhraseologyTemplateService
                     AddReadback(readbacks, "Heading", auth.AssignedHeadingDegrees.Value.ToString(Invariant));
                 if (auth.AssignedSpeedKnots is not null)
                     AddReadback(readbacks, "Speed", auth.AssignedSpeedKnots.Value.ToString(Invariant));
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -660,7 +646,6 @@ public sealed class AtcPhraseologyTemplateService
                 AddReadback(readbacks, "Runway", auth.Runway!);
                 AddReadback(readbacks, "WindDirection", auth.WindDirectionDegrees!.Value.ToString(Invariant));
                 AddReadback(readbacks, "WindSpeed", auth.WindSpeedKnots!.Value.ToString(Invariant));
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -682,7 +667,6 @@ public sealed class AtcPhraseologyTemplateService
                     $"{spokenCallsign}，可以穿过{runwayText}，注意观察。");
                 AddReadback(readbacks, "Callsign", callsign);
                 AddReadback(readbacks, "Runway", authorized!.Runway!);
-                AppendHandoffOrManual();
                 clearanceAuthorized = true;
                 break;
             }
@@ -711,6 +695,39 @@ public sealed class AtcPhraseologyTemplateService
                     $"{spokenCallsign}，取消{auth.CancelledClearance}许可，保持当前位置，等待进一步指令。");
                 AddReadback(readbacks, "Callsign", callsign);
                 AddReadback(readbacks, "CancelledClearance", auth.CancelledClearance!);
+                break;
+            }
+
+            case AtcPhraseologyScenario.Handoff:
+            {
+                if (route.NaturalEndpoint && route.Current is not null)
+                {
+                    AddCurrentLine(
+                        AtcPhraseologyLineKind.Broadcast,
+                        $"{spokenCallsign}，当前已是本航线最后管制段，无后续移交，等待进一步指挥。");
+                    break;
+                }
+
+                if (route.Next is null || !IsValidSegment(route.Next))
+                {
+                    AppendHandoffFailure();
+                    break;
+                }
+
+                var condition = ResolveHandoffCondition(request, route);
+                var conditionPrefix = condition switch
+                {
+                    AtcPhraseologyHandoffCondition.AfterTakeoff => "起飞后",
+                    AtcPhraseologyHandoffCondition.AfterLanding => "落地后",
+                    AtcPhraseologyHandoffCondition.AfterEstablished => "建立后",
+                    AtcPhraseologyHandoffCondition.AfterGoAround => "复飞后",
+                    _ => string.Empty
+                };
+                AddNextLine(
+                    $"{spokenCallsign}，{conditionPrefix}联系{route.Next.DisplayName}，频率{FormatFrequency(route.Next.FrequencyMHz)}。");
+                AddReadback(readbacks, "NextController", route.Next.DisplayName);
+                AddReadback(readbacks, "NextFrequency", FormatFrequency(route.Next.FrequencyMHz));
+                appliedHandoffCondition = condition;
                 break;
             }
 
@@ -906,6 +923,8 @@ public sealed class AtcPhraseologyTemplateService
             CurrentSegmentId = route.Current?.SegmentId,
             NextSegmentId = route.Next?.SegmentId,
             RouteId = route.RouteId,
+            IsNaturalRouteEndpoint = route.NaturalEndpoint,
+            HandoffCondition = appliedHandoffCondition,
             RequiresOperationalValidation = requiresValidation,
             SafetyNote = new AtcPhraseologySafetyNote
             {
@@ -947,6 +966,38 @@ public sealed class AtcPhraseologyTemplateService
             AtcIntent.ReportHeading => AtcPhraseologyScenario.ReportHeading,
             _ => AtcPhraseologyScenario.Unknown
         };
+    }
+
+    private static AtcPhraseologyHandoffCondition ResolveHandoffCondition(
+        AtcPhraseologyTemplateRequest request,
+        RouteBinding route)
+    {
+        var contextScenario = request.ClearanceContext?.Scenario ?? AtcPhraseologyScenario.Unknown;
+        switch (contextScenario)
+        {
+            case AtcPhraseologyScenario.TakeoffInstruction:
+                return AtcPhraseologyHandoffCondition.AfterTakeoff;
+            case AtcPhraseologyScenario.LandingInstruction:
+                return AtcPhraseologyHandoffCondition.AfterLanding;
+            case AtcPhraseologyScenario.ApproachInstruction:
+                return AtcPhraseologyHandoffCondition.AfterEstablished;
+            case AtcPhraseologyScenario.GoAroundReport:
+                return AtcPhraseologyHandoffCondition.AfterGoAround;
+        }
+
+        if (request.HandoffCondition is not null)
+            return request.HandoffCondition.Value;
+
+        if (route.Current?.UnitKind == AtcAirspaceUnitKind.Tower
+            && route.Next?.UnitKind == AtcAirspaceUnitKind.Departure)
+            return AtcPhraseologyHandoffCondition.AfterTakeoff;
+        if (route.Current?.UnitKind == AtcAirspaceUnitKind.Tower
+            && route.Next?.UnitKind == AtcAirspaceUnitKind.Ground)
+            return AtcPhraseologyHandoffCondition.AfterLanding;
+        if (route.Current?.UnitKind == AtcAirspaceUnitKind.Approach
+            && route.Next?.UnitKind == AtcAirspaceUnitKind.Tower)
+            return AtcPhraseologyHandoffCondition.AfterEstablished;
+        return AtcPhraseologyHandoffCondition.Immediate;
     }
 
     private static AtcPhraseologyAuthorizedValues? BuildAuthorized(
@@ -1031,7 +1082,13 @@ public sealed class AtcPhraseologyTemplateService
                 return new RouteBinding(true, resolution.RouteId, current, null, true);
             }
 
-            return new RouteBinding(true, resolution.RouteId, current, null, false);
+            return new RouteBinding(
+                true,
+                resolution.RouteId,
+                current,
+                null,
+                false,
+                NaturalEndpoint: true);
         }
 
         var next = segments[index + 1];
@@ -1291,7 +1348,8 @@ public sealed class AtcPhraseologyTemplateService
         string? RouteId,
         RealAtcResolvedSegment? Current,
         RealAtcResolvedSegment? Next,
-        bool ChainIssueEncountered)
+        bool ChainIssueEncountered,
+        bool NaturalEndpoint = false)
     {
         public static RouteBinding None { get; } = new(false, null, null, null, false);
     }

@@ -37,6 +37,7 @@ public enum AtcPhraseologyScenario
     RunwayCrossingInstruction,
     GoAroundReport,
     CancelClearance,
+    Handoff,
     ReadbackCorrection,
     ReportAltitude,
     ReportSpeed,
@@ -49,6 +50,20 @@ public enum AtcPhraseologyAltitudeInstruction
     Climb,
     Descend,
     Maintain
+}
+
+/// <summary>
+/// Timing for an explicit handoff/contact-next-unit phrase. Conditional values
+/// are required when the handoff happens after takeoff, landing, approach
+/// establishment or a go-around.
+/// </summary>
+public enum AtcPhraseologyHandoffCondition
+{
+    Immediate,
+    AfterTakeoff,
+    AfterLanding,
+    AfterEstablished,
+    AfterGoAround
 }
 
 public enum AtcPhraseologyLineKind
@@ -114,6 +129,13 @@ public sealed record AtcPhraseologyTemplateRequest
     public RealAtcRouteResolution? RouteResolution { get; init; }
     public int? CurrentSegmentIndex { get; init; }
     public AtcPhraseologyReadbackCase? ReadbackCase { get; init; }
+
+    /// <summary>
+    /// Optional explicit timing for <see cref="AtcPhraseologyScenario.Handoff"/>.
+    /// When omitted, the service infers it from the clearance context scenario
+    /// or the current/next unit kinds.
+    /// </summary>
+    public AtcPhraseologyHandoffCondition? HandoffCondition { get; init; }
 
     /// <summary>
     /// Optional explicit scenario. When omitted, the clearance context scenario
@@ -203,6 +225,8 @@ public sealed record AtcPhraseologyResult
     public string? CurrentSegmentId { get; init; }
     public string? NextSegmentId { get; init; }
     public string? RouteId { get; init; }
+    public bool IsNaturalRouteEndpoint { get; init; }
+    public AtcPhraseologyHandoffCondition? HandoffCondition { get; init; }
     public bool RequiresOperationalValidation { get; init; }
     public AtcPhraseologySafetyNote SafetyNote { get; init; } = new();
     public AtcPhraseologyReportedValues ReportedValues { get; init; } = new();

@@ -181,8 +181,7 @@ public sealed class AtcPhraseologyTemplateTests
         var result = _service.Generate(new AtcPhraseologyTemplateRequest
         {
             Request = Request(AtcIntent.ReportAltitude),
-            Scenario = AtcPhraseologyScenario.CenterInstruction,
-            ClearanceContext = CenterContext(AtcPhraseologyScenario.CenterInstruction),
+            Scenario = AtcPhraseologyScenario.Handoff,
             RouteResolution = resolution,
             CurrentSegmentIndex = 0
         });
@@ -212,8 +211,7 @@ public sealed class AtcPhraseologyTemplateTests
         var result = _service.Generate(new AtcPhraseologyTemplateRequest
         {
             Request = Request(AtcIntent.ReportAltitude),
-            Scenario = AtcPhraseologyScenario.CenterInstruction,
-            ClearanceContext = CenterContext(AtcPhraseologyScenario.CenterInstruction),
+            Scenario = AtcPhraseologyScenario.Handoff,
             RouteResolution = invalid,
             CurrentSegmentIndex = 4
         });
@@ -226,33 +224,200 @@ public sealed class AtcPhraseologyTemplateTests
     }
 
     [TestMethod]
-    public void MissingNextSegment_OutputsManualTakeoverWithoutGuessingNextUnit()
+    public void NaturalRouteEndpoint_DoesNotReportMissingNextSegmentOrManualTakeover()
     {
         var valid = Resolve("CN-APT-0017", "CN-APT-0074");
+        var finalSegment = valid.Segments[^1];
         var single = new RealAtcRouteResolution(
             RealAtcRouteStatus.Available,
-            "ROUTE-SINGLE",
+            "ROUTE-NATURAL-END",
             valid.OriginAirportId,
             valid.DestinationAirportId,
-            new[] { valid.Segments[^1] },
+            new[] { finalSegment },
             Array.Empty<AtcAirspaceIssue>());
 
-        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        var instruction = _service.Generate(new AtcPhraseologyTemplateRequest
         {
-            Request = Request(AtcIntent.RequestTaxi),
+            Request = Request(AtcIntent.ReportAltitude),
             Scenario = AtcPhraseologyScenario.TaxiInstruction,
             ClearanceContext = ContextFor(AtcPhraseologyScenario.TaxiInstruction),
             RouteResolution = single,
             CurrentSegmentIndex = 0
         });
 
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, instruction.Status);
+        Assert.IsTrue(instruction.IsNaturalRouteEndpoint);
+        Assert.AreEqual(0, instruction.Issues.Count);
+        Assert.IsNull(instruction.NextControllerUnitDisplayName);
+        Assert.IsNull(instruction.NextFrequencyMHz);
+        Assert.IsFalse(instruction.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsFalse(instruction.Text.Contains("待人工接管", StringComparison.Ordinal));
+
+        var handoff = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.Handoff,
+            RouteResolution = single,
+            CurrentSegmentIndex = 0
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, handoff.Status);
+        Assert.IsTrue(handoff.IsNaturalRouteEndpoint);
+        Assert.AreEqual(0, handoff.Issues.Count);
+        Assert.IsNull(handoff.NextControllerUnitDisplayName);
+        Assert.IsFalse(handoff.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsFalse(handoff.Text.Contains("待人工接管", StringComparison.Ordinal));
+        StringAssert.Contains(handoff.Text, "最后管制段");
+    }
+
+    [TestMethod]
+    public void DeclaredHandoffMissingNextSegment_DegradesAsChainError()
+    {
+        var valid = Resolve("CN-APT-0017", "CN-APT-0074");
+        var final = valid.Segments[^1];
+        var declared = new RealAtcResolvedSegment(
+            final.Sequence,
+            final.SegmentId,
+            final.UnitId,
+            final.UnitKind,
+            final.DisplayName,
+            final.Region,
+            final.ParentUnitId,
+            final.FrequencyMHz,
+            final.SpacingKHz,
+            final.FrequencyOrigin,
+            "SEG-DECLARED-BUT-MISSING");
+        var single = new RealAtcRouteResolution(
+            RealAtcRouteStatus.Available,
+            "ROUTE-DECLARED-MISSING",
+            valid.OriginAirportId,
+            valid.DestinationAirportId,
+            new[] { declared },
+            Array.Empty<AtcAirspaceIssue>());
+
+        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.Handoff,
+            RouteResolution = single,
+            CurrentSegmentIndex = 0
+        });
+
         Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
+        Assert.IsFalse(result.IsNaturalRouteEndpoint);
+        Assert.IsTrue(result.Issues.Any(issue =>
+            issue.Code == AtcPhraseologyIssueCodes.HandoffChainMismatch));
         Assert.IsTrue(result.Issues.Any(issue =>
             issue.Code == AtcPhraseologyIssueCodes.NextSegmentUnavailable));
         Assert.IsNull(result.NextControllerUnitDisplayName);
         Assert.IsNull(result.NextFrequencyMHz);
         Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
         StringAssert.Contains(result.Text, "待人工接管");
+    }
+
+    [TestMethod]
+    public void NonHandoffInstructions_DoNotAttachHandoffOrManualTakeover()
+    {
+        var resolution = Resolve("CN-APT-0017", "CN-APT-0074");
+        var cases = new[]
+        {
+            AtcPhraseologyScenario.LineUpAndWaitInstruction,
+            AtcPhraseologyScenario.RunwayCrossingInstruction,
+            AtcPhraseologyScenario.CancelClearance,
+            AtcPhraseologyScenario.CenterInstruction,
+            AtcPhraseologyScenario.LandingInstruction,
+            AtcPhraseologyScenario.PushbackInstruction
+        };
+
+        foreach (var scenario in cases)
+        {
+            var result = _service.Generate(new AtcPhraseologyTemplateRequest
+            {
+                Request = Request(AtcIntent.ReportAltitude),
+                Scenario = scenario,
+                ClearanceContext = scenario == AtcPhraseologyScenario.PushbackInstruction
+                    ? BaseContext(scenario)
+                    : ContextFor(scenario),
+                RouteResolution = resolution,
+                CurrentSegmentIndex = 0
+            });
+
+            Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff),
+                $"{scenario} 不应自动附带移交话术");
+            Assert.IsFalse(result.Text.Contains("联系", StringComparison.Ordinal),
+                $"{scenario} 播报文本不应自动联系下一单位");
+        }
+
+        var pushback = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.RequestPushback),
+            Scenario = AtcPhraseologyScenario.PushbackInstruction,
+            ClearanceContext = BaseContext(AtcPhraseologyScenario.PushbackInstruction),
+            RouteResolution = resolution,
+            CurrentSegmentIndex = 0
+        });
+        StringAssert.Contains(pushback.Text, "等待滑行指令");
+        Assert.IsFalse(pushback.Text.Contains("联系", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void ConditionalHandoff_UsesTimingForTakeoffLandingApproachAndGoAround()
+    {
+        var resolution = Resolve("CN-APT-0017", "CN-APT-0074");
+        var takeoff = HandoffResult(resolution, 2, AtcPhraseologyHandoffCondition.AfterTakeoff);
+        StringAssert.Contains(takeoff.Text, $"起飞后联系{resolution.Segments[3].DisplayName}");
+        StringAssert.Contains(takeoff.Text, "起飞后联系");
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.AfterTakeoff, takeoff.HandoffCondition);
+        Assert.IsTrue(takeoff.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsTrue(takeoff.ExpectedReadbacks.Any(item => item.Field == "NextController"));
+        Assert.IsTrue(takeoff.ExpectedReadbacks.Any(item => item.Field == "NextFrequency"));
+
+        var landing = HandoffResult(resolution, 8, AtcPhraseologyHandoffCondition.AfterLanding);
+        StringAssert.Contains(landing.Text, $"落地后联系{resolution.Segments[9].DisplayName}");
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.AfterLanding, landing.HandoffCondition);
+
+        var approach = HandoffResult(resolution, 7, AtcPhraseologyHandoffCondition.AfterEstablished);
+        StringAssert.Contains(approach.Text, $"建立后联系{resolution.Segments[8].DisplayName}");
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.AfterEstablished, approach.HandoffCondition);
+
+        var goAround = HandoffResult(resolution, 2, AtcPhraseologyHandoffCondition.AfterGoAround);
+        StringAssert.Contains(goAround.Text, $"复飞后联系{resolution.Segments[3].DisplayName}");
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.AfterGoAround, goAround.HandoffCondition);
+
+        var inferred = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.Handoff,
+            ClearanceContext = BaseContext(AtcPhraseologyScenario.TakeoffInstruction),
+            RouteResolution = resolution,
+            CurrentSegmentIndex = 2
+        });
+        StringAssert.Contains(inferred.Text, "起飞后联系");
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.AfterTakeoff, inferred.HandoffCondition);
+
+        var explicitImmediateInTakeoffContext = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.Handoff,
+            HandoffCondition = AtcPhraseologyHandoffCondition.Immediate,
+            ClearanceContext = BaseContext(AtcPhraseologyScenario.TakeoffInstruction),
+            RouteResolution = resolution,
+            CurrentSegmentIndex = 2
+        });
+        StringAssert.Contains(explicitImmediateInTakeoffContext.Text, "起飞后联系");
+        Assert.AreEqual(
+            AtcPhraseologyHandoffCondition.AfterTakeoff,
+            explicitImmediateInTakeoffContext.HandoffCondition);
+
+        var goAroundReport = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.GoAround),
+            Scenario = AtcPhraseologyScenario.GoAroundReport,
+            RouteResolution = resolution,
+            CurrentSegmentIndex = 2
+        });
+        Assert.IsFalse(goAroundReport.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsFalse(goAroundReport.Text.Contains("联系", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -292,7 +457,7 @@ public sealed class AtcPhraseologyTemplateTests
             },
             Array.Empty<AtcAirspaceIssue>());
 
-        var result = _service.Generate(new AtcPhraseologyTemplateRequest
+        var instruction = _service.Generate(new AtcPhraseologyTemplateRequest
         {
             Request = Request(AtcIntent.ReportAltitude),
             Scenario = AtcPhraseologyScenario.CenterInstruction,
@@ -301,18 +466,39 @@ public sealed class AtcPhraseologyTemplateTests
             CurrentSegmentIndex = 0
         });
 
-        Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status);
-        Assert.AreEqual("测试区调单位甲", result.ControllerUnitDisplayName);
-        Assert.AreEqual(134.125m, result.FrequencyMHz);
-        Assert.AreEqual("测试进近单位乙", result.NextControllerUnitDisplayName);
-        Assert.AreEqual(135.500m, result.NextFrequencyMHz);
-        var broadcast = result.Lines.First(line => line.Kind == AtcPhraseologyLineKind.Broadcast);
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, instruction.Status);
+        Assert.AreEqual("测试区调单位甲", instruction.ControllerUnitDisplayName);
+        Assert.AreEqual(134.125m, instruction.FrequencyMHz);
+        Assert.AreEqual("测试进近单位乙", instruction.NextControllerUnitDisplayName);
+        Assert.AreEqual(135.500m, instruction.NextFrequencyMHz);
+        var broadcast = instruction.Lines.First(line => line.Kind == AtcPhraseologyLineKind.Broadcast);
         Assert.AreEqual("测试区调单位甲", broadcast.ControllerUnitDisplayName);
         Assert.AreEqual(134.125m, broadcast.FrequencyMHz);
-        StringAssert.Contains(result.Text, "联系测试进近单位乙");
-        StringAssert.Contains(result.Text, "135.500");
-        Assert.IsFalse(result.Text.Contains("北京区调", StringComparison.Ordinal));
-        Assert.IsFalse(result.Text.Contains("上海区调", StringComparison.Ordinal));
+        Assert.IsFalse(instruction.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.IsFalse(instruction.Text.Contains("联系", StringComparison.Ordinal));
+        Assert.IsFalse(instruction.Text.Contains("北京区调", StringComparison.Ordinal));
+        Assert.IsFalse(instruction.Text.Contains("上海区调", StringComparison.Ordinal));
+
+        var handoff = _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.Handoff,
+            HandoffCondition = AtcPhraseologyHandoffCondition.Immediate,
+            RouteResolution = resolution,
+            CurrentSegmentIndex = 0
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, handoff.Status);
+        Assert.AreEqual("测试区调单位甲", handoff.ControllerUnitDisplayName);
+        Assert.AreEqual(134.125m, handoff.FrequencyMHz);
+        Assert.AreEqual("测试进近单位乙", handoff.NextControllerUnitDisplayName);
+        Assert.AreEqual(135.500m, handoff.NextFrequencyMHz);
+        Assert.IsTrue(handoff.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+        Assert.AreEqual(AtcPhraseologyHandoffCondition.Immediate, handoff.HandoffCondition);
+        StringAssert.Contains(handoff.Text, "联系测试进近单位乙");
+        StringAssert.Contains(handoff.Text, "135.500");
+        Assert.IsFalse(handoff.Text.Contains("北京区调", StringComparison.Ordinal));
+        Assert.IsFalse(handoff.Text.Contains("上海区调", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -379,6 +565,7 @@ public sealed class AtcPhraseologyTemplateTests
             AtcPhraseologyScenario.TaxiRequest,
             AtcPhraseologyScenario.TaxiInstruction,
             AtcPhraseologyScenario.LineUpAndWaitInstruction,
+            AtcPhraseologyScenario.RunwayCrossingInstruction,
             AtcPhraseologyScenario.TakeoffInstruction,
             AtcPhraseologyScenario.DepartureInstruction,
             AtcPhraseologyScenario.CenterInstruction,
@@ -386,7 +573,8 @@ public sealed class AtcPhraseologyTemplateTests
             AtcPhraseologyScenario.LandingInstruction,
             AtcPhraseologyScenario.GoAroundReport,
             AtcPhraseologyScenario.CancelClearance,
-            AtcPhraseologyScenario.ReadbackCorrection
+            AtcPhraseologyScenario.ReadbackCorrection,
+            AtcPhraseologyScenario.Handoff
         };
         var forbidden = new[] { "城市级 ACC", "项目模拟", "模拟频率", "这不是许可" };
 
@@ -417,8 +605,9 @@ public sealed class AtcPhraseologyTemplateTests
         for (var index = 0; index < resolution.Segments.Count; index++)
         {
             var current = resolution.Segments[index];
+            var isLast = index == resolution.Segments.Count - 1;
             var scenario = ScenarioForRouteIndex(index, resolution.Segments.Count);
-            var result = _service.Generate(new AtcPhraseologyTemplateRequest
+            var instruction = _service.Generate(new AtcPhraseologyTemplateRequest
             {
                 Request = Request(AtcIntent.ReportAltitude),
                 Scenario = scenario,
@@ -427,45 +616,109 @@ public sealed class AtcPhraseologyTemplateTests
                 CurrentSegmentIndex = index
             });
 
-            Assert.AreEqual(resolution.RouteId, result.RouteId);
-            Assert.AreEqual(current.SegmentId, result.CurrentSegmentId);
-            Assert.AreEqual(current.UnitId, result.ControllerUnitId);
-            Assert.AreEqual(current.DisplayName, result.ControllerUnitDisplayName);
-            Assert.AreEqual(current.FrequencyMHz, result.FrequencyMHz);
-            var broadcast = result.Lines.First(line => line.Kind == AtcPhraseologyLineKind.Broadcast);
+            Assert.AreEqual(AtcPhraseologyStatus.Ready, instruction.Status);
+            Assert.AreEqual(resolution.RouteId, instruction.RouteId);
+            Assert.AreEqual(current.SegmentId, instruction.CurrentSegmentId);
+            Assert.AreEqual(current.UnitId, instruction.ControllerUnitId);
+            Assert.AreEqual(current.DisplayName, instruction.ControllerUnitDisplayName);
+            Assert.AreEqual(current.FrequencyMHz, instruction.FrequencyMHz);
+            var broadcast = instruction.Lines.First(line => line.Kind == AtcPhraseologyLineKind.Broadcast);
             Assert.AreEqual(current.UnitId, broadcast.ControllerUnitId);
             Assert.AreEqual(current.DisplayName, broadcast.ControllerUnitDisplayName);
             Assert.AreEqual(current.FrequencyMHz, broadcast.FrequencyMHz);
-            Assert.IsTrue(result.ExpectedReadbacks.Count > 0);
-            Assert.IsTrue(result.RequiresOperationalValidation);
+            Assert.IsTrue(instruction.ExpectedReadbacks.Count > 0);
+            Assert.IsTrue(instruction.RequiresOperationalValidation);
+            Assert.IsFalse(instruction.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+            Assert.IsFalse(instruction.Text.Contains("联系", StringComparison.Ordinal));
+            Assert.AreEqual(isLast, instruction.IsNaturalRouteEndpoint);
+            Assert.AreEqual(0, instruction.Issues.Count);
 
-            if (index < resolution.Segments.Count - 1)
+            var handoffCondition = isLast
+                ? (AtcPhraseologyHandoffCondition?)null
+                : HandoffConditionForRouteIndex(index, resolution.Segments.Count);
+            var handoff = _service.Generate(new AtcPhraseologyTemplateRequest
+            {
+                Request = Request(AtcIntent.ReportAltitude),
+                Scenario = AtcPhraseologyScenario.Handoff,
+                HandoffCondition = handoffCondition,
+                RouteResolution = resolution,
+                CurrentSegmentIndex = index
+            });
+
+            Assert.AreEqual(resolution.RouteId, handoff.RouteId);
+            Assert.AreEqual(current.SegmentId, handoff.CurrentSegmentId);
+            Assert.AreEqual(current.UnitId, handoff.ControllerUnitId);
+            Assert.AreEqual(current.DisplayName, handoff.ControllerUnitDisplayName);
+            Assert.AreEqual(current.FrequencyMHz, handoff.FrequencyMHz);
+            Assert.IsFalse(handoff.RequiresOperationalValidation);
+            Assert.IsFalse(handoff.SafetyNote.IsClearanceAuthorized);
+
+            if (!isLast)
             {
                 var next = resolution.Segments[index + 1];
-                Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status,
+                Assert.AreEqual(AtcPhraseologyStatus.Ready, handoff.Status,
                     $"第 {index} 段 {current.DisplayName} 应能生成已核实移交");
-                Assert.AreEqual(next.SegmentId, result.NextSegmentId);
-                Assert.AreEqual(next.DisplayName, result.NextControllerUnitDisplayName);
-                Assert.AreEqual(next.FrequencyMHz, result.NextFrequencyMHz);
-                Assert.IsTrue(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
-                StringAssert.Contains(result.Text, $"联系{next.DisplayName}");
-                StringAssert.Contains(result.Text, next.FrequencyMHz.ToString("0.000", CultureInfo.InvariantCulture));
-                Assert.IsTrue(result.SafetyNote.IsClearanceAuthorized);
+                Assert.IsFalse(handoff.IsNaturalRouteEndpoint);
+                Assert.AreEqual(0, handoff.Issues.Count);
+                Assert.AreEqual(handoffCondition, handoff.HandoffCondition);
+                Assert.AreEqual(next.SegmentId, handoff.NextSegmentId);
+                Assert.AreEqual(next.DisplayName, handoff.NextControllerUnitDisplayName);
+                Assert.AreEqual(next.FrequencyMHz, handoff.NextFrequencyMHz);
+                Assert.IsTrue(handoff.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+                var prefix = handoffCondition switch
+                {
+                    AtcPhraseologyHandoffCondition.AfterTakeoff => "起飞后联系",
+                    AtcPhraseologyHandoffCondition.AfterLanding => "落地后联系",
+                    AtcPhraseologyHandoffCondition.AfterEstablished => "建立后联系",
+                    AtcPhraseologyHandoffCondition.AfterGoAround => "复飞后联系",
+                    _ => "联系"
+                };
+                StringAssert.Contains(handoff.Text, $"{prefix}{next.DisplayName}");
+                StringAssert.Contains(handoff.Text, next.FrequencyMHz.ToString("0.000", CultureInfo.InvariantCulture));
+                Assert.IsTrue(handoff.ExpectedReadbacks.Any(item => item.Field == "NextController"));
+                Assert.IsTrue(handoff.ExpectedReadbacks.Any(item => item.Field == "NextFrequency"));
             }
             else
             {
-                Assert.AreEqual(AtcPhraseologyStatus.Degraded, result.Status);
-                Assert.IsNull(result.NextControllerUnitDisplayName);
-                Assert.IsNull(result.NextFrequencyMHz);
-                Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
-                StringAssert.Contains(result.Text, "待人工接管");
-                Assert.IsTrue(result.Issues.Any(issue =>
-                    issue.Code == AtcPhraseologyIssueCodes.NextSegmentUnavailable));
+                Assert.AreEqual(AtcPhraseologyStatus.Ready, handoff.Status);
+                Assert.IsTrue(handoff.IsNaturalRouteEndpoint);
+                Assert.AreEqual(0, handoff.Issues.Count);
+                Assert.IsNull(handoff.NextControllerUnitDisplayName);
+                Assert.IsNull(handoff.NextFrequencyMHz);
+                Assert.IsFalse(handoff.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
+                StringAssert.Contains(handoff.Text, "最后管制段");
+                Assert.IsFalse(handoff.Text.Contains("待人工接管", StringComparison.Ordinal));
+                Assert.IsFalse(handoff.Text.Contains("联系", StringComparison.Ordinal));
             }
         }
 
         return resolution;
     }
+
+    private AtcPhraseologyResult HandoffResult(
+        RealAtcRouteResolution resolution,
+        int index,
+        AtcPhraseologyHandoffCondition condition) =>
+        _service.Generate(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.Handoff,
+            HandoffCondition = condition,
+            RouteResolution = resolution,
+            CurrentSegmentIndex = index
+        });
+
+    private static AtcPhraseologyHandoffCondition HandoffConditionForRouteIndex(
+        int index,
+        int segmentCount) => index switch
+    {
+        2 => AtcPhraseologyHandoffCondition.AfterTakeoff,
+        7 when segmentCount == 10 => AtcPhraseologyHandoffCondition.AfterEstablished,
+        8 when segmentCount == 10 => AtcPhraseologyHandoffCondition.AfterLanding,
+        8 when segmentCount == 11 => AtcPhraseologyHandoffCondition.AfterEstablished,
+        9 when segmentCount == 11 => AtcPhraseologyHandoffCondition.AfterLanding,
+        _ => AtcPhraseologyHandoffCondition.Immediate
+    };
 
     private RealAtcRouteResolution Resolve(string origin, string destination)
     {
@@ -528,6 +781,7 @@ public sealed class AtcPhraseologyTemplateTests
             Runway = "36"
         },
         AtcPhraseologyScenario.LineUpAndWaitInstruction => BaseContext(scenario) with { Runway = "36" },
+        AtcPhraseologyScenario.RunwayCrossingInstruction => BaseContext(scenario) with { Runway = "36" },
         AtcPhraseologyScenario.TakeoffInstruction => BaseContext(scenario) with
         {
             Runway = "36",
