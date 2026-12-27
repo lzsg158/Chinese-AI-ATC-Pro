@@ -1,7 +1,7 @@
 ## 2026-12-28 — 2-2 复审第 2 轮：许可与移交授权边界
 
 - 代码 `17d9ebe`、`5f7d2ba`、`4a8e050`：可信原始解析对象、V2 当前交接授权、会话精确审批消费、拒绝复用与身份变化，内部模板测试不冒充实际授权。新增 9 项回归；Windows 定向包含模板、会话审批及 V2 测试。
-- CI #77 双作业通过；#78 Linux 1673/1673，最新 #79 记录时未结束。生产审批源未接；不关闭 2-2，不启动 2-3。详见 `HANDOFF.md#latest`。
+- CI #77/#78 双作业通过；#79 Linux 1674/1674，Windows 尚未结束。生产审批源未接；不关闭 2-2，不启动 2-3。详见 `HANDOFF.md#latest`。
 
 ## 2026-12-17 — R01.10 Windows acceptance failure confirmed
 - Exact diagnostic code commit: `b1af803158a877d74c6e413d427e59721e9662ad`. CircleCI Linux SDK and Linux .NET passed; Windows Acceptance failed (workflow `f5abb7bf-7083-4abd-a63f-1546d1af2159`, job `5b0ee8ce-9a23-488c-b6af-60694ceb158f`).
