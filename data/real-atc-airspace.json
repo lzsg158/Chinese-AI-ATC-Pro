@@ -1,0 +1,550 @@
+{
+  "schemaVersion": 1,
+  "planId": "real-atc-airspace",
+  "planVersion": "0.1.0",
+  "origin": "project-authored-fictional",
+  "updatedAt": "2026-12-27T14:55:00Z",
+  "disclaimer": "本层只描述两条样板航线的现实管制单位顺序；频率为项目自有频点，不是真实 AIP 频率，不用于真实飞行。城市级 ACC 服务区网络不作为本层现实管制链来源。",
+  "units": [
+    {
+      "id": "AUTH-ATMB-N",
+      "kind": "Administration",
+      "realName": "民航华北地区空中交通管理局",
+      "region": "CN-N",
+      "parentUnitId": null,
+      "sourceUrl": "http://www.atmb.net.cn/ContentNew.aspx?newsid=14F6619AFB77482F"
+    },
+    {
+      "id": "AUTH-ATMB-E",
+      "kind": "Administration",
+      "realName": "民航华东地区空中交通管理局",
+      "region": "CN-E",
+      "parentUnitId": null,
+      "sourceUrl": "http://www.atmb.net.cn/SecondContent.aspx?detailid=99A98358E35A5207&areanum=0F223829DD0748A8"
+    },
+    {
+      "id": "AUTH-ATMB-C",
+      "kind": "Administration",
+      "realName": "民航中南地区空中交通管理局",
+      "region": "CN-S",
+      "parentUnitId": null,
+      "sourceUrl": "http://www.atmb.net.cn/SecondContent.aspx?detailid=F1AD99D40D9B8F9F&areanum=A2FD7EFFA8CA72F1"
+    },
+    {
+      "id": "UNIT-ZBAA-DEL",
+      "kind": "ClearanceDelivery",
+      "realName": "北京放行",
+      "region": "CN-N",
+      "parentUnitId": "AUTH-ATMB-N",
+      "sourceUrl": "https://www.vatprc.net/zh-cn/docs/aerodromes/ZBAA"
+    },
+    {
+      "id": "UNIT-ZBAA-GND",
+      "kind": "Ground",
+      "realName": "北京地面",
+      "region": "CN-N",
+      "parentUnitId": "AUTH-ATMB-N",
+      "sourceUrl": "http://caacnews.com.cn/1/5/202204/t20220426_1343288_wap.html"
+    },
+    {
+      "id": "UNIT-ZBAA-TWR",
+      "kind": "Tower",
+      "realName": "北京塔台",
+      "region": "CN-N",
+      "parentUnitId": "AUTH-ATMB-N",
+      "sourceUrl": "https://www.bcia.com.cn/airportkgxwxqy/11462/11462_c7712505cdf748fda0c80237c7742bba.html"
+    },
+    {
+      "id": "UNIT-ZBAA-DEP",
+      "kind": "Departure",
+      "realName": "北京离场",
+      "region": "CN-N",
+      "parentUnitId": "AUTH-ATMB-N",
+      "sourceUrl": "http://caacnews.com.cn/1/3/202507/t20250729_1389156_wap.html"
+    },
+    {
+      "id": "UNIT-ZBAA-ACC",
+      "kind": "AreaControl",
+      "realName": "北京区调",
+      "region": "CN-N",
+      "parentUnitId": "AUTH-ATMB-N",
+      "sourceUrl": "http://www.atmb.net.cn/ContentNew.aspx?newsid=14F6619AFB77482F"
+    },
+    {
+      "id": "UNIT-ZSJN-ACC",
+      "kind": "AreaControl",
+      "realName": "济南区调",
+      "region": "CN-E",
+      "parentUnitId": "AUTH-ATMB-E",
+      "sourceUrl": "http://caacnews.com.cn/1/3/202003/t20200313_1295465.html"
+    },
+    {
+      "id": "UNIT-ZSSS-ACC",
+      "kind": "AreaControl",
+      "realName": "上海区调",
+      "region": "CN-E",
+      "parentUnitId": "AUTH-ATMB-E",
+      "sourceUrl": "http://www.atmb.net.cn/SecondContent.aspx?detailid=99A98358E35A5207&areanum=0F223829DD0748A8"
+    },
+    {
+      "id": "UNIT-ZSSS-APP",
+      "kind": "Approach",
+      "realName": "上海进近",
+      "region": "CN-E",
+      "parentUnitId": "AUTH-ATMB-E",
+      "sourceUrl": "http://ats.atmb.net.cn/UploadFiles/20200908115047800.pdf"
+    },
+    {
+      "id": "UNIT-ZSSS-TWR",
+      "kind": "Tower",
+      "realName": "虹桥塔台",
+      "region": "CN-E",
+      "parentUnitId": "AUTH-ATMB-E",
+      "sourceUrl": "http://www.atmb.net.cn/SecondContent.aspx?detailid=AD7DF307C9A1F3BA&areanum=0F223829DD0748A8"
+    },
+    {
+      "id": "UNIT-ZSSS-GND",
+      "kind": "Ground",
+      "realName": "虹桥地面",
+      "region": "CN-E",
+      "parentUnitId": "AUTH-ATMB-E",
+      "sourceUrl": "http://fuwu.caacnews.com.cn/1/2/202604/t20260424_1394649.html"
+    },
+    {
+      "id": "UNIT-ZGGG-DEL",
+      "kind": "ClearanceDelivery",
+      "realName": "广州放行",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "https://news.cnr.cn/native/gd/kx/20251028/t20251028_527410233.shtml"
+    },
+    {
+      "id": "UNIT-ZGGG-GND",
+      "kind": "Ground",
+      "realName": "广州地面",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://caacnews.com.cn/1/3/202510/t20251028_1390906.html"
+    },
+    {
+      "id": "UNIT-ZGGG-TWR",
+      "kind": "Tower",
+      "realName": "广州塔台",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://www.atmb.net.cn/ContentNew.aspx?newsid=0DB1F1383229BE4C"
+    },
+    {
+      "id": "UNIT-ZGGG-DEP",
+      "kind": "Departure",
+      "realName": "广州离场",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://caacnews.com.cn/1/3/202510/t20251031_1390993.html"
+    },
+    {
+      "id": "UNIT-ZGGG-ACC",
+      "kind": "AreaControl",
+      "realName": "广州区调",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://www.atmb.net.cn/SecondContent.aspx?detailid=F1AD99D40D9B8F9F&areanum=A2FD7EFFA8CA72F1"
+    },
+    {
+      "id": "UNIT-ZGHA-ACC",
+      "kind": "AreaControl",
+      "realName": "长沙区调",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://www.atmb.net.cn/ContentNew.aspx?newsid=4B5F7EFE37EE4876"
+    },
+    {
+      "id": "UNIT-ZGHA-APP",
+      "kind": "Approach",
+      "realName": "长沙进近",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://caacnews.com.cn/1/3/202411/t20241122_1382962.html"
+    },
+    {
+      "id": "UNIT-ZGHA-TWR",
+      "kind": "Tower",
+      "realName": "长沙塔台",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://caacnews.com.cn/1/5/202501/t20250116_1384380.html"
+    },
+    {
+      "id": "UNIT-ZGHA-GND",
+      "kind": "Ground",
+      "realName": "长沙地面",
+      "region": "CN-S",
+      "parentUnitId": "AUTH-ATMB-C",
+      "sourceUrl": "http://caacnews.com.cn/1/3/202305/t20230511_1367259.html"
+    }
+  ],
+  "frequencies": [
+    {
+      "id": "FRQ-ATCAIR-01",
+      "frequencyMHz": 124.075,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "clearance",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-02",
+      "frequencyMHz": 124.325,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "ground",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-03",
+      "frequencyMHz": 124.5,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "tower",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-04",
+      "frequencyMHz": 125.075,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "departure",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-05",
+      "frequencyMHz": 125.175,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "area",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-06",
+      "frequencyMHz": 125.35,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "area",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-07",
+      "frequencyMHz": 125.8,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "area",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-08",
+      "frequencyMHz": 126.125,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "approach",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-09",
+      "frequencyMHz": 126.45,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "tower",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-10",
+      "frequencyMHz": 127.3,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "ground",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-11",
+      "frequencyMHz": 127.575,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "clearance",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-12",
+      "frequencyMHz": 127.85,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "ground",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-13",
+      "frequencyMHz": 128.5,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "tower",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-14",
+      "frequencyMHz": 128.725,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "departure",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-15",
+      "frequencyMHz": 129.025,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "area",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-16",
+      "frequencyMHz": 129.275,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "area",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-17",
+      "frequencyMHz": 129.375,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "area",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-18",
+      "frequencyMHz": 129.5,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "area",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-19",
+      "frequencyMHz": 129.875,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "approach",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-20",
+      "frequencyMHz": 131.05,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "tower",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    },
+    {
+      "id": "FRQ-ATCAIR-21",
+      "frequencyMHz": 135.85,
+      "spacingKHz": 25,
+      "origin": "project-authored-fictional",
+      "role": "ground",
+      "note": "项目自有频点；选用 frequency-plan.json 未占用信道；非真实 AIP 频率。"
+    }
+  ],
+  "segments": [
+    {
+      "id": "SEG-ATCAIR-01",
+      "unitId": "UNIT-ZBAA-DEL",
+      "frequencyId": "FRQ-ATCAIR-01",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-02",
+      "unitId": "UNIT-ZBAA-GND",
+      "frequencyId": "FRQ-ATCAIR-02",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-03",
+      "unitId": "UNIT-ZBAA-TWR",
+      "frequencyId": "FRQ-ATCAIR-03",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-04",
+      "unitId": "UNIT-ZBAA-DEP",
+      "frequencyId": "FRQ-ATCAIR-04",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-05",
+      "unitId": "UNIT-ZBAA-ACC",
+      "frequencyId": "FRQ-ATCAIR-05",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-06",
+      "unitId": "UNIT-ZSJN-ACC",
+      "frequencyId": "FRQ-ATCAIR-06",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-07",
+      "unitId": "UNIT-ZSSS-ACC",
+      "frequencyId": "FRQ-ATCAIR-07",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-08",
+      "unitId": "UNIT-ZSSS-APP",
+      "frequencyId": "FRQ-ATCAIR-08",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-09",
+      "unitId": "UNIT-ZSSS-TWR",
+      "frequencyId": "FRQ-ATCAIR-09",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-10",
+      "unitId": "UNIT-ZSSS-GND",
+      "frequencyId": "FRQ-ATCAIR-10",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-11",
+      "unitId": "UNIT-ZGGG-DEL",
+      "frequencyId": "FRQ-ATCAIR-11",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-12",
+      "unitId": "UNIT-ZGGG-GND",
+      "frequencyId": "FRQ-ATCAIR-12",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-13",
+      "unitId": "UNIT-ZGGG-TWR",
+      "frequencyId": "FRQ-ATCAIR-13",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-14",
+      "unitId": "UNIT-ZGGG-DEP",
+      "frequencyId": "FRQ-ATCAIR-14",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-15",
+      "unitId": "UNIT-ZGGG-ACC",
+      "frequencyId": "FRQ-ATCAIR-15",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-16",
+      "unitId": "UNIT-ZGGG-ACC",
+      "frequencyId": "FRQ-ATCAIR-16",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-17",
+      "unitId": "UNIT-ZGHA-ACC",
+      "frequencyId": "FRQ-ATCAIR-17",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-18",
+      "unitId": "UNIT-ZGHA-ACC",
+      "frequencyId": "FRQ-ATCAIR-18",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-19",
+      "unitId": "UNIT-ZGHA-APP",
+      "frequencyId": "FRQ-ATCAIR-19",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-20",
+      "unitId": "UNIT-ZGHA-TWR",
+      "frequencyId": "FRQ-ATCAIR-20",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    },
+    {
+      "id": "SEG-ATCAIR-21",
+      "unitId": "UNIT-ZGHA-GND",
+      "frequencyId": "FRQ-ATCAIR-21",
+      "note": "内部段 ID，仅用于多段移交；对外显示名使用所属单位真实名称，不表示官方扇区编号或边界。"
+    }
+  ],
+  "routes": [
+    {
+      "id": "ROUTE-REAL-ZBAA-ZSSS",
+      "originAirportId": "CN-APT-0017",
+      "destinationAirportId": "CN-APT-0074",
+      "sourceNote": "按公开资料核实的现实管制单位顺序整理；只覆盖该样板航线，其余航线保留待核实。",
+      "segmentIds": [
+        "SEG-ATCAIR-01",
+        "SEG-ATCAIR-02",
+        "SEG-ATCAIR-03",
+        "SEG-ATCAIR-04",
+        "SEG-ATCAIR-05",
+        "SEG-ATCAIR-06",
+        "SEG-ATCAIR-07",
+        "SEG-ATCAIR-08",
+        "SEG-ATCAIR-09",
+        "SEG-ATCAIR-10"
+      ]
+    },
+    {
+      "id": "ROUTE-REAL-ZGGG-ZGHA",
+      "originAirportId": "CN-APT-0033",
+      "destinationAirportId": "CN-APT-0035",
+      "sourceNote": "按公开资料核实的现实管制单位顺序整理；只覆盖该样板航线，其余航线保留待核实。",
+      "segmentIds": [
+        "SEG-ATCAIR-11",
+        "SEG-ATCAIR-12",
+        "SEG-ATCAIR-13",
+        "SEG-ATCAIR-14",
+        "SEG-ATCAIR-15",
+        "SEG-ATCAIR-16",
+        "SEG-ATCAIR-17",
+        "SEG-ATCAIR-18",
+        "SEG-ATCAIR-19",
+        "SEG-ATCAIR-20",
+        "SEG-ATCAIR-21"
+      ]
+    }
+  ],
+  "unverifiedItems": [
+    {
+      "id": "UNV-01",
+      "topic": "官方区调内部扇区编号与边界",
+      "reason": "公开资料未给出可核对的官方扇区编号/边界，本层仅使用内部段 ID，不对外宣称官方扇区。"
+    },
+    {
+      "id": "UNV-02",
+      "topic": "真实 AIP 频率",
+      "reason": "本层按项目边界不导入真实 AIP 频率，使用未与 2A-2 冲突的项目自有频点。"
+    },
+    {
+      "id": "UNV-03",
+      "topic": "放行/地面/离场席位与合并席位细则",
+      "reason": "公开报道可核对主要单位存在，但完整席位合并、开放时间与扇区化细则仍待官方资料核实。"
+    },
+    {
+      "id": "UNV-04",
+      "topic": "程序、航路、高度与雷达引导",
+      "reason": "本层只覆盖单位/扇区/交接顺序，不包含进离场程序、航路、高度或雷达引导。"
+    },
+    {
+      "id": "UNV-05",
+      "topic": "其余机场与航线",
+      "reason": "只录入两条样板航线所需数据，其他机场/航线保持未知并按未覆盖返回不可用/待核实。"
+    }
+  ]
+}
