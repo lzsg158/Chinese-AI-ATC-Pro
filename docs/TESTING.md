@@ -1724,3 +1724,8 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - CI #83 [52176398294](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52176398294)，提交 `bbe49a9`：Linux Core 1682/1682、Host.Core 365/365、Python 11/11；Windows success，官方 SDK Bridge 编译链接及打包成功，`LIVE_MSFS_VALIDATION=NOT_RUN`。新增测试覆盖未知呼号、跨飞机拒绝且保护旧播报、规范化匹配、V2 防止非法复诵撤销当前移交、Host 复诵入口保护。
 - CI #84 [52177079977](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52177079977)，提交 `0e512ee`：已有授权消费/防重放测试追加审计关联断言；新增授权事件持久化及非法审计拒绝、非法审批 ID 拒绝、schema v3 兼容读取用例。CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。
 - 当前环境没有 .NET SDK，不声称本地测试。真实 MSFS、真实播报和设备写入均未验证；此文件的历史截断仍待第 5 批原始 Git 证据恢复，不补猜历史结果。
+
+## 2026-12-28 · Host 真实注册会话许可生成入口回归
+
+- `HostOperationalClearanceRuntimeTests`：默认无源不可授权、推出/滑行/起飞/着陆各场景成功消费独立测试审批且不产生待复诵、候选上下文副本拒绝、独立审批拒绝、异步检索证据期间替换会话拒绝、跨同呼号会话拒绝；实际授权生成不向设备发送命令。测试源为明确构造的离线夹具，不能充当生产来源。
+- 代码 `9702a73`；[CI #85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52179643071)。CI #85 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。无本地 .NET SDK 实际运行；不声称真实 MSFS/COM/语音执行。旧文档截断留待后续专项修复。

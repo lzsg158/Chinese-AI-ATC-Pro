@@ -1553,3 +1553,10 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `AtcSession.SetPendingReadbackInstruction` 要求已知会话呼号、规范化后与指令呼号一致；未知身份或不匹配分别抛出 `InvalidOperationException` / `ArgumentException`，且不改变已有待复诵、活动播报、转频授权。V2 `RequireReadback` 在共享锁内首先调用相同验证，失败不会撤销已有交接。
 - `GenerateApprovedPhraseologyAsync` 只在成功消费当前独立审批并生成已授权话术后追加 `OperationalClearancePhraseologyAuthorized`。事件关联审批 ID、提案、运行审核及证据快照、精确话术文本；`AtcPhraseologyApprovalAudit` 保存审批 ID、场景、审批/到期 UTC 及可选激活计划版本。审批 ID 非空白、最多 128 字符且无控制字符。
 - JSONL 写入 schema v4，保留 v1–v3 读取能力；新事件不接受旧版信封，核对事件/审批/提案/证据身份、场景、审核结果、时间和运行证据字段，不允许其他事件夹带审批审计。历史读取 `ReadClearanceReviewHistory` 包含授权事件。审计只记录生成，不能用于重放审批、播报、调频、控制设备或证明真实执行；持久化仍遵循现有 degraded 机制。
+
+## 2026-12-28 · Host 实际会话许可生成入口
+
+- `HostOperationalClearanceRuntime` 显式组合三类受信任进程内依赖：`IHostClearanceInstructionSource`（当前机场、精确候选字段、可选已核验航链）、`IOperationalClearanceEvidenceProvider`（运行证据）、`IAtcPhraseologyClearanceAuthority`（独立审批）。不从 JSON 文件、AI 候选、飞行员报告值生成权威字段；未配置运行时默认无许可。
+- `HostSessionWorkspace(..., clearanceRuntime: ...)` 将运行门与独立审批源传入所有工作区创建/恢复会话。构造时传入的既有 manager 会话不自动获授信。 `GenerateCurrentClearancePhraseologyAsync(routed, cancellationToken)` 仅接受实际当前注册会话最新路由回复，对应原始通话日志重新确定性解析，拒绝不可信字段、错席位、错会话、重放及未提供精确快照候选。候选绑定本次 `HostClearanceInstructionContext` 原对象；独立审批仍由 Core 正式入口完成。
+- `MainWindow.SubmitMessageAsync` 调用上述入口，未配置可信来源时保留旧等待答复；独立授权成功时显示“已授权生成，未播报”，不将许可或相矛盾的等待回复送入语音队列。失效会话的旧回复也不播报。Core 正式入口可接收会话存活守卫，异步审核恢复 Host 调用上下文，返回 `ClearanceExpiresAtUtc`；后续播报仍需重新核验当前会话、证据有效期及审批时效。
+- 当前默认桌面启动未部署真实的三类运行时来源，不能声称运行许可已真实签发。离线复核窗口继续独立运行，语音/复诵/COM/MSFS 实际执行不在本子范围。

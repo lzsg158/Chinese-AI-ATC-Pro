@@ -10,7 +10,7 @@
 
 ## 当前进度 · 2026-12-28
 
-2-2 核心安全复审修复中，2-3 暂停。用户授权 main 单分支自行修复和提交；最新代码 `0e512ee`；CI #83 Linux/Windows 双作业均通过（Core 1682/1682、Host.Core 365/365、Python 11/11）；CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。V2 已授权当前移交话术固定为即时联系，避免已进入目标飞行阶段后仍输出条件式移交。P0-01 已补可信审批消费接口，生产授权源未接；P0-02/P1-09 已补离线绑定，2-3 仍暂停。R01.04 已修复呼号变化清理及待复诵身份绑定，仍为 🔄；许可话术授权新增审计事件，不代表实际播报或执行；44 模块 17/26/1/0，140 追踪项 71/67/1/1，电脑验证 3/20，完整产品验收 0/44。详见 [最新交接](docs/HANDOFF.md#latest)。以下保留历史进度快照。
+2-2 核心安全复审修复中，2-3 暂停。用户授权 main 单分支自行修复和提交；最新代码 `9702a73`；CI #85 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）；CI #83 Linux/Windows 双作业均通过（Core 1682/1682、Host.Core 365/365、Python 11/11）；CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。V2 已授权当前移交话术固定为即时联系，避免已进入目标飞行阶段后仍输出条件式移交。P0-01 已补可信审批消费接口及 Host 当前注册会话调用链，生产指令/证据/授权源尚未接；P0-02/P1-09 已补离线绑定，2-3 仍暂停。R01.04 已修复呼号变化清理及待复诵身份绑定，仍为 🔄；许可话术授权新增审计事件，不代表实际播报或执行；44 模块 17/26/1/0，140 追踪项 71/67/1/1，电脑验证 3/20，完整产品验收 0/44。详见 [最新交接](docs/HANDOFF.md#latest)。以下保留历史进度快照。
 
 ## 历史进度 · 2026-12-26
 

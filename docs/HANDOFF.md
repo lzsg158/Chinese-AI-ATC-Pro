@@ -4667,10 +4667,19 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 文档完整性：将上一版误写入的截断 `HANDOFF.md` 恢复为 `83bd9d4` 中的完整历史加此前身份修复及 CI #81 条目，保留全部历史，不猜补记录。`TESTING.md` 的旧截断仍按前述第 5 批待核实。
 - 2-2 仍未关闭，2-3 保持暂停；未接生产审批源、真实 Host/COM/TTS/MSFS 链，未改变模块或电脑验证统计。
 
-<a id="latest"></a>
+<a id="review-2-2-identity-audit-ci84"></a>
 ## 2026-12-28 · 2-2 · 待复诵身份绑定与许可话术授权审计
 
 - 基线 `73ea5a0`，代码提交 [`bbe49a9`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/bbe49a999befe3b6e79f5e6a0cf1fc74eeb190ec)。补齐第 1 轮记录的 R01.04 待复诵身份缺口。真实入口 `AtcSession.SetPendingReadbackInstruction` 先验证指令形状和已知当前规范化呼号，再允许取消旧播放和替换状态；`RadioHandoffSessionV2.RequireReadback` 在共享锁内先调用同一验证，拒绝外部指令不撤销合法交接。Host 复诵预览同样走现有会话入口。
 - 新增 Core 4 项、Host.Core 1 项，旧测试夹具补明确飞机身份。[CI #83](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52176398294) Linux 161343333021、Windows 161343333552 均 success；Linux Core 1682/1682、Host.Core 365/365、Python 11/11；Windows 定向回归、官方 SDK Bridge 编译链接及包生成通过，`LIVE_MSFS_VALIDATION=NOT_RUN`。
 - 代码提交 [`0e512ee`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0e512ee30bd468253221aa8356f2aef7fabe359f)：在 `AtcSession.GenerateApprovedPhraseologyAsync` 的可信审批消费和精确话术生成成功之后写入 `OperationalClearancePhraseologyAuthorized`，带审批 ID/场景/批准和过期时间/计划版本、提案、审核证据及原文。更新 JSONL schema v4，继续读取 v1–v3；非法审批 ID、结构错误或不一致审计记录拒绝；WPF 日志标签明确为已授权（生成）。记录并不表示播报、复诵、COM/MSFS 动作或允许从历史恢复审批。[CI #84](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52177079977) Linux job 161345549757、Windows job 161345550171 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。
 - P0-01 的真实可信审批来源和受信运行证据供给仍缺；当前 Host 许可审查工作区为文件预览，不能提升为真实权威。P0-02/P1-09 前轮离线绑定保留；生产 Host、COM、TTS、MSFS 未验。R01.04、2-2 仍保持 🔄；2-3 暂停，不跳至后续批次。旧模块 B1-P1-02/03/04/05/06/08/10 及对应 P2 仍待核对；`TESTING.md` 历史截断保留待第 5 批恢复。统计不变。
+
+<a id="latest"></a>
+## 2026-12-28 · 2-2 · Host 实际注册会话许可生成链
+
+- 基线 `53328e8`，代码 [`9702a73`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9702a73cfa6375e0fcfcc45bde7eab2bd0e85fa0)。明确调用链 `MainWindow.SubmitMessageAsync` → 实际路由结果 → `HostSessionWorkspace.GenerateCurrentClearancePhraseologyAsync` → `HostOperationalClearanceRuntime.Instructions` → `AtcSession.GenerateApprovedPhraseologyAsync` → 运行门 → 独立可信审批 → 新版模板/授权审计。全部工作区新建和恢复会话接收可选运行时，既有 manager 会话保留原配置。
+- 当前最新实际回复、日志原始请求、会话实例/身份/席位/阶段/活动计划、原始候选上下文、复诵播报和交接状态检查。异步审核保持 Host 调用上下文，Core 授权消费前/后检查会话存活；授权结果带审批过期时间。中文新版模板；英文继续旧回复。
+- 默认未部署可信指令、证据及独立审批源时保持等待回复。成功生成仅展示和审计，不送语音、不写 COM；失效旧会话结果不播报。不得将操作员离线复核文件提升为生产运行源。真实生产三源供给仍待完成，后续许可/复诵/转频/语音联动必须验证当前授权与证据时效。
+- 新 Host.Core 回归含四类许可、无运行时、候选上下文副本、独立拒绝、异步更换会话、跨同呼号会话。[CI #85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52179643071) Linux job 161353772105、Windows job 161353771774 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。
+- 无真实频率、无 PC 或实际模拟器结果，未改变模块状态/统计。2-2 继续，2-3 暂停；第一批其余缺口及第 2–5 批尚未关闭。

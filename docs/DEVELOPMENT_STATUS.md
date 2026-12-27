@@ -2634,3 +2634,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - [CI #83](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52176398294) Linux / Windows 均 success，Linux Core 1682/1682、Host.Core 365/365、Python 11/11；Windows 定向回归、官方 SDK Bridge 编译链接及包生成成功（`LIVE_MSFS_VALIDATION=NOT_RUN`）。
 - [`0e512ee`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0e512ee30bd468253221aa8356f2aef7fabe359f)：独立授权成功后记录精确话术和绑定的审批/运行证据，schema v4 并保留旧版读取；补充结构拒绝与持久化回归。CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。
 - 生产批准源、真实 Host 会话数据、COM/TTS/MSFS 运行时仍未接完整；离线审核文件不能作为真实审批依据。R01.04 和 2-2 维持进行中，2-3 暂停；统计 44 模块 17/26/1/0、140 追踪项 71/67/1/1、电脑验证 3/20、完整产品验收 0/44 不变。
+
+## 2026-12-28 · 2-2 Host 许可授权正式会话入口（离线验收）
+
+- 代码 [`9702a73`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9702a73cfa6375e0fcfcc45bde7eab2bd0e85fa0)。新运行时将受信任候选字段、运行证据、独立审批三源显式区分；Host 工作区的创建/恢复会话注入运行门和独立审批，主窗口发送路径调用当前会话生成入口；原始通话日志重解析、会话对象与最新回复匹配、候选精确绑定及异步存活校验。
+- 无可信来源、拒绝、失效仍不给许可；成功时显示已生成话术，不进语音或设备队列，避免旧等待回复与授权文本同时播出。离线 JSON 审核永远不进入本链。
+- CI #85 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。当前桌面默认未配置可信源，真实机场、地面路径、跑道/交通/气象/电台实时证据与独立审批须接入，不代表生产许可或设备操作已可用。
+- R01.04、2-2 维持 🔄，2-3 暂停；统计和 PC 验证不变。

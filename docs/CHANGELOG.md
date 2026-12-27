@@ -1644,3 +1644,8 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `bbe49a9`：待复诵指令绑定规范化当前会话呼号；未知或跨飞机身份在取消旧状态前被拒绝；V2 保护当前待交接授权。新增 Core 4 项、Host.Core 1 项。
 - `0e512ee`：新增精确授权话术审计事件，保留独立审批、提案和证据关联；本地事件日志 schema v4 兼容读取 v1–v3；拒绝非法审批 ID 及不一致的审计事件。新记录只证明话术生成，不证明实际播报/设备动作。
 - CI #83 Linux/Windows 均 success；CI #84 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。2-2 仍未关闭；2-3 暂停。
+
+## 2026-12-28 · 2-2 Host 注册会话许可接线
+
+- `9702a73`：新增可注入的受信任指令/证据/独立审批运行时，实际 Host 路由回复与最新会话、日志原文、候选快照绑定；拒绝跨会话、迟到及重放。不将离线文件数据提升为生产权威。桌面入口展示生成结果，授权文本不播报；Core 返回审批到期时间及支持会话存活守卫。
+- CI #85 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。真实运行源、播报链、设备控制和实机仍未接通；2-2 保持进行中、2-3 暂停。
