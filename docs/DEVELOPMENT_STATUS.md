@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
+
+- 新增独立 Core 数据 `data/real-atc-airspace.json`：仅覆盖 `CN-APT-0017`→`CN-APT-0074` 与 `CN-APT-0033`→`CN-APT-0035` 两条样板航线（22 个单位、21 个内部段、21 个项目自有频点、2 条路线）；现实单位名称与公开来源链接录入数据，城市级 ACC 不作为现实区调来源，官方扇区编号/边界不编造，未核实项单列。项目机场 ID 从机场目录取用，不用 ICAO 冒充。
+- 新增 `AtcAirspaceModels`、`RealAtcAirspaceJson`、`RealAtcAirspaceValidator`、`RealAtcRouteResolver`：校验重复 ID/非法单位/空链/频率冲突（含与 2A-2 现有计划冲突）/城市级 ACC 冒充/项目机场 ID 等；解析器返回有序管制链，未知航线明确 `Unavailable`+`ROUTE_NOT_VERIFIED`（不可用/待核实），缺失/非法计划不抛异常且不依赖网络/扫描/外部数据；新增 9 项 Core 测试，Core **1642/1642**、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（保留既有 Core 测试工程 CS1998 警告）。
+- 新增 `docs/ATC_AIRSPACE.md` 并更新 API_REFERENCE/TESTING/CHANGELOG/HANDOFF。未改 `frequency-plan.json` 或 2A-2 模型/生成器、Host/UI/ATC 引擎/话术，不改统计与 PC_VERIFICATION；无真实频率、无网络/COM/MSFS/PC 验证。代码提交 `7cb71ae9209f79b370832f3fbe31e4c57d68fc04`；CI 运行 [52127075405](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52127075405) Linux job `161184993737`、Windows job `161184994097` 均 success。统计不变：44 模块 17/26/1/0；140 项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · 阶段一2A-2 区调多扇区结构与相邻关系
 
 - 全国原创频率计划升级为 schema v2 / planVersion 0.6.0：7 个枢纽城市各 4 个 ACC 扇区、其余 260 个城市各 2 个，共 548 个；主扇区 `ACC-{cityId}` 保留 2A-1 ID/名称/频率（兰州主扇区仍 130.000 MHz），新增扇区 `-S2`/`-S3`/`-S4`；城市邻接沿用枢纽—辐射+七枢纽环，同城两两相邻、相邻城市完全二部图，对称/无自环/无重复，每个有向相邻对均有交接路线；旧 2964 条路线全部保留，总路线 7418（2430 机场/终端 + 4988 ACC）。固定种子确定性分配新增 ACC 频率，主扇区 267 频点全局唯一且不变，同城/相邻不重复、非相邻复用，保留 10 个不分配频点；两次生成字节一致，SHA-256 `fd1cc38a9b7fd27ee9ff12306456429c9fb8e6b3b0ed15d7fe0ce9379c7ecc45`；`.gitattributes` 固定该数据为 LF。

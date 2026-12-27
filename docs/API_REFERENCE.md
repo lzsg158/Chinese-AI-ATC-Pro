@@ -373,6 +373,17 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
 - 纯离线解析：不接真实 COM、不读 MSFS、不签发许可。真实电台调谐与实机交接仍属电脑验证范围。
 - 多扇区规则：`FlightPlanAccRouteResolver.Resolve(plan, route, waypoints, anchors, sectorClaims)` 支持可选 `IReadOnlyList<string?>? sectorClaims` 逐航段声明；声明必须存在、启用、频率有效且属于该航段城市（错误码 `ACC_SECTOR_CLAIM_COUNT_MISMATCH`、`ACC_SECTOR_UNKNOWN`、`ACC_SECTOR_NOT_IN_CITY`、`ACC_SECTOR_DISABLED`、`ACC_SECTOR_UNAVAILABLE`）。未声明时，多扇区城市确定性采用主扇区 `ACC-{cityId}`，在 `ResolvedAccSectorLeg` 标注 `UsedDefaultPrimarySector=true` 与“默认主扇区，未确定具体扇区”说明；主扇区缺失/禁用/无效分别报 `ACC_PRIMARY_SECTOR_MISSING`/`ACC_PRIMARY_SECTOR_DISABLED`/`ACC_PRIMARY_SECTOR_UNAVAILABLE`，不自动换其他扇区。`InitialStationAssignmentService` 的 Center 角色与 `BasicFrequencyFallbackService` 同样只以主扇区作城市级默认并明确标记；主扇区不可用时保留不阻断兜底。
 
+<a id="atc-airspace"></a>
+## 阶段二2-1 · 真实管制区划与航线链数据层（离线 Core）
+
+- `data/real-atc-airspace.json`（schemaVersion 1、planId `real-atc-airspace`、planVersion `0.1.0`、origin `project-authored-fictional`）只覆盖两条样板航线：`CN-APT-0017`（北京首都）→`CN-APT-0074`（上海虹桥）与 `CN-APT-0033`（广州白云）→`CN-APT-0035`（长沙黄花）；含 22 个管理/管制单位、21 个内部移交段、21 个项目自有频点和 2 条有序路线。广州区调/长沙区调各用两个内部段 ID 与不同频点表示多段移交，对外显示名仍为真实单位名；内部段 ID 不表示官方扇区编号/边界。其余航线保持未知，不编造。
+- `src/ChineseAiAtc.Core/Models/AtcAirspaceModels.cs`：`AtcAirspacePlan`、`AtcAirspaceUnit`/`AtcAirspaceUnitKind`、`AtcAirspaceFrequency`、`AtcAirspaceSegment`、`AtcAirspaceRoute`、`AtcAirspaceUnverifiedItem`、`AtcAirspaceIssue`、`AtcAirspaceValidationResult`、`RealAtcRouteStatus`、`RealAtcResolvedSegment`、`RealAtcRouteResolution`。
+- `src/ChineseAiAtc.Core/Services/RealAtcAirspaceJson.cs`：`Deserialize(string)` / `Serialize(AtcAirspacePlan, bool indented = true)`，JSON 使用 camelCase、大小写不敏感和字符串枚举。
+- `src/ChineseAiAtc.Core/Services/RealAtcAirspaceValidator.cs`：`Validate(AtcAirspacePlan? plan, FrequencyPlan? existingFrequencyPlan = null)` 返回 `AtcAirspaceValidationResult`；校验单位/ID 重复、真实名称与公开来源链接、父级行政单位、禁止城市级 ACC 冒充（`CITY_ACC_IMPERSONATION`）、频率范围/25 kHz/唯一/保留频点/项目来源及与 2A-2 全部机场与 ACC 频点的冲突（`FREQUENCY_CONFLICTS_WITH_2A2_PLAN`）、段与频点复用、路线非空/段引用/重复/自环、项目机场 ID（`ROUTE_AIRPORT_ID_NOT_PROJECT`）等。
+- `src/ChineseAiAtc.Core/Services/RealAtcRouteResolver.cs`：`Resolve(AtcAirspacePlan? plan, string? originAirportId, string? destinationAirportId, FrequencyPlan? existingFrequencyPlan = null)`。缺失/非项目机场 ID、空计划、校验失败或未覆盖航线分别返回稳定问题码 `AIRPORT_PROJECT_ID_REQUIRED`、`AIRPORT_ID_NOT_PROJECT`、`AIRSPACE_PLAN_MISSING`、`AIRSPACE_PLAN_INVALID`（附校验问题）、`ROUTE_NOT_VERIFIED`（状态 `Unavailable`，消息“不可用/待核实”），不编造链；成功返回按 `segmentIds` 顺序的段、真实单位名、频率与下一段交接链接，相同输入结果确定，无网络/文件/时间依赖。
+- 数据与上述来源链接、未核实项（官方区调扇区编号/边界、真实 AIP 频率、席位合并细则、进离场程序/高度/雷达引导、其余机场航线）详见 [ATC_AIRSPACE.md](ATC_AIRSPACE.md)。
+- 与 2A-2 关系：2A-2 `data/frequency-plan.json` 的城市级 ACC 是项目服务区网络，不是现实区调，不得作为本层现实管制链来源；本层不修改 2A-2 数据/模型/生成器，频率只使用未占用信道并避开保留频点；校验器在提供现有频率计划时报告冲突。本层为离线数据与解析，未接 ATC 话术、Host 会话/UI、COM/MSFS/网络。
+
 ## 阶段一A · 基础频率兜底（离线 Core，关联 MOD-04/R17.04、MOD-03/R02.05、MOD-19/R03.07 子范围）
 
 - `src/ChineseAiAtc.Core/Models/BasicFrequencyFallbackModels.cs`：

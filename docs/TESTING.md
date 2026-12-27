@@ -3,6 +3,12 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
+
+- 新增 `tests/ChineseAiAtc.Core.Tests/RealAtcAirspaceTests.cs` 9 项：数据校验通过且不与 2A-2 频率冲突；北京首都→上海虹桥 10 段顺序与真实单位名；广州白云→长沙黄花 11 段顺序及广州区调/长沙区调多段内部移交；未覆盖航线返回 `Unavailable` + `ROUTE_NOT_VERIFIED` 不编造；ICAO 输入被拒绝且不被当作项目机场 ID；空/缺失/非法计划、缺起降 ID 不抛异常；与现有频率计划冲突时报告并阻止解析；重复 ID、空链、非法城市级 ACC/来源、保留或重复频率等非法数据拒绝；相同输入结果确定且不依赖网络/外部数据。
+- 同步 `tests/ChineseAiAtc.Core.Tests/ChineseAiAtc.Core.Tests.csproj` 复制 `data/real-atc-airspace.json`；定向新测试 **9/9**；Core 全量 **1642/1642**（由 1633+9）；Host.Core 全量 **364/364**；Python `tests/test_review_bridge_report.py` **11/11**；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图或 PC 验证。
+- 边界：只新增 Core 数据/模型/校验器/解析器/测试与文档；未改 `frequency-plan.json`、2A-2 模型/生成器、ATC 引擎/Host/UI/统计/PC_VERIFICATION；未接真实频率、网络或 COM/MSFS。
+
 ## 2026-12-27 · 阶段一2A-2 区调多扇区结构与相邻关系
 
 - 新增/同步测试：`NationalAccBackboneTests` 覆盖 548 扇区（7 城×4 + 260 城×2）、主扇区 ID/名称/2A-1 频率保持（130.000 仍属兰州主扇区）、新增扇区命名唯一、同城两两相邻、相邻城市扇区完全二部图、相邻对称/无自环/无重复、每个有向 handoff target 均有 route、旧 2964 条路线全部保留、总路线 7418、AC/ACC 频率在 130.000–136.975 MHz/25 kHz/COM1 且同城/相邻不相同时非相邻允许复用、固定哈希 `fd1cc38a9b7fd27ee9ff12306456429c9fb8e6b3b0ed15d7fe0ce9379c7ecc45`，以及校验器负向用例（缺主扇区、非法扇区 ID、同城/相邻重复频率、不对称相邻、缺有向路线、重复主扇区频率）。`FormalFrequencyRouteResolverTests` 增加多扇区显式 claim、同城/跨城相邻交接、非相邻和禁用扇区阻断；`FlightPlanAccRouteResolverTests` 增加默认主扇区标记、显式次级扇区 claim、非法/禁用主扇区 fail-closed；`InitialStationAssignmentTests`、`BasicFrequencyFallbackTests` 增加多扇区默认主扇区和主扇区不可用兜底；`FrequencyPlanCoverageReportTests`、`SystemDiagnosticsServiceTests`、`HostCoverageWorkspaceTests`、`HostRoutePreviewWorkspaceTests` 同步 0.6.0/548/1898/7418 期望，未弱化断言。

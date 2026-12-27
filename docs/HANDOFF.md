@@ -4557,7 +4557,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 代码提交 `da2c42175fd2fa54e7dfe8cfe5d0460cbdf344f3`（`[windows-test] 阶段一1C：新增离线飞行计划确认工作区与窗口`）；GitHub Actions 运行 [52109578723](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52109578723)：Windows acceptance 作业 `161129198088` 与 Linux acceptance 作业 `161129198383` 均 **success**（运行 conclusion `success`）。文档 `[skip ci]` 提交后不改变统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。
 - 仍未解决/待后续：真实 `.pln/.flt/FMS` 与受保护机模数据解析、FMS/MSFS 世界导航适配器接入、导航数据库身份验证、真实 COM/MSFS 与 PC-15/PC-16 界面人工/视觉验收；本次 1C 仅为离线界面/工作区接线，不把离线构建或测试通过当作电脑验证通过。
 
-<a id="latest"></a>
 ## 2026-12-27 · 阶段一2A-2 区调多扇区结构与相邻关系
 
 - 执行任务卡 2A-2：在 main（基线 `66d5a75`）上扩展区调多扇区结构与相邻/交接关系；未导入真实频率或真实空域几何，未改 ATC 引擎、Host 会话状态机、账户/安装/云/广播/COM/MSFS/网络，未改 UI 布局/行为（Host 仅 `RoutePreviewWindow.xaml`/`.xaml.cs` 静态版本文字 0.5.0→0.6.0），未改 44 模块/140 追踪项统计或 PC_VERIFICATION。
@@ -4576,3 +4575,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 测试：`NationalAirportFrequencyPlanTests` 新增 3 项（结构/计数保持、角色频段与保留频点未分配、ACC 按 ID 非递增）；同步版本 0.5.0 断言与重编后的路线/预览频点。Core **1622/1622**（+3）、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
 - 代码提交 `56189558aca5c478abc7592680a03668edc59555`（`[windows-test] 阶段一2A-1：全国频率分角色重编（区域唯一、去顺序化）`）；GitHub Actions 运行 [52113250538](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52113250538)：Windows acceptance 作业 `161140885860` 与 Linux acceptance 作业 `161140886078` 均 **success**；文档 `[skip ci]` 提交后统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。
 - 仍未解决/待后续：2A-2 扇区结构与相邻关系、实际航线责任区自动解析、真实频率以外的模拟器/导航/COM/MSFS 适配与 PC 验证仍待后续；本次只重编并确定性生成项目原创模拟频率，不导入真实频率。
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
+
+- 执行任务卡 2-1：建立现实 ATC 管制单位/内部扇区/航线链数据模型与解析器，仅覆盖 `CN-APT-0017`（北京首都 ZBAA）→`CN-APT-0074`（上海虹桥 ZSSS）与 `CN-APT-0033`（广州白云 ZGGG）→`CN-APT-0035`（长沙黄花 ZGHA）两条样板航线；未改 ATC 引擎/话术、Host/UI/会话状态机、`data/frequency-plan.json` 或 2A-2 模型/生成器、账户/广播/安装/统计、44 模块/140 追踪项状态与统计、PC_VERIFICATION；未导入真实频率、未做 PC 验证。
+- 新增 `data/real-atc-airspace.json`（schemaVersion 1、planVersion 0.1.0、origin `project-authored-fictional`）：22 个单位/管理单位（3 地区空管局 + 19 管制单位）、21 个内部移交段、21 个项目自有频点（25 kHz，来自 frequency-plan 未占用信道并避开保留频点）、2 条路线；北京航线 10 段，广州→长沙航线 11 段，广州区调/长沙区调各以两个内部段+不同频点实现多段移交，对外显示真实单位名。官方区调扇区编号/边界未核实不编造；数据内 `unverifiedItems` 记录官方扇区、真实 AIP 频率、席位合并细则、程序/高度/雷达引导、其余机场/航线未覆盖。
+- 新增 `AtcAirspaceModels`、`RealAtcAirspaceJson`、`RealAtcAirspaceValidator`、`RealAtcRouteResolver`：校验重复 ID、真实名称/公开来源链接、非法父级、城市级 ACC 冒充（`CITY_ACC_IMPERSONATION`）、频率范围/25 kHz/唯一/保留/项目来源/与 2A-2 现有频率冲突（`FREQUENCY_CONFLICTS_WITH_2A2_PLAN`）、段/航线引用、空链/自环/重复、项目机场 ID；解析器输入起降项目机场 ID 返回有序链或 `Unavailable`+`ROUTE_NOT_VERIFIED`（不可用/待核实）+ 空计划/非法计划/ICAO 明确问题码，不编造、不抛异常、不依赖 PC-01/网络/Bridge/COM/MSFS/第三方机模，结果确定。2A-2 的城市级 ACC 保留不删并在文档/数据注释中明确为项目服务区网络，不是现实区调，不得作为本层现实管制链来源。
+- 新增 `tests/ChineseAiAtc.Core.Tests/RealAtcAirspaceTests.cs` 9 项（两条航线顺序、区调多段移交、未知航线不编造、ICAO 拒绝、缺失/非法计划不崩溃、频率冲突检测、非法数据/重复 ID/空链拒绝、确定性）；测试项目复制新数据。本地验证：Core **1642/1642**、Host.Core **364/364**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图/PC 验证。
+- 新增 `docs/ATC_AIRSPACE.md`（层级、数据格式、各公开来源链接、解析规则、与 2A-2 的关系、未核实项清单）；同步 `docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/CHANGELOG.md`、`docs/DEVELOPMENT_STATUS.md`。代码提交 `7cb71ae9209f79b370832f3fbe31e4c57d68fc04`（`[windows-test] 阶段二2-1：新增真实管制区划与航线链数据层`）；GitHub Actions 运行 [52127075405](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52127075405)：Linux acceptance 作业 `161184993737` 与 Windows acceptance 作业 `161184994097` 均 **success**（运行 conclusion `success`）。文档 `[skip ci]` 提交不改变统计。
+- 未解决/遗留风险：公开来源链接和席位合并/开放时间细则仍需持续人工复核；官方区调扇区编号/边界、真实 AIP 频率、进离场程序/高度/雷达引导不提供；其余机场/航线未覆盖时明确返回不可用；本层仅为离线数据/解析，未接 ATC 话术/Host 会话/UI/COM/MSFS/网络，也未做任何 PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。收到主控审查结论前不继续做 2-2。
+

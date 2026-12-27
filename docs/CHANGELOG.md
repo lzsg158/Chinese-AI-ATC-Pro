@@ -9,6 +9,17 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段二2-1 真实管制区划与航线链数据层（离线 Core）
+
+- 范围：只新增 Core 真实管制区划/航线链数据、模型、校验器、解析器和测试，以及文档；不改 Host/UI、ATC 引擎、`data/frequency-plan.json` 或 2A-2 既有模型/生成器，不改账户/广播/安装/统计与追踪项，不改 PC_VERIFICATION，只使用 main，不导入真实频率或编造现实单位。
+- 新增 `data/real-atc-airspace.json`（schemaVersion 1、planVersion 0.1.0、origin `project-authored-fictional`）：仅覆盖北京首都 `CN-APT-0017`→上海虹桥 `CN-APT-0074`（10 段）与广州白云 `CN-APT-0033`→长沙黄花 `CN-APT-0035`（11 段）两条样板航线；22 个单位（3 个地区空管局 + 19 个管制单位）、21 个内部移交段、21 个项目自有频点（25 kHz，全部来自 frequency-plan 未占用信道并避开保留频点）。广州区调/长沙区调各用两个内部段与不同频点表达多段移交，对外显示真实单位名；官方扇区编号/边界未核实不编造。数据内 `unverifiedItems` 记录官方扇区、真实 AIP 频率、席位合并细则、程序/高度/雷达引导及未覆盖航线。
+- 新增 `src/ChineseAiAtc.Core/Models/AtcAirspaceModels.cs`、`Services/RealAtcAirspaceJson.cs`、`Services/RealAtcAirspaceValidator.cs`、`Services/RealAtcRouteResolver.cs`：校验非法单位/重复 ID/空链/来源/项目机场 ID/城市级 ACC 冒充/频率冲突（含与 2A-2 全部机场与 ACC 频点冲突）及保留/重复频点；解析器按起降项目机场 ID 返回完整有序链，未覆盖返回 `Unavailable`+`ROUTE_NOT_VERIFIED`（不可用/待核实），空计划/非法计划/ICAO 均明确降级问题码且不抛异常、不依赖扫描/网络/Bridge/COM/第三方机模；相同输入结果确定。
+- 新增 `tests/ChineseAiAtc.Core.Tests/RealAtcAirspaceTests.cs` 9 项，覆盖两条航线顺序、区调多段移交、未知航线不编造、ICAO 拒绝、缺失/非法计划不崩溃、频率冲突检测、非法数据拒绝、确定性；测试项目复制新数据文件。Core 全量 **1642/1642**、Host.Core **364/364**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 新增 `docs/ATC_AIRSPACE.md`（层级、数据格式、公开来源链接、解析规则、与 2A-2 的关系、未核实项清单），同步 `docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/DEVELOPMENT_STATUS.md`、`docs/HANDOFF.md`。
+- 2A-2 的城市级 ACC 保留不删，仅在文档与数据注释中说明它是项目服务区网络，不是现实区调，不得作为本层现实管制链来源；本层频率不与 2A-2 冲突。
+- 提交 `7cb71ae9209f79b370832f3fbe31e4c57d68fc04`（`[windows-test] 阶段二2-1：新增真实管制区划与航线链数据层`）；GitHub Actions 运行 [52127075405](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52127075405)：Linux acceptance 作业 `161184993737` 与 Windows acceptance 作业 `161184994097` 均 **success**（运行 conclusion `success`）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。未做 2-2 及真实空域几何/ATC 话术/Host 接线/MSFS/COM/网络/PC 验证。
+
 ## 2026-12-27 · 阶段一2A-2 区调多扇区结构与相邻关系
 
 - 范围：按任务卡 2A-2 扩展 Core 频率计划、校验器、逐段解析与服务层；仅为版本字符串修改 Host `RoutePreviewWindow.xaml(.cs)`，不改 UI 布局/行为；不改 ATC 引擎、Host 会话状态机、账户/安装/云/广播/COM/MSFS/网络；不改 44 模块/140 追踪项统计与 PC_VERIFICATION，不导入真实频率或真实空域几何。
