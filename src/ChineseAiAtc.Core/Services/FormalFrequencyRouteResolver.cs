@@ -4,7 +4,7 @@ namespace ChineseAiAtc.Core.Services;
 
 /// <summary>
 /// R17.04 offline sub-scope: resolve one already-parsed route, leg by leg,
-/// against the formal project frequency plan (schema v2 / plan 0.4.0).
+/// against the formal project frequency plan (schema v2 / plan 0.5.0).
 /// The caller supplies the responsible position for every enroute leg;
 /// this resolver never guesses a route, a nearest city or a first match,
 /// and never touches a real COM radio or MSFS. Frequencies, airport /
@@ -60,7 +60,7 @@ public sealed record FormalRouteResolution(
 
 public static class FormalFrequencyRouteResolver
 {
-    public const string FormalPlanVersion = "0.4.0";
+    public const string FormalPlanVersion = "0.5.0";
     public const int FormalSchemaVersion = 2;
     private const string FictionalOrigin = "project-authored-fictional";
 
@@ -212,7 +212,7 @@ public static class FormalFrequencyRouteResolver
             if (airportsByRecordId.TryGetValue(recordId, out var airport))
                 return airport;
             Issue("UNKNOWN_AIRPORT", null, null,
-                $"{role}机场 '{recordId}' 不在正式频率计划 0.4.0 中（按 airportRecordId 精确匹配，不猜测）。");
+                $"{role}机场 '{recordId}' 不在正式频率计划 0.5.0 中（按 airportRecordId 精确匹配，不猜测）。");
             return null;
         }
 
@@ -339,7 +339,7 @@ public static class FormalFrequencyRouteResolver
             if (!positions.TryGetValue(claim.PositionId, out var entry))
             {
                 Issue("UNKNOWN_POSITION", claim.LegIndex, claim.PositionId,
-                    $"航段 {claim.LegIndex} 的责任席 '{claim.PositionId}' 不在正式频率计划 0.4.0 中，未知责任席。");
+                    $"航段 {claim.LegIndex} 的责任席 '{claim.PositionId}' 不在正式频率计划 0.5.0 中，未知责任席。");
                 continue;
             }
             if (entry.Station != AtcStation.Center)

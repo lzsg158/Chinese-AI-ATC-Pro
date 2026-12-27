@@ -100,7 +100,7 @@ public sealed class NationalAccBackboneTests
         var frequencies = sectors.Select(sector => sector.Frequency.FrequencyMHz).ToArray();
         Assert.AreEqual(267, frequencies.Distinct().Count());
         Assert.AreEqual(130.000m, frequencies.Min());
-        Assert.AreEqual(136.650m, frequencies.Max());
+        Assert.AreEqual(136.975m, frequencies.Max());
     }
 
     [TestMethod]

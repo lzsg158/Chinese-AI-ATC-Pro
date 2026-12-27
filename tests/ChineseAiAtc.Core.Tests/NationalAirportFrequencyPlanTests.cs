@@ -145,4 +145,162 @@ public sealed class NationalAirportFrequencyPlanTests
         Assert.IsTrue(plan.Cities.All(city => city.TerminalPositionIds.Count > 0));
         Assert.AreEqual(2964, plan.HandoffRoutes.Count);
     }
+
+    private static readonly decimal[] ReservedFrequencies =
+    {
+        121.500m,
+        122.800m,
+        123.450m,
+        126.500m,
+        126.600m,
+        126.700m,
+        126.800m,
+        126.900m,
+        127.000m,
+        127.100m
+    };
+
+    [TestMethod]
+    public void PlanStructure_IsPreservedAfterFrequencyReauthoring()
+    {
+        var plan = LoadPlan();
+        var sectors = plan.Cities.SelectMany(city => city.AccSectors).ToArray();
+
+        Assert.AreEqual(2, plan.SchemaVersion);
+        Assert.AreEqual("CN-SIM-FREQ-PLAN", plan.PlanId);
+        Assert.AreEqual("0.5.0", plan.PlanVersion);
+        Assert.AreEqual("project-authored-fictional", plan.Origin);
+        Assert.AreEqual(
+            new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero),
+            plan.UpdatedAt);
+        Assert.AreEqual(7, plan.Regions.Count);
+        Assert.AreEqual(7, plan.Regions.Select(region => region.Id)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(267, plan.Cities.Count);
+        Assert.AreEqual(267, plan.Cities.Select(city => city.Id)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(267, sectors.Length);
+        Assert.AreEqual(267, sectors.Select(sector => sector.Id)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(270, plan.Airports.Count);
+        Assert.AreEqual(270, plan.Airports.Select(airport => airport.Id)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(270, plan.Airports
+            .Select(airport => airport.AirportRecordId)
+            .Where(id => !string.IsNullOrEmpty(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count());
+        Assert.AreEqual(1620, plan.Airports.Sum(airport => 6));
+        Assert.AreEqual(1350, plan.Airports.Sum(airport => 5));
+        Assert.AreEqual(2964, plan.HandoffRoutes.Count);
+    }
+
+    [TestMethod]
+    public void AirportAndAccFrequencies_UseRoleBandsAndNeverReservedChannels()
+    {
+        var plan = LoadPlan();
+
+        foreach (var airport in plan.Airports)
+        {
+            var clearance = airport.Positions.ClearanceDelivery!;
+            var ground = airport.Positions.Ground!;
+            var apron = airport.Positions.Apron!;
+            var tower = airport.Positions.Tower!;
+            var departure = airport.Positions.Departure!;
+            var approach = airport.Positions.Approach!;
+
+            AssertBand(tower.Frequency, 118.000m, 119.475m, $"{airport.Id} tower");
+            AssertBand(ground.Frequency, 119.500m, 120.975m, $"{airport.Id} ground");
+            AssertBand(apron.Frequency, 119.500m, 120.975m, $"{airport.Id} apron");
+            AssertBand(clearance.Frequency, 121.000m, 122.475m, $"{airport.Id} clearance");
+            AssertBand(departure.Frequency, 122.500m, 123.975m, $"{airport.Id} departure");
+            AssertBand(approach.Frequency, 124.000m, 129.975m, $"{airport.Id} approach");
+            Assert.AreEqual(ground.Frequency.FrequencyMHz, apron.Frequency.FrequencyMHz, airport.Id);
+            Assert.AreEqual(5, new[]
+            {
+                clearance.Frequency.FrequencyMHz,
+                ground.Frequency.FrequencyMHz,
+                tower.Frequency.FrequencyMHz,
+                departure.Frequency.FrequencyMHz,
+                approach.Frequency.FrequencyMHz
+            }.Distinct().Count(), airport.Id);
+        }
+
+        var accFrequencies = new List<decimal>();
+        foreach (var sector in plan.Cities.SelectMany(city => city.AccSectors))
+        {
+            AssertBand(sector.Frequency, 130.000m, 136.975m, sector.Id);
+            accFrequencies.Add(sector.Frequency.FrequencyMHz);
+        }
+
+        Assert.AreEqual(267, accFrequencies.Count);
+        Assert.AreEqual(267, accFrequencies.Distinct().Count());
+        Assert.AreEqual(130.000m, accFrequencies.Min());
+        Assert.IsTrue(accFrequencies.Max() <= 136.975m);
+    }
+
+    [TestMethod]
+    public void SortedAirportAndCityFrequencies_AreNotSequentiallyIncreasing()
+    {
+        var plan = LoadPlan();
+        var accByCityId = plan.Cities
+            .OrderBy(city => city.Id, StringComparer.Ordinal)
+            .Select(city => city.AccSectors.Single().Frequency.FrequencyMHz)
+            .ToArray();
+        Assert.IsFalse(
+            IsStrictlyIncreasing(accByCityId),
+            "ACC frequencies must not increase sequentially in city-ID order");
+
+        var roles = new (string Name, Func<FrequencyAirport, decimal> Frequency)[]
+        {
+            ("tower", airport => airport.Positions.Tower!.Frequency.FrequencyMHz),
+            ("ground", airport => airport.Positions.Ground!.Frequency.FrequencyMHz),
+            ("clearance", airport => airport.Positions.ClearanceDelivery!.Frequency.FrequencyMHz),
+            ("departure", airport => airport.Positions.Departure!.Frequency.FrequencyMHz),
+            ("approach", airport => airport.Positions.Approach!.Frequency.FrequencyMHz)
+        };
+        foreach (var role in roles)
+        {
+            var sortedFrequencies = plan.Airports
+                .OrderBy(airport => airport.Id, StringComparer.Ordinal)
+                .Select(role.Frequency)
+                .ToArray();
+            Assert.IsFalse(
+                IsStrictlyIncreasing(sortedFrequencies),
+                $"{role.Name} frequencies must not increase sequentially in airport-ID order");
+        }
+    }
+
+    private static void AssertBand(
+        FrequencyAssignment assignment,
+        decimal minimumMHz,
+        decimal maximumMHz,
+        string label)
+    {
+        Assert.AreEqual(25m, assignment.SpacingKHz, $"{label} spacing");
+        Assert.AreEqual(RadioUnit.COM1, assignment.RadioUnit, $"{label} radio unit");
+        Assert.AreEqual(
+            0m,
+            (assignment.FrequencyMHz * 1000m) % 25m,
+            $"{label} must be on the 25 kHz raster");
+        Assert.IsTrue(
+            assignment.FrequencyMHz >= minimumMHz && assignment.FrequencyMHz <= maximumMHz,
+            $"{label} frequency {assignment.FrequencyMHz} is outside {minimumMHz:F3}-{maximumMHz:F3}");
+        Assert.IsFalse(
+            ReservedFrequencies.Contains(assignment.FrequencyMHz),
+            $"{label} uses reserved frequency {assignment.FrequencyMHz:F3}");
+    }
+
+    private static bool IsStrictlyIncreasing(IReadOnlyList<decimal> values)
+    {
+        if (values.Count < 2)
+            return true;
+        for (var index = 1; index < values.Count; index++)
+        {
+            if (values[index] <= values[index - 1])
+                return false;
+        }
+
+        return true;
+    }
 }

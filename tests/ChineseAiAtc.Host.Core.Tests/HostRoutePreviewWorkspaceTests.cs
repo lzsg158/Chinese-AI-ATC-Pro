@@ -50,7 +50,7 @@ public sealed class HostRoutePreviewWorkspaceTests
 
         Assert.IsTrue(result.IsReady,
             string.Join("; ", result.Issues.Select(issue => $"{issue.Code}: {issue.Reason}")));
-        Assert.AreEqual("0.4.0", result.PlanVersion);
+        Assert.AreEqual("0.5.0", result.PlanVersion);
         Assert.AreEqual("CN-APT-0001", result.OriginAirportId);
         Assert.AreEqual("CN-APT-0029", result.DestinationAirportId);
         Assert.IsTrue(result.RouteKey.Length > 0);
@@ -62,8 +62,8 @@ public sealed class HostRoutePreviewWorkspaceTests
             .Where(segment => segment.Kind == FormalRouteSegmentKind.Enroute)
             .ToArray();
         Assert.AreEqual(2, enroute.Length);
-        Assert.AreEqual(132.125m, enroute[0].FrequencyMHz);
-        Assert.AreEqual(130.225m, enroute[1].FrequencyMHz);
+        Assert.AreEqual(131.925m, enroute[0].FrequencyMHz);
+        Assert.AreEqual(133.150m, enroute[1].FrequencyMHz);
 
         var combined = result.Handoffs
             .Where(handoff => handoff.IsCombinedApronGroundHandoff)

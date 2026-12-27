@@ -22,7 +22,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
-                   Text="本窗口读取本机 data/frequency-plan.json 的正式频率计划（schema v2 / plan 0.4.0），用操作员提供的路线 JSON 和逐段 ACC 责任席声明做离线解析。它不导入飞行计划、不猜测责任席、不执行放行或转频，也不连接 MSFS 2024 或真实 COM 电台。" />
+                   Text="本窗口读取本机 data/frequency-plan.json 的正式频率计划（schema v2 / plan 0.5.0），用操作员提供的路线 JSON 和逐段 ACC 责任席声明做离线解析。它不导入飞行计划、不猜测责任席、不执行放行或转频，也不连接 MSFS 2024 或真实 COM 电台。" />
 
         <Grid Grid.Row="1" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>

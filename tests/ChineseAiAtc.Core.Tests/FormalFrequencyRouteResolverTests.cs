@@ -4,7 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ChineseAiAtc.Core.Tests;
 
-// R17.04 offline sub-scope only: formal plan 0.4.0 data, synthetic fix ids,
+// R17.04 offline sub-scope only: formal plan 0.5.0 data, synthetic fix ids,
 // no real COM and no MSFS evidence.
 [TestClass]
 public sealed class FormalFrequencyRouteResolverTests
@@ -46,7 +46,7 @@ public sealed class FormalFrequencyRouteResolverTests
 
         Assert.IsTrue(result.IsReady,
             string.Join("; ", result.Issues.Select(i => $"{i.Code}: {i.Reason}")));
-        Assert.AreEqual("0.4.0", result.PlanVersion);
+        Assert.AreEqual("0.5.0", result.PlanVersion);
         Assert.AreEqual(11, result.Segments.Count);
         CollectionAssert.AreEqual(
             new[]
@@ -59,8 +59,8 @@ public sealed class FormalFrequencyRouteResolverTests
             result.Segments.Select(s => s.Station).ToArray());
 
         var enroute = result.Segments.Where(s => s.Kind == FormalRouteSegmentKind.Enroute).ToArray();
-        Assert.AreEqual(132.125m, enroute[0].FrequencyMHz);
-        Assert.AreEqual(130.225m, enroute[1].FrequencyMHz);
+        Assert.AreEqual(131.925m, enroute[0].FrequencyMHz);
+        Assert.AreEqual(133.150m, enroute[1].FrequencyMHz);
         Assert.AreEqual(0, enroute[0].LegIndex);
         Assert.AreEqual(1, enroute[1].LegIndex);
 

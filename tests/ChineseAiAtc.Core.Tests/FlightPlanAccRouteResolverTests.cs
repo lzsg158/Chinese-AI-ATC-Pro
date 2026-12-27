@@ -61,7 +61,7 @@ public sealed class FlightPlanAccRouteResolverTests
             new[] { "长沙", "武汉", "郑州", "石家庄", "北京" },
             result.SectorChain.Select(l => l.CityName).ToArray());
         CollectionAssert.AreEqual(
-            new[] { 132.025m, 131.700m, 132.050m, 131.525m, 130.100m },
+            new[] { 132.925m, 132.750m, 133.075m, 134.225m, 134.650m },
             result.SectorChain.Select(l => l.FrequencyMHz).ToArray());
         Assert.IsFalse(result.SectorChain.Any(l => l.CityName == "广州"));
         // Formal resolver reuse: full airport chain + derived ACC handoffs.

@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Build the project-authored national frequency plan.
 
-Airport identities come from the project airport catalogue. Frequencies are
-fictional project data; MSFS facility/scene identifiers, real-world ATC
-frequencies and online frequency databases are never read or used.
+Airport identities come from the project airport catalogue. Every frequency is
+original fictional project data generated offline by a fixed-seed, deterministic
+algorithm for simulation only. These values are not for real flight operations;
+no real-world ATC frequency, AIP, online frequency database, or MSFS
+facility/scene frequency data is read or used.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,11 +34,40 @@ REGION_SPECS = [
 REGION_BY_CAAC = {item[0]: item for item in REGION_SPECS}
 RING = ["CN-REGION-HB", "CN-REGION-DB", "CN-REGION-HD", "CN-REGION-ZN",
         "CN-REGION-XN", "CN-REGION-XB", "CN-REGION-XJ"]
-ACC_FREQUENCY_START_KHZ = 130_000  # 130.000 MHz
-AIRPORT_FREQUENCY_START_KHZ = 118_000  # 118.000 MHz
+# Project-authored simulation frequency plan metadata. The fixed timestamp and
+# allocation seed keep repeated generator runs byte-for-byte reproducible.
+PLAN_VERSION = "0.5.0"
+UPDATED_AT = "2026-12-27T12:00:00Z"
+ALLOCATION_SEED = 20261227
 FREQUENCY_STEP_KHZ = 25
 FREQUENCY_UNIT = "COM1"
-UPDATED_AT = "2026-12-22T19:30:00Z"
+RESERVED_FREQUENCIES_KHZ = frozenset({
+    # Real-world aviation reserved guards, never allocated.
+    121_500,
+    122_800,
+    123_450,
+    # Phase 1A basic fallback pool channels, kept unallocated in the formal plan.
+    126_500,
+    126_600,
+    126_700,
+    126_800,
+    126_900,
+    127_000,
+    127_100,
+})
+
+# Non-overlapping project role bands (inclusive kHz endpoints, 25 kHz raster).
+# These are fictional simulation allocations, not real-world frequency rules.
+ROLE_BAND_SPECS = (
+    ("tower", "Tower 塔台", 118_000, 119_475),
+    ("ground", "Ground/Apron 地面/机坪", 119_500, 120_975),
+    ("clearanceDelivery", "Clearance 放行", 121_000, 122_475),
+    ("departure", "Departure 离场", 122_500, 123_975),
+    ("approach", "Approach 进近", 124_000, 129_975),
+)
+ACC_FREQUENCY_START_KHZ = 130_000  # 130.000 MHz
+ACC_FREQUENCY_END_KHZ = 136_975  # 136.975 MHz
+ACC_REQUIRED_FREQUENCY_KHZ = 130_000
 
 
 def load_json(path: Path) -> dict:
@@ -53,6 +86,82 @@ def frequency_object(khz: int) -> dict:
         "enabled": True,
         "radioUnit": FREQUENCY_UNIT,
     }
+
+
+def band_channels(start_khz: int, end_khz: int) -> list[int]:
+    """Return project-allocatable 25 kHz channels in an inclusive band."""
+    return [
+        khz
+        for khz in range(start_khz, end_khz + 1, FREQUENCY_STEP_KHZ)
+        if khz not in RESERVED_FREQUENCIES_KHZ
+    ]
+
+
+def derive_rng(salt: str) -> random.Random:
+    """Derive a stable per-region/role RNG independent of process hash seeds."""
+    digest = hashlib.sha256(
+        f"{ALLOCATION_SEED}:{salt}".encode("utf-8")
+    ).digest()
+    return random.Random(int.from_bytes(digest, "big"))
+
+
+def allocate_acc_frequencies(cities: list[dict]) -> dict[str, int]:
+    """Assign globally unique original ACC frequencies with 130.000 included.
+
+    The non-130.000 channels are shuffled, 266 are selected, then the combined
+    set is shuffled again and paired with shuffled city IDs so the assignment
+    is not ordered by city ID and never increases sequentially by city order.
+    """
+    channels = band_channels(ACC_FREQUENCY_START_KHZ, ACC_FREQUENCY_END_KHZ)
+    if ACC_REQUIRED_FREQUENCY_KHZ not in channels:
+        raise SystemExit("required ACC frequency 130.000 is not allocatable")
+    other_channels = [khz for khz in channels if khz != ACC_REQUIRED_FREQUENCY_KHZ]
+    if len(cities) - 1 > len(other_channels):
+        raise SystemExit("ACC frequency band has too few channels")
+    rng = derive_rng("ACC")
+    rng.shuffle(other_channels)
+    selected = [ACC_REQUIRED_FREQUENCY_KHZ] + other_channels[: len(cities) - 1]
+    rng.shuffle(selected)
+    city_ids = [city["id"] for city in cities]
+    rng.shuffle(city_ids)
+    return dict(zip(city_ids, selected))
+
+
+def allocate_airport_frequencies(
+    airports: dict[str, dict],
+    airport_city_ids: dict[str, str],
+    city_by_id: dict[str, dict],
+) -> dict[str, dict[str, int]]:
+    """Allocate original role-band frequencies per region without duplicates.
+
+    Each region/role pair gets an independent fixed salted shuffle of both its
+    usable channels and airports, so assignments differ by region and are never
+    sequential in airport-ID order. Bands do not overlap, and ACC uses a higher
+    band, so all enabled airport frequencies plus ACC frequencies are unique
+    within each region.
+    """
+    region_airport_ids: dict[str, list[str]] = {spec[1]: [] for spec in REGION_SPECS}
+    for airport_id in sorted(airports):
+        city = city_by_id[airport_city_ids[airport_id]]
+        region_airport_ids[city["regionId"]].append(airport_id)
+
+    allocations: dict[str, dict[str, int]] = {airport_id: {} for airport_id in airports}
+    for region_id, airport_ids in region_airport_ids.items():
+        for role_key, role_label, start_khz, end_khz in ROLE_BAND_SPECS:
+            channels = band_channels(start_khz, end_khz)
+            if len(channels) < len(airport_ids):
+                raise SystemExit(
+                    f"{role_label} band exhausted in {region_id}: "
+                    f"need {len(airport_ids)}, have {len(channels)}"
+                )
+            rng = derive_rng(f"{region_id}:{role_key}")
+            shuffled_channels = channels[:]
+            rng.shuffle(shuffled_channels)
+            shuffled_airports = airport_ids[:]
+            rng.shuffle(shuffled_airports)
+            for airport_id, frequency_khz in zip(shuffled_airports, shuffled_channels):
+                allocations[airport_id][role_key] = frequency_khz
+    return allocations
 
 
 def main() -> None:
@@ -120,11 +229,11 @@ def main() -> None:
         raise SystemExit("every airport must map to exactly one city/service-area node")
 
     # 3. One ACC sector per node. ACC frequencies are globally unique in this
-    #    plan and generated by a documented project rule.
-    for index, city in enumerate(cities):
-        frequency_khz = ACC_FREQUENCY_START_KHZ + index * FREQUENCY_STEP_KHZ
-        if frequency_khz > 136_750:
-            raise SystemExit("ACC frequency allocation exceeds the available band")
+    #    plan, include 130.000, and are assigned by a seeded, de-sequenced
+    #    project rule (see allocate_acc_frequencies).
+    acc_frequency_by_city = allocate_acc_frequencies(cities)
+    for city in cities:
+        frequency_khz = acc_frequency_by_city[city["id"]]
         is_service_area = city["id"].startswith("CN-CITY-SVC-")
         sector_name = (
             f"{city['name'].removesuffix('服务区')}区调"
@@ -218,35 +327,14 @@ def main() -> None:
     #    airport record ID; no MSFS identifier is required for this layer.
     airport_positions = 0
     airport_output = []
-    airport_frequencies_in_region = {
-        region_id: {
-            round(sector["frequency"]["frequencyMHz"] * 1000)
-            for city in region_cities[region_id]
-            for sector in city["accSectors"]
-            if sector["enabled"]
-        }
-        for region_id in region_cities
-    }
-    airport_frequency_cursor = {
-        region_id: AIRPORT_FREQUENCY_START_KHZ for region_id in region_cities
-    }
-
-    def allocate_airport_frequency(region_id: str) -> int:
-        cursor = airport_frequency_cursor[region_id]
-        used = airport_frequencies_in_region[region_id]
-        while cursor <= 136_975:
-            if cursor not in used:
-                used.add(cursor)
-                airport_frequency_cursor[region_id] = cursor + FREQUENCY_STEP_KHZ
-                return cursor
-            cursor += FREQUENCY_STEP_KHZ
-        raise SystemExit(f"airport frequency allocation exhausted in {region_id}")
+    airport_frequencies = allocate_airport_frequencies(
+        airports, airport_city_ids, city_by_id
+    )
 
     for airport_id in sorted(airports):
         airport = airports[airport_id]
         city_id = airport_city_ids[airport_id]
         city = city_by_id[city_id]
-        region_id = city["regionId"]
         acc_sector_id = sector_by_city[city_id]
         prefix = f"POS-{airport_id}"
 
@@ -260,11 +348,11 @@ def main() -> None:
         # Project seat policy: APRON is a logical role in every airport, merged
         # into the GND communication group. The six logical positions therefore
         # use five project-authored communication frequencies per airport.
-        clearance_frequency = allocate_airport_frequency(region_id)
-        ground_frequency = allocate_airport_frequency(region_id)
-        tower_frequency = allocate_airport_frequency(region_id)
-        departure_frequency = allocate_airport_frequency(region_id)
-        approach_frequency = allocate_airport_frequency(region_id)
+        clearance_frequency = airport_frequencies[airport_id]["clearanceDelivery"]
+        ground_frequency = airport_frequencies[airport_id]["ground"]
+        tower_frequency = airport_frequencies[airport_id]["tower"]
+        departure_frequency = airport_frequencies[airport_id]["departure"]
+        approach_frequency = airport_frequencies[airport_id]["approach"]
 
         def position(
             position_id: str,
@@ -324,7 +412,7 @@ def main() -> None:
     plan = {
         "schemaVersion": 2,
         "planId": "CN-SIM-FREQ-PLAN",
-        "planVersion": "0.4.0",
+        "planVersion": PLAN_VERSION,
         "origin": "project-authored-fictional",
         "updatedAt": UPDATED_AT,
         "regions": regions,

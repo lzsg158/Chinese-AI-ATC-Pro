@@ -23,7 +23,7 @@ public sealed class FrequencyPlanCoverageReportTests
         Assert.AreEqual(FrequencyPlanCoverageStage.Complete, report.CoverageStage);
         Assert.IsTrue(report.IsComplete);
         Assert.AreEqual("CN-SIM-FREQ-PLAN", report.PlanId);
-        Assert.AreEqual("0.4.0", report.PlanVersion);
+        Assert.AreEqual("0.5.0", report.PlanVersion);
         Assert.AreEqual(270, report.TargetAirportCount);
         Assert.AreEqual(270, report.RegisteredAirportCount);
         Assert.AreEqual(1350, report.ExpectedAirportPositionCount);

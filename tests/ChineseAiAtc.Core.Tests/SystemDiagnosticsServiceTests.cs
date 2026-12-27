@@ -57,7 +57,7 @@ public sealed class SystemDiagnosticsServiceTests
             Assert.AreEqual(64, catalog.Sha256?.Length);
             var plan = report.DataFiles.Single(
                 file => file.LogicalPath == "data/frequency-plan.json");
-            Assert.AreEqual("0.4.0", plan.DataVersion);
+            Assert.AreEqual("0.5.0", plan.DataVersion);
             Assert.AreEqual(
                 SystemDiagnosticCheckStatus.Passed, plan.ValidationStatus);
             var mapping = report.DataFiles.Single(
