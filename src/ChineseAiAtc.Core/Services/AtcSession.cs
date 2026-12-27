@@ -672,12 +672,41 @@ public sealed class AtcSession
         if (PendingHandoffStation is not null)
             throw new InvalidOperationException(Msg("不能在席位交接等待无线电确认期间新增待复诵指令。", "A pending readback instruction cannot be added while a handoff awaits radio confirmation."));
 
+        ValidateReadbackInstruction(instruction);
+
+        if (_activeReadbackPlayback is not null)
+            CancelActivePlaybackForReplacement();
+
+        PendingReadbackInstruction = instruction;
+        LastReadbackCorrection = null;
+        RecordEvent(
+            AtcSessionEventType.ReadbackInstructionAssigned,
+            correlationId: instruction.Id,
+            callsign: instruction.Callsign,
+            instructionId: instruction.Id,
+            text: Msg("已建立待复诵指令。", "Pending readback instruction created."));
+        LastReadbackDispatch = _readbackDispatchCoordinator.SetPendingInstruction(instruction);
+        RecordReadbackDispatchResult(LastReadbackDispatch);
+    }
+
+    // Validate before replacing an instruction or revoking a protected V2
+    // handoff. A foreign or unknown identity must not change session state.
+    internal void ValidateReadbackInstruction(ReadbackInstruction instruction)
+    {
+        ArgumentNullException.ThrowIfNull(instruction);
+
         if (string.IsNullOrWhiteSpace(instruction.Id))
             throw new ArgumentException("A stable instruction ID is required.", nameof(instruction));
 
         if (string.IsNullOrWhiteSpace(instruction.Callsign)
             || string.Equals(instruction.Callsign.Trim(), "未知呼号", StringComparison.Ordinal))
             throw new ArgumentException("A valid callsign is required for readback verification.", nameof(instruction));
+
+        var sessionCallsign = NormalizeCallsign(Aircraft.Callsign);
+        if (sessionCallsign.Length == 0 || sessionCallsign == "未知呼号")
+            throw new InvalidOperationException(Msg("当前会话尚无有效航空器呼号，不能分配待复诵指令。", "A pending readback instruction requires the session's known aircraft identity."));
+        if (!string.Equals(sessionCallsign, NormalizeCallsign(instruction.Callsign), StringComparison.Ordinal))
+            throw new ArgumentException(Msg("复诵指令呼号与当前会话航空器不一致。", "The readback instruction callsign does not match the session aircraft."), nameof(instruction));
 
         if (instruction.Runway is null
             && instruction.AltitudeFeet is null
@@ -696,20 +725,6 @@ public sealed class AtcSession
 
         if (instruction.SpeedKnots is <= 0 or > 999)
             throw new ArgumentOutOfRangeException(nameof(instruction), "Speed must be between 1 and 999 knots.");
-
-        if (_activeReadbackPlayback is not null)
-            CancelActivePlaybackForReplacement();
-
-        PendingReadbackInstruction = instruction;
-        LastReadbackCorrection = null;
-        RecordEvent(
-            AtcSessionEventType.ReadbackInstructionAssigned,
-            correlationId: instruction.Id,
-            callsign: instruction.Callsign,
-            instructionId: instruction.Id,
-            text: Msg("已建立待复诵指令。", "Pending readback instruction created."));
-        LastReadbackDispatch = _readbackDispatchCoordinator.SetPendingInstruction(instruction);
-        RecordReadbackDispatchResult(LastReadbackDispatch);
     }
 
     /// <summary>

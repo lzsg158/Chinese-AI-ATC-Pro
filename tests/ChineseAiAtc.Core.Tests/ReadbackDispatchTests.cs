@@ -20,7 +20,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void SetPendingInstruction_DefaultAutomaticMode_DispatchesReadbackText()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         session.SetPendingReadbackInstruction(CreateInstruction());
 
@@ -34,7 +34,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void ManualClickMode_WaitsForClick_ThenDispatchesOnce()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.ConfigureReadbackMode(ReadbackMode.ManualClick);
 
         session.SetPendingReadbackInstruction(CreateInstruction());
@@ -52,7 +52,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void PushToTalkMode_RequiresPushToTalkTrigger()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.ConfigureReadbackMode(ReadbackMode.PushToTalk);
         session.SetPendingReadbackInstruction(CreateInstruction());
 
@@ -67,7 +67,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void AutomaticMode_RejectsManualTrigger()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(CreateInstruction());
 
         var result = session.TryDispatchPendingReadback(ReadbackTrigger.ManualClick);
@@ -78,7 +78,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void ChangingToAutomaticMode_DispatchesUndispatchedPendingInstruction()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.ConfigureReadbackMode(ReadbackMode.ManualClick);
         session.SetPendingReadbackInstruction(CreateInstruction());
 
@@ -91,7 +91,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void NoPendingInstruction_CannotDispatch()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         var result = session.TryDispatchPendingReadback(ReadbackTrigger.Automatic);
 
@@ -102,7 +102,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void IncorrectReadback_KeepsPendingInstructionAndDoesNotClearDispatch()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.ConfigureReadbackMode(ReadbackMode.ManualClick);
         session.SetPendingReadbackInstruction(CreateInstruction());
         session.TryDispatchPendingReadback(ReadbackTrigger.ManualClick);
@@ -119,7 +119,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void CorrectReadback_ClearsPendingDispatch()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.ConfigureReadbackMode(ReadbackMode.ManualClick);
         session.SetPendingReadbackInstruction(CreateInstruction());
 
@@ -135,7 +135,7 @@ public sealed class ReadbackDispatchTests
     [TestMethod]
     public void RunwaySuffix_IsRenderedAsChineseLeftRightOrCenter()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(CreateInstruction() with { Runway = "18L" });
 
         Assert.IsTrue(session.LastReadbackDispatch!.Text.Contains("跑道18左"));

@@ -142,7 +142,7 @@ public sealed class HostHistoryWorkspaceTests
         try
         {
             var history = new HostHistoryWorkspace(directory);
-            var session = new AtcSession(eventJournalSink: history.Store);
+            var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" }, eventJournalSink: history.Store);
             session.ConfigureReadbackMode(ReadbackMode.ManualClick);
             session.SetPendingReadbackInstruction(new ReadbackInstruction
             {

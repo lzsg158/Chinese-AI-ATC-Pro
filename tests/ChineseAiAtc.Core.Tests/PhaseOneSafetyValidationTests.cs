@@ -18,7 +18,7 @@ public sealed class PendingReadbackInstructionValidationTests
     [TestMethod]
     public void SetPendingInstruction_RejectsBlankInstructionId()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         Assert.ThrowsException<ArgumentException>(() =>
             session.SetPendingReadbackInstruction(CreateInstruction() with { Id = " " }));
@@ -32,7 +32,7 @@ public sealed class PendingReadbackInstructionValidationTests
     [DataRow("36LR")]
     public void SetPendingInstruction_RejectsInvalidRunway(string runway)
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         Assert.ThrowsException<ArgumentException>(() =>
             session.SetPendingReadbackInstruction(CreateInstruction() with { Runway = runway }));
@@ -47,7 +47,7 @@ public sealed class PendingReadbackInstructionValidationTests
     [DataRow("09C")]
     public void SetPendingInstruction_AcceptsValidRunwayTokens(string runway)
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         session.SetPendingReadbackInstruction(CreateInstruction() with { Runway = runway });
 
@@ -57,7 +57,7 @@ public sealed class PendingReadbackInstructionValidationTests
     [TestMethod]
     public void SetPendingInstruction_RejectsAltitudeAboveSupportedRange()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
             session.SetPendingReadbackInstruction(CreateInstruction() with { AltitudeFeet = 100001 }));
@@ -66,7 +66,7 @@ public sealed class PendingReadbackInstructionValidationTests
     [TestMethod]
     public void SetPendingInstruction_RejectsHeadingOutsideZeroTo359()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
             session.SetPendingReadbackInstruction(CreateInstruction() with { HeadingDegrees = 360 }));
@@ -75,7 +75,7 @@ public sealed class PendingReadbackInstructionValidationTests
     [TestMethod]
     public void SetPendingInstruction_RejectsSpeedAboveSupportedRange()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
             session.SetPendingReadbackInstruction(CreateInstruction() with { SpeedKnots = 1000 }));

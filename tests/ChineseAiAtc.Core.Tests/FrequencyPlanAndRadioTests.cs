@@ -548,7 +548,7 @@ public sealed class RadioHandoffCoordinatorTests
 {
     private static AtcSession CreateSessionAtTakeoffPhase()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetActiveStation(AtcStation.Ground);
         session.TryTransitionFlightPhase(FlightPhase.Unknown, FlightPhase.Parked);
         session.TryTransitionFlightPhase(FlightPhase.Parked, FlightPhase.Taxi);

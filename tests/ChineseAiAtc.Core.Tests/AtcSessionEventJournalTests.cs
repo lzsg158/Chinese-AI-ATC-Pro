@@ -80,7 +80,7 @@ public sealed class AtcSessionEventJournalTests
     [TestMethod]
     public void AutomaticReadback_RecordsInstructionAndDispatch()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         session.SetPendingReadbackInstruction(CreateInstruction());
 
@@ -98,7 +98,7 @@ public sealed class AtcSessionEventJournalTests
     [TestMethod]
     public void ManualReadback_RecordsAwaitingTriggerThenDispatch()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.ConfigureReadbackMode(ReadbackMode.ManualClick);
         session.SetPendingReadbackInstruction(CreateInstruction());
         session.TryDispatchPendingReadback(ReadbackTrigger.ManualClick);
@@ -111,7 +111,7 @@ public sealed class AtcSessionEventJournalTests
     [TestMethod]
     public void IncorrectReadback_RecordsVerificationAndCorrection()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(CreateInstruction());
 
         session.VerifyReadback("CCA1234，跑道36号，保持高度4000英尺。");
@@ -130,7 +130,7 @@ public sealed class AtcSessionEventJournalTests
     [TestMethod]
     public void CorrectReadback_RecordsVerificationAndClearsPendingInstruction()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(CreateInstruction());
 
         session.VerifyReadback("CCA1234，跑道36号，保持高度3000英尺。");

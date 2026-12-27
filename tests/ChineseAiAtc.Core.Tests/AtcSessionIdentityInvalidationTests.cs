@@ -8,6 +8,51 @@ namespace ChineseAiAtc.Core.Tests;
 public sealed class AtcSessionIdentityInvalidationTests
 {
     [TestMethod]
+    public void UnknownSessionIdentityCannotAcceptReadbackInstruction()
+    {
+        var session = new AtcSession();
+        Assert.ThrowsException<InvalidOperationException>(() => session.SetPendingReadbackInstruction(
+            new ReadbackInstruction { Callsign = "CCA1234", Runway = "36" }));
+        Assert.IsNull(session.PendingReadbackInstruction);
+        Assert.AreEqual(0, session.EventJournal.Count);
+    }
+
+    [TestMethod]
+    public void ForeignReadbackCannotReplaceCurrentInstructionOrPlayback()
+    {
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
+        session.SetPendingReadbackInstruction(new ReadbackInstruction
+        {
+            Id = "current-instruction",
+            Callsign = "CCA1234",
+            Runway = "36"
+        });
+        var playback = session.StartReadbackPlayback();
+        Assert.AreEqual(ReadbackPlaybackOperationStatus.Started, playback.Status);
+        var eventCount = session.EventJournal.Count;
+
+        Assert.ThrowsException<ArgumentException>(() => session.SetPendingReadbackInstruction(
+            new ReadbackInstruction { Callsign = "CES5678", Runway = "18" }));
+
+        Assert.AreEqual("current-instruction", session.PendingReadbackInstruction!.Id);
+        Assert.AreEqual(playback.PlaybackId, session.ActiveReadbackPlaybackId);
+        Assert.AreEqual(eventCount, session.EventJournal.Count);
+    }
+
+    [TestMethod]
+    public void NormalizedMatchingReadbackCallsignIsAccepted()
+    {
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
+        session.SetPendingReadbackInstruction(new ReadbackInstruction
+        {
+            Callsign = " cca1234 ",
+            Runway = "36"
+        });
+        Assert.IsNotNull(session.PendingReadbackInstruction);
+        Assert.AreEqual(ReadbackStatus.Correct, session.VerifyReadback("CCA1234，跑道36号。").Status);
+    }
+
+    [TestMethod]
     public void CallsignChangeCancelsPendingReadbackPlaybackAndInstruction()
     {
         var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });

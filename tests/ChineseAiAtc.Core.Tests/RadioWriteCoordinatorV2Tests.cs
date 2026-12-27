@@ -337,7 +337,8 @@ public sealed partial class RadioWriteCoordinatorV2Tests
 
     private RadioHandoffSessionV2 OfflineSession()
     {
-        var s = new RadioHandoffSessionV2(coordinator, AtcStation.Ground, "A");
+        var s = new RadioHandoffSessionV2(coordinator, AtcStation.Ground, "A",
+            new AircraftSnapshot { Callsign = "CCA1234" });
         Assert.IsTrue(s.Transition(FlightPhase.Unknown, FlightPhase.Parked));
         Assert.IsTrue(s.Transition(FlightPhase.Parked, FlightPhase.Taxi));
         Assert.IsTrue(s.Transition(FlightPhase.Taxi, FlightPhase.Takeoff));
@@ -445,5 +446,17 @@ public sealed partial class RadioWriteCoordinatorV2Tests
         Assert.IsNull(s.Begin(Route, 7, 9, 105, Route.TargetMHz));
         Assert.AreEqual(AtcStation.Ground, s.ActiveStation);
         Assert.IsNull(s.TakeNotice());
+    }
+
+    [TestMethod]
+    public async Task OfflineSession_ForeignReadbackCannotRevokeCurrentHandoff()
+    {
+        var s = OfflineSession();
+        var c = s.Begin(Route, 7, 9, 100, Route.TargetMHz)!;
+        Assert.IsTrue(await SessionSwap(s, c, () =>
+            Assert.ThrowsException<ArgumentException>(() => s.RequireReadback(
+                new ReadbackInstruction { Callsign = "CES5678", Runway = "36" }))));
+        Assert.AreEqual(AtcStation.Tower, s.ActiveStation);
+        Assert.AreEqual(c.HandoffId, s.TakeNotice()!.HandoffId);
     }
 }

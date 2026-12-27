@@ -406,7 +406,7 @@ public sealed class AtcSessionEventJournalPersistenceTests
         try
         {
             var store = new AtcSessionEventJournalFileStore(directory);
-            var session = new AtcSession(eventJournalSink: store);
+            var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" }, eventJournalSink: store);
             session.ConfigureReadbackMode(ReadbackMode.ManualClick);
             session.SetPendingReadbackInstruction(new ReadbackInstruction
             {

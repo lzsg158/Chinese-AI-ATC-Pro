@@ -46,6 +46,20 @@ public sealed class HostReadbackWorkspaceTests
     }
 
     [TestMethod]
+    public void PreviewInstructionRejectsForeignIdentityAndPreservesCurrentInstruction()
+    {
+        var (readback, key) = Create();
+        readback.SetPreviewInstruction(key, Instruction());
+        Assert.ThrowsException<ArgumentException>(() => readback.SetPreviewInstruction(key,
+            Instruction() with { Id = "foreign-preview", Callsign = "CES5678" }));
+
+        var snapshot = readback.GetSnapshot(key)!;
+        Assert.AreEqual("readback-host-001", snapshot.PendingInstruction!.Id);
+        Assert.AreEqual("CCA1234", snapshot.PendingInstruction.Callsign);
+        Assert.AreEqual("readback-host-001", snapshot.LastDispatch!.InstructionId);
+    }
+
+    [TestMethod]
     public void ManualClickMode_WaitsForClickAndBlocksDuplicate()
     {
         var (readback, key) = Create();

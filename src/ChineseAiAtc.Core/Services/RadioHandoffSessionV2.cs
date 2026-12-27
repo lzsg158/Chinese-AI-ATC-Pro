@@ -136,6 +136,7 @@ public sealed class RadioHandoffSessionV2
         ArgumentNullException.ThrowIfNull(instruction);
         lock (Gate)
         {
+            session.ValidateReadbackInstruction(instruction);
             // An unrelated instruction from the current seat does not erase a
             // completed exchange. A new readback during a transfer still revokes it.
             if (pending is not null) Invalidate();

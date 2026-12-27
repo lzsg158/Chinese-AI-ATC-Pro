@@ -132,7 +132,7 @@ public sealed class AtcSessionReadbackTests
     [TestMethod]
     public void VerifyReadback_CorrectReadback_ClearsPendingInstruction()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(CreateInstruction());
 
         var result = session.VerifyReadback(
@@ -146,7 +146,7 @@ public sealed class AtcSessionReadbackTests
     [TestMethod]
     public void VerifyReadback_IncorrectReadback_KeepsPendingInstruction()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(CreateInstruction());
 
         var result = session.VerifyReadback(
@@ -159,7 +159,7 @@ public sealed class AtcSessionReadbackTests
     [TestMethod]
     public void SetPendingReadbackInstruction_RequiresProtectedField()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
 
         Assert.ThrowsException<ArgumentException>(() =>
             session.SetPendingReadbackInstruction(new ReadbackInstruction

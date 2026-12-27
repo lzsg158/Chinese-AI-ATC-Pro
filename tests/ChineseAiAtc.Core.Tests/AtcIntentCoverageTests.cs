@@ -432,7 +432,7 @@ public sealed class AtcReadbackAmbiguitySafetyTests
     [TestMethod]
     public void VerifyReadback_ConflictingRunwayValuesCannotPassAsCorrect()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(new ReadbackInstruction
         {
             Id = "ambiguous-runway-001",
@@ -453,7 +453,7 @@ public sealed class AtcReadbackAmbiguitySafetyTests
     [TestMethod]
     public void VerifyReadback_DispatchedCommaGroupedAltitudeCanBeVerified()
     {
-        var session = new AtcSession();
+        var session = new AtcSession(new AircraftSnapshot { Callsign = "CCA1234" });
         session.SetPendingReadbackInstruction(new ReadbackInstruction
         {
             Id = "comma-altitude-001",

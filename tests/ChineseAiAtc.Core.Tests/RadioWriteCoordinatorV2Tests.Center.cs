@@ -47,7 +47,8 @@ public sealed partial class RadioWriteCoordinatorV2Tests
 
     private RadioHandoffSessionV2 CenterSession()
     {
-        var s = new RadioHandoffSessionV2(coordinator, AtcStation.Center, "A");
+        var s = new RadioHandoffSessionV2(coordinator, AtcStation.Center, "A",
+            new AircraftSnapshot { Callsign = "CCA1234" });
         var phase = FlightPhase.Unknown;
         foreach (var next in new[] { FlightPhase.Parked, FlightPhase.Taxi, FlightPhase.Takeoff,
             FlightPhase.Climb, FlightPhase.Cruise })
