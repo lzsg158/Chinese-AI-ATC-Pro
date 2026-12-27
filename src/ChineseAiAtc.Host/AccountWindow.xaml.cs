@@ -36,11 +36,21 @@ public partial class AccountWindow : Window
 
     private void Window_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+        if (e.ClickCount == 2)
+        {
+            ToggleMaximize();
+            return;
+        }
+        if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed && WindowState != WindowState.Maximized)
             DragMove();
     }
 
     private void MinimizeButton_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeButton_Click(object sender, RoutedEventArgs e) => ToggleMaximize();
+
+    private void ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
@@ -84,6 +94,9 @@ public partial class AccountWindow : Window
         LoginPanel.Visibility = mode == AccountMode.Login ? Visibility.Visible : Visibility.Collapsed;
         RegisterPanel.Visibility = mode == AccountMode.Register ? Visibility.Visible : Visibility.Collapsed;
         RecoverPanel.Visibility = mode == AccountMode.Recover ? Visibility.Visible : Visibility.Collapsed;
+        LoginSwitchPanel.Visibility = mode == AccountMode.Login ? Visibility.Visible : Visibility.Collapsed;
+        RegisterSwitchPanel.Visibility = mode == AccountMode.Register ? Visibility.Visible : Visibility.Collapsed;
+        RecoverSwitchPanel.Visibility = mode == AccountMode.Recover ? Visibility.Visible : Visibility.Collapsed;
         DisplayNamePanel.Visibility = mode == AccountMode.Register ? Visibility.Visible : Visibility.Collapsed;
         PasswordPanel.Visibility = mode == AccountMode.Recover ? Visibility.Collapsed : Visibility.Visible;
         RememberPanel.Visibility = mode == AccountMode.Recover ? Visibility.Collapsed : Visibility.Visible;
@@ -93,13 +106,13 @@ public partial class AccountWindow : Window
         {
             AccountMode.Register => "创建账号",
             AccountMode.Recover => "找回密码",
-            _ => "使用用户名登录"
+            _ => "欢迎回来"
         };
         ModeHintText.Text = mode switch
         {
             AccountMode.Register => "填写任意用户名和密码即可注册，注册成功后自动登录。",
             AccountMode.Recover => "输入用户名并设置新密码；离线参考账号无需验证码。",
-            _ => "输入用户名和密码。"
+            _ => "使用用户名登录"
         };
         StatusBox.Text = string.Empty;
         StatusBorder.Visibility = Visibility.Collapsed;

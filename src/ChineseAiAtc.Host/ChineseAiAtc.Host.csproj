@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets/login-background.png" />
+    <Resource Include="Assets/main-background.png" />
     <None Include="../../data/airport-catalog.json" Link="data/airport-catalog.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/msfs-airport-mapping.json" Link="data/msfs-airport-mapping.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/frequency-plan.json" Link="data/frequency-plan.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

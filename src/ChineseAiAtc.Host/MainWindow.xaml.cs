@@ -3,6 +3,8 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
@@ -94,6 +96,16 @@ public partial class MainWindow : Window
     private Guid? _lastBridgeProcess;
     private ulong? _lastFlightSequence;
     private bool _loadingPhraseologyLanguage;
+    private string _activeToolsGroup = "flight";
+
+    private static readonly (string Tag, string Title, string PanelName)[] ToolGroups =
+    [
+        ("flight", "航线与计划", "ToolsGroupFlightPlan"),
+        ("comms", "通话与广播", "ToolsGroupComms"),
+        ("tools", "飞行工具", "ToolsGroupFlightTools"),
+        ("records", "记录与分析", "ToolsGroupRecords"),
+        ("diag", "设置与诊断", "ToolsGroupDiagnostics")
+    ];
 
     private static IAiIntentCandidateProvider BuildAiProvider()
     {
@@ -767,8 +779,11 @@ public partial class MainWindow : Window
             $"提议 {AtcLabels.Intent(evaluation.ProposedIntent)} → 最终 {AtcLabels.Intent(evaluation.EffectiveIntent)}。";
     }
 
-    private void ClearLogButton_Click(object sender, RoutedEventArgs e) =>
+    private void ClearLogButton_Click(object sender, RoutedEventArgs e)
+    {
         LogBox.Clear();
+        CallLogEmptyState.Visibility = Visibility.Visible;
+    }
 
     private void ApplyPhaseButton_Click(object sender, RoutedEventArgs e)
     {
@@ -863,6 +878,9 @@ public partial class MainWindow : Window
 
     private void SetBridgeControls(bool connected)
     {
+        var connectLabel = connected ? "断开连接" : "连接 MSFS 2024";
+        SidebarConnectButton.Content = connectLabel;
+        TopConnectButton.Content = connectLabel;
         BridgePathBox.IsEnabled = !connected;
         BrowseBridgeButton.IsEnabled = !connected;
         BridgeStationCombo.IsEnabled = !connected;
@@ -1147,6 +1165,121 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            ToggleWindowMaximize();
+            return;
+        }
+        if (e.LeftButton == MouseButtonState.Pressed && WindowState != WindowState.Maximized)
+            DragMove();
+    }
+
+    private void WindowClose_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void WindowMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void WindowMaximize_Click(object sender, RoutedEventArgs e) => ToggleWindowMaximize();
+
+    private void ToggleWindowMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void QuickConnectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bridgeSupervisor is null)
+            ConnectBridgeButton_Click(sender, e);
+        else
+            DisconnectBridgeButton_Click(sender, e);
+    }
+
+    private void SidebarDashboard_Click(object sender, RoutedEventArgs e)
+    {
+        ConsolePanel.Visibility = Visibility.Visible;
+        ToolsPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void SidebarGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag })
+            ShowToolsGroup(tag);
+    }
+
+    private void ShowToolsGroup(string tag)
+    {
+        _activeToolsGroup = tag;
+        ConsolePanel.Visibility = Visibility.Collapsed;
+        ToolsPanel.Visibility = Visibility.Visible;
+        var title = "工具";
+        foreach (var (groupTag, groupTitle, panelName) in ToolGroups)
+        {
+            var panel = FindName(panelName) as Panel;
+            if (panel is null)
+                continue;
+            var match = groupTag == tag;
+            panel.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+            if (match)
+            {
+                title = groupTitle;
+                foreach (var child in panel.Children)
+                {
+                    if (child is Button button)
+                        button.Visibility = Visibility.Visible;
+                }
+            }
+        }
+        ToolsHeaderText.Text = "工具 · " + title;
+    }
+
+    private void SidebarSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        var query = SidebarSearchBox.Text.Trim();
+        SidebarSearchPlaceholder.Visibility = SidebarSearchBox.Text.Length == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        if (query.Length == 0)
+        {
+            if (ToolsPanel.Visibility == Visibility.Visible)
+                ShowToolsGroup(_activeToolsGroup);
+            return;
+        }
+
+        ConsolePanel.Visibility = Visibility.Collapsed;
+        ToolsPanel.Visibility = Visibility.Visible;
+        ToolsHeaderText.Text = "搜索 · " + query;
+        var matches = 0;
+        foreach (var (_, _, panelName) in ToolGroups)
+        {
+            if (FindName(panelName) is not Panel panel)
+                continue;
+            panel.Visibility = Visibility.Visible;
+            foreach (var child in panel.Children)
+            {
+                if (child is not Button button)
+                    continue;
+                var text = button.Content?.ToString() ?? string.Empty;
+                var visible = text.Contains(query, StringComparison.OrdinalIgnoreCase);
+                button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                if (visible)
+                    matches++;
+            }
+        }
+        if (matches == 0)
+            ToolsHeaderText.Text = $"搜索 · {query}（没有匹配的功能）";
+    }
+
+    private void PushToTalkButton_Click(object sender, RoutedEventArgs e)
+    {
+        StatusText.Text = "真实语音输入尚未接入（需在电脑上验证麦克风/COM）；请在下方输入文字通话。";
+        MessageInput.Focus();
+    }
+
+    private void MessageInput_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (MessageInputPlaceholder is not null)
+            MessageInputPlaceholder.Visibility = MessageInput.Text.Length == 0
+                ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void UpdateDashboard()
     {
         if (DashboardConnectionText is null || _pilotTakeover is null)
@@ -1181,6 +1314,42 @@ public partial class MainWindow : Window
         DashboardIssuesText.Text = view.Issues.Count == 0
             ? string.Empty
             : $"问题：{string.Join(" ", view.Issues)}";
+
+        var connectionShort = _dashboardConnection switch
+        {
+            DashboardConnectionState.Connected => "已连接",
+            DashboardConnectionState.WaitingForTelemetry => "等待遥测",
+            _ => "未连接"
+        };
+        HeaderConnectionText.Text = connectionShort;
+        SidebarConnectionText.Text = connectionShort;
+        HeaderStationText.Text = selected is null
+            ? "未选择"
+            : AtcLabels.Station(selected.ActiveStation);
+        HeaderAirportText.Text = HeaderAirportText.ToolTip as string is { } tip
+            ? ExtractAirportShort(tip)
+            : "未识别";
+        HeaderRadioText.Text = selected is null
+            ? "未调谐"
+            : radio is null || radio.Devices.Count == 0
+                ? "未读取"
+                : radio.Devices.Any(device => device.IsAvailable && device.ActiveFrequencyMHz.HasValue)
+                    ? "已读取"
+                    : "未调谐";
+        HeaderTakeoverText.Text = selected is null
+            ? "未选择"
+            : _pilotTakeover.IsTakeoverActive(selected.AircraftKey) ? "已接管" : "未接管";
+    }
+
+    private static string ExtractAirportShort(string text)
+    {
+        var value = text;
+        if (value.StartsWith("当前机场：", StringComparison.Ordinal))
+            value = value["当前机场：".Length..];
+        var cut = value.IndexOfAny(['（', '；', '。']);
+        if (cut > 0)
+            value = value[..cut];
+        return string.IsNullOrWhiteSpace(value) ? "未识别" : value;
     }
 
     private void PilotTakeoverButton_Click(object sender, RoutedEventArgs e)
@@ -1354,6 +1523,12 @@ public partial class MainWindow : Window
             ? "当前机场：未识别（未连接 Bridge 或无有效遥测）。"
             : "当前机场：" + observation.Message;
         DashboardAirportText.ToolTip = DashboardAirportText.Text;
+        HeaderAirportText.Text = observation is { State: HostCurrentAirportState.Identified }
+            ? (string.IsNullOrWhiteSpace(observation.AirportRecordId)
+                ? "已识别"
+                : observation.AirportRecordId!)
+            : "未识别";
+        HeaderAirportText.ToolTip = DashboardAirportText.Text;
     }
 
     private RouteMapView BuildRouteMapView()
@@ -1683,6 +1858,7 @@ public partial class MainWindow : Window
     {
         LogBox.AppendText($"[{DateTimeOffset.Now:HH:mm:ss}] {text}{Environment.NewLine}");
         LogBox.ScrollToEnd();
+        CallLogEmptyState.Visibility = Visibility.Collapsed;
     }
 
     protected override void OnClosed(EventArgs e)
