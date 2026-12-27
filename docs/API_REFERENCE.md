@@ -406,6 +406,18 @@ The Core contains only interfaces and orchestration. No concrete SimConnect COM 
   - `SimBriefRoutePlanBuilder.BuildNavigation(SimBriefPlanResult? plan, string? navigationVersion)`：仅从已接受的 SimBrief 离线计划提取归一化航点声明，允许机场项目编号缺失且 `Plan == null`；默认 `Build(...)` 行为与机场项目编号校验保持不变。
   - 仅离线 Core API 与测试：不接 Host/UI、不读 SimBrief 网络、不访问 MSFS/COM/Bridge、不解析受保护机模文件、不改数据文件；真实导航数据库身份验证、Host 接线与电脑验证仍未完成。
 
+<a id="r1c-plan-confirmation"></a>
+## 阶段一1C · 飞行计划确认 Host/UI 离线接线
+
+- `src/ChineseAiAtc.Host.Core/HostFlightPlanConfirmationWorkspace.cs`：
+  - `HostFlightPlanAirportChoice(Id, AirportName, SimulatorAirportIdent, DisplayName)`；`HostFlightPlanConfirmationInput` 包含 `SessionAircraftKey`、`SessionId`、`SimBriefPlan`、`AircraftFms`、`MsfsWorldNavigation`、`OriginAirportRecordId`、`DestinationAirportRecordId`、`FrequencyPlan`、`AtcRouteClaims`、`NavigationVersion`，只接受调用方传入的内存数据。
+  - `HostFlightPlanConfirmationWorkspace` 公开 `Input`、`Result`、`PreviewAtcBinding`、`ConfirmedAtcBinding`、`ConfirmedPlan`、`IsConfirmed`、`HasConfirmedAtcChain`、`HasSession`、`HasSimBriefPlan`、`HasAcceptedSimBriefPlan`、`SelectedSource`、`IsSelectedSourceAvailable`、`HasSelectedSourceUnavailable`、`CanConfirmSelectedSource`、`Notice`；方法 `Refresh()`、`UpdateInput(input)`、`SelectSource(kind)`、`ConfirmSelectedSource()`、静态 `LoadAirports(dataDirectory, frequencyPlan)`。常量 `UnconfirmedSource = "待确认（尚未形成正式 ATC 链路）"`、`AirportCatalogFileName = "airport-catalog.json"`。
+  - `Refresh`/`UpdateInput`/更换机场或计划会清空选择并回到未确认；`SelectSource` 只在可用性探测后保留选择，不直接确认；`ConfirmSelectedSource` 仅在 1B 返回 Confirmed 且来源与操作员选择一致时公开 `ConfirmedAtcBinding`/`ConfirmedPlan`，不可用或未确认时保持未确认并保留 `SELECTED_SOURCE_UNAVAILABLE`，不自动切换来源。未确认时 `Result.AtcBinding` 经安全降级占位（清空席位/交接/正式路线），原始诊断预览只在 `PreviewAtcBinding`；只有显式确认后才允许界面使用已确认 ATC 链路。结果仅内存保存。
+  - `LoadAirports(dataDirectory, frequencyPlan)` 先读取项目机场目录；目录不可用时只回退频率计划中带 `AirportRecordId` 的机场，绝不把 ICAO 当项目编号；目录/频率计划缺失时返回空列表而不抛异常。
+- `src/ChineseAiAtc.Host/FlightPlanConfirmationWindow.xaml(.cs)`：公开构造 `FlightPlanConfirmationWindow(string? aircraftKey, Func<SimBriefPlanResult?> planProvider, FrequencyPlan? frequencyPlan, string? dataDirectory = null)`。顶部显示会话/机模键、SimBrief 计划是否存在及是否已接受、频率计划版本或缺失降级提示；起降机场下拉显示“项目编号 + 名称”并允许“未选择（按降级显示）”；三张来源卡显示状态、缺失字段、问题码、AIRAC 周期、来源披露（FMS/MSFS 未提供时显示“适配器未接入/未提供”）；差异 DataGrid、状态区（待确认/多源一致但待确认/已确认/降级）、人工/雷达引导说明、刷新/选择来源/确认所选来源按钮（按来源可用性与选择状态启用）；未确认时隐藏已确认计划与 ATC 链路，确认后才显示摘要和 ATC 链路并标注“正式计划”“基础兜底（非完整正式计划、非真实频率）”或降级。刷新/选择/确认不写文件、不联网、不改 Host 会话状态，不触发 COM/无线电/交接/ATC 动作；关闭窗口不保留确认状态。
+- `MainWindow`：在“航线与计划”工具组提供“飞行计划确认...”入口，取 `SessionGrid.SelectedItem` 的 `aircraftKey`，通过 `HostSessionWorkspace.GetActiveFlightPlan(aircraftKey)?.Plan` 传入已接受计划；用 `HostCoverageWorkspace.DefaultDataDirectory` 加载 `frequency-plan.json`，读取失败/损坏传 null 使界面显示降级而不崩溃；机场目录沿用 `HostCoverageWorkspace` 数据目录。
+- 边界：仅离线 Host/UI 接线；不解析 `.pln/.flt/FMS` 原始文件、不调用 SimBrief 网络、不接真实 FMS/MSFS/COM 适配器，不做 PC-01 映射，不修改数据文件、ATC 引擎、Host 会话状态机、追踪统计或 PC_VERIFICATION；真实导航数据库身份验证与 Windows 界面人工验收仍待后续。
+
 ## ROUTE-COV-01 审核航线包与离线放行
 
 `dotnet run --project src/ChineseAiAtc.Demo -- route-release-test route.json reviewed-catalog.json <trusted-sha256>`

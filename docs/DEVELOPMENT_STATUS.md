@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-27
 
+## 2026-12-27 · 阶段一1C 飞行计划确认 Host 离线接线
+
+- 新增 `HostFlightPlanConfirmationWorkspace`（Host.Core）与 `FlightPlanConfirmationWindow`（WPF），并在 MainWindow“航线与计划”工具栏接入“飞行计划确认...”入口：当前选中会话 aircraftKey → `HostSessionWorkspace.GetActiveFlightPlan(aircraftKey)?.Plan`，频率计划沿用 `HostCoverageWorkspace.DefaultDataDirectory` 的 `frequency-plan.json`，读不到/损坏传 null 并显示降级；起降机场从项目机场目录显式选择“项目编号 + 名称”，允许不选但不猜 ICAO。
+- 工作区包装 1B `FlightPlanConfirmationService.Confirm`：Refresh/UpdateInput 换计划、换机场、刷新均清空已确认状态；选择来源与显式确认分离；不可用来源保持未确认且不切换并保留 `SELECTED_SOURCE_UNAVAILABLE`；未确认时 `Result.AtcBinding` 为安全降级占位，不暴露可用于正式 ATC 的链路；确认后才提供 `ConfirmedAtcBinding`/`ConfirmedPlan`，界面分别标注正式计划/基础兜底（非完整正式计划、非真实频率）/降级，不触发 COM、无线电、交接或 ATC 动作，结果仅内存保存。
+- 界面三张来源卡显示未提供/部分不可用/可用、缺失字段、问题码、AIRAC 周期、来源披露，真实界面 FMS/MSFS 未提供显示“适配器未接入/未提供”；差异列表、待确认/多源一致但待确认/已确认/降级状态与人工/雷达引导说明齐全；未确认时隐藏 ATC 链路。
+- 新增 Host.Core 测试 7 项（无会话/无计划、仅 SimBrief 与 AIRPORT_ID_MISSING/确认门禁、差异与换输入/刷新重置、不可用来源不切换、频率计划缺失降级、未确认不暴露 ATC 链路、项目机场加载）；Host.Core **364/364**、Core **1619/1619**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。提交 `da2c42175fd2fa54e7dfe8cfe5d0460cbdf344f3`；CI 运行 [52109578723](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52109578723) Windows acceptance 作业 `161129198088` 与 Linux acceptance 作业 `161129198383` 均 **success**（运行 conclusion `success`）。
+- 边界与待后续：不改 ATC 引擎/会话状态机/无线电/COM/广播/账户/安装/云/数据文件/映射，不改 44 模块/140 追踪项状态与统计或 PC_VERIFICATION；不解析原始 .pln/.flt/FMS 文件、不联网、不接 SimConnect、不伪造适配器数据；未做 UI 截图验证。真实文件解析、FMS/MSFS 导航适配器、导航数据库身份验证、真实 COM/MSFS 与 PC-15/PC-16 界面人工验收仍待后续。统计不变：44 模块 17/26/1/0；140 项 72/66/1/1；电脑验证 3/20；完整产品验收 0/44。
+
 ## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
 
 - 修复确认逻辑：仅 `SelectedSource == null` 时可用 `OperatorConfirmed` 确认唯一可用源；显式不可用来源保持未确认并保留 `SELECTED_SOURCE_UNAVAILABLE`，不切换来源。

@@ -4537,7 +4537,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 提交 `f89d8e9c435d79866ac4c3a894657f75b3ff76af`；GitHub Actions 运行 [52097244828](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52097244828) Linux acceptance job `161089656600`、Windows acceptance job `161089656857` 均 success（全部步骤成功）。
 - 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1C Host/UI 接线、真实 .pln/.flt/FMS/机模数据解析、导航数据库身份验证与真实 COM/MSFS 验证仍待后续任务/电脑验证。
 
-<a id="latest"></a>
 ## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
 
 - 用户退回 1B 并要求只修两点，未改 UI/Host/数据/统计/PC 验证。
@@ -4545,3 +4544,16 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - SimBrief 导航源：`EvaluateSimBrief` 缺项目机场编号时不再把 SimBrief ICAO 填入 `OriginAirportRecordId`/`DestinationAirportRecordId`；`SimBriefRoutePlanBuilder` 新增 `BuildNavigation(plan, navigationVersion)`（内部 `BuildCore(..., includeRoutePlan:false)`，默认 `Build` 行为和校验不变），仅提取航点、不构造 `RoutePlan`。SimBrief 快照仍可作为导航源，缺编号时 `BuildRoutePlanForAtc` 返回 null，AtcBinding 为 `Degraded` + `AIRPORT_ID_MISSING` + 无 `FormalRoute`/兜底席位。
 - 新增 3 项测试：显式不可用来源 + `OperatorConfirmed` 组合保持未确认并保留问题码；缺项目机场编号（全缺/单缺）SimBrief 仍可用但 ATC 绑定降级；`BuildNavigation` 返回航点且 `Plan == null`。本地 Core **1619/1619**（服务 13/13、构建器 8/8）、Host.Core **357/357**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
 - 代码提交 `ec7760ba313753816316dc623094377685fa6397`；GitHub Actions 运行 [52107494545](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52107494545) Linux acceptance job `161122569959`、Windows acceptance job `161122570238` 均 success（全部步骤成功）。文档 `[skip ci]` 提交后不改变统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1C 与真实数据/COM/MSFS 验证仍未做。
+
+
+<a id="latest"></a>
+## 2026-12-27 · 阶段一1C 飞行计划确认 Host 离线接线
+
+- 执行任务卡 1C：把 1B 的“飞行计划确认”接到 Host 工作区与 WPF 界面（离线）。不改 ATC 引擎/AtcSessionManager/Host 会话状态机、无线电/COM 面板、广播、账户、安装、云备份、数据文件/airport-catalog/frequency-plan/mapping；不做 PC-01 映射；不改 44 模块/140 追踪项状态与统计，不改 PC_VERIFICATION，不声称 Windows/MSFS 电脑验证通过。
+- 新增 `src/ChineseAiAtc.Host.Core/HostFlightPlanConfirmationWorkspace.cs`：输入（`HostFlightPlanConfirmationInput`：当前活动 SimBrief 计划由调用方传入、可选 FMS/MSFS 标准化快照、起降机场项目编号、频率计划、路线声明、会话/机模键）；包装 1B `FlightPlanConfirmationService.Confirm`，暴露 `Result`、`PreviewAtcBinding`、`ConfirmedAtcBinding`、`ConfirmedPlan`、`IsConfirmed`、`HasConfirmedAtcChain`、`HasSession`、`HasSimBriefPlan`、`HasAcceptedSimBriefPlan`、`SelectedSource`、`IsSelectedSourceAvailable`、`HasSelectedSourceUnavailable`、`CanConfirmSelectedSource`、`Notice`；提供 `Refresh`、`UpdateInput`、`SelectSource`、`ConfirmSelectedSource`、`LoadAirports`。换计划/换机场/刷新/会话变化清空已确认状态；选择和确认为两步；显式不可用来源保持未确认、不切换来源并保留 `SELECTED_SOURCE_UNAVAILABLE`；未确认时 `Result.AtcBinding` 为安全降级占位，不提供可当正式计划的 ATC 链路，原始诊断只在 `PreviewAtcBinding`；结果仅内存保存，关闭窗口不保留。
+- 新增 `src/ChineseAiAtc.Host/FlightPlanConfirmationWindow.xaml(.cs)`：顶部显示当前会话/机模键、SimBrief 是否存在/已接受、频率计划缺失降级提示；起降机场从项目机场目录/频率计划显式选择“项目编号 + 名称”，允许不选并按降级显示，绝不按 ICAO 猜项目编号；三张来源卡（SimBrief、机模 FMS、MSFS 世界导航）显示状态、缺失字段、问题码、AIRAC 周期、来源披露，真实界面 FMS/MSFS 未提供显示“适配器未接入/未提供”，不伪造；差异列表显示字段、双方来源/值、是否实质；状态区显示待确认/多源一致但待确认/已确认/降级与“缺数据不阻断、需要人工或雷达引导”说明；按钮刷新、选择来源、确认所选来源，按可用性与选择状态启用；所选来源不可用时不回退并提示；确认前隐藏 ATC 链路，确认后显示已确认计划摘要与 ATC 链路并明确标注“正式计划”或“基础兜底（非完整正式计划、非真实频率）”或降级；刷新/选择/确认不写文件、不联网、不改 Host 会话状态，永不触发 COM/无线电/交接/ATC 动作。
+- 接入 `MainWindow`：在“航线与计划”工具组新增“飞行计划确认...”入口，使用当前选中会话的 `aircraftKey`，通过 `HostSessionWorkspace.GetActiveFlightPlan(aircraftKey)?.Plan` 获取已接受计划传入窗口；频率计划沿用 `HostCoverageWorkspace.DefaultDataDirectory` 下的 `frequency-plan.json`，读不到/损坏传 null 并显示降级而不崩溃；机场目录沿用 `HostCoverageWorkspace` 默认数据目录；未选择会话也可打开并显示降级。
+- 新增 `tests/ChineseAiAtc.Host.Core.Tests/HostFlightPlanConfirmationWorkspaceTests.cs` 7 项，覆盖：无会话/无计划 Degraded 不抛且未确认不暴露 ATC 链路；仅已接受 SimBrief 时待确认；未选项目机场编号时 `AIRPORT_ID_MISSING`/Degraded，选起降项目编号并确认后基础兜底并标非真实频率；SimBrief+FMS 实质差异、选 FMS 只确认 FMS、换机场/刷新/换输入回到未确认；显式选择不可用 FMS 保持未确认、不切换来源、保留 `SELECTED_SOURCE_UNAVAILABLE`；频率计划缺失时确认后 ATC 绑定 Degraded 不崩；`LoadAirports` 加载 270 条项目机场且编号非 ICAO。未做 UI 截图验证。
+- 本地验证：定向 7/7；Host.Core 全量 **364/364**（由 357+7）；Core 全量 **1619/1619**；Python `tests/test_review_bridge_report.py` **11/11**；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。
+- 代码提交 `da2c42175fd2fa54e7dfe8cfe5d0460cbdf344f3`（`[windows-test] 阶段一1C：新增离线飞行计划确认工作区与窗口`）；GitHub Actions 运行 [52109578723](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52109578723)：Windows acceptance 作业 `161129198088` 与 Linux acceptance 作业 `161129198383` 均 **success**（运行 conclusion `success`）。文档 `[skip ci]` 提交后不改变统计：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。
+- 仍未解决/待后续：真实 `.pln/.flt/FMS` 与受保护机模数据解析、FMS/MSFS 世界导航适配器接入、导航数据库身份验证、真实 COM/MSFS 与 PC-15/PC-16 界面人工/视觉验收；本次 1C 仅为离线界面/工作区接线，不把离线构建或测试通过当作电脑验证通过。

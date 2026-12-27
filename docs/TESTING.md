@@ -3,6 +3,13 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-27 · 阶段一1C 飞行计划确认 Host 离线接线
+
+- 新增 `tests/ChineseAiAtc.Host.Core.Tests/HostFlightPlanConfirmationWorkspaceTests.cs` 7 项：`NoSessionOrPlan_ReturnsDegradedWithoutThrowingAndHidesConfirmedChain`（无会话/无计划 Degraded、有引导、未确认无确认链）；`AcceptedSimBrief_WithAirportsAndNoClaims_ConfirmsOnlyAfterExplicitConfirmation`（待确认；未选项目编号确认后 `AIRPORT_ID_MISSING`/Degraded；选起降项目编号并确认后才基础兜底、标注非真实频率）；`MissingFrequencyPlan_DoesNotThrowAndShowsDegradedAtcBinding`（频率计划缺失确认后 ATC 绑定 Degraded，不崩溃）；`ConflictingSimBriefAndFms_RequiresSelectionAndResetsOnInputOrRefresh`（实质差异、显式选 FMS 只确认 FMS、换机场/刷新/换输入回到未确认）；`SelectingUnavailableSource_StaysUnconfirmedAndNeverFallsBack`（显式选不可用 FMS 保持未确认、保留 `SELECTED_SOURCE_UNAVAILABLE`、不切换来源、确认返回 false）；`UnconfirmedWorkspace_DoesNotExposeActionableAtcChain`（未确认不暴露可当正式计划使用的 ATC 链）；`LoadAirports_UsesProjectIdsNeverIcao`（项目机场 270 条且编号非 ICAO）。
+- 本地验证：定向 `HostFlightPlanConfirmationWorkspaceTests` 7/7；Host.Core 全量 **364/364**；Core 全量 **1619/1619**；Python `tests/test_review_bridge_report.py` **11/11**；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。本地 Linux/proot 使用 mstest-lite 运行器（测试 DLL 须绝对路径、先复制 data/fixtures）；未写入仓库。
+- 提交 `da2c42175fd2fa54e7dfe8cfe5d0460cbdf344f3`；GitHub Actions 运行 [52109578723](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52109578723) Windows acceptance 作业 `161129198088` 与 Linux acceptance 作业 `161129198383` 均 **success**（运行 conclusion `success`）。
+- 未做 UI 截图/人工视觉验收；测试只覆盖离线工作区和离线构造真实界面依赖的数据加载，不证明真实 .pln/.flt/FMS 解析、FMS/MSFS 适配器、导航数据库身份验证、真实 COM/MSFS 或 PC-15/PC-16 通过。
+
 ## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
 
 - 新增组合测试：`Confirm_ExplicitUnavailableSourceWithOperatorConfirmed_StaysUnconfirmedAndPreservesIssue` 验证显式选择不可用 SimBrief、仅机模 FMS 可用且 `OperatorConfirmed=true` 时仍为 `NeedsConfirmation`、无 `ConfirmedPlan`、`SelectedSource=null` 并保留 `SELECTED_SOURCE_UNAVAILABLE`；移除显式选择后单可用源确认仍正常。

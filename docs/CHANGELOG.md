@@ -9,6 +9,17 @@
 
 # Changelog
 
+## 2026-12-27 · 阶段一1C 飞行计划确认 Host 离线接线
+
+- 范围：阶段一 1C 仅做离线 Host.Core 工作区、WPF“飞行计划确认”窗口与 MainWindow 入口；不改 ATC 引擎、会话状态机、无线电/COM 面板、广播、账户、安装、云备份、数据文件或映射，不改 44 模块/140 追踪项状态与统计，不改 PC_VERIFICATION；不解析任何 .pln/.flt/FMS 原始文件，不联网、不调用 SimConnect。
+- 新增 `src/ChineseAiAtc.Host.Core/HostFlightPlanConfirmationWorkspace.cs`：包装 1B `FlightPlanConfirmationService.Confirm`，提供输入、刷新 `Refresh`、`UpdateInput`、选择来源 `SelectSource`、显式确认 `ConfirmSelectedSource`、`LoadAirports(dataDirectory, frequencyPlan)`；换计划/换机场/刷新/会话变化均清空已确认状态；显式选择后仅保留选择、确认时才生成已确认结果；所选来源不可用时保持未确认、不自动切换并保留 `SELECTED_SOURCE_UNAVAILABLE`；未确认时 `Result.AtcBinding` 为安全降级占位（不暴露可当正式计划使用的 ATC 链路），只有 `ConfirmedAtcBinding`/`ConfirmedPlan` 在显式确认后可读；结果仅保存在内存，关闭窗口不保留。
+- 新增 `src/ChineseAiAtc.Host/FlightPlanConfirmationWindow.xaml(.cs)`：顶部显示当前会话/机模键、SimBrief 是否存在及是否已接受、频率计划缺失降级提示；起降机场从项目机场目录/频率计划显式选择“项目编号 + 名称”，不按 ICAO 猜编号，允许不选并按降级显示；三张来源卡显示状态、缺失字段、问题码、AIRAC 周期、来源披露（真实界面的 FMS/MSFS 未提供时显示“适配器未接入/未提供”，不伪造）；差异 DataGrid；状态区显示待确认/多源一致但待确认/已确认/降级及人工/雷达引导说明；按钮刷新、选择来源、确认所选来源按可用性启用；未确认时隐藏 ATC 链路，确认后显示已确认计划摘要与 ATC 链路并明确标注“正式计划”或“基础兜底（非完整正式计划、非真实频率）”或降级，永不触发 COM、无线电、交接或 ATC 会话动作。
+- `MainWindow`“航线与计划”工具组新增“飞行计划确认...”入口：使用当前选中会话的 `aircraftKey`，通过 `HostSessionWorkspace.GetActiveFlightPlan(aircraftKey)?.Plan` 传入已接受计划；频率计划沿用 `HostCoverageWorkspace.DefaultDataDirectory` 的 `frequency-plan.json` 加载，读不到/损坏传 null，机场目录沿用 `HostCoverageWorkspace` 默认数据目录；刷新/选择/确认不写文件、不联网、不改 Host 会话状态。
+- 新增 `tests/ChineseAiAtc.Host.Core.Tests/HostFlightPlanConfirmationWorkspaceTests.cs` 7 项：无会话/无计划 Degraded 不抛且未确认不暴露 ATC 链路；仅已接受 SimBrief 时待确认，未选机场编号确认后 Degraded+AIRPORT_ID_MISSING，选起降项目编号并确认后才允许 ATC 链路（无路线声明时基础兜底并标非真实频率）；SimBrief+FMS 实质差异、显式选 FMS 只确认 FMS、换机场/刷新回到未确认；显式选择不可用 FMS 保持未确认且保留 SELECTED_SOURCE_UNAVAILABLE；频率计划缺失时确认后 ATC 绑定降级不崩；未确认时不提供正式/兜底 ATC 链；项目机场加载 270 条且不从 ICAO 猜编号。
+- 验证：Host.Core 全量 **364/364**（新增 7 项；由 357 起）、Core 全量 **1619/1619**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 `OperationalClearanceGateTests.cs:316` CS1998 警告）。未做 UI 截图验证。
+- 提交 `da2c42175fd2fa54e7dfe8cfe5d0460cbdf344f3`；GitHub Actions 运行 [52109578723](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52109578723)：Windows acceptance 作业 `161129198088` 与 Linux acceptance 作业 `161129198383` 均 **success**（运行 conclusion `success`）。
+- 统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。1C 仅为界面/工作区离线接线；真实 .pln/.flt/FMS/机模文件解析、FMS/MSFS 世界导航适配器、导航数据库身份验证、真实 COM/MSFS 与 PC-15/PC-16 界面人工验收仍待后续。
+
 ## 2026-12-27 · 阶段一1B 退回修复（离线 Core）
 
 - 修复 `FlightPlanConfirmationService.cs` 确认逻辑：只有 `request.SelectedSource == null` 时，唯一可用源才允许凭 `OperatorConfirmed=true` 确认；显式选择不可用来源时保持未确认、`SelectedSource=null`、`ConfirmedPlan=null` 并保留 `SELECTED_SOURCE_UNAVAILABLE`，不会切换到其他来源。
