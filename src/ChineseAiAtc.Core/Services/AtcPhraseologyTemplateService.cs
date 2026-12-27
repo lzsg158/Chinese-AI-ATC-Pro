@@ -60,7 +60,9 @@ public sealed class AtcPhraseologyTemplateService
         var scenario = ResolveScenario(request, atcRequest);
         var context = request.ClearanceContext;
         var contextValidated = context is not null
-            && context.Status == ClearanceValidationStatus.ValidatedForControllerReview;
+            && context.Status == ClearanceValidationStatus.ValidatedForControllerReview
+            && context.Scenario == scenario
+            && context.ValidationFailures is not { Count: > 0 };
         var authorized = contextValidated ? BuildAuthorized(context!, issues) : null;
 
         var route = ResolveRoute(request, issues);
@@ -82,7 +84,7 @@ public sealed class AtcPhraseologyTemplateService
             AddLine(lines, kind, text, route.Current);
 
         void AddNextLine(string text) =>
-            AddLine(lines, AtcPhraseologyLineKind.Handoff, text, route.Next);
+            AddLine(lines, AtcPhraseologyLineKind.Handoff, text, route.Current);
 
         void Hold(string text)
         {
@@ -101,7 +103,7 @@ public sealed class AtcPhraseologyTemplateService
                 return false;
             }
 
-            if (context.Status != ClearanceValidationStatus.ValidatedForControllerReview)
+            if (!contextValidated)
             {
                 var failures = context.ValidationFailures is { Count: > 0 }
                     ? "，存在未通过的运行校验项"
@@ -109,7 +111,7 @@ public sealed class AtcPhraseologyTemplateService
                 AddIssue(
                     issues,
                     AtcPhraseologyIssueCodes.ClearanceNotValidated,
-                    $"调用方上下文未标记为已校验{failures}，不能生成许可或通行指令。");
+                    $"调用方上下文状态或场景不匹配{failures}，不能生成许可或通行指令。");
                 Hold($"{spokenCallsign}，{subject}尚未核验，{holdInstruction}。");
                 return false;
             }
@@ -120,7 +122,14 @@ public sealed class AtcPhraseologyTemplateService
                 return false;
             }
 
-            if (authorized is null)
+            if (route.ResolutionSupplied && route.ChainIssueEncountered)
+            {
+                Hold($"{spokenCallsign}，航线管制链尚未核实，{holdInstruction}。");
+                return false;
+            }
+
+            if (authorized is null || issues.Any(issue =>
+                    issue.Code == AtcPhraseologyIssueCodes.ForbiddenBroadcastText))
             {
                 AddIssue(
                     issues,
@@ -238,29 +247,11 @@ public sealed class AtcPhraseologyTemplateService
                 if (!EnsureInstructionAuthorization("推出许可", "请保持等待，等待进一步指令"))
                     break;
 
-                var auth = authorized!;
-                var hasRoute = !string.IsNullOrWhiteSpace(auth.TaxiRoute);
-                var hasHold = !string.IsNullOrWhiteSpace(auth.HoldShortPoint);
-                if (hasRoute && hasHold)
-                {
-                    AddCurrentLine(
-                        AtcPhraseologyLineKind.Broadcast,
-                        $"{spokenCallsign}，可以推出，推出后沿{auth.TaxiRoute}滑行至{auth.HoldShortPoint}等待。");
-                    AddReadback(readbacks, "Callsign", callsign);
-                    AddReadback(readbacks, "TaxiRoute", auth.TaxiRoute!);
-                    AddReadback(readbacks, "HoldShortPoint", auth.HoldShortPoint!);
-                }
-                else
-                {
-                    AddIssue(
-                        issues,
-                        AtcPhraseologyIssueCodes.PushbackTaxiDataMissing,
-                        "推出指令缺少滑行路线或等待点，推出后仅能等待滑行指令。");
-                    AddCurrentLine(
-                        AtcPhraseologyLineKind.Broadcast,
-                        $"{spokenCallsign}，可以推出，滑行路线或等待点数据不完整，推出后等待滑行指令。");
-                    AddReadback(readbacks, "Callsign", callsign);
-                }
+                // A pushback authorization never authorizes taxi movement.
+                AddCurrentLine(
+                    AtcPhraseologyLineKind.Broadcast,
+                    $"{spokenCallsign}，可以推出，推出后等待滑行指令。");
+                AddReadback(readbacks, "Callsign", callsign);
                 clearanceAuthorized = true;
                 break;
             }
@@ -391,7 +382,7 @@ public sealed class AtcPhraseologyTemplateService
                         AddIssue(issues, AtcPhraseologyIssueCodes.AltitudeInvalid, "离场指令高度超出可识别范围。");
                         valid = false;
                     }
-                    else if (auth.AltitudeInstruction == AtcPhraseologyAltitudeInstruction.None)
+                    else if ((!Enum.IsDefined(auth.AltitudeInstruction) || auth.AltitudeInstruction == AtcPhraseologyAltitudeInstruction.None))
                     {
                         AddIssue(issues, AtcPhraseologyIssueCodes.AltitudeDirectionMissing, "离场指令缺少上升、下降或保持方向。");
                         valid = false;
@@ -459,7 +450,7 @@ public sealed class AtcPhraseologyTemplateService
                         AddIssue(issues, AtcPhraseologyIssueCodes.AltitudeInvalid, "区调指令高度超出可识别范围。");
                         valid = false;
                     }
-                    else if (auth.AltitudeInstruction == AtcPhraseologyAltitudeInstruction.None)
+                    else if ((!Enum.IsDefined(auth.AltitudeInstruction) || auth.AltitudeInstruction == AtcPhraseologyAltitudeInstruction.None))
                     {
                         AddIssue(issues, AtcPhraseologyIssueCodes.AltitudeDirectionMissing, "区调指令缺少上升、下降或保持方向。");
                         valid = false;
@@ -502,9 +493,9 @@ public sealed class AtcPhraseologyTemplateService
                     }
                 }
 
-                if (clauses.Count == 0 && route.Next is null)
+                if (clauses.Count == 0)
                 {
-                    AddIssue(issues, AtcPhraseologyIssueCodes.CenterInstructionMissing, "区调指令缺少高度、直飞、速度、航向或已验证的下一段。");
+                    AddIssue(issues, AtcPhraseologyIssueCodes.CenterInstructionMissing, "区调指令缺少高度、直飞、速度或航向。");
                     valid = false;
                 }
 
@@ -554,7 +545,7 @@ public sealed class AtcPhraseologyTemplateService
                 if (auth.AssignedAltitudeFeet is not null)
                 {
                     if (!IsValidAltitude(auth.AssignedAltitudeFeet.Value)
-                        || auth.AltitudeInstruction == AtcPhraseologyAltitudeInstruction.None)
+                        || (!Enum.IsDefined(auth.AltitudeInstruction) || auth.AltitudeInstruction == AtcPhraseologyAltitudeInstruction.None))
                     {
                         AddIssue(issues, AtcPhraseologyIssueCodes.AltitudeInvalid, "进近引导高度或高度方向无效。");
                         valid = false;
@@ -587,6 +578,13 @@ public sealed class AtcPhraseologyTemplateService
                     {
                         extra.Add($"速度{auth.AssignedSpeedKnots.Value.ToString(Invariant)}节");
                     }
+                }
+
+                if (auth.AltitudeInstruction != AtcPhraseologyAltitudeInstruction.None
+                    && auth.AssignedAltitudeFeet is null)
+                {
+                    AddIssue(issues, AtcPhraseologyIssueCodes.AltitudeMissing, "进近引导缺少指定高度。");
+                    valid = false;
                 }
 
                 if (!valid || string.IsNullOrWhiteSpace(auth.ApproachGuidance))
@@ -692,9 +690,10 @@ public sealed class AtcPhraseologyTemplateService
 
                 AddCurrentLine(
                     AtcPhraseologyLineKind.Broadcast,
-                    $"{spokenCallsign}，取消{auth.CancelledClearance}许可，保持当前位置，等待进一步指令。");
+                    $"{spokenCallsign}，取消{auth.CancelledClearance}许可，等待进一步指令。");
                 AddReadback(readbacks, "Callsign", callsign);
                 AddReadback(readbacks, "CancelledClearance", auth.CancelledClearance!);
+                clearanceAuthorized = true;
                 break;
             }
 
@@ -872,7 +871,7 @@ public sealed class AtcPhraseologyTemplateService
             lines.Add(new AtcPhraseologyLine(
                 1,
                 AtcPhraseologyLineKind.Degraded,
-                $"{spokenCallsign}，当前数据不可用于播报，请人工核实。",
+                "航空器，当前数据不可用于播报，请人工核实。",
                 route.Current?.UnitId,
                 route.Current?.DisplayName,
                 route.Current?.FrequencyMHz));
@@ -937,7 +936,7 @@ public sealed class AtcPhraseologyTemplateService
                 IsClearanceAuthorized = clearanceAuthorized
             },
             ReportedValues = reported,
-            AuthorizedValues = authorized
+            AuthorizedValues = clearanceAuthorized ? authorized : null
         };
     }
 
@@ -1038,6 +1037,8 @@ public sealed class AtcPhraseologyTemplateService
         {
             foreach (var issue in resolution.Issues)
                 AddIssue(issues, issue.Code, issue.Message);
+            if (resolution.Issues.Count == 0)
+                AddIssue(issues, AtcPhraseologyIssueCodes.RouteSegmentInvalid, "航线解析结果不可用。");
             return new RouteBinding(true, resolution.RouteId, null, null, true);
         }
 
@@ -1051,13 +1052,12 @@ public sealed class AtcPhraseologyTemplateService
             return new RouteBinding(true, resolution.RouteId, null, null, true);
         }
 
-        var index = request.CurrentSegmentIndex ?? 0;
-        if (index < 0 || index >= segments.Count)
+        if (request.CurrentSegmentIndex is not int index || index < 0 || index >= segments.Count)
         {
             AddIssue(
                 issues,
                 AtcPhraseologyIssueCodes.CurrentSegmentIndexInvalid,
-                "当前管制段索引超出已解析管制链范围。");
+                "当前管制段索引缺失或超出已解析管制链范围。");
             return new RouteBinding(true, resolution.RouteId, null, null, true);
         }
 
@@ -1126,7 +1126,10 @@ public sealed class AtcPhraseologyTemplateService
             || ContainsForbiddenBroadcastText(segment.UnitId))
             return false;
         return segment.FrequencyMHz is >= 118.000m and <= 136.990m
-            && segment.SpacingKHz > 0;
+            && segment.SpacingKHz > 0
+            && (segment.FrequencyMHz * 1000m) % segment.SpacingKHz == 0m
+            && string.Equals(segment.FrequencyOrigin, RealAtcAirspaceValidator.ExpectedOrigin,
+                StringComparison.Ordinal);
     }
 
     private static bool TryRequireRunway(string? runway, out string runwayText)
