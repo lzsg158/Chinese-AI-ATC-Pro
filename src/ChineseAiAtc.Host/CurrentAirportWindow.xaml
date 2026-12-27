@@ -1,0 +1,63 @@
+<Window x:Class="ChineseAiAtc.Host.CurrentAirportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="当前机场 · 自动识别" Height="620" Width="920"
+        MinHeight="480" MinWidth="760" WindowStartupLocation="CenterOwner">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="AirportHeadlineText" FontSize="20" FontWeight="SemiBold"
+                   Text="当前机场：未识别" />
+        <TextBlock Grid.Row="1" x:Name="AirportDetailText" Margin="0,6,0,0"
+                   TextWrapping="Wrap" Foreground="#0B5394"
+                   Text="等待本机遥测。" />
+        <TextBlock Grid.Row="2" x:Name="AirportDataCountText" Margin="0,6,0,8"
+                   TextWrapping="Wrap" Foreground="#555555"
+                   Text="席位 0 · 区调 0 · 交接路线 0" />
+
+        <TabControl Grid.Row="3">
+            <TabItem Header="席位与频率">
+                <DataGrid x:Name="PositionsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="席位类型" Binding="{Binding Station}" Width="80" />
+                        <DataGridTextColumn Header="名称" Binding="{Binding DisplayName}" Width="*" />
+                        <DataGridTextColumn Header="频率" Binding="{Binding FrequencyText}" Width="110" />
+                        <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="150" />
+                        <DataGridTextColumn Header="席位 ID" Binding="{Binding PositionId}" Width="190" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="区调">
+                <DataGrid x:Name="SectorsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="区调" Binding="{Binding DisplayName}" Width="*" />
+                        <DataGridTextColumn Header="频率" Binding="{Binding FrequencyText}" Width="110" />
+                        <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="150" />
+                        <DataGridTextColumn Header="区调 ID" Binding="{Binding SectorId}" Width="190" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="交接路线">
+                <DataGrid x:Name="RoutesGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="路线 ID" Binding="{Binding RouteId}" Width="120" />
+                        <DataGridTextColumn Header="自" Binding="{Binding FromPositionId}" Width="190" />
+                        <DataGridTextColumn Header="至" Binding="{Binding ToPositionId}" Width="190" />
+                        <DataGridTextColumn Header="条件" Binding="{Binding Condition}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

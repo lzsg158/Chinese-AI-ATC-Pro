@@ -79,6 +79,8 @@
                                Text="连接：未连接。" />
                     <TextBlock x:Name="DashboardStationText" TextWrapping="Wrap" Margin="0,2,0,0"
                                Text="当前席位：未选择会话。" />
+                    <TextBlock x:Name="DashboardAirportText" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="当前机场：未识别（未连接 Bridge 或无有效遥测）。" />
                     <TextBlock x:Name="DashboardExchangeText" TextWrapping="Wrap" Margin="0,2,0,0"
                                Text="收发：无活动会话。" />
                     <TextBlock x:Name="DashboardRadioText" TextWrapping="Wrap" Margin="0,2,0,0"
@@ -224,6 +226,8 @@
                                         Content="航线地图..." Click="RouteMapButton_Click" />
                                 <Button x:Name="AirportMapButton" Margin="8,0,0,0" Padding="10,4"
                                         Content="机场地图..." Click="AirportMapButton_Click" />
+                                <Button x:Name="CurrentAirportButton" Margin="8,0,0,0" Padding="10,4"
+                                        Content="当前机场..." Click="CurrentAirportButton_Click" />
                                 <Button x:Name="ClearanceReviewButton" Margin="8,0,0,0" Padding="10,4"
                                         Content="许可审核..." Click="ClearanceReviewButton_Click" />
                                 <Button x:Name="ExternalTrafficButton" Margin="8,0,0,0" Padding="10,4"

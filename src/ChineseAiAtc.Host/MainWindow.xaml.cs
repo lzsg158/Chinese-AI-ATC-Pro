@@ -78,6 +78,7 @@ public partial class MainWindow : Window
     private bool _loadingInternetCafeMode;
     private readonly RouteMapService _routeMap = new();
     private readonly HostOwnshipStripWorkspace _ownshipStrip = new();
+    private HostCurrentAirportWorkspace? _currentAirport;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
@@ -441,19 +442,37 @@ public partial class MainWindow : Window
 
         AirportCatalog catalog;
         MsfsAirportMappingLedger ledger;
+        var mappingSource = "内置映射账本（仓库基线）";
+        var dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
         try
         {
-            var dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
             catalog = AirportCatalogJson.Deserialize(
                 File.ReadAllText(Path.Combine(dataDirectory, "airport-catalog.json")));
-            ledger = MsfsAirportMappingLedgerJson.Deserialize(
+            var bundledLedger = MsfsAirportMappingLedgerJson.Deserialize(
                 File.ReadAllText(Path.Combine(dataDirectory, "msfs-airport-mapping.json")));
+            ledger = HostAirportMappingLedgerStore.LoadActive(catalog, bundledLedger, out mappingSource);
+            if (!mappingSource.StartsWith("内置", StringComparison.Ordinal))
+                AppendLog("当前机场识别映射来源：" + mappingSource);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or JsonException or ArgumentException)
         {
             BridgeStatusText.Text = $"无法读取内置机场目录或映射账本：{error.Message}";
             return;
+        }
+
+        FrequencyPlan? frequencyPlan = null;
+        try
+        {
+            var planPath = Path.Combine(dataDirectory, "frequency-plan.json");
+            if (File.Exists(planPath))
+                frequencyPlan = FrequencyPlanJson.Deserialize(File.ReadAllText(planPath));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or JsonException or InvalidDataException or NotSupportedException
+            or ArgumentException or System.Security.SecurityException)
+        {
+            AppendLog($"项目频率计划未加载，当前机场只能识别名称：{error.Message}");
         }
 
         var station = StationValues[BridgeStationCombo.SelectedIndex];
@@ -463,6 +482,9 @@ public partial class MainWindow : Window
             var supervisor = new LiveAirportBridgeSupervisor(token =>
                 new LiveAirportBridgeHost(bridgePath, catalog, ledger, currentScene: null, cancellation: token));
             _bridgeSupervisor = supervisor;
+            _currentAirport = new HostCurrentAirportWorkspace(
+                catalog, ledger, frequencyPlan, mappingSource: mappingSource);
+            UpdateCurrentAirport(_currentAirport.Current);
             _lastBridgeProcess = null;
             _lastFlightSequence = null;
             ClearTrafficView();
@@ -500,6 +522,8 @@ public partial class MainWindow : Window
         _ownshipStrip.Clear();
         var supervisor = _bridgeSupervisor;
         _bridgeSupervisor = null;
+        _currentAirport = null;
+        UpdateCurrentAirport(null);
         _lastBridgeProcess = null;
         _dashboardConnection = DashboardConnectionState.Disconnected;
         _dashboardConnectionDetail = null;
@@ -548,6 +572,8 @@ public partial class MainWindow : Window
             _automation.ClearAutoAdmittedSessions();
             ClearTrafficView();
             _radioPanel.ClearTelemetry();
+            _currentAirport?.Reset();
+            UpdateCurrentAirport(null);
             var failure = supervisor.LastFailure;
             BridgeStatusText.Text = $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
                 (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}");
@@ -563,6 +589,8 @@ public partial class MainWindow : Window
         if (telemetry is null)
         {
             _radioPanel.ClearTelemetry();
+            _currentAirport?.Reset();
+            UpdateCurrentAirport(null);
             BridgeStatusText.Text = "SimConnect 已连接，等待有效遥测。";
             _dashboardConnection = DashboardConnectionState.WaitingForTelemetry;
             _dashboardConnectionDetail = null;
@@ -1308,6 +1336,26 @@ public partial class MainWindow : Window
     private OwnshipFlightStrip BuildOwnshipStrip() =>
         _ownshipStrip.Build(DateTimeOffset.UtcNow);
 
+    private void CurrentAirportButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentAirport is null)
+        {
+            StatusText.Text = "请先连接 Bridge，再识别当前机场。";
+            return;
+        }
+
+        var window = new CurrentAirportWindow(_currentAirport) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void UpdateCurrentAirport(HostCurrentAirportObservation? observation)
+    {
+        DashboardAirportText.Text = observation is null
+            ? "当前机场：未识别（未连接 Bridge 或无有效遥测）。"
+            : "当前机场：" + observation.Message;
+        DashboardAirportText.ToolTip = DashboardAirportText.Text;
+    }
+
     private RouteMapView BuildRouteMapView()
     {
         const string key = BridgeUserAircraftSessionTracker.AircraftKey;
@@ -1328,7 +1376,13 @@ public partial class MainWindow : Window
         _ownshipStrip.Observe(telemetry.Json, callsign, flightPhase, now, out _);
         if (!BridgeTelemetrySnapshotParser.TryParse(
                 telemetry.Json, callsign ?? "本机", now, out var snapshot, out _))
+        {
+            if (_currentAirport is not null)
+                UpdateCurrentAirport(_currentAirport.Observe(null, now));
             return;
+        }
+        if (_currentAirport is not null)
+            UpdateCurrentAirport(_currentAirport.Observe(snapshot, now));
         _routeTrackRecorder.Append(new FlightParameterSample
         {
             AircraftKey = BridgeUserAircraftSessionTracker.AircraftKey,
