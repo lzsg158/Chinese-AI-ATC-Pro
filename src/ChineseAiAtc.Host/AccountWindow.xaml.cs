@@ -23,11 +23,26 @@ public partial class AccountWindow : Window
     public AccountWindow()
     {
         InitializeComponent();
+        var workArea = SystemParameters.WorkArea;
+        if (Height > workArea.Height * 0.96)
+            Height = Math.Max(MinHeight, workArea.Height * 0.96);
+        if (Width > workArea.Width * 0.94)
+            Width = Math.Max(MinWidth, workArea.Width * 0.94);
         LoadRememberedLogin();
-        LoginTab.IsChecked = true;
         ApplyMode(AccountMode.Login);
         UpdateSessionText();
+        UpdatePasswordPlaceholders();
     }
+
+    private void Window_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+            DragMove();
+    }
+
+    private void MinimizeButton_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
     private void LoadRememberedLogin()
     {
@@ -39,22 +54,29 @@ public partial class AccountWindow : Window
         RememberCheckBox.IsChecked = true;
     }
 
-    private void ModeTab_Checked(object sender, RoutedEventArgs e)
-    {
-        if (ModeTitleText is null)
-            return;
-        ApplyMode(ReferenceEquals(sender, RegisterTab)
-            ? AccountMode.Register
-            : ReferenceEquals(sender, RecoverTab)
-                ? AccountMode.Recover
-                : AccountMode.Login);
-    }
-
     private void SwitchToRegister_Click(object sender, RoutedEventArgs e) =>
-        RegisterTab.IsChecked = true;
+        ApplyMode(AccountMode.Register);
 
     private void SwitchToRecover_Click(object sender, RoutedEventArgs e) =>
-        RecoverTab.IsChecked = true;
+        ApplyMode(AccountMode.Recover);
+
+    private void SwitchToLogin_Click(object sender, RoutedEventArgs e) =>
+        ApplyMode(AccountMode.Login);
+
+    private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e) =>
+        UpdatePasswordPlaceholders();
+
+    private void UpdatePasswordPlaceholders()
+    {
+        if (PasswordPlaceholder is null)
+            return;
+        PasswordPlaceholder.Visibility = PasswordBox.Password.Length == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        NewPasswordPlaceholder.Visibility = NewPasswordBox.Password.Length == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        ConfirmPasswordPlaceholder.Visibility = ConfirmPasswordBox.Password.Length == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void ApplyMode(AccountMode mode)
     {
@@ -65,7 +87,8 @@ public partial class AccountWindow : Window
         DisplayNamePanel.Visibility = mode == AccountMode.Register ? Visibility.Visible : Visibility.Collapsed;
         PasswordPanel.Visibility = mode == AccountMode.Recover ? Visibility.Collapsed : Visibility.Visible;
         RememberPanel.Visibility = mode == AccountMode.Recover ? Visibility.Collapsed : Visibility.Visible;
-        PasswordLabel.Text = "密码（至少 8 位）";
+        ForgotPasswordButton.Visibility = mode == AccountMode.Login ? Visibility.Visible : Visibility.Collapsed;
+        PasswordLabel.Text = "密码";
         ModeTitleText.Text = mode switch
         {
             AccountMode.Register => "创建账号",
@@ -76,9 +99,10 @@ public partial class AccountWindow : Window
         {
             AccountMode.Register => "填写任意用户名和密码即可注册，注册成功后自动登录。",
             AccountMode.Recover => "输入用户名并设置新密码；离线参考账号无需验证码。",
-            _ => "输入用户名和密码；无需手机号或邮箱。"
+            _ => "输入用户名和密码。"
         };
         StatusBox.Text = string.Empty;
+        StatusBorder.Visibility = Visibility.Collapsed;
     }
 
     private void RegisterButton_Click(object sender, RoutedEventArgs e) => Run(async () =>
@@ -105,7 +129,8 @@ public partial class AccountWindow : Window
         if (NewPasswordBox.Password != ConfirmPasswordBox.Password)
         {
             StatusBox.Text = "两次输入的新密码不一致。";
-            StatusBox.Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0x00, 0x20));
+            StatusBox.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xB4, 0xB4));
+            StatusBorder.Visibility = Visibility.Visible;
             return;
         }
 
@@ -156,8 +181,10 @@ public partial class AccountWindow : Window
     {
         StatusBox.Text = $"{result.Status}：{result.Message}";
         StatusBox.Foreground = result.Status == AccountOperationStatus.Succeeded
-            ? new SolidColorBrush(Color.FromRgb(0x1E, 0x7E, 0x34))
-            : new SolidColorBrush(Color.FromRgb(0xB0, 0x00, 0x20));
+            ? new SolidColorBrush(Color.FromRgb(0xA8, 0xF0, 0xB4))
+            : new SolidColorBrush(Color.FromRgb(0xFF, 0xB4, 0xB4));
+        StatusBorder.Visibility = Visibility.Visible;
+        UpdatePasswordPlaceholders();
         UpdateSessionText();
     }
 
@@ -169,5 +196,7 @@ public partial class AccountWindow : Window
             : $"已登录：{session.DisplayName}（{session.Identifier}）";
         ValidateButton.IsEnabled = session is not null;
         LogoutButton.IsEnabled = session is not null;
+        ValidateButton.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        LogoutButton.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
     }
 }
