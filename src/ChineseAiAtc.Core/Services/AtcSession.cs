@@ -118,8 +118,10 @@ public sealed class AtcSession
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var previousCallsign = Aircraft.Callsign;
-        var callsignChanged = !string.Equals(previousCallsign, snapshot.Callsign,
-            StringComparison.OrdinalIgnoreCase);
+        var callsignChanged = !string.Equals(
+            NormalizeCallsign(previousCallsign),
+            NormalizeCallsign(snapshot.Callsign),
+            StringComparison.Ordinal);
         Aircraft = snapshot;
         // Every instruction, playback attempt and pending handoff is bound to the
         // identity that created it. A changed identity must invalidate all of them
