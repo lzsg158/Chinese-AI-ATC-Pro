@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 > [最新交接与下一项任务](#latest) · [44 个模块与追踪清单](#44-个模块与逐项状态) · [电脑操作验证清单](PC_VERIFICATION.md) · [逐项设计与验收条件](STAGE_2_REVIEW.md#matrix)
 
@@ -623,7 +623,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 72、🔄 66、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 3/20 已验证，4 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 71、🔄 67、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 3/20 已验证，4 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
 > 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 3/20（PC-19、PC-15，2026-12-26；PC-02，2026-12-27），产品验收仍为 0/44。
 
@@ -631,7 +631,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 | 模块 | 状态与范围 | 子项编号与状态 |
 |---|---|---|
-| MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br> ☑️ R01.04 飞行阶段和多机会话（离线范围完成；当前机场自动识别与项目频率/席位/区调/交接路线加载入口已接入，实机待验） <br> ☑️ R01.09 通话与复诵历史（原清单范围完成；Core 保留清理、Host 日期筛选与保留清理已接入） <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，Host 离线审核预览已接入，生产证据来源与实机待验） <br> ☑️ V01 AI 候选意图接入（Core 安全边界、Host 离线演示入口与 OpenAI 兼容 HTTP 候选提供方已接入；仅候选、不绕过确定性校验，真实模型/网络与语音待验） |
+| MOD-01 | 🔄 中文 AI ATC | ☑️ R01.01 中文对话和英文模式 <br> ☑️ R01.03 呼号、航司、意图及飞行参数识别 <br> 🔄 R01.04 飞行阶段和多机会话（已实现离线基础；复审发现身份变更未撤销旧复诵/播报/交接授权，须修复并回归；实机记录不变） <br> ☑️ R01.09 通话与复诵历史（原清单范围完成；Core 保留清理、Host 日期筛选与保留清理已接入） <br> 🔄 R01.10 许可规则校验（[遥测中断隔离已通过离线回归](#r0110-gap)，Host 离线审核预览已接入，生产证据来源与实机待验） <br> ☑️ V01 AI 候选意图接入（Core 安全边界、Host 离线演示入口与 OpenAI 兼容 HTTP 候选提供方已接入；仅候选、不绕过确定性校验，真实模型/网络与语音待验） |
 | MOD-02 | 🔄 全国运输机场数据库 | ☑️ R02.01 大陆运输机场目录 <br> ☑️ R02.02 身份、省区、模拟器标识及状态 <br> ☑️ R02.08 缺项和覆盖面板 <br> 🔄 R17.01 设施映射 <br> 🔄 R17.02 地景来源及可用性 <br> 🔄 R17.03 几何能力 <br> 🔄 V02 机坪已独立记录，实机来源未验证 |
 | MOD-03 | ☑️ 全国原创机场频率 | ☑️ R02.05 原创频率赋值 <br> ☑️ R02.06 版本、频率间隔和冲突校验 |
 | MOD-04 | 🔄 原创城市区调频率 | ☑️ R02.04 终端及 ACC 扇区 <br> ☑️ R02.07 机场至终端至区调的交接路线 <br> 🔄 R17.04 全国原创席位、频率网络与管制逻辑（离线逐段解析、Host 预览、放行/改航状态入口、SimBrief OFP 航路规范化与当前已确认计划放行入口已合入；完整航路点/扇区解析、真实 COM/实机待完成） |
@@ -4598,7 +4598,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 代码提交 `021add21e1fac4a760a6002d0bc41b09176261c0`（`[windows-test] 阶段二2-2：新增现实 ATC 话术模板层`）；GitHub Actions 运行 [52134079584](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52134079584)：Windows acceptance 作业 `161207503655`、Linux acceptance 作业 `161207503826` 均 **success**（运行 conclusion `success`）。
 - 未解决/遗留风险：模板仅覆盖本项目定义的离线场景，不是完整民航/ICAO 话术库；程序/高度/雷达引导细节、真实许可判定、导航数据库校验、真实天气与 AI 候选仍不在本层；2-1 仅覆盖两条样板航线，其余航线仍明确不可用/待人工接管；未接 Host/UI/COM/MSFS/TTS/STT/网络，未做 PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。完成即停，等待主控审查，不开始 2-3。
 
-<a id="latest"></a>
+<a id="atc-phraseology-handoff-fix"></a>
 ## 2026-12-27 · 阶段二2-2 主控审查修复（离线 Core）
 
 - 按主控审查意见修复 2-2：话术指令与移交解耦。`AtcPhraseologyModels.cs` 新增独立 `AtcPhraseologyScenario.Handoff`、`AtcPhraseologyHandoffCondition`（`Immediate`/`AfterTakeoff`/`AfterLanding`/`AfterEstablished`/`AfterGoAround`），`AtcPhraseologyTemplateRequest.HandoffCondition` 与 `AtcPhraseologyResult.IsNaturalRouteEndpoint`/`HandoffCondition` 为可选/结构化字段；旧 `AtcResponseEngine.Generate` 兼容不变。
@@ -4608,3 +4608,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 代码提交 `d103a7ea5271384671a0fab12f4410120aacb492`（`[windows-test] 阶段二2-2：解耦话术移交并修复自然终点`）；GitHub Actions 运行 [52137908090](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52137908090)：Linux acceptance 作业 `161219768977`、Windows acceptance 作业 `161219769245` 均 **success**（运行 conclusion `success`）。
 - 同步 `docs/ATC_PHRASEOLOGY.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md`、`docs/CHANGELOG.md`、`docs/DEVELOPMENT_STATUS.md`；未改 `data/frequency-plan.json`、`data/real-atc-airspace.json` 或 2A-2 模型/生成器、Host/UI/`AtcSession`/状态机/账户/广播/安装/统计与 PC_VERIFICATION；未做 2-3、未接 COM/MSFS/语音/网络/PC 验证。统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️72/🔄66/⚠️1/☐1；电脑验证 3/20；完整产品验收 0/44。修复完成后等待主控复审。
 
+<a id="latest"></a>
+## 2026-12-28 · 2-2 复审修复第 1 轮（未验收）
+
+- 用户已撤销旧执行窗口的只读/逐项确认限制，授权 main 单分支自行修复、提交、核对 CI。先关闭 2-2 与第一批核心安全缺陷，再顺序处理第 2–5 批。2-3 保持暂停。无真实频率、无新增需求编号、无实机状态变更。
+- 基线 `c9c3c4267adc7ff5578c561e3ecbd736171e0b09`；代码 [e12c7ce](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/e12c7ce59d35ade345a475c917dc2c8954e938d3)，文件 `src/ChineseAiAtc.Core/Services/AtcPhraseologyTemplateService.cs`、`tests/ChineseAiAtc.Core.Tests/AtcPhraseologyTemplateTests.cs`。
+- 已提交：拒绝场景不匹配/非空失败项的上下文（P0-01 部分）；已提供但失效的路线前置阻断、明确索引、推出不附带滑行、正确的黄金路线目的地及当前发送单位、固定安全降级称呼、项目频率来源标记与网格检查、取消许可不要求空中保持位置、空区调指令拒绝、高度方向与目标校验、未实际授权时不返回 AuthorizedValues。
+- 新增 6 项回归测试（共 23 项话术模板测试）；本环境无 .NET SDK、无法直接 clone，未运行本地定向/全量测试。GitHub Actions [52165736244](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52165736244) 已触发，记录时 Linux/Windows 尚在运行，不能报通过。不得以旧提交 CI 替代本轮验收。
+- 未解决：P0-01 完整授权来源、会话/提案/字段/时效绑定（安全审核仅允许交管制员复核，不等于已签发许可）；P0-02 独立 Handoff 仍需消费已核验且未撤销的交接授权，校验复诵/飞行阶段/接管/确切链路；P1-09 来源标签不等于可信解析结果，仍须绑定经过正式频率计划核验的解析结果；其余 2-2 P2 逐项核验仍待完成。旧模块 B1-P1-02/03/04/05/06/08/10 与对应 P2 未修，第 2–5 批未开始。不能关闭 2-2 或启动 2-3。
+- R01.04 从 ☑️ 改回 🔄：基线及代码提交中的 `AtcSession.cs:100–109` 呼号变化仅清理活动计划，未撤销旧待复诵、播报、交接授权；`642–686` 待复诵设置未与当前身份绑定。这是离线缺陷，不是 PC 验证结果变更。当前 44 模块 ☑️17/🔄26/⚠️1/☐0；140 追踪项 ☑️71/🔄67/⚠️1/☐1；电脑验证 3/20（保持原记录），完整产品验收 0/44。

@@ -2,6 +2,8 @@
 
 本文件说明 `ChineseAiAtc.Core` 的离线中文 ATC 话术模板层。它把原来“收到申请/尚未授权/保持等待”的占位回复扩展为确定性、可复诵的话术，并可按阶段二 2-1 的真实管制单位链生成交接话术。本层只负责**格式化话术**，不自行判断是否允许许可，不写 Host/UI/COM/MSFS/语音，也不替换会话状态机。
 
+> **2026-12-28 复审状态：2-2 开发中，未验收。** 首轮修复见 `DEVELOPMENT_STATUS.md` 与 `HANDOFF.md` 最新交接；当前上下文状态仅是调用方声明，不是已经签发的许可。独立 Handoff 尚未绑定真实交接授权，频率来源标记也不等同于可信解析证明，禁止接入自动播报或 COM。2-3 暂停。
+
 ## 1. 范围与边界
 
 - 新增模型：`src/ChineseAiAtc.Core/Models/AtcPhraseologyModels.cs`。
@@ -19,9 +21,9 @@
 | 字段 | 说明 |
 | --- | --- |
 | `Request` | 现有 `AtcRequest`（呼号、意图、报告值等）。缺少可识别呼号时降级为通用称呼并返回 `CALLSIGN_MISSING`。 |
-| `ClearanceContext` | 可选的调用方已校验许可上下文（`AtcPhraseologyClearanceContext`）。只有 `Status == ClearanceValidationStatus.ValidatedForControllerReview` 才可作为授权依据；其余状态不生成许可/通行指令。 |
+| `ClearanceContext` | 可选的调用方已校验许可上下文（`AtcPhraseologyClearanceContext`）。当前离线格式化入口要求 `Status == ClearanceValidationStatus.ValidatedForControllerReview`、场景一致且无失败项；这仍不是可信授权证明，真实授权绑定待修复。 |
 | `RouteResolution` | 可选的 2-1 `RealAtcRouteResolution`。调用方应先从 `data/frequency-plan.json` 加载 `FrequencyPlan` 并传入 `RealAtcRouteResolver.Resolve`，不得传 `null` 频率计划。 |
-| `CurrentSegmentIndex` | 当前管制段索引（从 0 开始）；省略时按 0 处理，非法索引返回 `CURRENT_SEGMENT_INDEX_INVALID`。 |
+| `CurrentSegmentIndex` | 当前管制段索引（从 0 开始）；提供路线时必须显式指定，缺失或非法索引返回 `CURRENT_SEGMENT_INDEX_INVALID`。 |
 | `ReadbackCase` | 复诵纠错所需的 `ReadbackInstruction` 和 `ReadbackVerificationResult`。 |
 | `Scenario` | 可选显式场景；省略时先用 `ClearanceContext.Scenario`，再按 `AtcRequest.Intent` 保守映射。 |
 | `HandoffCondition` | 仅显式 `Handoff` 场景使用的移交时机：`Immediate`/`AfterTakeoff`/`AfterLanding`/`AfterEstablished`/`AfterGoAround`。若 `ClearanceContext.Scenario` 是起飞/落地/进近/复飞，则强制使用对应的条件前缀（起飞后/落地后/建立后/复飞后），不允许以“立即联系”绕过；否则按显式值、当前/下一单位类型推断。 |

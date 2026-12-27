@@ -8,7 +8,11 @@
 - Canonical repository: https://github.com/lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or replacement repositories.
 
-## 当前进度 · 2026-12-26
+## 当前进度 · 2026-12-28
+
+2-2 核心安全复审修复中，2-3 暂停。用户授权 main 单分支自行修复和提交；最新代码 `e12c7ce`，CI #76 尚未验收。R01.04 因会话身份变化未撤销旧指令改回 🔄；44 模块 17/26/1/0，140 追踪项 71/67/1/1，电脑验证 3/20，完整产品验收 0/44。详见 [最新交接](docs/HANDOFF.md#latest)。以下保留历史进度快照。
+
+## 历史进度 · 2026-12-26
 
 2026-12-22，用户授权在等待实机报告期间先推进 MOD-01 / R01.04 多机会话管理。Core 新增 `AtcSessionManager`：按宿主稳定飞行/航空器键隔离会话，显式键路由为权威路径，按呼号路由只接受唯一匹配；同呼号多机、呼号冲突或不匹配时不修改任何会话，可选事件 ID 在单个管理器内提供有界内存去重。该能力已通过 Host 会话工作区接入 WPF 开发预览；预览现有实验性 Bridge 接入，可读取可选的本机呼号与进程内 flightSequence，并创建或隔离 sim:user 会话。Bridge 另已为交通目标提供带缺席清理规则的进程内 trafficToken；Host 已允许操作员从完整交通快照显式建立交通会话，并按完整快照清理缺席目标，但尚未自动准入或完成实机验证；去重不持久化，R01.04 复选框保持 🔄。R01.10 的 Bridge 报告复核工具也已补强暂停、恢复与代次证据检查，但真实 MSFS 2024 连接、CommBus、Coherent METAR 和实机放行证据仍待验证。正式产品统计不变。
 
