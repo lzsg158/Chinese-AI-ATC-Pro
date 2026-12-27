@@ -11,7 +11,7 @@ namespace ChineseAiAtc.Core.Services;
 /// </summary>
 public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSink
 {
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
     public const int MaxEventBytes = 64 * 1024;
     public const long MaxSessionBytes = 32 * 1024 * 1024;
     public const int MaxEventsPerSession = 100_000;
@@ -226,6 +226,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
                 if (!IsSupportedSchemaVersion(envelope?.SchemaVersion)
                     || item is null
                     || !IsValidEvent(item)
+                    || (envelope!.SchemaVersion < 4
+                        && item.Type == AtcSessionEventType.OperationalClearancePhraseologyAuthorized)
                     || item.SessionId != sessionId
                     || item.Sequence != events.Count + 1
                     || !eventIds.Add(item.EventId)
@@ -408,7 +410,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
             .Where(item => item.Type is
                 AtcSessionEventType.OperationalClearanceReviewRequested
                 or AtcSessionEventType.OperationalClearanceReviewCompleted
-                or AtcSessionEventType.OperationalClearanceReviewCancelled)
+                or AtcSessionEventType.OperationalClearanceReviewCancelled
+                or AtcSessionEventType.OperationalClearancePhraseologyAuthorized)
             .ToList()
             .AsReadOnly();
 
@@ -502,7 +505,7 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && IsValidAiIntentCandidateAudit(item);
 
     private static bool IsSupportedSchemaVersion(int? version) =>
-        version is 1 or 2 or CurrentSchemaVersion;
+        version is 1 or 2 or 3 or CurrentSchemaVersion;
 
     private static bool IsValidReadbackPlayback(AtcSessionEvent item)
     {
@@ -524,6 +527,10 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
     {
         var hasProposal = item.ClearanceProposal is not null;
         var hasValidation = item.ClearanceValidation is not null;
+        if (item.Type == AtcSessionEventType.OperationalClearancePhraseologyAuthorized)
+            return IsValidAuthorizedPhraseology(item);
+        if (item.PhraseologyApproval is not null)
+            return false;
 
         return item.Type switch
         {
@@ -539,6 +546,54 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
 
             _ => !hasProposal && !hasValidation
         };
+    }
+
+    private static bool IsValidAuthorizedPhraseology(AtcSessionEvent item)
+    {
+        if (item.PhraseologyApproval is not { } approval
+            || item.ClearanceProposal is not { } proposal
+            || item.ClearanceValidation is not { } validation
+            || !IsValidAuditProposal(proposal)
+            || !IsValidAuditValidation(validation)
+            || !validation.CanPresentForControllerReview
+            || validation.EvidenceSnapshot is not { } evidence
+            || !IsSessionId(proposal.ProposalId)
+            || proposal.SessionId != item.SessionId || evidence.SessionId != item.SessionId
+            || !string.Equals(proposal.Callsign, item.Callsign, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(evidence.Callsign, item.Callsign, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(evidence.AirportId, proposal.AirportId, StringComparison.OrdinalIgnoreCase)
+            || proposal.RequestedByStation != evidence.ActiveStation
+            || !AtcPhraseologyApprovalAudit.IsValidApprovalId(approval.ApprovalId)
+            || approval.ApprovalId != item.CorrelationId
+            || approval.ApprovedAtUtc.Offset != TimeSpan.Zero
+            || approval.ExpiresAtUtc.Offset != TimeSpan.Zero
+            || approval.ApprovedAtUtc < evidence.ObservedAtUtc
+            || approval.ApprovedAtUtc > item.Timestamp
+            || approval.ExpiresAtUtc <= approval.ApprovedAtUtc
+            || approval.ActivePlanVersion is <= 0
+            || string.IsNullOrWhiteSpace(item.Text))
+            return false;
+
+        var groundRouteMatches = !string.IsNullOrWhiteSpace(proposal.GroundRouteId)
+            && string.Equals(proposal.GroundRouteId, evidence.GroundRouteId, StringComparison.Ordinal)
+            && evidence.GroundRouteStatus == GroundRouteValidationStatus.Validated;
+        var runwayMatches = !string.IsNullOrWhiteSpace(proposal.Runway)
+            && string.Equals(proposal.Runway, evidence.Runway, StringComparison.OrdinalIgnoreCase)
+            && evidence.RunwayOccupancy == RunwayOccupancyStatus.Clear
+            && evidence.WeatherStatus == WeatherOperationalStatus.WithinLimits
+            && evidence.TrafficStatus == TrafficSeparationStatus.Satisfied;
+
+        return evidence.ActiveRadioVerified && (proposal.Intent switch
+        {
+            AtcIntent.RequestPushback => approval.Scenario == AtcPhraseologyScenario.PushbackInstruction
+                && groundRouteMatches && evidence.StandAreaStatus == GroundAreaSafetyStatus.Clear,
+            AtcIntent.RequestTaxi => approval.Scenario == AtcPhraseologyScenario.TaxiInstruction
+                && groundRouteMatches && evidence.RunwayCrossingStatus is
+                    (RunwayCrossingAuthorizationStatus.NotRequired or RunwayCrossingAuthorizationStatus.Authorized),
+            AtcIntent.RequestTakeoff => approval.Scenario == AtcPhraseologyScenario.TakeoffInstruction && runwayMatches,
+            AtcIntent.RequestLanding => approval.Scenario == AtcPhraseologyScenario.LandingInstruction && runwayMatches,
+            _ => false
+        });
     }
 
     private static bool IsValidAiIntentCandidateAudit(AtcSessionEvent item)

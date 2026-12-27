@@ -472,7 +472,9 @@ public sealed class AtcSessionEventJournalPersistenceTests
     }
 
     [TestMethod]
-    public void FileStore_ReadsLegacySchemaVersionTwoEvents()
+    [DataRow(2)]
+    [DataRow(3)]
+    public void FileStore_ReadsLegacySchemaVersionTwoAndThreeEvents(int version)
     {
         var directory = NewDirectory();
         try
@@ -482,7 +484,7 @@ public sealed class AtcSessionEventJournalPersistenceTests
             var timestamp = DateTimeOffset.UtcNow;
             var legacyLine = JsonSerializer.Serialize(new
             {
-                schemaVersion = 2,
+                schemaVersion = version,
                 @event = new
                 {
                     eventId,

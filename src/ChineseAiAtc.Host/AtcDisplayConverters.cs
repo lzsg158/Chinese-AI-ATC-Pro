@@ -59,6 +59,7 @@ public static class AtcLabels
         AtcSessionEventType.OperationalClearanceReviewRequested => "许可审核请求",
         AtcSessionEventType.OperationalClearanceReviewCompleted => "许可审核完成",
         AtcSessionEventType.OperationalClearanceReviewCancelled => "许可审核取消",
+        AtcSessionEventType.OperationalClearancePhraseologyAuthorized => "许可话术已授权（生成）",
         _ => type.ToString()
     };
 

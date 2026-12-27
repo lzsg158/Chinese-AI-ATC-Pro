@@ -31,7 +31,8 @@ public enum AtcSessionEventType
     // First admission with a trusted initial phase; distinct from recovery.
     InitialFlightStateAssigned,
     // Appended last so persisted event values remain stable.
-    ReadbackInstructionCancelled
+    ReadbackInstructionCancelled,
+    OperationalClearancePhraseologyAuthorized
 }
 
 /// <summary>
@@ -66,4 +67,17 @@ public sealed record AtcSessionEvent
     public OperationalClearanceProposal? ClearanceProposal { get; init; }
     public ClearanceValidationResult? ClearanceValidation { get; init; }
     public AiIntentCandidateEvaluation? AiIntentCandidateEvaluation { get; init; }
+    public AtcPhraseologyApprovalAudit? PhraseologyApproval { get; init; }
+}
+
+/// <summary>Records authorization of generated text, not speech or simulator execution.</summary>
+public sealed record AtcPhraseologyApprovalAudit(
+    string ApprovalId,
+    AtcPhraseologyScenario Scenario,
+    DateTimeOffset ApprovedAtUtc,
+    DateTimeOffset ExpiresAtUtc,
+    long? ActivePlanVersion)
+{
+    internal static bool IsValidApprovalId(string? id) =>
+        !string.IsNullOrWhiteSpace(id) && id.Length <= 128 && !id.Any(char.IsControl);
 }

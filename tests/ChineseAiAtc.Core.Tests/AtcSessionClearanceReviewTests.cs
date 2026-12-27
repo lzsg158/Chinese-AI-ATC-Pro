@@ -344,6 +344,72 @@ public sealed class AtcSessionClearanceReviewTests
         var replay = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(), proposal, "ZSSS");
         Assert.IsFalse(replay.SafetyNote.IsClearanceAuthorized);
         Assert.AreEqual(1, authority.Calls);
+        var audit = session.EventJournal.Single(item =>
+            item.Type == AtcSessionEventType.OperationalClearancePhraseologyAuthorized);
+        Assert.AreEqual(first.ClearanceApprovalId, audit.CorrelationId);
+        Assert.AreEqual(first.ClearanceApprovalId, audit.PhraseologyApproval!.ApprovalId);
+        Assert.AreEqual(first.ClearanceProposalId, audit.ClearanceProposal!.ProposalId);
+        Assert.AreEqual(first.ClearanceEvidenceSnapshotId, audit.ClearanceValidation!.EvidenceSnapshotId);
+        Assert.AreEqual(first.Text, audit.Text);
+        Assert.AreEqual(AtcPhraseologyScenario.TakeoffInstruction, audit.PhraseologyApproval.Scenario);
+    }
+
+    [TestMethod]
+    public async Task ApprovedPhraseology_PersistsExactAuthorizedTextAndRejectsInvalidAudit()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "ChineseAiAtcClearanceReviewTests",
+            Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new AtcSessionEventJournalFileStore(directory);
+            var session = CreateTakeoffSession(FreshGate(), store, new ApprovalAuthority(Approve));
+            var result = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(),
+                CreateTakeoffProposal(session), "ZSSS");
+            Assert.IsTrue(result.SafetyNote.IsClearanceAuthorized);
+            Assert.AreEqual(AtcSessionEventJournalPersistenceStatus.Healthy,
+                session.EventJournalPersistenceStatus);
+            var history = new AtcSessionEventJournalFileStore(directory)
+                .ReadClearanceReviewHistory(session.SessionId);
+            Assert.AreEqual(3, history.Count);
+            var audit = history[2];
+            Assert.AreEqual(AtcSessionEventType.OperationalClearancePhraseologyAuthorized, audit.Type);
+            Assert.AreEqual(result.Text, audit.Text);
+            Assert.AreEqual(result.ClearanceApprovalId, audit.PhraseologyApproval!.ApprovalId);
+            Assert.AreEqual(result.ClearanceEvidenceSnapshotId, audit.ClearanceValidation!.EvidenceSnapshotId);
+            Assert.IsTrue(audit.PhraseologyApproval.ExpiresAtUtc > audit.PhraseologyApproval.ApprovedAtUtc);
+
+            var invalid = audit with
+            {
+                Sequence = audit.Sequence + 1,
+                EventId = Guid.NewGuid().ToString("N"),
+                PhraseologyApproval = audit.PhraseologyApproval with
+                {
+                    Scenario = AtcPhraseologyScenario.LandingInstruction
+                }
+            };
+            Assert.IsFalse(store.TryAppend(invalid, out var error));
+            Assert.AreEqual("INVALID_EVENT", error);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task ApprovedPhraseology_InvalidApprovalIdCannotAuthorizeOrJournal()
+    {
+        foreach (var approvalId in new[] { new string('A', 129), "INVALID\nID" })
+        {
+            var authority = new ApprovalAuthority(request => Approve(request) with { ApprovalId = approvalId });
+            var session = CreateTakeoffSession(FreshGate(), authority: authority);
+            var result = await session.GenerateApprovedPhraseologyAsync(TakeoffPhraseology(),
+                CreateTakeoffProposal(session), "ZSSS");
+            Assert.IsFalse(result.SafetyNote.IsClearanceAuthorized);
+            Assert.IsFalse(session.EventJournal.Any(item =>
+                item.Type == AtcSessionEventType.OperationalClearancePhraseologyAuthorized));
+        }
     }
 
     [TestMethod]

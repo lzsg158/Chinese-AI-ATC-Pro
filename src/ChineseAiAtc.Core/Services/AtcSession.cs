@@ -1126,7 +1126,7 @@ public sealed class AtcSession
         cancellationToken.ThrowIfCancellationRequested();
         var now = DateTimeOffset.UtcNow;
         if (decision is null || !ReferenceEquals(decision.Request, approvalRequest)
-            || string.IsNullOrWhiteSpace(decision.ApprovalId)
+            || !AtcPhraseologyApprovalAudit.IsValidApprovalId(decision.ApprovalId)
             || decision.ApprovedAtUtc.Offset != TimeSpan.Zero || decision.ExpiresAtUtc.Offset != TimeSpan.Zero
             || decision.ApprovedAtUtc < reviewedAt || decision.ApprovedAtUtc > now
             || decision.ExpiresAtUtc <= now
@@ -1145,6 +1145,16 @@ public sealed class AtcSession
         var result = formatter.FormatVerifiedClearance(candidate);
         if (result.Status != AtcPhraseologyStatus.Ready || !result.SafetyNote.IsClearanceAuthorized)
             return Denied();
+        RecordEvent(
+            AtcSessionEventType.OperationalClearancePhraseologyAuthorized,
+            correlationId: decision.ApprovalId,
+            callsign: state.Callsign,
+            text: result.Text,
+            clearanceProposal: CreateAuditSafeProposal(proposal),
+            clearanceValidation: review,
+            phraseologyApproval: new AtcPhraseologyApprovalAudit(
+                decision.ApprovalId, scenario, decision.ApprovedAtUtc,
+                decision.ExpiresAtUtc, plan?.PreviewVersion));
         return result with
         {
             ClearanceApprovalId = decision.ApprovalId,
@@ -1694,7 +1704,8 @@ public sealed class AtcSession
         RadioUnit? radioUnit = null,
         OperationalClearanceProposal? clearanceProposal = null,
         ClearanceValidationResult? clearanceValidation = null,
-        AiIntentCandidateEvaluation? aiIntentCandidateEvaluation = null)
+        AiIntentCandidateEvaluation? aiIntentCandidateEvaluation = null,
+        AtcPhraseologyApprovalAudit? phraseologyApproval = null)
     {
         var timestamp = DateTimeOffset.UtcNow;
         if (timestamp < _lastEventTimestamp)
@@ -1727,7 +1738,8 @@ public sealed class AtcSession
             RadioUnit = radioUnit,
             ClearanceProposal = clearanceProposal,
             ClearanceValidation = clearanceValidation,
-            AiIntentCandidateEvaluation = aiIntentCandidateEvaluation
+            AiIntentCandidateEvaluation = aiIntentCandidateEvaluation,
+            PhraseologyApproval = phraseologyApproval
         };
         _eventJournal.Add(item);
         PersistEvent(item);
