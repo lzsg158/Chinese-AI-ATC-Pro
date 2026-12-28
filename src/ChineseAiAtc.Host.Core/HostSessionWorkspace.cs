@@ -318,6 +318,49 @@ public sealed class HostSessionWorkspace
             string.Equals(summary.AircraftKey, aircraftKey?.Trim(), StringComparison.Ordinal));
 
     /// <summary>
+    /// Captures the read-only identity, phase, station and confirmed active plan of
+    /// one live session for a trusted clearance data source. No plan is guessed from
+    /// an ICAO code and no retired session reference is retained by callers.
+    /// </summary>
+    public HostClearanceSessionSnapshot? GetClearanceSessionSnapshot(string aircraftKey)
+    {
+        if (string.IsNullOrWhiteSpace(aircraftKey)
+            || !_manager.TryGetSession(aircraftKey.Trim(), out var session)
+            || session is null)
+            return null;
+
+        var plan = session.ActiveFlightPlan;
+        return new HostClearanceSessionSnapshot(
+            aircraftKey.Trim(),
+            session.SessionId,
+            session.Aircraft.Callsign,
+            session.ActiveStation,
+            session.CurrentFlightPhase,
+            plan?.PreviewVersion,
+            plan);
+    }
+
+    /// <summary>
+    /// Finds the live session by its exact session id. The lookup never falls back
+    /// to a callsign, airport or older session with the same aircraft key.
+    /// </summary>
+    public HostClearanceSessionSnapshot? GetClearanceSessionSnapshotBySessionId(string sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId))
+            return null;
+
+        foreach (var summary in Sessions)
+        {
+            if (!string.Equals(summary.SessionId, sessionId, StringComparison.Ordinal))
+                continue;
+
+            return GetClearanceSessionSnapshot(summary.AircraftKey);
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Returns the most recent completed controller handoff for capture in the
     /// operator-started flight record. The record carries only the session's
     /// actually observed handoff values; no frequency is inferred.

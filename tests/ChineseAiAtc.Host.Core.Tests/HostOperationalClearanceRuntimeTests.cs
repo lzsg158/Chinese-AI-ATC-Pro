@@ -83,7 +83,8 @@ public sealed class HostOperationalClearanceRuntimeTests
         RunwayCrossingStatus = RunwayCrossingAuthorizationStatus.NotRequired,
         RunwayOccupancy = RunwayOccupancyStatus.Clear,
         WeatherStatus = WeatherOperationalStatus.WithinLimits,
-        TrafficStatus = TrafficSeparationStatus.Satisfied
+        TrafficStatus = TrafficSeparationStatus.Satisfied,
+        Provenance = TestClearanceEvidence.Trusted(DateTimeOffset.UtcNow.AddMilliseconds(-100))
     };
 
     private static HostOperationalClearanceRuntime Runtime(InstructionSource source, Authority authority) =>

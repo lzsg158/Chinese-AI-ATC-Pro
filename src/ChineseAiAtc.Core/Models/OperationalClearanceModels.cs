@@ -69,8 +69,41 @@ public enum ClearanceValidationFailure
     RunwayMismatch,
     RunwayNotClear,
     WeatherNotWithinLimits,
-    TrafficSeparationNotConfirmed
+    TrafficSeparationNotConfirmed,
+    // Appended last so existing numeric values do not shift.
+    EvidenceNotTrusted
 }
+
+/// <summary>One independent operational evidence value carried by a snapshot.</summary>
+public enum OperationalEvidenceField
+{
+    ActiveRadio,
+    Runway,
+    GroundRouteId,
+    StandAreaStatus,
+    GroundRouteStatus,
+    RunwayCrossingStatus,
+    RunwayOccupancy,
+    WeatherStatus,
+    TrafficStatus
+}
+
+/// <summary>Explicit trust decision made by the trusted host, never by the AI.</summary>
+public enum OperationalEvidenceTrust
+{
+    Untrusted,
+    Trusted
+}
+
+/// <summary>
+/// Provenance for one evidence value. ObservedAtUtc is the sample/evaluation time
+/// used for freshness; source detail may describe the underlying report time.
+/// </summary>
+public sealed record OperationalEvidenceProvenance(
+    string Source,
+    DateTimeOffset ObservedAtUtc,
+    OperationalEvidenceTrust Trust,
+    string? Detail = null);
 
 /// <summary>
 /// An AI/controller-generated candidate only. It is not an issued clearance.
@@ -119,6 +152,16 @@ public sealed record OperationalClearanceEvidenceSnapshot
     public RunwayOccupancyStatus RunwayOccupancy { get; init; }
     public WeatherOperationalStatus WeatherStatus { get; init; }
     public TrafficSeparationStatus TrafficStatus { get; init; }
+
+    /// <summary>
+    /// Per-value source, sample time and trust. A snapshot without provenance for
+    /// the fields required by its proposal fails closed in the gate.
+    /// </summary>
+    public IReadOnlyDictionary<OperationalEvidenceField, OperationalEvidenceProvenance> Provenance
+    {
+        get;
+        init;
+    } = new Dictionary<OperationalEvidenceField, OperationalEvidenceProvenance>();
 }
 
 public sealed record ClearanceValidationResult(

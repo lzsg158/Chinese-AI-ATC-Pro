@@ -25,14 +25,18 @@ public sealed class OperationalClearanceGate
 
     public static readonly TimeSpan DefaultEvidenceLookupTimeout = TimeSpan.FromSeconds(5);
 
+    public static readonly TimeSpan DefaultMaximumWeatherEvidenceAge = TimeSpan.FromMinutes(90);
+
     private readonly TimeSpan _evidenceLookupTimeout;
     private readonly IOperationalClearanceEvidenceProvider? _evidenceProvider;
     private readonly TimeSpan _maximumEvidenceAge;
+    private readonly TimeSpan _maximumWeatherEvidenceAge;
 
     public OperationalClearanceGate(
         IOperationalClearanceEvidenceProvider? evidenceProvider,
         TimeSpan? maximumEvidenceAge = null,
-        TimeSpan? evidenceLookupTimeout = null)
+        TimeSpan? evidenceLookupTimeout = null,
+        TimeSpan? maximumWeatherEvidenceAge = null)
     {
         _evidenceProvider = evidenceProvider;
         _evidenceLookupTimeout = evidenceLookupTimeout ?? DefaultEvidenceLookupTimeout;
@@ -44,6 +48,12 @@ public sealed class OperationalClearanceGate
             throw new ArgumentOutOfRangeException(
                 nameof(maximumEvidenceAge),
                 "证据有效期必须大于零且不超过一分钟。");
+        _maximumWeatherEvidenceAge = maximumWeatherEvidenceAge ?? DefaultMaximumWeatherEvidenceAge;
+        if (_maximumWeatherEvidenceAge <= TimeSpan.Zero
+            || _maximumWeatherEvidenceAge > TimeSpan.FromHours(6))
+            throw new ArgumentOutOfRangeException(
+                nameof(maximumWeatherEvidenceAge),
+                "天气证据有效期必须大于零且不超过六小时。");
     }
 
     public async Task<ClearanceValidationResult> ValidateAsync(
@@ -161,6 +171,8 @@ public sealed class OperationalClearanceGate
             || nowUtc - evidence.ObservedAtUtc > _maximumEvidenceAge)
             failures.Add(ClearanceValidationFailure.StaleEvidence);
 
+        ValidateProvenance(proposal.Intent, evidence, nowUtc, failures);
+
         if (!evidence.ActiveRadioVerified)
             failures.Add(ClearanceValidationFailure.RadioNotVerified);
 
@@ -225,6 +237,66 @@ public sealed class OperationalClearanceGate
             EvidenceSnapshot = evidenceSnapshot
         };
 
+    private void ValidateProvenance(
+        AtcIntent intent,
+        OperationalClearanceEvidenceSnapshot evidence,
+        DateTimeOffset nowUtc,
+        ISet<ClearanceValidationFailure> failures)
+    {
+        foreach (var field in RequiredEvidenceFields(intent))
+        {
+            if (!evidence.Provenance.TryGetValue(field, out var provenance)
+                || provenance is null)
+            {
+                failures.Add(ClearanceValidationFailure.EvidenceNotTrusted);
+                continue;
+            }
+
+            if (provenance.Trust != OperationalEvidenceTrust.Trusted)
+            {
+                failures.Add(ClearanceValidationFailure.EvidenceNotTrusted);
+                continue;
+            }
+
+            var maximumAge = field == OperationalEvidenceField.WeatherStatus
+                ? _maximumWeatherEvidenceAge
+                : _maximumEvidenceAge;
+            if (provenance.ObservedAtUtc == default
+                || provenance.ObservedAtUtc.Offset != TimeSpan.Zero
+                || nowUtc < provenance.ObservedAtUtc
+                || nowUtc - provenance.ObservedAtUtc > maximumAge)
+                failures.Add(ClearanceValidationFailure.StaleEvidence);
+        }
+    }
+
+    private static IReadOnlyList<OperationalEvidenceField> RequiredEvidenceFields(
+        AtcIntent intent) => intent switch
+    {
+        AtcIntent.RequestPushback =>
+        [
+            OperationalEvidenceField.ActiveRadio,
+            OperationalEvidenceField.StandAreaStatus,
+            OperationalEvidenceField.GroundRouteStatus,
+            OperationalEvidenceField.GroundRouteId
+        ],
+        AtcIntent.RequestTaxi =>
+        [
+            OperationalEvidenceField.ActiveRadio,
+            OperationalEvidenceField.GroundRouteStatus,
+            OperationalEvidenceField.GroundRouteId,
+            OperationalEvidenceField.RunwayCrossingStatus
+        ],
+        AtcIntent.RequestTakeoff or AtcIntent.RequestLanding =>
+        [
+            OperationalEvidenceField.ActiveRadio,
+            OperationalEvidenceField.Runway,
+            OperationalEvidenceField.RunwayOccupancy,
+            OperationalEvidenceField.WeatherStatus,
+            OperationalEvidenceField.TrafficStatus
+        ],
+        _ => Array.Empty<OperationalEvidenceField>()
+    };
+
     private static bool IsStructurallyValidEvidence(
         OperationalClearanceEvidenceSnapshot evidence) =>
         IsGuidN(evidence.SnapshotId)
@@ -242,7 +314,30 @@ public sealed class OperationalClearanceGate
         && Enum.IsDefined(evidence.WeatherStatus)
         && Enum.IsDefined(evidence.TrafficStatus)
         && IsBounded(evidence.Runway, 16)
-        && IsBounded(evidence.GroundRouteId, 64);
+        && IsBounded(evidence.GroundRouteId, 64)
+        && IsStructurallyValidProvenance(evidence.Provenance);
+
+    private static bool IsStructurallyValidProvenance(
+        IReadOnlyDictionary<OperationalEvidenceField, OperationalEvidenceProvenance>? provenance)
+    {
+        if (provenance is null)
+            return false;
+
+        foreach (var pair in provenance)
+        {
+            if (!Enum.IsDefined(pair.Key)
+                || pair.Value is not { } value
+                || string.IsNullOrWhiteSpace(value.Source)
+                || value.Source.Length > 128
+                || value.Detail is { Length: > 256 }
+                || value.ObservedAtUtc == default
+                || value.ObservedAtUtc.Offset != TimeSpan.Zero
+                || !Enum.IsDefined(value.Trust))
+                return false;
+        }
+
+        return true;
+    }
 
     private static bool IsValidProposal(OperationalClearanceProposal proposal) =>
         IsGuidN(proposal.ProposalId)

@@ -63,7 +63,8 @@ public sealed class OperationalClearanceGateTests
             RunwayCrossingStatus = RunwayCrossingAuthorizationStatus.NotRequired,
             RunwayOccupancy = RunwayOccupancyStatus.Clear,
             WeatherStatus = WeatherOperationalStatus.WithinLimits,
-            TrafficStatus = TrafficSeparationStatus.Satisfied
+            TrafficStatus = TrafficSeparationStatus.Satisfied,
+            Provenance = TestClearanceEvidence.Trusted(observedAt ?? Now)
         };
 
     [DataTestMethod]
@@ -366,5 +367,132 @@ public sealed class OperationalClearanceGateTests
                 throw Failure;
             return Task.FromResult(snapshot);
         }
+    }
+}
+
+[TestClass]
+public sealed class OperationalClearanceProvenanceGateTests
+{
+    private sealed class Provider(OperationalClearanceEvidenceSnapshot? snapshot)
+        : IOperationalClearanceEvidenceProvider
+    {
+        public Task<OperationalClearanceEvidenceSnapshot?> GetEvidenceAsync(
+            OperationalClearanceProposal proposal, OperationalClearanceContext context,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(snapshot);
+    }
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 27, 12, 0, 0, TimeSpan.Zero);
+
+    private static (OperationalClearanceProposal Proposal, OperationalClearanceContext Context)
+        Create(AtcIntent intent = AtcIntent.RequestTakeoff)
+    {
+        var context = new OperationalClearanceContext(
+            Guid.NewGuid().ToString("N"), "CCA1234", "ZSSS",
+            AtcStation.Tower, FlightPhase.Taxi);
+        var proposal = new OperationalClearanceProposal
+        {
+            SessionId = context.SessionId,
+            Callsign = context.Callsign,
+            AirportId = context.AirportId,
+            Intent = intent,
+            RequestedByStation = context.ActiveStation,
+            Runway = "36"
+        };
+        return (proposal, context);
+    }
+
+    private static OperationalClearanceEvidenceSnapshot Evidence(
+        OperationalClearanceProposal proposal,
+        OperationalClearanceContext context,
+        IReadOnlyDictionary<OperationalEvidenceField, OperationalEvidenceProvenance> provenance) =>
+        new()
+        {
+            SessionId = context.SessionId,
+            Callsign = context.Callsign,
+            AirportId = context.AirportId,
+            ObservedAtUtc = Now,
+            ActiveStation = context.ActiveStation,
+            CurrentFlightPhase = context.CurrentFlightPhase,
+            ActiveRadioVerified = true,
+            Runway = proposal.Runway,
+            StandAreaStatus = GroundAreaSafetyStatus.Clear,
+            GroundRouteStatus = GroundRouteValidationStatus.Validated,
+            RunwayCrossingStatus = RunwayCrossingAuthorizationStatus.NotRequired,
+            RunwayOccupancy = RunwayOccupancyStatus.Clear,
+            WeatherStatus = WeatherOperationalStatus.WithinLimits,
+            TrafficStatus = TrafficSeparationStatus.Satisfied,
+            Provenance = provenance
+        };
+
+    [TestMethod]
+    public async Task MissingProvenanceIsNotTrusted()
+    {
+        var (proposal, context) = Create();
+        var evidence = Evidence(proposal, context,
+            new Dictionary<OperationalEvidenceField, OperationalEvidenceProvenance>());
+        var gate = new OperationalClearanceGate(new Provider(evidence));
+
+        var result = await gate.ValidateAsync(proposal, context, Now);
+
+        Assert.AreEqual(ClearanceValidationStatus.Rejected, result.Status);
+        Assert.IsFalse(result.CanPresentForControllerReview);
+        CollectionAssert.Contains(result.Failures.ToList(), ClearanceValidationFailure.EvidenceNotTrusted);
+    }
+
+    [TestMethod]
+    public async Task UntrustedFieldProvenanceIsRejected()
+    {
+        var (proposal, context) = Create();
+        var provenance = TestClearanceEvidence.Trusted(Now)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        provenance[OperationalEvidenceField.WeatherStatus] = new OperationalEvidenceProvenance(
+            "untrusted-weather", Now, OperationalEvidenceTrust.Untrusted, "not verified");
+        var evidence = Evidence(proposal, context, provenance);
+        var gate = new OperationalClearanceGate(new Provider(evidence));
+
+        var result = await gate.ValidateAsync(proposal, context, Now);
+
+        Assert.AreEqual(ClearanceValidationStatus.Rejected, result.Status);
+        CollectionAssert.Contains(result.Failures.ToList(), ClearanceValidationFailure.EvidenceNotTrusted);
+    }
+
+    [TestMethod]
+    public async Task WeatherProvenanceUsesWeatherAgeLimit()
+    {
+        var (proposal, context) = Create();
+        var fresh = TestClearanceEvidence.Trusted(Now)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        fresh[OperationalEvidenceField.WeatherStatus] = new OperationalEvidenceProvenance(
+            "metar", Now.AddMinutes(-15), OperationalEvidenceTrust.Trusted, null);
+        var freshResult = await new OperationalClearanceGate(new Provider(Evidence(proposal, context, fresh)))
+            .ValidateAsync(proposal, context, Now);
+        Assert.AreEqual(ClearanceValidationStatus.ValidatedForControllerReview, freshResult.Status);
+
+        var stale = TestClearanceEvidence.Trusted(Now)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        stale[OperationalEvidenceField.WeatherStatus] = new OperationalEvidenceProvenance(
+            "metar", Now.AddMinutes(-91), OperationalEvidenceTrust.Trusted, null);
+        var staleResult = await new OperationalClearanceGate(new Provider(Evidence(proposal, context, stale)))
+            .ValidateAsync(proposal, context, Now);
+        Assert.AreEqual(ClearanceValidationStatus.Rejected, staleResult.Status);
+        CollectionAssert.Contains(staleResult.Failures.ToList(), ClearanceValidationFailure.StaleEvidence);
+    }
+
+    [TestMethod]
+    public async Task StaleFieldProvenanceIsRejected()
+    {
+        var (proposal, context) = Create();
+        var provenance = TestClearanceEvidence.Trusted(Now)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        provenance[OperationalEvidenceField.ActiveRadio] = new OperationalEvidenceProvenance(
+            "bridge-radio", Now.AddSeconds(-30), OperationalEvidenceTrust.Trusted, null);
+        var evidence = Evidence(proposal, context, provenance);
+        var gate = new OperationalClearanceGate(new Provider(evidence));
+
+        var result = await gate.ValidateAsync(proposal, context, Now);
+
+        Assert.AreEqual(ClearanceValidationStatus.Rejected, result.Status);
+        CollectionAssert.Contains(result.Failures.ToList(), ClearanceValidationFailure.StaleEvidence);
     }
 }

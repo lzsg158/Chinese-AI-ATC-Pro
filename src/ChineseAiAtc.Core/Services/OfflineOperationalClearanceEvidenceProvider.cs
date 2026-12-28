@@ -114,9 +114,34 @@ public sealed class OfflineOperationalClearanceEvidenceProvider
             RunwayCrossingStatus = Defined(inputs.RunwayCrossingStatus),
             RunwayOccupancy = MapRunwayOccupancy(proposal, context, inputs),
             WeatherStatus = MapWeather(context, inputs, now),
-            TrafficStatus = MapTraffic(inputs)
+            TrafficStatus = MapTraffic(inputs),
+            Provenance = BuildProvenance(inputs, now)
         };
         return Task.FromResult<OperationalClearanceEvidenceSnapshot?>(snapshot);
+    }
+
+    private IReadOnlyDictionary<OperationalEvidenceField, OperationalEvidenceProvenance>
+        BuildProvenance(OfflineEvidenceInputs inputs, DateTimeOffset now)
+    {
+        const string source = "OfflineOperationalClearanceEvidenceProvider";
+        OperationalEvidenceProvenance Item(bool trusted, string? detail = null) =>
+            new(source, now, trusted ? OperationalEvidenceTrust.Trusted : OperationalEvidenceTrust.Untrusted, detail);
+        return new Dictionary<OperationalEvidenceField, OperationalEvidenceProvenance>
+        {
+            [OperationalEvidenceField.ActiveRadio] = Item(inputs.ActiveRadioVerified),
+            [OperationalEvidenceField.Runway] = Item(_policy.TrustRunwayObservation),
+            [OperationalEvidenceField.GroundRouteId] = Item(true),
+            [OperationalEvidenceField.StandAreaStatus] = Item(true),
+            [OperationalEvidenceField.GroundRouteStatus] = Item(true),
+            [OperationalEvidenceField.RunwayCrossingStatus] = Item(true),
+            [OperationalEvidenceField.RunwayOccupancy] = Item(_policy.TrustRunwayObservation),
+            [OperationalEvidenceField.WeatherStatus] = Item(
+                _policy.TrustMetarWeather,
+                inputs.MetarObservedAtUtc is { } metarAt
+                    ? $"metarObservedAtUtc={metarAt:O}"
+                    : "metarObservedAtUtc=missing"),
+            [OperationalEvidenceField.TrafficStatus] = Item(_policy.TrustTrafficProjection)
+        };
     }
 
     private TrafficSeparationStatus MapTraffic(OfflineEvidenceInputs inputs)

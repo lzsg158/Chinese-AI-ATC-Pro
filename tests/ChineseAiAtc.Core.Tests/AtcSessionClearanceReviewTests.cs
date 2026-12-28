@@ -54,7 +54,8 @@ public sealed class AtcSessionClearanceReviewTests
         RunwayCrossingStatus = RunwayCrossingAuthorizationStatus.NotRequired,
         RunwayOccupancy = RunwayOccupancyStatus.Clear,
         WeatherStatus = WeatherOperationalStatus.WithinLimits,
-        TrafficStatus = TrafficSeparationStatus.Satisfied
+        TrafficStatus = TrafficSeparationStatus.Satisfied,
+        Provenance = TestClearanceEvidence.Trusted(observedAtUtc)
     };
 
     [TestMethod]
