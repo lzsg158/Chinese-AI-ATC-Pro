@@ -2,7 +2,7 @@
 
 本文件说明 `ChineseAiAtc.Core` 的离线中文 ATC 话术模板层。它把原来“收到申请/尚未授权/保持等待”的占位回复扩展为确定性、可复诵的话术，并可按阶段二 2-1 的真实管制单位链生成交接话术。本层只负责**格式化话术**，不自行判断是否允许许可，不写 Host/UI/COM/MSFS/语音，也不替换会话状态机。
 
-> **2026-12-28 当前有效安全契约：** 2-2 修复中，2-3 暂停。公开 `Generate`/`GeneratePhraseology` 只允许信息/纠错或保守降级，不得凭调用者状态签发许可或独立移交。内部 `FormatPreview` 仅供测试格式，`IsClearanceAuthorized=false`、`AuthorizedValues=null`。真实许可格式化必须走 `AtcSession.GenerateApprovedPhraseologyAsync`，由可信注入的 `IAtcPhraseologyClearanceAuthority` 消费精确、当前的审批，且既有 `OperationalClearanceGate` 审核通过；当前只支持推出、滑行、起飞、着陆，其他场景降级。生产审批源未接入。移交仅从 `RadioHandoffSessionV2.GenerateHandoffPhraseology` 当前授权生成，不允许调用者声明时机绕过阶段/复诵/接管；授权生成不等于物理 COM 写入。频率元数据仅接受带通过校验的正式频率计划的原始解析对象，副本和反序列化对象需要重新解析。下文表格描述模板字段覆盖而非许可授权。详见 [最新交接](HANDOFF.md#latest)。
+> **2026-12-28 当前有效安全契约：** 2-2 修复中，2-3 暂停。公开 `Generate`/`GeneratePhraseology` 只允许信息/纠错或保守降级，不得凭调用者状态签发许可或独立移交。内部 `FormatPreview` 仅供测试格式，`IsClearanceAuthorized=false`、`AuthorizedValues=null`。真实许可格式化必须走 `AtcSession.GenerateApprovedPhraseologyAsync`，由可信注入的 `IAtcPhraseologyClearanceAuthority` 消费精确、当前的审批，且既有 `OperationalClearanceGate` 审核通过；当前只支持推出、滑行、起飞、着陆，其他场景降级。生产确定性审批源 `DeterministicAtcPhraseologyClearanceAuthority` 已提供，但不自动安装，仅由可信 Host 显式注入。移交仅从 `RadioHandoffSessionV2.GenerateHandoffPhraseology` 当前授权生成，不允许调用者声明时机绕过阶段/复诵/接管；授权生成不等于物理 COM 写入。频率元数据仅接受带通过校验的正式频率计划的原始解析对象，副本和反序列化对象需要重新解析。下文表格描述模板字段覆盖而非许可授权。详见 [最新交接](HANDOFF.md#latest)。
 
 ## 1. 范围与边界
 
@@ -106,7 +106,7 @@
 ## 7. 已知限制与待后续
 
 - 模板覆盖的是本项目当前定义的离线场景，不是完整中国民航/ICAO 标准话术库；程序名、高度层、速度限制、雷达引导细节和席位合并规则仍待后续核实与扩展。
-- 格式化层不决定许可、冲突、导航、天气或 AI 候选；运行审核与独立可信审批消费由会话负责。生产审批源、未覆盖场景的核验规则和 Host 接线仍未完成。
+- 格式化层不决定许可、冲突、导航、天气或 AI 候选；运行审核与独立可信审批消费由会话负责。生产确定性审批源已提供但默认不安装；未覆盖场景的核验规则、真实 Host/COM/MSFS 接线仍未完成。
 - 2-1 管制链仅覆盖两条样板航线，其余航线保持未知并按人工接管/降级处理；官方区调扇区编号/边界、真实 AIP 频率、进离场程序/高度/雷达引导未提供。
 - 已接离线会话审批消费与 V2 移交核验；未接生产 Host/UI、COM、MSFS、TTS/STT、网络或广播，未做 Windows 实机和 PC 验证。
 
@@ -121,3 +121,12 @@
 - 实际桌面发送通话入口 `MainWindow.SubmitMessageAsync` 经过 Host 注册会话路由后，调用 `HostSessionWorkspace.GenerateCurrentClearancePhraseologyAsync`。按当前会话、最新回复和日志原始通话确定性重识别，拒绝 AI 推测为许可意图、错会话或失效请求。
 - 可选 `HostOperationalClearanceRuntime` 职责分离：受信任候选字段、运行证据、独立审批。三者均需真实在位并一致，才能由 Core 新版模板生成有审批 ID 和到期时间的中文话术。当前英文仍沿用旧兼容路径。
 - 无运行时或审核拒绝保持保守回复；已生成授权话术只展示且写入已有授权审计，不排入播报/复诵/COM 动作。实际 Host 执行链需单独接入和验收；不能将默认未配置的运行时说成真实数据已接通。
+
+
+## 10. 2026-12-28 · 生产确定性审批源（显式注入）
+
+- 新增 `DeterministicAtcPhraseologyClearanceAuthority : IAtcPhraseologyClearanceAuthority`。它只对完全通过运行审核和模板字段校验的同一个不可变 `AtcPhraseologyApprovalRequest` 返回 `AtcPhraseologyApprovalDecision`，否则返回 `null`；不抛异常、不缓存、不补发、不重放。
+- 构造参数为 UTC 时钟（默认 `DateTimeOffset.UtcNow`）、审批 ID 生成器（默认 GUID `N`）、审批有效期（默认 5 秒、上限 1 分钟）和证据上限（默认与 `OperationalClearanceGate.DefaultMaximumEvidenceAge` 一致的 5 秒，上限 90 分钟）。实例无可变状态。
+- 校验覆盖：请求/提案/上下文/审核/话术非空；审核状态为 `ValidatedForControllerReview` 且无失败；证据快照 ID 与审核 ID 一致；证据和请求时间为 UTC、不过期、不来自未来；证据与提案/会话上下文的呼号、会话、机场、席位和阶段一致；仅允许推出、滑行、起飞、着陆及对应席位/阶段；话术场景、意图、飞行员请求字段与上下文一致；各场景字段完整且互斥，地面路线与提案一致，起飞/着陆跑道与提案一致；可选 `RouteResolution` 必须为已验证原始解析对象、索引合法、端点机场与请求一致。审批编号须合法，到期时间取审批有效期与证据有效期中较早者。
+- 该审批源默认不安装；`HostOperationalClearanceRuntimeFactory`、主窗口默认启动链、`AtcSession.GenerateApprovedPhraseologyAsync`、`IAtcPhraseologyClearanceAuthority` 接口和语音/COM/设备路径均未改动。只有显式注入后，正式会话入口才会消费其审批并生成授权话术。
+- 新增独立 Core 测试类 `DeterministicAtcPhraseologyClearanceAuthorityTests`（18 项测试执行/15 个方法），覆盖四类场景直接批准与正式会话消费、重放拒绝、默认无审批源降级、空/错上下文/过期/未来/非 UTC、审核与证据不一致、字段缺失或混入、场景/意图/飞行员字段不一致、伪造/越界/端点不符路线、非法审批 ID 与配置边界、固定时钟/ID 可复现；不写文件、不读网络、不访问模拟器。

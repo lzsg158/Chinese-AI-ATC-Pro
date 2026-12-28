@@ -4695,7 +4695,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 仍未关闭：真实 World/COM/TTS 接入与 Windows 实机验证；本卡完成后继续 2-2 旧安全项 B1-P1-02/03/04/05/06/08/10 及对应 P2，不进入第 2–5 批。
 
 
-<a id="latest"></a>
 ## 2026-12-28 · 2-2 · 旧安全项与 P2 边界收口
 
 - 基线 `4abba1d`；代码提交 [`9d141ce`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d141ce)（`[windows-test] 2-2：关闭旧安全项与 P2 边界（Core/Host.Core）`）。本轮关闭 HANDOFF 列出的 2-2 旧安全项 B1-P1-02/03/04/05/06/08/10 及对应 P2，未进入 2-3 或第 2–5 批，未改 UI、账户、广播、Install、COM/MSFS 或统计。
@@ -4703,3 +4702,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 遥测阶段推断拒绝相同/倒退时间戳（`DuplicateTelemetry`，不推进防抖）；滑行引导遇到未确认的等待点/跑道节点拒绝跳过（`HOLD_SHORT_UNCONFIRMED`），Host 透传 `ConfirmedNodeIds` 并暴露 `NextNodeId`；`RunwayConflictEvaluator`/`ApproachSequenceEvaluator` 以 `ObservedAtUtc` 归一的 ETA 统一比较/排序；话术保留跑道前导零，数字无千分位，速度限 1..999、航向 0..359，风速复诵可选。
 - 本地验证：Core **1702/1702**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。GitHub Actions [CI #87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52236784245) 的 Linux acceptance（job `161536823219`）与 Windows acceptance（job `161536823737`）均 **success**；结果为离线测试与构建，不包含 PC/MSFS/真实 COM 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。
 - 文档同步 `docs/CHANGELOG.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md`、本交接；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0，140 追踪项 ☑️72/🔄66/⚠️1/☐1，电脑验证 3/20，完整产品验收 0/44。2-2 仍 🔄，2-3 暂停；旧安全项已按清单处理，真实 Host/COM/TTS/MSFS 与历史文档截断仍需后续专项。
+
+
+<a id="latest"></a>
+## 2026-12-28 · 2-2 生产确定性许可审批源
+
+- 基线 `6318e08`；代码提交 [`a3f9682`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/a3f96822df904abf9a2f5b9be1d6614986b094d2)（`[windows-test] 2-2：新增生产确定性许可审批源与回归测试`）。新增 `src/ChineseAiAtc.Core/Services/DeterministicAtcPhraseologyClearanceAuthority.cs` 和 `tests/ChineseAiAtc.Core.Tests/DeterministicAtcPhraseologyClearanceAuthorityTests.cs`。
+- 审批源默认不安装；构造注入 UTC 时钟、审批 ID 生成器、审批有效期（默认5秒/上限1分钟）和证据上限（默认5秒/上限90分钟）。仅对完全通过的同一个不可变 `AtcPhraseologyApprovalRequest` 返回绑定该对象的 `AtcPhraseologyApprovalDecision`，否则返回 `null`；校验审核/证据 ID、UTC 时效、请求与证据上下文、四类场景与席位/阶段、字段完整及场景互斥、地面路线/跑道一致、可选路线解析和审批 ID；无缓存、无重放、无静态可变状态，不抛异常。
+- 不修改 `AtcSession.GenerateApprovedPhraseologyAsync`、`IAtcPhraseologyClearanceAuthority` 接口、`HostOperationalClearanceRuntimeFactory`（不自动创建本审批源）、`MainWindow` 默认启动链、2-3、UI、COM/TTS/MSFS 或 44/140 统计。未注入时 Host 仍保持 `RuntimeUnavailable`。
+- 新增 Core 测试 18 项执行（15 个方法），覆盖四类场景经正式会话消费与重放拒绝、默认无审批源、缺失/错乱/过期/未来/非 UTC 证据与上下文、字段/场景/路线/审批 ID 边界、固定时钟与固定 ID 可复现；测试纯离线。本地：Core **1720/1720**、Host.Core **384/384**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。
+- GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680)：Linux acceptance（job `161593499417`）success，Core 1720/1720、Host.Core 384/384、Python 11/11；Windows acceptance（job `161593499035`）success，Host.Core 384/384、WPF 0 警告 0 错误、Core 定向回归通过、官方 SDK Bridge 编译/链接与打包通过，`LIVE_MSFS_VALIDATION=NOT_RUN`。文档同步 `docs/API_REFERENCE.md`、`docs/ATC_PHRASEOLOGY.md`、`docs/DEVELOPMENT_STATUS.md`、`docs/CHANGELOG.md`、`docs/TESTING.md` 与本文件；统计不变。
+- 仍未解决：真实 Host 运行数据与 COM/TTS/MSFS 实机验证、未覆盖场景的核验来源；离线审批源已提供但默认不启用，不宣称 2-2 已整体关闭。2-3 暂停，不跳至后续批次。

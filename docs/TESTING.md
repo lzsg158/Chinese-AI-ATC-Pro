@@ -1744,3 +1744,11 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - Host.Core：`BridgeUserAircraftSessionTrackerTests.Observe_CallsignChangeRetiresOldClearanceSessionAndSnapshot`；`HostFlightAutomationTests`/`HostTaxiGuidanceTests` 夹具更新并验证遥测递增时间戳及 `ConfirmedNodeIds` 透传。
 - 本地结果：Core **1702/1702**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。测试 runner 需使用最新 `data/` 复制到输出目录。
 - 严格范围：上述为离线 Core/Host.Core 回归，不连接 MSFS、COM 或网络，不声称 PC 验证通过；统计不变。2-2 仍 🔄，2-3 暂停。
+
+
+## 2026-12-28 · 2-2 生产确定性审批源回归
+
+- Core 新增 `DeterministicAtcPhraseologyClearanceAuthorityTests`（18 项执行）：四类场景（推出/滑行/起飞/着陆）直接批准及正式 `AtcSession.GenerateApprovedPhraseologyAsync` 成功消费并拒绝重放；默认无审批源降级；空请求/缺部件、Review 失败或 SnapshotId 不一致、证据过期/未来时间/非 UTC、上下文/提案/字段不一致、场景与意图/席位/阶段不匹配、字段缺失或混入、GroundRouteId/跑道不一致、可选 RouteResolution 伪造/越界/端点不符、非法审批 ID、配置边界与固定时钟/固定 ID 可复现；全部为离线 Core 测试。
+- 本地命令与结果：Core **1720/1720**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。测试 runner 需使用最新 `data/` 复制到输出目录。
+- GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680)：Linux acceptance（job `161593499417`）Core 1720/1720、Host.Core 384/384、Python 11/11；Windows acceptance（job `161593499035`）Host.Core 384/384、WPF 0 警告 0 错误、Core 定向回归通过、官方 SDK Bridge 编译/链接与打包通过，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 严格范围：不连接 MSFS、COM、网络或语音；不声称真实许可签发或 PC 验证通过；历史文档截断保持原样，统计不变。

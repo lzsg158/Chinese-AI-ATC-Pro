@@ -1664,3 +1664,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - `RunwayConflictEvaluator`/`ApproachSequenceEvaluator` 将进近 traffic 的 ETA 按观测时间归一到评估时刻，统一时间基准并修正冲突/排序判断。
 - `AtcPhraseologyTemplateService` 保留跑道前导零（`09`/`09L`）；新话术数字统一为无千分位整数，高度/速度/航向边界与复诵规则一致（速度 1..999、航向 0..359），风速复诵可省略。
 - 测试：Core 增加 ETA 归一/非法值、遥测重复与旧时间戳、滑行未确认等待点、复诵播放阻断交接、手动转频保护、电台异步身份变化、话术边界/前导零/高度格式回归；Host.Core 增加身份清理回归并更新遥测夹具为递增时间戳。本地 Core **1702/1702**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**。未做 PC/MSFS/真实 COM 验证；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0，140 追踪项 ☑️72/🔄66/⚠️1/☐1，电脑验证 3/20，完整产品验收 0/44。2-2 仍 🔄，2-3 暂停。
+
+
+## 2026-12-28 · 2-2 生产确定性许可审批源
+
+- 新增 `src/ChineseAiAtc.Core/Services/DeterministicAtcPhraseologyClearanceAuthority.cs`：实现 `IAtcPhraseologyClearanceAuthority`，只对完整的同一不可变审批请求做确定性批准；默认不安装、不自动接线。严格校验审核/证据 ID、UTC 时效、请求与证据上下文、四类场景与席位/阶段、字段完整性和场景互斥、地面路线/跑道一致性、可选路线解析验证及审批 ID；异常和任意不满足均返回 `null`，无静态可变状态、无缓存、无重放。
+- 新增 `tests/ChineseAiAtc.Core.Tests/DeterministicAtcPhraseologyClearanceAuthorityTests.cs`（18 项执行）：四类场景直接批准与经 `AtcSession.GenerateApprovedPhraseologyAsync` 成功消费并拒绝重放、无审批源默认降级、非空/上下文/审核/证据/时间/字段/场景/路线/审批 ID 与配置边界拒绝、固定时钟和固定 ID 可复现；测试纯离线。
+- 严格不修改：`AtcSession.GenerateApprovedPhraseologyAsync` 校验/消费/降级逻辑、`IAtcPhraseologyClearanceAuthority` 接口、`HostOperationalClearanceRuntimeFactory`（不自动 new 审批源）、`MainWindow` 默认启动链、2-3、UI、COM/TTS、2A 数据或 44/140 统计。
+- 本地验证：Core **1720/1720**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**。GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680) Linux（job `161593499417`）与 Windows（job `161593499035`）均 **success**；离线测试与构建，`LIVE_MSFS_VALIDATION=NOT_RUN`。2-2 仍未整体关闭，2-3 暂停。

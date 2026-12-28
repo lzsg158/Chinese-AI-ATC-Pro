@@ -2641,3 +2641,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 无可信来源、拒绝、失效仍不给许可；成功时显示已生成话术，不进语音或设备队列，避免旧等待回复与授权文本同时播出。离线 JSON 审核永远不进入本链。
 - CI #85 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。当前桌面默认未配置可信源，真实机场、地面路径、跑道/交通/气象/电台实时证据与独立审批须接入，不代表生产许可或设备操作已可用。
 - R01.04、2-2 维持 🔄，2-3 暂停；统计和 PC 验证不变。
+
+
+## 2026-12-28 · 2-2 生产确定性许可审批源
+
+- 新增生产实现 `DeterministicAtcPhraseologyClearanceAuthority`：构造 UTC 时钟/审批 ID 生成器/审批有效期（默认5秒，上限1分钟）/证据上限（默认5秒，上限90分钟），只对完整、同一不可变请求返回 `AtcPhraseologyApprovalDecision`，否则安全返回 `null`。校验覆盖审核与证据 ID、UTC 时效、请求/证据/提案/会话上下文一致性、四类许可场景与席位阶段、字段完整且场景互斥、路线/跑道一致、可选路线解析验证和审批 ID；无缓存、无重放、无静态可变状态。
+- 默认不安装；未改 `AtcSession` 正式入口、接口、Host 工厂、默认主窗口链、2-3、UI、COM/TTS/MSFS 或统计。仅显式注入后才会参与正式审批消费。
+- 新增独立 Core 测试类，18 项执行（15 个方法）。本地 Core **1720/1720**、Host.Core **384/384**、Python **11/11**、WPF Host Release **0 警告 0 错误**。GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680) Linux job `161593499417`、Windows job `161593499035` 均 **success**；Windows `LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 状态口径不变：2-2 仍 🔄，2-3 暂停；没有真实频率、PC/MSFS/COM 验证或统计变化。

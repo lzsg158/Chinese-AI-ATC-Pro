@@ -13,7 +13,7 @@ This file distinguishes implemented Core contracts from planned integration boun
 - `AtcPhraseologyTemplateService.Generate` / `AtcResponseEngine.GeneratePhraseology` 不信任调用方审核状态；许可、非终点移交默认降级。内部 `FormatPreview` 只验证格式，不返回授权状态/字段。
 - `AtcSession.GenerateApprovedPhraseologyAsync(request, proposal, airportId, cancellationToken)`：仅受可信 Host 串行调用，先执行既有运行审核，后消费独立可信 `IAtcPhraseologyClearanceAuthority.ConsumeApproval` 返回的当前审批。精确绑定完整 `AtcPhraseologyApprovalRequest`、会话/机场/阶段/席位/提案、字段及证据；审批与提案 ID 单次消费，过期/撤销/无来源拒绝。仅推出/滑行/起飞/着陆，其他场景待相应运行授权来源。结果提供三项审批关联 ID；不直接播报或操作设备。
 - `RadioHandoffSessionV2.GenerateHandoffPhraseology(context, request)`：原始 pending 上下文、已验证的精确 2-1 路线、控制 epoch、阶段、复诵/播报、授权与源/目标频率绑定；使用当前单位发话；当前授权通过后固定为即时联系（`Immediate`），不接受调用方或路线种类推断的时机覆盖。
-- `RealAtcRouteResolver` 原始带有效项目频率计划的解析对象才可用于公开话术频率元数据；复制或反序列化需重新解析。生产可信目录、审批提供方和 Host/COM/MSFS 接入尚待实现/验证。详见 [当前接口](ATC_PHRASEOLOGY.md) 与 [最新交接](HANDOFF.md#latest)。
+- `RealAtcRouteResolver` 原始带有效项目频率计划的解析对象才可用于公开话术频率元数据；复制或反序列化需重新解析。生产审批源已提供但默认不安装（显式注入）；可信目录和真实 Host/COM/MSFS 接入尚待实现/验证。详见 [当前接口](ATC_PHRASEOLOGY.md) 与 [最新交接](HANDOFF.md#latest)。
 
 > 2026-12-17 · [阶段二接口和数据](STAGE_2_REVIEW.md#contracts) · [官方资料与兼容性](STAGE_2_REVIEW.md#sources)。现有 Bridge 的 COM1/2 主备频率独立采样，设备读数须实测。SimBrief、豆包语音、云账号及其余规划接口仍待实际接入。
 
@@ -1578,3 +1578,11 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `TaxiGuidanceRequest.ConfirmedNodeIds` 为显式确认的等待点/跑道节点集合；已越过的 `HoldShort`/`IlsHoldShort`/`Runway` 节点未确认时返回 `HOLD_SHORT_UNCONFIRMED`，不跳过。`TaxiGuidanceResult.NextNodeId` 返回下一节点 ID；Host `HostTaxiGuidanceUpdate.ConfirmedNodeIds` 透传该集合。
 - `RunwayApproachTrafficRecord.EstimatedSecondsToTouchdown` 定义为相对 `ObservedAtUtc` 的剩余秒数；`RunwayConflictEvaluator` 与 `ApproachSequenceEvaluator` 在评估时刻由 `now - ObservedAtUtc` 归一后再比较/排序。
 - `AtcPhraseologyTemplateService` 保留原始跑道 token（包括 `09`、`09L` 的前导零）；话术数字不使用千分位，速度限值 1..999、航向 0..359，风速复诵为可选。复诵纠错/分发高度文本同步无千分位。
+
+
+## 2026-12-28 · 2-2 生产确定性许可审批源
+
+- `DeterministicAtcPhraseologyClearanceAuthority` 实现 `IAtcPhraseologyClearanceAuthority`，构造 `(Func<DateTimeOffset>? utcNow=null, Func<string>? approvalIdFactory=null, TimeSpan? approvalValidity=null, TimeSpan? maximumEvidenceAge=null)`；默认审批有效期 5 秒（上限 1 分钟）、证据上限 5 秒（上限 90 分钟），默认审批 ID 为 GUID `N`。`ConsumeApproval(request)` 仅在完整校验通过时返回绑定同一请求对象的 `AtcPhraseologyApprovalDecision`，否则返回 `null`。
+- 校验：请求/Proposal/SessionContext/Review/Phraseology 非空；Review 为 `ValidatedForControllerReview` 且失败数为 0；证据快照 ID 与审核 ID 一致；证据/请求时间 UTC、不过期、不来自未来；证据与提案/上下文的 SessionId/Callsign/AirportId/ActiveStation/CurrentFlightPhase 一致；仅支持 RequestPushback/RequestTaxi/RequestTakeoff/RequestLanding 及其席位/阶段；Pilot 请求字段与上下文一致且不含 `UntrustedFields`；场景候选字段完整、合法、互斥；GroundRouteId 与 Proposal 一致；起飞/着陆 Runway 与 Proposal 一致；可选 RouteResolution 必须为已验证原始解析对象、索引合法、端点机场匹配；审批 ID 合法；到期时间不晚于证据有效边界。
+- 审批源无状态、线程安全、无缓存/重放；不修改 `AtcSession` 的消费/降级逻辑、接口、`HostOperationalClearanceRuntimeFactory`、主窗口默认链、UI、COM/TTS/MSFS 或统计。默认不安装，仅显式注入；未注入时 Host 保持 `RuntimeUnavailable`。
+- 新增 `tests/ChineseAiAtc.Core.Tests/DeterministicAtcPhraseologyClearanceAuthorityTests.cs` 18 项测试；本地 Core 1720/1720、Host.Core 384/384、Python 11/11、WPF Host Release 0 警告 0 错误。GitHub Actions CI #88（run 52254566680）Linux/Windows 均 success；2-2 仍未整体关闭。
