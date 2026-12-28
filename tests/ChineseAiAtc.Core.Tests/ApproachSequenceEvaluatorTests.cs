@@ -89,6 +89,32 @@ public sealed class ApproachSequenceEvaluatorTests
     }
 
     [TestMethod]
+    public void OrdersAndSpacesUsingNormalizedTouchdownTime()
+    {
+        // Raw estimates would order b before a; normalized to the
+        // evaluation clock a is 280 s and b is 283 s.
+        var ordering = _evaluator.Evaluate(Request(
+        [
+            Record("sim:a", 300, observed: Now.AddSeconds(-20)),
+            Record("sim:b", 285, observed: Now.AddSeconds(-2))
+        ]));
+        Assert.AreEqual(ApproachSequenceStatus.SequencedWithConflicts, ordering.Status);
+        Assert.AreEqual("sim:a", ordering.Entries[0].AircraftId);
+        Assert.AreEqual("sim:b", ordering.Entries[1].AircraftId);
+        Assert.AreEqual(280, ordering.Entries[0].EstimatedSecondsToTouchdown);
+
+        // Raw gap is 100 s but normalized gap is 80 s, below the minimum.
+        var spacing = _evaluator.Evaluate(Request(
+        [
+            Record("sim:a", 300),
+            Record("sim:b", 400, observed: Now.AddSeconds(-20))
+        ]));
+        Assert.AreEqual(ApproachSequenceStatus.SequencedWithConflicts, spacing.Status);
+        Assert.IsTrue(spacing.Issues.Any(i =>
+            i.Code == "APPROACH_TOUCHDOWN_SEPARATION_INSUFFICIENT"));
+    }
+
+    [TestMethod]
     public void UntrustedSourceRejectsWholeSequence()
     {
         var result = _evaluator.Evaluate(Request(

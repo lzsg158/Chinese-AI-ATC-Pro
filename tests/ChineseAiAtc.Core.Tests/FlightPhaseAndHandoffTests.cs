@@ -194,6 +194,33 @@ public sealed class AtcSessionControllerHandoffTests
         Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
     }
 
+    private static void StartPlaybackAndClearReadbackInstruction(AtcSession session)
+    {
+        session.ConfigureReadbackMode(ReadbackMode.ManualClick);
+        session.SetPendingReadbackInstruction(CreatePendingInstruction());
+        Assert.AreEqual(ReadbackDispatchStatus.ReadyToSpeak,
+            session.TryDispatchPendingReadback(ReadbackTrigger.ManualClick).Status);
+        Assert.AreEqual(ReadbackPlaybackOperationStatus.Started,
+            session.StartReadbackPlayback().Status);
+        Assert.AreEqual(ReadbackStatus.Correct,
+            session.VerifyReadback("CCA1234，跑道36号。").Status);
+        Assert.IsNull(session.PendingReadbackInstruction);
+        Assert.IsNotNull(session.ActiveReadbackPlaybackId);
+    }
+
+    [TestMethod]
+    public void TryBeginControllerHandoff_BlocksWhileReadbackPlaybackIsActive()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        StartPlaybackAndClearReadbackInstruction(session);
+
+        var result = session.TryBeginControllerHandoff(AtcStation.Tower, CreateFrequency());
+
+        Assert.AreEqual(ControllerHandoffStatus.ReadbackPending, result.Status);
+        Assert.IsNull(session.PendingHandoffStation);
+        Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
+    }
+
     [TestMethod]
     public void TryBeginControllerHandoff_AllowsAfterCorrectReadback()
     {

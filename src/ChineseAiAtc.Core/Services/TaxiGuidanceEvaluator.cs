@@ -78,6 +78,29 @@ public sealed class TaxiGuidanceEvaluator
             var d = Math.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
             if (d < bestDist) { bestDist = d; nextIndex = i + 1; }
         }
+        var confirmed = new HashSet<string>(StringComparer.Ordinal);
+        if (request.ConfirmedNodeIds is not null)
+        {
+            foreach (var id in request.ConfirmedNodeIds)
+            {
+                if (!string.IsNullOrWhiteSpace(id))
+                    confirmed.Add(id.Trim());
+            }
+        }
+
+        for (var i = 1; i < nextIndex; i++)
+        {
+            if (nodes[i].Stop is not (TaxiStop.HoldShort or TaxiStop.IlsHoldShort or TaxiStop.Runway))
+                continue;
+            if (confirmed.Contains(nodes[i].NodeId!.Trim()))
+                continue;
+            return new()
+            {
+                Issues = [new("HOLD_SHORT_UNCONFIRMED",
+                    $"滑行路线将越过未确认的等待点 {nodes[i].NodeId}，拒绝跳过，必须确认当前路线。")]
+            };
+        }
+
         var next = nodes[nextIndex];
         var nx = next.EastMm!.Value / 1000.0 - px;
         var ny = next.NorthMm!.Value / 1000.0 - py;
@@ -99,6 +122,7 @@ public sealed class TaxiGuidanceEvaluator
             ArrowBearingDegrees = Math.Round(bearing, 1),
             DistanceToNextNodeMeters = Math.Round(distNext, 1),
             NextTaxiwayName = string.IsNullOrWhiteSpace(next.TaxiwayName) ? null : name,
+            NextNodeId = next.NodeId!.Trim(),
             TurnInstruction = turn,
             HoldShortAhead = hold,
             Deviation = deviated ? TaxiDeviationState.Deviated : TaxiDeviationState.OnRoute,

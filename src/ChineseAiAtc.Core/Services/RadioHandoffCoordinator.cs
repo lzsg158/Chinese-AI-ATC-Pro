@@ -58,6 +58,7 @@ public sealed class RadioHandoffCoordinator
         if (begin.Status != ControllerHandoffStatus.PendingRadioVerification)
             return begin;
 
+        var handoffId = session.PendingHandoffId;
         var radioUnit = targetRadioUnit.Value;
         RadioState state;
         try
@@ -70,8 +71,13 @@ public sealed class RadioHandoffCoordinator
         }
         catch (Exception)
         {
+            if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                return HandoffChanged(session);
             return Result(session, ControllerHandoffStatus.RadioUnavailable, Msg(session, "读取 COM 电台状态时发生适配器异常；活动席位未改变，交接保持待确认。", "Adapter error while reading COM radio state; active station unchanged, handoff remains pending."));
         }
+
+        if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+            return HandoffChanged(session);
 
         if (!state.IsAvailable)
             return Result(session, ControllerHandoffStatus.RadioUnavailable, Msg(session, "无法读取目标 COM 电台；交接保持待确认状态。", "Cannot read the target COM radio; handoff remains pending."));
@@ -90,6 +96,9 @@ public sealed class RadioHandoffCoordinator
 
         if (state.StandbyFrequencyMHz != target.Frequency.FrequencyMHz)
         {
+            if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                return HandoffChanged(session);
+
             RadioOperationResult tuneResult;
             try
             {
@@ -104,8 +113,13 @@ public sealed class RadioHandoffCoordinator
             }
             catch (Exception)
             {
+                if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                    return HandoffChanged(session);
                 return Result(session, ControllerHandoffStatus.RadioTuneFailed, Msg(session, "写入 COM 备用频率时发生适配器异常；活动席位未改变，交接保持待确认。", "Adapter error while writing the COM standby frequency; active station unchanged, handoff remains pending."));
             }
+
+            if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                return HandoffChanged(session);
 
             if (!tuneResult.IsSuccess)
                 return Result(session, ControllerHandoffStatus.RadioTuneFailed, Msg(session, $"目标频率写入备用频率失败：{tuneResult.Message}", "Writing the target frequency to standby failed."));
@@ -120,8 +134,13 @@ public sealed class RadioHandoffCoordinator
             }
             catch (Exception)
             {
+                if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                    return HandoffChanged(session);
                 return Result(session, ControllerHandoffStatus.RadioUnavailable, Msg(session, "写入备用频率后读取 COM 状态时发生适配器异常；活动席位未改变，交接保持待确认。", "Adapter error reading COM state after standby write; active station unchanged, handoff remains pending."));
             }
+
+            if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                return HandoffChanged(session);
 
             if (!state.IsAvailable)
                 return Result(session, ControllerHandoffStatus.RadioUnavailable, Msg(session, "写入备用频率后无法重新读取 COM 电台状态。", "Cannot re-read COM radio state after standby write."));
@@ -150,6 +169,18 @@ public sealed class RadioHandoffCoordinator
                 ControllerHandoffStatus.PendingRadioVerification,
                 Msg(session, $"目标频率 {target.Frequency.FrequencyMHz:0.000} MHz 已准备到 {radioUnit} 备用频率；手动切换为活动频率后再核验。", $"Target frequency {target.Frequency.FrequencyMHz:0.000} MHz is ready on {radioUnit} standby; switch it to active manually, then verify."));
 
+        if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+            return HandoffChanged(session);
+
+        // Active-frequency transfer is a separate authorization from tuning
+        // standby. In manual mode this method must never write the active
+        // frequency before the session records a manual transfer authorization.
+        if (!session.IsHandoffTransferAuthorized)
+            return Result(
+                session,
+                ControllerHandoffStatus.AwaitingManualTransferAuthorization,
+                Msg(session, "当前转频方式尚未授权自动切换活动频率；目标频率保留在备用，请按手动流程授权后再核验。", "Active-frequency transfer is not authorized in the current mode; the target remains on standby until manual transfer authorization is recorded."));
+
         RadioOperationResult activateResult;
         try
         {
@@ -161,8 +192,13 @@ public sealed class RadioHandoffCoordinator
         }
         catch (Exception)
         {
+            if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                return HandoffChanged(session);
             return Result(session, ControllerHandoffStatus.RadioTuneFailed, Msg(session, "切换 COM 活动频率时发生适配器异常；逻辑席位未改变，交接保持待确认。", "Adapter error while switching the active COM frequency; logical station unchanged, handoff remains pending."));
         }
+
+        if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+            return HandoffChanged(session);
 
         if (!activateResult.IsSuccess)
             return Result(session, ControllerHandoffStatus.RadioTuneFailed, Msg(session, $"备用频率已准备，但切换为活动频率失败：{activateResult.Message}", "Standby frequency is ready, but switching it to active failed."));
@@ -178,8 +214,13 @@ public sealed class RadioHandoffCoordinator
         }
         catch (Exception)
         {
+            if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+                return HandoffChanged(session);
             return Result(session, ControllerHandoffStatus.RadioUnavailable, Msg(session, "切换频率后核验活动 COM 状态时发生适配器异常；逻辑席位未改变，交接保持待确认。", "Adapter error verifying active COM state after switching; logical station unchanged, handoff remains pending."));
         }
+
+        if (!IsSamePendingHandoff(session, handoffId, target.Station, target.Frequency))
+            return HandoffChanged(session);
 
         return session.TryConfirmControllerHandoff(target.Station, verifiedState);
     }
@@ -193,6 +234,7 @@ public sealed class RadioHandoffCoordinator
         var pendingStation = session.PendingHandoffStation;
         var pendingFrequency = session.PendingHandoffFrequency;
         var pendingRadioUnit = pendingFrequency?.RadioUnit;
+        var pendingHandoffId = session.PendingHandoffId;
         if (pendingStation is null || pendingRadioUnit is null)
             return Result(session, ControllerHandoffStatus.NoPendingHandoff, Msg(session, "当前没有具备频率信息的待确认交接。", "No pending handoff with frequency information exists."));
 
@@ -209,11 +251,29 @@ public sealed class RadioHandoffCoordinator
         }
         catch (Exception)
         {
+            if (!IsSamePendingHandoff(session, pendingHandoffId, pendingStation.Value, pendingFrequency!))
+                return HandoffChanged(session);
             return Result(session, ControllerHandoffStatus.RadioUnavailable, Msg(session, "读取待确认 COM 状态时发生适配器异常；逻辑席位保持不变。", "Adapter error reading pending COM state; logical station unchanged."));
         }
 
+        if (!IsSamePendingHandoff(session, pendingHandoffId, pendingStation.Value, pendingFrequency!))
+            return HandoffChanged(session);
+
         return session.TryConfirmControllerHandoff(pendingStation.Value, state);
     }
+
+    private static bool IsSamePendingHandoff(
+        AtcSession session,
+        string? handoffId,
+        AtcStation station,
+        FrequencyAssignment frequency) =>
+        !string.IsNullOrEmpty(handoffId)
+        && session.PendingHandoffId == handoffId
+        && session.PendingHandoffStation == station
+        && session.PendingHandoffFrequency == frequency;
+
+    private static ControllerHandoffResult HandoffChanged(AtcSession session) =>
+        Result(session, ControllerHandoffStatus.NoPendingHandoff, Msg(session, "待确认的席位交接已变化或结束，本次操作未继续写入电台。", "The pending handoff changed or ended; no further radio write was performed."));
 
     private static bool IsFreshObservation(DateTimeOffset observedAt)
     {

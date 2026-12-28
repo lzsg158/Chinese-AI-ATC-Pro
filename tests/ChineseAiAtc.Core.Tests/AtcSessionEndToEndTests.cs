@@ -52,7 +52,7 @@ public sealed class AtcSessionEndToEndTests
         StringAssert.Contains(session.LastReadbackCorrection.Text, "应为3000英尺");
 
         var correct = session.VerifyReadback(
-            "CCA1234，跑道36号，保持高度3,000英尺，航向270度，速度180节。");
+            "CCA1234，跑道36号，保持高度3000英尺，航向270度，速度180节。");
         Assert.AreEqual(ReadbackStatus.Correct, correct.Status);
         Assert.IsNull(session.PendingReadbackInstruction);
         Assert.AreEqual(ReadbackCorrectionStatus.NoCorrectionRequired, session.LastReadbackCorrection!.Status);

@@ -41,7 +41,8 @@ public sealed class TelemetryFlightPhaseInferenceTests
         TelemetryFlightPhaseInference result = null!;
         for (var i = 0; i < samples; i++)
         {
-            result = service.Infer(current, snapshot, context);
+            var sample = snapshot with { Timestamp = snapshot.Timestamp.AddMilliseconds(i) };
+            result = service.Infer(current, sample, context);
         }
 
         return result;
@@ -301,15 +302,16 @@ public sealed class TelemetryFlightPhaseInferenceTests
             onGround: false, groundSpeed: 450, verticalSpeed: 0, altitude: 35000);
 
         var first = service.Infer(FlightPhase.Cruise, noisy);
+        noisy = noisy with { Timestamp = noisy.Timestamp.AddMilliseconds(1) };
         Assert.AreEqual(TelemetryPhaseInferenceStatus.Debouncing, first.Status);
         Assert.IsFalse(first.ShouldTransition);
         Assert.AreEqual(1, first.ConsecutiveSamples);
 
         // Noise passes; the candidate must reset instead of accumulating.
-        var second = service.Infer(FlightPhase.Cruise, level);
+        var second = service.Infer(FlightPhase.Cruise, level with { Timestamp = level.Timestamp.AddMilliseconds(2) });
         Assert.AreEqual(TelemetryPhaseInferenceStatus.NoChange, second.Status);
 
-        var third = service.Infer(FlightPhase.Cruise, noisy);
+        var third = service.Infer(FlightPhase.Cruise, noisy with { Timestamp = noisy.Timestamp.AddMilliseconds(2) });
         Assert.AreEqual(TelemetryPhaseInferenceStatus.Debouncing, third.Status);
         Assert.AreEqual(1, third.ConsecutiveSamples);
     }
@@ -326,8 +328,11 @@ public sealed class TelemetryFlightPhaseInferenceTests
         TelemetryFlightPhaseInference result = null!;
         for (var i = 0; i < 6; i++)
         {
-            result = service.Infer(
-                FlightPhase.Cruise, i % 2 == 0 ? descent : climb);
+            var candidate = (i % 2 == 0 ? descent : climb) with
+            {
+                Timestamp = Now.AddMilliseconds(i)
+            };
+            result = service.Infer(FlightPhase.Cruise, candidate);
             Assert.IsFalse(result.ShouldTransition);
         }
     }
@@ -372,6 +377,40 @@ public sealed class TelemetryFlightPhaseInferenceTests
 
         Assert.IsTrue(result.Message.Contains("Telemetry infers"));
         Assert.IsTrue(result.Basis.Any(line => line.Contains("On ground")));
+    }
+
+    [TestMethod]
+    public void Infer_ReplayedTimestamp_DoesNotAdvanceDebounceOrSuggest()
+    {
+        var service = CreateService();
+        var sample = Snapshot(groundSpeed: 15, timestamp: Now);
+        var second = sample with { Timestamp = Now.AddMilliseconds(1) };
+
+        var first = service.Infer(FlightPhase.Parked, sample);
+        var secondResult = service.Infer(FlightPhase.Parked, second);
+        var replay = service.Infer(FlightPhase.Parked, second);
+
+        Assert.AreEqual(TelemetryPhaseInferenceStatus.Debouncing, first.Status);
+        Assert.AreEqual(TelemetryPhaseInferenceStatus.Debouncing, secondResult.Status);
+        Assert.AreEqual(2, secondResult.ConsecutiveSamples);
+        Assert.AreEqual(TelemetryPhaseInferenceStatus.DuplicateTelemetry, replay.Status);
+        Assert.AreEqual(2, replay.ConsecutiveSamples);
+        Assert.IsFalse(replay.ShouldTransition);
+        Assert.IsTrue(replay.Basis.Any(line => line.Contains("重复")));
+    }
+
+    [TestMethod]
+    public void Infer_OlderTimestampReplay_RejectedAsDuplicate()
+    {
+        var service = CreateService();
+        var newer = Snapshot(groundSpeed: 15, timestamp: Now);
+        var older = Snapshot(groundSpeed: 15, timestamp: Now.AddMilliseconds(-1));
+
+        service.Infer(FlightPhase.Parked, newer);
+        var result = service.Infer(FlightPhase.Parked, older);
+
+        Assert.AreEqual(TelemetryPhaseInferenceStatus.DuplicateTelemetry, result.Status);
+        Assert.IsFalse(result.ShouldTransition);
     }
 
     [TestMethod]

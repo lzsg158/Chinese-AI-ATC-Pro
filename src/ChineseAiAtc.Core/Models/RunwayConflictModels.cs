@@ -73,7 +73,10 @@ public sealed record RunwayApproachTrafficRecord
     public string? AirportRecordId { get; init; }
     public string? RunwayDesignator { get; init; }
 
-    /// <summary>Estimated seconds to touchdown. Null = unknown; never guessed.</summary>
+    /// <summary>
+    /// Estimated seconds to touchdown, relative to
+    /// <see cref="ObservedAtUtc"/>. Null = unknown; never guessed.
+    /// </summary>
     public double? EstimatedSecondsToTouchdown { get; init; }
 
     public string? Source { get; init; }

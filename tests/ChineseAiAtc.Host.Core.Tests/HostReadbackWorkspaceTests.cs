@@ -40,7 +40,7 @@ public sealed class HostReadbackWorkspaceTests
         Assert.AreEqual(ReadbackDispatchStatus.ReadyToSpeak, result.Status);
         var snapshot = readback.GetSnapshot(key)!;
         Assert.AreEqual(ReadbackMode.Automatic, snapshot.Mode);
-        Assert.AreEqual("CCA1234，保持高度3,000英尺。", snapshot.LastDispatch!.Text);
+        Assert.AreEqual("CCA1234，保持高度3000英尺。", snapshot.LastDispatch!.Text);
         Assert.IsNotNull(snapshot.PendingInstruction);
         Assert.AreEqual(0, snapshot.HistoryCount);
     }

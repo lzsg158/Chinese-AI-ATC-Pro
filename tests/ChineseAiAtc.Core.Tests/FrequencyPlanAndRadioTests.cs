@@ -607,6 +607,24 @@ public sealed class RadioHandoffCoordinatorTests
     }
 
     [TestMethod]
+    public async Task ManualHandoff_DoesNotWriteActiveFrequencyWhenAutoActivateIsRequested()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        session.ConfigureFrequencyTransferMode(FrequencyTransferMode.Manual);
+        var radio = new FakeRadioController(RadioUnit.COM1, activeFrequencyMHz: 121.775m);
+        var coordinator = new RadioHandoffCoordinator(CreateCatalog(), radio);
+
+        var result = await coordinator.PrepareHandoffAsync(
+            session, "POS-GND", "POS-TWR", automaticallyActivateStandby: true);
+
+        Assert.AreEqual(ControllerHandoffStatus.AwaitingManualTransferAuthorization, result.Status);
+        Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
+        Assert.AreEqual(121.775m, radio.State.ActiveFrequencyMHz);
+        Assert.AreEqual(118.275m, radio.State.StandbyFrequencyMHz);
+        Assert.AreEqual(0, radio.ActivateStandbyCallCount);
+    }
+
+    [TestMethod]
     public async Task PrepareHandoff_BlocksWhileReadbackIsPending()
     {
         var session = CreateSessionAtTakeoffPhase();
@@ -639,6 +657,54 @@ public sealed class RadioHandoffCoordinatorTests
         Assert.AreEqual(ControllerHandoffStatus.WrongTarget, result.Status);
         Assert.IsNull(session.PendingHandoffStation);
         Assert.AreEqual(0, radio.ReadCallCount);
+    }
+
+    [TestMethod]
+    public async Task PrepareHandoff_StopsWhenIdentityChangesDuringRadioRead()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        var radio = new FakeRadioController(RadioUnit.COM1, activeFrequencyMHz: 121.775m);
+        var readCount = 0;
+        radio.OnRead = () =>
+        {
+            readCount++;
+            if (readCount == 1)
+                session.UpdateAircraft(new AircraftSnapshot { Callsign = "CES5678" });
+        };
+        var coordinator = new RadioHandoffCoordinator(CreateCatalog(), radio);
+
+        var result = await coordinator.PrepareHandoffAsync(
+            session, "POS-GND", "POS-TWR", automaticallyActivateStandby: true);
+
+        Assert.AreEqual(ControllerHandoffStatus.NoPendingHandoff, result.Status);
+        Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
+        Assert.IsNull(session.PendingHandoffStation);
+        Assert.AreEqual(0, radio.TuneStandbyCallCount);
+        Assert.AreEqual(0, radio.ActivateStandbyCallCount);
+    }
+
+    [TestMethod]
+    public async Task VerifyPendingHandoff_StopsWhenIdentityChangesDuringRadioRead()
+    {
+        var session = CreateSessionAtTakeoffPhase();
+        var radio = new FakeRadioController(RadioUnit.COM1, activeFrequencyMHz: 121.775m);
+        var coordinator = new RadioHandoffCoordinator(CreateCatalog(), radio);
+        var prepared = await coordinator.PrepareHandoffAsync(
+            session, "POS-GND", "POS-TWR", automaticallyActivateStandby: false);
+        Assert.AreEqual(ControllerHandoffStatus.PendingRadioVerification, prepared.Status);
+
+        radio.State = radio.State with
+        {
+            ActiveFrequencyMHz = 118.275m,
+            ObservedAt = DateTimeOffset.UtcNow
+        };
+        radio.OnRead = () => session.UpdateAircraft(new AircraftSnapshot { Callsign = "CES5678" });
+
+        var result = await coordinator.VerifyPendingHandoffAsync(session);
+
+        Assert.AreEqual(ControllerHandoffStatus.NoPendingHandoff, result.Status);
+        Assert.AreEqual(AtcStation.Ground, session.ActiveStation);
+        Assert.IsNull(session.PendingHandoffStation);
     }
 
     [TestMethod]
@@ -704,6 +770,7 @@ public sealed class RadioHandoffCoordinatorTests
         public int ReadCallCount { get; private set; }
         public int TuneStandbyCallCount { get; private set; }
         public int ActivateStandbyCallCount { get; private set; }
+        public Action? OnRead { get; set; }
 
         public FakeRadioController(
             RadioUnit radioUnit,
@@ -737,6 +804,7 @@ public sealed class RadioHandoffCoordinatorTests
             CancellationToken cancellationToken = default)
         {
             ReadCallCount++;
+            OnRead?.Invoke();
             return Task.FromResult(State with { ObservedAt = DateTimeOffset.UtcNow });
         }
 

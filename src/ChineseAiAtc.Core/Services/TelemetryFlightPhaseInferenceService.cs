@@ -23,6 +23,7 @@ public sealed class TelemetryFlightPhaseInferenceService
 
     private FlightPhase _candidatePhase = FlightPhase.Unknown;
     private int _candidateSamples;
+    private DateTimeOffset? _lastTelemetryTimestamp;
 
     public TelemetryFlightPhaseInferenceService(
         TelemetryFlightPhaseOptions? options = null,
@@ -40,6 +41,7 @@ public sealed class TelemetryFlightPhaseInferenceService
         {
             _candidatePhase = FlightPhase.Unknown;
             _candidateSamples = 0;
+            _lastTelemetryTimestamp = null;
         }
     }
 
@@ -106,6 +108,28 @@ public sealed class TelemetryFlightPhaseInferenceService
                     basis);
             }
 
+            if (_lastTelemetryTimestamp is { } lastTimestamp
+                && snapshot.Timestamp <= lastTimestamp)
+            {
+                basis.Add(Msg(
+                    $"遥测时间戳 {snapshot.Timestamp:O} 未晚于上次样本 {lastTimestamp:O}，按重复样本忽略，不增加防抖计数。",
+                    $"Telemetry timestamp {snapshot.Timestamp:O} is not later than the previous sample {lastTimestamp:O}; treated as a duplicate and does not advance debounce."));
+                return new TelemetryFlightPhaseInference
+                {
+                    CurrentPhase = currentPhase,
+                    InferredPhase = currentPhase,
+                    Status = TelemetryPhaseInferenceStatus.DuplicateTelemetry,
+                    Confidence = TelemetryPhaseConfidence.None,
+                    ShouldTransition = false,
+                    ConsecutiveSamples = _candidateSamples,
+                    Basis = basis,
+                    Message = Msg(
+                        "遥测时间戳未前进，视为重复样本；保持当前阶段和原有防抖进度。",
+                        "Telemetry timestamp did not advance; treated as a duplicate; current phase and debounce progress are unchanged.")
+                };
+            }
+
+            _lastTelemetryTimestamp = snapshot.Timestamp;
             var heightAboveGround = ResolveHeightAboveGround(snapshot, context, basis, Msg);
             if (heightAboveGround is < -100)
             {

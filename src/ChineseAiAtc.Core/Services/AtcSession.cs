@@ -347,6 +347,11 @@ public sealed class AtcSession
                 ControllerHandoffStatus.NoExpectedHandoff,
                 Msg("尚未设置初始活动管制席位，不能开始席位交接。", "No initial active controller station is set; handoff cannot start."));
 
+        if (_activeReadbackPlayback is not null)
+            return HandoffResult(
+                ControllerHandoffStatus.ReadbackPending,
+                Msg("复诵播报尚未结束，暂不能开始席位交接。", "The readback playback is still active; handoff cannot start yet."));
+
         if (PendingReadbackInstruction is not null)
             return HandoffResult(
                 ControllerHandoffStatus.ReadbackPending,
@@ -428,6 +433,11 @@ public sealed class AtcSession
             return HandoffResult(
                 ControllerHandoffStatus.StaleTarget,
                 Msg("交接目标已过期或与待交接席位不一致。", "The handoff target is stale or does not match the pending station."));
+
+        if (_activeReadbackPlayback is not null)
+            return HandoffResult(
+                ControllerHandoffStatus.ReadbackPending,
+                Msg("复诵播报尚未结束，暂不能完成席位交接。", "The readback playback is still active; handoff cannot complete yet."));
 
         if (PendingReadbackInstruction is not null)
             return HandoffResult(
@@ -612,6 +622,11 @@ public sealed class AtcSession
                 Status = status,
                 Message = message
             };
+
+        if (_activeReadbackPlayback is not null)
+            return Result(
+                HandoffTransferAuthorizationStatus.ReadbackPending,
+                Msg("复诵播报尚未结束，暂不能授权转频。", "The readback playback is still active; transfer cannot be authorized yet."));
 
         if (PendingReadbackInstruction is not null)
             return Result(

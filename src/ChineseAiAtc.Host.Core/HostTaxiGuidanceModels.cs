@@ -9,6 +9,7 @@ public sealed record HostTaxiGuidanceUpdate
     public TaxiPositionRecord? Position { get; init; }
     public IReadOnlyList<TaxiGuidanceNode?>? RouteNodes { get; init; }
     public bool? RouteSetComplete { get; init; }
+    public IReadOnlyCollection<string>? ConfirmedNodeIds { get; init; }
 }
 
 public enum HostTaxiGuidanceStatus { Rejected, Guided, ManualGuided }

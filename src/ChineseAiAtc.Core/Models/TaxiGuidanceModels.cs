@@ -37,6 +37,11 @@ public sealed record TaxiGuidanceRequest
     public IReadOnlyList<TaxiGuidanceNode?>? RouteNodes { get; init; }
     /// <summary>True only when the route node set is known complete.</summary>
     public bool? RouteSetComplete { get; init; }
+    /// <summary>
+    /// Hold-short / runway nodes explicitly confirmed for crossing. A node
+    /// omitted here is treated as unconfirmed; guidance refuses to skip it.
+    /// </summary>
+    public IReadOnlyCollection<string>? ConfirmedNodeIds { get; init; }
 }
 
 /// <summary>
@@ -52,6 +57,7 @@ public sealed record TaxiGuidanceResult
     public double? ArrowBearingDegrees { get; init; }
     public double? DistanceToNextNodeMeters { get; init; }
     public string? NextTaxiwayName { get; init; }
+    public string? NextNodeId { get; init; }
     public string? TurnInstruction { get; init; }
     public bool HoldShortAhead { get; init; }
     public TaxiDeviationState Deviation { get; init; }

@@ -122,12 +122,13 @@ public sealed partial class RunwayConflictEvaluator
             conflicts.Add(occupant.AircraftId!.Trim());
         }
 
+        var trustedNow = now!.Value;
         if (request.Operation == RunwayOperation.Landing)
         {
             var subjectEta = request.SubjectEstimatedSecondsToTouchdown!.Value;
             foreach (var approach in approaches)
             {
-                var otherEta = approach.EstimatedSecondsToTouchdown!.Value;
+                var otherEta = NormalizeApproachEta(approach, trustedNow);
                 if (Math.Abs(otherEta - subjectEta)
                     < _options.MinApproachTouchdownSeparationSeconds)
                 {
@@ -141,7 +142,7 @@ public sealed partial class RunwayConflictEvaluator
         {
             foreach (var approach in approaches)
             {
-                if (approach.EstimatedSecondsToTouchdown!.Value
+                if (NormalizeApproachEta(approach, trustedNow)
                     <= _options.GroundOperationApproachGuardSeconds)
                 {
                     conflictIssues.Add(new("APPROACH_TRAFFIC_IMMINENT",
@@ -162,6 +163,13 @@ public sealed partial class RunwayConflictEvaluator
             TrustedRunwayState = trustedRunway,
             ChineseText = $"{name}，跑道{runway}未发现地空冲突；这不是起飞或着陆许可，等待塔台指令。"
         };
+    }
+
+    private static double NormalizeApproachEta(
+        RunwayApproachTrafficRecord record, DateTimeOffset evaluationTime)
+    {
+        var elapsedSeconds = (evaluationTime - record.ObservedAtUtc!.Value).TotalSeconds;
+        return record.EstimatedSecondsToTouchdown!.Value - elapsedSeconds;
     }
 
     private List<RunwayOccupantRecord> ValidateOccupants(

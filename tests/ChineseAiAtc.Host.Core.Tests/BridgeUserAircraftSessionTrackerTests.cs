@@ -121,6 +121,27 @@ public sealed class BridgeUserAircraftSessionTrackerTests
     }
 
     [TestMethod]
+    public void Observe_CallsignChangeRetiresOldClearanceSessionAndSnapshot()
+    {
+        var workspace = new HostSessionWorkspace();
+        var tracker = new BridgeUserAircraftSessionTracker(workspace, AtcStation.Ground);
+        tracker.Observe(Telemetry(CallsignTelemetry("CCA1234")));
+        var oldSessionId = workspace.Sessions.Single().SessionId;
+        var oldSnapshot = workspace.GetClearanceSessionSnapshotBySessionId(oldSessionId);
+        Assert.IsNotNull(oldSnapshot);
+
+        var changed = tracker.Observe(Telemetry(CallsignTelemetry("CES5678")));
+
+        Assert.IsTrue(changed);
+        Assert.IsNull(workspace.GetClearanceSessionSnapshotBySessionId(oldSessionId));
+        Assert.IsNull(workspace.GetClearanceSessionSnapshot("sim:user")?.ActiveFlightPlan);
+        var newSnapshot = workspace.GetClearanceSessionSnapshot(BridgeUserAircraftSessionTracker.AircraftKey);
+        Assert.IsNotNull(newSnapshot);
+        Assert.AreNotEqual(oldSessionId, newSnapshot!.SessionId);
+        Assert.AreEqual("CES5678", newSnapshot.Callsign);
+    }
+
+    [TestMethod]
     public void Observe_NewFlightSequenceReplacesSameCallsignSession()
     {
         var workspace = new HostSessionWorkspace();

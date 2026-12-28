@@ -93,8 +93,12 @@ public sealed class HostFlightAutomationTests
         var taxiing = Snapshot(groundSpeed: 12);
 
         var first = coordinator.ApplyTelemetryPhase("sim:user", taxiing);
-        var second = coordinator.ApplyTelemetryPhase("sim:user", taxiing);
-        var third = coordinator.ApplyTelemetryPhase("sim:user", taxiing);
+        _now = _now.AddSeconds(1);
+        var second = coordinator.ApplyTelemetryPhase(
+            "sim:user", Snapshot(groundSpeed: 12));
+        _now = _now.AddSeconds(1);
+        var third = coordinator.ApplyTelemetryPhase(
+            "sim:user", Snapshot(groundSpeed: 12));
 
         Assert.AreEqual(AutomaticPhaseApplicationStatus.Debouncing, first.Status);
         Assert.AreEqual(AutomaticPhaseApplicationStatus.Debouncing, second.Status);
@@ -505,6 +509,7 @@ public sealed class HostFlightAutomationTests
             FlightPhase.Taxi, probe.GetSummary("sim:user")!.CurrentFlightPhase);
 
         // Telemetry through the entry drives automatic phase application.
+        _now = _now.AddSeconds(1);
         var taxi = coordinator.ObserveUserTelemetry(
             Telemetry(groundSpeed: 12), AtcStation.Ground, "REC-1");
         Assert.AreEqual(
@@ -516,6 +521,7 @@ public sealed class HostFlightAutomationTests
         var manual = coordinator.TransitionFlightPhaseManually(
             "sim:user", FlightPhase.Taxi, FlightPhase.Takeoff);
         Assert.IsTrue(manual.IsAccepted);
+        _now = _now.AddSeconds(1);
         var held = coordinator.ObserveUserTelemetry(
             Telemetry(groundSpeed: 0), AtcStation.Ground, "REC-1");
         Assert.AreEqual(

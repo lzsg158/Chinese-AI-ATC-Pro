@@ -15,6 +15,9 @@ public enum TelemetryPhaseInferenceStatus
     /// <summary>The snapshot timestamp is too old (or too far in the future) to trust.</summary>
     StaleTelemetry,
 
+    /// <summary>The snapshot reuses or predates the previous timestamp; it is not a new sample.</summary>
+    DuplicateTelemetry,
+
     /// <summary>Telemetry values are physically invalid (NaN, negative speed, etc.).</summary>
     InvalidTelemetry,
 

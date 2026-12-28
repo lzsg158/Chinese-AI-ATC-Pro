@@ -58,6 +58,36 @@ public sealed class TaxiGuidanceEvaluatorTests
     }
 
     [TestMethod]
+    public void UnconfirmedHoldShortCannotBeSkipped()
+    {
+        var route = Route().Append(new TaxiGuidanceNode
+        {
+            NodeId = "n4", EastMm = 200_000, NorthMm = 100_000,
+            TaxiwayName = "C", Stop = TaxiStop.Normal
+        }).ToArray();
+        var beyondHold = Req(Pos(150_000, 100_000, heading: 0)) with
+        {
+            RouteNodes = route
+        };
+
+        var rejected = _eval.Evaluate(beyondHold);
+        Assert.IsFalse(rejected.IsAccepted);
+        Assert.IsTrue(rejected.Issues.Any(i => i.Code == "HOLD_SHORT_UNCONFIRMED"));
+
+        var confirmed = _eval.Evaluate(beyondHold with { ConfirmedNodeIds = ["n3"] });
+        Assert.IsTrue(confirmed.IsAccepted);
+        Assert.AreEqual("n4", confirmed.NextNodeId);
+        Assert.IsFalse(confirmed.HoldShortAhead);
+    }
+
+    [TestMethod]
+    public void NextNodeIdIsReportedForOrdinaryGuidance()
+    {
+        var r = _eval.Evaluate(Req());
+        Assert.AreEqual("n2", r.NextNodeId);
+    }
+
+    [TestMethod]
     public void StaleInventedOrMissingPositionRejected()
     {
         Assert.IsFalse(_eval.Evaluate(Req(Pos(observed: Now.AddMinutes(-5)))).IsAccepted);

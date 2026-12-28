@@ -104,7 +104,7 @@ public sealed class AtcPhraseologyLanguageTests
     public void Parse_EnglishReadbackFieldsAreRecognized()
     {
         var request = new AtcIntentParser().Parse(
-            "CCA1234, runway 36 left, maintain 3,000 feet, heading 270, speed 180 knots.");
+            "CCA1234, runway 36 left, maintain 3000 feet, heading 270, speed 180 knots.");
 
         Assert.AreEqual("CCA1234", request.Callsign);
         Assert.AreEqual("36L", request.ReportedRunway);
@@ -147,7 +147,7 @@ public sealed class AtcPhraseologyLanguageTests
         Assert.AreEqual(ReadbackDispatchStatus.ReadyToSpeak, dispatch.Status);
         Assert.AreEqual(AtcPhraseologyLanguage.English, dispatch.Language);
         StringAssert.Contains(dispatch.Text, "runway 36 left");
-        StringAssert.Contains(dispatch.Text, "maintain 3,000 feet");
+        StringAssert.Contains(dispatch.Text, "maintain 3000 feet");
         StringAssert.Contains(dispatch.Text, "heading 270");
         StringAssert.Contains(dispatch.Text, "speed 180 knots");
 
@@ -184,7 +184,7 @@ public sealed class AtcPhraseologyLanguageTests
         StringAssert.Contains(correction.Text,
             "runway readback incorrect, expect runway 36 left, you read back runway 36 right");
         StringAssert.Contains(correction.Text,
-            "altitude readback incorrect, expect 3,000 feet, you read back 4,000 feet");
+            "altitude readback incorrect, expect 3000 feet, you read back 4000 feet");
         StringAssert.Contains(correction.Text, "Read back the full instruction again.");
     }
 

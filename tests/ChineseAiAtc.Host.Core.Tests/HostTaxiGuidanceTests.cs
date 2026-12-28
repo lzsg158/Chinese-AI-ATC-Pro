@@ -53,6 +53,31 @@ public sealed class HostTaxiGuidanceTests
     }
 
     [TestMethod]
+    public void SkippedHoldShortRequiresExplicitConfirmation()
+    {
+        var coordinator = Setup();
+        var baseUpdate = Update();
+        var route = baseUpdate.RouteNodes!.Append(new TaxiGuidanceNode
+        {
+            NodeId = "n3", EastMm = 200_000, NorthMm = 0,
+            TaxiwayName = "B", Stop = TaxiStop.Normal
+        }).ToArray();
+        var beyond = baseUpdate with
+        {
+            Position = baseUpdate.Position! with { EastMm = 150_000, NorthMm = 0 },
+            RouteNodes = route
+        };
+
+        Assert.AreEqual(HostTaxiGuidanceStatus.Rejected,
+            coordinator.ObserveTaxiGuidance("sim:user", beyond).Status);
+
+        var confirmed = beyond with { ConfirmedNodeIds = ["n2"] };
+        var accepted = coordinator.ObserveTaxiGuidance("sim:user", confirmed);
+        Assert.AreEqual(HostTaxiGuidanceStatus.Guided, accepted.Status);
+        Assert.AreEqual("n3", accepted.Guidance!.NextNodeId);
+    }
+
+    [TestMethod]
     public void TakeoverStopsAutomaticManualWorksStaleRejected()
     {
         var coordinator = Setup();

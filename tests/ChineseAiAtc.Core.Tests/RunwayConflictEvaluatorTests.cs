@@ -154,7 +154,7 @@ public sealed class RunwayConflictEvaluatorTests
         var separated = Evaluate(Request(RunwayOperation.Landing) with
         {
             SubjectEstimatedSecondsToTouchdown = 300,
-            Approaches = [Approach(etaSeconds: 390)]
+            Approaches = [Approach(etaSeconds: 395)]
         });
         Assert.IsTrue(separated.IsAccepted);
     }
@@ -174,8 +174,28 @@ public sealed class RunwayConflictEvaluatorTests
             AssertRejectedWith(result, "APPROACH_TRAFFIC_IMMINENT");
         }
 
-        var distant = Evaluate(Request() with { Approaches = [Approach(etaSeconds: 121)] });
+        var distant = Evaluate(Request() with { Approaches = [Approach(etaSeconds: 126)] });
         Assert.IsTrue(distant.IsAccepted);
+    }
+
+    [TestMethod]
+    public void ApproachEta_IsNormalizedToEvaluationTime()
+    {
+        // 400 s observed 20 s ago is 380 s remaining at evaluation time:
+        // the 80 s gap to the subject is below 90 s, unlike the raw 100 s.
+        var landingConflict = Evaluate(Request(RunwayOperation.Landing) with
+        {
+            SubjectEstimatedSecondsToTouchdown = 300,
+            Approaches = [Approach(etaSeconds: 400) with { ObservedAtUtc = Now.AddSeconds(-20) }]
+        });
+        AssertRejectedWith(landingConflict, "APPROACH_TOUCHDOWN_SEPARATION_INSUFFICIENT");
+
+        // 130 s observed 20 s ago is 110 s remaining, inside the 120 s guard.
+        var groundConflict = Evaluate(Request() with
+        {
+            Approaches = [Approach(etaSeconds: 130) with { ObservedAtUtc = Now.AddSeconds(-20) }]
+        });
+        AssertRejectedWith(groundConflict, "APPROACH_TRAFFIC_IMMINENT");
     }
 
     [TestMethod]

@@ -404,9 +404,10 @@ public sealed class AtcPhraseologyTemplateTests
             RouteResolution = resolution,
             CurrentSegmentIndex = 2
         });
-        StringAssert.Contains(explicitImmediateInTakeoffContext.Text, "起飞后联系");
+        Assert.IsFalse(explicitImmediateInTakeoffContext.Text.Contains("起飞后联系"));
+        StringAssert.Contains(explicitImmediateInTakeoffContext.Text, "联系");
         Assert.AreEqual(
-            AtcPhraseologyHandoffCondition.AfterTakeoff,
+            AtcPhraseologyHandoffCondition.Immediate,
             explicitImmediateInTakeoffContext.HandoffCondition);
 
         var goAroundReport = _service.FormatPreview(new AtcPhraseologyTemplateRequest
@@ -771,6 +772,84 @@ public sealed class AtcPhraseologyTemplateTests
         Assert.IsFalse(result.Lines.Any(line => line.Kind == AtcPhraseologyLineKind.Handoff));
         Assert.AreEqual(0, result.ExpectedReadbacks.Count);
         Assert.IsNull(result.HandoffCondition);
+    }
+
+    [TestMethod]
+    public void ReportBoundaries_AlignWithReadbackRules()
+    {
+        var speedZero = _service.FormatPreview(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportSpeed) with { ReportedSpeedKnots = 0 },
+            Scenario = AtcPhraseologyScenario.ReportSpeed
+        });
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, speedZero.Status);
+        Assert.IsTrue(speedZero.Issues.Any(issue => issue.Code == AtcPhraseologyIssueCodes.SpeedInvalid));
+
+        var heading360 = _service.FormatPreview(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportHeading) with { ReportedHeadingDegrees = 360 },
+            Scenario = AtcPhraseologyScenario.ReportHeading
+        });
+        Assert.AreEqual(AtcPhraseologyStatus.Degraded, heading360.Status);
+        Assert.IsTrue(heading360.Issues.Any(issue => issue.Code == AtcPhraseologyIssueCodes.HeadingInvalid));
+
+        var speedOne = _service.FormatPreview(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportSpeed) with { ReportedSpeedKnots = 1 },
+            Scenario = AtcPhraseologyScenario.ReportSpeed
+        });
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, speedOne.Status);
+        StringAssert.Contains(speedOne.Text, "报告速度1节");
+    }
+
+    [TestMethod]
+    public void RunwayFormat_PreservesAuthoredLeadingZero()
+    {
+        var result = _service.FormatPreview(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.RequestTaxi),
+            Scenario = AtcPhraseologyScenario.TaxiInstruction,
+            ClearanceContext = ContextFor(AtcPhraseologyScenario.TaxiInstruction) with
+            {
+                TaxiRoute = "A1",
+                HoldShortPoint = "跑道外等待点",
+                Runway = "09"
+            }
+        });
+
+        Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status);
+        StringAssert.Contains(result.Text, "跑道09号");
+        Assert.IsFalse(result.Text.Contains("跑道9号", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void AltitudeFormat_IsRadioReadable_AndWindReadbackIsOptional()
+    {
+        var center = _service.FormatPreview(new AtcPhraseologyTemplateRequest
+        {
+            Request = Request(AtcIntent.ReportAltitude),
+            Scenario = AtcPhraseologyScenario.CenterInstruction,
+            ClearanceContext = CenterContext(AtcPhraseologyScenario.CenterInstruction)
+        });
+        StringAssert.Contains(center.Text, "上升至9000英尺");
+        Assert.IsFalse(center.Text.Contains("9,000", StringComparison.Ordinal));
+
+        foreach (var scenario in new[]
+                 {
+                     AtcPhraseologyScenario.TakeoffInstruction,
+                     AtcPhraseologyScenario.LandingInstruction
+                 })
+        {
+            var result = _service.FormatPreview(new AtcPhraseologyTemplateRequest
+            {
+                Request = Request(AtcIntent.RequestTakeoff),
+                Scenario = scenario,
+                ClearanceContext = ContextFor(scenario)
+            });
+            Assert.AreEqual(AtcPhraseologyStatus.Ready, result.Status);
+            Assert.IsFalse(result.ExpectedReadbacks.First(item => item.Field == "WindDirection").Required);
+            Assert.IsFalse(result.ExpectedReadbacks.First(item => item.Field == "WindSpeed").Required);
+        }
     }
 
     [TestMethod]

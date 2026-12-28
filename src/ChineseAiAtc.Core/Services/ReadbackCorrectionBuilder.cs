@@ -301,7 +301,7 @@ public sealed class ReadbackCorrectionBuilder
 
     private static string FormatNumber(string value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
-            ? number.ToString("N0", CultureInfo.InvariantCulture)
+            ? number.ToString("0", CultureInfo.InvariantCulture)
             : value;
 
     private static bool TryGetExpectedValue(

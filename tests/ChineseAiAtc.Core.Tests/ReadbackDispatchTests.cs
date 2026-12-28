@@ -26,7 +26,7 @@ public sealed class ReadbackDispatchTests
 
         Assert.IsNotNull(session.LastReadbackDispatch);
         Assert.AreEqual(ReadbackDispatchStatus.ReadyToSpeak, session.LastReadbackDispatch.Status);
-        Assert.AreEqual("CCA1234，跑道36号，保持高度3,000英尺，航向270度，速度180节。", session.LastReadbackDispatch.Text);
+        Assert.AreEqual("CCA1234，跑道36号，保持高度3000英尺，航向270度，速度180节。", session.LastReadbackDispatch.Text);
         Assert.AreEqual(ReadbackTrigger.Automatic, session.LastReadbackDispatch.Trigger);
         Assert.IsNotNull(session.PendingReadbackInstruction);
     }

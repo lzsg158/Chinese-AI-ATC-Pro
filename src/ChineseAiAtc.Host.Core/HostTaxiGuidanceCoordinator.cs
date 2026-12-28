@@ -75,7 +75,8 @@ public sealed class HostTaxiGuidanceCoordinator
             EvaluationTimeUtc = _clock(),
             Position = update.Position,
             RouteNodes = update.RouteNodes,
-            RouteSetComplete = update.RouteSetComplete
+            RouteSetComplete = update.RouteSetComplete,
+            ConfirmedNodeIds = update.ConfirmedNodeIds
         });
         if (!guidance.IsAccepted)
         {

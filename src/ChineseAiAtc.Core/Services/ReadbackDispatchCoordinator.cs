@@ -136,8 +136,8 @@ internal sealed class ReadbackDispatchCoordinator
 
         if (instruction.AltitudeFeet is not null)
             parts.Add(english
-                ? $"maintain {instruction.AltitudeFeet.Value.ToString("N0", CultureInfo.InvariantCulture)} feet"
-                : $"保持高度{instruction.AltitudeFeet.Value.ToString("N0", CultureInfo.InvariantCulture)}英尺");
+                ? $"maintain {instruction.AltitudeFeet.Value.ToString("0", CultureInfo.InvariantCulture)} feet"
+                : $"保持高度{instruction.AltitudeFeet.Value.ToString("0", CultureInfo.InvariantCulture)}英尺");
 
         if (instruction.HeadingDegrees is not null)
             parts.Add(english

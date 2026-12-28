@@ -57,10 +57,17 @@ public sealed partial class ApproachSequenceEvaluator
         if (issues.Count > 0)
             return new ApproachSequenceResult { Issues = issues };
 
-        // Deterministic order: touchdown estimate, then identifier.
+        // Normalize every estimate to the evaluation clock, then order
+        // deterministically: touchdown estimate, then identifier.
+        var trustedNow = now!.Value;
         var ordered = records
-            .OrderBy(r => r.EstimatedSecondsToTouchdown!.Value)
-            .ThenBy(r => r.AircraftId!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(record => new
+            {
+                Record = record,
+                Eta = NormalizeApproachEta(record, trustedNow)
+            })
+            .OrderBy(item => item.Eta)
+            .ThenBy(item => item.Record.AircraftId!.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         var entries = new List<ApproachSequenceEntry>();
@@ -69,8 +76,8 @@ public sealed partial class ApproachSequenceEvaluator
         double previousAdjustedEta = 0;
         for (var i = 0; i < ordered.Count; i++)
         {
-            var record = ordered[i];
-            var eta = record.EstimatedSecondsToTouchdown!.Value;
+            var record = ordered[i].Record;
+            var eta = ordered[i].Eta;
             var id = record.AircraftId!.Trim();
             double? gap = previousEta is { } prev ? eta - prev : null;
             var adjustedEta = i == 0
@@ -113,6 +120,13 @@ public sealed partial class ApproachSequenceEvaluator
                 ? $"进近顺序：{orderText}。存在间隔不足，按建议延后调整；排序不是着陆许可，未满足间隔不得着陆。"
                 : $"进近顺序：{orderText}。间隔均满足最小要求；排序不是着陆许可。"
         };
+    }
+
+    private static double NormalizeApproachEta(
+        RunwayApproachTrafficRecord record, DateTimeOffset evaluationTime)
+    {
+        var elapsedSeconds = (evaluationTime - record.ObservedAtUtc!.Value).TotalSeconds;
+        return record.EstimatedSecondsToTouchdown!.Value - elapsedSeconds;
     }
 
     private List<RunwayApproachTrafficRecord> ValidateRecords(

@@ -387,8 +387,8 @@ public sealed class AtcPhraseologyTemplateService
                     $"{spokenCallsign}，{runwayText}，{windText}，可以起飞。");
                 AddReadback(readbacks, "Callsign", callsign);
                 AddReadback(readbacks, "Runway", auth.Runway!);
-                AddReadback(readbacks, "WindDirection", auth.WindDirectionDegrees!.Value.ToString(Invariant));
-                AddReadback(readbacks, "WindSpeed", auth.WindSpeedKnots!.Value.ToString(Invariant));
+                AddReadback(readbacks, "WindDirection", auth.WindDirectionDegrees!.Value.ToString(Invariant), required: false);
+                AddReadback(readbacks, "WindSpeed", auth.WindSpeedKnots!.Value.ToString(Invariant), required: false);
                 clearanceAuthorized = true;
                 break;
             }
@@ -668,8 +668,8 @@ public sealed class AtcPhraseologyTemplateService
                     $"{spokenCallsign}，{runwayText}，{windText}，可以着陆。");
                 AddReadback(readbacks, "Callsign", callsign);
                 AddReadback(readbacks, "Runway", auth.Runway!);
-                AddReadback(readbacks, "WindDirection", auth.WindDirectionDegrees!.Value.ToString(Invariant));
-                AddReadback(readbacks, "WindSpeed", auth.WindSpeedKnots!.Value.ToString(Invariant));
+                AddReadback(readbacks, "WindDirection", auth.WindDirectionDegrees!.Value.ToString(Invariant), required: false);
+                AddReadback(readbacks, "WindSpeed", auth.WindSpeedKnots!.Value.ToString(Invariant), required: false);
                 clearanceAuthorized = true;
                 break;
             }
@@ -1013,6 +1013,11 @@ public sealed class AtcPhraseologyTemplateService
         AtcPhraseologyTemplateRequest request,
         RouteBinding route)
     {
+        // An explicit request condition is authoritative; the clearance
+        // context scenario and route unit kinds are fallbacks only.
+        if (request.HandoffCondition is { } explicitCondition)
+            return explicitCondition;
+
         var contextScenario = request.ClearanceContext?.Scenario ?? AtcPhraseologyScenario.Unknown;
         switch (contextScenario)
         {
@@ -1025,9 +1030,6 @@ public sealed class AtcPhraseologyTemplateService
             case AtcPhraseologyScenario.GoAroundReport:
                 return AtcPhraseologyHandoffCondition.AfterGoAround;
         }
-
-        if (request.HandoffCondition is not null)
-            return request.HandoffCondition.Value;
 
         if (route.Current?.UnitKind == AtcAirspaceUnitKind.Tower
             && route.Next?.UnitKind == AtcAirspaceUnitKind.Departure)
@@ -1224,8 +1226,9 @@ public sealed class AtcPhraseologyTemplateService
         var token = runway.Trim().ToUpperInvariant();
         var suffix = token[^1] is 'L' or 'R' or 'C' ? token[^1].ToString() : string.Empty;
         var numberPart = suffix.Length > 0 ? token[..^1] : token;
-        var number = int.Parse(numberPart, NumberStyles.None, Invariant);
-        return suffix.Length > 0 ? $"跑道{number}{suffix}" : $"跑道{number}号";
+        // Keep the authored runway token, including a leading zero such as 09
+        // or 09L; parsing to int here would silently turn it into 9.
+        return suffix.Length > 0 ? $"跑道{numberPart}{suffix}" : $"跑道{numberPart}号";
     }
 
     private static bool TryRequireWind(int? direction, int? speed, out string? windText)
@@ -1261,8 +1264,8 @@ public sealed class AtcPhraseologyTemplateService
     private static bool IsValidWindSpeed(int speed) => speed is >= 0 and <= 200;
 
     private static bool IsValidAltitude(int feet) => feet is >= 0 and <= 100000;
-    private static bool IsValidHeading(int heading) => heading is >= 0 and <= 360;
-    private static bool IsValidSpeed(int speed) => speed is >= 0 and <= 999;
+    private static bool IsValidHeading(int heading) => heading is >= 0 and <= 359;
+    private static bool IsValidSpeed(int speed) => speed is >= 1 and <= 999;
     private static bool IsValidWindDirection(int direction) => direction is >= 0 and <= 360;
 
     private static bool IsValidSquawk(string squawk) =>
@@ -1281,7 +1284,7 @@ public sealed class AtcPhraseologyTemplateService
     }
 
     private static string FormatAltitude(int feet) =>
-        feet.ToString("N0", Invariant) + "英尺";
+        feet.ToString("0", Invariant) + "英尺";
 
     private static string FormatFrequency(decimal frequency) =>
         frequency.ToString("0.000", Invariant);
@@ -1365,11 +1368,12 @@ public sealed class AtcPhraseologyTemplateService
     private static void AddReadback(
         List<AtcPhraseologyReadbackItem> readbacks,
         string field,
-        string value)
+        string value,
+        bool required = true)
     {
         if (readbacks.Any(item => string.Equals(item.Field, field, StringComparison.Ordinal)))
             return;
-        readbacks.Add(new AtcPhraseologyReadbackItem(field, value));
+        readbacks.Add(new AtcPhraseologyReadbackItem(field, value, required));
     }
 
     private static void AddIssue(
