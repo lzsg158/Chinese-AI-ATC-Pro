@@ -1641,3 +1641,13 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - 主窗口保存 STT 待确认稿：新 PTT、选区切换/清空、PTT 取消、失焦、Bridge 断开/进程变化/连接失效、飞行员接管和关闭时清理；用户确认发送即走原 `HostDialogueWorkspace.SendAsync`。
 - 离线结果：Host.Core 447/447，WPF 0 警告 0 错误；[CI #101](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52380875418) success。未默认启用真实语音、未改 2-5 语义、未验证真实 COM/MSFS。
 
+
+
+## 2026-12-29 · 2-8 Host 可选自动推出（离线安全编排）
+
+- `BridgePushbackResult(Id, Generation, Accepted, Reason)` 与 `LiveAirportBridgeHost.RequestPushbackAsync(bool stop, CancellationToken)`：经现有私有 stdin 管道发送 `PUSHBACK <id> <generation> <START|STOP>`，等待 `pushbackResult` JSON；与电台命令共用 6 秒回执窗口、代次与停机关闭逻辑。accepted 只表示 Bridge 已向 SimConnect 提交 `TOGGLE_PUSHBACK` 事件，不表示飞机已移动、轮挡已撤或 MSFS 已执行；脚本可用 `sdk/pushback_protocol.hpp` 的严格解析器。
+- `sdk/pushback_protocol.hpp` 只接受单行 `PUSHBACK id generation START|STOP`，id/generation 为正且不超过 9007199254740991，拒绝额外字段/空白/未知动作；`sdk/bridge.cpp` 新增命令事件 140，按已连接、运行、未暂停、`on_ground`、地面速度与 2 秒新鲜遥测的 Guard 检查，START 期间重复 START 拒绝，STOP 仅在 active 时允许，离地/代次变化/超速清 active，`pushbackResult` 给出 accepted/denied。
+- `HostAutoPushbackWorkspace`：默认关闭；`SetAutoEnabled(bool)` 显式打开，`Observe/StartAsync/StopAsync/ObserveAndAutoStartAsync` 每份已核验推出复诵只尝试一次，不自动重试、不伪造运动。开始前需要：自动模式打开、Parked 或 Pushback 阶段、推出许可复诵已通过且无待复诵/待移交、真实遥测 2 秒新鲜、on-ground、速度≤2kt、非暂停、无飞行员接管、语音/复诵空闲；遥测过期、代次/会话变化、拒绝/超时立即 Failed/Stopped，停止只允许 Started/Moving。移动/完成由速度、航向和后续阶段观察，不根据回执文本推断。
+- `AtcSession.LastCompletedClearanceReadbackScenario/ApprovalId/AtUtc` 只在 `VerifyReadback` 正确完成带许可批准 ID 与场景的复诵时更新；`HostSessionWorkspace.GetLastCompletedClearanceReadback(string aircraftKey)` 返回该已核验记录，不从呼号、自由文本或历史音频推断。
+- `PushbackWindow`（主窗口“功能页... → 航线与计划 → 自动推出...”）：展示状态/遥测/复诵/移动情况，自动模式复选框默认未选，提供立即开始与停止确认，500ms 轮询并在自动模式下经 `ObserveAndAutoStartAsync` 启动。没有 COM 写入、虚拟摇杆/按键注入、飞行员模型或后台静默启动。
+- 仍为离线安全编排：默认生产无真实语音/遥测/事件回执，Bridge 事件结果、真实推移动、SimConnect/COM、机模行为及 Windows UI 必须在电脑上验证；不改变 2-1/2-2 频率数据、2-5 电台/移交语义、44/140 或 PC 验证计数。

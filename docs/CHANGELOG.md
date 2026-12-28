@@ -1,3 +1,8 @@
+## 2026-12-29 · 2-8 Host 可选自动推出（离线安全编排）与 Bridge PUSHBACK
+
+- 新增严格 `sdk/pushback_protocol.hpp` 与协议测试；Bridge 支持 `PUSHBACK` 命令、事件 140 `TOGGLE_PUSHBACK`、`pushbackResult` 与代次/地面/新鲜度 Guard；不触发电台 TUNE/STANDBY/SWAP 语义。`LiveAirportBridgeHost` 增加私有管道 `RequestPushbackAsync` 与回执等待；Host.Core 新增 `HostAutoPushbackWorkspace`（默认关闭、显式确认、一次尝试、失联/离地/代次变更/接管/语音忙碌中止，运动与完成仅由后续遥测/阶段证据产生），`AtcSession` 记录已核验复诵场景与批准 ID，`HostSessionWorkspace.GetLastCompletedClearanceReadback` 仅暴露该完成事实；WPF 新增 `PushbackWindow` 与“功能页 → 航线与计划 → 自动推出...”入口，主窗口显式组合 Bridge 命令、待复诵、接管与语音状态。
+- 本地 Core **1727/1727**、Host.Core **454/454**、WPF Host Release **0 警告 0 错误**；C++ 严格协议测试通过。CI 占位：GitHub Actions 运行 [52410423219](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52410423219) 的 Linux acceptance（job 162120824846）、Windows acceptance（job 162120824329）均 success。真实 MSFS 2024、SimConnect 推移动/事件回执、真实 COM/音频未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`；不改 2-1/2-2 频率数据、不改统计勾选，电脑验证新增 PC-21（3/21 已验证，0 项新增通过）。
+
 ## 2026-12-29 · 2-6-R1 复诵快捷键统一与不确定语音人工确认
 
 - 2-6 审查修改：`HostSpeechWorkspace` 增加不确定语音的人工确认事件；`ReadbackWindow` 统一使用无线电面板复诵键，PTT 与复诵分离；主窗口将待确认文本填入输入框并清理失效稿。新增 3 项 Host.Core 回归，本地 Host.Core 447/447、WPF 0 警告 0 错误，[CI #101](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52380875418) 双平台 success；不改 2-5 语义、未进入 2-7、未做真实语音/COM/MSFS 验证，统计不变。

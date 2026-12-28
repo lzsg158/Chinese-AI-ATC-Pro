@@ -1,5 +1,10 @@
 # Development Status
 
+## 2026-12-29 · 2-8 Host 可选自动推出（离线安全编排）
+
+- 新增 `sdk/pushback_protocol.hpp`（严格单行 `PUSHBACK id generation START|STOP`）与测试；Bridge 增加 `PUSHBACK`/事件 140 `TOGGLE_PUSHBACK`/`pushbackResult`，以既有 Guard 校验连接、运行、暂停、ground、遥测新鲜度与代次；不更改 TUNE/STANDBY/SWAP 与 2-5 结算语义。`LiveAirportBridgeHost.RequestPushbackAsync` 复用私有 stdin 管道和 6 秒回执窗口；`HostAutoPushbackWorkspace` 默认关闭、需显式打开，每个已核验推出复诵只自动启动一次，遥测过期/代次或会话变化/拒绝/离地/接管/语音忙碌即失败或停止，运动/完成只来自后续速度、航向与阶段证据，不自动重试、不伪造回执。`AtcSession` 仅在正确完成带批准 ID/场景的许可复诵时记录该事实，Host 通过 `GetLastCompletedClearanceReadback` 暴露。新增 `PushbackWindow` 与功能页“自动推出...”入口。
+- 本地 Core **1727/1727**、Host.Core **454/454**（含 7 项自动推出测试与 Bridge 私有管道新测试）、WPF Host Release **0 警告 0 错误**、C++ 协议测试通过。CI 占位：GitHub Actions 运行 [52410423219](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52410423219) 的 Linux acceptance（job 162120824846）、Windows acceptance（job 162120824329）均 success。真实 MSFS 2024/SimConnect PUSHBACK 事件、真实推移动与 COM/音频未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`；不改变频率/空域数据、2-5 语义、44 模块 17/26/1/0 与 140 项 71/67/1/1；电脑验证总数因新增 PC-21 为 3/21，完整验收 0/44。
+
 ## 2026-12-29 · 2-7 广播文案真实感重做（首版，离线）
 
 - `0cac680`：重写机长 12 类、客舱 4 类×双角色、餐食与 5 个目的地介绍的中英文长文案，新增 3 项文案契约测试；Core 1726/1726、Host.Core 447/447、WPF 0 警告 0 错误、Python 11/11；CI 占位符：GitHub Actions 运行 [52385578926](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52385578926) 的 Linux、Windows 作业均 success。不改接口、ATIS 逻辑、数据、统计与 PC 状态；全国 5 个目的地以外仍待补。

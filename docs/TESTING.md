@@ -1805,3 +1805,11 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - `AnnouncementContentTests`：机长全部 12 类中英文文案存在且达到基本长度、包含关键安全信息（欢迎登机、颠簸、完全停稳、备降）；客舱 4 类双语各 4 段且角色顺序为 Purser/CabinCrew/Purser/CabinCrew；餐食开始、正餐、颠簸、安全暂停、恢复、结束文案含关键词和最低长度。
 - 本地执行：Core **1726/1726**、Host.Core **447/447**、WPF Host Release 0 警告 0 错误、Python 11/11；未运行真实 TTS/音频/MSFS。
 
+
+
+## 2-8 自动推出离线编排（2026-12-29）
+
+- `HostAutoPushbackWorkspaceTests` 7 项：默认关闭无命令；获批复诵后的自动模式只自动启动一次；待移交/待复诵/非 Parked/非 on-ground/速度过高/暂停/飞行员接管/语音未空闲等安全门不满足时不发命令；START 后仅速度/航向/阶段证据可判定 Moving 与 Completed；Bridge 拒绝、遥测丢失 5 秒与代次变化均失败；停止只允许 Started/Moving 且不留 active 或重试。`ObserveAndAutoStartAsync` 单独验证自动模式只启动一次。
+- `LiveAirportBridgeHostTests` 新增 `PushbackUsesPrivatePipeAndReturnsBridgeSubmissionReceipts`：真实子进程私有管道发送 `PUSHBACK 1 1 START`/`PUSHBACK 2 1 STOP`，断言回执 id/generation 与 `.commands` 精确内容；原 39 项 Bridge Host 回归保持通过。
+- `sdk/pushback_protocol_test.cpp` 覆盖严格字段/动作、边界 ID、非法空白/大小写/额外内容；Linux g++ C++20 通过，CI Linux 使用 UBSan、Windows 使用 MSVC /W4 编译运行。
+- 本地：Core **1727/1727**、Host.Core **454/454**、WPF Host Release 0 警告 0 错误；真实 MSFS、SimConnect PUSHBACK 事件、真实语音/桥接回执仍未验证。`LIVE_MSFS_VALIDATION=NOT_RUN`。

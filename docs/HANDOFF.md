@@ -623,9 +623,9 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 
 ### 44 个模块与逐项状态
 
-开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 71、🔄 67、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 3/20 已验证，4 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
+开发口径（2026-12-26 起）：44 个模块为 ☑️ 17、🔄 26、⚠️ 1、☐ 0；140 个追踪项为 ☑️ 71、🔄 67、⚠️ 1、☐ 1。☑️ 只表示开发完成，不表示电脑/实机验证完成；电脑操作验证任务见[PC_VERIFICATION.md](PC_VERIFICATION.md) 和 [PC_TEST_GUIDE.md](PC_TEST_GUIDE.md)（当前 3/21 已验证，4 项可开始）。完整产品验收仍为 0/44 模块。MOD-09 已推进 R05.03 实时设施读取和 R05.05 离线滑行规划，批量采集工具归 MOD-02；地图、路线和绿色引导尚未验收。进度按本表和[最新交接](#latest)核对，历史快照保留原数值。
 
-> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 3/20（PC-19、PC-15，2026-12-26；PC-02，2026-12-27），产品验收仍为 0/44。
+> 2026-12-23 用户决定：当前没有可用 Windows 测试电脑；需要电脑、MSFS 2024、真实 COM 或真实设备验证的项目暂置待定，等用户以后到网吧统一处理。离线任务继续推进；待定不是验证通过，电脑验证现为 3/21（PC-19、PC-15，2026-12-26；PC-02，2026-12-27），产品验收仍为 0/44。
 
 [原需求快照](https://github.com/lzsg158/Chinese-AI-ATC-Pro/blob/3a3fe56b53c517c8d167cc78f0fb97a4e230a423/docs/REQUIREMENTS.md)共 17 节 126 个产品复选框，原文件勾选 0 项。R节号.序号固定对应快照内各节的复选框顺序，保留原文全部条件，后续不因插入而重排。V 编号将 V2、总纲、路线图和交互细则另行拆分以便追踪。共 140 个独立追踪项，含 126 个原项和 14 个补充拆分项。既有工程验收单独列示，不重复计为产品验收。
 
@@ -676,7 +676,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-43 | 🔄 家庭与网吧兼容 | ☑️ R16.08 安全退出及凭据清理（离线会话标记、网吧模式凭据/会话文件清理、异常退出下次启动恢复；真实 Windows/网吧环境未验） <br> ☐ R16.13 发布打包、兼容矩阵和验收记录 |
 | MOD-44 | 🔄 永久交接 | 🔄 V44a 逐项编号和验收证据 <br> 🔄 V44b 模块及总进度同步 <br> 🔄 V44c 每次任务交接和 main 提交追踪 |
 
-状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 3/20 已验证（PC-19、PC-15、PC-02）。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
+状态口径（2026-12-23 用户确认）：☑️ 表示开发完成，已核对实现、功能测试、本地兼容性/数据校验、技术文档、main 提交和对应 CI；**不等于** Windows/MSFS/真实 COM/豆包/云/安装环境验证通过。需要电脑操作的任务单独列在 [PC_VERIFICATION.md](PC_VERIFICATION.md)，当前 3/21 已验证（PC-19、PC-15、PC-02）。⚠️ 表示开发因实机或外部条件受阻或无法判定完成。正式发布前仍须完成[发布前实机验收清单](PHASE_GATES.md#deferred-live-checks)和全部电脑验证。每次开发验收同步更新需求、模块与总进度、DEVELOPMENT_STATUS.md、HANDOFF.md 和提交记录。
 
 
 ## 2026-12-16 · 阶段一离线机场工具
@@ -4776,9 +4776,16 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 本卡只证明离线可注入设备与确定性回执链。生产默认没有麦克风/声卡适配器、没有自动联网，不伪造识别置信度或播放回执；可选豆包 STT 客户端目前没有可信 provider confidence，因此其最终文本需要人工文字确认；真实网络、凭据、音色授权、设备和声学效果尚未测试。真实 Windows 麦克风/声卡、全局键盘/摇杆 PTT、MSFS 2024、COM 读写/采样/结算、8.33 kHz、实际跨代次结算恢复及真实音频试听均留 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。没有设备终态证明时禁止启动另一物理输出或 V2 调频；保留文字功能与安全门。
 - 2-5 已批准语义不变；默认启动仍禁用真实 V2 Bridge 组合，仅命令行显式参数 `--enable-live-v2-handoff` 进入已有组合，缺可信来源仍不可用；原生 `on_ground` 为 true/unknown 时禁止自动换频（UI 明示）。不改 2-1/2-2 数据、频率、PC_VERIFICATION；44 模块 17/26/1/0、140 追踪项 72/66/1/1、电脑验证 3/20、完整产品验收 0/44 保持原值。不自行给任务打勾、不宣布主控通过、不进入 2-7。
 
-<a id="latest"></a>
 ## 2026-12-29 · 2-7 广播文案真实感重做（首版，离线）与文案契约测试
 
 - 系统检查：重写 `CaptainAnnouncementText`（12 类机长广播）与 `CabinAnnouncementText`（4 类 × Purser/CabinCrew 两段）中英文文案，扩写 `MealServiceText` 与 `DestinationIntroductionLibrary` 的 5 个目的地介绍；补入安全带、小桌板、椅背、飞行模式、禁止吸烟、颠簸、复飞、备降、到达后取行李等安全信息。保留并适配既有测试中的“欢迎登机 / welcome aboard / 45 / 巡航高度 / complete stop / turbulence”等关键词；不改变接口、角色/优先级、ATIS 版本/有效期、航班/会话/禁用语义；未导入真实航司文案或真实频率。
 - 新增 `AnnouncementContentTests` 3 项：机长长文案与安全信息、客舱中英双语角色与段数、餐食安全与长度。本地 Core **1726/1726**、Host.Core **447/447**、WPF Host Release **0 警告 0 错误**、Python **11/11**。代码提交 `0cac680`（[windows-test]）；CI 占位符：GitHub Actions 运行 [52385578926](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52385578926) 的 Linux、Windows 作业均 success（双平台 success 后替换）。
-- 2-7 只完成广播文案第一版：全国机场目的地介绍仍只覆盖 5 个机场（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY），候机楼/登机广播、全国城市文案与真实 TTS/音频仍待后续；不改 ATIS 生成逻辑，不增加真实频率/真实空域数据，不改变 44 模块 17/26/1/0、140 追踪项 72/66/1/1、电脑验证 3/20、完整产品验收 0/44。`LIVE_MSFS_VALIDATION=NOT_RUN`。下一项：2-8 Host 可选自动推出（离线安全编排，阶段 5 起点）。
+- 2-7 只完成广播文案第一版：全国机场目的地介绍仍只覆盖 5 个机场（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY），候机楼/登机广播、全国城市文案与真实 TTS/音频仍待后续；不改 ATIS 生成逻辑，不增加真实频率/真实空域数据，不改变 44 模块 17/26/1/0、140 追踪项 71/67/1/1、电脑验证 3/20、完整产品验收 0/44。`LIVE_MSFS_VALIDATION=NOT_RUN`。下一项：2-8 Host 可选自动推出（离线安全编排，阶段 5 起点）。
+
+<a id="latest"></a>
+## 2026-12-29 · 2-8 Host 可选自动推出（离线安全编排）与 Bridge PUSHBACK
+
+- 新增 `sdk/pushback_protocol.hpp`（严格单行 `PUSHBACK id generation START|STOP`，id/generation 1..9007199254740991）与 `sdk/pushback_protocol_test.cpp`；`sdk/bridge.cpp` 增加 `PUSHBACK` 命令、事件 140 `TOGGLE_PUSHBACK`、`pushbackResult`，检查连接/运行/暂停/on_ground/2 秒遥测/代次/active；START 仅提交事件，不代表飞机移动。`LiveAirportBridgeHost.RequestPushbackAsync(stop, ct)` 通过私有 stdin 管道发送并等待回执，`ReceivePushbackResult` 校验并完成待请求，Stop 以 `bridge_stopped` 拒绝未决。
+- `AtcSession` 仅在带许可批准 ID 与场景的正确复诵完成后记录 `LastCompletedClearanceReadback*`；`HostSessionWorkspace.GetLastCompletedClearanceReadback(key)` 暴露该完成事实，不从呼号/自由文本推断。`HostAutoPushbackWorkspace` 默认关闭，`SetAutoEnabled(bool)` 显式开启；条件为 Parked/Pushback、已验证推出复诵、无待复诵/移交、2 秒内遥测、on_ground、速度≤2kt、非暂停、无接管、语音空闲；每份复诵只尝试一次，不自动重试；失联/代次或会话变化/拒绝/离地/超速/接管失败或停止；移动/完成只由速度、航向与阶段观察。`PushbackWindow` 与“功能页... → 航线与计划 → 自动推出...”显式入口，默认未勾选自动模式，无 COM 写入/模拟输入。
+- 测试：Core 新增 `PushbackUsesPrivatePipeAndReturnsBridgeSubmissionReceipts`（START/STOP 回执与精确 `.commands`）；Host.Core 新增 `HostAutoPushbackWorkspaceTests` 7 项（默认关闭、自动一次、安全门、运动/停止/完成、拒绝/遥测丢失、代次变化、自动启动）；Linux g++ C++20 协议测试通过。本地 Core **1727/1727**、Host.Core **454/454**、WPF Host Release **0 警告 0 错误**；CI 占位：GitHub Actions 运行 [52410423219](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52410423219) 的 Linux acceptance（job 162120824846）、Windows acceptance（job 162120824329）均 success。
+- 功能/测试/CI 变更：pushback 协议与测试、Bridge、fixture、`LiveAirportBridgeHost`、`AtcSession`、`HostSessionWorkspace`、`HostAutoPushbackWorkspace`、`PushbackWindow`、`MainWindow`、`ModulePagesWindow`、测试与 CI 脚本；代码提交 `ab04ed9`（[windows-test]，仅 main）。2-1/2-2 频率数据、2-5 语义、模块/追踪勾选不变：44 模块 17/26/1/0，140 项 71/67/1/1；新增 PC-21，电脑验证 3/21，完整验收 0/44。真实 MSFS 2024/SimConnect PUSHBACK 事件、真实推移动、COM/音频与 Windows UI 待 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。
