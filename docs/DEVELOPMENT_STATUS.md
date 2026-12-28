@@ -1,5 +1,10 @@
 # Development Status
 
+## 2026-12-29 · 2-7 广播文案真实感重做（首版，离线）
+
+- `0cac680`：重写机长 12 类、客舱 4 类×双角色、餐食与 5 个目的地介绍的中英文长文案，新增 3 项文案契约测试；Core 1726/1726、Host.Core 447/447、WPF 0 警告 0 错误、Python 11/11；CI 占位符：GitHub Actions 运行 [52385578926](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52385578926) 的 Linux、Windows 作业均 success。不改接口、ATIS 逻辑、数据、统计与 PC 状态；全国 5 个目的地以外仍待补。
+
+
 ## 2026-12-29 · 2-6-R1 复诵快捷键统一与不确定语音人工确认
 
 - `f16ff50`：`HostSpeechWorkspace.TranscriptNeedsReview` 将缺置信度/低置信度/需人工复核/非法置信度的 STT 文本交人工确认，不自动提交、不伪造置信度；`ReadbackWindow` 改用无线电面板配置的复诵键（默认 F9），主窗口 PTT/复诵分离；待确认稿在新 PTT、会话切换、PTT 取消、断连、接管与关闭时清理。新增 3 项 Host.Core 测试。

@@ -63,6 +63,10 @@
 
 # Changelog
 
+## 2026-12-29 — 2-7 广播文案真实感重做（首版）
+
+- 机长 12 类、客舱 4 类×Purser/CabinCrew、餐食 5 类与 5 个目的地介绍的中英文文案扩写，补充安全与流程信息；新增 `AnnouncementContentTests` 3 项。提交 `0cac680`；CI 占位符：GitHub Actions 运行 [52385578926](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52385578926) 的 Linux、Windows 作业均 success。仅离线和文案范围，不代表真实 TTS/音频/全国覆盖完成。
+
 ## 2026-12-27 · 阶段二2-2 主控审查修复（离线 Core）
 
 - 根据主控审查修复 2-2 移交话术：所有指令场景不再无条件追加移交，新增独立 `AtcPhraseologyScenario.Handoff` 与 `AtcPhraseologyHandoffCondition`（`Immediate`/`AfterTakeoff`/`AfterLanding`/`AfterEstablished`/`AfterGoAround`）；`AtcPhraseologyTemplateRequest.HandoffCondition` 可显式指定时机，起飞/落地/进近/复飞上下文强制对应条件前缀，不允许“立即联系”绕过。

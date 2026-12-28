@@ -1799,3 +1799,9 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - 拒绝/纠正回归：默认无控制器、缺/过期/频率版本不一致或撤销的证据、错误及不完整复诵、新许可与待复诵相互排斥、真实生产批准待复诵阻断 Begin、AI/飞行员文本不授予移交、延迟候选消息不能成为新复诵且旧事件拒绝重放、既有旧确认入口不能绕过、连接/纪元变化和旧回执、计划重新放行/取消、会话删除、飞机呼号/阶段/航段变化、激活独立结算过期；校验待复诵/授权/核验/失败/完成状态及未验证时不推进。
 - 最终 [CI #94](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52286217399)（代码 `c78d2b5`）：Linux acceptance（job `161698246352`）success，Core 1720/1720、Host.Core 400/400、Python 11/11（均零失败）；Windows acceptance（job `161698245735`）success，Host.Core 400/400、WPF Host Release 0 Warning(s)/0 Error(s)、既有 Core 定向回归及官方 SDK Bridge 编译/链接/打包成功。Windows 既有组合测试组的 1 skipped 不等于 Linux 全量结果。
 - 本地无 dotnet SDK，C# 测试/构建数据为真实 CI 结果；本地 Python `python -m unittest tests/test_review_bridge_report.py` 11/11 及 Git diff --check 通过。生产默认未注入真实 V2 控制器、独立结算和可信当前航段/可用性来源，移交不可用；当前只做中文文字复诵及自动转频模式的离线协议验证。2-1 的经校验逻辑管制段不是地理航点/实际区调边界；同一航链的重新放行与已飞前缀受保护，缺少已审核的改航链不猜测。所有频率仍为项目自有频点、非真实 AIP。无 COM、TTS/音频、MSFS 运行、地图开发或 PC 验证；LIVE_MSFS_VALIDATION=NOT_RUN。 不改变 PC_VERIFICATION、44/140 或产品验收统计，不宣布任务卡通过。
+
+## 2-7 广播文案契约测试（离线）
+
+- `AnnouncementContentTests`：机长全部 12 类中英文文案存在且达到基本长度、包含关键安全信息（欢迎登机、颠簸、完全停稳、备降）；客舱 4 类双语各 4 段且角色顺序为 Purser/CabinCrew/Purser/CabinCrew；餐食开始、正餐、颠簸、安全暂停、恢复、结束文案含关键词和最低长度。
+- 本地执行：Core **1726/1726**、Host.Core **447/447**、WPF Host Release 0 警告 0 错误、Python 11/11；未运行真实 TTS/音频/MSFS。
+

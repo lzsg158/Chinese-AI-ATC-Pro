@@ -4755,7 +4755,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 此批准不代表真实 COM/MSFS 2024、音频/TTS、8.33 kHz、实际跨代次独立结算恢复或 PC/完整产品验收通过；默认安全关闭行为与未验证缺口不变，`LIVE_MSFS_VALIDATION=NOT_RUN`。不调整 2-2/2-3/2-4 完成状态、44 模块 17/26/1/0、140 追踪项 72/66/1/1、PC 3/20、完整产品验收 0/44，不改数据、频率或 PC_VERIFICATION。
 - 本次只记录主控批准，不修改运行代码。下一项建议为 2-6 Host 语音通话与复诵闭环（离线）；正式任务范围须在开工前明确，尚未开始 2-6 编码。
 
-<a id="latest"></a>
 ## 2026-12-29 · 2-6-R1 复诵快捷键统一与不确定语音人工确认
 
 - 基线 `90e3c6f`；功能提交 `f16ff50`（`[windows-test]`，仅 main）。回应 2-6 审查的两项非阻塞意见。
@@ -4776,3 +4775,10 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 功能/测试变更共 27 文件。Core：AudioPlaybackModels、AudioQueueModels、AtcSession、CabinAnnouncementService、CaptainAnnouncementService、GlobalAudioManager、GlobalAudioQueue、ReadbackDispatchCoordinator；Host.Core：HostAudioPlaybackWorkspace、HostCabinAnnouncementWorkspace、HostDialogueWorkspace、HostRadioHandoffWorkspace、HostReadbackWorkspace、HostSessionWorkspace、HostSpeechAdapters、HostSpeechWorkspace；WPF：App.xaml、App.xaml.cs、AudioPlaybackWindow.cs、MainWindow.xaml、MainWindow.xaml.cs、ReadbackWindow.cs；测试：CabinAnnouncementServiceTests、GlobalAudioManagerTests、HostProductionClearanceDialogueTests、HostRadioHandoffWorkspaceTests、OfflineHostSpeechDevice。文档：API_REFERENCE、DEVELOPMENT_STATUS、CHANGELOG、HANDOFF、TESTING。
 - 本卡只证明离线可注入设备与确定性回执链。生产默认没有麦克风/声卡适配器、没有自动联网，不伪造识别置信度或播放回执；可选豆包 STT 客户端目前没有可信 provider confidence，因此其最终文本需要人工文字确认；真实网络、凭据、音色授权、设备和声学效果尚未测试。真实 Windows 麦克风/声卡、全局键盘/摇杆 PTT、MSFS 2024、COM 读写/采样/结算、8.33 kHz、实际跨代次结算恢复及真实音频试听均留 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。没有设备终态证明时禁止启动另一物理输出或 V2 调频；保留文字功能与安全门。
 - 2-5 已批准语义不变；默认启动仍禁用真实 V2 Bridge 组合，仅命令行显式参数 `--enable-live-v2-handoff` 进入已有组合，缺可信来源仍不可用；原生 `on_ground` 为 true/unknown 时禁止自动换频（UI 明示）。不改 2-1/2-2 数据、频率、PC_VERIFICATION；44 模块 17/26/1/0、140 追踪项 72/66/1/1、电脑验证 3/20、完整产品验收 0/44 保持原值。不自行给任务打勾、不宣布主控通过、不进入 2-7。
+
+<a id="latest"></a>
+## 2026-12-29 · 2-7 广播文案真实感重做（首版，离线）与文案契约测试
+
+- 系统检查：重写 `CaptainAnnouncementText`（12 类机长广播）与 `CabinAnnouncementText`（4 类 × Purser/CabinCrew 两段）中英文文案，扩写 `MealServiceText` 与 `DestinationIntroductionLibrary` 的 5 个目的地介绍；补入安全带、小桌板、椅背、飞行模式、禁止吸烟、颠簸、复飞、备降、到达后取行李等安全信息。保留并适配既有测试中的“欢迎登机 / welcome aboard / 45 / 巡航高度 / complete stop / turbulence”等关键词；不改变接口、角色/优先级、ATIS 版本/有效期、航班/会话/禁用语义；未导入真实航司文案或真实频率。
+- 新增 `AnnouncementContentTests` 3 项：机长长文案与安全信息、客舱中英双语角色与段数、餐食安全与长度。本地 Core **1726/1726**、Host.Core **447/447**、WPF Host Release **0 警告 0 错误**、Python **11/11**。代码提交 `0cac680`（[windows-test]）；CI 占位符：GitHub Actions 运行 [52385578926](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52385578926) 的 Linux、Windows 作业均 success（双平台 success 后替换）。
+- 2-7 只完成广播文案第一版：全国机场目的地介绍仍只覆盖 5 个机场（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY），候机楼/登机广播、全国城市文案与真实 TTS/音频仍待后续；不改 ATIS 生成逻辑，不增加真实频率/真实空域数据，不改变 44 模块 17/26/1/0、140 追踪项 72/66/1/1、电脑验证 3/20、完整产品验收 0/44。`LIVE_MSFS_VALIDATION=NOT_RUN`。下一项：2-8 Host 可选自动推出（离线安全编排，阶段 5 起点）。
