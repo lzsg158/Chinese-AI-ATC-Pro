@@ -8,6 +8,11 @@ public sealed record ReadbackInstruction
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
     public string Callsign { get; init; } = string.Empty;
+    // Set only by the authorized-clearance commit path; preview instructions stay legacy.
+    public string? ClearanceApprovalId { get; init; }
+    public AtcPhraseologyScenario? ClearanceScenario { get; init; }
+    public string? TaxiRoute { get; init; }
+    public string? HoldShortPoint { get; init; }
     public string? Runway { get; init; }
     public int? AltitudeFeet { get; init; }
     public int? HeadingDegrees { get; init; }

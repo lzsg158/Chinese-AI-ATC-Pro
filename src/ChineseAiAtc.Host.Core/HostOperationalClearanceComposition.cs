@@ -1,0 +1,76 @@
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+
+namespace ChineseAiAtc.Host.Core;
+
+/// <summary>Production composition. No implicit or simulated evidence is supplied.</summary>
+public static class HostOperationalClearanceComposition
+{
+    public static bool Attach(HostSessionWorkspace workspace,
+        HostOperationalClearanceHostSource source, HostOperationalClearancePolicy policy,
+        Func<DateTimeOffset>? utcNow = null)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(policy);
+        if (!source.BelongsTo(workspace) || !policy.IsValid)
+            return false;
+        var runtime = HostOperationalClearanceRuntimeFactory.Create(source, policy,
+            new DeterministicAtcPhraseologyClearanceAuthority(utcNow), utcNow);
+        return runtime is not null && workspace.AttachClearanceRuntime(runtime);
+    }
+
+    public static bool TryAttachFromData(HostSessionWorkspace workspace, string dataDirectory,
+        out string message,
+        Func<HostCurrentAirportObservation?>? currentAirport = null,
+        Func<BridgeTelemetryObservation?>? telemetry = null,
+        Func<BridgeTrafficObservation?>? traffic = null,
+        Func<BridgeWeatherObservation?>? weather = null,
+        Func<BridgeMetarObservation?>? metar = null,
+        Func<BridgeRadioTelemetry?>? radio = null,
+        Func<HostClearanceSessionSnapshot, bool>? sessionAllowed = null,
+        string? userLedgerPath = null)
+    {
+        try
+        {
+            string Read(string name) => File.ReadAllText(Path.Combine(dataDirectory, name));
+            var catalog = AirportCatalogJson.Deserialize(Read("airport-catalog.json"));
+            var ledger = MsfsAirportMappingLedgerJson.Deserialize(Read("msfs-airport-mapping.json"));
+            var frequency = FrequencyPlanJson.Deserialize(Read("frequency-plan.json"));
+            var airspace = RealAtcAirspaceJson.Deserialize(Read("real-atc-airspace.json"));
+            if (!new AirportCatalogValidator().Validate(catalog).IsValid
+                || MsfsAirportMappingLedgerValidator.Validate(ledger, catalog).Count != 0
+                || !new FrequencyPlanValidator().Validate(frequency).IsValid
+                || !RealAtcAirspaceValidator.Validate(airspace, frequency).IsValid)
+                throw new InvalidDataException("许可运行时数据校验失败。");
+
+            var active = HostAirportMappingLedgerStore.LoadActive(catalog, ledger, out _, userLedgerPath);
+            if (MsfsAirportMappingLedgerValidator.Validate(active, catalog).Count != 0)
+                throw new InvalidDataException("许可运行时映射校验失败。");
+            var ids = active.AirportMappings
+                .Where(entry => entry.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
+                    && entry.FacilityVerificationStatus == MsfsAirportFacilityVerificationStatuses.Verified
+                    && entry.Facility is not null)
+                .GroupBy(entry => entry.Facility!.Icao, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() == 1)
+                .ToDictionary(group => group.Key, group => group.Single().AirportRecordId,
+                    StringComparer.OrdinalIgnoreCase);
+
+            var source = new HostOperationalClearanceHostSource(workspace, catalog, airspace, frequency,
+                ids, currentAirport, telemetry, traffic, weather, metar, radio,
+                sessionAllowed: sessionAllowed);
+            // No trusted ground/facility producer or explicit weather/traffic limits yet.
+            // Read-only feeds are captured but unknown evidence must not authorize anything.
+            if (!Attach(workspace, source, new HostOperationalClearancePolicy
+                { TrustRadioObservation = radio is not null && sessionAllowed is not null }))
+                throw new InvalidOperationException("许可运行时未能挂载。");
+            message = "生产许可运行时已组合；缺失的地面、设施等证据保持未知。";
+            return true;
+        }
+        catch (Exception error)
+        {
+            message = $"生产许可运行时不可用，未签发许可：{error.Message}";
+            return false;
+        }
+    }
+}

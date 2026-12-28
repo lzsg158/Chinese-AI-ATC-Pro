@@ -25,8 +25,10 @@ public sealed class AtcSession
     private readonly ReadbackCorrectionBuilder _readbackCorrectionBuilder = new();
     private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
-    private readonly OperationalClearanceGate _operationalClearanceGate;
-    private readonly IAtcPhraseologyClearanceAuthority? _phraseologyClearanceAuthority;
+    private OperationalClearanceGate _operationalClearanceGate;
+    private IAtcPhraseologyClearanceAuthority? _phraseologyClearanceAuthority;
+    private Func<DateTimeOffset> _clearanceUtcNow = () => DateTimeOffset.UtcNow;
+    private long _clearanceRuntimeRevision;
     private readonly HashSet<string> _consumedPhraseologyProposals = new(StringComparer.Ordinal);
     private readonly HashSet<string> _consumedPhraseologyApprovals = new(StringComparer.Ordinal);
     private long _phraseologyIdentityRevision;
@@ -105,6 +107,16 @@ public sealed class AtcSession
     /// readback/correction text. Existing history is never rewritten, and this setting
     /// does not change any radio, clearance or flight-phase state.
     /// </summary>
+    internal void ConfigureClearanceRuntime(OperationalClearanceGate? gate,
+        IAtcPhraseologyClearanceAuthority? authority, Func<DateTimeOffset>? utcNow)
+    {
+        _operationalClearanceGate = gate ?? new OperationalClearanceGate(null);
+        _phraseologyClearanceAuthority = authority;
+        _clearanceUtcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
+        _clearanceRuntimeRevision++;
+        CancelAuthorizedReadback("许可运行时已变化，旧待复诵已取消。");
+    }
+
     public void SetPhraseologyLanguage(AtcPhraseologyLanguage language)
     {
         if (!Enum.IsDefined(language))
@@ -177,6 +189,7 @@ public sealed class AtcSession
             NavigationIdentityValidated = false,
             RouteSyntaxValid = plan.RouteAnalysis?.IsSyntaxValid == true
         };
+        CancelAuthorizedReadback("飞行计划已变化，旧许可待复诵已取消。");
         _activeFlightPlan = active;
         var details = new List<string>
         {
@@ -298,6 +311,7 @@ public sealed class AtcSession
         }
 
         var previousPhase = CurrentFlightPhase;
+        CancelAuthorizedReadback("飞行阶段已变化，旧许可待复诵已取消。");
         CurrentFlightPhase = nextPhase;
         FlightPhaseHistory.Add(new FlightPhaseTransitionRecord(
             previousPhase,
@@ -687,6 +701,16 @@ public sealed class AtcSession
         if (PendingHandoffStation is not null)
             throw new InvalidOperationException(Msg("不能在席位交接等待无线电确认期间新增待复诵指令。", "A pending readback instruction cannot be added while a handoff awaits radio confirmation."));
 
+        if (instruction.ClearanceApprovalId is not null || instruction.ClearanceScenario is not null
+            || instruction.TaxiRoute is not null || instruction.HoldShortPoint is not null
+            || PendingReadbackInstruction?.ClearanceApprovalId is not null)
+            throw new InvalidOperationException("不能手工创建或覆盖已授权许可的待复诵。");
+
+        AssignPendingReadbackInstruction(instruction);
+    }
+
+    private void AssignPendingReadbackInstruction(ReadbackInstruction instruction)
+    {
         ValidateReadbackInstruction(instruction);
 
         if (_activeReadbackPlayback is not null)
@@ -723,7 +747,11 @@ public sealed class AtcSession
         if (!string.Equals(sessionCallsign, NormalizeCallsign(instruction.Callsign), StringComparison.Ordinal))
             throw new ArgumentException(Msg("复诵指令呼号与当前会话航空器不一致。", "The readback instruction callsign does not match the session aircraft."), nameof(instruction));
 
-        if (instruction.Runway is null
+        if (instruction.ClearanceApprovalId is not null
+            && !ClearanceReadbackFields.IsValid(instruction))
+            throw new ArgumentException("授权复诵字段无效。", nameof(instruction));
+
+        if (instruction.ClearanceScenario is null && instruction.Runway is null
             && instruction.AltitudeFeet is null
             && instruction.HeadingDegrees is null
             && instruction.SpeedKnots is null)
@@ -946,7 +974,7 @@ public sealed class AtcSession
             result = await _operationalClearanceGate.ValidateAsync(
                 proposal,
                 context,
-                nowUtc ?? DateTimeOffset.UtcNow,
+                nowUtc ?? _clearanceUtcNow(),
                 cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -1013,7 +1041,8 @@ public sealed class AtcSession
         OperationalClearanceProposal proposal,
         string airportId,
         CancellationToken cancellationToken = default,
-        Func<bool>? isCurrentSession = null)
+        Func<bool>? isCurrentSession = null,
+        bool bindPendingReadback = false)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(proposal);
@@ -1029,6 +1058,7 @@ public sealed class AtcSession
             _ => AtcPhraseologyScenario.Unknown
         };
         var identityRevision = _phraseologyIdentityRevision;
+        var runtimeRevision = _clearanceRuntimeRevision;
         var language = PhraseologyLanguage;
         var plan = _activeFlightPlan;
         var state = new OperationalClearanceContext(SessionId, Aircraft.Callsign,
@@ -1036,6 +1066,7 @@ public sealed class AtcSession
         var sequence = _nextEventSequence;
         bool Current() => (isCurrentSession?.Invoke() ?? true)
             && identityRevision == _phraseologyIdentityRevision
+            && runtimeRevision == _clearanceRuntimeRevision
             && language == PhraseologyLanguage
             && ReferenceEquals(plan, _activeFlightPlan)
             && string.Equals(Aircraft.Callsign, state.Callsign, StringComparison.OrdinalIgnoreCase)
@@ -1122,12 +1153,12 @@ public sealed class AtcSession
 
         var review = await ReviewOperationalClearanceAsync(proposal, airportId,
             cancellationToken: cancellationToken);
-        var reviewedAt = DateTimeOffset.UtcNow;
+        var reviewedAt = _clearanceUtcNow();
         if (!Current() || _nextEventSequence != sequence + 2
             || !review.CanPresentForControllerReview || review.Failures.Count != 0
             || review.EvidenceSnapshot is not { } evidence
             || review.EvidenceSnapshotId != evidence.SnapshotId
-            || !_operationalClearanceGate.IsEvidenceFresh(evidence, reviewedAt))
+            || !_operationalClearanceGate.IsEvidenceFresh(evidence, reviewedAt, proposal.Intent))
             return Denied();
 
         var approvalRequest = new AtcPhraseologyApprovalRequest(proposal, state,
@@ -1143,13 +1174,13 @@ public sealed class AtcSession
             return Denied();
         }
         cancellationToken.ThrowIfCancellationRequested();
-        var now = DateTimeOffset.UtcNow;
+        var now = _clearanceUtcNow();
         if (decision is null || !ReferenceEquals(decision.Request, approvalRequest)
             || !AtcPhraseologyApprovalAudit.IsValidApprovalId(decision.ApprovalId)
             || decision.ApprovedAtUtc.Offset != TimeSpan.Zero || decision.ExpiresAtUtc.Offset != TimeSpan.Zero
             || decision.ApprovedAtUtc < reviewedAt || decision.ApprovedAtUtc > now
             || decision.ExpiresAtUtc <= now
-            || !_operationalClearanceGate.IsEvidenceFresh(evidence, now)
+            || !_operationalClearanceGate.IsEvidenceFresh(evidence, now, proposal.Intent)
             || !Current() || _nextEventSequence != sequence + 2)
             return Denied();
 
@@ -1164,6 +1195,24 @@ public sealed class AtcSession
         var result = formatter.FormatVerifiedClearance(candidate);
         if (result.Status != AtcPhraseologyStatus.Ready || !result.SafetyNote.IsClearanceAuthorized)
             return Denied();
+        // All validation and formatting are complete. On the Host thread, commit
+        // pending readback and authorization audit synchronously, without an await.
+        // Recheck both approval and evidence at this last boundary.
+        ReadbackInstruction? instruction = null;
+        if (bindPendingReadback)
+        {
+            instruction = ClearanceReadbackFields.FromAuthorized(result, decision.ApprovalId);
+            if (instruction is null || !ClearanceReadbackFields.IsValid(instruction))
+                return Denied();
+            ValidateReadbackInstruction(instruction);
+        }
+        var commitAt = _clearanceUtcNow();
+        if (!Current() || _nextEventSequence != sequence + 2
+            || decision.ExpiresAtUtc <= commitAt
+            || !_operationalClearanceGate.IsEvidenceFresh(evidence, commitAt, proposal.Intent))
+            return Denied();
+        if (instruction is not null)
+            AssignPendingReadbackInstruction(instruction);
         RecordEvent(
             AtcSessionEventType.OperationalClearancePhraseologyAuthorized,
             correlationId: decision.ApprovalId,
@@ -1185,6 +1234,8 @@ public sealed class AtcSession
 
     public AtcResponse ProcessPilotMessage(string message)
     {
+        if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
+            return ProcessClearanceReadback(message);
         var request = PreparePilotRequest(message);
         var correlationId = Guid.NewGuid().ToString("N");
         RecordEvent(
@@ -1226,6 +1277,8 @@ public sealed class AtcSession
                 "AI candidate timeout must be greater than zero and at most 30 seconds.");
 
         cancellationToken.ThrowIfCancellationRequested();
+        if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
+            return ProcessClearanceReadbackWithAi(message);
         var request = PreparePilotRequest(message);
         var providerId = AiIntentCandidateGate.NormalizeProviderId(provider.ProviderId);
         var correlationId = Guid.NewGuid().ToString("N");
@@ -1279,6 +1332,8 @@ public sealed class AtcSession
             }
         }
 
+        if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
+            return ProcessClearanceReadbackWithAi(message);
         return CompletePilotMessage(request, message, correlationId, evaluation, aiConsulted);
     }
 
@@ -1294,6 +1349,8 @@ public sealed class AtcSession
         AiIntentCandidateStatus? providerFailureStatus = null)
     {
         ArgumentNullException.ThrowIfNull(message);
+        if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
+            return ProcessClearanceReadbackWithAi(message);
         if (providerFailureStatus is { } status
             && status is not (AiIntentCandidateStatus.ProviderFailed
                 or AiIntentCandidateStatus.ProviderTimedOut))
@@ -1372,6 +1429,40 @@ public sealed class AtcSession
             EffectiveRequest = effectiveRequest,
             Response = response
         };
+    }
+
+    private AiIntentCandidateProcessingResult ProcessClearanceReadbackWithAi(string message) =>
+        new() { EffectiveRequest = PreparePilotRequest(message), Response = ProcessClearanceReadback(message) };
+
+    private AtcResponse ProcessClearanceReadback(string message)
+    {
+        var correlation = Guid.NewGuid().ToString("N");
+        RecordEvent(AtcSessionEventType.PilotMessageReceived, correlationId: correlation,
+            callsign: Aircraft.Callsign, text: message);
+        var verification = VerifyReadback(message);
+        var response = new AtcResponse
+        {
+            Callsign = Aircraft.Callsign, Station = ActiveStation, Language = PhraseologyLanguage,
+            ClearanceReadbackStatus = verification.Status,
+            RequiresOperationalValidation = verification.Status != ReadbackStatus.Correct,
+            Text = LastReadbackCorrection?.Text ?? Msg("复诵失败，请重新复诵。", "Readback failed; read back again.")
+        };
+        History.Add(response);
+        RecordEvent(AtcSessionEventType.ControllerResponseGenerated, correlationId: correlation,
+            callsign: response.Callsign, text: response.Text, toStation: response.Station);
+        return response;
+    }
+
+    private void CancelAuthorizedReadback(string reason)
+    {
+        if (PendingReadbackInstruction is not { ClearanceApprovalId: not null } instruction)
+            return;
+        PendingReadbackInstruction = null;
+        _readbackDispatchCoordinator.ClearPendingInstruction(instruction.Id);
+        LastReadbackDispatch = null;
+        LastReadbackCorrection = null;
+        RecordEvent(AtcSessionEventType.ReadbackInstructionCancelled, correlationId: instruction.Id,
+            callsign: instruction.Callsign, text: reason, instructionId: instruction.Id);
     }
 
     private AtcRequest PreparePilotRequest(string message)

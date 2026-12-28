@@ -58,6 +58,10 @@ internal sealed class ReadbackDispatchCoordinator
                     ? "No readback instruction is pending."
                     : "当前没有待复诵指令。");
 
+        if (_pendingInstruction.ClearanceApprovalId is not null)
+            return Result(ReadbackDispatchStatus.AwaitingManualAction,
+                "许可已授权，等待飞行员文字复诵；本阶段不生成复诵播报。");
+
         if (_hasDispatched)
             return Result(
                 ReadbackDispatchStatus.AlreadyDispatched,

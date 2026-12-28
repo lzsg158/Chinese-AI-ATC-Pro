@@ -134,7 +134,7 @@ public sealed class HostOperationalClearanceRuntimeTests
         Assert.AreEqual(intent, authority.Last.Proposal.Intent);
         Assert.AreEqual(1, authority.Calls);
         Assert.AreEqual(1, source.Calls);
-        Assert.IsFalse(workspace.GetSummary("user")!.HasPendingReadback);
+        Assert.IsTrue(workspace.GetSummary("user")!.HasPendingReadback);
         // Neither output nor replay goes through speech or a radio.
         var replay = await workspace.GenerateCurrentClearancePhraseologyAsync(routed);
         Assert.AreNotEqual(HostClearanceAttemptStatus.Generated, replay.Status);

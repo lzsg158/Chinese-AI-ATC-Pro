@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
@@ -133,6 +134,11 @@ public sealed class HostOperationalClearanceDataSource
     private readonly Func<string, HostOperationalClearanceInputs?> _inputsBySessionId;
     private readonly HostOperationalClearancePolicy _policy;
     private readonly Func<DateTimeOffset> _utcNow;
+    private readonly ConditionalWeakTable<OperationalClearanceProposal, HostClearanceInstructionCandidate> _boundCandidates = new();
+
+    internal void BindCandidate(OperationalClearanceProposal proposal, HostClearanceInstructionCandidate candidate) =>
+        _boundCandidates.Add(proposal, candidate);
+
 
     public HostOperationalClearanceDataSource(
         Func<string, HostOperationalClearanceInputs?> inputsBySessionId,
@@ -170,6 +176,13 @@ public sealed class HostOperationalClearanceDataSource
             // identity field to the registered session snapshot and never trusts
             // this empty key as a session match.
             if (!TryCapture(instructionContext, proposal.Intent, out var state, allowMissingAircraftKey: true))
+                return Task.FromResult<OperationalClearanceEvidenceSnapshot?>(null);
+            if (_boundCandidates.TryGetValue(proposal, out var bound)
+                && (bound.Context.ActivePlanVersion != state.Candidate.Context.ActivePlanVersion
+                    || bound.Context.AircraftKey != state.Candidate.Context.AircraftKey
+                    || bound.AirportId != state.Candidate.AirportId
+                    || bound.CurrentSegmentIndex != state.Candidate.CurrentSegmentIndex
+                    || bound.Fields != state.Candidate.Fields))
                 return Task.FromResult<OperationalClearanceEvidenceSnapshot?>(null);
             return Task.FromResult<OperationalClearanceEvidenceSnapshot?>(state.Evidence);
         }
@@ -240,6 +253,9 @@ public sealed class HostOperationalClearanceDataSource
 
         if (inputs is null || !TryCaptureSession(context, inputs.Session, out var session, out var plan))
             return false;
+
+        if (allowMissingAircraftKey)
+            context = context with { AircraftKey = session!.AircraftKey, ActivePlanVersion = session.ActivePlanVersion };
 
         if (!TryCaptureRoute(context, intent, inputs, plan!, out var resolution, out var segmentIndex,
                 out var airportId))
@@ -817,12 +833,13 @@ public static class HostOperationalClearanceRuntimeFactory
     public static HostOperationalClearanceRuntime? Create(
         HostOperationalClearanceHostSource? hostSource,
         HostOperationalClearancePolicy? policy,
-        IAtcPhraseologyClearanceAuthority? authority)
+        IAtcPhraseologyClearanceAuthority? authority,
+        Func<DateTimeOffset>? utcNow = null)
     {
         if (hostSource is null || authority is null)
             return null;
         var dataSource = new HostOperationalClearanceDataSource(
-            sessionId => hostSource.CaptureBySessionId(sessionId), policy);
-        return new HostOperationalClearanceRuntime(dataSource, dataSource, authority);
+            sessionId => hostSource.CaptureBySessionId(sessionId), policy, utcNow);
+        return new HostOperationalClearanceRuntime(dataSource, dataSource, authority, utcNow);
     }
 }

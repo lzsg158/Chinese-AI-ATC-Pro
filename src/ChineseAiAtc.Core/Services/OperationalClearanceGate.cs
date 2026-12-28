@@ -145,6 +145,15 @@ public sealed class OperationalClearanceGate
         && nowUtc.Offset == TimeSpan.Zero && nowUtc >= evidence.ObservedAtUtc
         && nowUtc - evidence.ObservedAtUtc <= _maximumEvidenceAge;
 
+    internal bool IsEvidenceFresh(OperationalClearanceEvidenceSnapshot evidence,
+        DateTimeOffset nowUtc, AtcIntent intent)
+    {
+        if (!IsEvidenceFresh(evidence, nowUtc)) return false;
+        var failures = new HashSet<ClearanceValidationFailure>();
+        ValidateProvenance(intent, evidence, nowUtc, failures);
+        return failures.Count == 0;
+    }
+
     private void ValidateEvidence(
         OperationalClearanceProposal proposal,
         OperationalClearanceContext context,

@@ -165,7 +165,8 @@ public sealed class ReadbackCorrectionBuilder
 
         return mismatch.Field switch
         {
-            ReadbackField.Callsign =>
+            ReadbackField.Callsign or ReadbackField.ClearanceType
+                or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint =>
                 !string.Equals(Normalize(expected), Normalize(mismatch.Actual), StringComparison.OrdinalIgnoreCase),
             ReadbackField.Runway =>
                 IsValidRunwayToken(expected)
@@ -219,6 +220,9 @@ public sealed class ReadbackCorrectionBuilder
             ReadbackField.Altitude => "高度",
             ReadbackField.Heading => "航向",
             ReadbackField.Speed => "速度",
+            ReadbackField.ClearanceType => "许可类型",
+            ReadbackField.TaxiRoute => "滑行道",
+            ReadbackField.HoldShortPoint => "等待点",
             _ => throw new ArgumentOutOfRangeException(nameof(mismatch))
         };
 
@@ -262,6 +266,9 @@ public sealed class ReadbackCorrectionBuilder
             ReadbackField.Altitude => "altitude",
             ReadbackField.Heading => "heading",
             ReadbackField.Speed => "speed",
+            ReadbackField.ClearanceType => "clearance type",
+            ReadbackField.TaxiRoute => "taxi route",
+            ReadbackField.HoldShortPoint => "hold-short point",
             _ => throw new ArgumentOutOfRangeException(nameof(mismatch))
         };
 
@@ -316,6 +323,9 @@ public sealed class ReadbackCorrectionBuilder
             ReadbackField.Altitude => instruction.AltitudeFeet?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             ReadbackField.Heading => instruction.HeadingDegrees?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             ReadbackField.Speed => instruction.SpeedKnots?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            ReadbackField.ClearanceType => ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) ?? string.Empty,
+            ReadbackField.TaxiRoute => instruction.TaxiRoute ?? string.Empty,
+            ReadbackField.HoldShortPoint => instruction.HoldShortPoint ?? string.Empty,
             _ => string.Empty
         };
 

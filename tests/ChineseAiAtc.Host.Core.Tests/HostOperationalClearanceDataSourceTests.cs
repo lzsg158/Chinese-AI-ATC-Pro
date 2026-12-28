@@ -10,14 +10,14 @@ namespace ChineseAiAtc.Host.Core.Tests;
 [TestClass]
 public sealed class HostOperationalClearanceDataSourceTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 12, 27, 12, 0, 0, TimeSpan.Zero);
+    internal static readonly DateTimeOffset Now = new(2026, 12, 27, 12, 0, 0, TimeSpan.Zero);
 
     private static string DataPath(string name) =>
         Path.Combine(AppContext.BaseDirectory, "data", name);
 
     private static string NewSessionId() => Guid.NewGuid().ToString("N");
 
-    private static HostOperationalClearanceInputs Inputs(string sessionId, string callsign)
+    internal static HostOperationalClearanceInputs Inputs(string sessionId, string callsign)
     {
         var airspace = RealAtcAirspaceJson.Deserialize(File.ReadAllText(DataPath("real-atc-airspace.json")));
         var frequency = FrequencyPlanJson.Deserialize(File.ReadAllText(DataPath("frequency-plan.json")));
@@ -228,7 +228,7 @@ public sealed class HostOperationalClearanceDataSourceTests
         public override long GetTimestamp() => 0;
     }
 
-    private sealed class FacilitySession
+    internal sealed class FacilitySession
     {
         private const uint FirstRequest = 0x20000001;
         private readonly FacilityClock _clock = new();
@@ -325,7 +325,7 @@ public sealed class HostOperationalClearanceDataSourceTests
         }
     }
 
-    private static (BridgeWeatherObservation Ambient, BridgeMetarObservation Metar) Weather()
+    internal static (BridgeWeatherObservation Ambient, BridgeMetarObservation Metar) Weather()
     {
         var day = Now.Day;
         var metar = new MetarObservation(
@@ -347,19 +347,48 @@ public sealed class HostOperationalClearanceDataSourceTests
         return (ambient, bridgeMetar);
     }
 
-    private static BridgeTelemetryObservation UserTelemetry(Guid process)
+    internal static BridgeTelemetryObservation UserTelemetry(Guid process)
     {
         var json = """{"type":"telemetry","source":"MSFS2024_SIMCONNECT","seq":2,"generation":1,"elapsedSeconds":10,"lat":30.002,"lon":110,"altitudeFt":0,"groundSpeedKt":10,"verticalFpm":0,"onGround":true,"trackDeg":90,"aglFt":0}""";
         return new BridgeTelemetryObservation(process, 1, 2, json);
     }
 
-    private static BridgeTrafficObservation Traffic(Guid process)
+    internal static BridgeTrafficObservation Traffic(Guid process)
     {
         var receivedAt = Stopwatch.GetTimestamp();
         return new BridgeTrafficObservation(
             process, 1, 125, 1, 100_000, 9.9, 10.1, 1, 1, 0, 1, 0, 0,
             true, true, false, false, "complete", [], receivedAt);
     }
+
+    internal static HostOperationalClearancePolicy RunwayPolicy() => new()
+        {
+            TrustGroundSource = true,
+            TrustedGroundSource = "test-ground",
+            TrustRadioObservation = true,
+            TrustWeatherObservation = true,
+            TrustRunwayObservation = true,
+            TrustTrafficProjection = true,
+            MinimumVisibilityMeters = 1000,
+            MaximumWindSpeedKnots = 30,
+            RunwayOccupancy = new RunwayOccupancyPolicy(
+                MaximumTrafficSnapshotAgeSeconds: 5,
+                MaximumUserTelemetryAgeSeconds: 5,
+                MaximumSampleAgeSeconds: 5,
+                MaximumTimeAlignmentSeconds: 3,
+                AircraftReferencePointMarginMeters: 20,
+                LowAircraftProtectionHeightFeet: 100),
+            TrafficSeparation = new TrafficSeparationPolicy(
+                RequiredCoverageRadiusMeters: 100_000,
+                AirborneMinimumHorizontalMeters: 5_000,
+                AirborneMinimumVerticalFeet: 1_000,
+                GroundMinimumHorizontalMeters: 30,
+                PredictionHorizonSeconds: 55,
+                MaximumSnapshotAgeSeconds: 5,
+                MaximumSampleAgeSeconds: 5,
+                MaximumAlignmentSeconds: 3,
+                MovingTrackMinimumGroundSpeedKnots: 1)
+        };
 
     [TestMethod]
     public async Task ProductionSource_TakeoffUsesWeatherRunwayTrafficEvidenceAndProvenance()
@@ -405,34 +434,7 @@ public sealed class HostOperationalClearanceDataSourceTests
                 ObservedAt = Now.AddSeconds(-1)
             }
         };
-        var policy = new HostOperationalClearancePolicy
-        {
-            TrustGroundSource = true,
-            TrustedGroundSource = "test-ground",
-            TrustRadioObservation = true,
-            TrustWeatherObservation = true,
-            TrustRunwayObservation = true,
-            TrustTrafficProjection = true,
-            MinimumVisibilityMeters = 1000,
-            MaximumWindSpeedKnots = 30,
-            RunwayOccupancy = new RunwayOccupancyPolicy(
-                MaximumTrafficSnapshotAgeSeconds: 5,
-                MaximumUserTelemetryAgeSeconds: 5,
-                MaximumSampleAgeSeconds: 5,
-                MaximumTimeAlignmentSeconds: 3,
-                AircraftReferencePointMarginMeters: 20,
-                LowAircraftProtectionHeightFeet: 100),
-            TrafficSeparation = new TrafficSeparationPolicy(
-                RequiredCoverageRadiusMeters: 100_000,
-                AirborneMinimumHorizontalMeters: 5_000,
-                AirborneMinimumVerticalFeet: 1_000,
-                GroundMinimumHorizontalMeters: 30,
-                PredictionHorizonSeconds: 55,
-                MaximumSnapshotAgeSeconds: 5,
-                MaximumSampleAgeSeconds: 5,
-                MaximumAlignmentSeconds: 3,
-                MovingTrackMinimumGroundSpeedKnots: 1)
-        };
+        var policy = RunwayPolicy();
         var source = new HostOperationalClearanceDataSource(_ => inputs, policy, () => Now);
         var context = new HostClearanceInstructionContext(
             "aircraft-1", sessionId, "CCA1234", AtcStation.Tower, FlightPhase.Taxi, 1,

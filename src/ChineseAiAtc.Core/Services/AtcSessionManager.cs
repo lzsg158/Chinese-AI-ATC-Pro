@@ -219,6 +219,27 @@ public sealed class AtcSessionManager
         }
     }
 
+    private bool _clearanceConfigured;
+    private OperationalClearanceGate? _clearanceGate;
+    private IAtcPhraseologyClearanceAuthority? _clearanceAuthority;
+    private Func<DateTimeOffset>? _clearanceClock;
+
+    // Host composition runs on the workspace thread. Registration uses the same
+    // dependencies even for manager sessions admitted after composition.
+    public void ConfigureClearanceRuntime(OperationalClearanceGate? gate,
+        IAtcPhraseologyClearanceAuthority? authority, Func<DateTimeOffset>? utcNow = null)
+    {
+        lock (_gate)
+        {
+            _clearanceConfigured = true;
+            _clearanceGate = gate;
+            _clearanceAuthority = authority;
+            _clearanceClock = utcNow;
+            foreach (var session in _sessions.Values)
+                session.ConfigureClearanceRuntime(gate, authority, utcNow);
+        }
+    }
+
     public AtcSessionRegistrationResult RegisterSession(string aircraftKey, AtcSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -238,6 +259,8 @@ public sealed class AtcSessionManager
                     key,
                     Msg("该会话已注册到其他航空器标识，未重复注册。", "This session is already registered under another aircraft key; not registered again."));
 
+            if (_clearanceConfigured)
+                session.ConfigureClearanceRuntime(_clearanceGate, _clearanceAuthority, _clearanceClock);
             _sessions.Add(key, session);
             return RegistrationResult(
                 AtcSessionRegistrationStatus.Registered,
@@ -340,6 +363,8 @@ public sealed class AtcSessionManager
                     return failure;
 
                 session = resolved;
+                if (session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                    return ProcessSessionMessage(session, key, message, normalizedEventId);
                 needsAi = parsed.Intent == AtcIntent.Unknown
                     && parsed.UntrustedFields.Count == 0;
                 if (needsAi)
@@ -361,7 +386,9 @@ public sealed class AtcSessionManager
                         Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."),
                         aircraftKey: key);
 
-                var processed = session!.ProcessPilotMessageWithAiCandidate(
+                if (session!.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                    return ProcessSessionMessage(session, key, message, normalizedEventId);
+                var processed = session.ProcessPilotMessageWithAiCandidate(
                     message,
                     call.Candidate,
                     providerId,
@@ -415,6 +442,8 @@ public sealed class AtcSessionManager
                     return failure;
 
                 session = resolved;
+                if (session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                    return ProcessSessionMessage(session, targetKey, message, normalizedEventId);
                 needsAi = parsed.Intent == AtcIntent.Unknown
                     && parsed.UntrustedFields.Count == 0;
                 if (needsAi)
@@ -435,7 +464,9 @@ public sealed class AtcSessionManager
                         normalizedEventId,
                         Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."));
 
-                var processed = session!.ProcessPilotMessageWithAiCandidate(
+                if (session!.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                    return ProcessSessionMessage(session, targetKey, message, normalizedEventId);
+                var processed = session.ProcessPilotMessageWithAiCandidate(
                     message,
                     call.Candidate,
                     providerId,

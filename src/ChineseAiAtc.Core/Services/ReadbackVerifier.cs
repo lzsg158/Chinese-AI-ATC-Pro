@@ -42,6 +42,18 @@ public sealed class ReadbackVerifier
         if (instruction.SpeedKnots is not null)
             CompareNumber(ReadbackField.Speed, instruction.SpeedKnots.Value, parsed.ReportedSpeedKnots, mismatches);
 
+        if (instruction.ClearanceScenario is not null)
+        {
+            var fields = ClearanceReadbackFields.Parse(pilotReadback);
+            CompareText(ReadbackField.ClearanceType,
+                ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) ?? "未知许可",
+                parsed.UntrustedFields.Count > 0 ? "不明确或冲突" : fields.Type, mismatches);
+            if (instruction.TaxiRoute is not null)
+                CompareText(ReadbackField.TaxiRoute, instruction.TaxiRoute, fields.Route, mismatches);
+            if (instruction.HoldShortPoint is not null)
+                CompareText(ReadbackField.HoldShortPoint, instruction.HoldShortPoint, fields.Hold, mismatches);
+        }
+
         var hasWrongValue = mismatches.Any(item => !item.IsMissing);
         var status = hasWrongValue
             ? ReadbackStatus.Incorrect

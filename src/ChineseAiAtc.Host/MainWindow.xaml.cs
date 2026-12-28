@@ -137,11 +137,7 @@ public partial class MainWindow : Window
         }
     }
 
-    public MainWindow() : this(null) { }
-
-    // Trusted in-process composition only. The default desktop startup has no
-    // certified live instruction/evidence/approval sources yet.
-    public MainWindow(HostOperationalClearanceRuntime? clearanceRuntime)
+    public MainWindow()
     {
         InitializeComponent();
         MultiplayerStatusText.Text = BuildMultiplayerStatusText();
@@ -183,8 +179,7 @@ public partial class MainWindow : Window
                 Path.Combine(appDirectory, "processed-events.jsonl"));
             _workspace = new HostSessionWorkspace(
                 manager: new AtcSessionManager(dedupeStore),
-                eventJournalSink: history.Store,
-                clearanceRuntime: clearanceRuntime);
+                eventJournalSink: history.Store);
             historyStartupMessage = $"本地通话历史已启用：{history.DirectoryPath}";
         }
         catch (Exception error) when (error is ArgumentException or IOException
@@ -192,7 +187,7 @@ public partial class MainWindow : Window
             or NotSupportedException or System.Security.SecurityException)
         {
             _history = null;
-            _workspace = new HostSessionWorkspace(clearanceRuntime: clearanceRuntime);
+            _workspace = new HostSessionWorkspace();
             historyStartupMessage = $"本地通话历史不可用，当前会话只保存在内存中：{error.Message}";
         }
 
@@ -264,6 +259,16 @@ public partial class MainWindow : Window
             _radioPanel = new HostRadioPanelWorkspace();
             radioPanelStartupMessage = $"无线电面板快捷键设置不可用：{error.Message}";
         }
+
+        HostOperationalClearanceComposition.TryAttachFromData(_workspace,
+            HostCoverageWorkspace.DefaultDataDirectory, out var clearanceStartupMessage,
+            currentAirport: () => _currentAirport?.Current,
+            telemetry: () => _bridgeSupervisor?.LatestTelemetry,
+            traffic: () => _bridgeSupervisor?.LatestTraffic,
+            weather: () => _bridgeSupervisor?.LatestWeather,
+            metar: () => _bridgeSupervisor?.LatestMetar,
+            radio: ReadClearanceRadioObservation,
+            sessionAllowed: IsClearanceOwnshipSession);
 
         string coverageStartupMessage;
         try
@@ -351,6 +356,7 @@ public partial class MainWindow : Window
         AppendLog("Host 开发预览已启动；当前未连接 MSFS 2024。");
         AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
         AppendLog(historyStartupMessage);
+        AppendLog(clearanceStartupMessage);
         AppendLog(crewEventStartupMessage);
         AppendLog(audioSettingsStartupMessage);
         AppendLog(coverageStartupMessage);
@@ -757,20 +763,31 @@ public partial class MainWindow : Window
                 TryRecordProcessedMessage(result, stationsBefore);
                 if (clearance is { Status: HostClearanceAttemptStatus.Generated, Phraseology: { } authorized })
                 {
-                    // Delivery lifecycle (expiry/readback/COM/audio) is a separate task.
-                    // Do not queue an authorized phrase or contradictory waiting reply yet.
-                    AppendLog($"许可话术（{result.AircraftKey}，已授权生成，未播报）：{authorized.Text}");
-                    StatusText.Text = "许可话术已授权生成；尚未播报或执行。";
+                    AppendLog($"许可话术（{result.AircraftKey}，{clearance.Message}）：{authorized.Text}");
+                    StatusText.Text = clearance.Message;
+                }
+                else if (result.Response!.ClearanceReadbackStatus is { } readback)
+                {
+                    StatusText.Text = readback switch
+                    {
+                        ReadbackStatus.Correct => "许可复诵通过，待复诵已清除。",
+                        ReadbackStatus.Incorrect => "许可复诵错误，等待纠正复诵。",
+                        _ => "许可复诵不完整，继续等待复诵。"
+                    };
+                    AppendLog($"{StatusText.Text} {result.Response.Text}");
+                }
+                else if (clearance.Status != HostClearanceAttemptStatus.NotApplicable)
+                {
+                    AppendLog(clearance.Message);
+                    StatusText.Text = clearance.Message;
                 }
                 else
                 {
-                    AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
+                    AppendLog($"管制（{result.AircraftKey}）：{result.Response.Text}");
                     var speech = _audioPlayback.EnqueueControllerReply(result);
                     if (!speech.IsEnqueued)
                         AppendLog($"管制语音入队失败：{speech.Message}");
-                    StatusText.Text = clearance.Status == HostClearanceAttemptStatus.RuntimeUnavailable
-                        ? "已处理；当前未接入可信许可来源，未签发许可。"
-                        : $"已处理；目标会话 {result.AircraftKey}。";
+                    StatusText.Text = $"已处理；目标会话 {result.AircraftKey}。";
                 }
             }
             MessageInput.Clear();
@@ -786,6 +803,36 @@ public partial class MainWindow : Window
 
         ShowAiEvaluation(result, useAi);
         SelectSession(result.AircraftKey ?? selectedAircraftKey);
+    }
+
+    private bool IsClearanceOwnshipSession(HostClearanceSessionSnapshot session)
+    {
+        var telemetry = _bridgeSupervisor?.LatestTelemetry;
+        var airport = _currentAirport?.Current;
+        var now = DateTimeOffset.UtcNow;
+        return session.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
+            && telemetry is not null && telemetry.ProcessInstance == _lastBridgeProcess
+            && telemetry.CurrentAgeSeconds is >= 0 and <= 2
+            && BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var sequence)
+            && sequence == _lastFlightSequence
+            && BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
+            && AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var actual)
+            && AirlineCallsignCatalog.TryNormalizeCallsign(session.Callsign, out var expected)
+            && actual == expected
+            && airport is { IsIdentified: true }
+            && airport.EvaluatedAtUtc <= now && now - airport.EvaluatedAtUtc <= TimeSpan.FromSeconds(5);
+    }
+
+    private BridgeRadioTelemetry? ReadClearanceRadioObservation()
+    {
+        var telemetry = _bridgeSupervisor?.LatestTelemetry;
+        if (telemetry is null || telemetry.ProcessInstance != _lastBridgeProcess
+            || telemetry.CurrentAgeSeconds is not (>= 0 and <= 2))
+            return null;
+        // Derive the receipt time from the monotonic age, never refresh a cached sample.
+        var received = DateTimeOffset.UtcNow - TimeSpan.FromSeconds(telemetry.CurrentAgeSeconds);
+        return BridgeRadioTelemetryParser.TryParse(telemetry.Json, received, out var radio)
+            ? radio : null;
     }
 
     private void ShowAiEvaluation(AtcPilotMessageRoutingResult result, bool useAi)

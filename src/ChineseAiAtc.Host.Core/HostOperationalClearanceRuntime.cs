@@ -38,16 +38,19 @@ public sealed class HostOperationalClearanceRuntime
     public HostOperationalClearanceRuntime(
         IHostClearanceInstructionSource instructions,
         IOperationalClearanceEvidenceProvider evidence,
-        IAtcPhraseologyClearanceAuthority authority)
+        IAtcPhraseologyClearanceAuthority authority,
+        Func<DateTimeOffset>? utcNow = null)
     {
         Instructions = instructions ?? throw new ArgumentNullException(nameof(instructions));
         Gate = new OperationalClearanceGate(evidence ?? throw new ArgumentNullException(nameof(evidence)));
         Authority = authority ?? throw new ArgumentNullException(nameof(authority));
+        UtcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
     }
 
     internal IHostClearanceInstructionSource Instructions { get; }
     internal OperationalClearanceGate Gate { get; }
     internal IAtcPhraseologyClearanceAuthority Authority { get; }
+    internal Func<DateTimeOffset> UtcNow { get; }
 }
 
 public enum HostClearanceAttemptStatus
@@ -64,4 +67,16 @@ public enum HostClearanceAttemptStatus
 /// <summary>Text generation only. A generated result is not a playback or device receipt.</summary>
 public sealed record HostClearanceAttempt(
     HostClearanceAttemptStatus Status,
-    AtcPhraseologyResult? Phraseology = null);
+    AtcPhraseologyResult? Phraseology = null)
+{
+    public string Message => Status switch
+    {
+        HostClearanceAttemptStatus.Generated => "许可话术已授权，等待复诵（未播报）。",
+        HostClearanceAttemptStatus.RuntimeUnavailable => "许可运行时不可用，未签发许可。",
+        HostClearanceAttemptStatus.SessionChanged => "会话状态已变化或存在待处理指令，未签发新许可。",
+        HostClearanceAttemptStatus.AlreadyAttempted => "该申请已处理，未重复签发许可。",
+        HostClearanceAttemptStatus.CandidateUnavailable => "缺少可信许可证据，未签发许可。",
+        HostClearanceAttemptStatus.Rejected => "许可审核或授权未通过，未签发许可。",
+        _ => ""
+    };
+}

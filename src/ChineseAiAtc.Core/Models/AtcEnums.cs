@@ -74,7 +74,10 @@ public enum ReadbackField
     Runway,
     Altitude,
     Heading,
-    Speed
+    Speed,
+    ClearanceType,
+    TaxiRoute,
+    HoldShortPoint
 }
 
 public enum FlightPhaseTransitionStatus

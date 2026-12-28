@@ -28,6 +28,7 @@ public sealed class HostOperationalClearanceHostSource
     private readonly Func<string, LiveAirportEvidence?>? _facilityEvidence;
     private readonly HostWeatherWorkspace _weatherWorkspace = new();
     private readonly Func<DateTimeOffset> _utcNow;
+    private readonly Func<HostClearanceSessionSnapshot, bool>? _sessionAllowed;
 
     public HostOperationalClearanceHostSource(
         HostSessionWorkspace workspace,
@@ -44,7 +45,8 @@ public sealed class HostOperationalClearanceHostSource
         Func<string, HostClearanceGroundObservation?>? ground = null,
         Func<string, LiveAirportFacilityReceiver?>? facilityReceiver = null,
         Func<string, LiveAirportEvidence?>? facilityEvidence = null,
-        Func<DateTimeOffset>? utcNow = null)
+        Func<DateTimeOffset>? utcNow = null,
+        Func<HostClearanceSessionSnapshot, bool>? sessionAllowed = null)
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -61,6 +63,7 @@ public sealed class HostOperationalClearanceHostSource
         _facilityReceiver = facilityReceiver;
         _facilityEvidence = facilityEvidence;
         _utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
+        _sessionAllowed = sessionAllowed;
     }
 
     /// <summary>
@@ -74,7 +77,7 @@ public sealed class HostOperationalClearanceHostSource
         {
             var session = _workspace.GetClearanceSessionSnapshotBySessionId(sessionId);
             var plan = session?.ActiveFlightPlan?.Plan;
-            if (session is null || plan is null)
+            if (session is null || plan is null || (_sessionAllowed is not null && !_sessionAllowed(session)))
                 return null;
 
             if (!TryResolveAirport(plan.OriginIcao, out var originId)
@@ -112,6 +115,8 @@ public sealed class HostOperationalClearanceHostSource
             return null;
         }
     }
+
+    internal bool BelongsTo(HostSessionWorkspace workspace) => ReferenceEquals(_workspace, workspace);
 
     private bool TryResolveAirport(string? icao, out string recordId)
     {

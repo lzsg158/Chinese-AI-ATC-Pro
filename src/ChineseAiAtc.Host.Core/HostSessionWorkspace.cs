@@ -30,7 +30,7 @@ public sealed class HostSessionWorkspace
     private readonly AtcSessionManager _manager;
     private readonly AtcIntentParser _recognizedFieldParser = new();
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
-    private readonly HostOperationalClearanceRuntime? _clearanceRuntime;
+    private HostOperationalClearanceRuntime? _clearanceRuntime;
     // Weak keys: do not retain retired responses or session histories.
     private readonly ConditionalWeakTable<AtcResponse, object> _clearanceAttempts = new();
     private AtcPhraseologyLanguage _phraseologyLanguage;
@@ -53,8 +53,21 @@ public sealed class HostSessionWorkspace
         _manager = manager ?? new AtcSessionManager();
         _eventJournalSink = eventJournalSink;
         _clearanceRuntime = clearanceRuntime;
+        _manager.ConfigureClearanceRuntime(clearanceRuntime?.Gate, clearanceRuntime?.Authority, clearanceRuntime?.UtcNow);
         _phraseologyLanguage = phraseologyLanguage;
         Refresh();
+    }
+
+    /// <summary>One-time composition after the source has been bound to this workspace.</summary>
+    internal bool AttachClearanceRuntime(HostOperationalClearanceRuntime runtime)
+    {
+        ArgumentNullException.ThrowIfNull(runtime);
+        if (_clearanceRuntime is not null)
+            return false;
+        _manager.ConfigureClearanceRuntime(runtime.Gate, runtime.Authority, runtime.UtcNow);
+        _clearanceRuntime = runtime;
+        Refresh();
+        return true;
     }
 
     public AtcPhraseologyLanguage PhraseologyLanguage => _phraseologyLanguage;
@@ -489,6 +502,9 @@ public sealed class HostSessionWorkspace
             || routed.AircraftKey is not { } key)
             return new(HostClearanceAttemptStatus.NotApplicable);
 
+        if (response.ClearanceReadbackStatus is not null)
+            return new(HostClearanceAttemptStatus.NotApplicable);
+
         var scenario = response.RecognizedIntent switch
         {
             AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackInstruction,
@@ -522,7 +538,7 @@ public sealed class HostSessionWorkspace
                 StringComparison.OrdinalIgnoreCase))
             return new(HostClearanceAttemptStatus.NotApplicable);
 
-        if (_clearanceRuntime is null)
+        if (_clearanceRuntime is not { } runtime)
             return new(HostClearanceAttemptStatus.RuntimeUnavailable);
 
         if (_clearanceAttempts.TryGetValue(response, out _))
@@ -533,13 +549,15 @@ public sealed class HostSessionWorkspace
         var context = new HostClearanceInstructionContext(key, session.SessionId,
             session.Aircraft.Callsign, session.ActiveStation, session.CurrentFlightPhase,
             plan?.PreviewVersion, parsed.Intent);
-        bool Current() => _manager.TryGetSession(key, out var current)
+        bool CurrentContext() => ReferenceEquals(runtime, _clearanceRuntime)
+            && _manager.TryGetSession(key, out var current)
             && ReferenceEquals(current, session)
             && session.History.Count > 0 && ReferenceEquals(session.History[^1], response)
             && string.Equals(context.Callsign, session.Aircraft.Callsign, StringComparison.OrdinalIgnoreCase)
             && context.Station == session.ActiveStation && context.Phase == session.CurrentFlightPhase
             && session.PhraseologyLanguage == AtcPhraseologyLanguage.Chinese
-            && ReferenceEquals(plan, session.ActiveFlightPlan)
+            && ReferenceEquals(plan, session.ActiveFlightPlan);
+        bool Current() => CurrentContext()
             && session.PendingReadbackInstruction is null && session.ActiveReadbackPlaybackId is null
             && session.PendingHandoffId is null;
 
@@ -548,7 +566,7 @@ public sealed class HostSessionWorkspace
         {
             if (!Current())
                 return new(HostClearanceAttemptStatus.SessionChanged);
-            candidate = _clearanceRuntime.Instructions.GetCandidate(context);
+            candidate = runtime.Instructions.GetCandidate(context);
         }
         catch (Exception)
         {
@@ -570,6 +588,8 @@ public sealed class HostSessionWorkspace
             RequestedByStation = context.Station,
             Runway = fields.Runway, GroundRouteId = fields.GroundRouteId
         };
+        if (runtime.Instructions is HostOperationalClearanceDataSource productionSource)
+            productionSource.BindCandidate(proposal, candidate);
         var request = new AtcPhraseologyTemplateRequest
         {
             Request = parsed with { Callsign = context.Callsign, Station = context.Station },
@@ -581,11 +601,12 @@ public sealed class HostSessionWorkspace
         try
         {
             var result = await session.GenerateApprovedPhraseologyAsync(
-                request, proposal, candidate.AirportId, cancellationToken, Current);
-            if (!Current())
+                request, proposal, candidate.AirportId, cancellationToken, Current, bindPendingReadback: true);
+            if (!CurrentContext())
                 return new(HostClearanceAttemptStatus.SessionChanged);
             return result.SafetyNote.IsClearanceAuthorized
-                && result.ClearanceExpiresAtUtc is { } expires && expires > DateTimeOffset.UtcNow
+                && result.ClearanceApprovalId is { } approvalId
+                && session.PendingReadbackInstruction?.ClearanceApprovalId == approvalId
                 ? new(HostClearanceAttemptStatus.Generated, result)
                 : new(HostClearanceAttemptStatus.Rejected);
         }
