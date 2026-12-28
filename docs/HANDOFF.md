@@ -4739,7 +4739,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 验证：本地 Core 1720/1720、Host.Core 419/419（新增 19 项）、Python 11/11、WPF Host Release 0 警告 0 错误；C++ 协议测试本地通过，`bridge.cpp` 因本机缺 Windows SDK 未本地编译。[CI #95](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52325527277)：Linux acceptance job `161830919290` success（Core 1720/1720、Host.Core 419/419、Python 11/11），Windows acceptance job `161830918750` success（Host.Core 419/419、WPF Host Release 0 Warning(s)/0 Error(s)、Core 定向回归、官方 SDK Bridge 编译/链接/打包及 C++ 测试）。真实 Windows 私有管道/机模事件响应与 MSFS 2024 实机未执行；`LIVE_MSFS_VALIDATION=NOT_RUN`。
 - 边界与未完成：2-5 状态仍为 🔄，等待主控审查；不关闭 2-2/2-3/2-4，不进入 2-6；统计保持 44 模块 17/26/1/0、140 项 72/66/1/1、PC 验证 3/20、完整产品验收 0/44。仍未验证真实 COM/SimConnect 映射与结算、8.33 kHz、音频/TTS、实机或 PC 验收；生产默认不注入该显式组合，缺数据/连接/结算即不可用。
 
-<a id="latest"></a>
 ## 2026-12-29 · 2-5 主控审查补强（离线，待复核）
 
 - 基线 `98ab85a`；审查补强代码 `6270f9dd11d016fd6c031e57b20379fe316ed157`（`[windows-test]`）。11 个代码/测试文件：`sdk/bridge.cpp`、`sdk/radio_protocol.hpp`、`sdk/radio_protocol_test.cpp`、`sdk/tests/ScanFixture/Program.cs`、`src/ChineseAiAtc.Core/Services/LiveAirportBridgeHost.cs`、Host.Core 的 `IBridgeRadioV2Transport.cs`、`LiveBridgeRadioV2Transport.cs`、`LiveBridgeRadioControllerV2.cs`、Core.Tests 的 `LiveAirportBridgeHostTests.cs`、Host.Core.Tests 的 `HostRadioHandoffCompositionTests.cs`、`LiveBridgeRadioControllerV2Tests.cs`。未改 Core V2 状态机/协调器安全契约。
@@ -4749,3 +4748,10 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - [CI #96](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675) 对代码 `6270f9dd11d016fd6c031e57b20379fe316ed157`：Linux acceptance [job 161958826937](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675/job/161958826937) success，Core 1721/1721、Host.Core 421/421，均 0 失败/0 跳过，Python 11/11、便携 C++ 协议通过；Windows acceptance [job 161958827543](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675/job/161958827543) success，Host.Core 421/421、WPF Host Release 0 Warning(s)/0 Error(s)、Core 定向回归（末组合 553 通过/1 跳过/0 失败，非全量）、OFFICIAL_SDK_NATIVE_BUILD=PASS、PACKAGE_STATUS=success。
 - 仍存在的边界：不改变 MainWindow 默认不注入真实 V2 控制器的行为；真实机模/COM/SimConnect 事件、实际无线电采样时序与结算、8.33 kHz、真实跨代次独立结算恢复、音频/TTS、PC 验证仍未实测。无跨代次正向证明时保留潜在在途写入阻塞，不以重连/超时/取消代替结算。`LIVE_MSFS_VALIDATION=NOT_RUN`，无真实 MSFS 运行。
 - 仅 main；2-5 仍待复核（🔄），不宣告验收通过、不进入 2-6、不改变 2-2/2-3/2-4 状态；2-1/2-2 数据/频率、PC_VERIFICATION、44 模块 17/26/1/0、140 追踪项 72/66/1/1、PC 3/20、产品验收 0/44 均保持不变。 五份文档按 CI 成功后 `[skip ci]` 提交。
+
+<a id="latest"></a>
+## 2026-12-29 · 2-5 主控批准离线验收
+
+- 主控已明确批准 2-5 离线验收；验收基线为代码 `6270f9dd11d016fd6c031e57b20379fe316ed157`、此前文档 `ce163cc63a2bb1eb05a7488037a42c323184a594`，依据 [CI #96](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675) Linux/Windows 均 success、Core 1721/1721、Host.Core 421/421、Python 11/11、WPF Release 0 警告/0 错误以及官方 SDK 原生编译/打包通过。此前“待复核”属于审查历史，本记录为最新结论：**2-5 离线开发与回归验收通过**。
+- 此批准不代表真实 COM/MSFS 2024、音频/TTS、8.33 kHz、实际跨代次独立结算恢复或 PC/完整产品验收通过；默认安全关闭行为与未验证缺口不变，`LIVE_MSFS_VALIDATION=NOT_RUN`。不调整 2-2/2-3/2-4 完成状态、44 模块 17/26/1/0、140 追踪项 72/66/1/1、PC 3/20、完整产品验收 0/44，不改数据、频率或 PC_VERIFICATION。
+- 本次只记录主控批准，不修改运行代码。下一项建议为 2-6 Host 语音通话与复诵闭环（离线）；正式任务范围须在开工前明确，尚未开始 2-6 编码。
