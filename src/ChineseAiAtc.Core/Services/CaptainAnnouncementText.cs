@@ -130,48 +130,48 @@ internal static class CaptainAnnouncementText
         switch (kind)
         {
             case CaptainAnnouncementKind.Boarding:
-                chinese = "女士们、先生们，欢迎登机。请按照登机牌就座，并将行李放置在行李架内。";
-                english = "Ladies and gentlemen, welcome aboard. Please take your seats according to your boarding pass and stow your baggage in the overhead bins.";
+                chinese = "女士们、先生们，欢迎登机。请您按照登机牌上的座位号就座，将随身行李妥善放置在行李架内，并保持客舱通道畅通。需要帮助时，请随时联系客舱乘务员。";
+                english = "Ladies and gentlemen, welcome aboard. Please take your seat according to your boarding pass, stow your carry-on baggage safely in the overhead bin, and keep the aisle clear. If you need assistance, please contact the cabin crew.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.DepartureBriefing:
-                chinese = "女士们、先生们，飞机即将推出。请系好安全带，收起小桌板，调直座椅靠背。";
-                english = "Ladies and gentlemen, we are about to push back. Please fasten your seat belts, stow your tray tables, and return your seat backs to the upright position.";
+                chinese = "女士们、先生们，飞机即将推出。请您回到座位，系好安全带，收起小桌板，调直座椅靠背，并将手机等电子设备调至飞行模式。乘务员请检查客舱并做好起飞前准备。";
+                english = "Ladies and gentlemen, we are about to push back. Please take your seat, fasten your seat belt, stow your tray table, return your seat back to the upright position, and switch electronic devices to airplane mode. Cabin crew, please prepare the cabin for departure.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.TakeoffPreparation:
-                chinese = "女士们、先生们，飞机即将起飞。请确认安全带已系好，听从客舱乘务员安排。";
-                english = "Ladies and gentlemen, we are about to take off. Please make sure your seat belts are fastened and follow the cabin crew's instructions.";
+                chinese = "女士们、先生们，飞机即将起飞。请您再次确认安全带已系好，收起小桌板并调直座椅靠背。起飞过程中请保持安静，听从客舱乘务员的安全提示。";
+                english = "Ladies and gentlemen, we are about to take off. Please confirm that your seat belt is securely fastened, your tray table is stowed, and your seat back is upright. Please follow the cabin crew's safety instructions during takeoff.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.AfterTakeoff:
-                chinese = "女士们、先生们，飞机已经起飞并进入爬升阶段。请保持安全带系好，听从客舱乘务员安排。";
-                english = "Ladies and gentlemen, we have taken off and are climbing. Please keep your seat belts fastened and follow the cabin crew's instructions.";
+                chinese = "女士们、先生们，飞机已经起飞并进入爬升阶段。请您留在座位上并系好安全带，直到安全带指示灯熄灭。需要帮助时，请联系客舱乘务员。";
+                english = "Ladies and gentlemen, we have taken off and are climbing. Please remain seated with your seat belt fastened until the seat belt sign is switched off. Contact the cabin crew if you need assistance.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.Cruise:
-                chinese = "女士们、先生们，飞机已到达巡航高度。请保持安全带系好，需要帮助请联系客舱乘务员。";
-                english = "Ladies and gentlemen, we have reached our cruising altitude. Please keep your seat belts fastened and contact the cabin crew if you need assistance.";
+                chinese = "女士们、先生们，飞机已到达巡航高度。现在您可以解开安全带在客舱内适当活动，但为了安全，请尽量保持安全带系好。需要帮助时，请联系客舱乘务员。";
+                english = "Ladies and gentlemen, we have reached our cruising altitude. You may leave your seat, but please keep your seat belt fastened whenever you are seated. Contact the cabin crew if you need assistance.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.DescentBriefing:
-                chinese = "女士们、先生们，飞机开始下降。请回到座位，系好安全带，收起小桌板，调直座椅靠背。";
-                english = "Ladies and gentlemen, we have started our descent. Please return to your seats, fasten your seat belts, stow your tray tables, and return your seat backs to the upright position.";
+                chinese = "女士们、先生们，飞机开始下降。请您回到座位，系好安全带，收起小桌板，调直座椅靠背，并将行李妥善固定。客舱乘务员将进行着陆前的客舱检查。";
+                english = "Ladies and gentlemen, we have started our descent. Please return to your seat, fasten your seat belt, stow your tray table, return your seat back to the upright position, and secure your baggage. The cabin crew will prepare the cabin for landing.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.ApproachBriefing:
-                chinese = "女士们、先生们，飞机即将进近。请调直座椅靠背，收起小桌板，系好安全带。";
-                english = "Ladies and gentlemen, we are approaching our destination. Please return your seat backs to the upright position, stow your tray tables, and fasten your seat belts.";
+                chinese = "女士们、先生们，飞机即将进近。请您再次确认安全带已系好，收起小桌板，调直座椅靠背，并保持洗手间无人使用。";
+                english = "Ladies and gentlemen, we are approaching our destination. Please confirm that your seat belt is fastened, your tray table is stowed, your seat back is upright, and the lavatories are unoccupied.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.Landing:
-                chinese = "女士们、先生们，飞机即将着陆。请保持安全带系好，直至飞机完全停稳。";
-                english = "Ladies and gentlemen, we are about to land. Please keep your seat belts fastened until the aircraft has come to a complete stop.";
+                chinese = "女士们、先生们，飞机即将着陆。请保持安全带系好，直到飞机完全停稳。停稳后，请您听从客舱乘务员安排，取回随身行李。";
+                english = "Ladies and gentlemen, we are about to land. Please keep your seat belt fastened until the aircraft has come to a complete stop. After the aircraft stops, please follow the cabin crew's instructions when retrieving your carry-on baggage.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.GoAround:
-                chinese = "女士们、先生们，由于运行原因，飞机正在复飞。请保持座位并系好安全带，听从客舱乘务员安排。";
-                english = "Ladies and gentlemen, we are going around for operational reasons. Please remain seated with your seat belts fastened and follow the cabin crew's instructions.";
+                chinese = "女士们、先生们，由于运行原因，飞机正在复飞。请您留在座位上，保持安全带系好，听从客舱乘务员的安排。我们将在管制员许可后重新进近。";
+                english = "Ladies and gentlemen, we are going around for operational reasons. Please remain seated with your seat belt fastened and follow the cabin crew's instructions. We will make another approach after receiving clearance from air traffic control.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.Delay:
@@ -187,13 +187,13 @@ internal static class CaptainAnnouncementText
                     return CaptainAnnouncementBuildStatus.InvalidInput;
                 }
 
-                chinese = $"女士们、先生们，由于运行原因，本次航班预计延误{delayMinutes}分钟。";
-                english = $"Ladies and gentlemen, this flight is expected to be delayed by {delayMinutes} minutes for operational reasons.";
+                chinese = $"女士们、先生们，由于运行原因，本次航班预计延误{delayMinutes}分钟。由此给您带来的不便，我们深表歉意。请您在客舱内耐心等候，并留意客舱乘务员的广播。";
+                english = $"Ladies and gentlemen, this flight is expected to be delayed by {delayMinutes} minutes for operational reasons. We apologize for the inconvenience. Please remain in the cabin and pay attention to further announcements from the cabin crew.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.Turbulence:
-                chinese = "女士们、先生们，飞机正在经历颠簸。请回到座位，系好安全带，听从客舱乘务员安排。";
-                english = "Ladies and gentlemen, we are experiencing turbulence. Please return to your seats, fasten your seat belts, and follow the cabin crew's instructions.";
+                chinese = "女士们、先生们，飞机正在经历颠簸。请您立即回到座位，系好安全带，收起小桌板，调直座椅靠背，停止使用洗手间，并听从客舱乘务员的安排。";
+                english = "Ladies and gentlemen, we are experiencing turbulence. Please return to your seat immediately, fasten your seat belt, stow your tray table, return your seat back to the upright position, and leave the lavatories. Follow the cabin crew's instructions.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             case CaptainAnnouncementKind.Diversion:
@@ -211,8 +211,8 @@ internal static class CaptainAnnouncementText
                     return CaptainAnnouncementBuildStatus.InvalidInput;
                 }
 
-                chinese = $"女士们、先生们，由于运行原因，本次航班将备降{airport}。";
-                english = $"Ladies and gentlemen, this flight will divert to {airport} for operational reasons.";
+                chinese = $"女士们、先生们，由于运行原因，本次航班将备降{airport}。请您保持安全带系好，留在座位上，听从客舱乘务员的安排。我们将及时通知后续航班信息。";
+                english = $"Ladies and gentlemen, this flight will divert to {airport} for operational reasons. Please keep your seat belt fastened, remain seated, and follow the cabin crew's instructions. We will provide further information as soon as possible.";
                 return CaptainAnnouncementBuildStatus.Ok;
 
             default:
