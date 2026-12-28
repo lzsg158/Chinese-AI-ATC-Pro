@@ -109,7 +109,9 @@ public partial class RadioPanelWindow : Window
         if (_startingHandoff || _sessions.RadioHandoffs is not { } workspace
             || AircraftCombo.SelectedItem is not AircraftChoice { Key.Length: > 0 } selected) return;
         _startingHandoff = true;
+        AircraftCombo.IsEnabled = false;
         BeginHandoffButton.IsEnabled = false;
+        CancelHandoffButton.IsEnabled = true;
         HandoffPhraseText.Text = "";
         try
         {
@@ -117,12 +119,12 @@ public partial class RadioPanelWindow : Window
             HandoffStatusText.Text = result.Describe();
             if (result.NewPhraseology is { } phrase)
             {
-                HandoffPhraseText.Text = phrase + " 请返回主窗口完整复诵。";
+                HandoffPhraseText.Text = phrase + " 请返回主窗口选中同一会话完整复诵（可用 ICAO 呼号或原话术呼号）。";
                 _handoffLog?.Invoke($"移交话术（未播报）：{phrase}");
             }
             else _handoffLog?.Invoke(result.Describe());
         }
-        finally { _startingHandoff = false; RefreshPanel(); }
+        finally { _startingHandoff = false; AircraftCombo.IsEnabled = true; RefreshPanel(); }
     }
 
     private void CancelHandoffButton_Click(object sender, RoutedEventArgs e)
@@ -186,7 +188,7 @@ public partial class RadioPanelWindow : Window
         BeginHandoffButton.IsEnabled = !_startingHandoff && handoff is not null
             && handoff.Stage is HostHandoffStage.Ready or HostHandoffStage.Failed
                 or HostHandoffStage.Cancelled or HostHandoffStage.Completed;
-        CancelHandoffButton.IsEnabled = handoff?.Stage is HostHandoffStage.AwaitingReadback
+        CancelHandoffButton.IsEnabled = _startingHandoff || handoff?.Stage is HostHandoffStage.AwaitingReadback
             or HostHandoffStage.Authorized or HostHandoffStage.VerifyingStandby or HostHandoffStage.VerifyingActivation;
         if (handoff?.Stage is HostHandoffStage.Cancelled or HostHandoffStage.Failed
             or HostHandoffStage.Completed or HostHandoffStage.Unavailable)

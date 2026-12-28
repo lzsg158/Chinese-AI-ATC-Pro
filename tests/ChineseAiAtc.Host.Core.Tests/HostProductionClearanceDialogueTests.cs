@@ -152,6 +152,24 @@ public sealed class HostProductionClearanceDialogueTests
     }
 
     [TestMethod]
+    public async Task ActualProductionClearancePendingBlocksV2Handoff()
+    {
+        var dialogue = new Dialogue();
+        dialogue.Admit(FlightPhase.Parked, AtcStation.Ground);
+        dialogue.Attach();
+        var handoffs = HostRadioHandoffWorkspaceTests.AttachGroundFixture(dialogue.Workspace);
+        await dialogue.Grant("申请推出。", AtcPhraseologyScenario.PushbackInstruction, "可以推出");
+        var approval = dialogue.Snapshot.PendingInstruction!.ClearanceApprovalId;
+        var rejected = await handoffs.BeginAsync("user");
+        Assert.AreEqual(HostHandoffStage.Failed, rejected.Stage);
+        StringAssert.Contains(rejected.Message, "待复诵");
+        Assert.AreEqual(approval, dialogue.Snapshot.PendingInstruction!.ClearanceApprovalId);
+        Assert.IsNull(rejected.NewPhraseology);
+        await dialogue.Readback("可以推出。", ReadbackStatus.Correct);
+        Assert.IsNull(dialogue.Snapshot.PendingInstruction);
+    }
+
+    [TestMethod]
     public async Task Golden_BeijingShanghai_PushbackTaxiTakeoffAndReadbacks()
     {
         var dialogue = new Dialogue();

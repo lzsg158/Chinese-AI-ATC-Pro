@@ -787,7 +787,11 @@ public partial class MainWindow : Window
                     {
                         var previous = _workspace.GetSummary(handoffKey);
                         StatusText.Text = "移交复诵通过，正在核验备用调谐及激活回执。";
-                        var handoff = await handoffWorkspace.ExecuteAuthorizedAsync(handoffKey);
+                        _isSending = true;
+                        UpdateSelectedSession();
+                        HostRadioHandoffStatus handoff;
+                        try { handoff = await handoffWorkspace.ExecuteAuthorizedAsync(handoffKey); }
+                        finally { _isSending = false; UpdateSelectedSession(); }
                         StatusText.Text = handoff.Describe();
                         AppendLog(handoff.Describe());
                         if (handoff.Stage == HostHandoffStage.Completed && previous is not null)

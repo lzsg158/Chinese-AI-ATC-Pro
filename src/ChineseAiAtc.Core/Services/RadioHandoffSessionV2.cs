@@ -283,9 +283,12 @@ public sealed class RadioHandoffSessionV2
             var callsign = parts.ElementAtOrDefault(0);
             var target = parts.ElementAtOrDefault(1);
             var frequency = parts.ElementAtOrDefault(2);
-            if (!AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var actual)
-                || !AirlineCallsignCatalog.TryNormalizeCallsign(session.Aircraft.Callsign, out var expected)
-                || actual != expected)
+            var canonicalMatch = AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var actual)
+                && AirlineCallsignCatalog.TryNormalizeCallsign(session.Aircraft.Callsign, out var expected)
+                && actual == expected;
+            var exactReadout = AirlineCallsignReadout.TryRead(session.Aircraft.Callsign,
+                AtcPhraseologyLanguage.Chinese, out var spoken) && callsign == spoken;
+            if (!canonicalMatch && !exactReadout)
                 errors.Add(new(ReadbackField.Callsign, session.Aircraft.Callsign, callsign, callsign is null));
             var controller = "联系" + hostTargetName;
             var channel = "频率" + c.TargetFrequencyMHz.ToString("0.000", CultureInfo.InvariantCulture);

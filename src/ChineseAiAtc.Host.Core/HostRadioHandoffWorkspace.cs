@@ -14,7 +14,8 @@ public interface IHostRadioControllerV2 : IRadioControllerV2
 public sealed record HostHandoffControl(bool Connected, long Generation, long Epoch);
 /// <summary>Trusted source observation, not a pilot message or inferred geographic boundary.</summary>
 public sealed record HostHandoffRouteObservation(string SessionId, long PlanVersion,
-    string RouteId, int SegmentIndex, string SourceSegmentId, AtcStation Station, FlightPhase Phase,
+    string RouteId, string CoverageVersion, string FrequencyPlanVersion, int SegmentIndex,
+    string SourceSegmentId, AtcStation Station, FlightPhase Phase,
     RadioUnit Unit, DateTimeOffset ObservedAtUtc, ControllerAvailabilitySourceV2 AvailabilitySource,
     ControllerContactSourceV2? ContactSource = null);
 public sealed record HostHandoffAvailabilityInput(ControllerAvailabilityObservation Observation,
@@ -72,6 +73,7 @@ public sealed class HostRadioHandoffWorkspace
     private HostHandoffControl? control;
     private bool disconnected;
     private bool starting;
+    private bool reconciling;
     private string? beginningKey;
     private CancellationTokenSource? beginCancellation;
     private readonly Dictionary<string, HostRadioHandoffStatus> lastAttempts = new(StringComparer.Ordinal);
@@ -177,6 +179,7 @@ public sealed class HostRadioHandoffWorkspace
         {
             var input = routeSource!(snapshot);
             if (input is null || input.SessionId != current.SessionId || input.PlanVersion != active.PreviewVersion
+                || input.CoverageVersion != airspace!.PlanVersion || input.FrequencyPlanVersion != frequency!.PlanVersion
                 || input.Station != current.ActiveStation || input.Phase != current.CurrentFlightPhase
                 || !Enum.IsDefined(input.Unit) || !Fresh(input.ObservedAtUtc)
                 || input.AvailabilitySource is not { Generation: >= 0, SequenceBaseline: >= 0 } source
@@ -220,9 +223,11 @@ public sealed class HostRadioHandoffWorkspace
             || control.Epoch != c.ControlEpoch || !Fresh(c.StartedAtUtc)
             || entry.Owner.CenterRoutes.AirspaceActive?.Stamp.ToString("N") != c.PlanVersion
             || session.PendingHandoffId != c.HandoffId) return false;
-        return entry.Owner.Availability is { } availability
+        var available = entry.Owner.Availability is { } availability
             && availability.Target.Status == ControllerAvailabilityStatus.Available
             && availability.DirectedLink.Status == ControllerAvailabilityStatus.Available;
+        if (available) entry.Observation = obs;
+        return available;
     }
 
     public void Refresh()
@@ -303,7 +308,9 @@ public sealed class HostRadioHandoffWorkspace
     {
         if (!Configured) return new(HostHandoffStage.Unavailable, unavailable);
         Refresh();
-        if (starting || outstanding is not null || entries.Values.Any(e => e.Busy || e.Owner.HasPendingHostHandoff))
+        if (outstanding is not null && !starting && !reconciling && !entries.Values.Any(e => e.Busy))
+            await ReconcileOutstandingAsync(token);
+        if (starting || reconciling || outstanding is not null || entries.Values.Any(e => e.Busy || e.Owner.HasPendingHostHandoff))
             return new(HostHandoffStage.Failed, "已有移交或未结算无线电命令，不能开始新移交。");
         if (!TryCapture(key, out var session, out var plan, out var observed, out var resolved)
             || observed.SegmentIndex >= resolved.Segments.Count - 1)
@@ -410,10 +417,21 @@ public sealed class HostRadioHandoffWorkspace
         return revoked;
     }
 
+    public ControllerContactSnapshotV2? GetContact(string key)
+    {
+        Refresh();
+        return entries.TryGetValue(key, out var entry) && sessions.TryGetSession(key, out var live)
+            && ReferenceEquals(live, entry.Session) && ReferenceEquals(entry.Plan, live?.ActiveFlightPlan)
+            && ObserveControl() ? entry.Owner.Contact : null;
+    }
+
     public bool RecordContact(string key, ControllerContactObservation observation) =>
-        entries.TryGetValue(key, out var entry) && sessions.TryGetSession(key, out var live)
-        && ReferenceEquals(live, entry.Session) && ReferenceEquals(entry.Plan, live?.ActiveFlightPlan)
-        && ObserveControl() && entry.Owner.TryRecordContact(observation);
+        entries.TryGetValue(key, out var entry)
+        && TryCapture(key, out var live, out var active, out var current, out _)
+        && ReferenceEquals(live, entry.Session) && ReferenceEquals(entry.Plan, active)
+        && current.SegmentIndex == entry.Owner.HostSegmentIndex
+        && current.SourceSegmentId == entry.Owner.PositionId
+        && entry.Owner.TryRecordContact(observation);
 
     // The independently approved activation is invalidated; no pending receipt can advance the new stamp.
     public bool CancelReleasedRoute(string key, Guid expectedStamp)
@@ -427,7 +445,7 @@ public sealed class HostRadioHandoffWorkspace
 
     public bool RepublishReleasedRoute(string key)
     {
-        if (!entries.TryGetValue(key, out var entry)
+        if (starting || !entries.TryGetValue(key, out var entry)
             || !TryCapture(key, out var session, out var plan, out var observation, out var resolved)
             || !ReferenceEquals(session, entry.Session)) return false;
         CancelEntry(entry, "航链重新放行，旧移交已撤销。");
@@ -506,8 +524,9 @@ public sealed class HostRadioHandoffWorkspace
     {
         ObserveControl();
         if (outstanding is not { } pending || radio is null || writes is null) return true;
-        if (pending.Entry.Busy) return false;
+        if (pending.Entry.Busy || reconciling) return false;
         if (!writes.IsBlocked(pending.Request.RadioUnit)) { outstanding = null; return true; }
+        reconciling = true;
         try
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -522,5 +541,6 @@ public sealed class HostRadioHandoffWorkspace
             return true;
         }
         catch (Exception) { return false; }
+        finally { reconciling = false; }
     }
 }

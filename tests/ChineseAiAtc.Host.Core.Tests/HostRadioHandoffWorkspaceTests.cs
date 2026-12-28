@@ -50,7 +50,7 @@ public sealed class HostRadioHandoffWorkspaceTests
                 c.RadioConnectionGeneration, kind, RadioOperationLifecycleStatus.ObservedApplied,
                 c.TargetFrequencyMHz, clock.Now, clock.Now, ++sequence);
             if (Delay is not null) { DelayedReceipt = receipt; return Delay.Task; }
-            return Task.FromResult(receipt);
+            return Task.FromResult(receipt!);
         }
         public Task<RadioOperationReceipt> TuneStandbyAsync(HandoffOperationContext c, string id, CancellationToken token = default) =>
             Write(c, id, RadioOperationKind.TuneStandby);
@@ -74,6 +74,7 @@ public sealed class HostRadioHandoffWorkspaceTests
         public readonly AtcAirspacePlan Airspace;
         public int Index;
         public bool StaleRoute;
+        public bool WrongVersion;
         public bool OmitAvailability;
         private long availabilitySequence;
         public Fixture(FlightPhase phase = FlightPhase.Parked, AtcStation station = AtcStation.ClearanceDelivery, int index = 0)
@@ -89,7 +90,7 @@ public sealed class HostRadioHandoffWorkspaceTests
             Radio = new(Clock, Route) { Active = Route.Segments[index].FrequencyMHz };
             Handoffs = new(Sessions, Data, Radio, () => Radio.Control,
                 snapshot => new(snapshot.SessionId, snapshot.ActivePlanVersion!.Value,
-                    Route.RouteId!, Index, Route.Segments[Index].SegmentId, snapshot.ActiveStation,
+                    Route.RouteId!, Airspace.PlanVersion, WrongVersion ? "old" : inputs.FrequencyPlan!.PlanVersion, Index, Route.Segments[Index].SegmentId, snapshot.ActiveStation,
                     snapshot.CurrentFlightPhase, RadioUnit.COM1, StaleRoute ? Clock.Now.AddMinutes(-1) : Clock.Now,
                     new("test-availability", 1, 0), new("test-contact", 1, 0)),
                 Availability, Clock, new Dictionary<string, string> { ["ZBAA"] = "CN-APT-0017", ["ZSSS"] = "CN-APT-0074" });
@@ -138,6 +139,23 @@ public sealed class HostRadioHandoffWorkspaceTests
             Assert.IsNull(result.Response.ClearanceReadbackStatus);
             Assert.AreEqual(HostHandoffStage.Authorized, Handoffs.GetStatus("user").Stage);
         }
+    }
+
+    // Used by the actual 2-3 production-composition regression; only radio/observations are test sources.
+    internal static HostRadioHandoffWorkspace AttachGroundFixture(HostSessionWorkspace sessions)
+    {
+        var snapshot = sessions.GetClearanceSessionSnapshot("user")!;
+        var inputs = HostOperationalClearanceDataSourceTests.Inputs(snapshot.SessionId, snapshot.Callsign);
+        var route = RealAtcRouteResolver.Resolve(inputs.AirspacePlan, "CN-APT-0017", "CN-APT-0074", inputs.FrequencyPlan);
+        Assert.IsTrue(route.IsAvailable);
+        var clock = new Clock();
+        var radio = new Radio(clock, route) { Active = route.Segments[1].FrequencyMHz };
+        return new(sessions, Data, radio, () => radio.Control,
+            current => new(current.SessionId, current.ActivePlanVersion!.Value,
+                route.RouteId!, inputs.AirspacePlan!.PlanVersion, inputs.FrequencyPlan!.PlanVersion,
+                1, route.Segments[1].SegmentId, current.ActiveStation, current.CurrentFlightPhase,
+                RadioUnit.COM1, clock.Now, new("test-availability", 1, 0)),
+            _ => [], clock, new Dictionary<string, string> { ["ZBAA"] = "CN-APT-0017", ["ZSSS"] = "CN-APT-0074" });
     }
 
     [TestMethod]
@@ -203,6 +221,13 @@ public sealed class HostRadioHandoffWorkspaceTests
             Assert.AreEqual(RadioOperationKind.ActivateStandby, f.Radio.Writes[^1]);
             passed.Add(target.DisplayName);
             f.Index++;
+            Assert.AreEqual(ControllerContactStateV2.AwaitingResponse, f.Handoffs.GetContact("user")!.State);
+            f.Clock.Now = f.Clock.Now.AddMilliseconds(1);
+            var contact = new ControllerContactObservation(id, begin.Request.HandoffId, target.SegmentId,
+                RadioUnit.COM1, 1, i + 1, f.Clock.Now, "test-contact", "contact-" + i,
+                ControllerContactVerificationStatus.Verified);
+            Assert.IsTrue(f.Handoffs.RecordContact("user", contact));
+            Assert.AreEqual(ControllerContactStateV2.Confirmed, f.Handoffs.GetContact("user")!.State);
         }
         CollectionAssert.Contains(passed, "济南区调");
         CollectionAssert.Contains(passed, "上海区调");
@@ -245,6 +270,9 @@ public sealed class HostRadioHandoffWorkspaceTests
         var f = new Fixture { StaleRoute = true };
         Assert.AreEqual(HostHandoffStage.Unavailable, (await f.Begin()).Stage);
         f.StaleRoute = false;
+        f.WrongVersion = true;
+        Assert.AreEqual(HostHandoffStage.Unavailable, (await f.Begin()).Stage);
+        f.WrongVersion = false;
         f.OmitAvailability = true;
         Assert.AreEqual(HostHandoffStage.Failed, (await f.Begin()).Stage);
         f.OmitAvailability = false;
