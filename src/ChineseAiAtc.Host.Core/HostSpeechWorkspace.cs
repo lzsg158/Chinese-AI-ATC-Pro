@@ -77,6 +77,10 @@ public sealed class HostSpeechWorkspace
     public string Prefix => adapters?.IsOfflineSimulation == true ? "离线模拟 · " : "";
     public HostSpeechStatus Status { get; private set; }
     public event Action<HostSpeechStatus>? StatusChanged;
+    /// <summary>Raised with a final transcript that must be reviewed by the operator
+    /// before it can enter the common dialogue path (missing/low confidence or
+    /// normalization requiring manual review). Never submits the message itself.</summary>
+    public event Action<string>? TranscriptNeedsReview;
     /// <summary>One common text/voice dialogue entry, explicitly wired by Host.
     /// The callback returns only after the message has traversed the same route
     /// and clearance pipeline as typed text. Never receives partial STT.</summary>
@@ -95,6 +99,14 @@ public sealed class HostSpeechWorkspace
     {
         Status = new(Prefix + message, transcript ?? Status.Transcript, speakingText);
         StatusChanged?.Invoke(Status);
+    }
+
+    private void OfferReview(string? transcript, string message)
+    {
+        SetStatus(message, transcript);
+        var offer = transcript?.Trim();
+        if (string.IsNullOrWhiteSpace(offer) || offer.Length > 2000) return;
+        try { TranscriptNeedsReview?.Invoke(offer); } catch { /* a display failure must not submit or fake recognition */ }
     }
 
     private HostSpeechRadioBinding? ReadRadio(string key)
@@ -199,27 +211,42 @@ public sealed class HostSpeechWorkspace
                 SetStatus("识别文本超出通话长度限制，未提交；请缩短通话或使用文字。");
                 return false;
             }
-            if (!recognized.IsFinal || recognized.Confidence is not double confidence)
+            if (!recognized.IsFinal)
             {
-                SetStatus("识别缺少最终结果或可信置信度，未提交；请文字确认。", recognized.Text);
+                SetStatus("识别没有最终结果，未提交；请重试或使用文本。", recognized.Text);
+                return false;
+            }
+            if (recognized.Confidence is not double confidence)
+            {
+                OfferReview(recognized.Text, "识别缺少可信置信度，未自动提交；已填入输入框，请核对后手动发送。");
                 return false;
             }
             var update = turnGate.AcceptFinal(original.Id, original.Generation, recognized.Text, confidence);
-            if (update.Status != SpeechTranscriptUpdateStatus.FinalAccepted
-                || string.IsNullOrWhiteSpace(update.FinalNormalizedText))
+            if (update.Status == SpeechTranscriptUpdateStatus.FinalAccepted
+                && !string.IsNullOrWhiteSpace(update.FinalNormalizedText))
             {
-                SetStatus("识别为空、不清晰或需复核，未提交；请重试或使用文本。", recognized.Text);
+                var submissionText = update.FinalNormalizedText;
+                // Release PTT before entering the common dialogue path; no second
+                // state machine is allowed to consume the transcript.
+                turn = null;
+                recognizing = false;
+                SetStatus("语音识别已提交：" + submissionText, recognized.Text);
+                await SubmitPilotMessageAsync!(original.Context.Key, submissionText,
+                    adapters!.IsOfflineSimulation ? HostPilotMessageSource.OfflineSimulation : HostPilotMessageSource.Speech);
+                return true;
+            }
+            if (update.Status == SpeechTranscriptUpdateStatus.FinalRequiresManualReview)
+            {
+                OfferReview(recognized.Text, "识别置信度不足或需复核，未自动提交；已填入输入框，请核对后手动发送。");
                 return false;
             }
-            string text = update.FinalNormalizedText;
-            // Release PTT before entering the common dialogue path; no second
-            // state machine is allowed to consume the transcript.
-            turn = null;
-            recognizing = false;
-            SetStatus("语音识别已提交：" + text, recognized.Text);
-            await SubmitPilotMessageAsync!(original.Context.Key, text,
-                adapters!.IsOfflineSimulation ? HostPilotMessageSource.OfflineSimulation : HostPilotMessageSource.Speech);
-            return true;
+            if (update.Status == SpeechTranscriptUpdateStatus.RejectedInvalidConfidence)
+            {
+                OfferReview(recognized.Text, "识别置信度无效，未自动提交；已填入输入框，请核对后手动发送。");
+                return false;
+            }
+            SetStatus("识别为空、不清晰或需复核，未提交；请重试或使用文本。", recognized.Text);
+            return false;
         }
         catch (TimeoutException)
         {

@@ -16,9 +16,9 @@ public sealed class ReadbackWindow : Window
     private readonly HostSpeechWorkspace _speech;
     private readonly Func<string, Task> _submitText;
     private readonly string _key;
+    private readonly string _readbackKey;
     private readonly ComboBox _mode = new();
     private readonly ComboBox _transferMode = new();
-    private readonly ComboBox _pttKey = new();
     private readonly HostReadbackTriggerSettingsStore _settingsStore =
         new(HostReadbackTriggerSettingsStore.DefaultFilePath);
     private HostReadbackTriggerSettings _settings = new();
@@ -28,24 +28,23 @@ public sealed class ReadbackWindow : Window
         TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 220 };
 
     public ReadbackWindow(HostSessionWorkspace sessions, string aircraftKey,
-        HostSpeechWorkspace speech, Func<string, Task> submitText)
+        HostSpeechWorkspace speech, Func<string, Task> submitText, string? readbackKey = null)
     {
         _readback = new(sessions);
         _speech = speech;
         _submitText = submitText;
         _key = aircraftKey;
+        _readbackKey = string.IsNullOrWhiteSpace(readbackKey)
+            ? HostRadioPanelShortcutSettings.DefaultReadbackKey : readbackKey.Trim();
         Title = "复诵控制台";
         Width = 700;
         Height = 600;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         foreach (var label in new[] { "自动", "手动点击", "按键" }) _mode.Items.Add(label);
         foreach (var label in new[] { "自动转频", "手动转频" }) _transferMode.Items.Add(label);
-        foreach (var key in new[] { "F8", "F9", "F10", "F11", "F12", "RightCtrl", "LeftCtrl" }) _pttKey.Items.Add(key);
         try { _settings = _settingsStore.EnsureLoaded(); }
         catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
         { _status.Text = "复诵设置不可用；保留当前会话设置。"; }
-        if (!_pttKey.Items.Contains(_settings.PttKey)) _pttKey.Items.Add(_settings.PttKey);
-        _pttKey.SelectedItem = _settings.PttKey;
         var snapshot = _readback.GetSnapshot(_key);
         _mode.SelectedIndex = (int)(snapshot?.Mode ?? _settings.Mode);
         _transferMode.SelectedIndex = (int)(snapshot?.FrequencyTransferMode ?? _settings.FrequencyTransferMode);
@@ -57,8 +56,8 @@ public sealed class ReadbackWindow : Window
         panel.Children.Add(_mode);
         panel.Children.Add(Label("转频方式（独立于复诵模式）"));
         panel.Children.Add(_transferMode);
-        panel.Children.Add(Label("本窗口复诵键（全局快捷键待电脑验证）"));
-        panel.Children.Add(_pttKey);
+        panel.Children.Add(Label("按键复诵使用的复诵键（快捷键请在无线电面板修改）"));
+        panel.Children.Add(new TextBlock { Text = _readbackKey, Margin = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(Button("保存设置", (_, _) => ApplySettings()));
         panel.Children.Add(Button("点击复诵", (_, _) => { _speech.TriggerReadback(_key, ReadbackTrigger.ManualClick); Refresh(); }));
         panel.Children.Add(Label("飞行员文字复诵"));
@@ -80,8 +79,8 @@ public sealed class ReadbackWindow : Window
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (!_mode.IsKeyboardFocusWithin && !_pttKey.IsKeyboardFocusWithin
-            && Enum.TryParse<Key>(_settings.PttKey, true, out var key) && e.Key == key)
+        if (!_mode.IsKeyboardFocusWithin && !_transferMode.IsKeyboardFocusWithin
+            && Enum.TryParse<Key>(_readbackKey, true, out var key) && e.Key == key)
         {
             e.Handled = true;
             if (!e.IsRepeat) _speech.TriggerReadback(_key, ReadbackTrigger.PushToTalk);
@@ -100,7 +99,7 @@ public sealed class ReadbackWindow : Window
             _readback.ConfigureTransferMode(_key, transfer);
             _readback.ConfigureMode(_key, mode);
             _settings = new() { Mode = mode, FrequencyTransferMode = transfer,
-                PttKey = _pttKey.SelectedItem?.ToString() ?? _settings.PttKey };
+                PttKey = _settings.PttKey };
             _settingsStore.Save(_settings);
             _status.Text = "复诵与转频设置已保存。";
         }

@@ -428,6 +428,58 @@ public sealed class HostProductionClearanceDialogueTests
     }
 
     [TestMethod]
+    public async Task Speech_MissingConfidenceOffersTranscriptForManualSendWithoutSubmitting()
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        await f.Grant();
+        await f.Play();
+        var instruction = f.Dialogue.Snapshot.PendingInstruction;
+        var offers = new List<string>();
+        f.Speech.TranscriptNeedsReview += offers.Add;
+        f.Device.Recognition = new(true, "CCA1234，可以推出。", null);
+        Assert.IsFalse(await f.Ptt());
+        CollectionAssert.AreEqual(new[] { "CCA1234，可以推出。" }, offers);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.AreSame(instruction, f.Dialogue.Snapshot.PendingInstruction);
+        var result = await f.Messages.SendAsync("user", offers[0], false);
+        Assert.AreEqual(ReadbackStatus.Correct, result.Routing.Response!.ClearanceReadbackStatus);
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+    }
+
+    [TestMethod]
+    public async Task Speech_LowConfidenceOffersTranscriptForManualSendWithoutSubmitting()
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        await f.Grant();
+        await f.Play();
+        string? offer = null;
+        f.Speech.TranscriptNeedsReview += text => offer = text;
+        f.Device.Recognition = new(true, "CCA1234，可以推出。", .2);
+        Assert.IsFalse(await f.Ptt());
+        Assert.AreEqual("CCA1234，可以推出。", offer);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.IsNotNull(f.Dialogue.Snapshot.PendingInstruction);
+        var result = await f.Messages.SendAsync("user", offer!, false);
+        Assert.AreEqual(ReadbackStatus.Correct, result.Routing.Response!.ClearanceReadbackStatus);
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+    }
+
+    [TestMethod]
+    public async Task Speech_NonFinalTranscriptIsNotOfferedForReview()
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        await f.Grant();
+        await f.Play();
+        string? offer = null;
+        f.Speech.TranscriptNeedsReview += text => offer = text;
+        f.Device.Recognition = new(false, "CCA1234，可以推出。", .99);
+        Assert.IsFalse(await f.Ptt());
+        Assert.IsNull(offer);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.IsNotNull(f.Dialogue.Snapshot.PendingInstruction);
+    }
+
+    [TestMethod]
     public async Task Speech_DeterministicSttDeadlineRejectsLateProviderResult()
     {
         var f = new SpeechFixture(ReadbackMode.ManualClick);
