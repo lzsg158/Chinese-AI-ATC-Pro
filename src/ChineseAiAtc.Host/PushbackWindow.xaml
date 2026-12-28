@@ -1,0 +1,36 @@
+<Window x:Class="ChineseAiAtc.Host.PushbackWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="可选自动推出（离线安全编排）" Height="520" Width="760"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="可选自动推出默认关闭，仅在操作员明确启用后生效。"
+                       FontWeight="SemiBold" FontSize="15"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#555555" Margin="0,6,0,8"
+                       Text="只有在 ATC 推出许可已完成正确复诵、飞机在停机位/推出阶段且地速≤2节、飞行员未接管、语音与复诵空闲、无待处理移交时，才会向 Bridge 发送一次推出指令。推出期间按停止仅发送一次停止指令；不代表真实 SimConnect 推出已经发生，真实效果仍需电脑验证。"/>
+            <CheckBox x:Name="AutoPushbackCheckBox" Content="允许自动推出（本机默认关闭，仅本次窗口有效）"
+                      Margin="0,0,0,8" Click="AutoPushbackCheckBox_Click"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <Button x:Name="StartButton" Content="立即开始推出" Padding="12,4" Click="StartButton_Click"/>
+                <Button x:Name="StopButton" Content="停止推出" Padding="12,4" Margin="8,0"
+                        Click="StopButton_Click"/>
+                <Button x:Name="RefreshButton" Content="刷新" Padding="12,4" Margin="8,0"
+                        Click="RefreshButton_Click"/>
+                <Button x:Name="CloseButton" Content="关闭" Padding="12,4" Margin="8,0"
+                        Click="CloseButton_Click"/>
+            </StackPanel>
+            <Border CornerRadius="8" Background="#F3F7FC" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock x:Name="StateText" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="DetailText" TextWrapping="Wrap" Foreground="#555555" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        <TextBlock x:Name="FooterText" DockPanel.Dock="Bottom" TextWrapping="Wrap" Foreground="#8A5A00"
+                   Margin="0,8,0,0"
+                   Text="提醒：本窗口只调用 Host→Bridge 的离线命令通道并显示真实回执/遥测；不会自动伪造移动、结束或成功。"/>
+        <ListBox x:Name="HistoryList" Margin="0,8,0,0"/>
+    </DockPanel>
+</Window>

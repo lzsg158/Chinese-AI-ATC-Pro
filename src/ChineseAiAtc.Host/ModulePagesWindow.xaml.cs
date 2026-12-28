@@ -18,7 +18,8 @@ public enum ModulePageAction
     Replay,
     Diagnostics,
     Account,
-    CloudBackup
+    CloudBackup,
+    Pushback
 }
 
 public partial class ModulePagesWindow : Window
@@ -91,7 +92,8 @@ public partial class ModulePagesWindow : Window
             ModulePageId.FlightPlanAndNavigation =>
             [
                 ("手动计划...", ModulePageAction.ManualRoute),
-                ("航线预览...", ModulePageAction.RoutePreview)
+                ("航线预览...", ModulePageAction.RoutePreview),
+                ("自动推出...", ModulePageAction.Pushback)
             ],
             ModulePageId.AirportAndRadar =>
             [

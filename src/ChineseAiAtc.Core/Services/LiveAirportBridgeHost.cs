@@ -95,6 +95,15 @@ public sealed record BridgeRadioTuneResult(ulong Id, ulong Generation, bool Acce
     public static BridgeRadioTuneResult Local(string reason) => new(0, 0, false, reason);
 }
 
+/// <summary>
+/// Result of one host pushback command. Accepted means the bridge submitted the
+/// SimConnect toggle event; it is not proof that the aircraft is moving.
+/// </summary>
+public sealed record BridgePushbackResult(ulong Id, ulong Generation, bool Accepted, string Reason)
+{
+    public static BridgePushbackResult Local(string reason) => new(0, 0, false, reason);
+}
+
 public enum BridgeRadioCommandKind { Tune = 1, Standby = 2, Swap = 3 }
 
 /// <summary>One Bridge command acknowledgement; accepted means submitted only.</summary>
@@ -144,6 +153,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
     private uint lastTrafficRequestId;
     private readonly Dictionary<ulong, PendingRadioTune> pendingRadioTunes = [];
     private readonly Dictionary<ulong, PendingRadioSettlement> pendingRadioSettlements = [];
+    private readonly Dictionary<ulong, PendingPushback> pendingPushbacks = [];
     private ulong nextRadioRequestId = 1;
     private Stream? commandInput;
     private readonly SemaphoreSlim commandWrite = new(1, 1);
@@ -151,6 +161,8 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
     private sealed record PendingRadioTune(ulong Id, ulong Generation, TaskCompletionSource<BridgeRadioTuneResult> Completion);
     private sealed record PendingRadioSettlement(ulong Id, ulong Generation, BridgeRadioCommandKind Kind,
         RadioUnit Unit, TaskCompletionSource<BridgeRadioSettlement?> Completion);
+
+    private sealed record PendingPushback(ulong Id, ulong Generation, TaskCompletionSource<BridgePushbackResult> Completion);
 
     private sealed record PendingTrafficTarget(BridgeTrafficTarget Value, double ReceivedElapsedSeconds);
 
@@ -336,6 +348,110 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         var result = await SendRadioCommandCoreAsync(BridgeRadioCommandKind.Tune, unit,
             expectedKhz, null, targetKhz, expectSettlement: false, expectedGeneration: null, cancellationToken).ConfigureAwait(false);
         return new BridgeRadioTuneResult(result.Id, result.Generation, result.Accepted, result.Reason);
+    }
+
+    /// <summary>
+    /// Sends one strict pushback START/STOP command over the private Bridge pipe.
+    /// The host only forwards the operator's explicit choice; the bridge still
+    /// validates generation, SimConnect state, ground state and freshness.
+    /// </summary>
+    public async Task<BridgePushbackResult> RequestPushbackAsync(
+        bool stop, CancellationToken cancellationToken = default)
+    {
+        PendingPushback pending;
+        Stream stream;
+        lock (gate)
+        {
+            if (ended || !connected || generation == 0 || commandInput is null)
+                return BridgePushbackResult.Local("not_connected");
+            if (!HasFreshTelemetry() || latest!.CurrentAgeSeconds > 2.0)
+                return BridgePushbackResult.Local("stale_telemetry");
+            if (nextRadioRequestId > 9007199254740991UL)
+                return BridgePushbackResult.Local("request_id_exhausted");
+            var id = nextRadioRequestId++;
+            pending = new PendingPushback(id, generation,
+                new(TaskCreationOptions.RunContinuationsAsynchronously));
+            pendingPushbacks.Add(id, pending);
+            stream = commandInput;
+        }
+
+        var command = $"PUSHBACK {pending.Id} {pending.Generation} {(stop ? "STOP" : "START")}\n";
+        try
+        {
+            await commandWrite.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                lock (gate)
+                {
+                    if (ended || !connected || generation != pending.Generation
+                        || !ReferenceEquals(commandInput, stream) || !HasFreshTelemetry()
+                        || latest!.CurrentAgeSeconds > 2.0)
+                    {
+                        pendingPushbacks.Remove(pending.Id);
+                        return BridgePushbackResult.Local("control_changed_before_write");
+                    }
+                }
+                await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(command), cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                commandWrite.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            pendingPushbacks.Remove(pending.Id);
+            throw;
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            pendingPushbacks.Remove(pending.Id);
+            return BridgePushbackResult.Local("bridge_write_failed");
+        }
+
+        try
+        {
+            return await pending.Completion.Task
+                .WaitAsync(TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            pendingPushbacks.Remove(pending.Id);
+            return new BridgePushbackResult(pending.Id, pending.Generation, false, "host_ack_timeout");
+        }
+        catch (OperationCanceledException)
+        {
+            pendingPushbacks.Remove(pending.Id);
+            throw;
+        }
+    }
+
+    private void ReceivePushbackResult(JsonElement item)
+    {
+        if (!item.TryGetProperty("id", out var idElement) || idElement.ValueKind != JsonValueKind.Number
+            || !idElement.TryGetUInt64(out var id) || id == 0)
+            return;
+        if (!item.TryGetProperty("generation", out var generationElement)
+            || generationElement.ValueKind != JsonValueKind.Number
+            || !generationElement.TryGetUInt64(out var resultGeneration))
+            return;
+        if (!item.TryGetProperty("status", out var statusElement)
+            || statusElement.ValueKind != JsonValueKind.String)
+            return;
+        var status = statusElement.GetString();
+        if (status is not ("accepted" or "denied"))
+            return;
+        if (!item.TryGetProperty("reason", out var reasonElement)
+            || reasonElement.ValueKind != JsonValueKind.String)
+            return;
+        var reason = reasonElement.GetString();
+        if (string.IsNullOrEmpty(reason) || reason.Length > 64)
+            return;
+        if (!pendingPushbacks.TryGetValue(id, out var pending) || pending.Generation != resultGeneration)
+            return;
+        pendingPushbacks.Remove(id);
+        pending.Completion.TrySetResult(new BridgePushbackResult(id, resultGeneration, status == "accepted", reason));
     }
 
     /// <summary>
@@ -610,6 +726,9 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
             foreach (var pending in pendingRadioSettlements.Values)
                 pending.Completion.TrySetResult(null);
             pendingRadioSettlements.Clear();
+            foreach (var pending in pendingPushbacks.Values)
+                pending.Completion.TrySetResult(new(pending.Id, pending.Generation, false, "bridge_stopped"));
+            pendingPushbacks.Clear();
         }
         stop.TrySetResult();
     }
@@ -1040,6 +1159,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                 foreach (var field in item.EnumerateObject())
                     if (!names.Add(field.Name)) return;
                 var type = item.GetProperty("type").GetString();
+                if (type == "pushbackResult") { ReceivePushbackResult(item); return; }
                 if (type == "radioResult") { ReceiveRadioResult(item); return; }
                 if (type == "radioSettlement") { ReceiveRadioSettlement(item); return; }
                 if (type == "trafficTarget") { ReceiveTrafficTarget(item); return; }

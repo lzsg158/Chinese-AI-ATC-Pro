@@ -59,6 +59,12 @@ public sealed class AtcSession
 
     public List<AtcResponse> History { get; } = [];
     public ReadbackInstruction? PendingReadbackInstruction { get; private set; }
+    // Read-only facts about the most recently completed authorized clearance
+    // readback. They are set only after VerifyReadback accepted the exact
+    // pending instruction; no approval or scenario is inferred from free text.
+    public AtcPhraseologyScenario? LastCompletedClearanceReadbackScenario { get; private set; }
+    public string? LastCompletedClearanceReadbackApprovalId { get; private set; }
+    public DateTimeOffset? LastCompletedClearanceReadbackAtUtc { get; private set; }
     public ReadbackMode ReadbackMode => _readbackDispatchCoordinator.Mode;
     public FrequencyTransferMode FrequencyTransferMode => _frequencyTransferMode;
     public bool IsHandoffTransferAuthorized => _handoffTransferAuthorized;
@@ -975,10 +981,17 @@ public sealed class AtcSession
 
         if (result.Status == ReadbackStatus.Correct && PendingReadbackInstruction is not null)
         {
-            var completedInstructionId = PendingReadbackInstruction.Id;
+            var completed = PendingReadbackInstruction;
             PendingReadbackInstruction = null;
-            _readbackDispatchCoordinator.ClearPendingInstruction(completedInstructionId);
+            _readbackDispatchCoordinator.ClearPendingInstruction(completed.Id);
             LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(ReadbackTrigger.Automatic);
+            if (completed.ClearanceApprovalId is { Length: > 0 } approvalId
+                && completed.ClearanceScenario is { } scenario)
+            {
+                LastCompletedClearanceReadbackScenario = scenario;
+                LastCompletedClearanceReadbackApprovalId = approvalId;
+                LastCompletedClearanceReadbackAtUtc = _clearanceUtcNow();
+            }
         }
 
         ReadbackHistory.Add(result);

@@ -1359,6 +1359,25 @@ public partial class MainWindow : Window
         UpdateDashboard();
     }
 
+    private void PushbackButton_Click(object sender, RoutedEventArgs e)
+    {
+        var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
+        var workspace = new HostAutoPushbackWorkspace(
+            () => (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey,
+            key => _workspace.GetSummary(key),
+            key => _workspace.GetLastCompletedClearanceReadback(key),
+            () => _bridgeSupervisor?.LatestTelemetry,
+            key => _pilotTakeover.IsTakeoverActive(key),
+            key => _speech.BlocksHandoff(key),
+            async (stop, token) =>
+            {
+                if (_bridgeSupervisor?.CurrentSession is LiveAirportBridgeHost host)
+                    return await host.RequestPushbackAsync(stop, token);
+                return BridgePushbackResult.Local("not_connected");
+            });
+        new PushbackWindow(workspace, selectedKey) { Owner = this }.ShowDialog();
+    }
+
     private void ModulePagesButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new ModulePagesWindow(MainDashboardService.Pages) { Owner = this };
@@ -1409,6 +1428,9 @@ public partial class MainWindow : Window
                 break;
             case ModulePageAction.Account:
                 new AccountWindow { Owner = this }.ShowDialog();
+                break;
+            case ModulePageAction.Pushback:
+                PushbackButton_Click(this, new RoutedEventArgs());
                 break;
         }
     }

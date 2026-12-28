@@ -758,6 +758,28 @@ public sealed class LiveAirportBridgeHostTests
     }
 
     [TestMethod]
+    public async Task PushbackUsesPrivatePipeAndReturnsBridgeSubmissionReceipts()
+    {
+        using var child = new Child();
+        await using var host = child.Launch(StreamStart, null);
+        await Until(() => host.IsConnected && host.LatestTelemetry != null);
+
+        var started = await host.RequestPushbackAsync(stop: false);
+        Assert.IsTrue(started.Accepted);
+        Assert.AreEqual("submitted", started.Reason);
+        Assert.AreEqual(1UL, started.Id);
+        Assert.AreEqual(1UL, started.Generation);
+
+        var stopped = await host.RequestPushbackAsync(stop: true);
+        Assert.IsTrue(stopped.Accepted);
+        Assert.AreEqual("submitted", stopped.Reason);
+        Assert.AreEqual(2UL, stopped.Id);
+
+        var written = File.ReadAllText(child.Marker + ".commands");
+        Assert.AreEqual("PUSHBACK 1 1 START\nPUSHBACK 2 1 STOP\n", written);
+    }
+
+    [TestMethod]
     public async Task V2SettlementReceivedBeforeQueryIsRetainedAndStaleGenerationCannotWrite()
     {
         using var child = new Child();

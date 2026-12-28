@@ -6,6 +6,16 @@ using ChineseAiAtc.Core.Services;
 namespace ChineseAiAtc.Host.Core;
 
 /// <summary>
+/// Read-only proof that the selected session accepted a readback for an
+/// authorized clearance. It is not speech or equipment evidence.
+/// </summary>
+public sealed record HostClearanceReadback(
+    string SessionId,
+    AtcPhraseologyScenario Scenario,
+    string ApprovalId,
+    DateTimeOffset VerifiedAtUtc);
+
+/// <summary>
 /// UI-facing workspace over the multi-aircraft session manager. It exposes copied
 /// session summaries and keeps all routing operations serialized through one manager.
 /// Call its members on one thread, normally the desktop UI thread, because Refresh
@@ -394,6 +404,24 @@ public sealed class HostSessionWorkspace
     /// operator-started flight record. The record carries only the session's
     /// actually observed handoff values; no frequency is inferred.
     /// </summary>
+    /// <summary>
+    /// Returns the most recent authorized clearance readback verified in the
+    /// exact live session. Never infers a scenario from callsign or free text.
+    /// </summary>
+    public HostClearanceReadback? GetLastCompletedClearanceReadback(string aircraftKey)
+    {
+        if (string.IsNullOrWhiteSpace(aircraftKey)
+            || !_manager.TryGetSession(aircraftKey.Trim(), out var session)
+            || session is null
+            || session.LastCompletedClearanceReadbackScenario is not { } scenario
+            || session.LastCompletedClearanceReadbackApprovalId is not { Length: > 0 } approvalId
+            || session.LastCompletedClearanceReadbackAtUtc is not { } verifiedAtUtc)
+            return null;
+
+        return new HostClearanceReadback(
+            session.SessionId, scenario, approvalId, verifiedAtUtc);
+    }
+
     public ControllerHandoffRecord? GetLatestCompletedHandoff(string aircraftKey)
     {
         if (string.IsNullOrWhiteSpace(aircraftKey)

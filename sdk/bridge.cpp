@@ -6,6 +6,7 @@
 #include "inventory.hpp"
 #include "live_facility.hpp"
 #include "radio_protocol.hpp"
+#include "pushback_protocol.hpp"
 #include "weather.hpp"
 #include "coherent_metar.hpp"
 #include "traffic.hpp"
@@ -35,7 +36,7 @@ constexpr DWORD telemetryDefinition = 101, telemetryRequest = 102, facilityDefin
                 facilityRequest = 104, pauseEvent = 105, flightEvent = 106, frameEvent = 107, pausedFrameEvent = 108, positionEvent = 109, weatherDefinition = 110, weatherRequest = 111, inventoryRequest = 112,
                 runningEvent = 115, tuneCom1Event = 116, tuneCom2Event = 117,
                 standbyCom1Event = 136, standbyCom2Event = 137,
-                swapCom1Event = 138, swapCom2Event = 139;
+                swapCom1Event = 138, swapCom2Event = 139, pushbackEvent = 140;
 constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
 constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
 constexpr DWORD trafficDefinition = 124;
@@ -147,6 +148,10 @@ struct Runtime {
     radio::Framer commandFramer;
     HANDLE commandPipe{};
     std::array<bool, 2> radioMapped{};
+    bool pushbackMapped{};
+    std::uint64_t newestPushbackId{};
+    bool pushbackActive{};
+    std::optional<Clock::time_point> pushbackPendingUntil{};
     std::array<bool, 2> standbyMapped{};
     std::array<bool, 2> swapMapped{};
     std::array<radio::ObservationSequence, 2> radioSequences{};
@@ -338,6 +343,8 @@ struct Runtime {
         trafficNextRequest = Clock::now() + 1s;
         invalidateRadio();
         radioGuard.reset_generation();
+        pushbackActive = false;
+        pushbackPendingUntil.reset();
         radioState.generation = ++generation;
         if (liveOutput) {
             facilityPending = false;
@@ -443,13 +450,90 @@ struct Runtime {
         }
     }
 
+    void pushbackResult(std::uint64_t id, std::uint64_t requestedGeneration,
+                        bool accepted, std::string_view reason) {
+        std::ostringstream json;
+        json << "{\"type\":\"pushbackResult\",\"id\":" << id
+             << ",\"generation\":" << requestedGeneration << ",\"status\":";
+        quoted(json, accepted ? "accepted" : "denied");
+        json << ",\"reason\":";
+        quoted(json, reason);
+        json << '}';
+        line(json.str());
+    }
+
+    void dispatchPushback(const pushback::Request& request, Clock::time_point now) {
+        if (request.id <= newestPushbackId) {
+            pushbackResult(request.id, request.generation, false, "duplicate_or_out_of_order");
+            return;
+        }
+        newestPushbackId = request.id;
+        if (request.generation != radioState.generation) {
+            pushbackResult(request.id, request.generation, false, "wrong_generation");
+            return;
+        }
+        if (!radioState.connected || radioState.running != true) {
+            pushbackResult(request.id, request.generation, false, "sim_not_running");
+            return;
+        }
+        if (radioState.paused != false) {
+            pushbackResult(request.id, request.generation, false, "paused_or_unknown");
+            return;
+        }
+        if (radioState.on_ground != true) {
+            pushbackResult(request.id, request.generation, false, "not_on_ground");
+            return;
+        }
+        if (!radio::Guard::recent(radioState.telemetry_at, now)) {
+            pushbackResult(request.id, request.generation, false, "stale_telemetry");
+            return;
+        }
+        if (request.action == pushback::Action::Start) {
+            if (pushbackActive || (pushbackPendingUntil && now < *pushbackPendingUntil)) {
+                pushbackResult(request.id, request.generation, false, "already_active");
+                return;
+            }
+        } else if (!pushbackActive) {
+            pushbackResult(request.id, request.generation, false, "not_active");
+            return;
+        }
+        if (!pushbackMapped) {
+            pushbackResult(request.id, request.generation, false, "sdk_event_unavailable");
+            return;
+        }
+        const HRESULT sent = SimConnect_TransmitClientEvent(sim, SIMCONNECT_OBJECT_ID_USER,
+                pushbackEvent, 0, SIMCONNECT_GROUP_PRIORITY_HIGHEST,
+                SIMCONNECT_EVENT_FLAG_GROUPID_IS_PRIORITY);
+        if (FAILED(sent)) {
+            pushbackResult(request.id, request.generation, false, "sdk_event_rejected");
+            return;
+        }
+        if (request.action == pushback::Action::Start) {
+            pushbackActive = true;
+            pushbackPendingUntil = now + 5s;
+        } else {
+            pushbackActive = false;
+            pushbackPendingUntil.reset();
+        }
+        pushbackResult(request.id, request.generation, true, "submitted");
+    }
+
     void dispatchCommand(std::string_view request) {
+        const auto now = Clock::now();
+        if (request.starts_with("PUSHBACK ")) {
+            const auto requestPushback = pushback::parse(request);
+            if (!requestPushback) {
+                pushbackResult(0, 0, false, "invalid_command");
+                return;
+            }
+            dispatchPushback(*requestPushback, now);
+            return;
+        }
         const auto cmd = radio::parse_command(request);
         if (!cmd) {
             radioResult(0, 0, false, "invalid_command");
             return;
         }
-        const auto now = Clock::now();
         refreshRadio(now);
         const auto err = radioGuard.check(*cmd, radioState, now);
         if (!err.empty()) {
@@ -561,6 +645,10 @@ struct Runtime {
         radioState.generation = generation;
         radioState.telemetry_at = now;
         radioState.on_ground = radio::sdk_bool(a[6]);
+        if (radioState.on_ground != true || a[4] > 5.0) {
+            pushbackActive = false;
+            pushbackPendingUntil.reset();
+        }
         const double t = std::chrono::duration<double>(now - started).count();
         const auto track = tracks.observe({a[0], a[1]}, t, a[4], simRate.value_or(0.0), paused.value_or(true));
         std::ostringstream json;
@@ -958,6 +1046,7 @@ struct Runtime {
         }
         const auto input = GetStdHandle(STD_INPUT_HANDLE);
         if (input && input != INVALID_HANDLE_VALUE && GetFileType(input) == FILE_TYPE_PIPE) commandPipe = input;
+        pushbackMapped = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, pushbackEvent, "TOGGLE_PUSHBACK"));
         if (!std::all_of(radioRegistered.begin(), radioRegistered.end(), [](bool b) { return b; })) return;
         radioMapped[0] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom1Event, "COM_RADIO_SET_HZ"));
         radioMapped[1] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom2Event, "COM2_RADIO_SET_HZ"));

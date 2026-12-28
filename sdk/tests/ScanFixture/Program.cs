@@ -59,6 +59,19 @@ if (File.Exists(live + ".jsonl"))
                     status = "accepted", reason = "submitted_wait_for_readback"
                 }) + "\n");
             }
+            else if (parts.Length == 4 && parts[0] == "PUSHBACK"
+                && ulong.TryParse(parts[1], out var pushbackId) && pushbackId is > 0 and <= 9007199254740991UL
+                && ulong.TryParse(parts[2], out var pushbackGeneration)
+                && parts[3] is "START" or "STOP")
+            {
+                var denied = pushbackGeneration != 1;
+                EmitLine(JsonSerializer.Serialize(new
+                {
+                    type = "pushbackResult", id = pushbackId, generation = pushbackGeneration,
+                    status = denied ? "denied" : "accepted",
+                    reason = denied ? "wrong_generation" : "submitted"
+                }) + "\n");
+            }
             else
             {
                 EmitLine("""{"type":"radioResult","id":0,"generation":0,"status":"denied","reason":"invalid_command"}""" + "\n");

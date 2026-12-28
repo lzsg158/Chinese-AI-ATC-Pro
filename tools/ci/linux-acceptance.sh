@@ -151,6 +151,8 @@ g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventor
 /tmp/atc-inventory-test
 g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/radio_protocol_test.cpp -o /tmp/atc-radio-test
 /tmp/atc-radio-test
+g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/pushback_protocol_test.cpp -o /tmp/atc-pushback-test
+/tmp/atc-pushback-test
 g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/weather_test.cpp -o /tmp/atc-weather-test
 /tmp/atc-weather-test
 g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/traffic_test.cpp -o /tmp/atc-traffic-test
