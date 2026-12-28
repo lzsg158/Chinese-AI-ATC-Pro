@@ -1,3 +1,13 @@
+## 2026-12-29 · 2-6 Host 语音通话与复诵闭环（离线，待主控审查）
+
+- 新增确定性 `OfflineHostSpeechDevice`（PTT PCM、STT 结果、记录原始 TTS 请求；设备开始及终态由测试显式驱动，可延迟停止，检查并发峰值），无真实麦克风/声卡/网络。生产许可 golden 使用原 2-3 实际审批、运行门、会话与现有数据，V2 golden 使用原解析链与 V2 独立回执/结算，而非伪造许可审批或调频成功。
+- Host 回归覆盖：未配置及文字回退、模拟 PTT → 获批许可 → 完全一致 TTS → 离线模拟设备终态 → 自动复诵 → 原核对；点击/配置键各单次触发并分别成功闭环、实际滑行等待点与跑道、起飞跑道等保护字段自动复诵；失败或缺开始回执不成功；手动语音错误/正确复诵；STT 空、低/无/非法置信度、异常及确定性时钟超时、旧话轮撤销；TTS/设备失败、队列满、重复；当前频率/身份/阶段/会话变化及晚到成功拒绝；管制/客舱/机长等待顺序及安全播报抢占、设备无重叠；V2 许可待播/复诵播放中不能开始或写入，设备终态和正确核对后现有两段无线电回执链完成；默认不开真实 V2、显式启动参数及原 C++ 地面拒绝 guard。
+- Core 新回归：设备槽独占、实际开始回执、旧手工完成/停止拒绝、未开始却收到完成降为失败、停止后的晚到完成取消、队列满/重复与优先级、客舱段落仅实际终态推进。保留全部已有 2-3/2-4/2-5、Core/Host.Core、Python、C++ 测试及 WPF Release。
+- 基线 `c6e982a4ac931fb50e618f53f9b00d9c86cc7c22`（2-5 主控批准）；功能 `0a97880545946259cb2f45c0f016e90ec53be07e`，编译修复 `cb3828ad670746c48b8f534c84e75559a308ba39`，停止回执/客舱补强 `ac7cf6dd266fffb7a7b6b5dd19dbcf5784a24c5f`，最终功能 `88079f40b9214693058da481c79d55a9f3d1c47f`（均 [windows-test]，仅 main）。首轮 #97 的 C# 变量命名冲突已修复；以下以最终代码的 CI 证据为准。
+- [CI #100](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640)：Linux acceptance [job 161994860378](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640/job/161994860378) success，Core **1723/1723**、Host.Core **444/444**，均 0 失败/0 跳过，Python 11/11、C++ 离线协议/设施测试通过；Windows acceptance [job 161994860860](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640/job/161994860860) success，Host.Core 444/444（0 失败/0 跳过）、WPF Host Release 0 Warning(s)/0 Error(s)、38 组 Core 定向执行累计 1129 通过/0 失败/1 跳过（组间可能重叠，Linux 全量零跳过），OFFICIAL_SDK_NATIVE_BUILD=PASS、PACKAGE_STATUS=success、LIVE_MSFS_VALIDATION=NOT_RUN。本地执行环境没有 .NET SDK，C# 和 WPF 证据来自上述 CI；本地 Python 11/11、7 组 C++ 离线协议/设施测试、git diff --check 通过。
+- 本卡只证明离线可注入设备与确定性回执链。生产默认没有麦克风/声卡适配器、没有自动联网，不伪造识别置信度或播放回执；可选豆包 STT 客户端目前没有可信 provider confidence，因此其最终文本需要人工文字确认；真实网络、凭据、音色授权、设备和声学效果尚未测试。真实 Windows 麦克风/声卡、全局键盘/摇杆 PTT、MSFS 2024、COM 读写/采样/结算、8.33 kHz、实际跨代次结算恢复及真实音频试听均留 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。没有设备终态证明时禁止启动另一物理输出或 V2 调频；保留文字功能与安全门。
+- 2-5 已批准语义不变；默认启动仍禁用真实 V2 Bridge 组合，仅命令行显式参数 `--enable-live-v2-handoff` 进入已有组合，缺可信来源仍不可用；原生 `on_ground` 为 true/unknown 时禁止自动换频（UI 明示）。不改 2-1/2-2 数据、频率、PC_VERIFICATION；44 模块 17/26/1/0、140 追踪项 72/66/1/1、电脑验证 3/20、完整产品验收 0/44 保持原值。不自行给任务打勾、不宣布主控通过、不进入 2-7。
+
 Warning: truncated output (original token count: 61136)
 
 ## 2026-12-29 · 2-5 主控审查补强（离线，待复核）

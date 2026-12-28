@@ -1,5 +1,16 @@
 # Development Status
 
+## 2026-12-29 · 2-6 Host 语音通话与复诵闭环（离线，待主控审查）
+
+- MainWindow 的文本、窗口内 PTT（默认 F8，鼠标按住/松开、设置中的 PTT 键）、设备完成的自动复诵均经 `HostDialogueWorkspace.SendAsync` → `HostSessionWorkspace` 现有路由/候选/2-3 审批或 V2 复诵链。保留文字显示、错误/纠正和人工文字复诵；语音适配器必须显式注入。识别空白、低置信度、非最终/不可信置信度、超时、异常、过长或旧话轮拒绝进入通话。统一入口保留飞行记录的复诵事件。显示识别来源及播放文本；注入离线适配器时状态及通话日志明确标注“离线模拟”。
+- 已发布的确定性许可/移交文本逐字合成；不播未审核的候选、旧通用许可、V2 中间确认提示。许可结构化保护字段生成复诵，先用现有 verifier 验证；Automatic 在管制话术设备完成后触发、ManualClick 与 PushToTalk 只接相应单次触发，人工语音 PTT 由 STT 进入同一核对。常规回复须不需要额外运行审核；拒绝不绑定新许可。旧未经过本语音运行时授权发布的雷达等 ATC 音频请求不会被直接播报；未增加新的紧急许可审批来源。当前 2-3 审批有效期用于签发消费，不另用其 5 秒审批窗口伪造播放完成；已经签发后的复诵仍需同一会话、指令、阶段/席位/计划和当前无线电状态。
+- 一个共享 GlobalAudioManager 持有唯一设备输出租约；所有角色同一有界队列。安全最高、已授权许可/必要复诵次之、常规管制其后、普通客舱/机长等辅助最低（同优先级 FIFO）。设备模式物理输出全局串行，即使逻辑通道不同；高优先级请求停止低优先级输出，等待设备终态再开始，取消的许可/复诵不自动重放。未配置拒绝音频入队、保留文本；队列满/重复、TTS/设备失败均不产生虚假完成。客舱分段只在管理器的实际完成记录后继续；活动输出槽不等于设备已开始。复诵窗口及音频控制台不再支持人为标记设备完成或注入演示许可。
+- 复诵的当前性绑定 Session 引用、呼号、阶段、席位、计划、语言、复诵模式、待复诵或移交 ID、无线电活跃频率及进程/代次/飞行序列。会话选择、飞机/阶段/频率变化、断开重连、接管或关闭撤销旧语音；设备仍未确认停止时禁止任何新物理输出与 V2 Begin/ExecuteAuthorized。自动/点击/按键的许可复诵真实设备开始及完成后才走核对；取消/失败或变化保持待复诵（或由原会话失效规则清除旧指令）；文字人工回退不依赖物理音频。
+- 基线 `c6e982a4ac931fb50e618f53f9b00d9c86cc7c22`（2-5 主控批准）；功能 `0a97880545946259cb2f45c0f016e90ec53be07e`，编译修复 `cb3828ad670746c48b8f534c84e75559a308ba39`，停止回执/客舱补强 `ac7cf6dd266fffb7a7b6b5dd19dbcf5784a24c5f`，最终功能 `88079f40b9214693058da481c79d55a9f3d1c47f`（均 [windows-test]，仅 main）。首轮 #97 的 C# 变量命名冲突已修复；以下以最终代码的 CI 证据为准。
+- [CI #100](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640)：Linux acceptance [job 161994860378](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640/job/161994860378) success，Core **1723/1723**、Host.Core **444/444**，均 0 失败/0 跳过，Python 11/11、C++ 离线协议/设施测试通过；Windows acceptance [job 161994860860](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640/job/161994860860) success，Host.Core 444/444（0 失败/0 跳过）、WPF Host Release 0 Warning(s)/0 Error(s)、38 组 Core 定向执行累计 1129 通过/0 失败/1 跳过（组间可能重叠，Linux 全量零跳过），OFFICIAL_SDK_NATIVE_BUILD=PASS、PACKAGE_STATUS=success、LIVE_MSFS_VALIDATION=NOT_RUN。本地执行环境没有 .NET SDK，C# 和 WPF 证据来自上述 CI；本地 Python 11/11、7 组 C++ 离线协议/设施测试、git diff --check 通过。
+- 本卡只证明离线可注入设备与确定性回执链。生产默认没有麦克风/声卡适配器、没有自动联网，不伪造识别置信度或播放回执；可选豆包 STT 客户端目前没有可信 provider confidence，因此其最终文本需要人工文字确认；真实网络、凭据、音色授权、设备和声学效果尚未测试。真实 Windows 麦克风/声卡、全局键盘/摇杆 PTT、MSFS 2024、COM 读写/采样/结算、8.33 kHz、实际跨代次结算恢复及真实音频试听均留 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。没有设备终态证明时禁止启动另一物理输出或 V2 调频；保留文字功能与安全门。
+- 2-5 已批准语义不变；默认启动仍禁用真实 V2 Bridge 组合，仅命令行显式参数 `--enable-live-v2-handoff` 进入已有组合，缺可信来源仍不可用；原生 `on_ground` 为 true/unknown 时禁止自动换频（UI 明示）。不改 2-1/2-2 数据、频率、PC_VERIFICATION；44 模块 17/26/1/0、140 追踪项 72/66/1/1、电脑验证 3/20、完整产品验收 0/44 保持原值。不自行给任务打勾、不宣布主控通过、不进入 2-7。
+
 ## 2026-12-29 · 2-5 主控批准离线验收
 
 - 主控已明确批准 2-5 离线验收；验收基线为代码 `6270f9dd11d016fd6c031e57b20379fe316ed157`、此前文档 `ce163cc63a2bb1eb05a7488037a42c323184a594`，依据 [CI #96](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675) Linux/Windows 均 success、Core 1721/1721、Host.Core 421/421、Python 11/11、WPF Release 0 警告/0 错误以及官方 SDK 原生编译/打包通过。此前“待复核”属于审查历史，本记录为最新结论：**2-5 离线开发与回归验收通过**。
