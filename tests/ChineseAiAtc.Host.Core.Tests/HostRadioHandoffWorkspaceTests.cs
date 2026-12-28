@@ -28,6 +28,7 @@ public sealed class HostRadioHandoffWorkspaceTests
         public bool BadReceipt;
         public bool StaleSettlement;
         public TaskCompletionSource<RadioOperationReceipt>? Delay;
+        public RadioOperationKind? DelayKind;
         public RadioOperationReceipt? DelayedReceipt;
         private RadioObservation Observe(RadioUnit unit) => new(unit, RadioAvailabilityStatus.Available,
             Active, Standby, 25m, Control.Generation, ++sequence, clock.Now);
@@ -49,7 +50,8 @@ public sealed class HostRadioHandoffWorkspaceTests
             receipt = new(BadReceipt ? "old-operation" : id, c.HandoffId, c.RadioUnit,
                 c.RadioConnectionGeneration, kind, RadioOperationLifecycleStatus.ObservedApplied,
                 c.TargetFrequencyMHz, clock.Now, clock.Now, ++sequence);
-            if (Delay is not null) { DelayedReceipt = receipt; return Delay.Task; }
+            if (Delay is not null && (DelayKind is null || kind == DelayKind))
+            { DelayedReceipt = receipt; return Delay.Task; }
             return Task.FromResult(receipt!);
         }
         public Task<RadioOperationReceipt> TuneStandbyAsync(HandoffOperationContext c, string id, CancellationToken token = default) =>
@@ -177,6 +179,7 @@ public sealed class HostRadioHandoffWorkspaceTests
         var id = f.Session.SessionId;
         Assert.AreEqual(10, f.Route.Segments.Count);
         var passed = new List<string>();
+        Guid? previousStamp = null;
         for (var i = 0; i < f.Route.Segments.Count - 1; i++)
         {
             switch (i)
@@ -184,6 +187,7 @@ public sealed class HostRadioHandoffWorkspaceTests
                 case 1: f.Phase(FlightPhase.Taxi); f.Phase(FlightPhase.Takeoff); break;
                 case 2: f.Phase(FlightPhase.Climb); break;
                 case 3: f.Phase(FlightPhase.Cruise); break;
+                case 5: f.Activate(2); Assert.IsTrue(f.Handoffs.RepublishReleasedRoute("user")); break;
                 case 6: f.Phase(FlightPhase.Descent); f.Phase(FlightPhase.Approach); break;
                 case 7: f.Phase(FlightPhase.Landing); break;
                 case 8: f.Phase(FlightPhase.Taxi); break;
@@ -192,6 +196,8 @@ public sealed class HostRadioHandoffWorkspaceTests
             var target = f.Route.Segments[i + 1];
             var begin = await f.Begin();
             Assert.AreEqual(HostHandoffStage.AwaitingReadback, begin.Stage, begin.Message);
+            if (i == 5) Assert.AreNotEqual(previousStamp, begin.RouteStamp);
+            previousStamp = begin.RouteStamp;
             Assert.IsNotNull(begin.NewPhraseology);
             Assert.AreEqual(source.DisplayName, begin.SourceName);
             Assert.AreEqual(target.DisplayName, begin.TargetName);
@@ -333,6 +339,57 @@ public sealed class HostRadioHandoffWorkspaceTests
         Assert.IsTrue(f.Sessions.RemoveAircraft("user"));
         Assert.AreNotEqual(HostHandoffStage.Completed, (await f.Handoffs.ExecuteAuthorizedAsync("user")).Stage);
         Assert.AreEqual(0, f.Radio.Writes.Count);
+    }
+
+    [TestMethod]
+    public async Task IdentityAndControlEpochChangesRevokeAndLegacyConfirmationCannotBypass()
+    {
+        var f = new Fixture();
+        // Pilot/AI text outside a V2 operation cannot create or authorize one.
+        var unsolicited = await f.Sessions.SendPilotMessageByAircraftKeyWithAiCandidateAsync("user",
+            $"CCA1234，联系{f.Route.Segments[1].DisplayName}，频率{f.Route.Segments[1].FrequencyMHz.ToString("0.000", CultureInfo.InvariantCulture)}。", new DemoAiIntentCandidateProvider());
+        Assert.IsTrue(unsolicited.IsProcessed);
+        Assert.IsNull(f.Session.PendingHandoffId);
+        Assert.AreEqual(0, f.Radio.Writes.Count);
+        var first = await f.Begin();
+        Assert.AreEqual(HostHandoffStage.AwaitingReadback, first.Stage);
+        Assert.AreEqual(ControllerHandoffStatus.RadioNotVerified,
+            f.Session.TryConfirmControllerHandoff(first.Request!.TargetStation,
+                new RadioState { RadioUnit = RadioUnit.COM1, IsAvailable = true,
+                    ActiveFrequencyMHz = first.Request.TargetFrequencyMHz, ObservedAt = f.Clock.Now }).Status);
+        Assert.ThrowsException<InvalidOperationException>(() => f.Session.SetActiveStation(AtcStation.Ground));
+        f.Radio.Control = new(true, 1, 2);
+        Assert.AreEqual(HostHandoffStage.Cancelled, f.Handoffs.GetStatus("user").Stage);
+        var next = await f.Begin();
+        Assert.AreEqual(HostHandoffStage.AwaitingReadback, next.Stage);
+        f.Session.UpdateAircraft(f.Session.Aircraft with { Callsign = "CCA9999" });
+        Assert.AreEqual(HostHandoffStage.Cancelled, f.Handoffs.GetStatus("user").Stage);
+        Assert.IsNull(f.Session.PendingHandoffId);
+        Assert.AreEqual(HostHandoffStage.Failed, (await f.Handoffs.ExecuteAuthorizedAsync("user")).Stage);
+        Assert.AreEqual(0, f.Radio.Writes.Count);
+    }
+
+    [TestMethod]
+    public async Task ActivationRequiresIndependentFreshSettlementEvenWithAppliedReceipt()
+    {
+        var f = new Fixture();
+        var begin = await f.Begin();
+        f.Readback(begin);
+        f.Radio.DelayKind = RadioOperationKind.ActivateStandby;
+        f.Radio.Delay = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var executing = f.Handoffs.ExecuteAuthorizedAsync("user");
+        Assert.AreEqual(HostHandoffStage.VerifyingActivation, f.Handoffs.GetStatus("user").Stage);
+        f.Radio.StaleSettlement = true;
+        f.Radio.Delay.SetResult(f.Radio.DelayedReceipt!);
+        var result = await executing;
+        Assert.AreNotEqual(HostHandoffStage.Completed, result.Stage);
+        Assert.AreEqual(AtcStation.ClearanceDelivery, f.Session.ActiveStation);
+        Assert.IsTrue(f.Handoffs.HasUnsettledWrite);
+        f.Radio.StaleSettlement = false;
+        Assert.IsTrue(await f.Handoffs.ReconcileOutstandingAsync());
+        Assert.IsFalse(f.Handoffs.HasUnsettledWrite);
+        Assert.AreEqual(AtcStation.ClearanceDelivery, f.Session.ActiveStation);
+        Assert.AreEqual(2, f.Radio.Writes.Count);
     }
 
     [TestMethod]
