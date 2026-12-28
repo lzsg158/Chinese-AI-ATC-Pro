@@ -131,6 +131,24 @@ public sealed class HostRadioHandoffWorkspace
     // No old direct active-frequency writes may coexist with explicitly owned V2 hardware.
     public bool OwnsRadio => radio is not null;
     public bool HasUnsettledWrite => outstanding is not null;
+
+    /// <summary>
+    /// Read-only verified segment state for the production route source. Returns
+    /// only an existing workspace entry whose confirmed plan matches; it never
+    /// guesses a segment from coordinates, callsigns or station names.
+    /// </summary>
+    public int? GetVerifiedHostSegmentIndex(string sessionId, ActiveFlightPlan plan)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId) || plan is null)
+            return null;
+        foreach (var entry in entries.Values)
+        {
+            if (entry.Session.SessionId == sessionId && ReferenceEquals(entry.Plan, plan)
+                && entry.Owner.CenterRoutes.AirspaceActive is not null)
+                return entry.Owner.HostSegmentIndex;
+        }
+        return null;
+    }
     private bool Configured => radio is not null && controlSource is not null
         && routeSource is not null && availabilitySource is not null
         && catalog is not null && mapping is not null && airspace is not null && frequency is not null;

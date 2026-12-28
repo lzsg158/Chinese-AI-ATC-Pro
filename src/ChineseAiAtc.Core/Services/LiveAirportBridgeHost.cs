@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using ChineseAiAtc.Core.Models;
@@ -94,6 +95,22 @@ public sealed record BridgeRadioTuneResult(ulong Id, ulong Generation, bool Acce
     public static BridgeRadioTuneResult Local(string reason) => new(0, 0, false, reason);
 }
 
+public enum BridgeRadioCommandKind { Tune = 1, Standby = 2, Swap = 3 }
+
+/// <summary>One Bridge command acknowledgement; accepted means submitted only.</summary>
+public sealed record BridgeRadioCommandResult(ulong Id, ulong Generation, bool Accepted, string Reason)
+{
+    public static BridgeRadioCommandResult Local(string reason) => new(0, 0, false, reason);
+}
+
+/// <summary>
+/// Independent Bridge settlement for a command. It is emitted only after fresh
+/// post-command readback matches and no command remains pending.
+/// </summary>
+public sealed record BridgeRadioSettlement(ulong Id, ulong Generation,
+    BridgeRadioCommandKind Kind, RadioUnit Radio, ulong Sequence,
+    DateTimeOffset SettledAtUtc, int ActiveKhz, int StandbyKhz);
+
 /// <summary>A point-in-time read-only diagnostic observation, not clearance evidence.</summary>
 public sealed record BridgeDiagnosticSnapshot(Guid ProcessInstance, bool IsConnected,
     BridgeTelemetryObservation? Telemetry, BridgeWeatherObservation? Weather,
@@ -126,11 +143,14 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
     private PendingTrafficBatch? pendingTraffic;
     private uint lastTrafficRequestId;
     private readonly Dictionary<ulong, PendingRadioTune> pendingRadioTunes = [];
+    private readonly Dictionary<ulong, PendingRadioSettlement> pendingRadioSettlements = [];
     private ulong nextRadioRequestId = 1;
     private Stream? commandInput;
     private readonly SemaphoreSlim commandWrite = new(1, 1);
 
     private sealed record PendingRadioTune(ulong Id, ulong Generation, TaskCompletionSource<BridgeRadioTuneResult> Completion);
+    private sealed record PendingRadioSettlement(ulong Id, ulong Generation, BridgeRadioCommandKind Kind,
+        RadioUnit Unit, TaskCompletionSource<BridgeRadioSettlement?> Completion);
 
     private sealed record PendingTrafficTarget(BridgeTrafficTarget Value, double ReceivedElapsedSeconds);
 
@@ -313,39 +333,99 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
     public async Task<BridgeRadioTuneResult> TuneActiveFrequencyAsync(
         RadioUnit unit, int expectedKhz, int targetKhz, CancellationToken cancellationToken = default)
     {
+        var result = await SendRadioCommandCoreAsync(BridgeRadioCommandKind.Tune, unit,
+            expectedKhz, null, targetKhz, expectSettlement: false, cancellationToken).ConfigureAwait(false);
+        return new BridgeRadioTuneResult(result.Id, result.Generation, result.Accepted, result.Reason);
+    }
+
+    /// <summary>
+    /// Send one strict V2 radio command over the private pipe. Only STANDBY/SWAP
+    /// are used by the V2 handoff path; TUNE stays available for the manual
+    /// active-frequency path. Accepted is a submission receipt, never settlement.
+    /// </summary>
+    public async Task<BridgeRadioCommandResult> SendRadioCommandAsync(
+        BridgeRadioCommandKind kind, RadioUnit unit, int expectedActiveKhz,
+        int? expectedStandbyKhz, int? targetKhz, CancellationToken cancellationToken = default)
+    {
+        if (kind is not (BridgeRadioCommandKind.Standby or BridgeRadioCommandKind.Swap))
+            return BridgeRadioCommandResult.Local("unsupported_command");
+        return await SendRadioCommandCoreAsync(kind, unit, expectedActiveKhz,
+            expectedStandbyKhz, targetKhz, expectSettlement: true, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<BridgeRadioCommandResult> SendRadioCommandCoreAsync(
+        BridgeRadioCommandKind kind, RadioUnit unit, int expectedActiveKhz,
+        int? expectedStandbyKhz, int? targetKhz, bool expectSettlement,
+        CancellationToken cancellationToken)
+    {
+        static bool ValidKhz(int value) => value is >= 118000 and <= 136975 && value % 25 == 0;
         if (unit is not (RadioUnit.COM1 or RadioUnit.COM2))
-            return BridgeRadioTuneResult.Local("unsupported_radio");
-        if (expectedKhz is < 118000 or > 136975 || expectedKhz % 25 != 0
-            || targetKhz is < 118000 or > 136975 || targetKhz % 25 != 0)
-            return BridgeRadioTuneResult.Local("target_outside_supported_channels");
-        if (expectedKhz == targetKhz)
-            return BridgeRadioTuneResult.Local("already_tuned");
+            return BridgeRadioCommandResult.Local("unsupported_radio");
+        if (!ValidKhz(expectedActiveKhz))
+            return BridgeRadioCommandResult.Local("frequency_changed_or_unknown");
+        if (kind == BridgeRadioCommandKind.Tune)
+        {
+            if (targetKhz is not { } tune || !ValidKhz(tune))
+                return BridgeRadioCommandResult.Local("target_outside_supported_channels");
+            if (expectedActiveKhz == tune)
+                return BridgeRadioCommandResult.Local("already_tuned");
+        }
+        else if (kind == BridgeRadioCommandKind.Standby)
+        {
+            if (expectedStandbyKhz is not { } standby || !ValidKhz(standby))
+                return BridgeRadioCommandResult.Local("frequency_changed_or_unknown");
+            if (targetKhz is not { } target || !ValidKhz(target))
+                return BridgeRadioCommandResult.Local("target_outside_supported_channels");
+            if (target == expectedActiveKhz || target == standby)
+                return BridgeRadioCommandResult.Local("already_tuned");
+        }
+        else if (kind == BridgeRadioCommandKind.Swap)
+        {
+            if (expectedStandbyKhz is not { } standby || !ValidKhz(standby))
+                return BridgeRadioCommandResult.Local("frequency_changed_or_unknown");
+            if (standby == expectedActiveKhz)
+                return BridgeRadioCommandResult.Local("already_tuned");
+        }
+        else
+        {
+            return BridgeRadioCommandResult.Local("unsupported_command");
+        }
 
         PendingRadioTune pending;
         Stream stream;
         lock (gate)
         {
             if (ended || !connected || generation == 0 || commandInput is null)
-                return BridgeRadioTuneResult.Local("not_connected");
+                return BridgeRadioCommandResult.Local("not_connected");
             if (!HasFreshTelemetry())
-                return BridgeRadioTuneResult.Local("stale_readback");
+                return BridgeRadioCommandResult.Local("stale_readback");
             if (nextRadioRequestId > 9007199254740991UL)
-                return BridgeRadioTuneResult.Local("request_id_exhausted");
+                return BridgeRadioCommandResult.Local("request_id_exhausted");
             var id = nextRadioRequestId++;
             pending = new PendingRadioTune(id, generation, new(TaskCreationOptions.RunContinuationsAsynchronously));
             pendingRadioTunes.Add(id, pending);
+            if (expectSettlement)
+                pendingRadioSettlements.Add(id, new(id, generation, kind, unit,
+                    new(TaskCreationOptions.RunContinuationsAsynchronously)));
             stream = commandInput;
         }
 
         var radio = unit == RadioUnit.COM1 ? 1 : 2;
-        var command = System.Text.Encoding.ASCII.GetBytes(
-            $"TUNE {pending.Id} {pending.Generation} {radio} {expectedKhz} {targetKhz}\n");
+        var command = kind switch
+        {
+            BridgeRadioCommandKind.Tune =>
+                $"TUNE {pending.Id} {pending.Generation} {radio} {expectedActiveKhz} {targetKhz!.Value}\n",
+            BridgeRadioCommandKind.Standby =>
+                $"STANDBY {pending.Id} {pending.Generation} {radio} {expectedActiveKhz} {expectedStandbyKhz!.Value} {targetKhz!.Value}\n",
+            _ =>
+                $"SWAP {pending.Id} {pending.Generation} {radio} {expectedActiveKhz} {expectedStandbyKhz!.Value}\n"
+        };
         try
         {
             await commandWrite.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                await stream.WriteAsync(command, cancellationToken).ConfigureAwait(false);
+                await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(command), cancellationToken).ConfigureAwait(false);
                 await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
             finally
@@ -361,18 +441,19 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
         {
             RemovePending(pending.Id);
-            return BridgeRadioTuneResult.Local("bridge_write_failed");
+            return BridgeRadioCommandResult.Local("bridge_write_failed");
         }
 
         try
         {
-            return await pending.Completion.Task
+            var receipt = await pending.Completion.Task
                 .WaitAsync(TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+            return new BridgeRadioCommandResult(receipt.Id, receipt.Generation, receipt.Accepted, receipt.Reason);
         }
         catch (TimeoutException)
         {
             RemovePending(pending.Id);
-            return new BridgeRadioTuneResult(pending.Id, pending.Generation, false, "host_ack_timeout");
+            return new BridgeRadioCommandResult(pending.Id, pending.Generation, false, "host_ack_timeout");
         }
         catch (OperationCanceledException)
         {
@@ -381,9 +462,38 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         }
     }
 
+    /// <summary>Read-only wait for the bridge's independently emitted settlement.</summary>
+    public async Task<BridgeRadioSettlement?> WaitForRadioSettlementAsync(
+        ulong id, CancellationToken cancellationToken = default)
+    {
+        Task<BridgeRadioSettlement?> completion;
+        lock (gate)
+        {
+            if (!pendingRadioSettlements.TryGetValue(id, out var pending))
+                return null;
+            completion = pending.Completion.Task;
+        }
+        try
+        {
+            return await completion.WaitAsync(TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
+        finally
+        {
+            lock (gate) pendingRadioSettlements.Remove(id);
+        }
+    }
+
     private void RemovePending(ulong id)
     {
-        lock (gate) pendingRadioTunes.Remove(id);
+        lock (gate)
+        {
+            pendingRadioTunes.Remove(id);
+            pendingRadioSettlements.Remove(id);
+        }
     }
 
     private void ReceiveRadioResult(JsonElement item)
@@ -411,6 +521,59 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
             return;
         pendingRadioTunes.Remove(id);
         pending.Completion.TrySetResult(new(id, resultGeneration, status == "accepted", reason));
+        if (status != "accepted" && pendingRadioSettlements.Remove(id, out var settlement))
+            settlement.Completion.TrySetResult(null);
+    }
+
+    private void ReceiveRadioSettlement(JsonElement item)
+    {
+        if (!item.TryGetProperty("id", out var idElement) || idElement.ValueKind != JsonValueKind.Number
+            || !idElement.TryGetUInt64(out var id) || id == 0)
+            return;
+        if (!item.TryGetProperty("generation", out var generationElement)
+            || generationElement.ValueKind != JsonValueKind.Number
+            || !generationElement.TryGetUInt64(out var resultGeneration))
+            return;
+        if (!item.TryGetProperty("kind", out var kindElement) || kindElement.ValueKind != JsonValueKind.String)
+            return;
+        var kind = kindElement.GetString() switch
+        {
+            "tune" => BridgeRadioCommandKind.Tune,
+            "standby" => BridgeRadioCommandKind.Standby,
+            "swap" => BridgeRadioCommandKind.Swap,
+            _ => (BridgeRadioCommandKind?)null
+        };
+        if (kind is null)
+            return;
+        if (!item.TryGetProperty("radio", out var radioElement) || radioElement.ValueKind != JsonValueKind.Number
+            || !radioElement.TryGetInt32(out var radio) || radio is not (1 or 2))
+            return;
+        if (!item.TryGetProperty("sequence", out var sequenceElement)
+            || sequenceElement.ValueKind != JsonValueKind.Number
+            || !sequenceElement.TryGetUInt64(out var sequence) || sequence == 0)
+            return;
+        if (!item.TryGetProperty("settledAtUtc", out var settledElement)
+            || settledElement.ValueKind != JsonValueKind.String
+            || !DateTimeOffset.TryParse(settledElement.GetString(), CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var settledAt)
+            || settledAt == default || settledAt.Offset != TimeSpan.Zero)
+            return;
+        if (!item.TryGetProperty("activeKhz", out var activeElement)
+            || activeElement.ValueKind != JsonValueKind.Number
+            || !activeElement.TryGetInt32(out var activeKhz)
+            || activeKhz is < 118000 or > 136995)
+            return;
+        if (!item.TryGetProperty("standbyKhz", out var standbyElement)
+            || standbyElement.ValueKind != JsonValueKind.Number
+            || !standbyElement.TryGetInt32(out var standbyKhz)
+            || standbyKhz is < 118000 or > 136995)
+            return;
+        if (!pendingRadioSettlements.TryGetValue(id, out var pending) || pending.Generation != resultGeneration
+            || pending.Kind != kind.Value || pending.Unit != (radio == 1 ? RadioUnit.COM1 : RadioUnit.COM2))
+            return;
+        pendingRadioSettlements.Remove(id);
+        pending.Completion.TrySetResult(new BridgeRadioSettlement(id, resultGeneration,
+            kind.Value, pending.Unit, sequence, settledAt, activeKhz, standbyKhz));
     }
 
     private void Stop()
@@ -426,6 +589,9 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
             foreach (var pending in pendingRadioTunes.Values)
                 pending.Completion.TrySetResult(new(pending.Id, pending.Generation, false, "bridge_stopped"));
             pendingRadioTunes.Clear();
+            foreach (var pending in pendingRadioSettlements.Values)
+                pending.Completion.TrySetResult(null);
+            pendingRadioSettlements.Clear();
         }
         stop.TrySetResult();
     }
@@ -857,6 +1023,7 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                     if (!names.Add(field.Name)) return;
                 var type = item.GetProperty("type").GetString();
                 if (type == "radioResult") { ReceiveRadioResult(item); return; }
+                if (type == "radioSettlement") { ReceiveRadioSettlement(item); return; }
                 if (type == "trafficTarget") { ReceiveTrafficTarget(item); return; }
                 if (type == "trafficSnapshot") { ReceiveTrafficSnapshot(item); return; }
                 if (type == "coherentMetar") { ReceiveCoherentMetar(item); return; }

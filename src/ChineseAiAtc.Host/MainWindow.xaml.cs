@@ -137,7 +137,18 @@ public partial class MainWindow : Window
         }
     }
 
-    public MainWindow()
+    public MainWindow() : this(enableLiveBridgeRadioHandoff: false)
+    {
+    }
+
+    /// <summary>
+    /// Explicit startup-layer entry. The default constructor keeps the existing
+    /// fail-closed path with no production radio controller.
+    /// </summary>
+    public static MainWindow CreateWithLiveBridgeRadioHandoff() =>
+        new(enableLiveBridgeRadioHandoff: true);
+
+    public MainWindow(bool enableLiveBridgeRadioHandoff)
     {
         InitializeComponent();
         MultiplayerStatusText.Text = BuildMultiplayerStatusText();
@@ -270,10 +281,32 @@ public partial class MainWindow : Window
             radio: ReadClearanceRadioObservation,
             sessionAllowed: IsClearanceOwnshipSession);
 
-        // The current Bridge does not implement the V2 controller or settlement contract.
-        // Default startup explicitly installs only the fail-closed workspace.
-        var handoffs = new HostRadioHandoffWorkspace(_workspace, HostCoverageWorkspace.DefaultDataDirectory);
-        var handoffStartupMessage = handoffs.GetStatus(null).Message;
+        // Default startup installs only the fail-closed workspace. A caller can
+        // explicitly opt into the live Bridge V2 controller composition; data,
+        // mappings, connection and settlement must all be present for handoff.
+        HostRadioHandoffWorkspace handoffs;
+        string handoffStartupMessage;
+        var handoffDataDirectory = HostCoverageWorkspace.DefaultDataDirectory;
+        if (enableLiveBridgeRadioHandoff)
+        {
+            if (HostRadioHandoffComposition.TryCreateFromLiveBridge(_workspace, handoffDataDirectory,
+                () => _bridgeSupervisor?.CurrentSession as LiveAirportBridgeHost, null,
+                out var handoffProduction, out var compositionMessage))
+            {
+                handoffs = handoffProduction!.Workspace;
+                handoffStartupMessage = compositionMessage;
+            }
+            else
+            {
+                handoffs = new HostRadioHandoffWorkspace(_workspace, handoffDataDirectory);
+                handoffStartupMessage = $"{handoffs.GetStatus(null).Message} {compositionMessage}";
+            }
+        }
+        else
+        {
+            handoffs = new HostRadioHandoffWorkspace(_workspace, handoffDataDirectory);
+            handoffStartupMessage = handoffs.GetStatus(null).Message;
+        }
 
         string coverageStartupMessage;
         try

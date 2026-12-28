@@ -100,7 +100,12 @@ int main() {
     assert(!selected_tx(0, 0, 0));
 
     const Clock::time_point now{134s};
-    Snapshot s{2, true, true, false, false, 118000, 118500, 1, now - 500ms, now - 300ms};
+    Snapshot s{};
+    s.generation = 2; s.connected = true; s.running = true; s.paused = false; s.on_ground = false;
+    s.com1_khz = 118000; s.com2_khz = 118500; s.transmit_radio = 1;
+    s.telemetry_at = now - 500ms; s.radio_at = now - 300ms;
+    s.com1_sequence = 1;
+    s.com2_sequence = 1;
     Guard guard;
     assert(guard.check(*cmd, s, now).empty());
     guard.issued(*cmd, now);
@@ -165,5 +170,155 @@ int main() {
     changed.transmit_radio = 2;
     ++request.id;
     assert(guard.check(request, changed, now).empty());
+    // STANDBY / SWAP grammar, exact postconditions and metadata fail-closed.
+    auto standby = parse_command("STANDBY 20 2 1 118000 118500 121500\r");
+    assert(standby && standby->kind == CommandKind::SetStandby && standby->id == 20 &&
+           standby->generation == 2 && standby->radio == 1 && standby->expected_khz == 118000 &&
+           standby->expected_standby_khz == 118500 && standby->target_khz == 121500);
+    auto swap = parse_command("SWAP 21 2 2 118500 118000");
+    assert(swap && swap->kind == CommandKind::Swap && swap->radio == 2 &&
+           swap->expected_khz == 118500 && swap->expected_standby_khz == 118000);
+    assert(!parse_command("STANDBY 20 2 1 118000 118500"));
+    assert(!parse_command("STANDBY 20 2 1 118000 118500 121500 extra"));
+    assert(!parse_command("SWAP 21 2 1 118000"));
+    assert(!parse_command("SWAP 21 2 1 118000 118500 extra"));
+    assert(!parse_command("SWAP 0 2 1 118000 118500"));
+    assert(parse_command("TUNE 8 2 1 118000 127025\r"));
+
+    Snapshot safe{};
+    safe.generation = 2; safe.connected = true; safe.running = true; safe.paused = false; safe.on_ground = false;
+    safe.com1_khz = 118000; safe.com2_khz = 118500; safe.transmit_radio = 1;
+    safe.telemetry_at = now - 500ms; safe.radio_at = now - 300ms;
+    safe.com1_sequence = 4; safe.com2_sequence = 7;
+    safe.com1_standby_khz = 118500; safe.com2_standby_khz = 118000;
+    safe.com1_available = true; safe.com2_available = true;
+    safe.com1_status = 0; safe.com2_status = 0;
+    safe.com1_spacing_mode = 0; safe.com2_spacing_mode = 0;
+    safe.com1_standby_at = now - 200ms; safe.com2_standby_at = now - 200ms;
+    safe.com1_metadata_at = now - 150ms; safe.com2_metadata_at = now - 150ms;
+    Guard g2;
+    auto pick = [&](Tune command) { return command; };
+    auto standby1 = *standby; standby1.radio = 1;
+    assert(g2.check(standby1, safe, now).empty());
+    g2.issued(standby1, now);
+    assert(g2.check(pick(standby1), safe, now) == "duplicate_or_out_of_order");
+    auto standby2 = standby1; ++standby2.id; standby2.target_khz = 121500;
+    assert(g2.check(standby2, safe, now) == "request_pending");
+    safe.com1_standby_khz = 121500;
+    safe.com1_sequence = 5;
+    g2.observe(safe, now);
+    assert(!g2.pending(now));
+    const auto standbySettlement = g2.take_settlement();
+    assert(standbySettlement && standbySettlement->kind == CommandKind::SetStandby &&
+           standbySettlement->id == standby1.id && standbySettlement->sequence == 5 &&
+           standbySettlement->active_khz == 118000 && standbySettlement->standby_khz == 121500);
+    assert(!g2.take_settlement());
+
+    auto swap2 = *swap; swap2.id = 30;
+    auto beforeSwap = safe;
+    beforeSwap.com1_khz = 121500; beforeSwap.com1_standby_khz = 118000;
+    beforeSwap.com1_sequence = 6;
+    auto swap1 = swap2; swap1.radio = 1; swap1.id = 31; swap1.expected_khz = 121500;
+    assert(g2.check(swap1, beforeSwap, now).empty());
+    g2.issued(swap1, now);
+    auto afterSwap = beforeSwap;
+    afterSwap.com1_khz = 118000; afterSwap.com1_standby_khz = 121500; afterSwap.com1_sequence = 7;
+    g2.observe(afterSwap, now);
+    const auto swapSettlement = g2.take_settlement();
+    assert(swapSettlement && swapSettlement->kind == CommandKind::Swap && swapSettlement->sequence == 7 &&
+           swapSettlement->active_khz == 118000 && swapSettlement->standby_khz == 121500);
+
+    // A timed-out command releases the guard; a late readback must not settle it.
+    auto timeoutCommand = *standby;
+    timeoutCommand.id = 32; timeoutCommand.radio = 1; timeoutCommand.kind = CommandKind::SetStandby;
+    timeoutCommand.expected_khz = 118000; timeoutCommand.expected_standby_khz = 121500;
+    timeoutCommand.target_khz = 124000;
+    Guard timeoutGuard;
+    assert(timeoutGuard.check(timeoutCommand, safe, now).empty());
+    timeoutGuard.issued(timeoutCommand, now);
+    auto timeoutState = safe;
+    timeoutState.com1_standby_khz = 124000;
+    timeoutState.com1_sequence = 8;
+    timeoutState.com1_standby_at = now + acknowledgement_window;
+    timeoutState.com1_metadata_at = now + acknowledgement_window;
+    timeoutState.telemetry_at = now + acknowledgement_window;
+    timeoutState.radio_at = now + acknowledgement_window;
+    timeoutGuard.observe(timeoutState, now + acknowledgement_window);
+    assert(!timeoutGuard.take_settlement());
+    auto timeoutRetry = timeoutCommand;
+    ++timeoutRetry.id;
+    auto retryState = safe;
+    retryState.telemetry_at = now + acknowledgement_window;
+    retryState.radio_at = now + acknowledgement_window;
+    retryState.com1_standby_at = now + acknowledgement_window;
+    retryState.com2_standby_at = now + acknowledgement_window;
+    retryState.com1_metadata_at = now + acknowledgement_window;
+    retryState.com2_metadata_at = now + acknowledgement_window;
+    assert(timeoutGuard.check(timeoutRetry, retryState, now + acknowledgement_window).empty());
+
+    auto stale = safe;
+    stale.com1_standby_at = now - 3s;
+    Guard g3;
+    auto s1 = *standby; s1.id = 40; s1.kind = CommandKind::SetStandby; s1.radio = 1;
+    s1.expected_standby_khz = 118000; s1.target_khz = 121500;
+    stale.com1_standby_khz = 118000; stale.com1_standby_at = now - 100ms;
+    s1.id = 41;
+    assert(g3.check(s1, stale, now).empty());
+    stale.com1_standby_at = now - 3s;
+    s1.id = 42;
+    assert(g3.check(s1, stale, now) == "stale_readback");
+
+    auto missingMeta = stale;
+    missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_available.reset();
+    s1.id = 43;
+    Guard g4;
+    assert(g4.check(s1, missingMeta, now) == "radio_metadata_unavailable");
+    missingMeta = stale; missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_available = false; s1.id = 44;
+    assert(g4.check(s1, missingMeta, now) == "radio_unavailable");
+    missingMeta = stale; missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_status = -1; s1.id = 45;
+    assert(g4.check(s1, missingMeta, now) == "radio_status_not_normal");
+    missingMeta = stale; missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_spacing_mode = 1; s1.id = 46;
+    assert(g4.check(s1, missingMeta, now) == "spacing_mode_unsupported");
+    missingMeta = stale; missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_metadata_at = now - 3s; s1.id = 47;
+    assert(g4.check(s1, missingMeta, now) == "stale_readback");
+    missingMeta = stale; missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_standby_khz = 118500; s1.id = 48;
+    assert(g4.check(s1, missingMeta, now) == "frequency_changed_or_unknown");
+    missingMeta = stale; missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_standby_khz = 118000; s1.target_khz = 118000; s1.id = 49;
+    assert(g4.check(s1, missingMeta, now) == "already_tuned");
+    missingMeta = stale; missingMeta.com1_standby_at = now - 100ms;
+    missingMeta.com1_standby_khz = 118000; s1.target_khz = 121505; s1.id = 50;
+    assert(g4.check(s1, missingMeta, now) == "target_outside_supported_channels");
+
+    MetadataReadback metadata;
+    auto metadataJson = [&](Clock::time_point time) {
+        std::ostringstream out;
+        out << "{";
+        metadata.append_json(out, time);
+        out << "}";
+        auto json = out.str();
+        if (json.size() > 1 && json[1] == ',') json.erase(1, 1);
+        return json;
+    };
+    const auto& mc1 = metadata_channels[0];
+    const std::array<double, 3> good{1, 0, 0};
+    metadata.observe(mc1.request, mc1.definition, 3, std::as_bytes(std::span{good}), now);
+    assert(metadata.available(1) == true && metadata.status(1) == 0 && metadata.spacing(1) == 0);
+    assert(metadataJson(now) == R"({"com1Available":true,"com1Status":0,"com1SpacingMode":0,"com2Available":null,"com2Status":null,"com2SpacingMode":null})");
+    const std::array<double, 3> bad{2, 0, 0};
+    metadata.observe(mc1.request, mc1.definition, 3, std::as_bytes(std::span{bad}), now);
+    assert(!metadata.available(1) && !metadata.status(1) && !metadata.spacing(1));
+    const std::array<double, 1> one{1};
+    metadata.observe(mc1.request, mc1.definition, 2, std::as_bytes(std::span{one}), now);
+    assert(!metadata.available(1));
+    metadata.observe(mc1.request, mc1.definition, 3, std::as_bytes(std::span{good}), now);
+    assert(metadataJson(now + 3s) == R"({"com1Available":null,"com1Status":null,"com1SpacingMode":null,"com2Available":null,"com2Status":null,"com2SpacingMode":null})");
+
     std::cout << "Simulator COM standby readback, pipe framing and retune guards passed (offline only).\n";
 }

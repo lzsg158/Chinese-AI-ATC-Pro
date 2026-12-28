@@ -127,4 +127,102 @@ public static class BridgeRadioTelemetryParser
 
         return transmit == 1 ? RadioUnit.COM1 : RadioUnit.COM2;
     }
+
+    public static bool TryParseV2(
+        string? telemetryJson,
+        DateTimeOffset observedAt,
+        out BridgeRadioV2Telemetry telemetry)
+    {
+        var empty = new BridgeRadioV2UnitTelemetry(RadioUnit.COM1, null, null, null, null, null, null, null, null);
+        telemetry = new BridgeRadioV2Telemetry(null, null, null, null, empty,
+            empty with { Unit = RadioUnit.COM2 }, observedAt, Array.Empty<string>());
+        if (string.IsNullOrWhiteSpace(telemetryJson))
+            return false;
+
+        try
+        {
+            using var document = JsonDocument.Parse(
+                telemetryJson, new JsonDocumentOptions { MaxDepth = 16 });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return false;
+            if (root.TryGetProperty("type", out var type)
+                && (type.ValueKind != JsonValueKind.String || type.GetString() != "telemetry"))
+                return false;
+
+            var issues = new List<string>();
+            BridgeRadioV2UnitTelemetry Unit(string index) => new(
+                index == "1" ? RadioUnit.COM1 : RadioUnit.COM2,
+                Khz(root, $"com{index}Khz", issues),
+                Khz(root, $"com{index}StandbyKhz", issues),
+                NullableBool(root, $"com{index}Available", issues),
+                NullableInt(root, $"com{index}Status", -1, 255, issues),
+                NullableInt(root, $"com{index}SpacingMode", 0, 2, issues),
+                NullableBool(root, $"com{index}StandbyCommandMapped", issues),
+                NullableBool(root, $"com{index}SwapCommandMapped", issues),
+                NullableSequence(root, $"com{index}RadioSequence", issues));
+
+            telemetry = new BridgeRadioV2Telemetry(
+                NullableSequence(root, "generation", issues),
+                ParseTransmit(root, issues),
+                NullableBool(root, "radioCommandInputAvailable", issues),
+                NullableBool(root, "radioSettlementSupported", issues),
+                Unit("1"), Unit("2"), observedAt, issues);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool? NullableBool(JsonElement root, string name, List<string> issues)
+    {
+        if (!root.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            return value.GetBoolean();
+        issues.Add($"{name} 无效，已按缺测处理。");
+        return null;
+    }
+
+    private static int? NullableInt(JsonElement root, string name, int minimum, int maximum, List<string> issues)
+    {
+        if (!root.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var result)
+            || result < minimum || result > maximum)
+        {
+            issues.Add($"{name} 无效，已按缺测处理。");
+            return null;
+        }
+        return result;
+    }
+
+    private static long? NullableSequence(JsonElement root, string name, List<string> issues)
+    {
+        if (!root.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt64(out var result) || result <= 0)
+        {
+            issues.Add($"{name} 无效，已按缺测处理。");
+            return null;
+        }
+        return result;
+    }
 }
+
+/// <summary>
+/// Strict V2 radio telemetry. Every field is nullable: null means missing,
+/// stale, malformed or unsupported, never an assumed default.
+/// </summary>
+public sealed record BridgeRadioV2UnitTelemetry(
+    RadioUnit Unit, int? ActiveKhz, int? StandbyKhz, bool? Available,
+    int? Status, int? SpacingMode, bool? StandbyCommandMapped,
+    bool? SwapCommandMapped, long? ObservationSequence);
+
+public sealed record BridgeRadioV2Telemetry(
+    long? ConnectionGeneration, RadioUnit? TransmitRadio,
+    bool? CommandInputAvailable, bool? SettlementSupported,
+    BridgeRadioV2UnitTelemetry Com1, BridgeRadioV2UnitTelemetry Com2,
+    DateTimeOffset ObservedAt, IReadOnlyList<string> Issues);

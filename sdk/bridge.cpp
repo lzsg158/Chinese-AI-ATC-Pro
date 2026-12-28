@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <iterator>
 #include <fcntl.h>
@@ -32,7 +33,9 @@ using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 constexpr DWORD telemetryDefinition = 101, telemetryRequest = 102, facilityDefinition = 103,
                 facilityRequest = 104, pauseEvent = 105, flightEvent = 106, frameEvent = 107, pausedFrameEvent = 108, positionEvent = 109, weatherDefinition = 110, weatherRequest = 111, inventoryRequest = 112,
-                runningEvent = 115, tuneCom1Event = 116, tuneCom2Event = 117;
+                runningEvent = 115, tuneCom1Event = 116, tuneCom2Event = 117,
+                standbyCom1Event = 136, standbyCom2Event = 137,
+                swapCom1Event = 138, swapCom2Event = 139;
 constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
 constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
 constexpr DWORD trafficDefinition = 124;
@@ -139,10 +142,14 @@ struct Runtime {
     std::optional<bool> paused;
     radio::Snapshot radioState;
     radio::StandbyReadback standby;
+    radio::MetadataReadback metadata;
     radio::Guard radioGuard;
     radio::Framer commandFramer;
     HANDLE commandPipe{};
     std::array<bool, 2> radioMapped{};
+    std::array<bool, 2> standbyMapped{};
+    std::array<bool, 2> swapMapped{};
+    std::array<std::uint64_t, 2> radioSequences{};
     struct RawRadio {
         Clock::time_point observed;
         double tx;
@@ -303,8 +310,25 @@ struct Runtime {
         radioState.com1_khz.reset();
         radioState.com2_khz.reset();
         radioState.transmit_radio.reset();
+        radioState.com1_standby_khz.reset();
+        radioState.com2_standby_khz.reset();
+        radioState.com1_available.reset();
+        radioState.com2_available.reset();
+        radioState.com1_status.reset();
+        radioState.com2_status.reset();
+        radioState.com1_spacing_mode.reset();
+        radioState.com2_spacing_mode.reset();
+        radioState.com1_standby_at.reset();
+        radioState.com2_standby_at.reset();
+        radioState.com1_metadata_at.reset();
+        radioState.com2_metadata_at.reset();
+        radioState.com1_sequence.reset();
+        radioState.com2_sequence.reset();
         rawRadio = {};
+        radioSequences = {};
         standby.clear();
+        metadata.clear();
+        radioGuard.reset_generation();
     }
 
     void resetTracks() {
@@ -339,6 +363,20 @@ struct Runtime {
             radioState.radio_at.reset();
             radioState.transmit_radio.reset();
         }
+        radioState.com1_standby_khz = standby.value(1);
+        radioState.com2_standby_khz = standby.value(2);
+        radioState.com1_standby_at = standby.observed(1);
+        radioState.com2_standby_at = standby.observed(2);
+        radioState.com1_available = metadata.available(1);
+        radioState.com2_available = metadata.available(2);
+        radioState.com1_status = metadata.status(1);
+        radioState.com2_status = metadata.status(2);
+        radioState.com1_spacing_mode = metadata.spacing(1);
+        radioState.com2_spacing_mode = metadata.spacing(2);
+        radioState.com1_metadata_at = metadata.observed(1);
+        radioState.com2_metadata_at = metadata.observed(2);
+        radioState.com1_sequence = radioSequences[0] ? std::optional<std::uint64_t>{radioSequences[0]} : std::nullopt;
+        radioState.com2_sequence = radioSequences[1] ? std::optional<std::uint64_t>{radioSequences[1]} : std::nullopt;
     }
 
     void radioReport(std::size_t i, std::span<const std::byte> payload) {
@@ -348,8 +386,10 @@ struct Runtime {
         const auto now = Clock::now();
         if (r.ok) rawRadio[i] = RawRadio{now, tx, freq};
         else rawRadio[i].reset();
+        if (i < radioSequences.size()) ++radioSequences[i];
         refreshRadio(now);
-        radioGuard.observe(radioState);
+        radioGuard.observe(radioState, now);
+        drainRadioSettlement();
     }
 
     void radioResult(std::uint64_t id, std::uint64_t requestedGeneration, bool accepted, std::string_view reason) {
@@ -363,8 +403,48 @@ struct Runtime {
         line(json.str());
     }
 
-    void tune(std::string_view request) {
-        const auto cmd = radio::parse(request);
+    static const char* command_kind(radio::CommandKind kind) noexcept {
+        switch (kind) {
+        case radio::CommandKind::Tune: return "tune";
+        case radio::CommandKind::SetStandby: return "standby";
+        case radio::CommandKind::Swap: return "swap";
+        }
+        return "unknown";
+    }
+
+    static std::string utc_timestamp() {
+        const auto now = std::chrono::system_clock::now();
+        const auto seconds = std::chrono::time_point_cast<std::chrono::seconds>(now);
+        const auto millis = std::chrono::duration_cast<std::chrono::milliseconds>(now - seconds).count();
+        const auto time = std::chrono::system_clock::to_time_t(now);
+        std::tm tm{};
+        gmtime_s(&tm, &time);
+        std::ostringstream out;
+        out << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S") << '.'
+            << std::setw(3) << std::setfill('0') << millis << 'Z';
+        return out.str();
+    }
+
+    void drainRadioSettlement() {
+        for (auto settlement = radioGuard.take_settlement(); settlement; settlement = radioGuard.take_settlement()) {
+            std::ostringstream json;
+            json << "{\"type\":\"radioSettlement\",\"id\":" << settlement->id
+                 << ",\"generation\":" << settlement->generation
+                 << ",\"kind\":";
+            quoted(json, command_kind(settlement->kind));
+            json << ",\"radio\":" << settlement->radio
+                 << ",\"sequence\":" << settlement->sequence
+                 << ",\"activeKhz\":" << settlement->active_khz
+                 << ",\"standbyKhz\":" << settlement->standby_khz
+                 << ",\"settledAtUtc\":";
+            quoted(json, utc_timestamp());
+            json << '}';
+            line(json.str());
+        }
+    }
+
+    void dispatchCommand(std::string_view request) {
+        const auto cmd = radio::parse_command(request);
         if (!cmd) {
             radioResult(0, 0, false, "invalid_command");
             return;
@@ -376,19 +456,37 @@ struct Runtime {
             radioResult(cmd->id, cmd->generation, false, err);
             return;
         }
-        if (!radioMapped[static_cast<std::size_t>(cmd->radio - 1)]) {
+        const auto index = static_cast<std::size_t>(cmd->radio - 1);
+        bool mapped = false;
+        DWORD event{};
+        DWORD value{};
+        if (cmd->kind == radio::CommandKind::Tune) {
+            mapped = radioMapped[index];
+            event = cmd->radio == 1 ? tuneCom1Event : tuneCom2Event;
+            value = static_cast<DWORD>(cmd->target_khz * 1000);
+        } else if (cmd->kind == radio::CommandKind::SetStandby) {
+            mapped = standbyMapped[index];
+            event = cmd->radio == 1 ? standbyCom1Event : standbyCom2Event;
+            value = static_cast<DWORD>(cmd->target_khz * 1000);
+        } else {
+            mapped = swapMapped[index];
+            event = cmd->radio == 1 ? swapCom1Event : swapCom2Event;
+            value = 0;
+        }
+        if (!mapped) {
             radioResult(cmd->id, cmd->generation, false, "sdk_event_unavailable");
             return;
         }
-        const auto event = cmd->radio == 1 ? tuneCom1Event : tuneCom2Event;
         const HRESULT sent = SimConnect_TransmitClientEvent(sim, SIMCONNECT_OBJECT_ID_USER, event,
-                static_cast<DWORD>(cmd->target_khz * 1000), SIMCONNECT_GROUP_PRIORITY_HIGHEST,
+                value, SIMCONNECT_GROUP_PRIORITY_HIGHEST,
                 SIMCONNECT_EVENT_FLAG_GROUPID_IS_PRIORITY);
         if (FAILED(sent)) {
             radioResult(cmd->id, cmd->generation, false, "sdk_event_rejected");
             return;
         }
-        radioGuard.issued(*cmd, now);
+        const auto baseline = cmd->radio == 1 ? radioState.com1_sequence.value_or(0)
+            : radioState.com2_sequence.value_or(0);
+        radioGuard.issued(*cmd, now, baseline);
         radioResult(cmd->id, cmd->generation, true, "submitted_wait_for_readback");
     }
 
@@ -410,7 +508,7 @@ struct Runtime {
             return;
         }
         commandFramer.feed(std::string_view(buffer.data(), read), [this](std::string_view command) {
-            if (!stopping) tune(command);
+            if (!stopping) dispatchCommand(command);
         });
     }
 
@@ -515,6 +613,8 @@ struct Runtime {
             if (w.precipitationStateMask) json << *w.precipitationStateMask;
             else json << "null";
         }
+        ++radioSequences[0];
+        ++radioSequences[1];
         refreshRadio(now);
         auto radioValue = [&](const char* name, std::optional<int> value) {
             json << ",\"" << name << "\":";
@@ -525,6 +625,23 @@ struct Runtime {
         radioValue("com2Khz", radioState.com2_khz);
         radioValue("transmitRadio", radioState.transmit_radio);
         standby.append_json(json, now);
+        metadata.append_json(json, now);
+        auto radioSequence = [&](const char* name, std::uint64_t value) {
+            json << ",\"" << name << "\":";
+            if (value) json << value;
+            else json << "null";
+        };
+        radioSequence("com1RadioSequence", radioSequences[0]);
+        radioSequence("com2RadioSequence", radioSequences[1]);
+        auto radioBool = [&](const char* name, bool value) {
+            json << ",\"" << name << "\":" << (value ? "true" : "false");
+        };
+        radioBool("com1StandbyCommandMapped", standbyMapped[0]);
+        radioBool("com2StandbyCommandMapped", standbyMapped[1]);
+        radioBool("com1SwapCommandMapped", swapMapped[0]);
+        radioBool("com2SwapCommandMapped", swapMapped[1]);
+        radioBool("radioCommandInputAvailable", commandPipe != nullptr);
+        radioBool("radioSettlementSupported", commandPipe != nullptr);
         json << ",\"aircraft\":";
         quoted(json, title);
         json << '}';
@@ -816,7 +933,7 @@ struct Runtime {
             if (FAILED(h)) status("radio_readback_unavailable", h);
             else radioRegistered[i] = true;
         }
-        // A missing standby SimVar must not disable active frequency or TX telemetry.
+        // A missing standby/metadata SimVar must not disable active frequency or TX telemetry.
         for (const auto& channel : radio::standby_channels) {
             auto h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.variable,
                                                     "Hz", SIMCONNECT_DATATYPE_FLOAT64);
@@ -825,12 +942,29 @@ struct Runtime {
                                                       SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
             if (FAILED(h)) status("radio_standby_unavailable", h);
         }
+        for (const auto& channel : radio::metadata_channels) {
+            auto h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.available_var,
+                                                    "bool", SIMCONNECT_DATATYPE_FLOAT64);
+            if (SUCCEEDED(h))
+                h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.status_var,
+                                                   "number", SIMCONNECT_DATATYPE_FLOAT64);
+            if (SUCCEEDED(h))
+                h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.spacing_var,
+                                                   "number", SIMCONNECT_DATATYPE_FLOAT64);
+            if (SUCCEEDED(h))
+                h = SimConnect_RequestDataOnSimObject(sim, channel.request, channel.definition,
+                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+            if (FAILED(h)) status("radio_metadata_unavailable", h);
+        }
         const auto input = GetStdHandle(STD_INPUT_HANDLE);
-        if (!input || input == INVALID_HANDLE_VALUE || GetFileType(input) != FILE_TYPE_PIPE) return;
-        commandPipe = input;
+        if (input && input != INVALID_HANDLE_VALUE && GetFileType(input) == FILE_TYPE_PIPE) commandPipe = input;
         if (!std::all_of(radioRegistered.begin(), radioRegistered.end(), [](bool b) { return b; })) return;
         radioMapped[0] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom1Event, "COM_RADIO_SET_HZ"));
         radioMapped[1] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, tuneCom2Event, "COM2_RADIO_SET_HZ"));
+        standbyMapped[0] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, standbyCom1Event, "COM_STBY_RADIO_SET_HZ"));
+        standbyMapped[1] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, standbyCom2Event, "COM2_STBY_RADIO_SET_HZ"));
+        swapMapped[0] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, swapCom1Event, "COM_RADIO_SWAP"));
+        swapMapped[1] = SUCCEEDED(SimConnect_MapClientEventToSimEvent(sim, swapCom2Event, "COM2_RADIO_SWAP"));
     }
 
     void finishTraffic(const char* forcedReason = nullptr, std::optional<long> error = {}) {
@@ -1074,12 +1208,32 @@ struct Runtime {
                         userIdentity(*bytes);
                     if (m->dwRequestID == weatherRequest && m->dwDefineID == weatherDefinition)
                         weatherReport(*bytes);
-                    standby.observe(m->dwRequestID, m->dwDefineID, m->dwDefineCount, *bytes, Clock::now());
+                    const auto now = Clock::now();
+                    bool radioUpdated = false;
+                    for (std::size_t i = 0; i < radio::standby_channels.size(); ++i) {
+                        if (m->dwRequestID == radio::standby_channels[i].request) {
+                            standby.observe(m->dwRequestID, m->dwDefineID, m->dwDefineCount, *bytes, now);
+                            ++radioSequences[i];
+                            radioUpdated = true;
+                        }
+                    }
+                    for (std::size_t i = 0; i < radio::metadata_channels.size(); ++i) {
+                        if (m->dwRequestID == radio::metadata_channels[i].request) {
+                            metadata.observe(m->dwRequestID, m->dwDefineID, m->dwDefineCount, *bytes, now);
+                            ++radioSequences[i];
+                            radioUpdated = true;
+                        }
+                    }
                     for (std::size_t i = 0; i < radioDefinitions.size(); ++i) {
                         if (m->dwRequestID == radioRequests[i] && m->dwDefineID == radioDefinitions[i]) {
                             radioReport(i, *bytes);
                             break;
                         }
+                    }
+                    if (radioUpdated) {
+                        refreshRadio(now);
+                        radioGuard.observe(radioState, now);
+                        drainRadioSettlement();
                     }
                 }
             }
