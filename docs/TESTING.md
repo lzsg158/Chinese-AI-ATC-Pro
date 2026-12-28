@@ -1,3 +1,9 @@
+## 2026-12-29 · 2-6-R1 复诵快捷键统一与不确定语音人工确认
+
+- Host.Core 新增 `Speech_MissingConfidenceOffersTranscriptForManualSendWithoutSubmitting`、`Speech_LowConfidenceOffersTranscriptForManualSendWithoutSubmitting`、`Speech_NonFinalTranscriptIsNotOfferedForReview`；验证缺置信度/低置信度不会自动提交或清除待复诵，人工发送识别文本后仍完成原许可复诵核对，非最终文本不提供人工稿。
+- 人工复核约定：`ReadbackWindow` 的复诵触发键来自无线电面板快捷键（默认 F9），不是 PTT 键；`TranscriptNeedsReview` 只填文本不自动发送，新 PTT/会话切换/取消/断连/接管清理待确认稿。
+- 本地 Host.Core **447/447**、WPF Host Release 0 警告 0 错误；[CI #101](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52380875418) Linux/Windows 均 success。仅离线可注入设备与文本回退；真实 Windows 音频/麦克风/全局快捷键/COM/MSFS 未验证。统计不变。
+
 ## 2026-12-29 · 2-6 Host 语音通话与复诵闭环（离线，待主控审查）
 
 - 新增确定性 `OfflineHostSpeechDevice`（PTT PCM、STT 结果、记录原始 TTS 请求；设备开始及终态由测试显式驱动，可延迟停止，检查并发峰值），无真实麦克风/声卡/网络。生产许可 golden 使用原 2-3 实际审批、运行门、会话与现有数据，V2 golden 使用原解析链与 V2 独立回执/结算，而非伪造许可审批或调频成功。

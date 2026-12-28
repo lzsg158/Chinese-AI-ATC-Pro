@@ -1633,3 +1633,11 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - [CI #100](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640)：Linux acceptance [job 161994860378](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640/job/161994860378) success，Core **1723/1723**、Host.Core **444/444**，均 0 失败/0 跳过，Python 11/11、C++ 离线协议/设施测试通过；Windows acceptance [job 161994860860](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52373315640/job/161994860860) success，Host.Core 444/444（0 失败/0 跳过）、WPF Host Release 0 Warning(s)/0 Error(s)、38 组 Core 定向执行累计 1129 通过/0 失败/1 跳过（组间可能重叠，Linux 全量零跳过），OFFICIAL_SDK_NATIVE_BUILD=PASS、PACKAGE_STATUS=success、LIVE_MSFS_VALIDATION=NOT_RUN。本地执行环境没有 .NET SDK，C# 和 WPF 证据来自上述 CI；本地 Python 11/11、7 组 C++ 离线协议/设施测试、git diff --check 通过。
 - 本卡只证明离线可注入设备与确定性回执链。生产默认没有麦克风/声卡适配器、没有自动联网，不伪造识别置信度或播放回执；可选豆包 STT 客户端目前没有可信 provider confidence，因此其最终文本需要人工文字确认；真实网络、凭据、音色授权、设备和声学效果尚未测试。真实 Windows 麦克风/声卡、全局键盘/摇杆 PTT、MSFS 2024、COM 读写/采样/结算、8.33 kHz、实际跨代次结算恢复及真实音频试听均留 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。没有设备终态证明时禁止启动另一物理输出或 V2 调频；保留文字功能与安全门。
 - 2-5 已批准语义不变；默认启动仍禁用真实 V2 Bridge 组合，仅命令行显式参数 `--enable-live-v2-handoff` 进入已有组合，缺可信来源仍不可用；原生 `on_ground` 为 true/unknown 时禁止自动换频（UI 明示）。不改 2-1/2-2 数据、频率、PC_VERIFICATION；44 模块 17/26/1/0、140 追踪项 72/66/1/1、电脑验证 3/20、完整产品验收 0/44 保持原值。不自行给任务打勾、不宣布主控通过、不进入 2-7。
+
+## 2026-12-29 · 2-6-R1 语音人工确认与复诵快捷键
+
+- `public event Action<string>? TranscriptNeedsReview;`：`HostSpeechWorkspace` 对缺少可信置信度、低置信度、需人工复核或置信度非法的最终 STT 文本不调用统一提交，仅发出文本供操作员核对；调用方必须由人工点击发送，事件本身不等于许可或复诵状态。非最终文本不触发该事件。
+- `ReadbackWindow(HostSessionWorkspace sessions, string aircraftKey, HostSpeechWorkspace speech, Func<string, Task> submitText, string? readbackKey = null)`：复诵触发使用 `readbackKey`（由主窗口传入 `HostRadioPanelShortcuts.ReadbackKey`，默认 F9）；`PttKey` 不再用于复诵触发。复诵窗口仍通过原会话/无线电/待复诵检查，不绕过 2-3/2-4 授权。
+- 主窗口保存 STT 待确认稿：新 PTT、选区切换/清空、PTT 取消、失焦、Bridge 断开/进程变化/连接失效、飞行员接管和关闭时清理；用户确认发送即走原 `HostDialogueWorkspace.SendAsync`。
+- 离线结果：Host.Core 447/447，WPF 0 警告 0 错误；[CI #101](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52380875418) success。未默认启用真实语音、未改 2-5 语义、未验证真实 COM/MSFS。
+

@@ -1,5 +1,10 @@
 # Development Status
 
+## 2026-12-29 · 2-6-R1 复诵快捷键统一与不确定语音人工确认
+
+- `f16ff50`：`HostSpeechWorkspace.TranscriptNeedsReview` 将缺置信度/低置信度/需人工复核/非法置信度的 STT 文本交人工确认，不自动提交、不伪造置信度；`ReadbackWindow` 改用无线电面板配置的复诵键（默认 F9），主窗口 PTT/复诵分离；待确认稿在新 PTT、会话切换、PTT 取消、断连、接管与关闭时清理。新增 3 项 Host.Core 测试。
+- 本地 Host.Core 447/447、WPF 0 警告 0 错误；[CI #101](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52380875418) Linux/Windows 均 success。2-5 语义、2-1/2-2 数据与统计不变；2-6 仍待主控验收，不进入 2-7，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+
 ## 2026-12-29 · 2-6 Host 语音通话与复诵闭环（离线，待主控审查）
 
 - MainWindow 的文本、窗口内 PTT（默认 F8，鼠标按住/松开、设置中的 PTT 键）、设备完成的自动复诵均经 `HostDialogueWorkspace.SendAsync` → `HostSessionWorkspace` 现有路由/候选/2-3 审批或 V2 复诵链。保留文字显示、错误/纠正和人工文字复诵；语音适配器必须显式注入。识别空白、低置信度、非最终/不可信置信度、超时、异常、过长或旧话轮拒绝进入通话。统一入口保留飞行记录的复诵事件。显示识别来源及播放文本；注入离线适配器时状态及通话日志明确标注“离线模拟”。

@@ -4756,6 +4756,15 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 本次只记录主控批准，不修改运行代码。下一项建议为 2-6 Host 语音通话与复诵闭环（离线）；正式任务范围须在开工前明确，尚未开始 2-6 编码。
 
 <a id="latest"></a>
+## 2026-12-29 · 2-6-R1 复诵快捷键统一与不确定语音人工确认
+
+- 基线 `90e3c6f`；功能提交 `f16ff50`（`[windows-test]`，仅 main）。回应 2-6 审查的两项非阻塞意见。
+- `HostSpeechWorkspace` 新增 `TranscriptNeedsReview` 事件；STT 缺少置信度、低于 `SpeechTranscriptTurnGate` 的 0.7 阈值、需人工复核或置信度非法时，不自动提交、不伪造置信度，只通过事件提供识别文本，状态明确提示人工核对。非最终文本不提供待确认稿；高置信度仍走原有统一对话链。新增 3 项 Host.Core 回归（缺失置信度、低置信度、非最终文本），并验证人工发送同一文本仍可完成许可复诵。
+- `ReadbackWindow` 不再自带读取 `readback-trigger.json` 的 PTT 键来触发复诵，改为使用传入的主窗口 `HostRadioPanelShortcuts.ReadbackKey`（默认 F9）；主窗口 `ReadbackButton_Click` 传入当前无线电面板复诵键。窗口内显示当前复诵键并提示到无线电面板修改；PTT 键继续只负责手动语音。若操作员保存了旧 PTT 字段，保留该字段但不再用于复诵触发。
+- `MainWindow` 订阅 `TranscriptNeedsReview` 并把待确认文本填入现有输入框（不自动发送）。新 PTT、会话选择/清空、PTT 取消、窗口失焦、Bridge 断开/进程变化/连接失效、飞行员接管与关闭时清理待确认稿；`OnClosed` 退订语音事件。
+- [CI #101](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52380875418) Linux acceptance（job `162020789200`）、Windows acceptance（job `162020788810`）均 **success**；本地 Host.Core **447/447**、WPF Host Release 0 警告 0 错误。Core 未在本轮修改（前值 1723/1723），未重复声称真实语音/COM/MSFS 验证。
+- 生产默认仍不注入麦克风/声卡适配器，仍不联网、不伪造回执；本次未触及 2-5 语义、未进入 2-7。统计保持 44 模块 ☑️17/🔄26/⚠️1/☐0，140 追踪项 ☑️72/🔄66/⚠️1/☐1，电脑验证 3/20，完整产品验收 0/44。`LIVE_MSFS_VALIDATION=NOT_RUN`。
+
 ## 2026-12-29 · 2-6 Host 语音通话与复诵闭环（离线，待主控审查）
 
 - MainWindow 的文本、窗口内 PTT（默认 F8，鼠标按住/松开、设置中的 PTT 键）、设备完成的自动复诵均经 `HostDialogueWorkspace.SendAsync` → `HostSessionWorkspace` 现有路由/候选/2-3 审批或 V2 复诵链。保留文字显示、错误/纠正和人工文字复诵；语音适配器必须显式注入。识别空白、低置信度、非最终/不可信置信度、超时、异常、过长或旧话轮拒绝进入通话。统一入口保留飞行记录的复诵事件。显示识别来源及播放文本；注入离线适配器时状态及通话日志明确标注“离线模拟”。
