@@ -4675,7 +4675,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 代码提交 [`0e512ee`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/0e512ee30bd468253221aa8356f2aef7fabe359f)：在 `AtcSession.GenerateApprovedPhraseologyAsync` 的可信审批消费和精确话术生成成功之后写入 `OperationalClearancePhraseologyAuthorized`，带审批 ID/场景/批准和过期时间/计划版本、提案、审核证据及原文。更新 JSONL schema v4，继续读取 v1–v3；非法审批 ID、结构错误或不一致审计记录拒绝；WPF 日志标签明确为已授权（生成）。记录并不表示播报、复诵、COM/MSFS 动作或允许从历史恢复审批。[CI #84](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52177079977) Linux job 161345549757、Windows job 161345550171 均 success，Linux Core 1685/1685、Host.Core 365/365、Python 11/11，Windows WPF 0 警告 0 错误、Host.Core 365/365、定向回归通过、官方 SDK Bridge 编译链接及打包成功（LIVE_MSFS_VALIDATION=NOT_RUN）。
 - P0-01 的真实可信审批来源和受信运行证据供给仍缺；当前 Host 许可审查工作区为文件预览，不能提升为真实权威。P0-02/P1-09 前轮离线绑定保留；生产 Host、COM、TTS、MSFS 未验。R01.04、2-2 仍保持 🔄；2-3 暂停，不跳至后续批次。旧模块 B1-P1-02/03/04/05/06/08/10 及对应 P2 仍待核对；`TESTING.md` 历史截断保留待第 5 批恢复。统计不变。
 
-<a id="latest"></a>
+<a id="host-clearance-runtime-ci85"></a>
 ## 2026-12-28 · 2-2 · Host 实际注册会话许可生成链
 
 - 基线 `53328e8`，代码 [`9702a73`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9702a73cfa6375e0fcfcc45bde7eab2bd0e85fa0)。明确调用链 `MainWindow.SubmitMessageAsync` → 实际路由结果 → `HostSessionWorkspace.GenerateCurrentClearancePhraseologyAsync` → `HostOperationalClearanceRuntime.Instructions` → `AtcSession.GenerateApprovedPhraseologyAsync` → 运行门 → 独立可信审批 → 新版模板/授权审计。全部工作区新建和恢复会话接收可选运行时，既有 manager 会话保留原配置。
@@ -4683,3 +4683,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 默认未部署可信指令、证据及独立审批源时保持等待回复。成功生成仅展示和审计，不送语音、不写 COM；失效旧会话结果不播报。不得将操作员离线复核文件提升为生产运行源。真实生产三源供给仍待完成，后续许可/复诵/转频/语音联动必须验证当前授权与证据时效。
 - 新 Host.Core 回归含四类许可、无运行时、候选上下文副本、独立拒绝、异步更换会话、跨同呼号会话。[CI #85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52179643071) Linux job 161353772105、Windows job 161353771774 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。
 - 无真实频率、无 PC 或实际模拟器结果，未改变模块状态/统计。2-2 继续，2-3 暂停；第一批其余缺口及第 2–5 批尚未关闭。
+
+<a id="latest"></a>
+## 2026-12-28 · 2-2 · 可信许可证据与候选数据源
+
+- 基线 `45e5bb4`；代码提交 [`641adff`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/641adff3be5812144b12e70788df1d12916f590b)（`[windows-test] 2-2：接通受信许可证据与候选数据源`）。本卡只做离线可验证的许可数据衔接，未改 UI、会话状态机、2A-2/2-1/2-3 或统计。
+- Core：`OperationalClearanceEvidenceSnapshot.Provenance` 为电台/跑道/地面路线/机位/穿越/占用/天气/交通逐项记录来源、样本时间、可信度和详情；Gate 按意图强制所需项，拒绝缺失、未信任、结构非法或超龄证据，天气使用独立 90 分钟时效（仍保留既有失败码）；`OfflineOperationalClearanceEvidenceProvider` 同步填充 provenance，测试夹具补可信快照。
+- Host.Core：新增 `HostOperationalClearanceDataSource`（同时实现候选源与证据源，只消费显式信任策略、精确注册会话、已确认计划、显式/唯一项目机场映射、当前机场/席位阶段和实时快照；缺失或异常 fail-closed 返回 null/Unknown，不猜值、不触网、不调用 COM、不生成批准）。新增 `HostOperationalClearanceHostSource` 负责从 `HostSessionWorkspace` 与已加载数据/可选回调组合只读输入，`HostOperationalClearanceRuntimeFactory` 仅在显式 source 与独立 authority 同时提供时创建运行时，默认 `MainWindow` 保持 `RuntimeUnavailable`。修复 `HostSessionWorkspace.GetClearanceSessionSnapshotBySessionId` 的精确匹配。
+- 本地验证：Core **1689/1689**、Host.Core **382/382**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。GitHub Actions [CI #86](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52205542905) 的 Linux acceptance（job `161437076415`）与 Windows acceptance（job `161437076753`）均 **success**；无 PC/MSFS/真实 COM 验证，`LIVE_MSFS_VALIDATION=NOT_RUN` 口径不变。
+- 文档：`docs/CHANGELOG.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md` 已追加本轮记录；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0，140 追踪项 ☑️72/🔄66/⚠️1/☐1，电脑验证 3/20，完整产品验收 0/44。2-2 仍为 🔄，2-3 暂停。
+- 仍未关闭：真实 World/COM/TTS 接入与 Windows 实机验证；本卡完成后继续 2-2 旧安全项 B1-P1-02/03/04/05/06/08/10 及对应 P2，不进入第 2–5 批。

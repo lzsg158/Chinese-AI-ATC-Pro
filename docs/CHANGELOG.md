@@ -1649,3 +1649,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 
 - `9702a73`：新增可注入的受信任指令/证据/独立审批运行时，实际 Host 路由回复与最新会话、日志原文、候选快照绑定；拒绝跨会话、迟到及重放。不将离线文件数据提升为生产权威。桌面入口展示生成结果，授权文本不播报；Core 返回审批到期时间及支持会话存活守卫。
 - CI #85 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。真实运行源、播报链、设备控制和实机仍未接通；2-2 保持进行中、2-3 暂停。
+
+## 2026-12-28 · 2-2 可信许可证据与候选数据源
+
+- `OperationalClearanceEvidenceSnapshot.Provenance` 为每个运行证据字段记录 `Source`、`ObservedAtUtc`、`Trust`、可选 `Detail`；`OperationalEvidenceField` 覆盖电台/跑道/地面路线/机位/穿越/占用/天气/交通。Gate 按意图要求字段并提供逐项可信与时序检查，天气使用 90 分钟独立上限；缺失、未信任或过期返回 `EvidenceNotTrusted`/`StaleEvidence`，不删除既有失败码。离线证据源同步填充 provenance，保留现有离线语义。
+- 新增 `HostOperationalClearanceDataSource`（同时实现 `IHostClearanceInstructionSource` 与 `IOperationalClearanceEvidenceProvider`）及显式 `HostOperationalClearanceHostSource`/`HostOperationalClearanceRuntimeFactory`。只接受精确注册会话 ID、已确认活动计划、显式机场映射/当前机场、当前席位阶段和原始链路；缺遥测/天气/交通/设施/电台或任意不可信、过期、不一致输入时保持 null/Unknown，不猜值、不触网、不调用 COM、不产生批准。工厂仅在显式 source 与独立 authority 同时提供时创建运行时，默认 `MainWindow` 仍为 `RuntimeUnavailable`。
+- 新增/调整测试：`OperationalClearanceGateTests` 3 项 provenance 回归，`HostOperationalClearanceDataSourceTests` 5 项、`HostOperationalClearanceHostSourceTests` 3 项；`HostSessionWorkspace` 增加按精确 ID 捕获。
+- 本地验证：Core **1689/1689**、Host.Core **382/382**、Python **11/11**、WPF Host Release **0 警告 0 错误**。无真实频率、无 PC/MSFS/COM 验证；不改变 44/140 统计。

@@ -1729,3 +1729,11 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 
 - `HostOperationalClearanceRuntimeTests`：默认无源不可授权、推出/滑行/起飞/着陆各场景成功消费独立测试审批且不产生待复诵、候选上下文副本拒绝、独立审批拒绝、异步检索证据期间替换会话拒绝、跨同呼号会话拒绝；实际授权生成不向设备发送命令。测试源为明确构造的离线夹具，不能充当生产来源。
 - 代码 `9702a73`；[CI #85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52179643071)。CI #85 Linux/Windows 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。无本地 .NET SDK 实际运行；不声称真实 MSFS/COM/语音执行。旧文档截断留待后续专项修复。
+
+## 2026-12-28 · 2-2 生产许可数据源与 provenance 回归
+
+- 新增/更新的自动化范围：
+  - Core `OperationalClearanceGateTests`：缺 provenance、未信任 provenance、过期 provenance 及天气 90 分钟时效边界；既有离线/运行门回归和 `AtcSessionClearanceReviewTests` 夹具同步补 provenance。
+  - Host.Core `HostOperationalClearanceDataSourceTests`（5 项）：滑行、起飞（天气/跑道/交通全证据）、缺天气或交通 fail-closed、无活动计划或未识别机场 fail-closed、回调异常或计划呼号不符 fail-closed；`HostOperationalClearanceHostSourceTests`（3 项）：精确会话与 live feeds、未知或歧义端点、工厂要求显式 source 与 authority。
+- 本地命令与结果：Core `1689/1689`、Host.Core `382/382`、Python `tests/test_review_bridge_report.py` `11/11`；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程仍有既有 CS1998 警告）。测试 runner 在本地需将最新 `data/` 复制到其输出目录；不将此 runner 变通写入仓库。
+- 严格范围：这些是离线测试，证据源只消费显式注入的 Host 快照，不访问网络、MSFS、第三方机模或 COM；没有宣称许可已真实签发，也没有改 PC 验证记录或 44/140 统计。
