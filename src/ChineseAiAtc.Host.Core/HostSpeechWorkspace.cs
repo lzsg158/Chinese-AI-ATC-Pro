@@ -16,7 +16,7 @@ public sealed class HostSpeechWorkspace
         AtcPhraseologyLanguage Language, ReadbackMode Mode, ReadbackInstruction? Instruction,
         string? HandoffId, HostSpeechRadioBinding? Radio);
     private sealed record Publication(Context Context, string Id, string Text,
-        string? HandoffReadback, DateTimeOffset? ExpiresAt)
+        string? HandoffReadback)
     {
         public bool Heard { get; set; }
         public bool Dispatched { get; set; }
@@ -348,7 +348,7 @@ public sealed class HostSpeechWorkspace
             && authorized.SafetyNote.IsClearanceAuthorized && authorized.ClearanceApprovalId is { } approval
             && context.Instruction is { } instruction && instruction.ClearanceApprovalId == approval)
         {
-            var publication = new Publication(context, instruction.Id, authorized.Text, null, null);
+            var publication = new Publication(context, instruction.Id, authorized.Text, null);
             publications[key] = publication;
             Enqueue(context, publication.Text, AudioPriority.High, publication);
             return;
@@ -380,7 +380,7 @@ public sealed class HostSpeechWorkspace
             || context.Radio.Unit != request.RadioUnit) return;
         var readback = context.Callsign + "，联系" + target + "，频率"
             + request.TargetFrequencyMHz.ToString("0.000", CultureInfo.InvariantCulture) + "。";
-        var publication = new Publication(context, request.HandoffId, text, readback, null);
+        var publication = new Publication(context, request.HandoffId, text, readback);
         publications[key] = publication;
         Enqueue(context, text, AudioPriority.High, publication);
     }
@@ -425,7 +425,6 @@ public sealed class HostSpeechWorkspace
         foreach (var item in tickets.ToArray())
         {
             if (!Current(item.Value.Context, item.Value.PilotReadback)
-                || (item.Value.Publication?.ExpiresAt is { } expiry && Now >= expiry)
                 || !audio.PendingRequests.Any(request => request.RequestId == item.Key))
             {
                 audio.RemovePending(item.Key);
@@ -433,12 +432,11 @@ public sealed class HostSpeechWorkspace
             }
         }
         foreach (var item in publications.ToArray())
-            if (!Current(item.Value.Context) || (item.Value.ExpiresAt is { } expiry && Now >= expiry))
+            if (!Current(item.Value.Context))
                 publications.Remove(item.Key);
         if (active is not { } playback) return;
         if (playback.Request?.ExpiresAtUtc is { } requestExpiry && Now >= requestExpiry) playbackCancellation?.Cancel();
-        if (activeTicket is { } ticket && (!Current(ticket.Context, ticket.PilotReadback)
-            || (ticket.Publication?.ExpiresAt is { } expiry && Now >= expiry)))
+        if (activeTicket is { } ticket && !Current(ticket.Context, ticket.PilotReadback))
             playbackCancellation?.Cancel();
         if (audio.PendingRequests.FirstOrDefault() is { } next && playback.Request is { } playing
             && AudioPriorityOrder.Rank(next.Priority) > AudioPriorityOrder.Rank(playing.Priority))
@@ -503,7 +501,7 @@ public sealed class HostSpeechWorkspace
                 var speech = await adapters!.Synthesizer.SynthesizeAsync(request, stop.Token)
                     .WaitAsync(RecognitionTimeout, clock, stop.Token);
                 if (speech is { Pcm.IsEmpty: false, SampleRate: >= 8000 and <= 48000 }
-                    && speech.Pcm.Length <= MaxPcmBytes && !stop.IsCancellationRequested
+                    && speech.Pcm.Length <= MaxPcmBytes && speech.Pcm.Length % 2 == 0 && !stop.IsCancellationRequested
                     && (finished is null || Current(finished.Context, finished.PilotReadback)))
                 {
                     // Do NOT WaitAsync with cancellation: the output must
@@ -521,8 +519,8 @@ public sealed class HostSpeechWorkspace
                     // Do not release the slot or start another physical output.
                     uncertainOutput = waitingForDevice = true;
                     stop.Cancel();
-                    if (activeReadbackId is { } rb && finished is { } pilot)
-                        pilot.Context.Session.FailReadbackPlayback(rb, "设备未确认停止。");
+                    if (activeReadbackId is { } failedReadbackId && finished is { } unknownPilot)
+                        unknownPilot.Context.Session.FailReadbackPlayback(failedReadbackId, "设备未确认停止。");
                     SetStatus("设备终态未知，已禁止后续语音输出；保留文本模式。");
                     return;
                 }
