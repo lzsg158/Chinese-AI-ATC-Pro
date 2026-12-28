@@ -2649,3 +2649,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 默认不安装；未改 `AtcSession` 正式入口、接口、Host 工厂、默认主窗口链、2-3、UI、COM/TTS/MSFS 或统计。仅显式注入后才会参与正式审批消费。
 - 新增独立 Core 测试类，18 项执行（15 个方法）。本地 Core **1720/1720**、Host.Core **384/384**、Python **11/11**、WPF Host Release **0 警告 0 错误**。GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680) Linux job `161593499417`、Windows job `161593499035` 均 **success**；Windows `LIVE_MSFS_VALIDATION=NOT_RUN`。
 - 状态口径不变：2-2 仍 🔄，2-3 暂停；没有真实频率、PC/MSFS/COM 验证或统计变化。
+
+## 2026-12-28 · 2-3 实现补记（待主控审查，不变更统计或完成状态）
+
+- 基线 `b0c4cb2` 后，功能 `2d7ecc0` + 补强 `8a7b5b0`：默认 MainWindow 使用实际本地机场/映射/频率/空域文件与只读 Bridge 快照显式组合生产来源、运行门和确定性审批源；同一 workspace 延迟一次挂载并统一既有与后续会话。缺必要文件为 RuntimeUnavailable，缺可信现场证据不产生许可。
+- 正式请求→审核→审批→许可文字→同会话待复诵→正确/纠正/缺失复诵闭环；场景、滑行道/等待点、跑道及已有可表达数值字段受保护，证据/审批过期、会话/阶段/计划/选择变化或既有待复诵/移交阻止新签发，禁止重复或矛盾授权文本。无 COM、真实语音/音频、V2 移交或 MSFS 执行。
+- 最终 [CI #90](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52266861329) 双作业 success：Linux Core 1720/1720、Host.Core 389/389、Python 11/11；Windows Host.Core 389/389、WPF Release 0 警告 0 错误。塔台席位使用合成会话夹具，不是实际交接；默认生产环境仍缺经核验映射/地面、设施、明确气象及交通信任策略等许可所需来源。
+- 44 模块、140 追踪项、PC 验证和完整产品验收统计保持原值；2-2、2-3 不改成完成状态，等待主控审查，不进入 2-4。

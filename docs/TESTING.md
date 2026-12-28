@@ -1752,3 +1752,11 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - 本地命令与结果：Core **1720/1720**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。测试 runner 需使用最新 `data/` 复制到输出目录。
 - GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680)：Linux acceptance（job `161593499417`）Core 1720/1720、Host.Core 384/384、Python 11/11；Windows acceptance（job `161593499035`）Host.Core 384/384、WPF 0 警告 0 错误、Core 定向回归通过、官方 SDK Bridge 编译/链接与打包通过，`LIVE_MSFS_VALIDATION=NOT_RUN`。
 - 严格范围：不连接 MSFS、COM、网络或语音；不声称真实许可签发或 PC 验证通过；历史文档截断保持原样，统计不变。
+
+## 2026-12-28 · 2-3 Host 许可对话与复诵离线回归
+
+- 基线 `b0c4cb2`；功能提交 `2d7ecc0`（CI #89 双平台 success），补强提交 `8a7b5b0`。最终 [CI #90](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52266861329) 以 `8a7b5b0` 为准。
+- 新增 `HostProductionClearanceDialogueTests` 五项测试：实际生产组合入口、确定性审批源、Host source、gate 不替换，仅固定 UTC 及合成会话/实时观察夹具。ZBAA→ZSSS 推出→正确复诵→滑行→路线/等待点/跑道核验→正确复诵→起飞→正确复诵；塔台以显式已入席的会话夹具表示，不模拟席位移交。断言同一签发会话、批准 ID、授权审计仅一次、待复诵与无播报载荷、通过/纠正/缺项及不生成冲突通用许可。
+- 拒绝场景包含地面证据过期、跑道占用、错误许可类型、错误滑行道分隔与等待点、缺失跑道/字段、已有待复诵、新申请不能覆盖、审核期间阶段变化及证据失效；有效数据文件但缺实时证据不发许可，必要文件缺失保持 RuntimeUnavailable。旧 Host 授权测试更新为成功建立待复诵。无 Thread.Sleep 或真实 COM/TTS/MSFS 参与。
+- Linux acceptance（job `161633894820`）success：Core 1720/1720、Host.Core 389/389、Python 11/11，失败均为 0。Windows acceptance（job `161633894398`）success：Host.Core 389/389，WPF Host Release 0 Warning(s) / 0 Error(s)，既有 Core 定向回归成功；既有组合测试组有 1 skipped（不等同 Linux 全量结果）。官方 SDK Bridge 编译链接/打包属既有 CI，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 当前环境无 dotnet SDK，C# 测试/构建数据来自上述真实 CI，Python 11/11 亦已本地验证。WPF 构建为 0/0；GitHub Actions 日志另有既有 Node.js 20 action 弃用提示，不属于 WPF 编译告警。本轮不修改 PC 验证记录、44/140 或其他验收统计，不宣布任务卡通过。

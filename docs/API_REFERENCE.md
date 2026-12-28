@@ -1586,3 +1586,13 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - 校验：请求/Proposal/SessionContext/Review/Phraseology 非空；Review 为 `ValidatedForControllerReview` 且失败数为 0；证据快照 ID 与审核 ID 一致；证据/请求时间 UTC、不过期、不来自未来；证据与提案/上下文的 SessionId/Callsign/AirportId/ActiveStation/CurrentFlightPhase 一致；仅支持 RequestPushback/RequestTaxi/RequestTakeoff/RequestLanding 及其席位/阶段；Pilot 请求字段与上下文一致且不含 `UntrustedFields`；场景候选字段完整、合法、互斥；GroundRouteId 与 Proposal 一致；起飞/着陆 Runway 与 Proposal 一致；可选 RouteResolution 必须为已验证原始解析对象、索引合法、端点机场匹配；审批 ID 合法；到期时间不晚于证据有效边界。
 - 审批源无状态、线程安全、无缓存/重放；不修改 `AtcSession` 的消费/降级逻辑、接口、`HostOperationalClearanceRuntimeFactory`、主窗口默认链、UI、COM/TTS/MSFS 或统计。默认不安装，仅显式注入；未注入时 Host 保持 `RuntimeUnavailable`。
 - 新增 `tests/ChineseAiAtc.Core.Tests/DeterministicAtcPhraseologyClearanceAuthorityTests.cs` 18 项测试；本地 Core 1720/1720、Host.Core 384/384、Python 11/11、WPF Host Release 0 警告 0 错误。GitHub Actions CI #88（run 52254566680）Linux/Windows 均 success；2-2 仍未整体关闭。
+
+## 2026-12-28 · 2-3 Host 生产许可对话与文字复诵
+
+本节更新上文“默认未启用审批源/既有 manager 不自动挂载/生成不建立待复诵”的实现描述；验收状态不变。
+
+- `HostOperationalClearanceComposition.TryAttachFromData(workspace, dataDirectory, out message, currentAirport?, telemetry?, traffic?, weather?, metar?, radio?, sessionAllowed?, userLedgerPath?)`：校验内置机场目录、映射账本、频率计划、2-1 空域计划；仅采用经校验且唯一的已核验映射。可选用户账本按既有规则处理；必要文件异常返回 false。构造实际 `HostOperationalClearanceHostSource`、`DeterministicAtcPhraseologyClearanceAuthority` 与 `HostOperationalClearanceRuntimeFactory`，不创建占位证据。
+- `HostOperationalClearanceComposition.Attach(workspace, source, policy, utcNow?)` 是共享生产组合入口：要求 source 所属工作区一致、策略有效，显式且仅一次挂载同一运行门和审批源。 `AtcSessionManager.ConfigureClearanceRuntime(gate, authority, utcNow?)` 统一既有与以后注册/恢复的会话；不配置则失败关闭。`HostOperationalClearanceHostSource` 新增可选 sessionAllowed，用于将现有 Bridge 只读输入限定到当前本机身份及有效样本；默认桌面缺少受信地面/设施以及明确天气、交通策略，不提升这些输入为权威。
+- `HostSessionWorkspace.GenerateCurrentClearancePhraseologyAsync(routed, cancellationToken, isCurrentHostSelection?)`：对实际最新请求重新确定性解析，候选与审核二次捕获的机场、计划版本、飞机 key、航链位置及字段一致；核查注册实例、会话身份、席位、阶段、计划、界面选择、待复诵/移交状态。`AtcSession.GenerateApprovedPhraseologyAsync(..., bindPendingReadback: true)` 在成功审核、消费独立审批并重新验证证据 provenance 及审批有效期后同步绑定待复诵和记录授权审计；原 Core 调用默认 false 保持兼容。重复提案/审批不重新签发。
+- `ReadbackInstruction` 新增可空 `ClearanceApprovalId`、`ClearanceScenario`、`TaxiRoute`、`HoldShortPoint`；`ReadbackField` 末尾追加许可类型、滑行道、等待点。已授权指令禁止手工创建或覆盖，类型/适用跑道/路线/等待点及已授权数值字段从实际结果派生。新许可的文字复诵仅接受明确肯定且字段匹配的复诵，错误/缺项分别为 Incorrect/Incomplete，不清除指令；Correct 清除。普通旧复诵保持原语义。
+- `AtcResponse.ClearanceReadbackStatus` 与 `HostClearanceAttempt.Message` 提供 Host 显示状态；已授权文本只显示一次“许可话术已授权，等待复诵（未播报）”；纠正/不完整/通过状态分开显示，不送语音队列，也不输出相冲突的通用许可。计划、阶段、身份或运行时变化使旧许可待复诵失效。该链仅是离线文字语义，不写 COM、不播放音频、不接 V2 移交，未证明实际 MSFS 执行。

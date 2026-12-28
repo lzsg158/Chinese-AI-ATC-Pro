@@ -1672,3 +1672,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `tests/ChineseAiAtc.Core.Tests/DeterministicAtcPhraseologyClearanceAuthorityTests.cs`（18 项执行）：四类场景直接批准与经 `AtcSession.GenerateApprovedPhraseologyAsync` 成功消费并拒绝重放、无审批源默认降级、非空/上下文/审核/证据/时间/字段/场景/路线/审批 ID 与配置边界拒绝、固定时钟和固定 ID 可复现；测试纯离线。
 - 严格不修改：`AtcSession.GenerateApprovedPhraseologyAsync` 校验/消费/降级逻辑、`IAtcPhraseologyClearanceAuthority` 接口、`HostOperationalClearanceRuntimeFactory`（不自动 new 审批源）、`MainWindow` 默认启动链、2-3、UI、COM/TTS、2A 数据或 44/140 统计。
 - 本地验证：Core **1720/1720**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**。GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680) Linux（job `161593499417`）与 Windows（job `161593499035`）均 **success**；离线测试与构建，`LIVE_MSFS_VALIDATION=NOT_RUN`。2-2 仍未整体关闭，2-3 暂停。
+
+## 2026-12-28 · 2-3 Host 生产运行时 + 许可文字复诵（待主控审查）
+
+- 新增默认桌面生产组合：实际四份本地数据校验、现有只读 Bridge 及当前机场输入、独立确定性审批、同一 workspace 一次挂载共享运行时；缺失数据或未建立受信实时证据停止签发。
+- 已授权推进至同一会话待复诵，扩展受保护场景/滑行道/等待点字段，正确清除、错误纠正、缺项保持；不覆盖待复诵、候选二次捕获不一致/证据过期/状态变化阻止授权。Host 显示授权与复诵状态，授权及复诵不播报、不写 COM。
+- 功能 `2d7ecc0`、补强 `8a7b5b0`；最终 [CI #90](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52266861329) Linux/Windows success；Core 1720、Host.Core 389、Python 11（Linux 全量均 0 失败），WPF Release 0 警告/0 错误。保留既有验收与 PC 统计，不开展 2-4。
