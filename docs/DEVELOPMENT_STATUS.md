@@ -1,5 +1,12 @@
 # Development Status
 
+## 2026-12-28 · 2-5 Bridge 严格备用/交换与 Host V2 生产电台组合（待主控审查）
+
+- 功能提交 `bc223ba8a023c9f4cc3e7035fc200f16a6a78149`（`[windows-test]`），仅 main。SDK Bridge 的 TUNE 保持既有 observe/Guard 语义；新增严格 STANDBY/SWAP 解析、备用与能力 metadata 两秒新鲜度/可用性/状态/频道间隔/序列门槛、独立最终 `radioSettlement`，事件与订阅迁至未占用 ID 128–139；缺字段、不支持映射、旧读回、重复/乱序 ID、过期待确认均拒绝且不猜测。
+- Host 新增 `IBridgeRadioV2Transport`/`LiveBridgeRadioV2Transport`/`HostBridgeHandoffControlSource`、`LiveBridgeRadioControllerV2`、`HostControllerAvailabilityAuthority`、`HostRadioHandoffRouteSource`、`HostRadioHandoffComposition`；显式组合根加载并校验四份本地数据、使用已核验映射，以真实 Bridge 遥测/结算提供 V2 读写能力，不注入测试假来源。MainWindow 显式开关才创建该组合，默认 `controller=null` 的失败关闭路径不变。
+- 验证：本地 Core 1720/1720、Host.Core 419/419、Python 11/11、WPF Host Release 0 警告 0 错误；C++ 协议离线测试通过。[CI #95](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52325527277)：Linux acceptance job `161830919290` success（Core 1720/1720、Host.Core 419/419、Python 11/11），Windows acceptance job `161830918750` success（Host.Core 419/419、WPF Host Release 0 Warning(s)/0 Error(s)、Core 定向回归、官方 SDK Bridge 编译/链接/打包及 C++ 测试）。真实 MSFS/COM、真实机模事件响应和 Windows 私有管道未执行，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 边界：不改 Core 的 `IRadioControllerV2`/`RadioHandoffSessionV2` 校验规则与接口、不改统计（44 模块 17/26/1/0，140 追踪项 72/66/1/1，PC 验证 3/20，完整产品验收 0/44）；不改变 2-2/2-3/2-4 状态，不进入 2-6，不自行宣告任务卡验收通过。2-5 保持 🔄 等待主控审查。
+
 ## 2026-12-28 · 2-2 V2 当前移交话术时机修复
 
 - 提交 `dd5c624`：`RadioHandoffSessionV2.GenerateHandoffPhraseology` 在现有当前授权检查通过后固定 `Immediate`，不再由塔台→离场等路线种类推断已经过去的条件式联系时间。保留当前上下文、精确路线与控制代次校验。

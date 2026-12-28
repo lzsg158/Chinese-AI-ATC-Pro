@@ -3,6 +3,13 @@ Total output lines: 2045
 
 # Testing and Acceptance Policy
 
+## 2026-12-28 · 2-5 Bridge 严格备用/交换与 Host V2 生产电台组合（离线）
+
+- 测试范围：`sdk/radio_protocol_test.cpp` 覆盖 TUNE 原语义、STANDBY/SWAP 严格格式与字段范围、备用读回/能力状态/间隔/序列守卫、generation 切换、重复 ID/过期待确认/不支持映射拒绝、最终结算（新序列与主备后态）及管道碎片/超长行；C# `LiveBridgeRadioControllerV2Tests` 15 项覆盖 fresh 遥测（拒绝负年龄、超过 2 秒、未来时间、缺失/非法字段）、回执代次/id 匹配、断连/换代/纪元变化、超时/取消/未知回执保留同电台 pending、迟到/重复结算不重发与单飞行操作；`HostRadioHandoffCompositionTests` 2 项覆盖空/重复/未核验映射失败关闭和合法用户映射；`HostProductionRadioSourceTests` 2 项覆盖生产 control/route/availability 来源仅从真实会话、确认计划、空域/频率与新鲜 V2 遥测生成观察。新增 Host.Core 回归 19 项。
+- 本地验证：Core 全量 1720/1720、Host.Core 全量 419/419、Python `tests/test_review_bridge_report.py` 11/11；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release` 0 警告 0 错误。C++ 协议测试在 Linux 以 `g++ -std=c++20 -Wall -Wextra -Werror`（UBSan 通过 CI）编译运行通过；本机缺少 Windows SDK，未本地编译 `bridge.cpp`，Windows CI 使用官方 MSVC x64 工具链编译 `sdk` 并运行 Bridge 测试。
+- [CI #95](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52325527277)：Linux acceptance job `161830919290` success（Core 1720/1720、Host.Core 419/419、Python 11/11），Windows acceptance job `161830918750` success（Host.Core 419/419、WPF Host Release 0 Warning(s)/0 Error(s)、Core 定向回归、官方 SDK Bridge 编译/链接/打包及 C++ 测试）。未执行 UI 截图、PC 验证或真实 MSFS 2024 实机；`LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 边界：只修改 Bridge 协议/传输、Host.Core V2 控制器与生产组合、MainWindow 显式入口、对应测试及文档；未改 Core 的 `IRadioControllerV2`/`RadioHandoffSessionV2` 校验规则、频率/空域数据、统计或 PC_VERIFICATION；默认 Host 不注入该生产控制器，缺连接/结算/可信来源即不可用。
+
 ## 2026-12-27 · 阶段二2-2 主控审查修复（离线 Core）
 
 - 修复内容：指令与移交解耦，所有指令场景不再自动追加移交；新增显式 `Handoff` 场景及 `HandoffCondition`（立即/起飞后/落地后/建立后/复飞后），起飞/落地/进近/复飞上下文强制条件前缀；最后一段未声明移交识别为自然终点，`IsNaturalRouteEndpoint=true`，不报 `NEXT_SEGMENT_UNAVAILABLE`、不要求人工接管；声明移交但缺下一段/交接链不一致才降级。黄金链路测试逐段分开校验指令场景与显式移交场景。

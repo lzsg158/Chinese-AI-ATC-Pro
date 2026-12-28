@@ -47,19 +47,24 @@
 
 ## 受控模拟器调频
 
-正常会话中的遥测增加可为 `null` 的 `com1Khz`、`com2Khz`、`transmitRadio`。前两者是 SimConnect 活动频率的整 kHz 实测，不能可靠转为整 kHz 时保持未知；不拿备用频率或四舍五入的 8.33 kHz 载波冒充有效读数。后者只由 COM1/2/3 三路实际发射选择唯一确定，不把双接收当发射，不知道通道时不会猜。三路读数分开请求；一路缺失不妨碍保留另一路的活动读数，但会阻止自动调频。
+正常会话中的遥测增加可空的 `com1Khz`、`com2Khz`、`transmitRadio`、`com1StandbyKhz`、`com2StandbyKhz`、`com1Available`、`com2Available`、`com1Status`、`com2Status`、`com1SpacingMode`、`com2SpacingMode`、`com1RadioSequence`、`com2RadioSequence`、`com1StandbyCommandMapped`、`com2StandbyCommandMapped`、`com1SwapCommandMapped`、`com2SwapCommandMapped`、`radioCommandInputAvailable`、`radioSettlementSupported`。活动/备用频率是 SimConnect 实测整 kHz 读数，不能可靠转为整 kHz 时保持未知；不拿四舍五入的 8.33 kHz 载波冒充有效读数。`transmitRadio` 只由 COM1/2/3 三路实际发射选择唯一确定，不把双接收当发射，不知道通道时不会猜。三路发射读数分开请求；一路缺失不妨碍保留另一路的活动读数，但会阻止自动调频。备用读回、`COM AVAILABLE`、`COM STATUS`、`COM SPACING MODE` 和电台序列独立订阅，各自超过两秒、无效或缺失均按 `null`/未知处理；缺失字段不会被活动频率或默认值补齐。
 
-宿主通过仅有单一写者和读者的私有标准输入管道发送 ASCII 行。控制台、文件输入和全球机场采集模式不接受写入。没有有效命令不写模拟器。
+宿主通过仅有单一写者和读者的私有标准输入管道发送 ASCII 行。控制台、文件输入和全球机场采集模式不接受写入。没有有效命令不写模拟器。支持三条受限命令：
 
 ```
 TUNE <id> <generation> <radio> <expectedCurrentKhz> <targetKhz>
+STANDBY <id> <generation> <radio> <expectedActiveKhz> <expectedStandbyKhz> <targetKhz>
+SWAP <id> <generation> <radio> <expectedActiveKhz> <expectedStandbyKhz>
 ```
 
-- `id` 为每个辅助进程严格递增的正整数；`generation` 是刚收到的遥测代际；`radio` 为 1 或 2。宿主不可为通过命令而虚构当前频率、发射台或代际。桥接独立检查飞机和三路电台观测均为两秒内、接通并在飞行状态、未暂停且确实离地、实际唯一发射电台及旧频率均吻合。新频率必须为 118.000–136.975 MHz 范围的 25 kHz 网格；不会更改备用频率、音频面板选择、自动驾驶或机载计划。
-- 回执格式为 `{"type":"radioResult","id":1,"generation":1,"status":"accepted","reason":"submitted_wait_for_readback"}`。 `accepted` 只表示 SimConnect 已接收设置请求，不是电台成功调频。原生没有实现这些事件的机模、用户主动改频或收到异步异常，都不能据此宣告成功。宿主应要求同一代际中新收到的活动频率回读等于目标值，超时回到人工处理；桥接一次只允许运行一个未完成写请求。
-- 格式无效返回 `denied`，无法关联的消息 ID、代际均为 0。其他拒绝返回真实请求 ID、代际及原因。服务只处理有界长度和有限字节，不等待丢失的换行。
+- `id` 为每个辅助进程严格递增的正整数；`generation` 是刚收到的遥测代际；`radio` 为 1 或 2。宿主不可为通过命令而虚构当前频率、电台能力、间隔、通道、序列或代际。桥接独立检查飞机和三路电台观测均为两秒内、接通并在飞行状态、未暂停且确实离地、实际唯一发射电台及旧频率均吻合。
+- `TUNE` 使用 `COM_RADIO_SET_HZ` / `COM2_RADIO_SET_HZ`，只改活动频率，不写备用频率；目标必须为 118.000–136.975 MHz 的 25 kHz 网格。它保留既有回读规则：只有同代际的新活动频率回读等于目标才清除在途命令，不生成 V2 独立结算。
+- `STANDBY` 使用 `COM_STBY_RADIO_SET_HZ` / `COM2_STBY_RADIO_SET_HZ` 设置备用频率，`SWAP` 使用 `COM_RADIO_SWAP` / `COM2_RADIO_SWAP` 交换主备。二者除 TUNE 的基础守卫外，还要求两秒内的备用读回和 `COM AVAILABLE`/`COM STATUS`/`COM SPACING MODE`、电台可用、状态为 0、频道间隔为 0、对应 SDK 事件映射成功且目标符合 25 kHz 网格。缺字段、不支持、事件未映射或状态/间隔不符均拒绝，不退回活动频率写入，不操作 COM3。
+- 回执格式为 `{"type":"radioResult","id":1,"generation":1,"status":"accepted","reason":"submitted_wait_for_readback"}`。`accepted` 只表示 SimConnect 已接收设置请求，不是电台成功调频。原生没有实现这些事件的机模、用户主动改频或收到异步异常，都不能据此宣告成功。桥接一次只允许运行一个未完成写请求；取消或未知回执不能由宿主重发在途写入。
+- `STANDBY`/`SWAP` 只在同一代际收到新的活动/备用后态、且对应 `com1RadioSequence`/`com2RadioSequence` 严格大于发送基线时产生独立最终结算，格式为 `{"type":"radioSettlement","id":1,"generation":1,"kind":"standby","radio":1,"sequence":7,"activeKhz":118050,"standbyKhz":118025,"settledAtUtc":"2026-12-28T12:00:00.000Z"}`。`kind` 为 `standby` 或 `swap`；结算是精确后态证明，不是 `accepted` 的推导。TUNE 仍没有该独立结算行。
+- 格式无效返回 `denied`，无法关联的消息 ID、代际均为 0。其他拒绝返回真实请求 ID、代际及原因。服务只处理有界长度和有限字节，不等待丢失的换行。事件/订阅使用 128–139，避开既有活动频率、交通、天气与身份事件。
 
-离线检查：`g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/radio_protocol_test.cpp -o /tmp/yunji-radio && /tmp/yunji-radio`。覆盖管道碎片/超长行、重复消息、未知/双选/三号发射电台、二号发射许可、地面/暂停/离线、过期、换代、手动改频及在途调频。Windows 私有管道、真实 MSFS 和机模事件响应仍需原生验证。参考 MSFS2024 官方[活动 COM 变量](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)和[活动 COM 设置事件](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/aircraft-radio-navigation-events/)。
+离线检查：`g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/radio_protocol_test.cpp -o /tmp/yunji-radio && /tmp/yunji-radio`。覆盖管道碎片/超长行、重复/乱序消息、未知/双选/三号发射电台、二号发射许可、地面/暂停/离线、过期、换代、手动改频、在途调频、STANDBY/SWAP 严格字段、备用/metadata 新鲜度、能力/状态/间隔拒绝、序列前进与最终结算。Windows 私有管道、真实 MSFS 和机模事件响应仍需原生验证。参考 MSFS2024 官方[活动 COM 变量](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)和[活动 COM 设置事件](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/aircraft-radio-navigation-events/)。
 
 ## 机场目录全量采集
 
@@ -286,22 +291,21 @@ Package order hints are classified conservatively: GENERIC_AIRPORT/BESPOKE_AIRPO
 不从损坏的 layout 中提取部分候选。服务包目录中的 airport-life 前缀不作为机场代码。包目录状态不影响已有设施身份，不改变地景审核结论。未发现可读取目录不等于游戏内没有机场。
 
 
-## R03.04 · 备用频率只读遥测
+## R03.04 · 备用频率与电台能力遥测
 
-正常遥测增加 `com1StandbyKhz` 和 `com2StandbyKhz`。各路单独按秒请求 `COM STANDBY FREQUENCY:1` 和 `:2`，按 Hz 接收一个 FLOAT64，沿用活动频率的整 kHz 校验。单路同步注册或请求失败会报告 `radio_standby_unavailable`，另一侧及原有活动频率、发射选择订阅继续运行。
+正常遥测增加 `com1StandbyKhz`、`com2StandbyKhz`、`com1Available`、`com2Available`、`com1Status`、`com2Status`、`com1SpacingMode`、`com2SpacingMode`、`com1RadioSequence`、`com2RadioSequence` 和独立命令映射标志。备用频率按秒请求 `COM STANDBY FREQUENCY:1` / `:2`，按 Hz 接收一个 FLOAT64，沿用活动频率的整 kHz 校验；能力 metadata 分别采样 `COM AVAILABLE`、`COM STATUS`、`COM SPACING MODE`。单路同步注册或请求失败会报告 `radio_standby_unavailable`/`radio_metadata_unavailable`，另一侧及原有活动频率、发射选择订阅继续运行。
 
-缺值、无效报文、无法可靠表示为整 kHz 的载波及超过两秒的旧值均输出 `null`。旧版 Bridge 缺少字段时也按未知处理。暂停状态改变、重置飞行或切换机型时清除缓存。各侧数据独立采样，遥测行不能证明主备同时更新、飞行员手调或交换成功。备用读数不参与 TUNE 校验，也不刷新活动频率的有效期。
+缺值、无效报文、无法可靠表示为整 kHz 的载波及超过两秒的旧值均输出 `null`。旧版 Bridge 缺少字段时也按未知处理。暂停状态改变、重置飞行或切换机型时清除缓存。各侧数据独立采样，遥测行不能证明主备同时更新、飞行员手调或交换成功；命令结果必须等待相应的独立结算与新鲜后态。
 
 ## IRadioController 兼容性边界
 
-当前 SDK Bridge 的 TUNE 管道是受限的活动 COM 频率直写接口，不是完整的 IRadioController 实现：
+当前 SDK Bridge 提供 TUNE、STANDBY、SWAP 三条受限命令，并由 Host.Core 的 `LiveBridgeRadioControllerV2` 通过真实 Bridge 传输封装为 `IHostRadioControllerV2`；生产组合仅在显式调用 `HostRadioHandoffComposition` 或打开 `MainWindow` 显式入口时安装，默认 Host 仍为 `controller=null` 的失败关闭路径：
 
-- TUNE 使用 COM_RADIO_SET_HZ / COM2_RADIO_SET_HZ，直接设置活动频率；不写备用频率。
-- COM1/2 增加只读备用频率遥测，尚无备用写入或活动/备用交换。COM3 仅观察发射选择，没有频率读写。
-- 当前守卫只接受 25 kHz 网格且要求飞机离地；不支持据此宣称 8.33 kHz 或地面阶段转频可用。
-- accepted / submitted_wait_for_readback 仅表示事件提交；宿主必须等待同代次的新鲜活动频率观测。
-- 不得将该 TUNE 命令映射为 .NET IRadioController.TuneStandbyAsync 或 ActivateStandbyAsync。完整主备链路完成前，不允许用活动频率直写绕过备用电台流程。
-- 未来适配器需逐 COM 探测活动/备用读写、交换、可用性、状态、频道间隔、用户手调及在途命令收束能力；不支持的机模安全降级。
+- TUNE 使用 `COM_RADIO_SET_HZ` / `COM2_RADIO_SET_HZ`，只写活动频率；STANDBY 使用对应 `COM_STBY_RADIO_SET_HZ`，SWAP 使用 `COM_RADIO_SWAP`/`COM2_RADIO_SWAP`，均需严格守卫、能力 metadata、映射和独立最终结算。
+- COM1/2 支持活动/备用读写及主备交换；COM3 仅观察发射选择，没有频率读写。
+- 守卫只接受 25 kHz 网格且要求飞机离地；不支持据此宣称 8.33 kHz 或地面阶段转频可用。SDK 事件未映射、电台不可用、状态或频道间隔不符的目标机模安全拒绝。
+- accepted / submitted_wait_for_readback 仅表示事件提交；宿主必须等待独立 `radioSettlement` 和同代际、序列前进的新鲜活动/备用观测。取消、断连或代次/纪元变化保留未结算写入阻塞，不重发。
+- 未完成真实 Windows 私有管道、机模事件响应、音频/TTS 与 MSFS 2024 实机验证；不把离线组合测试当作实机验收。
 
 官方接口参考见 MSFS 2024 [Key Events Index](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/key-events/key-events-index/) 和 [Radio Navigation SimVars](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simvars/aircraft-simvars/aircraft-radio-navigation-variables/)。
 

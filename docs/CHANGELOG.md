@@ -1,3 +1,8 @@
+## 2026-12-28 — 2-5 Bridge 严格备用/交换与 Host V2 生产电台组合
+
+- 提交 `bc223ba8a023c9f4cc3e7035fc200f16a6a78149`：Bridge 保留 TUNE 规则，新增严格 STANDBY/SWAP 命令、独立 `radioSettlement` 最终结算、COM 能力/状态/频道间隔/电台序列/专用命令映射遥测与事件 128–139；Host.Core 新增 `LiveBridgeRadioControllerV2`、实时 Bridge 传输、生产控制/可用性/航段来源与显式组合根，MainWindow 仅在 `enableLiveBridgeRadioHandoff`/`CreateWithLiveBridgeRadioHandoff()` 显式启用，默认仍失败关闭。
+- 本地验证：Core 1720/1720、Host.Core 419/419、Python 11/11、WPF Host Release 0 警告 0 错误；C++ `radio_protocol_test.cpp` 通过。[CI #95](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52325527277)：Linux acceptance job `161830919290` success（Core 1720/1720、Host.Core 419/419、Python 11/11），Windows acceptance job `161830918750` success（Host.Core 419/419、WPF Host Release 0 Warning(s)/0 Error(s)、Core 定向回归、官方 SDK Bridge 编译/链接/打包及 C++ 测试）；真实 MSFS/COM 未执行，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+
 ## 2026-12-28 — 2-2 V2 当前移交话术时机
 
 - `dd5c624`：经当前 V2 授权的移交固定生成即时联系话术，已进入爬升阶段的塔台交离场不再输出“起飞后联系”。
