@@ -1,3 +1,9 @@
+## 2026-12-29 · 2-5 主控审查补强（离线，待复核）
+
+- 代码 `6270f9dd11d016fd6c031e57b20379fe316ed157`（`[windows-test]`）。修复四类闭环缺陷：① 激活备用必须复用原始 HandoffOperationContext，当前备用应为已核验的目标频率，而非移交开始时的原始备用；② 原生独立匹配后态提供 ObservedApplied 回执，更新的完整独立电台样本提供结算，再由第三个严格更新的观察供既有 RadioWriteCoordinatorV2 核验；③ 原生电台序列不再随遥测输出/单一回调递增，只有完整新活动/TX、备用与 metadata 观测组进入新序列，结算须全部在发送后采样、同代次且当前 TX 匹配；④ 传输绑定进程实例/Host generation/epoch/原生 generation，私有管道发送前复核并固定原始代次；独立结算先于查询到达时保留至消费，异代次、断连、未知写入不能自动释放/重发。
+- [CI #96](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675) 对代码 `6270f9dd11d016fd6c031e57b20379fe316ed157`：Linux acceptance [job 161958826937](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675/job/161958826937) success，Core 1721/1721、Host.Core 421/421，均 0 失败/0 跳过，Python 11/11、便携 C++ 协议通过；Windows acceptance [job 161958827543](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675/job/161958827543) success，Host.Core 421/421、WPF Host Release 0 Warning(s)/0 Error(s)、Core 定向回归（末组合 553 通过/1 跳过/0 失败，非全量）、OFFICIAL_SDK_NATIVE_BUILD=PASS、PACKAGE_STATUS=success。
+- 仅 main；2-5 仍待复核（🔄），不宣告验收通过、不进入 2-6、不改变 2-2/2-3/2-4 状态；2-1/2-2 数据/频率、PC_VERIFICATION、44 模块 17/26/1/0、140 追踪项 72/66/1/1、PC 3/20、产品验收 0/44 均保持不变。
+
 ## 2026-12-28 — 2-5 Bridge 严格备用/交换与 Host V2 生产电台组合
 
 - 提交 `bc223ba8a023c9f4cc3e7035fc200f16a6a78149`：Bridge 保留 TUNE 规则，新增严格 STANDBY/SWAP 命令、独立 `radioSettlement` 最终结算、COM 能力/状态/频道间隔/电台序列/专用命令映射遥测与事件 128–139；Host.Core 新增 `LiveBridgeRadioControllerV2`、实时 Bridge 传输、生产控制/可用性/航段来源与显式组合根，MainWindow 仅在 `enableLiveBridgeRadioHandoff`/`CreateWithLiveBridgeRadioHandoff()` 显式启用，默认仍失败关闭。

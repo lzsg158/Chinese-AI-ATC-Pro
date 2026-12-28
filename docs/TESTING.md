@@ -1,4 +1,12 @@
 Warning: truncated output (original token count: 61136)
+
+## 2026-12-29 · 2-5 主控审查补强（离线，待复核）
+
+- 新增 Core 1 项（真实隔离子进程管道中先收到独立结算、后查询，错误预期 generation 不写管道）；Host.Core 2 项（真实 LiveBridgeRadioControllerV2 + 真实 RadioWriteCoordinatorV2 同一个不可变上下文完成调谐/激活及三个严格递增序号；设备边界原生代次突变不写）；增强已有换代保留未知 pending、同一上下文两阶段、C++ 旧样本/错误 TX/重复输出与完整观察序列测试。实时输入只由离线测试夹具显式提供，不调用真实 COM。
+- 本轮执行环境无 .NET SDK，未本地执行 C# 或 WPF；本地 Python 11/11、C++ `radio_protocol_test.cpp` 使用 `g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined` 通过；其余便携 C++ 协议/设施测试离线通过。.NET 和 WPF 结果来自实际 CI。
+- [CI #96](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675) 对代码 `6270f9dd11d016fd6c031e57b20379fe316ed157`：Linux acceptance [job 161958826937](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675/job/161958826937) success，Core 1721/1721、Host.Core 421/421，均 0 失败/0 跳过，Python 11/11、便携 C++ 协议通过；Windows acceptance [job 161958827543](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52362806675/job/161958827543) success，Host.Core 421/421、WPF Host Release 0 Warning(s)/0 Error(s)、Core 定向回归（末组合 553 通过/1 跳过/0 失败，非全量）、OFFICIAL_SDK_NATIVE_BUILD=PASS、PACKAGE_STATUS=success。
+- 仍存在的边界：不改变 MainWindow 默认不注入真实 V2 控制器的行为；真实机模/COM/SimConnect 事件、实际无线电采样时序与结算、8.33 kHz、真实跨代次独立结算恢复、音频/TTS、PC 验证仍未实测。无跨代次正向证明时保留潜在在途写入阻塞，不以重连/超时/取消代替结算。`LIVE_MSFS_VALIDATION=NOT_RUN`，无真实 MSFS 运行。
+
 Total output lines: 2045
 
 # Testing and Acceptance Policy
