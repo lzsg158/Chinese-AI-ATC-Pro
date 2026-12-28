@@ -1656,3 +1656,11 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增 `HostOperationalClearanceDataSource`（同时实现 `IHostClearanceInstructionSource` 与 `IOperationalClearanceEvidenceProvider`）及显式 `HostOperationalClearanceHostSource`/`HostOperationalClearanceRuntimeFactory`。只接受精确注册会话 ID、已确认活动计划、显式机场映射/当前机场、当前席位阶段和原始链路；缺遥测/天气/交通/设施/电台或任意不可信、过期、不一致输入时保持 null/Unknown，不猜值、不触网、不调用 COM、不产生批准。工厂仅在显式 source 与独立 authority 同时提供时创建运行时，默认 `MainWindow` 仍为 `RuntimeUnavailable`。
 - 新增/调整测试：`OperationalClearanceGateTests` 3 项 provenance 回归，`HostOperationalClearanceDataSourceTests` 5 项、`HostOperationalClearanceHostSourceTests` 3 项；`HostSessionWorkspace` 增加按精确 ID 捕获。
 - 本地验证：Core **1689/1689**、Host.Core **382/382**、Python **11/11**、WPF Host Release **0 警告 0 错误**。无真实频率、无 PC/MSFS/COM 验证；不改变 44/140 统计。
+
+## 2026-12-28 · 2-2 旧安全项与 P2 边界收口
+
+- `AtcSession` 在复诵音频播放期间拒绝开始/确认席位交接和授权转频，避免在复诵结束前转频；`RadioHandoffCoordinator` 在每个异步 COM 读写边界后重新核对待交接 ID/目标席位/频率，手动模式未获转频授权时只保留备用频率、不激活。
+- `TelemetryFlightPhaseInferenceService` 拒绝同一或倒退时间戳的遥测样本，不推进阶段防抖；`TaxiGuidanceEvaluator` 在路线已越过未确认的等待点/跑道节点时拒绝引导（`HOLD_SHORT_UNCONFIRMED`），Host 透传 `ConfirmedNodeIds` 并输出 `NextNodeId`。
+- `RunwayConflictEvaluator`/`ApproachSequenceEvaluator` 将进近 traffic 的 ETA 按观测时间归一到评估时刻，统一时间基准并修正冲突/排序判断。
+- `AtcPhraseologyTemplateService` 保留跑道前导零（`09`/`09L`）；新话术数字统一为无千分位整数，高度/速度/航向边界与复诵规则一致（速度 1..999、航向 0..359），风速复诵可省略。
+- 测试：Core 增加 ETA 归一/非法值、遥测重复与旧时间戳、滑行未确认等待点、复诵播放阻断交接、手动转频保护、电台异步身份变化、话术边界/前导零/高度格式回归；Host.Core 增加身份清理回归并更新遥测夹具为递增时间戳。本地 Core **1702/1702**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**。未做 PC/MSFS/真实 COM 验证；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0，140 追踪项 ☑️72/🔄66/⚠️1/☐1，电脑验证 3/20，完整产品验收 0/44。2-2 仍 🔄，2-3 暂停。

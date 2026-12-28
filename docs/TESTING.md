@@ -1737,3 +1737,10 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
   - Host.Core `HostOperationalClearanceDataSourceTests`（5 项）：滑行、起飞（天气/跑道/交通全证据）、缺天气或交通 fail-closed、无活动计划或未识别机场 fail-closed、回调异常或计划呼号不符 fail-closed；`HostOperationalClearanceHostSourceTests`（3 项）：精确会话与 live feeds、未知或歧义端点、工厂要求显式 source 与 authority。
 - 本地命令与结果：Core `1689/1689`、Host.Core `382/382`、Python `tests/test_review_bridge_report.py` `11/11`；WPF Host Release `dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release --no-restore -m:1` **0 警告 0 错误**（Core 测试工程仍有既有 CS1998 警告）。测试 runner 在本地需将最新 `data/` 复制到其输出目录；不将此 runner 变通写入仓库。
 - 严格范围：这些是离线测试，证据源只消费显式注入的 Host 快照，不访问网络、MSFS、第三方机模或 COM；没有宣称许可已真实签发，也没有改 PC 验证记录或 44/140 统计。
+
+## 2026-12-28 · 2-2 旧安全项与 P2 回归
+
+- Core 新增回归：`FlightPhaseAndHandoffTests.TryBeginControllerHandoff_BlocksWhileReadbackPlaybackIsActive`；`FrequencyPlanAndRadioTests` 的 `ManualHandoff_DoesNotWriteActiveFrequencyWhenAutoActivateIsRequested`、`PrepareHandoff_StopsWhenIdentityChangesDuringRadioRead`、`VerifyPendingHandoff_StopsWhenIdentityChangesDuringRadioRead`；`TelemetryFlightPhaseInferenceTests` 的重复时间戳/旧时间戳重放；`TaxiGuidanceEvaluatorTests.UnconfirmedHoldShortCannotBeSkipped`；`RunwayConflictEvaluatorTests` 的 ETA 归一/非法 ETA 边界；`ApproachSequenceEvaluatorTests` 的 ETA 归一；`AtcPhraseologyTemplateTests` 的跑道前导零/高度无千分位/航向 360 与速度 0 边界。
+- Host.Core：`BridgeUserAircraftSessionTrackerTests.Observe_CallsignChangeRetiresOldClearanceSessionAndSnapshot`；`HostFlightAutomationTests`/`HostTaxiGuidanceTests` 夹具更新并验证遥测递增时间戳及 `ConfirmedNodeIds` 透传。
+- 本地结果：Core **1702/1702**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。测试 runner 需使用最新 `data/` 复制到输出目录。
+- 严格范围：上述为离线 Core/Host.Core 回归，不连接 MSFS、COM 或网络，不声称 PC 验证通过；统计不变。2-2 仍 🔄，2-3 暂停。

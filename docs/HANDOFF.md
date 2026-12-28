@@ -4684,7 +4684,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新 Host.Core 回归含四类许可、无运行时、候选上下文副本、独立拒绝、异步更换会话、跨同呼号会话。[CI #85](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52179643071) Linux job 161353772105、Windows job 161353771774 均 success，Linux Core 1685/1685、Host.Core 374/374、Python 11/11；Windows Host.Core 374/374、WPF 0 警告 0 错误、官方 SDK Bridge 编译链接及打包通过（LIVE_MSFS_VALIDATION=NOT_RUN）。
 - 无真实频率、无 PC 或实际模拟器结果，未改变模块状态/统计。2-2 继续，2-3 暂停；第一批其余缺口及第 2–5 批尚未关闭。
 
-<a id="latest"></a>
+<a id="clearance-evidence-ci86"></a>
 ## 2026-12-28 · 2-2 · 可信许可证据与候选数据源
 
 - 基线 `45e5bb4`；代码提交 [`641adff`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/641adff3be5812144b12e70788df1d12916f590b)（`[windows-test] 2-2：接通受信许可证据与候选数据源`）。本卡只做离线可验证的许可数据衔接，未改 UI、会话状态机、2A-2/2-1/2-3 或统计。
@@ -4693,3 +4693,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 本地验证：Core **1689/1689**、Host.Core **382/382**、Python **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。GitHub Actions [CI #86](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52205542905) 的 Linux acceptance（job `161437076415`）与 Windows acceptance（job `161437076753`）均 **success**；无 PC/MSFS/真实 COM 验证，`LIVE_MSFS_VALIDATION=NOT_RUN` 口径不变。
 - 文档：`docs/CHANGELOG.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md` 已追加本轮记录；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0，140 追踪项 ☑️72/🔄66/⚠️1/☐1，电脑验证 3/20，完整产品验收 0/44。2-2 仍为 🔄，2-3 暂停。
 - 仍未关闭：真实 World/COM/TTS 接入与 Windows 实机验证；本卡完成后继续 2-2 旧安全项 B1-P1-02/03/04/05/06/08/10 及对应 P2，不进入第 2–5 批。
+
+
+<a id="latest"></a>
+## 2026-12-28 · 2-2 · 旧安全项与 P2 边界收口
+
+- 基线 `4abba1d`；代码提交 [`9d141ce`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/9d141ce)（`[windows-test] 2-2：关闭旧安全项与 P2 边界（Core/Host.Core）`）。本轮关闭 HANDOFF 列出的 2-2 旧安全项 B1-P1-02/03/04/05/06/08/10 及对应 P2，未进入 2-3 或第 2–5 批，未改 UI、账户、广播、Install、COM/MSFS 或统计。
+- 复诵播放期间（`AtcSession`）：开始/确认席位交接及人工转频授权返回 `ReadbackPending`；`RadioHandoffCoordinator` 在每次 COM 异步调用后核对 `PendingHandoffId`/目标席位/频率，变化即停止写入；手动模式未获授权时保持备用频率，不激活。Host 身份变化回归补在 `BridgeUserAircraftSessionTrackerTests`。
+- 遥测阶段推断拒绝相同/倒退时间戳（`DuplicateTelemetry`，不推进防抖）；滑行引导遇到未确认的等待点/跑道节点拒绝跳过（`HOLD_SHORT_UNCONFIRMED`），Host 透传 `ConfirmedNodeIds` 并暴露 `NextNodeId`；`RunwayConflictEvaluator`/`ApproachSequenceEvaluator` 以 `ObservedAtUtc` 归一的 ETA 统一比较/排序；话术保留跑道前导零，数字无千分位，速度限 1..999、航向 0..359，风速复诵可选。
+- 本地验证：Core **1702/1702**、Host.Core **384/384**、Python `tests/test_review_bridge_report.py` **11/11**、WPF Host Release **0 警告 0 错误**（Core 测试工程保留既有 CS1998 警告）。GitHub Actions [CI #87](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52236784245) 的 Linux acceptance（job `161536823219`）与 Windows acceptance（job `161536823737`）均 **success**；结果为离线测试与构建，不包含 PC/MSFS/真实 COM 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+- 文档同步 `docs/CHANGELOG.md`、`docs/API_REFERENCE.md`、`docs/TESTING.md`、本交接；统计不变：44 模块 ☑️17/🔄26/⚠️1/☐0，140 追踪项 ☑️72/🔄66/⚠️1/☐1，电脑验证 3/20，完整产品验收 0/44。2-2 仍 🔄，2-3 暂停；旧安全项已按清单处理，真实 Host/COM/TTS/MSFS 与历史文档截断仍需后续专项。

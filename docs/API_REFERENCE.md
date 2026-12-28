@@ -1569,3 +1569,12 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `HostOperationalClearanceDataSource(Func<string,HostOperationalClearanceInputs?> inputsBySessionId, HostOperationalClearancePolicy? policy=null, Func<DateTimeOffset>? utcNow=null)` 实现候选源与证据源；只用显式策略允许的实时快照，失败关闭返回 null/Unknown。
 - `HostOperationalClearanceHostSource(workspace, catalog, airspacePlan, frequencyPlan, airportRecordIdsByIcao?, currentAirport?, telemetry?, traffic?, weather?, metar?, radio?, ground?, facilityReceiver?, facilityEvidence?, utcNow?)` 的 `CaptureBySessionId(string)` 精确捕获；未提供显式映射时仅接受目录中唯一匹配的 `SimulatorAirportIdent`，不按 ICAO 猜项目机场；所有 live 回调缺失/异常返回 null。
 - `HostOperationalClearanceRuntimeFactory.Create(HostOperationalClearanceDataSource?, IAtcPhraseologyClearanceAuthority?)` 与 `Create(HostOperationalClearanceHostSource?, HostOperationalClearancePolicy?, IAtcPhraseologyClearanceAuthority?)`；缺 source 或 authority 返回 null，不创建默认审批源。`HostSessionWorkspace.GetClearanceSessionSnapshot(aircraftKey)` 与 `GetClearanceSessionSnapshotBySessionId(sessionId)` 提供只读捕获。
+
+## 2026-12-28 · 2-2 旧安全项与 P2 收口
+
+- `RadioHandoffCoordinator` 在每次 COM 适配器调用/await 后核对原 `PendingHandoffId`、目标 `AtcStation` 与 `FrequencyAssignment`；会话交接变化返回 `NoPendingHandoff`，不再继续写电台。`AtcSession` 在存在活动复诵播报时，开始/确认交接与人工转频授权返回 `ReadbackPending`。
+- `RadioHandoffCoordinator.PrepareHandoffAsync` 仅在 `session.IsHandoffTransferAuthorized` 时激活活动频率；手动模式未授权时保持备用频率并返回 `AwaitingManualTransferAuthorization`。
+- `TelemetryPhaseInferenceStatus.DuplicateTelemetry`：`TelemetryFlightPhaseInferenceService.Infer` 遇到不晚于上次样本的遥测时间戳时返回该状态、不增加防抖样本、保持候选进度。
+- `TaxiGuidanceRequest.ConfirmedNodeIds` 为显式确认的等待点/跑道节点集合；已越过的 `HoldShort`/`IlsHoldShort`/`Runway` 节点未确认时返回 `HOLD_SHORT_UNCONFIRMED`，不跳过。`TaxiGuidanceResult.NextNodeId` 返回下一节点 ID；Host `HostTaxiGuidanceUpdate.ConfirmedNodeIds` 透传该集合。
+- `RunwayApproachTrafficRecord.EstimatedSecondsToTouchdown` 定义为相对 `ObservedAtUtc` 的剩余秒数；`RunwayConflictEvaluator` 与 `ApproachSequenceEvaluator` 在评估时刻由 `now - ObservedAtUtc` 归一后再比较/排序。
+- `AtcPhraseologyTemplateService` 保留原始跑道 token（包括 `09`、`09L` 的前导零）；话术数字不使用千分位，速度限值 1..999、航向 0..359，风速复诵为可选。复诵纠错/分发高度文本同步无千分位。
