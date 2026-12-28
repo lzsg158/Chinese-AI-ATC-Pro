@@ -161,18 +161,39 @@ public sealed class HostProductionClearanceDialogueTests
         public readonly List<HostDialogueResult> Received = [];
         public HostSpeechRadioBinding? Radio = new(RadioUnit.COM1, 119.975m, 1);
         private int nextId;
-        private sealed class SpeechClock(Dialogue dialogue) : TimeProvider
+        public sealed class SpeechClock(Dialogue dialogue) : TimeProvider
         {
+            private readonly List<ManualTimer> timers = [];
             public override DateTimeOffset GetUtcNow() => dialogue.Clock;
+            public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+            {
+                var timer = new ManualTimer(callback, state);
+                timers.Add(timer);
+                return timer;
+            }
+            public void FireTimeouts()
+            {
+                foreach (var timer in timers.ToArray()) timer.Fire();
+            }
+            private sealed class ManualTimer(TimerCallback callback, object? state) : ITimer
+            {
+                private bool disposed;
+                public void Fire() { if (!disposed) callback(state); }
+                public bool Change(TimeSpan dueTime, TimeSpan period) => !disposed;
+                public void Dispose() => disposed = true;
+                public ValueTask DisposeAsync() { Dispose(); return ValueTask.CompletedTask; }
+            }
         }
+        public SpeechClock Clock { get; }
         public SpeechFixture(ReadbackMode mode = ReadbackMode.Automatic, bool configured = true, int capacity = 16)
         {
             Dialogue.Admit(FlightPhase.Parked, AtcStation.Ground);
             Dialogue.Attach();
             Dialogue.Session.ConfigureReadbackMode(mode);
             Audio = new(new GlobalAudioQueue(capacity));
+            Clock = new SpeechClock(Dialogue);
             Speech = new(Dialogue.Workspace, Audio, configured ? Device.Adapters : null,
-                _ => Radio, new SpeechClock(Dialogue), () => (++nextId).ToString());
+                _ => Radio, Clock, () => (++nextId).ToString());
             Speech.Select("user");
             Messages = new(Dialogue.Workspace, Speech);
             Speech.SubmitPilotMessageAsync = async (key, text, source) =>
@@ -206,6 +227,7 @@ public sealed class HostProductionClearanceDialogueTests
         Assert.IsFalse(f.Speech.Available);
         StringAssert.Contains(f.Speech.Status.Message, "未配置");
         Assert.IsFalse(f.Speech.BeginPtt("user"));
+        Assert.AreEqual(AudioQueueEnqueueStatus.DeviceUnavailable, f.Audio.Enqueue(new() { RequestId = "disabled", Text = "test" }).Status);
         await f.Grant();
         Assert.IsTrue(f.Dialogue.Workspace.GetSummary("user")!.HasPendingReadback);
         Assert.AreEqual(0, f.Audio.PendingRequests.Count);
@@ -328,6 +350,55 @@ public sealed class HostProductionClearanceDialogueTests
         Assert.AreSame(instruction, f.Dialogue.Snapshot.PendingInstruction);
         Assert.AreEqual(0, f.Received.Count);
         Assert.AreEqual(ReadbackStatus.Correct, (await f.Messages.SendAsync("user", "CCA1234，可以推出。", false)).Routing.Response!.ClearanceReadbackStatus);
+    }
+
+    [TestMethod]
+    public async Task Speech_DeterministicSttDeadlineRejectsLateProviderResult()
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        await f.Grant();
+        await f.Play();
+        var pending = f.Dialogue.Snapshot.PendingInstruction;
+        var delayed = new TaskCompletionSource<HostSpeechRecognition>(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Device.PendingRecognition = delayed;
+        Assert.IsTrue(f.Speech.BeginPtt("user"));
+        var recognition = f.Speech.EndPttAsync();
+        f.Clock.FireTimeouts();
+        Assert.IsFalse(await recognition);
+        StringAssert.Contains(f.Speech.Status.Message, "超时");
+        delayed.SetResult(new(true, "CCA1234，可以推出。", .99));
+        Assert.AreSame(pending, f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(0, f.Received.Count);
+        f.Device.PendingRecognition = null;
+        f.Device.Recognition = new(true, "CCA1234，可以推出。", .99);
+        Assert.IsTrue(await f.Ptt());
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+    }
+
+    [DataTestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task Speech_PhaseOrIdentityChangeCancelsOutputAndRejectsLateCompletion(bool changeIdentity)
+    {
+        var f = new SpeechFixture();
+        await f.Grant();
+        await f.Play();
+        var pump = f.Speech.PumpOnceAsync();
+        f.Speech.Poll();
+        Assert.AreEqual(ReadbackPlaybackStatus.Playing, f.Dialogue.Snapshot.PlaybackStatus);
+        if (changeIdentity)
+            f.Dialogue.Session.UpdateAircraft(f.Dialogue.Session.Aircraft with { Callsign = "CCA5678" });
+        else
+            Assert.IsTrue(f.Dialogue.Workspace.TransitionFlightPhase("user", FlightPhase.Parked, FlightPhase.Pushback).IsAccepted);
+        f.Speech.Poll();
+        Assert.IsTrue(f.Device.StopRequested);
+        Assert.IsTrue(f.Speech.BlocksHandoff("user"));
+        f.Device.Finish(HostAudioTerminal.Completed);
+        await pump;
+        Assert.AreEqual(ReadbackPlaybackStatus.Cancelled, f.Dialogue.Snapshot.PlaybackStatus);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.IsFalse(f.Speech.BlocksHandoff("user"));
     }
 
     [TestMethod]

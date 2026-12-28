@@ -26,13 +26,13 @@ public sealed class GlobalAudioManager
 
     /// <summary>Only one explicit Host device owner may drive playback. Legacy logical
     /// controls cannot fabricate a completion or start another output in this mode.</summary>
-    public DeviceOutput AttachDeviceOutput()
+    public DeviceOutput AttachDeviceOutput(bool available = true)
     {
         lock (_gate)
         {
             if (_device is not null || _channels.Values.Any(state => state.ActivePlayback is not null))
                 throw new InvalidOperationException("音频输出已有所有者或活动播报。");
-            return _device = new DeviceOutput(this);
+            return _device = new DeviceOutput(this, available);
         }
     }
 
@@ -41,7 +41,20 @@ public sealed class GlobalAudioManager
     public sealed class DeviceOutput
     {
         private readonly GlobalAudioManager _owner;
-        internal DeviceOutput(GlobalAudioManager owner) => _owner = owner;
+        internal DeviceOutput(GlobalAudioManager owner, bool available)
+        {
+            _owner = owner;
+            Available = available;
+        }
+        internal bool Available { get; private set; }
+        public void Disable()
+        {
+            lock (_owner._gate)
+            {
+                Available = false;
+                foreach (var request in _owner._queue.Snapshot()) _owner._queue.RemovePending(request.RequestId);
+            }
+        }
         public event Action<string>? StopRequested;
         internal void RequestStop(string playbackId) => StopRequested?.Invoke(playbackId);
 
@@ -51,6 +64,7 @@ public sealed class GlobalAudioManager
         {
             lock (_owner._gate)
             {
+                if (!Available) return Rejected(AudioPlaybackOperationStatus.DeviceManaged, "音频设备未配置或不可用。");
                 if (_owner._channels.Values.Any(state => state.ActivePlayback is not null))
                     return Rejected(AudioPlaybackOperationStatus.PlaybackAlreadyActive, "已有设备输出。");
                 _owner._queue.PruneExpired(now);
@@ -66,7 +80,7 @@ public sealed class GlobalAudioManager
             AudioRequest request;
             lock (_owner._gate)
             {
-                if (!_owner.TryFindState(playbackId, out var state, out var active) || state.OutputStarted)
+                if (!_owner.TryFindState(playbackId, out var state, out var active) || state.OutputStarted || state.StopRequested)
                     return false;
                 state.OutputStarted = true;
                 request = active.Request;
@@ -85,8 +99,9 @@ public sealed class GlobalAudioManager
             {
                 if (!_owner.TryFindState(playbackId, out var state, out _))
                     return Rejected(AudioPlaybackOperationStatus.PlaybackNotFound, "设备回执已失效。");
-                if (terminal == AudioPlaybackOperationStatus.Completed && !state.OutputStarted)
-                    terminal = AudioPlaybackOperationStatus.Failed;
+                if (terminal == AudioPlaybackOperationStatus.Completed)
+                    terminal = state.StopRequested ? AudioPlaybackOperationStatus.Cancelled
+                        : !state.OutputStarted ? AudioPlaybackOperationStatus.Failed : terminal;
                 var message = terminal switch
                 {
                     AudioPlaybackOperationStatus.Completed => "设备确认播报完成。",
@@ -158,6 +173,12 @@ public sealed class GlobalAudioManager
         }
     }
 
+    /// <summary>True only after the device start callback (or legacy logical start).</summary>
+    public bool HasOutputStarted(string playbackId)
+    {
+        lock (_gate) return TryFindState(playbackId, out var state, out _) && state.OutputStarted;
+    }
+
     public bool IsStopConfirmationPending => IsStopConfirmationPendingForChannel(null);
 
     public bool IsStopConfirmationPendingForChannel(string? channel)
@@ -204,6 +225,11 @@ public sealed class GlobalAudioManager
         var requestId = request.RequestId is null ? string.Empty : request.RequestId.Trim();
         lock (_gate)
         {
+            if (_device is { Available: false }) return new()
+            {
+                Status = AudioQueueEnqueueStatus.DeviceUnavailable, RequestId = requestId,
+                Message = "音频设备未配置或不可用，未入队。"
+            };
             if (requestId.Length > 0
                 && _channels.Values.Any(state =>
                     state.ActivePlayback is { } active
@@ -336,7 +362,7 @@ public sealed class GlobalAudioManager
                 PlaybackId = playback.PlaybackId,
                 Request = request,
                 Status = AudioPlaybackOperationStatus.Started,
-                Message = "音频播报已开始。"
+                Message = deviceOwned ? "已预留设备输出，等待设备开始回执。" : "音频播报已开始。"
             };
         }
 
@@ -494,11 +520,23 @@ public sealed class GlobalAudioManager
     public AudioPlaybackResult CancelPlayback(string playbackId, string? reason = null, DateTimeOffset? nowUtc = null)
     {
         DeviceOutput? device;
-        lock (_gate) device = _device;
+        AudioPlayback? pendingStop = null;
+        lock (_gate)
+        {
+            device = _device;
+            if (device is not null)
+            {
+                if (!TryFindState(playbackId, out var state, out var playback))
+                    return Rejected(AudioPlaybackOperationStatus.PlaybackNotFound, "没有匹配的活动设备输出。");
+                state.StopRequested = true;
+                pendingStop = playback;
+            }
+        }
         if (device is not null)
         {
             device.RequestStop(playbackId);
-            return DeviceManaged(playbackId);
+            return Rejected(AudioPlaybackOperationStatus.WaitingForStopConfirmation,
+                "已请求停止设备输出，等待真实终态确认。", pendingStop);
         }
         return FinishPlayback(playbackId, AudioPlaybackOperationStatus.Cancelled, "音频播报已取消。",
             fallback => NormalizeReason(reason, fallback), nowUtc);

@@ -281,6 +281,7 @@ public sealed class CaptainAnnouncementService
         PruneCompleted();
         var removed = 0;
         var cancelled = 0;
+        var stopping = 0;
 
         foreach (var requestId in _tracked.Keys.ToArray())
         {
@@ -304,8 +305,11 @@ public sealed class CaptainAnnouncementService
                 cancelled++;
                 _tracked.Remove(playback.Request.RequestId);
             }
+            else if (result.Status == AudioPlaybackOperationStatus.WaitingForStopConfirmation) stopping++;
         }
 
+        if (stopping > 0)
+            return Control(CaptainAnnouncementControlStatus.Stopped, "已取消待播机长广播并请求设备停止，等待终态确认。");
         if (removed + cancelled == 0)
         {
             return Control(CaptainAnnouncementControlStatus.NoActivePlayback, "没有可停止的机长广播。");

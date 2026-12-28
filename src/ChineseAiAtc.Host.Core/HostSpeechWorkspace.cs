@@ -63,7 +63,7 @@ public sealed class HostSpeechWorkspace
         this.radio = radio ?? (_ => null);
         this.clock = clock ?? TimeProvider.System;
         this.newId = newId ?? (() => Guid.NewGuid().ToString("N"));
-        outputOwner = audio.AttachDeviceOutput();
+        outputOwner = audio.AttachDeviceOutput(this.adapters is not null);
         outputOwner.StopRequested += id =>
         {
             if (active?.PlaybackId == id) playbackCancellation?.Cancel();
@@ -119,7 +119,7 @@ public sealed class HostSpeechWorkspace
             && captured.Language == current.Language && captured.Mode == current.Mode
             && ReferenceEquals(captured.Instruction, current.Instruction)
             && captured.HandoffId == current.HandoffId
-            && (captured.Radio is null ? !requireRadio : captured.Radio == current.Radio)
+            && captured.Radio == current.Radio && (!requireRadio || captured.Radio is not null)
             && (selectedKey is null || selectedKey == captured.Key);
     }
 
@@ -144,7 +144,7 @@ public sealed class HostSpeechWorkspace
         if (active is not null)
         {
             // Stop first; don't capture our own still-playing output.
-            playbackCancellation?.Cancel();
+            audio.CancelPlayback(active.PlaybackId!);
             SetStatus("已请求停止播报；设备确认停止后请重新按住 PTT。");
             return false;
         }
@@ -192,6 +192,11 @@ public sealed class HostSpeechWorkspace
             if (!ReferenceEquals(turn, original) || token.IsCancellationRequested || !Current(original.Context))
             {
                 SetStatus("语音话轮已失效，未提交旧识别内容。");
+                return false;
+            }
+            if (recognized.Text is { Length: > 2000 })
+            {
+                SetStatus("识别文本超出通话长度限制，未提交；请缩短通话或使用文字。");
                 return false;
             }
             if (!recognized.IsFinal || recognized.Confidence is not double confidence)
@@ -256,7 +261,12 @@ public sealed class HostSpeechWorkspace
             foreach (var item in tickets.Values.Select(t => t.Context.Key).Distinct().ToArray())
                 CancelPending(item, pilotOnly: true);
         if (activeTicket?.PilotReadback == true && (key is null || activeTicket.Context.Key == key))
-            playbackCancellation?.Cancel();
+            RequestStop();
+    }
+
+    private void RequestStop()
+    {
+        if (active?.PlaybackId is { } id) audio.CancelPlayback(id);
     }
 
     private void CancelCapture()
@@ -295,7 +305,7 @@ public sealed class HostSpeechWorkspace
         foreach (var request in audio.PendingRequests) audio.RemovePending(request.RequestId);
         tickets.Clear();
         publications.Clear();
-        playbackCancellation?.Cancel();
+        RequestStop();
         SetStatus(reason);
     }
 
@@ -303,6 +313,7 @@ public sealed class HostSpeechWorkspace
     {
         if (closed) return;
         closed = true;
+        outputOwner.Disable();
         CancelAll("语音运行时已关闭；等待设备停止确认。");
         foreach (var request in audio.PendingRequests) audio.RemovePending(request.RequestId);
     }
@@ -422,10 +433,11 @@ public sealed class HostSpeechWorkspace
     public void Poll()
     {
         if (turn is { } captured && !Current(captured.Context)) CancelCapture();
+        var pendingIds = audio.PendingRequests.Select(request => request.RequestId).ToHashSet(StringComparer.Ordinal);
         foreach (var item in tickets.ToArray())
         {
             if (!Current(item.Value.Context, item.Value.PilotReadback)
-                || !audio.PendingRequests.Any(request => request.RequestId == item.Key))
+                || !pendingIds.Contains(item.Key))
             {
                 audio.RemovePending(item.Key);
                 tickets.Remove(item.Key);
@@ -435,12 +447,13 @@ public sealed class HostSpeechWorkspace
             if (!Current(item.Value.Context))
                 publications.Remove(item.Key);
         if (active is not { } playback) return;
-        if (playback.Request?.ExpiresAtUtc is { } requestExpiry && Now >= requestExpiry) playbackCancellation?.Cancel();
+        if (playback.Request?.ExpiresAtUtc is { } requestExpiry && Now >= requestExpiry) RequestStop();
         if (activeTicket is { } ticket && !Current(ticket.Context, ticket.PilotReadback))
-            playbackCancellation?.Cancel();
+            RequestStop();
         if (audio.PendingRequests.FirstOrDefault() is { } next && playback.Request is { } playing
-            && AudioPriorityOrder.Rank(next.Priority) > AudioPriorityOrder.Rank(playing.Priority))
-            playbackCancellation?.Cancel(); // never requeue a possibly transmitted clearance
+            && AudioPriorityOrder.Rank(next.Priority) > AudioPriorityOrder.Rank(playing.Priority)
+            && playback.PlaybackId is { } playbackId)
+            audio.CancelPlayback(playbackId); // never requeue a possibly transmitted clearance
         ReportStart();
     }
 
@@ -450,7 +463,7 @@ public sealed class HostSpeechWorkspace
             || playbackCancellation?.IsCancellationRequested == true) return;
         if (activeTicket is { } ticket && !Current(ticket.Context, ticket.PilotReadback))
         {
-            playbackCancellation?.Cancel();
+            RequestStop();
             return;
         }
         reportedStart = outputOwner.ConfirmStarted(id);
@@ -458,7 +471,7 @@ public sealed class HostSpeechWorkspace
         {
             var started = pilot.Context.Session.StartReadbackPlayback();
             if (!started.IsAccepted || started.InstructionId != pilot.Publication?.Id)
-                playbackCancellation?.Cancel();
+                RequestStop();
             else activeReadbackId = started.PlaybackId;
         }
         if (reportedStart) SetStatus("设备已开始播报。", speakingText: active?.Request?.Text);
@@ -518,6 +531,7 @@ public sealed class HostSpeechWorkspace
                     // Exception after device submission is not a stop callback.
                     // Do not release the slot or start another physical output.
                     uncertainOutput = waitingForDevice = true;
+                    outputOwner.Disable();
                     stop.Cancel();
                     if (activeReadbackId is { } failedReadbackId && finished is { } unknownPilot)
                         unknownPilot.Context.Session.FailReadbackPlayback(failedReadbackId, "设备未确认停止。");

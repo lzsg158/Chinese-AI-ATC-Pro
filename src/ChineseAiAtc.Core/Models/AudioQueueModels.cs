@@ -97,7 +97,8 @@ public enum AudioQueueEnqueueStatus
     InvalidExpiry,
     InvalidInterruptionPolicy,
     InvalidOutputChannel,
-    QueueFull
+    QueueFull,
+    DeviceUnavailable
 }
 
 public sealed record AudioQueueEnqueueResult

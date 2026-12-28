@@ -170,8 +170,9 @@ public sealed class CabinAnnouncementService
             if (active is not null
                 && string.Equals(active.Request.RequestId, segment.RequestId, StringComparison.Ordinal))
             {
-                segment.Status = CabinAnnouncementSegmentStatus.Playing;
-                _run.Status = CabinAnnouncementRunStatus.Playing;
+                var started = _audio.HasOutputStarted(active.PlaybackId);
+                segment.Status = started ? CabinAnnouncementSegmentStatus.Playing : CabinAnnouncementSegmentStatus.Queued;
+                _run.Status = started ? CabinAnnouncementRunStatus.Playing : CabinAnnouncementRunStatus.Queued;
                 return;
             }
 
@@ -203,6 +204,15 @@ public sealed class CabinAnnouncementService
                 }
             }
 
+            if (_audio.IsDeviceManaged && segment.RequestId is { } removedId
+                && !_audio.PendingRequests.Any(item => item.RequestId == removedId))
+            {
+                // Removed before device start, not a completed segment.
+                segment.Status = CabinAnnouncementSegmentStatus.Pending;
+                segment.RequestId = null;
+                _run.Status = CabinAnnouncementRunStatus.Suspended;
+                return;
+            }
             _run.Status = CabinAnnouncementRunStatus.Queued;
             return;
         }
@@ -252,6 +262,7 @@ public sealed class CabinAnnouncementService
             return Control(CabinAnnouncementControlStatus.NoActivePlayback, "没有可停止的客舱广播。");
         }
 
+        var stoppingDevice = _audio.IsDeviceManaged && MatchingActive() is not null;
         if (_run.CurrentIndex < _run.Segments.Count)
         {
             CancelCurrent(_run.Segments[_run.CurrentIndex]);
@@ -267,7 +278,8 @@ public sealed class CabinAnnouncementService
         }
 
         _run.Status = CabinAnnouncementRunStatus.Cancelled;
-        return Control(CabinAnnouncementControlStatus.Stopped, "客舱广播已停止，未播报段落已取消。");
+        return Control(CabinAnnouncementControlStatus.Stopped, stoppingDevice
+            ? "已取消剩余客舱广播并请求停止设备，等待设备终态确认。" : "客舱广播已停止，未播报段落已取消。");
     }
 
     /// <summary>
@@ -289,7 +301,8 @@ public sealed class CabinAnnouncementService
         segment.Status = CabinAnnouncementSegmentStatus.Pending;
         segment.RequestId = null;
         _run.Status = CabinAnnouncementRunStatus.Suspended;
-        return Control(CabinAnnouncementControlStatus.Interrupted, "客舱广播已暂停在剩余段落，等待恢复。");
+        return Control(CabinAnnouncementControlStatus.Interrupted, _audio.IsDeviceManaged
+            ? "已请求停止设备并保留剩余段落；设备确认终态后方可重新输出。" : "客舱广播已暂停在剩余段落，等待恢复。");
     }
 
     public CabinAnnouncementControlResult ResumeInterrupted()

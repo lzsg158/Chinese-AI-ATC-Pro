@@ -93,6 +93,13 @@ public sealed class HostCabinAnnouncementWorkspace : IDisposable
 
     public void Refresh(string aircraftKey) => ServiceFor(aircraftKey).Refresh();
 
+    /// <summary>Reconcile existing segmented runs after actual shared device callbacks.</summary>
+    public void RefreshAll()
+    {
+        if (_disposed) return;
+        foreach (var service in _services.Values) service.Refresh();
+    }
+
     public HostCabinAnnouncementSnapshot GetSnapshot(string aircraftKey)
     {
         var key = NormalizeKey(aircraftKey);

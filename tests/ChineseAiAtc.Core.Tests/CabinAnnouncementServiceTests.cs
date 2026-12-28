@@ -10,6 +10,33 @@ public sealed class CabinAnnouncementServiceTests
     private static readonly DateTimeOffset Start = new(2026, 12, 25, 10, 0, 0, TimeSpan.Zero);
 
     [TestMethod]
+    public void DeviceModeCabinSegmentsAdvanceOnlyAfterConfirmedOutput()
+    {
+        var manager = new GlobalAudioManager();
+        var owner = manager.AttachDeviceOutput();
+        var service = new CabinAnnouncementService(manager);
+        Assert.IsTrue(service.StartManual(CabinAnnouncementKind.Welcome, CabinAnnouncementLanguage.Both).IsStarted);
+        var reserved = owner.StartNext(Start);
+        Assert.AreEqual(CabinAnnouncementRunStatus.Queued, service.Snapshot().Status);
+        Assert.AreEqual(CabinAnnouncementSegmentStatus.Queued, service.Snapshot().Segments[0].Status);
+        Assert.IsTrue(owner.ConfirmStarted(reserved.PlaybackId!));
+        Assert.AreEqual(CabinAnnouncementRunStatus.Playing, service.Snapshot().Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.DeviceManaged, manager.CompletePlayback(reserved.PlaybackId!).Status);
+        Assert.AreEqual(0, service.Snapshot().CurrentSegmentIndex);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed, owner.Finish(reserved.PlaybackId!, AudioPlaybackOperationStatus.Completed, Start).Status);
+        Assert.AreEqual(1, service.Snapshot().CurrentSegmentIndex);
+        Assert.AreEqual(1, manager.PendingCount);
+        var next = owner.StartNext(Start);
+        Assert.IsTrue(owner.ConfirmStarted(next.PlaybackId!));
+        var stopped = service.Stop();
+        StringAssert.Contains(stopped.Message, "等待设备终态");
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackAlreadyActive, owner.StartNext(Start).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Cancelled, owner.Finish(next.PlaybackId!, AudioPlaybackOperationStatus.Completed, Start).Status);
+        Assert.AreEqual(CabinAnnouncementRunStatus.Cancelled, service.Snapshot().Status);
+        Assert.AreEqual(1, service.Snapshot().Segments.Count(segment => segment.Status == CabinAnnouncementSegmentStatus.Completed));
+    }
+
+    [TestMethod]
     public void BilingualRunOrdersSegmentsAndPlaysOneRequestAtATime()
     {
         var manager = new GlobalAudioManager();

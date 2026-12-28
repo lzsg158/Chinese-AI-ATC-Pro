@@ -1019,6 +1019,17 @@ public partial class MainWindow : Window
             SendByKeyButton.IsEnabled = false;
             RemoveButton.IsEnabled = false;
             _phaseComboAircraftKey = null;
+            // Collection refresh can temporarily clear WPF selection. Revoke
+            // only after restoration has had a chance to complete.
+            if (_speech is not null && _selectedVoiceKey is not null)
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                {
+                    if (!_closing && SessionGrid.SelectedItem is not AtcSessionSummary && _selectedVoiceKey is not null)
+                    {
+                        _selectedVoiceKey = _selectionSessionId = null;
+                        _speech.Select(null);
+                    }
+                }));
             return;
         }
 
@@ -1497,11 +1508,12 @@ public partial class MainWindow : Window
             || _bridgeSupervisor?.LatestTelemetry is not { } latest
             || latest.CurrentAgeSeconds is < 0 or > 2.0
             || latest.Generation == 0 || latest.Generation > long.MaxValue
+            || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var flightSequence)
             || !BridgeRadioTelemetryParser.TryParse(latest.Json, DateTimeOffset.UtcNow, out var radio)
             || radio.TransmitRadio is not (RadioUnit.COM1 or RadioUnit.COM2)) return null;
         var state = radio.TransmitRadio == RadioUnit.COM1 ? radio.Com1 : radio.Com2;
         return state.ActiveFrequencyMHz is { } mhz
-            ? new HostSpeechRadioBinding(state.RadioUnit, mhz, (long)latest.Generation, latest.ProcessInstance) : null;
+            ? new HostSpeechRadioBinding(state.RadioUnit, mhz, (long)latest.Generation, latest.ProcessInstance, flightSequence) : null;
     }
 
     private void OnSpeechStatus(HostSpeechStatus status)
@@ -1516,7 +1528,12 @@ public partial class MainWindow : Window
     {
         if (_closing) return;
         _speech.Poll();
-        try { await _speech.PumpOnceAsync(); }
+        try
+        {
+            _cabinAnnouncements.RefreshAll();
+            await _speech.PumpOnceAsync();
+            if (!_closing) _cabinAnnouncements.RefreshAll();
+        }
         catch { if (!_closing) OnSpeechStatus(new("语音运行失败；继续使用文本。")); }
     }
 

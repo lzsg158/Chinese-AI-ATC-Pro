@@ -72,6 +72,6 @@ public sealed class HostDoubaoSpeechSynthesizer(DoubaoTtsSettings settings) : IH
 /// <summary>Only the caller's verified current session radio observation. No
 /// catalogue value or user text supplies live radio evidence. In offline tests
 /// the source is injected explicitly alongside the device simulator.</summary>
-public sealed record HostSpeechRadioBinding(RadioUnit Unit, decimal ActiveFrequencyMHz, long Generation, Guid ProcessInstance = default);
+public sealed record HostSpeechRadioBinding(RadioUnit Unit, decimal ActiveFrequencyMHz, long Generation, Guid ProcessInstance = default, ulong FlightSequence = 0);
 public enum HostPilotMessageSource { Text, Speech, OfflineSimulation, DeviceReadback, OfflineDeviceReadback }
 public sealed record HostSpeechStatus(string Message, string? Transcript = null, string? SpeakingText = null);

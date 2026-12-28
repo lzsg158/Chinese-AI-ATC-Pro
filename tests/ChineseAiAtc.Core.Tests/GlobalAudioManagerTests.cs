@@ -8,6 +8,42 @@ namespace ChineseAiAtc.Core.Tests;
 public sealed class GlobalAudioManagerTests
 {
     [TestMethod]
+    public void DeviceOwner_OnlyRealCallbacksReleaseSlotAndLateCompletionAfterStopIsCancelled()
+    {
+        var manager = new GlobalAudioManager(new GlobalAudioQueue(3));
+        var device = manager.AttachDeviceOutput();
+        var now = new DateTimeOffset(2026, 12, 29, 0, 0, 0, TimeSpan.Zero);
+        var startedEvents = 0;
+        manager.PlaybackStarted += _ => startedEvents++;
+        Assert.IsTrue(manager.Enqueue(new() { RequestId = "cabin", Text = "cabin", Role = AudioRole.CabinCrew,
+            Priority = AudioPriority.Normal, OutputChannel = "cabin" }).IsEnqueued);
+        Assert.IsTrue(manager.Enqueue(new() { RequestId = "routine", Text = "routine", Role = AudioRole.AtcController,
+            Priority = AudioPriority.ControllerRoutine }).IsEnqueued);
+        Assert.IsTrue(manager.Enqueue(new() { RequestId = "clearance", Text = "clearance", Role = AudioRole.AtcController,
+            Priority = AudioPriority.High, OutputChannel = "radio" }).IsEnqueued);
+        Assert.AreEqual(AudioQueueEnqueueStatus.QueueFull, manager.Enqueue(new() { RequestId = "full", Text = "full" }).Status);
+        var active = device.StartNext(now);
+        Assert.AreEqual("clearance", active.Request!.RequestId);
+        Assert.AreEqual(0, startedEvents);
+        Assert.IsFalse(manager.HasOutputStarted(active.PlaybackId!));
+        Assert.AreEqual(AudioQueueEnqueueStatus.DuplicateRequestId, manager.Enqueue(active.Request).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackAlreadyActive, device.StartNext(now).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.DeviceManaged, manager.CompletePlayback(active.PlaybackId!).Status);
+        Assert.IsTrue(device.ConfirmStarted(active.PlaybackId!));
+        Assert.AreEqual(1, startedEvents);
+        Assert.IsFalse(device.ConfirmStarted(active.PlaybackId!));
+        Assert.AreEqual(AudioPlaybackOperationStatus.WaitingForStopConfirmation, manager.CancelPlayback(active.PlaybackId!).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.DeviceManaged, manager.ConfirmStopped(active.PlaybackId!).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.PlaybackAlreadyActive, device.StartNext(now).Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Cancelled, device.Finish(active.PlaybackId!, AudioPlaybackOperationStatus.Completed, now).Status);
+        var routine = device.StartNext(now);
+        Assert.AreEqual("routine", routine.Request!.RequestId);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Failed, device.Finish(routine.PlaybackId!, AudioPlaybackOperationStatus.Completed, now).Status);
+        Assert.AreEqual("cabin", device.StartNext(now).Request!.RequestId);
+        Assert.AreEqual(1, startedEvents);
+    }
+
+    [TestMethod]
     public void StartNext_EnforcesOneActivePlaybackAndExactCompletion()
     {
         var manager = new GlobalAudioManager();
