@@ -28,6 +28,12 @@ public sealed class HostSessionWorkspace
     public event Action<string, string?>? FlightPlanChanged;
 
     private readonly AtcSessionManager _manager;
+    public HostRadioHandoffWorkspace? RadioHandoffs { get; private set; }
+    internal void AttachHandoffWorkspace(HostRadioHandoffWorkspace workspace)
+    {
+        if (RadioHandoffs is not null) throw new InvalidOperationException("移交工作区已挂载。");
+        RadioHandoffs = workspace;
+    }
     private readonly AtcIntentParser _recognizedFieldParser = new();
     private readonly IAtcSessionEventJournalSink? _eventJournalSink;
     private HostOperationalClearanceRuntime? _clearanceRuntime;
@@ -503,7 +509,7 @@ public sealed class HostSessionWorkspace
             || routed.AircraftKey is not { } key)
             return new(HostClearanceAttemptStatus.NotApplicable);
 
-        if (response.ClearanceReadbackStatus is not null)
+        if (response.ClearanceReadbackStatus is not null || response.HandoffReadbackStatus is not null)
             return new(HostClearanceAttemptStatus.NotApplicable);
 
         var scenario = response.RecognizedIntent switch
@@ -620,6 +626,7 @@ public sealed class HostSessionWorkspace
 
     public void Refresh()
     {
+        RadioHandoffs?.Refresh();
         var summaries = _manager.GetSessionSummaries();
         Sessions.Clear();
         foreach (var summary in summaries)

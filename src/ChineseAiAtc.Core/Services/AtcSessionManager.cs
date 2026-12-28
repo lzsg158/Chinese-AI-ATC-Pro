@@ -363,7 +363,7 @@ public sealed class AtcSessionManager
                     return failure;
 
                 session = resolved;
-                if (session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                if (session.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, key, message, normalizedEventId);
                 needsAi = parsed.Intent == AtcIntent.Unknown
                     && parsed.UntrustedFields.Count == 0;
@@ -386,7 +386,7 @@ public sealed class AtcSessionManager
                         Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."),
                         aircraftKey: key);
 
-                if (session!.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                if (session!.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, key, message, normalizedEventId);
                 var processed = session.ProcessPilotMessageWithAiCandidate(
                     message,
@@ -442,7 +442,7 @@ public sealed class AtcSessionManager
                     return failure;
 
                 session = resolved;
-                if (session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                if (session.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, targetKey, message, normalizedEventId);
                 needsAi = parsed.Intent == AtcIntent.Unknown
                     && parsed.UntrustedFields.Count == 0;
@@ -464,7 +464,7 @@ public sealed class AtcSessionManager
                         normalizedEventId,
                         Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."));
 
-                if (session!.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                if (session!.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, targetKey, message, normalizedEventId);
                 var processed = session.ProcessPilotMessageWithAiCandidate(
                     message,

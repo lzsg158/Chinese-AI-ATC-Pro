@@ -53,7 +53,17 @@
 
         <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <GroupBox Header="手动调谐（经 Bridge 请求，非真实 COM 验收）" Padding="8" Margin="0,0,0,8">
+                <GroupBox Header="V2 席位移交" Padding="8" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock x:Name="HandoffStatusText" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button x:Name="BeginHandoffButton" Padding="12,4" Content="申请移交" Click="BeginHandoffButton_Click" />
+                            <Button x:Name="CancelHandoffButton" Margin="8,0,0,0" Padding="12,4" Content="取消移交" Click="CancelHandoffButton_Click" />
+                        </WrapPanel>
+                        <TextBlock x:Name="HandoffPhraseText" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Header="手动调谐（非移交，经 Bridge 请求）" Padding="8" Margin="0,0,0,8">
                     <StackPanel>
                         <WrapPanel>
                             <TextBlock VerticalAlignment="Center" Text="电台：" />

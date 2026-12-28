@@ -1,4 +1,11 @@
+using ChineseAiAtc.Core.Models;
+
 namespace ChineseAiAtc.Core.Services;
+
+/// <summary>Verified logical chain activation; no geographic fix or boundary is inferred.</summary>
+public sealed record ActiveAirspaceRouteSnapshot(Guid Stamp, long FlightPlanVersion,
+    RealAtcRouteResolution Resolution, string CoverageVersion, string FrequencyVersion,
+    IReadOnlyList<string> FrequencyIds);
 
 /// <summary>
 /// Offline plan, not a clearance, radio acknowledgement or evidence of simulator position.
@@ -36,6 +43,28 @@ public sealed class RouteReleaseGate
     }
 
     private ActiveRouteSnapshot? _active;
+    private ActiveAirspaceRouteSnapshot? _airspaceActive;
+    public ActiveAirspaceRouteSnapshot? AirspaceActive
+    {
+        get { lock (_sync) return _airspaceActive; }
+    }
+
+    // Called only by the V2 owner, which checks the exact registered session,
+    // current logical segment and already-flown prefix before publishing.
+    internal ActiveAirspaceRouteSnapshot? PublishAirspace(
+        RealAtcRouteResolution resolution, long flightPlanVersion)
+    {
+        if (flightPlanVersion <= 0 || !resolution.IsAvailable
+            || !RealAtcRouteResolver.TryGetVerifiedMetadata(resolution,
+                out var f, out var c, out var ids)) return null;
+        lock (_sync)
+        {
+            if (_active is not null) return null;
+            _airspaceActive = new(Guid.NewGuid(), flightPlanVersion, resolution, c, f, ids);
+            _onActivationChanged?.Invoke();
+            return _airspaceActive;
+        }
+    }
 
     public ActiveRouteSnapshot? Active
     {
@@ -75,6 +104,12 @@ public sealed class RouteReleaseGate
     {
         lock (_sync)
         {
+            if (_airspaceActive is { } logical && logical.Stamp == expectedStamp)
+            {
+                _airspaceActive = logical with { Stamp = Guid.NewGuid() };
+                _onActivationChanged?.Invoke();
+                return true;
+            }
             if (_active is null || _active.Stamp != expectedStamp)
                 return false;
             _active = _active with { Stamp = Guid.NewGuid() };
@@ -91,6 +126,9 @@ public sealed class RouteReleaseGate
         if (plan?.Legs is null || plan.DeparturePositionId is null || plan.ApproachPositionId is null)
             return Reject("TERMINALS_REQUIRED: 须提供完整计划及离场与进近席位。");
 
+        if (AirspaceActive is not null)
+            return Reject("AIRSPACE_ACTIVE: 当前使用已验证逻辑航段，不得混用航点目录。");
+
         // Copy before hashing. Caller-owned lists must never change an active plan after publication.
         // Review and copying happen outside the lock; competing operations recheck the incumbent.
         var frozen = plan with { Legs = Array.AsReadOnly(plan.Legs.ToArray()) };
@@ -102,7 +140,7 @@ public sealed class RouteReleaseGate
 
         lock (_sync)
         {
-            if (!ReferenceEquals(incumbent, _active))
+            if (_airspaceActive is not null || !ReferenceEquals(incumbent, _active))
                 return new(false, _active, new[] { "STALE_ACTIVATION: 预检期间原版本已经改变。" });
 
             // A radio handoff may have advanced the leg while the plan was checked.

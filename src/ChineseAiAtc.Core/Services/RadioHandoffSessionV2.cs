@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
@@ -35,6 +37,110 @@ public sealed class RadioHandoffSessionV2
     private CenterBoundaryV2? boundary;
     private int centerLeg;
     private IReadOnlyList<RouteAssignment>? trackedAssignments;
+    private readonly bool hostBound;
+    private int hostSegment;
+    private ActiveFlightPlan? hostPlan;
+    private string? hostCallsign;
+    private bool hostReadbackCorrect;
+    private bool hostPhraseIssued;
+    private bool hostStandbyVerified;
+    private string? hostTargetName;
+
+    /// <summary>Use the actual Host session, never a competing ATC message engine.</summary>
+    public RadioHandoffSessionV2(RadioWriteCoordinatorV2 writes, AtcSession hostSession,
+        string initialId)
+    {
+        this.writes = writes ?? throw new ArgumentNullException(nameof(writes));
+        session = hostSession ?? throw new ArgumentNullException(nameof(hostSession));
+        ArgumentException.ThrowIfNullOrWhiteSpace(initialId);
+        positionId = initialId;
+        hostBound = true;
+        CenterRoutes = new RouteReleaseGate(Gate, OnActivationChanged, CanPublishAt);
+        if (!session.AttachHostHandoff(this))
+            throw new InvalidOperationException("Host 会话已有移交所有者或待处理移交。");
+    }
+
+    public bool HasPendingHostHandoff { get { lock (Gate) return hostBound && pending is not null; } }
+    public bool HostReadbackCorrect { get { lock (Gate) return hostBound && pending is not null && hostReadbackCorrect; } }
+    public int HostSegmentIndex { get { lock (Gate) return hostSegment; } }
+
+    /// <summary>Publish a verified logical chain, retaining the traversed prefix on re-release.</summary>
+    public ActiveAirspaceRouteSnapshot? PublishHostRoute(RealAtcRouteResolution resolved, int index)
+    {
+        ArgumentNullException.ThrowIfNull(resolved);
+        lock (Gate)
+        {
+            if (!hostBound || session.ActiveFlightPlan is not { } plan
+                || !RealAtcRouteResolver.IsVerifiedForBroadcast(resolved)
+                || index < 0 || index >= resolved.Segments.Count
+                || resolved.Segments[index].SegmentId != positionId
+                || StationFor(resolved.Segments[index].UnitKind) != session.ActiveStation)
+                return null;
+            var previous = CenterRoutes.AirspaceActive;
+            if (previous is not null && (index != hostSegment
+                || previous.Resolution.OriginAirportId != resolved.OriginAirportId
+                || !previous.Resolution.Segments.Take(index + 1).SequenceEqual(resolved.Segments.Take(index + 1))))
+                return null;
+            hostSegment = index;
+            hostPlan = plan;
+            hostCallsign = session.Aircraft.Callsign;
+            return CenterRoutes.PublishAirspace(resolved, plan.PreviewVersion);
+        }
+    }
+
+    private bool HostContextCurrent(HandoffOperationContext c) =>
+        !hostBound || (ReferenceEquals(hostPlan, session.ActiveFlightPlan)
+            && hostCallsign == session.Aircraft.Callsign
+            && session.CurrentFlightPhase == c.FlightPhase
+            && session.ActiveStation == c.SourceStation && c.SourcePositionId == positionId
+            && CenterRoutes.AirspaceActive is { } active && active.Stamp.ToString("N") == c.PlanVersion
+            && c.LegIndex == hostSegment
+            && writes.UtcNow >= c.StartedAtUtc
+            && writes.UtcNow - c.StartedAtUtc <= HandoffV2ContractValidator.DefaultMaximumObservationAge);
+
+    private RadioRouteV2? VerifiedHostRoute(RadioUnit unit, bool center)
+    {
+        var active = CenterRoutes.AirspaceActive;
+        if (!hostBound || active is null || !ReferenceEquals(hostPlan, session.ActiveFlightPlan)
+            || hostCallsign != session.Aircraft.Callsign || hostSegment >= active.Resolution.Segments.Count - 1)
+            return null;
+        var from = active.Resolution.Segments[hostSegment];
+        var to = active.Resolution.Segments[hostSegment + 1];
+        if (from.SegmentId != positionId || StationFor(from.UnitKind) != session.ActiveStation
+            || (from.UnitKind == AtcAirspaceUnitKind.AreaControl && to.UnitKind == AtcAirspaceUnitKind.AreaControl) != center
+            || from.SpacingKHz != to.SpacingKHz || from.FrequencyMHz == to.FrequencyMHz)
+            return null;
+        return new(active.Stamp.ToString("N"), active.CoverageVersion, active.FrequencyVersion,
+            active.Resolution.RouteId!, hostSegment, from.SegmentId, to.SegmentId,
+            StationFor(to.UnitKind), unit, from.FrequencyMHz, to.FrequencyMHz, to.SpacingKHz)
+        { DirectedHandoffLinkId = center ? null : $"AIRSPACE/{active.Resolution.RouteId}/{hostSegment}" };
+    }
+
+    public RadioRouteV2? PrepareHostRoute(RadioUnit unit, string confirmedSourceSegmentId)
+    {
+        lock (Gate)
+        {
+            if (!hostBound || confirmedSourceSegmentId != positionId) return null;
+            var direct = VerifiedHostRoute(unit, false);
+            if (direct is not null) { SetRoute(direct); return direct; }
+            var cross = VerifiedHostRoute(unit, true);
+            if (cross is null || CenterRoutes.AirspaceActive is not { } active) return null;
+            CenterChannelV2 Channel(int i)
+            {
+                var item = active.Resolution.Segments[i];
+                return new(item.SegmentId, active.FrequencyIds[i], item.FrequencyOrigin, true,
+                    new FrequencyAssignment { RadioUnit = unit, FrequencyMHz = item.FrequencyMHz, SpacingKHz = item.SpacingKHz });
+            }
+            return SetCenterBoundary(new(active.Stamp, hostSegment, confirmedSourceSegmentId,
+                active.FrequencyVersion, Channel(hostSegment), Channel(hostSegment + 1)));
+        }
+    }
+
+    public void CancelHostHandoff()
+    {
+        lock (Gate) { if (hostBound) { Invalidate(); route = null; boundary = null; } }
+    }
+
 
     public RouteReleaseGate CenterRoutes { get; }
 
@@ -55,7 +161,13 @@ public sealed class RadioHandoffSessionV2
     private void Invalidate()
     {
         if (pending is not null) writes.Revoke(pending);
-        if (session.PendingHandoffId is not null) session.CancelControllerHandoff();
+        if (session.PendingHandoffId is not null
+            && (!hostBound || pending?.HandoffId == session.PendingHandoffId))
+            session.CancelControllerHandoff();
+        hostReadbackCorrect = false;
+        hostPhraseIssued = false;
+        hostStandbyVerified = false;
+        hostTargetName = null;
         pending = null;
         notice = null;
         contact = null;
@@ -68,6 +180,7 @@ public sealed class RadioHandoffSessionV2
         Invalidate();
         route = null;
         boundary = null;
+        if (CenterRoutes.AirspaceActive is not null) return;
         var assignments = CenterRoutes.Active!.Assignments;
         if (!ReferenceEquals(assignments, trackedAssignments))
         {
@@ -94,7 +207,10 @@ public sealed class RadioHandoffSessionV2
     {
         lock (Gate)
         {
-            var resolved = CanCrossCenter ? approval?.Resolve(CenterRoutes, positionId, centerLeg) : null;
+            var resolved = !CanCrossCenter ? null : hostBound
+                ? (CenterRoutes.AirspaceActive is { } active
+                    ? approval?.ResolveAirspace(active, positionId, hostSegment) : null)
+                : approval?.Resolve(CenterRoutes, positionId, centerLeg);
             if (resolved is not null && approval == boundary && route == resolved) return route;
             Invalidate();
             boundary = resolved is null ? null : approval;
@@ -103,8 +219,12 @@ public sealed class RadioHandoffSessionV2
         }
     }
 
-    private bool Expected(RadioRouteV2 candidate) => boundary is null
-        ? candidate.Target == session.ExpectedNextStation
+    private bool Expected(RadioRouteV2 candidate) => hostBound
+        ? (boundary is null
+            ? candidate == VerifiedHostRoute(candidate.Unit, false) && candidate.Target == session.ExpectedNextStation
+            : CanCrossCenter && CenterRoutes.AirspaceActive is { } active
+                && candidate == boundary.ResolveAirspace(active, positionId, hostSegment))
+        : boundary is null ? candidate.Target == session.ExpectedNextStation
         : CanCrossCenter && candidate == boundary.Resolve(CenterRoutes, positionId, centerLeg);
 
     public void SetRoute(RadioRouteV2? approved)
@@ -147,7 +267,56 @@ public sealed class RadioHandoffSessionV2
 
     public ReadbackVerificationResult VerifyReadback(string message)
     {
-        lock (Gate) return session.VerifyReadback(message);
+        lock (Gate)
+        {
+            if (!hostBound) return session.VerifyReadback(message);
+            if (pending is not { } c || !HostContextCurrent(c) || !Authorized(c) || !HostAvailabilityCurrent())
+            {
+                Invalidate();
+                return new() { Status = ReadbackStatus.NoPendingInstruction };
+            }
+            if (!hostPhraseIssued || hostReadbackCorrect)
+                return new() { InstructionId = c.HandoffId, Status = ReadbackStatus.NoPendingInstruction };
+            var parts = Regex.Split(message ?? "", "[，,。；;]+").Select(x => x.Trim())
+                .Where(x => x.Length > 0).ToArray();
+            var errors = new List<ReadbackMismatch>();
+            var callsign = parts.ElementAtOrDefault(0);
+            var target = parts.ElementAtOrDefault(1);
+            var frequency = parts.ElementAtOrDefault(2);
+            if (!AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var actual)
+                || !AirlineCallsignCatalog.TryNormalizeCallsign(session.Aircraft.Callsign, out var expected)
+                || actual != expected)
+                errors.Add(new(ReadbackField.Callsign, session.Aircraft.Callsign, callsign, callsign is null));
+            var controller = "联系" + hostTargetName;
+            var channel = "频率" + c.TargetFrequencyMHz.ToString("0.000", CultureInfo.InvariantCulture);
+            if (target != controller)
+                errors.Add(new(ReadbackField.NextController, controller, target, target is null));
+            if (frequency != channel || parts.Length > 3)
+                errors.Add(new(ReadbackField.NextFrequency, channel, frequency, frequency is null));
+            var status = errors.Count == 0 ? ReadbackStatus.Correct
+                : errors.Any(x => !x.IsMissing) ? ReadbackStatus.Incorrect : ReadbackStatus.Incomplete;
+            hostReadbackCorrect = status == ReadbackStatus.Correct;
+            return new() { InstructionId = c.HandoffId, Status = status, Mismatches = errors.AsReadOnly() };
+        }
+    }
+
+    internal AtcResponse ProcessHostReadback(string message)
+    {
+        lock (Gate)
+        {
+            var result = VerifyReadback(message);
+            return new() { Callsign = session.Aircraft.Callsign, Station = session.ActiveStation,
+                Language = session.PhraseologyLanguage, HandoffReadbackStatus = result.Status,
+                Text = result.Status switch
+                {
+                    ReadbackStatus.Correct => "移交复诵正确，等待备用频率调谐与回执核验。",
+                    ReadbackStatus.Incorrect => "移交复诵错误，请完整重述呼号、目标席位和频率；保持当前频率。",
+                    ReadbackStatus.Incomplete => "移交复诵不完整，请完整重述呼号、目标席位和频率；保持当前频率。",
+                    _ => pending is null ? "移交已失效，未处理本通话；请重新申请。"
+                        : "移交正在核验，暂不处理其他通话。"
+                }
+            };
+        }
     }
 
     // The host supplies monotonically increasing ownership/connection versions.
@@ -197,9 +366,10 @@ public sealed class RadioHandoffSessionV2
                 return null;
             var target = new FrequencyAssignment { RadioUnit = approved.Unit,
                 FrequencyMHz = approved.TargetMHz, SpacingKHz = approved.SpacingKHz };
-            var result = boundary is null
-                ? session.TryBeginControllerHandoff(approved.Target, target)
-                : session.BeginCenterCrossing(target);
+            var result = hostBound
+                ? session.BeginHostHandoff(this, approved.Target, target, boundary is not null, writes.UtcNow)
+                : boundary is null ? session.TryBeginControllerHandoff(approved.Target, target)
+                    : session.BeginCenterCrossing(target);
             if (result.Status != ControllerHandoffStatus.PendingRadioVerification) return null;
             try
             {
@@ -214,18 +384,25 @@ public sealed class RadioHandoffSessionV2
                     availabilitySource?.Generation, availabilitySource?.SequenceBaseline ?? 0,
                     approved.Unit, approved.SourceMHz, standbyMHz, approved.TargetMHz,
                     approved.SpacingKHz, session.PendingHandoffStartedAt!.Value, epoch);
+                pending = c;
                 if (!writes.Current(c)) { Invalidate(); return null; }
                 contact = new HandoffContactV2(c);
                 availability = availabilitySource is null ? null : new HandoffAvailabilityV2(c);
                 pending = c;
+                if (hostBound && !HostContextCurrent(c)) { Invalidate(); return null; }
                 return c;
             }
-            catch { Invalidate(); throw; }
+            catch
+            {
+                if (hostBound && pending is null && session.PendingHandoffId is not null)
+                    session.CancelControllerHandoff();
+                Invalidate(); throw;
+            }
         }
     }
 
     private bool Authorized(HandoffOperationContext c) =>
-        c == pending && writes.Current(c) && c.HandoffId == session.PendingHandoffId
+        c == pending && HostContextCurrent(c) && writes.Current(c) && c.HandoffId == session.PendingHandoffId
         && session.PendingReadbackInstruction is null && session.ActiveReadbackPlaybackId is null
         && session.IsHandoffTransferAuthorized && c.FlightPhaseVersion == phaseVersion
         && c.FlightPhase == session.CurrentFlightPhase && c.SourcePositionId == positionId
@@ -279,10 +456,17 @@ public sealed class RadioHandoffSessionV2
             // Begin/Authorized already require the expected phase and current
             // control epoch. Do not infer an early transfer from an instruction
             // or let a caller select a different condition.
-            return formatter.FormatVerifiedHandoff(safe with
+            if (hostBound && (hostPhraseIssued || !HostAvailabilityCurrent())) return formatter.Generate(safe);
+            var result = formatter.FormatVerifiedHandoff(safe with
             {
                 HandoffCondition = AtcPhraseologyHandoffCondition.Immediate
             });
+            if (hostBound && result.Status == AtcPhraseologyStatus.Ready)
+            {
+                hostPhraseIssued = true;
+                hostTargetName = next.DisplayName;
+            }
+            return result;
         }
     }
 
@@ -297,13 +481,41 @@ public sealed class RadioHandoffSessionV2
         _ => AtcStation.Unknown
     };
 
+    private bool HostAvailabilityCurrent() => availability?.Read(writes.UtcNow) is { } evidence
+        && evidence.Target.Status == ControllerAvailabilityStatus.Available
+        && evidence.DirectedLink.Status == ControllerAvailabilityStatus.Available;
+
+    private bool HostCanWrite(HandoffOperationContext context) => !hostBound
+        || (hostReadbackCorrect && HostAvailabilityCurrent());
+
     public Task<bool> DispatchAsync(HandoffOperationContext c, string id, RadioOperationKind kind,
         RadioCapabilitySnapshot caps, RadioObservation before, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(c);
         lock (Gate)
-            return Authorized(c) ? writes.TryDispatchAsync(c, id, kind, caps, before, token)
+            return Authorized(c) && HostCanWrite(c)
+                && (!hostBound || kind == RadioOperationKind.TuneStandby || hostStandbyVerified)
+                ? writes.TryDispatchAsync(c, id, kind, caps, before, token)
                 : Task.FromResult(false);
+    }
+
+    public bool TryVerifyStandby(RadioCommandSettlement proof, RadioObservation after)
+    {
+        lock (Gate)
+        {
+            if (!hostBound || proof.Request.SessionId != session.SessionId
+                || proof.Kind != RadioOperationKind.TuneStandby) return false;
+            var outcome = writes.Reconcile(proof, after);
+            if (outcome == RadioWriteResolution.StillBlocked || proof.Request != pending) return false;
+            if (outcome == RadioWriteResolution.Verified && Authorized(proof.Request)
+                && HostCanWrite(proof.Request))
+            {
+                hostStandbyVerified = true;
+                return true;
+            }
+            Invalidate();
+            return false;
+        }
     }
 
     // A cancelled request still needs reconciliation to release the physical device.
@@ -316,19 +528,24 @@ public sealed class RadioHandoffSessionV2
             if (c.SessionId != session.SessionId) return false;
             var resolution = writes.Reconcile(proof, after);
             if (resolution == RadioWriteResolution.StillBlocked || c != pending) return false;
-            if (resolution != RadioWriteResolution.Verified || !Authorized(c))
+            if (resolution != RadioWriteResolution.Verified || !Authorized(c) || !HostCanWrite(c))
             {
                 Invalidate();
                 return false;
             }
             if (proof.Kind != RadioOperationKind.ActivateStandby) return false;
-            var result = session.TryConfirmControllerHandoff(c.TargetStation, new RadioState
+            if (hostBound && !hostStandbyVerified) { Invalidate(); return false; }
+            var radio = new RadioState
             {
                 RadioUnit = after.RadioUnit, IsAvailable = true, ObservedAt = after.ObservedAtUtc,
                 ActiveFrequencyMHz = after.ActiveFrequencyMHz, StandbyFrequencyMHz = after.StandbyFrequencyMHz
-            });
+            };
+            var result = hostBound
+                ? session.ConfirmHostHandoff(this, c.TargetStation, radio, writes.UtcNow)
+                : session.TryConfirmControllerHandoff(c.TargetStation, radio);
             if (result.Status != ControllerHandoffStatus.Completed) { Invalidate(); return false; }
-            if (boundary is not null) centerLeg = boundary.SourceLegIndex + 1;
+            if (hostBound) hostSegment++;
+            else if (boundary is not null) centerLeg = boundary.SourceLegIndex + 1;
             positionId = c.TargetPositionId;
             contact!.Switched(after, writes.UtcNow);
             availability = null;
@@ -365,8 +582,18 @@ public sealed class RadioHandoffSessionV2
         var digest = observation.Status == ControllerAvailabilityStatus.Unavailable && !evidence.IsEmpty
             ? Convert.ToHexString(SHA256.HashData(evidence)) : null;
         lock (Gate)
-            return availability is not null && Authorized(request)
+        {
+            var changed = availability is not null && Authorized(request)
                 && availability.Record(observation, digest, writes.UtcNow);
+            if (changed && hostBound && availability!.Read(writes.UtcNow) is { } snapshot)
+            {
+                var subject = observation.SubjectKind == ControllerAvailabilitySubjectKind.Position
+                    ? snapshot.Target : snapshot.DirectedLink;
+                if (subject.Status != ControllerAvailabilityStatus.Available)
+                    Invalidate();
+            }
+            return changed;
+        }
     }
 
     public bool RevokeAvailabilitySource(HandoffOperationContext request)
@@ -375,7 +602,8 @@ public sealed class RadioHandoffSessionV2
         lock (Gate)
         {
             if (availability is null || !Authorized(request)) return false;
-            availability = null;
+            if (hostBound) Invalidate();
+            else availability = null;
             return true;
         }
     }

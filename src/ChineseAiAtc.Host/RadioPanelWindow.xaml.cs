@@ -13,7 +13,9 @@ public partial class RadioPanelWindow : Window
     private readonly HostSessionWorkspace _sessions;
     private readonly LiveAirportBridgeSupervisor? _bridgeSupervisor;
     private readonly DispatcherTimer _timer;
+    private readonly Action<string>? _handoffLog;
     private bool _refreshing;
+    private bool _startingHandoff;
     private RadioUnit? _selectedTransmit;
     private RadioPanelShortcutAnalysis? _shortcutPreview;
 
@@ -21,12 +23,14 @@ public partial class RadioPanelWindow : Window
         HostRadioPanelWorkspace radios,
         HostSessionWorkspace sessions,
         string? preferredAircraftKey = null,
-        LiveAirportBridgeSupervisor? bridgeSupervisor = null)
+        LiveAirportBridgeSupervisor? bridgeSupervisor = null,
+        Action<string>? handoffLog = null)
     {
         InitializeComponent();
         _radios = radios;
         _sessions = sessions;
         _bridgeSupervisor = bridgeSupervisor;
+        _handoffLog = handoffLog;
 
         _refreshing = true;
         PttKeyBox.Text = radios.Shortcuts.PttKey;
@@ -59,6 +63,11 @@ public partial class RadioPanelWindow : Window
 
     private async void TuneButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_sessions.RadioHandoffs?.OwnsRadio == true)
+        {
+            TuneStatusText.Text = "V2 已接管无线电控制，禁止直调活动频率。";
+            return;
+        }
         TuneStatusText.Text = "正在等待 Bridge 校验调谐请求…";
         if (_bridgeSupervisor?.CurrentSession is not LiveAirportBridgeHost host)
         {
@@ -93,6 +102,35 @@ public partial class RadioPanelWindow : Window
         {
             TuneButton.IsEnabled = true;
         }
+    }
+
+    private async void BeginHandoffButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_startingHandoff || _sessions.RadioHandoffs is not { } workspace
+            || AircraftCombo.SelectedItem is not AircraftChoice { Key.Length: > 0 } selected) return;
+        _startingHandoff = true;
+        BeginHandoffButton.IsEnabled = false;
+        HandoffPhraseText.Text = "";
+        try
+        {
+            var result = await workspace.BeginAsync(selected.Key);
+            HandoffStatusText.Text = result.Describe();
+            if (result.NewPhraseology is { } phrase)
+            {
+                HandoffPhraseText.Text = phrase + " 请返回主窗口完整复诵。";
+                _handoffLog?.Invoke($"移交话术（未播报）：{phrase}");
+            }
+            else _handoffLog?.Invoke(result.Describe());
+        }
+        finally { _startingHandoff = false; RefreshPanel(); }
+    }
+
+    private void CancelHandoffButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AircraftCombo.SelectedItem is AircraftChoice { Key.Length: > 0 } selected)
+            _sessions.RadioHandoffs?.Cancel(selected.Key);
+        HandoffPhraseText.Text = "";
+        RefreshPanel();
     }
 
     private void AircraftCombo_SelectionChanged(object sender, EventArgs e)
@@ -143,6 +181,17 @@ public partial class RadioPanelWindow : Window
         var view = _radios.Build(
             selected?.Key ?? string.Empty, summary, _selectedTransmit, DateTimeOffset.UtcNow);
         Render(view);
+        var handoff = _sessions.RadioHandoffs?.GetStatus(selected?.Key);
+        HandoffStatusText.Text = handoff?.Describe() ?? "尚未接入真实 COM/控制器，移交不可用。";
+        BeginHandoffButton.IsEnabled = !_startingHandoff && handoff is not null
+            && handoff.Stage is HostHandoffStage.Ready or HostHandoffStage.Failed
+                or HostHandoffStage.Cancelled or HostHandoffStage.Completed;
+        CancelHandoffButton.IsEnabled = handoff?.Stage is HostHandoffStage.AwaitingReadback
+            or HostHandoffStage.Authorized or HostHandoffStage.VerifyingStandby or HostHandoffStage.VerifyingActivation;
+        if (handoff?.Stage is HostHandoffStage.Cancelled or HostHandoffStage.Failed
+            or HostHandoffStage.Completed or HostHandoffStage.Unavailable)
+            HandoffPhraseText.Text = "";
+        if (_sessions.RadioHandoffs?.OwnsRadio == true) TuneButton.IsEnabled = false;
     }
 
     private void Render(RadioPanelView view)

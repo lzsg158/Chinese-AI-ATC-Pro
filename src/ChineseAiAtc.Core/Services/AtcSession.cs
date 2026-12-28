@@ -333,10 +333,27 @@ public sealed class AtcSession
     /// The target frequency must come from the validated project-authored catalogue.
     /// Starting a handoff never changes the active controller or active COM frequency.
     /// </summary>
+    private RadioHandoffSessionV2? _hostHandoff;
+    internal bool HasHostHandoffDialogue => _hostHandoff?.HasPendingHostHandoff == true;
+    internal bool AttachHostHandoff(RadioHandoffSessionV2 owner)
+    {
+        if (_hostHandoff is not null || PendingHandoffId is not null) return false;
+        _hostHandoff = owner;
+        return true;
+    }
+
     public ControllerHandoffResult TryBeginControllerHandoff(
         AtcStation targetStation,
-        FrequencyAssignment targetFrequency) =>
-        BeginHandoff(targetStation, targetFrequency, false);
+        FrequencyAssignment targetFrequency) => _hostHandoff is null
+        ? BeginHandoff(targetStation, targetFrequency, false)
+        : HandoffResult(ControllerHandoffStatus.WrongTarget, "当前会话由 V2 移交工作区管理，禁止旧移交流程。");
+
+    internal ControllerHandoffResult BeginHostHandoff(RadioHandoffSessionV2 owner,
+        AtcStation target, FrequencyAssignment frequency, bool center, DateTimeOffset now) =>
+        ReferenceEquals(owner, _hostHandoff)
+            ? BeginHandoff(target, frequency, center, now)
+            : HandoffResult(ControllerHandoffStatus.WrongTarget, "V2 会话所有者不匹配。");
+
 
     // Only the V2 owner can supply an approved crossing between distinct ACC
     // positions. Role-only callers retain the original AlreadyActive guard.
@@ -347,7 +364,7 @@ public sealed class AtcSession
         && _flightPhaseStateMachine.GetRequiredControllerStation(CurrentFlightPhase) == AtcStation.Center;
 
     private ControllerHandoffResult BeginHandoff(AtcStation targetStation,
-        FrequencyAssignment targetFrequency, bool centerCrossing)
+        FrequencyAssignment targetFrequency, bool centerCrossing, DateTimeOffset? nowUtc = null)
     {
         ArgumentNullException.ThrowIfNull(targetFrequency);
         if (centerCrossing && !InCenterPhase)
@@ -409,7 +426,7 @@ public sealed class AtcSession
 
         PendingHandoffStation = targetStation;
         PendingHandoffFrequency = targetFrequency;
-        PendingHandoffStartedAt = DateTimeOffset.UtcNow;
+        PendingHandoffStartedAt = nowUtc ?? DateTimeOffset.UtcNow;
         PendingHandoffId = Guid.NewGuid().ToString("N");
         _handoffTransferAuthorized = _frequencyTransferMode == FrequencyTransferMode.Automatic;
 
@@ -432,7 +449,18 @@ public sealed class AtcSession
     /// </summary>
     public ControllerHandoffResult TryConfirmControllerHandoff(
         AtcStation targetStation,
-        RadioState radioState)
+        RadioState radioState) => _hostHandoff is null
+        ? ConfirmHandoff(targetStation, radioState)
+        : HandoffResult(ControllerHandoffStatus.RadioNotVerified, "必须使用 V2 调频回执与结算链核验移交。");
+
+    internal ControllerHandoffResult ConfirmHostHandoff(RadioHandoffSessionV2 owner,
+        AtcStation target, RadioState radioState, DateTimeOffset now) =>
+        ReferenceEquals(owner, _hostHandoff)
+            ? ConfirmHandoff(target, radioState, now)
+            : HandoffResult(ControllerHandoffStatus.RadioNotVerified, "V2 会话所有者不匹配。");
+
+    private ControllerHandoffResult ConfirmHandoff(AtcStation targetStation,
+        RadioState radioState, DateTimeOffset? nowUtc = null)
     {
         ArgumentNullException.ThrowIfNull(radioState);
 
@@ -480,7 +508,7 @@ public sealed class AtcSession
                 ControllerHandoffStatus.RadioUnitMismatch,
                 Msg($"观测到的设备为 {radioState.RadioUnit}，目标设备为 {pendingRadioUnit.Value}。", $"Observed unit is {radioState.RadioUnit}; target unit is {pendingRadioUnit.Value}."));
 
-        var now = DateTimeOffset.UtcNow;
+        var now = nowUtc ?? DateTimeOffset.UtcNow;
         if (PendingHandoffStartedAt is null
             || radioState.ObservedAt == default
             || radioState.ObservedAt < PendingHandoffStartedAt.Value
@@ -1071,7 +1099,7 @@ public sealed class AtcSession
             && ReferenceEquals(plan, _activeFlightPlan)
             && string.Equals(Aircraft.Callsign, state.Callsign, StringComparison.OrdinalIgnoreCase)
             && ActiveStation == state.ActiveStation && CurrentFlightPhase == state.CurrentFlightPhase
-            && PendingHandoffId is null && PendingReadbackInstruction is null
+            && !HasHostHandoffDialogue && PendingHandoffId is null && PendingReadbackInstruction is null
             && ActiveReadbackPlaybackId is null;
 
         if (_phraseologyClearanceAuthority is null || scenario == AtcPhraseologyScenario.Unknown
@@ -1234,6 +1262,8 @@ public sealed class AtcSession
 
     public AtcResponse ProcessPilotMessage(string message)
     {
+        if (_hostHandoff?.HasPendingHostHandoff == true)
+            return RecordHostHandoffDialogue(message, _hostHandoff.ProcessHostReadback(message));
         if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
             return ProcessClearanceReadback(message);
         var request = PreparePilotRequest(message);
@@ -1277,6 +1307,8 @@ public sealed class AtcSession
                 "AI candidate timeout must be greater than zero and at most 30 seconds.");
 
         cancellationToken.ThrowIfCancellationRequested();
+        if (HasHostHandoffDialogue)
+            return new() { Response = ProcessPilotMessage(message) };
         if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
             return ProcessClearanceReadbackWithAi(message);
         var request = PreparePilotRequest(message);
@@ -1332,6 +1364,8 @@ public sealed class AtcSession
             }
         }
 
+        if (HasHostHandoffDialogue)
+            return new() { Response = ProcessPilotMessage(message) };
         if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
             return ProcessClearanceReadbackWithAi(message);
         return CompletePilotMessage(request, message, correlationId, evaluation, aiConsulted);
@@ -1349,6 +1383,8 @@ public sealed class AtcSession
         AiIntentCandidateStatus? providerFailureStatus = null)
     {
         ArgumentNullException.ThrowIfNull(message);
+        if (HasHostHandoffDialogue)
+            return new() { Response = ProcessPilotMessage(message) };
         if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
             return ProcessClearanceReadbackWithAi(message);
         if (providerFailureStatus is { } status
@@ -1429,6 +1465,17 @@ public sealed class AtcSession
             EffectiveRequest = effectiveRequest,
             Response = response
         };
+    }
+
+    private AtcResponse RecordHostHandoffDialogue(string message, AtcResponse response)
+    {
+        var correlation = Guid.NewGuid().ToString("N");
+        RecordEvent(AtcSessionEventType.PilotMessageReceived, correlationId: correlation,
+            callsign: Aircraft.Callsign, text: message);
+        History.Add(response);
+        RecordEvent(AtcSessionEventType.ControllerResponseGenerated, correlationId: correlation,
+            callsign: response.Callsign, text: response.Text, toStation: response.Station);
+        return response;
     }
 
     private AiIntentCandidateProcessingResult ProcessClearanceReadbackWithAi(string message) =>

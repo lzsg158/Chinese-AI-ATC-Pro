@@ -10,6 +10,7 @@ public sealed record AtcResponse
     public double RecognitionConfidence { get; init; }
     public bool RequiresOperationalValidation { get; init; }
     public string? SafetyNote { get; init; }
+    public ReadbackStatus? HandoffReadbackStatus { get; init; }
     public ReadbackStatus? ClearanceReadbackStatus { get; init; }
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 }

@@ -14,7 +14,22 @@ public static class RealAtcRouteResolver
     private static readonly Regex ProjectAirportIdRegex = new(@"^CN-APT-[0-9]+$", RegexOptions.CultureInvariant);
     // Identity-based evidence: a public record, a with-copy or deserialized result
     // cannot inherit the resolver's frequency-plan verification. Segment data is immutable.
-    private sealed record FrequencyVerification(string PlanVersion);
+    private sealed record FrequencyVerification(string PlanVersion, string CoverageVersion,
+        IReadOnlyList<string> FrequencyIds);
+    internal static bool TryGetVerifiedMetadata(RealAtcRouteResolution resolution,
+        out string frequencyVersion, out string coverageVersion, out IReadOnlyList<string> frequencyIds)
+    {
+        if (Verified.TryGetValue(resolution, out var proof))
+        {
+            frequencyVersion = proof.PlanVersion;
+            coverageVersion = proof.CoverageVersion;
+            frequencyIds = proof.FrequencyIds;
+            return true;
+        }
+        frequencyVersion = coverageVersion = string.Empty;
+        frequencyIds = Array.Empty<string>();
+        return false;
+    }
     private static readonly ConditionalWeakTable<RealAtcRouteResolution, FrequencyVerification> Verified = new();
 
     internal static bool IsVerifiedForBroadcast(RealAtcRouteResolution? resolution, string? expectedVersion = null) =>
@@ -113,7 +128,8 @@ public static class RealAtcRouteResolver
         // for offline inspection, but is never proof for a radio broadcast.
         if (existingFrequencyPlan is not null
             && new FrequencyPlanValidator().Validate(existingFrequencyPlan).IsValid)
-            Verified.Add(result, new FrequencyVerification(existingFrequencyPlan.PlanVersion));
+            Verified.Add(result, new FrequencyVerification(existingFrequencyPlan.PlanVersion,
+                plan.PlanVersion, Array.AsReadOnly(routeSegmentIds.Select(id => segments[id].FrequencyId).ToArray())));
         return result;
     }
 

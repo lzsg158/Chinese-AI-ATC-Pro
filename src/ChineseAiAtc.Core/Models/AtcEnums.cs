@@ -77,7 +77,9 @@ public enum ReadbackField
     Speed,
     ClearanceType,
     TaxiRoute,
-    HoldShortPoint
+    HoldShortPoint,
+    NextController,
+    NextFrequency
 }
 
 public enum FlightPhaseTransitionStatus

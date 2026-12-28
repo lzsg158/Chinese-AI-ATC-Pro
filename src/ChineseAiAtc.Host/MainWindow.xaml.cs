@@ -270,6 +270,11 @@ public partial class MainWindow : Window
             radio: ReadClearanceRadioObservation,
             sessionAllowed: IsClearanceOwnshipSession);
 
+        // The current Bridge does not implement the V2 controller or settlement contract.
+        // Default startup explicitly installs only the fail-closed workspace.
+        var handoffs = new HostRadioHandoffWorkspace(_workspace, HostCoverageWorkspace.DefaultDataDirectory);
+        var handoffStartupMessage = handoffs.GetStatus(null).Message;
+
         string coverageStartupMessage;
         try
         {
@@ -357,6 +362,7 @@ public partial class MainWindow : Window
         AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
         AppendLog(historyStartupMessage);
         AppendLog(clearanceStartupMessage);
+        AppendLog(handoffStartupMessage);
         AppendLog(crewEventStartupMessage);
         AppendLog(audioSettingsStartupMessage);
         AppendLog(coverageStartupMessage);
@@ -536,6 +542,7 @@ public partial class MainWindow : Window
     private async Task DisconnectBridgeAsync()
     {
         _bridgeTimer.Stop();
+        _workspace.RadioHandoffs?.CancelAll("Bridge 断开，移交已撤销。");
         _captainAnnouncements.Dispose();
         _automation.ClearAutoAdmittedSessions();
         _latestTraffic = null;
@@ -583,6 +590,7 @@ public partial class MainWindow : Window
         var process = currentSession?.ProcessInstance;
         if (process != _lastBridgeProcess)
         {
+            _workspace.RadioHandoffs?.CancelAll("Bridge 进程已变化，旧移交撤销。");
             _lastBridgeProcess = process;
             _automation.ClearAutoAdmittedSessions();
             _lastFlightSequence = null;
@@ -592,6 +600,7 @@ public partial class MainWindow : Window
         var isConnected = (currentSession as LiveAirportBridgeHost)?.IsConnected == true;
         if (!isConnected)
         {
+            _workspace.RadioHandoffs?.CancelAll("Bridge 连接不可用，移交已撤销。");
             _automation.ClearAutoAdmittedSessions();
             ClearTrafficView();
             _radioPanel.ClearTelemetry();
@@ -768,6 +777,22 @@ public partial class MainWindow : Window
                 {
                     AppendLog($"许可话术（{result.AircraftKey}，{clearance.Message}）：{authorized.Text}");
                     StatusText.Text = clearance.Message;
+                }
+                else if (result.Response!.HandoffReadbackStatus is { } handoffReadback)
+                {
+                    AppendLog(result.Response!.Text);
+                    StatusText.Text = result.Response.Text;
+                    if (handoffReadback == ReadbackStatus.Correct && result.AircraftKey is { } handoffKey
+                        && _workspace.RadioHandoffs is { } handoffWorkspace)
+                    {
+                        var previous = _workspace.GetSummary(handoffKey);
+                        StatusText.Text = "移交复诵通过，正在核验备用调谐及激活回执。";
+                        var handoff = await handoffWorkspace.ExecuteAuthorizedAsync(handoffKey);
+                        StatusText.Text = handoff.Describe();
+                        AppendLog(handoff.Describe());
+                        if (handoff.Stage == HostHandoffStage.Completed && previous is not null)
+                            TryRecordStationChange(handoffKey, previous.SessionId, previous.ActiveStation);
+                    }
                 }
                 else if (result.Response!.ClearanceReadbackStatus is { } readback)
                 {
@@ -1208,7 +1233,7 @@ public partial class MainWindow : Window
             _radioPanel,
             _workspace,
             (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey,
-            _bridgeSupervisor) { Owner = this };
+            _bridgeSupervisor, AppendLog) { Owner = this };
         window.ShowDialog();
         UpdateDashboard();
     }

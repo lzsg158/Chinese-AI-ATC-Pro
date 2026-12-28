@@ -19,6 +19,38 @@ public sealed record CenterChannelV2(string PositionId, string FrequencyId,
 public sealed record CenterBoundaryV2(Guid ActivationStamp, int SourceLegIndex,
     string ConfirmedFixId, string FrequencyVersion, CenterChannelV2 Source, CenterChannelV2 Target)
 {
+    // 2-1 contains a verified ordered logical control chain, not geographic fixes.
+    // ConfirmedFixId binds the explicitly observed source segment ID in this mode.
+    internal RadioRouteV2? ResolveAirspace(ActiveAirspaceRouteSnapshot active,
+        string currentId, int segmentIndex)
+    {
+        if (ActivationStamp != active.Stamp || FrequencyVersion != active.FrequencyVersion
+            || SourceLegIndex != segmentIndex || segmentIndex < 0
+            || segmentIndex >= active.Resolution.Segments.Count - 1
+            || ConfirmedFixId != currentId || Source is null || Target is null)
+            return null;
+        var from = active.Resolution.Segments[segmentIndex];
+        var to = active.Resolution.Segments[segmentIndex + 1];
+        bool Match(CenterChannelV2 channel, RealAtcResolvedSegment segment, int i) =>
+            segment.UnitKind == AtcAirspaceUnitKind.AreaControl
+            && channel.PositionId == segment.SegmentId
+            && channel.FrequencyId == active.FrequencyIds[i]
+            && channel.Origin == segment.FrequencyOrigin
+            && channel.PositionEnabled && channel.Channel.Enabled
+            && channel.Channel.FrequencyMHz == segment.FrequencyMHz
+            && channel.Channel.SpacingKHz == segment.SpacingKHz
+            && FrequencyPlanValidator.IsValidFrequencyAssignment(channel.Channel, out _);
+        if (from.SegmentId != currentId || from.UnitId == to.UnitId
+            || !Match(Source, from, segmentIndex) || !Match(Target, to, segmentIndex + 1)
+            || Source.Channel.RadioUnit is not { } radio || Target.Channel.RadioUnit != radio
+            || Source.Channel.SpacingKHz != Target.Channel.SpacingKHz
+            || Source.Channel.FrequencyMHz == Target.Channel.FrequencyMHz)
+            return null;
+        return new(active.Stamp.ToString("N"), active.CoverageVersion, active.FrequencyVersion,
+            active.Resolution.RouteId!, segmentIndex, from.SegmentId, to.SegmentId,
+            AtcStation.Center, radio, from.FrequencyMHz, to.FrequencyMHz, to.SpacingKHz);
+    }
+
     internal RadioRouteV2? Resolve(RouteReleaseGate gate, string currentId, int firstLeg)
     {
         var active = gate.Active;
