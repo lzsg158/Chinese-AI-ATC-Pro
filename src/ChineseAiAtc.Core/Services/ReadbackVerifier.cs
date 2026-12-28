@@ -47,7 +47,11 @@ public sealed class ReadbackVerifier
             var fields = ClearanceReadbackFields.Parse(pilotReadback);
             CompareText(ReadbackField.ClearanceType,
                 ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) ?? "未知许可",
-                parsed.UntrustedFields.Count > 0 ? "不明确或冲突" : fields.Type, mismatches);
+                parsed.UntrustedFields.Count > 0
+                || (instruction.Runway is null && parsed.ReportedRunway is not null)
+                || (instruction.TaxiRoute is null && fields.Route is not null)
+                || (instruction.HoldShortPoint is null && fields.Hold is not null)
+                ? "不明确或冲突" : fields.Type, mismatches);
             if (instruction.TaxiRoute is not null)
                 CompareText(ReadbackField.TaxiRoute, instruction.TaxiRoute, fields.Route, mismatches);
             if (instruction.HoldShortPoint is not null)
@@ -99,7 +103,9 @@ public sealed class ReadbackVerifier
             return;
         }
 
-        if (!string.Equals(NormalizeToken(expected), NormalizeToken(actual), StringComparison.OrdinalIgnoreCase))
+        var left = field == ReadbackField.TaxiRoute ? ClearanceReadbackFields.NormalizeRoute(expected) : NormalizeToken(expected);
+        var right = field == ReadbackField.TaxiRoute ? ClearanceReadbackFields.NormalizeRoute(actual) : NormalizeToken(actual);
+        if (!string.Equals(left, right, StringComparison.OrdinalIgnoreCase))
             mismatches.Add(new ReadbackMismatch(field, expected, actual, false));
     }
 

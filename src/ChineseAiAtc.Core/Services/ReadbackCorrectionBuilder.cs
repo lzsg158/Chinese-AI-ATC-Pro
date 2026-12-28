@@ -165,9 +165,10 @@ public sealed class ReadbackCorrectionBuilder
 
         return mismatch.Field switch
         {
-            ReadbackField.Callsign or ReadbackField.ClearanceType
-                or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint =>
+            ReadbackField.Callsign or ReadbackField.ClearanceType or ReadbackField.HoldShortPoint =>
                 !string.Equals(Normalize(expected), Normalize(mismatch.Actual), StringComparison.OrdinalIgnoreCase),
+            ReadbackField.TaxiRoute =>
+                ClearanceReadbackFields.NormalizeRoute(expected) != ClearanceReadbackFields.NormalizeRoute(mismatch.Actual),
             ReadbackField.Runway =>
                 IsValidRunwayToken(expected)
                 && IsValidRunwayToken(mismatch.Actual)
@@ -241,7 +242,7 @@ public sealed class ReadbackCorrectionBuilder
                 ? $"呼号未复诵，正确呼号为{expectedText}"
                 : $"未复诵{fieldName}，应为{expectedText}";
 
-        var actualText = mismatch.Actual is null
+        var actualText = mismatch.Actual is null || mismatch.Field is ReadbackField.ClearanceType or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint
             ? string.Empty
             : mismatch.Field switch
             {
@@ -287,7 +288,7 @@ public sealed class ReadbackCorrectionBuilder
                 ? $"callsign not read back, expect {expectedText}"
                 : $"{fieldName} not read back, expect {expectedText}";
 
-        var actualText = mismatch.Actual is null
+        var actualText = mismatch.Actual is null || mismatch.Field is ReadbackField.ClearanceType or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint
             ? string.Empty
             : mismatch.Field switch
             {

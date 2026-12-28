@@ -80,17 +80,20 @@ internal static class ClearanceReadbackFields
             };
             if (type is not null) types.Add(type);
             else if (clause != "推出后等待滑行指令"
-                && new[] { "推出", "滑行", "起飞", "着陆", "落地" }.Any(clause.Contains))
+                && new[] { "推出", "滑行", "起飞", "着陆", "落地", "取消", "拒绝", "不能", "不可以" }.Any(clause.Contains))
                 conflicting = true;
         }
         return (conflicting ? "不明确或冲突" : Unique(types), Unique(routes), Unique(holds));
     }
 
+    internal static string NormalizeRoute(string value) =>
+        Regex.Replace(value.Trim(), @"\s+", " ").ToUpperInvariant();
+
     private static string? Unique(List<string> values)
     {
         if (values.Count == 0) return null;
         var normalized = values.Select(value =>
-            string.Concat(value.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant()).Distinct().ToArray();
+            NormalizeRoute(value)).Distinct().ToArray();
         return normalized.Length == 1 ? values[0] : "不明确或冲突";
     }
 }

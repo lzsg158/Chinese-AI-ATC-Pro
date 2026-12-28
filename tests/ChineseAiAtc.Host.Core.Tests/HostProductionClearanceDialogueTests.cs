@@ -12,7 +12,17 @@ public sealed class HostProductionClearanceDialogueTests
 
     private sealed class Dialogue
     {
-        public HostSessionWorkspace Workspace { get; } = new();
+        private readonly AtcSessionManager _manager = new();
+        public HostSessionWorkspace Workspace { get; }
+        public Dialogue() => Workspace = new HostSessionWorkspace(_manager);
+        public AtcSession Session
+        {
+            get
+            {
+                Assert.IsTrue(_manager.TryGetSession("user", out var session));
+                return session!;
+            }
+        }
         public bool StaleGround { get; set; }
         public bool Occupied { get; set; }
         public Action? OnGroundCapture { get; set; }
@@ -108,6 +118,8 @@ public sealed class HostProductionClearanceDialogueTests
             Assert.AreEqual(HostClearanceAttemptStatus.NotApplicable, attempt.Status);
             Assert.IsNull(attempt.Phraseology);
             Assert.AreEqual(status != ReadbackStatus.Correct, Workspace.GetSummary("user")!.HasPendingReadback);
+            Assert.IsTrue(Session.EventJournal.Any(item =>
+                item.Type == AtcSessionEventType.ReadbackVerified && item.ReadbackStatus == status));
             return routed.Response;
         }
 
@@ -124,6 +136,10 @@ public sealed class HostProductionClearanceDialogueTests
             Assert.AreEqual(result.Phraseology.ClearanceApprovalId, Snapshot.PendingInstruction!.ClearanceApprovalId);
             Assert.AreEqual(scenario, Snapshot.PendingInstruction.ClearanceScenario);
             Assert.IsNull(Snapshot.ActivePlaybackId);
+            Assert.AreEqual(string.Empty, Snapshot.LastDispatch!.Text);
+            Assert.AreEqual(1, Session.EventJournal.Count(item =>
+                item.Type == AtcSessionEventType.OperationalClearancePhraseologyAuthorized
+                && item.PhraseologyApproval!.ApprovalId == result.Phraseology.ClearanceApprovalId));
         }
 
         public async Task Denied(string request)
@@ -148,6 +164,9 @@ public sealed class HostProductionClearanceDialogueTests
         Assert.AreEqual("A B", dialogue.Snapshot.PendingInstruction!.TaxiRoute);
         Assert.AreEqual("A1", dialogue.Snapshot.PendingInstruction.HoldShortPoint);
         Assert.AreEqual("09", dialogue.Snapshot.PendingInstruction.Runway);
+        await dialogue.Readback("沿AB滑行至A1等待，跑道09号。", ReadbackStatus.Incorrect);
+        await dialogue.Readback("沿A B滑行至A2等待，跑道09号。", ReadbackStatus.Incorrect);
+        await dialogue.Readback("沿A B滑行至A1等待。", ReadbackStatus.Incomplete);
         await dialogue.Readback("沿A B滑行至A1等待，跑道09号。", ReadbackStatus.Correct);
         // A test fixture represents the tower-admitted flight. No handoff or radio command is invoked.
         Assert.IsTrue(dialogue.Workspace.RemoveAircraft("user"));
@@ -193,6 +212,31 @@ public sealed class HostProductionClearanceDialogueTests
         };
         await dialogue.Denied("申请推出。");
         Assert.AreEqual(FlightPhase.Pushback, dialogue.Workspace.GetSummary("user")!.CurrentFlightPhase);
+    }
+
+    [TestMethod]
+    public async Task Golden_ExpiresDuringReviewAndExistingPendingBlockNewAuthorization()
+    {
+        var dialogue = new Dialogue();
+        dialogue.Admit(FlightPhase.Parked, AtcStation.Ground);
+        dialogue.Attach();
+        var count = 0;
+        dialogue.OnGroundCapture = () =>
+        {
+            if (++count == 2) dialogue.Clock = Now.AddSeconds(10);
+        };
+        await dialogue.Denied("申请推出。");
+        Assert.IsFalse(dialogue.Session.EventJournal.Any(item =>
+            item.Type == AtcSessionEventType.OperationalClearancePhraseologyAuthorized));
+
+        dialogue.Clock = Now;
+        dialogue.OnGroundCapture = null;
+        var pending = new ReadbackInstruction { Callsign = "CCA1234", AltitudeFeet = 5000 };
+        new HostReadbackWorkspace(dialogue.Workspace).SetPreviewInstruction("user", pending);
+        var rejected = await dialogue.Request("申请推出。");
+        Assert.AreNotEqual(HostClearanceAttemptStatus.Generated, rejected.Status);
+        Assert.IsNull(rejected.Phraseology);
+        Assert.AreEqual(pending.Id, dialogue.Snapshot.PendingInstruction!.Id);
     }
 
     [TestMethod]

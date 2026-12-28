@@ -725,7 +725,10 @@ public partial class MainWindow : Window
                 : byCallsign
                     ? _workspace.SendPilotMessageByCallsign(message)
                     : _workspace.SendPilotMessageByAircraftKey(selectedAircraftKey!, message);
-            clearance = await _workspace.GenerateCurrentClearancePhraseologyAsync(result);
+            var clearanceSelection = (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId;
+            clearance = await _workspace.GenerateCurrentClearancePhraseologyAsync(result,
+                isCurrentHostSelection: () =>
+                    (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId == clearanceSelection);
         }
         catch (ArgumentException error)
         {
@@ -774,7 +777,7 @@ public partial class MainWindow : Window
                         ReadbackStatus.Incorrect => "许可复诵错误，等待纠正复诵。",
                         _ => "许可复诵不完整，继续等待复诵。"
                     };
-                    AppendLog($"{StatusText.Text} {result.Response.Text}");
+                    AppendLog($"{StatusText.Text} {result.Response!.Text}");
                 }
                 else if (clearance.Status != HostClearanceAttemptStatus.NotApplicable)
                 {
@@ -783,7 +786,7 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    AppendLog($"管制（{result.AircraftKey}）：{result.Response.Text}");
+                    AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
                     var speech = _audioPlayback.EnqueueControllerReply(result);
                     if (!speech.IsEnqueued)
                         AppendLog($"管制语音入队失败：{speech.Message}");

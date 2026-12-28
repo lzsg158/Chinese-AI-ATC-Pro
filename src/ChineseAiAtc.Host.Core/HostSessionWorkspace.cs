@@ -494,7 +494,8 @@ public sealed class HostSessionWorkspace
     /// </summary>
     public async Task<HostClearanceAttempt> GenerateCurrentClearancePhraseologyAsync(
         AtcPilotMessageRoutingResult routed,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<bool>? isCurrentHostSelection = null)
     {
         ArgumentNullException.ThrowIfNull(routed);
         cancellationToken.ThrowIfCancellationRequested();
@@ -549,7 +550,8 @@ public sealed class HostSessionWorkspace
         var context = new HostClearanceInstructionContext(key, session.SessionId,
             session.Aircraft.Callsign, session.ActiveStation, session.CurrentFlightPhase,
             plan?.PreviewVersion, parsed.Intent);
-        bool CurrentContext() => ReferenceEquals(runtime, _clearanceRuntime)
+        bool CurrentContext() => (isCurrentHostSelection?.Invoke() ?? true)
+            && ReferenceEquals(runtime, _clearanceRuntime)
             && _manager.TryGetSession(key, out var current)
             && ReferenceEquals(current, session)
             && session.History.Count > 0 && ReferenceEquals(session.History[^1], response)
