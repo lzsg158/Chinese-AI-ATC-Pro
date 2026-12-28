@@ -835,7 +835,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                TryRecordProcessedMessage(result, stationsBefore);
+                TryRecordProcessedMessage(result, stationsBefore, message);
                 if (clearance is { Status: HostClearanceAttemptStatus.Generated, Phraseology: { } authorized })
                 {
                     AppendLog($"许可话术（{result.AircraftKey}，{clearance.Message}）：{authorized.Text}");
@@ -2052,7 +2052,7 @@ public partial class MainWindow : Window
 
     private void TryRecordProcessedMessage(
         AtcPilotMessageRoutingResult result,
-        IReadOnlyDictionary<string, AtcStation> stationsBefore)
+        IReadOnlyDictionary<string, AtcStation> stationsBefore, string pilotMessage)
     {
         if (_crewEvents is null || !result.IsProcessed
             || result.AircraftKey is null || result.Response is null)
@@ -2065,6 +2065,15 @@ public partial class MainWindow : Window
             summary.ActiveStation,
             result.EventId,
             result.Response.Text);
+        if (result.Response.ClearanceReadbackStatus is { } clearanceStatus
+            && clearanceStatus != ReadbackStatus.NoPendingInstruction
+            && new HostReadbackWorkspace(_workspace).GetSnapshot(result.AircraftKey)?.LastVerification is { } verified
+            && verified.Status == clearanceStatus)
+            _crewEvents.RecordReadbackEvent(summary.SessionId, verified.InstructionId, pilotMessage, clearanceStatus, summary.ActiveStation);
+        else if (result.Response.HandoffReadbackStatus is { } handoffStatus
+            && handoffStatus != ReadbackStatus.NoPendingInstruction
+            && _workspace.RadioHandoffs?.GetStatus(result.AircraftKey).Request is { } handoff)
+            _crewEvents.RecordReadbackEvent(summary.SessionId, handoff.HandoffId, pilotMessage, handoffStatus, summary.ActiveStation);
         if (stationsBefore.TryGetValue(summary.SessionId, out var previousStation)
             && previousStation != summary.ActiveStation)
             TryRecordStationChange(result.AircraftKey, summary.SessionId, previousStation);

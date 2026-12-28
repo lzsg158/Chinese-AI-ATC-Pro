@@ -266,7 +266,12 @@ public sealed class HostSpeechWorkspace
 
     private void RequestStop()
     {
-        if (active?.PlaybackId is { } id) audio.CancelPlayback(id);
+        if (active?.PlaybackId is { } id && !audio.IsStopConfirmationPendingForChannel(active.Request?.OutputChannel))
+        {
+            audio.CancelPlayback(id);
+            SetStatus("已请求停止语音输出，等待设备终态确认。");
+        }
+        playbackCancellation?.Cancel();
     }
 
     private void CancelCapture()
@@ -432,7 +437,11 @@ public sealed class HostSpeechWorkspace
     /// cancellation never releases the slot before the device terminal callback.</summary>
     public void Poll()
     {
-        if (turn is { } captured && !Current(captured.Context)) CancelCapture();
+        if (turn is { } captured && !Current(captured.Context))
+        {
+            CancelCapture();
+            SetStatus("会话或无线电状态已变化，PTT 已取消。");
+        }
         var pendingIds = audio.PendingRequests.Select(request => request.RequestId).ToHashSet(StringComparer.Ordinal);
         foreach (var item in tickets.ToArray())
         {
@@ -499,6 +508,7 @@ public sealed class HostSpeechWorkspace
             finished = activeTicket;
             using var stop = new CancellationTokenSource();
             playbackCancellation = stop;
+            if (audio.IsStopConfirmationPendingForChannel(request.OutputChannel)) stop.Cancel();
             var signal = new OutputSignal();
             outputSignal = signal;
             reportedStart = false;
@@ -557,7 +567,11 @@ public sealed class HostSpeechWorkspace
                     : session.FailReadbackPlayback(rb, "设备播报失败。");
                 success &= outcome.Status == ReadbackPlaybackOperationStatus.Completed;
             }
-            SetStatus(success ? "设备确认播报完成。" : "语音播报失败或取消；文字仍可使用，未确认复诵。");
+            SetStatus(success ? "设备确认播报完成。"
+                : terminal == HostAudioTerminal.Cancelled ? "播报已取消；文字仍可使用，未确认复诵。"
+                : !submittedToDevice ? "语音合成失败或无有效音频；保留文字，未确认复诵。"
+                : terminal == HostAudioTerminal.Completed ? "缺少有效设备开始/复诵回执，未确认成功。"
+                : "音频设备报告失败；保留文字，未确认复诵。");
         }
         finally
         {
