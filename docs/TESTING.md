@@ -1760,3 +1760,11 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - 拒绝场景包含地面证据过期、跑道占用、错误许可类型、错误滑行道分隔与等待点、缺失跑道/字段、已有待复诵、新申请不能覆盖、审核期间阶段变化及证据失效；有效数据文件但缺实时证据不发许可，必要文件缺失保持 RuntimeUnavailable。旧 Host 授权测试更新为成功建立待复诵。无 Thread.Sleep 或真实 COM/TTS/MSFS 参与。
 - Linux acceptance（job `161633894820`）success：Core 1720/1720、Host.Core 389/389、Python 11/11，失败均为 0。Windows acceptance（job `161633894398`）success：Host.Core 389/389，WPF Host Release 0 Warning(s) / 0 Error(s)，既有 Core 定向回归成功；既有组合测试组有 1 skipped（不等同 Linux 全量结果）。官方 SDK Bridge 编译链接/打包属既有 CI，`LIVE_MSFS_VALIDATION=NOT_RUN`。
 - 当前环境无 dotnet SDK，C# 测试/构建数据来自上述真实 CI，Python 11/11 亦已本地验证。WPF 构建为 0/0；GitHub Actions 日志另有既有 Node.js 20 action 弃用提示，不属于 WPF 编译告警。本轮不修改 PC 验证记录、44/140 或其他验收统计，不宣布任务卡通过。
+
+## 2026-12-28 · 2-4 Host V2 移交离线测试
+
+- 基线 `3a45ca4`；功能 `8fdd6e8`、补强 `f673b84`、回归 `2fe3a6e`、时序补强 `c78d2b5`（均含 [windows-test]）。不覆写 2-1/2-2 数据，不重做 2-3。新增 HostRadioHandoffWorkspaceTests 10 个测试与原 HostProductionClearanceDialogueTests 的实际生产许可待复诵阻断移交测试 1 个，不替换真实 V2、RadioWriteCoordinator、RealAtcRouteResolver 或 2-3 生产审批门。仅可信外部 radio/观察、映射与时钟是离线夹具；无 Thread.Sleep。
+- 黄金路线 CN-APT-0017 → CN-APT-0074 从现有四份数据解析 10 个逻辑控制段、9 次交接，包括北京区调→济南区调→上海区调→上海进近→虹桥塔台；每次核对源/目标段 ID、席位名、频率（解析结果与空域计划文件），同一 SessionId、当前席位顺序及 TuneStandby/ActivateStandby 成对写入，正确复诵与独立结算通过前无完成；联系观察在换席后以 V2 记录，区调中途重新放行保持前缀和新的 stamp。
+- 拒绝/纠正回归：默认无控制器、缺/过期/频率版本不一致或撤销的证据、错误及不完整复诵、新许可与待复诵相互排斥、真实生产批准待复诵阻断 Begin、AI/飞行员文本不授予移交、延迟候选消息不能成为新复诵且旧事件拒绝重放、既有旧确认入口不能绕过、连接/纪元变化和旧回执、计划重新放行/取消、会话删除、飞机呼号/阶段/航段变化、激活独立结算过期；校验待复诵/授权/核验/失败/完成状态及未验证时不推进。
+- 最终 [CI #94](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52286217399)（代码 `c78d2b5`）：Linux acceptance（job `161698246352`）success，Core 1720/1720、Host.Core 400/400、Python 11/11（均零失败）；Windows acceptance（job `161698245735`）success，Host.Core 400/400、WPF Host Release 0 Warning(s)/0 Error(s)、既有 Core 定向回归及官方 SDK Bridge 编译/链接/打包成功。Windows 既有组合测试组的 1 skipped 不等于 Linux 全量结果。
+- 本地无 dotnet SDK，C# 测试/构建数据为真实 CI 结果；本地 Python `python -m unittest tests/test_review_bridge_report.py` 11/11 及 Git diff --check 通过。生产默认未注入真实 V2 控制器、独立结算和可信当前航段/可用性来源，移交不可用；当前只做中文文字复诵及自动转频模式的离线协议验证。2-1 的经校验逻辑管制段不是地理航点/实际区调边界；同一航链的重新放行与已飞前缀受保护，缺少已审核的改航链不猜测。所有频率仍为项目自有频点、非真实 AIP。无 COM、TTS/音频、MSFS 运行、地图开发或 PC 验证；LIVE_MSFS_VALIDATION=NOT_RUN。 不改变 PC_VERIFICATION、44/140 或产品验收统计，不宣布任务卡通过。

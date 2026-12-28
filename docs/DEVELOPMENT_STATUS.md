@@ -2656,3 +2656,10 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 正式请求→审核→审批→许可文字→同会话待复诵→正确/纠正/缺失复诵闭环；场景、滑行道/等待点、跑道及已有可表达数值字段受保护，证据/审批过期、会话/阶段/计划/选择变化或既有待复诵/移交阻止新签发，禁止重复或矛盾授权文本。无 COM、真实语音/音频、V2 移交或 MSFS 执行。
 - 最终 [CI #90](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52266861329) 双作业 success：Linux Core 1720/1720、Host.Core 389/389、Python 11/11；Windows Host.Core 389/389、WPF Release 0 警告 0 错误。塔台席位使用合成会话夹具，不是实际交接；默认生产环境仍缺经核验映射/地面、设施、明确气象及交通信任策略等许可所需来源。
 - 44 模块、140 追踪项、PC 验证和完整产品验收统计保持原值；2-2、2-3 不改成完成状态，等待主控审查，不进入 2-4。
+
+## 2026-12-28 · 2-4 实现补记（等待主控审查，不变更统计或勾选状态）
+
+- 依主控授权从 `3a45ca4` 开始 2-4，2-3 已经过主控审查而本卡没有重做 2-3；历史条目不改完成口径。功能 `8fdd6e8`、补强 `f673b84`、回归 `2fe3a6e`、时序补强 `c78d2b5`（均含 [windows-test]）。MainWindow 默认组合无真实控制器的 HostRadioHandoffWorkspace，缺证据或真实来源明确不可用。
+- 离线场景链路：当前计划和可信航段→经验证 RealAtcRouteResolver/FrequencyPlan→V2 SetRoute/CenterBoundaryV2→一次话术→同一会话 V2 复诵→独立可用性及两阶段无线电回执/结算验证→确认席位/段推进；旧主许可链与 V2 互斥，AI 候选不可授权。主会话无待复诵/播报是 Begin 的硬门；连接、身份、计划、阶段、段/席位或证据变化即撤销。
+- 最终 [CI #94](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52286217399)（代码 `c78d2b5`）：Linux acceptance（job `161698246352`）success，Core 1720/1720、Host.Core 400/400、Python 11/11（均零失败）；Windows acceptance（job `161698245735`）success，Host.Core 400/400、WPF Host Release 0 Warning(s)/0 Error(s)、既有 Core 定向回归及官方 SDK Bridge 编译/链接/打包成功。Windows 既有组合测试组的 1 skipped 不等于 Linux 全量结果。 十一项新增回归（含北京—济南—上海逻辑全链 9 次移交及实际 2-3 已授权待复诵互斥）。生产默认未注入真实 V2 控制器、独立结算和可信当前航段/可用性来源，移交不可用；当前只做中文文字复诵及自动转频模式的离线协议验证。2-1 的经校验逻辑管制段不是地理航点/实际区调边界；同一航链的重新放行与已飞前缀受保护，缺少已审核的改航链不猜测。所有频率仍为项目自有频点、非真实 AIP。无 COM、TTS/音频、MSFS 运行、地图开发或 PC 验证；LIVE_MSFS_VALIDATION=NOT_RUN。
+- 44 模块、140 追踪项、PC 验证及完整产品验收统计原值不变；不把 2-2、2-3、2-4 标为完成，不做 2-5，等待主控审查。

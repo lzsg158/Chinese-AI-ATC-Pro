@@ -1678,3 +1678,9 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 - 新增默认桌面生产组合：实际四份本地数据校验、现有只读 Bridge 及当前机场输入、独立确定性审批、同一 workspace 一次挂载共享运行时；缺失数据或未建立受信实时证据停止签发。
 - 已授权推进至同一会话待复诵，扩展受保护场景/滑行道/等待点字段，正确清除、错误纠正、缺项保持；不覆盖待复诵、候选二次捕获不一致/证据过期/状态变化阻止授权。Host 显示授权与复诵状态，授权及复诵不播报、不写 COM。
 - 功能 `2d7ecc0`、补强 `8a7b5b0`；最终 [CI #90](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52266861329) Linux/Windows success；Core 1720、Host.Core 389、Python 11（Linux 全量均 0 失败），WPF Release 0 警告/0 错误。保留既有验收与 PC 统计，不开展 2-4。
+
+## 2026-12-28 · 2-4 Host V2 移交接入（待主控审查）
+
+- 新增 HostRadioHandoffWorkspace 与显式 IHostRadioControllerV2 适配契约，共用主 AtcSession 与单一无线电协调器；默认无控制器安全关闭。最小无线电面板添加申请、取消及状态/源目标频率显示，等待复诵时飞行员消息只进入 V2，互斥保护 2-3 已授权许可，正确复诵后严格备用调谐→核验→激活备用→核验，未通过不换席。
+- 复用 2-1 原始经验证解析的实际单位顺序与项目频点；相邻区调使用逻辑段绑定的 CenterBoundaryV2，保留原航点校验与旧 V2 独立构造。会话、计划、阶段、航段、连接/纪元、可用性及证据变化撤销请求；未独立结算写入继续阻塞，不重发。
+- 功能 `8fdd6e8`、补强 `f673b84`、回归 `2fe3a6e`、时序补强 `c78d2b5`（均含 [windows-test]）。最终 [CI #94](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52286217399)（代码 `c78d2b5`）：Linux acceptance（job `161698246352`）success，Core 1720/1720、Host.Core 400/400、Python 11/11（均零失败）；Windows acceptance（job `161698245735`）success，Host.Core 400/400、WPF Host Release 0 Warning(s)/0 Error(s)、既有 Core 定向回归及官方 SDK Bridge 编译/链接/打包成功。Windows 既有组合测试组的 1 skipped 不等于 Linux 全量结果。 本地 Python 11/11。生产默认未注入真实 V2 控制器、独立结算和可信当前航段/可用性来源，移交不可用；当前只做中文文字复诵及自动转频模式的离线协议验证。2-1 的经校验逻辑管制段不是地理航点/实际区调边界；同一航链的重新放行与已飞前缀受保护，缺少已审核的改航链不猜测。所有频率仍为项目自有频点、非真实 AIP。无 COM、TTS/音频、MSFS 运行、地图开发或 PC 验证；LIVE_MSFS_VALIDATION=NOT_RUN。 既有数据、PC 记录、44/140 统计与各任务完成状态不变；不进入 2-5。

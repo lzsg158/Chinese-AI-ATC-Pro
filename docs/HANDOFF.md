@@ -4714,7 +4714,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - GitHub Actions [CI #88](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52254566680)：Linux acceptance（job `161593499417`）success，Core 1720/1720、Host.Core 384/384、Python 11/11；Windows acceptance（job `161593499035`）success，Host.Core 384/384、WPF 0 警告 0 错误、Core 定向回归通过、官方 SDK Bridge 编译/链接与打包通过，`LIVE_MSFS_VALIDATION=NOT_RUN`。文档同步 `docs/API_REFERENCE.md`、`docs/ATC_PHRASEOLOGY.md`、`docs/DEVELOPMENT_STATUS.md`、`docs/CHANGELOG.md`、`docs/TESTING.md` 与本文件；统计不变。
 - 仍未解决：真实 Host 运行数据与 COM/TTS/MSFS 实机验证、未覆盖场景的核验来源；离线审批源已提供但默认不启用，不宣称 2-2 已整体关闭。2-3 暂停，不跳至后续批次。
 
-<a id="latest"></a>
 ## 2026-12-28 · 2-3 Host 默认生产许可运行时与复诵闭环（待主控审查）
 
 - 基线 `b0c4cb2`；功能提交 [`2d7ecc0`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/2d7ecc0531a624defc50e6c205a1d8becc93b1cd) 和补强提交 [`8a7b5b0`](https://github.com/lzsg158/Chinese-AI-ATC-Pro/commit/8a7b5b0cb56f3ecdb3bb95243a12a334a4123956)，均含 [windows-test]；保持 main。
@@ -4722,3 +4721,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - MainWindow.SubmitMessageAsync → 当前路由回复 → HostSessionWorkspace.GenerateCurrentClearancePhraseologyAsync → 精确候选、再次捕获证据 → AtcSession.GenerateApprovedPhraseologyAsync(bindPendingReadback:true) → 生产运行门、独立审批、模板 → 同一会话同步绑定待复诵及授权审计。批准文本和错误/缺失/正确复诵状态仅文字显示；旧通用回复不冒充许可。会话/身份/席位/阶段/计划/选择变化、已有待复诵或待移交、证据/审批过期都拒绝新许可。复诵字段扩展兼容旧模式，不允许人工覆盖授权待复诵，不生成自动播报载荷。
 - 五个新生产组合回归，包含北京—上海推出/滑行/起飞正确复诵链及多类拒绝/纠正（塔台以已入席会话夹具表示，不测试交接）；另更新既有 Host 授权测试。最终 [CI #90](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52266861329) Linux job `161633894820` success（Core 1720/1720、Host.Core 389/389、Python 11/11）；Windows job `161633894398` success（Host.Core 389/389、WPF Host Release 0 警告/0 错误、既有 Core 定向回归、SDK Bridge 编译链接与打包通过）。`LIVE_MSFS_VALIDATION=NOT_RUN`；当前开发环境无 dotnet，C# 数据来自 CI。
 - 文档同步 API_REFERENCE、TESTING、CHANGELOG、DEVELOPMENT_STATUS、HANDOFF；44/140 模块与追踪项、PC 记录及完整产品验收统计原值保持。本卡停止等待主控审查，不自行宣告通过，不开展 2-4/V2 移交、真实 COM/TTS/音频/MSFS、UI 大改版或 3D 地图。真实可信地面/设施供给及 PC 验证仍是后续缺口。
+
+<a id="latest"></a>
+## 2026-12-28 · 2-4 Host V2 移交与真实感对话回归（等待主控审查）
+
+- 基线 `3a45ca4`，仅 main；功能 `8fdd6e8`、补强 `f673b84`、回归 `2fe3a6e`、时序补强 `c78d2b5`（均含 [windows-test]）。首次 [CI #91](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52283533882) 已双作业 success，后续补强版本 #92、#93 均已双作业 success，最终以 #94 为验收证据。
+- 文件：Core Models AtcEnums/AtcResponse/AtcSessionManagerModels；Core Services AtcSession/AtcSessionManager/RadioHandoffSessionV2/CenterBoundaryV2/RealAtcRouteResolver/RouteReleaseGate；Host.Core HostRadioHandoffWorkspace/HostSessionWorkspace；Host MainWindow.xaml.cs、RadioPanelWindow.xaml/.cs；测试 HostRadioHandoffWorkspaceTests、HostProductionClearanceDialogueTests。未更改 2-1/2-2 数据、PC_VERIFICATION、RadioWriteCoordinatorV2 既有安全链或 CI 脚本。
+- 真实调用链：MainWindow → HostRadioHandoffWorkspace 默认显式组合（无 controller）→ RadioPanel 申请/取消及状态；注入可信来源后 BeginAsync 重新捕获已激活计划、逻辑段、数据版本、当前 radio 观察及独立可用性→实际 V2 生成单次话术→主 Host 管理器确定性分流 V2 VerifyReadback→ExecuteAuthorizedAsync → V2 TuneStandby → 独立结算/读回验证 → ActivateStandby → 独立结算/读回验证 → TryComplete 更新同一主 AtcSession 及逻辑段；没有真 COM 适配或假生产回执。RecordContact 在确认换席后独立关联可信联系观察。
+- 最终 [CI #94](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52286217399)（代码 `c78d2b5`）：Linux acceptance（job `161698246352`）success，Core 1720/1720、Host.Core 400/400、Python 11/11（均零失败）；Windows acceptance（job `161698245735`）success，Host.Core 400/400、WPF Host Release 0 Warning(s)/0 Error(s)、既有 Core 定向回归及官方 SDK Bridge 编译/链接/打包成功。Windows 既有组合测试组的 1 skipped 不等于 Linux 全量结果。 本地 Python 11/11，Git diff --check 通过；本地无 .NET SDK，不虚报本地 C# 测试/构建。新增 11 项 Host.Core 回归，黄金链为原始数据的北京—济南—上海 10 段/9 次移交、阶段及频率逐项核对、区调中途重新放行、所有正确复诵及独立核验后换席。拒绝覆盖错误/缺项、过期/撤销、版本、旧回执、未结算、2-3 许可互斥、AI/飞行员文本、等待候选跨移交代次及旧事件重放、旧确认、身份/计划/阶段/航段/控制代次及纪元变化。
+- 已知缺口：生产默认未注入真实 V2 控制器、独立结算和可信当前航段/可用性来源，移交不可用；当前只做中文文字复诵及自动转频模式的离线协议验证。2-1 的经校验逻辑管制段不是地理航点/实际区调边界；同一航链的重新放行与已飞前缀受保护，缺少已审核的改航链不猜测。所有频率仍为项目自有频点、非真实 AIP。无 COM、TTS/音频、MSFS 运行、地图开发或 PC 验证；LIVE_MSFS_VALIDATION=NOT_RUN。 真实控制器若不提供独立结算证明，取消也不能安全释放潜在在途写入；仅保留只读结算入口，不重发。真实改航需要新经核验链及可信地理观察，未以样例填补。
+- API_REFERENCE、TESTING、CHANGELOG、DEVELOPMENT_STATUS、HANDOFF 五份同步；既有 44/140、PC 验证及产品整体验收统计原值保持，不改 2-2/2-3/2-4 完成状态，不自行宣告任务卡验收通过。停止等待主控审查，不开展 2-5。
