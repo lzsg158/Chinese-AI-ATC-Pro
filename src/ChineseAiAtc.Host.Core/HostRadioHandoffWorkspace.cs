@@ -310,6 +310,8 @@ public sealed class HostRadioHandoffWorkspace
         Refresh();
         if (outstanding is not null && !starting && !reconciling && !entries.Values.Any(e => e.Busy))
             await ReconcileOutstandingAsync(token);
+        if (sessions.HasPendingCandidateMessage)
+            return new(HostHandoffStage.Failed, "飞行员通话仍在等待 AI 候选处理，不能开始新移交。");
         if (starting || reconciling || outstanding is not null || entries.Values.Any(e => e.Busy || e.Owner.HasPendingHostHandoff))
             return new(HostHandoffStage.Failed, "已有移交或未结算无线电命令，不能开始新移交。");
         if (!TryCapture(key, out var session, out var plan, out var observed, out var resolved)
@@ -339,7 +341,7 @@ public sealed class HostRadioHandoffWorkspace
                 || !TryCapture(key, out var again, out var againPlan, out var againObservation, out _)
                 || !ReferenceEquals(again, session) || !ReferenceEquals(againPlan, plan)
                 || (observed with { ObservedAtUtc = againObservation.ObservedAtUtc }) != againObservation
-                || control != initialControl || session.PendingReadbackInstruction is not null
+                || control != initialControl || sessions.HasPendingCandidateMessage || session.PendingReadbackInstruction is not null
                 || session.ActiveReadbackPlaybackId is not null || session.PendingHandoffId is not null)
                 return new(HostHandoffStage.Failed, "无线电或会话观察已变化，未签发移交。");
             if (!entries.TryGetValue(key, out entry) || !ReferenceEquals(entry.Session, session))

@@ -349,6 +349,7 @@ public sealed class AtcSessionManager
         {
             AtcSession? session = null;
             var needsAi = false;
+            long handoffRevision = 0;
             AiIntentCandidateContext? context = null;
 
             lock (_gate)
@@ -363,6 +364,7 @@ public sealed class AtcSessionManager
                     return failure;
 
                 session = resolved;
+                handoffRevision = session.HostHandoffRevision;
                 if (session.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, key, message, normalizedEventId);
                 needsAi = parsed.Intent == AtcIntent.Unknown
@@ -386,13 +388,21 @@ public sealed class AtcSessionManager
                         Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."),
                         aircraftKey: key);
 
-                if (session!.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                if (session!.HostHandoffRevision != handoffRevision || session.HasHostHandoffDialogue)
+                {
+                    // A pre-Begin deferred message must not become a readback for a new request,
+                    // even if Begin and cancellation both happened during the provider await.
+                    if (normalizedEventId is not null) RememberEvent(normalizedEventId, session.SessionId, message);
+                    return RouteResult(AtcPilotMessageRoutingStatus.HandoffContextChanged, normalizedEventId,
+                        "AI 候选等待期间移交上下文已变化，旧通话未处理，请重新发送。", aircraftKey: key);
+                }
+                if (session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, key, message, normalizedEventId);
                 var processed = session.ProcessPilotMessageWithAiCandidate(
                     message,
                     call.Candidate,
                     providerId,
-                    call.FailureStatus);
+                    call.FailureStatus, handoffRevision);
                 if (normalizedEventId is not null)
                     RememberEvent(normalizedEventId, session.SessionId, message);
 
@@ -428,6 +438,7 @@ public sealed class AtcSessionManager
             AtcSession? session = null;
             string targetKey = string.Empty;
             var needsAi = false;
+            long handoffRevision = 0;
             AiIntentCandidateContext? context = null;
 
             lock (_gate)
@@ -442,6 +453,7 @@ public sealed class AtcSessionManager
                     return failure;
 
                 session = resolved;
+                handoffRevision = session.HostHandoffRevision;
                 if (session.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, targetKey, message, normalizedEventId);
                 needsAi = parsed.Intent == AtcIntent.Unknown
@@ -464,13 +476,21 @@ public sealed class AtcSessionManager
                         normalizedEventId,
                         Msg("AI 处理期间航空器会话已被移除，未处理该通话。", "The aircraft session was removed during AI processing; the call was not processed."));
 
-                if (session!.HasHostHandoffDialogue || session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
+                if (session!.HostHandoffRevision != handoffRevision || session.HasHostHandoffDialogue)
+                {
+                    // A pre-Begin deferred message must not become a readback for a new request,
+                    // even if Begin and cancellation both happened during the provider await.
+                    if (normalizedEventId is not null) RememberEvent(normalizedEventId, session.SessionId, message);
+                    return RouteResult(AtcPilotMessageRoutingStatus.HandoffContextChanged, normalizedEventId,
+                        "AI 候选等待期间移交上下文已变化，旧通话未处理，请重新发送。", aircraftKey: targetKey);
+                }
+                if (session.PendingReadbackInstruction?.ClearanceApprovalId is not null)
                     return ProcessSessionMessage(session, targetKey, message, normalizedEventId);
                 var processed = session.ProcessPilotMessageWithAiCandidate(
                     message,
                     call.Candidate,
                     providerId,
-                    call.FailureStatus);
+                    call.FailureStatus, handoffRevision);
                 if (normalizedEventId is not null)
                     RememberEvent(normalizedEventId, session.SessionId, message);
 

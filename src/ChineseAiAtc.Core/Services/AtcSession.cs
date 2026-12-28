@@ -334,6 +334,8 @@ public sealed class AtcSession
     /// Starting a handoff never changes the active controller or active COM frequency.
     /// </summary>
     private RadioHandoffSessionV2? _hostHandoff;
+    private long _hostHandoffRevision;
+    internal long HostHandoffRevision => Interlocked.Read(ref _hostHandoffRevision);
     internal bool HasHostHandoffDialogue => _hostHandoff?.HasPendingHostHandoff == true;
     internal bool AttachHostHandoff(RadioHandoffSessionV2 owner)
     {
@@ -349,10 +351,15 @@ public sealed class AtcSession
         : HandoffResult(ControllerHandoffStatus.WrongTarget, "当前会话由 V2 移交工作区管理，禁止旧移交流程。");
 
     internal ControllerHandoffResult BeginHostHandoff(RadioHandoffSessionV2 owner,
-        AtcStation target, FrequencyAssignment frequency, bool center, DateTimeOffset now) =>
-        ReferenceEquals(owner, _hostHandoff)
-            ? BeginHandoff(target, frequency, center, now)
-            : HandoffResult(ControllerHandoffStatus.WrongTarget, "V2 会话所有者不匹配。");
+        AtcStation target, FrequencyAssignment frequency, bool center, DateTimeOffset now)
+    {
+        if (!ReferenceEquals(owner, _hostHandoff))
+            return HandoffResult(ControllerHandoffStatus.WrongTarget, "V2 会话所有者不匹配。");
+        var result = BeginHandoff(target, frequency, center, now);
+        if (result.Status == ControllerHandoffStatus.PendingRadioVerification)
+            Interlocked.Increment(ref _hostHandoffRevision);
+        return result;
+    }
 
 
     // Only the V2 owner can supply an approved crossing between distinct ACC
@@ -1307,6 +1314,7 @@ public sealed class AtcSession
                 "AI candidate timeout must be greater than zero and at most 30 seconds.");
 
         cancellationToken.ThrowIfCancellationRequested();
+        var handoffRevision = HostHandoffRevision;
         if (HasHostHandoffDialogue)
             return new() { Response = ProcessPilotMessage(message) };
         if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
@@ -1364,8 +1372,14 @@ public sealed class AtcSession
             }
         }
 
-        if (HasHostHandoffDialogue)
-            return new() { Response = ProcessPilotMessage(message) };
+        if (HostHandoffRevision != handoffRevision || HasHostHandoffDialogue)
+        {
+            var rejected = DeferredHandoffMessage();
+            History.Add(rejected);
+            RecordEvent(AtcSessionEventType.ControllerResponseGenerated, correlationId: correlationId,
+                callsign: rejected.Callsign, text: rejected.Text, toStation: rejected.Station);
+            return new() { Response = rejected };
+        }
         if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
             return ProcessClearanceReadbackWithAi(message);
         return CompletePilotMessage(request, message, correlationId, evaluation, aiConsulted);
@@ -1380,11 +1394,11 @@ public sealed class AtcSession
         string message,
         AiIntentCandidate? candidate,
         string? providerId,
-        AiIntentCandidateStatus? providerFailureStatus = null)
+        AiIntentCandidateStatus? providerFailureStatus = null, long? expectedHandoffRevision = null)
     {
         ArgumentNullException.ThrowIfNull(message);
-        if (HasHostHandoffDialogue)
-            return new() { Response = ProcessPilotMessage(message) };
+        if (HasHostHandoffDialogue || (expectedHandoffRevision is { } revision && revision != HostHandoffRevision))
+            return new() { Response = RecordHostHandoffDialogue(message, DeferredHandoffMessage()) };
         if (PendingReadbackInstruction?.ClearanceApprovalId is not null)
             return ProcessClearanceReadbackWithAi(message);
         if (providerFailureStatus is { } status
@@ -1466,6 +1480,13 @@ public sealed class AtcSession
             Response = response
         };
     }
+
+    private AtcResponse DeferredHandoffMessage() => new()
+    {
+        Callsign = Aircraft.Callsign, Station = ActiveStation, Language = PhraseologyLanguage,
+        HandoffReadbackStatus = ReadbackStatus.NoPendingInstruction,
+        Text = "AI 候选等待期间移交上下文已变化，旧通话未作为移交复诵或许可处理，请重新发送。"
+    };
 
     private AtcResponse RecordHostHandoffDialogue(string message, AtcResponse response)
     {

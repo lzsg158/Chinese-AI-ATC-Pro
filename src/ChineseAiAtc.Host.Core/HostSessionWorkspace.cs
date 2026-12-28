@@ -28,6 +28,8 @@ public sealed class HostSessionWorkspace
     public event Action<string, string?>? FlightPlanChanged;
 
     private readonly AtcSessionManager _manager;
+    private int _candidateMessagesInFlight;
+    internal bool HasPendingCandidateMessage => Volatile.Read(ref _candidateMessagesInFlight) != 0;
     public HostRadioHandoffWorkspace? RadioHandoffs { get; private set; }
     internal void AttachHandoffWorkspace(HostRadioHandoffWorkspace workspace)
     {
@@ -459,15 +461,16 @@ public sealed class HostSessionWorkspace
     {
         ArgumentNullException.ThrowIfNull(provider);
         CaptureRecognizedRequest(message);
-        var result = await _manager.ProcessPilotMessageWithAiCandidateAsync(
-            aircraftKey,
-            message,
-            provider,
-            eventId,
-            providerTimeout,
-            cancellationToken);
-        Refresh();
-        return result;
+        Interlocked.Increment(ref _candidateMessagesInFlight);
+        try
+        {
+            var result = await _manager.ProcessPilotMessageWithAiCandidateAsync(
+                aircraftKey,
+                message, provider, eventId, providerTimeout, cancellationToken);
+            Refresh();
+            return result;
+        }
+        finally { Interlocked.Decrement(ref _candidateMessagesInFlight); }
     }
 
     /// <summary>
@@ -483,14 +486,15 @@ public sealed class HostSessionWorkspace
     {
         ArgumentNullException.ThrowIfNull(provider);
         CaptureRecognizedRequest(message);
-        var result = await _manager.ProcessPilotMessageByCallsignWithAiCandidateAsync(
-            message,
-            provider,
-            eventId,
-            providerTimeout,
-            cancellationToken);
-        Refresh();
-        return result;
+        Interlocked.Increment(ref _candidateMessagesInFlight);
+        try
+        {
+            var result = await _manager.ProcessPilotMessageByCallsignWithAiCandidateAsync(
+                message, provider, eventId, providerTimeout, cancellationToken);
+            Refresh();
+            return result;
+        }
+        finally { Interlocked.Decrement(ref _candidateMessagesInFlight); }
     }
 
     /// <summary>

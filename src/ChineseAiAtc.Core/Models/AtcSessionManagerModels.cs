@@ -58,7 +58,8 @@ public enum AtcPilotMessageRoutingStatus
     CallsignNotUsable,
     CallsignMismatch,
     DuplicateEvent,
-    EventConflict
+    EventConflict,
+    HandoffContextChanged
 }
 
 public sealed record AtcPilotMessageRoutingResult

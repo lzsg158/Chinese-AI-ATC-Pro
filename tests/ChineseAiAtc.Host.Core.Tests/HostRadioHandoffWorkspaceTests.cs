@@ -65,6 +65,18 @@ public sealed class HostRadioHandoffWorkspaceTests
                 new(c, id, kind, Control.Generation, Control.Epoch, StaleSettlement ? 1 : ++sequence, clock.Now));
     }
 
+    private sealed class DeferredCandidate : IAiIntentCandidateProvider
+    {
+        public string ProviderId => "test-deferred";
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<AiIntentCandidate?> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<AiIntentCandidate?> TryGetCandidateAsync(AiIntentCandidateContext context, CancellationToken token = default)
+        {
+            Entered.TrySetResult();
+            return Completion.Task;
+        }
+    }
+
     private sealed class Fixture
     {
         public readonly AtcSessionManager Manager = new();
@@ -367,6 +379,39 @@ public sealed class HostRadioHandoffWorkspaceTests
         Assert.IsNull(f.Session.PendingHandoffId);
         Assert.AreEqual(HostHandoffStage.Failed, (await f.Handoffs.ExecuteAuthorizedAsync("user")).Stage);
         Assert.AreEqual(0, f.Radio.Writes.Count);
+    }
+
+    [TestMethod]
+    public async Task DeferredAiMessageCannotBecomeReadbackForLaterHandoff()
+    {
+        var f = new Fixture();
+        const string oldMessage = "CCA1234，今天天气不错。";
+        var provider = new DeferredCandidate();
+        var old = f.Sessions.SendPilotMessageByAircraftKeyWithAiCandidateAsync("user", oldMessage, provider);
+        await provider.Entered.Task;
+        var rejected = await f.Begin();
+        Assert.AreEqual(HostHandoffStage.Failed, rejected.Stage);
+        StringAssert.Contains(rejected.Message, "AI 候选");
+        provider.Completion.SetResult(null);
+        Assert.IsTrue((await old).IsProcessed);
+        // Even a direct manager caller outside the Host message queue cannot
+        // relabel an earlier deferred message as V2 readback after Begin.
+        provider = new DeferredCandidate();
+        var deferred = f.Manager.ProcessPilotMessageWithAiCandidateAsync("user", oldMessage, provider, "pre-begin");
+        await provider.Entered.Task;
+        var begin = await f.Begin();
+        Assert.AreEqual(HostHandoffStage.AwaitingReadback, begin.Stage, begin.Message);
+        var history = f.Session.History.Count;
+        provider.Completion.SetResult(null);
+        var stale = await deferred;
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.HandoffContextChanged, stale.Status);
+        Assert.AreEqual(history, f.Session.History.Count);
+        Assert.AreEqual(HostHandoffStage.AwaitingReadback, f.Handoffs.GetStatus("user").Stage);
+        Assert.AreEqual(AtcPilotMessageRoutingStatus.DuplicateEvent,
+            f.Sessions.SendPilotMessageByAircraftKey("user", oldMessage, "pre-begin").Status);
+        Assert.AreEqual(0, f.Radio.Writes.Count);
+        f.Readback(begin);
+        Assert.AreEqual(HostHandoffStage.Completed, (await f.Handoffs.ExecuteAuthorizedAsync("user")).Stage);
     }
 
     [TestMethod]
