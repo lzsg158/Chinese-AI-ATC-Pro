@@ -28,6 +28,8 @@ public sealed class HostAudioPlaybackWorkspace
 
     public GlobalAudioManager Audio => _audio;
 
+    public bool IsDeviceManaged => _audio.IsDeviceManaged;
+
     public HostAudioPlaybackSnapshot Snapshot()
     {
         var active = _audio.ActivePlaybacks;
@@ -49,6 +51,7 @@ public sealed class HostAudioPlaybackWorkspace
     public AudioQueueEnqueueResult EnqueueControllerReply(
         AtcPilotMessageRoutingResult? routingResult)
     {
+        if (IsDeviceManaged) return new() { Status = AudioQueueEnqueueStatus.InvalidText, Message = "设备模式仅接受已审核的 Host 对话发布。" };
         if (routingResult is null
             || !routingResult.IsProcessed
             || routingResult.Response is null
@@ -90,6 +93,7 @@ public sealed class HostAudioPlaybackWorkspace
         AudioInterruptionPolicy interruptionPolicy = AudioInterruptionPolicy.Cancel,
         DateTimeOffset? expiresAtUtc = null)
     {
+        if (IsDeviceManaged) return new() { Status = AudioQueueEnqueueStatus.InvalidText, Message = "设备模式不接受演示播报请求。" };
         var request = new AudioRequest
         {
             RequestId = "console-" + Guid.NewGuid().ToString("N"),

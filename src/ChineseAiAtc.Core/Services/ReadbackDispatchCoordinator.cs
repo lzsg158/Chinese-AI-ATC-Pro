@@ -46,7 +46,7 @@ internal sealed class ReadbackDispatchCoordinator
         return TryDispatch(ReadbackTrigger.Automatic);
     }
 
-    public ReadbackDispatchResult TryDispatch(ReadbackTrigger trigger)
+    public ReadbackDispatchResult TryDispatch(ReadbackTrigger trigger, bool authorizedSpeech = false)
     {
         if (!Enum.IsDefined(trigger))
             throw new ArgumentOutOfRangeException(nameof(trigger));
@@ -58,7 +58,7 @@ internal sealed class ReadbackDispatchCoordinator
                     ? "No readback instruction is pending."
                     : "当前没有待复诵指令。");
 
-        if (_pendingInstruction.ClearanceApprovalId is not null)
+        if (_pendingInstruction.ClearanceApprovalId is not null && !authorizedSpeech)
             return Result(ReadbackDispatchStatus.AwaitingManualAction,
                 "许可已授权，等待飞行员文字复诵；本阶段不生成复诵播报。");
 
@@ -83,6 +83,12 @@ internal sealed class ReadbackDispatchCoordinator
         if (trigger != expectedTrigger)
             return Result(ReadbackDispatchStatus.WrongTrigger, ModeMessage());
 
+        var text = BuildReadbackText(_pendingInstruction, Language);
+        // Validate the exact generated protected fields before dispatch; never
+        // consume the instruction until a pilot/device completion is verified.
+        if (_pendingInstruction.ClearanceApprovalId is not null
+            && new ReadbackVerifier().Verify(_pendingInstruction, text).Status != ReadbackStatus.Correct)
+            return Result(ReadbackDispatchStatus.AwaitingManualAction, "授权复诵字段无法安全生成，请文字复诵。");
         _hasDispatched = true;
         return new ReadbackDispatchResult
         {
@@ -91,7 +97,7 @@ internal sealed class ReadbackDispatchCoordinator
             Trigger = trigger,
             Status = ReadbackDispatchStatus.ReadyToSpeak,
             Language = Language,
-            Text = BuildReadbackText(_pendingInstruction, Language),
+            Text = text,
             Message = Language == AtcPhraseologyLanguage.English
                 ? "Readback text has been generated for the speech output module."
                 : "复诵文本已生成，可交由语音输出模块播报。"
@@ -134,6 +140,13 @@ internal sealed class ReadbackDispatchCoordinator
     {
         var english = language == AtcPhraseologyLanguage.English;
         var parts = new List<string> { instruction.Callsign.Trim() };
+        if (instruction.ClearanceApprovalId is not null)
+        {
+            if (ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) is { } type)
+                parts.Add(type);
+            if (instruction.TaxiRoute is { } route) parts.Add("滑行道" + route);
+            if (instruction.HoldShortPoint is { } hold) parts.Add("等待点" + hold);
+        }
 
         if (!string.IsNullOrWhiteSpace(instruction.Runway))
             parts.Add(FormatRunway(instruction.Runway, language));

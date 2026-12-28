@@ -151,6 +151,287 @@ public sealed class HostProductionClearanceDialogueTests
         }
     }
 
+    private sealed class SpeechFixture
+    {
+        public readonly Dialogue Dialogue = new();
+        public readonly OfflineHostSpeechDevice Device = new();
+        public readonly GlobalAudioManager Audio;
+        public readonly HostSpeechWorkspace Speech;
+        public readonly HostDialogueWorkspace Messages;
+        public readonly List<HostDialogueResult> Received = [];
+        public HostSpeechRadioBinding? Radio = new(RadioUnit.COM1, 119.975m, 1);
+        private int nextId;
+        private sealed class SpeechClock(Dialogue dialogue) : TimeProvider
+        {
+            public override DateTimeOffset GetUtcNow() => dialogue.Clock;
+        }
+        public SpeechFixture(ReadbackMode mode = ReadbackMode.Automatic, bool configured = true, int capacity = 16)
+        {
+            Dialogue.Admit(FlightPhase.Parked, AtcStation.Ground);
+            Dialogue.Attach();
+            Dialogue.Session.ConfigureReadbackMode(mode);
+            Audio = new(new GlobalAudioQueue(capacity));
+            Speech = new(Dialogue.Workspace, Audio, configured ? Device.Adapters : null,
+                _ => Radio, new SpeechClock(Dialogue), () => (++nextId).ToString());
+            Speech.Select("user");
+            Messages = new(Dialogue.Workspace, Speech);
+            Speech.SubmitPilotMessageAsync = async (key, text, source) =>
+                Received.Add(await Messages.SendAsync(key, text, false, source));
+        }
+        public async Task<HostDialogueResult> Grant()
+        {
+            var result = await Messages.SendAsync("user", "CCA1234，申请推出。", false);
+            Assert.AreEqual(HostClearanceAttemptStatus.Generated, result.Clearance.Status, result.Clearance.Message);
+            return result;
+        }
+        public async Task Play(HostAudioTerminal terminal = HostAudioTerminal.Completed)
+        {
+            var pump = Speech.PumpOnceAsync();
+            Assert.IsTrue(Device.Playing, Speech.Status.Message);
+            Speech.Poll();
+            Device.Finish(terminal);
+            await pump;
+        }
+        public async Task<bool> Ptt()
+        {
+            Assert.IsTrue(Speech.BeginPtt("user"), Speech.Status.Message);
+            return await Speech.EndPttAsync();
+        }
+    }
+
+    [TestMethod]
+    public async Task Speech_DefaultUnavailableTextClearanceStillWorksAndNoFakeCompletion()
+    {
+        var f = new SpeechFixture(configured: false);
+        Assert.IsFalse(f.Speech.Available);
+        StringAssert.Contains(f.Speech.Status.Message, "未配置");
+        Assert.IsFalse(f.Speech.BeginPtt("user"));
+        await f.Grant();
+        Assert.IsTrue(f.Dialogue.Workspace.GetSummary("user")!.HasPendingReadback);
+        Assert.AreEqual(0, f.Audio.PendingRequests.Count);
+        var text = await f.Messages.SendAsync("user", "CCA1234，可以推出。", false);
+        Assert.AreEqual(ReadbackStatus.Correct, text.Routing.Response!.ClearanceReadbackStatus);
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.IsNull(f.Dialogue.Snapshot.PlaybackStatus);
+        Assert.AreEqual(0, f.Device.SynthesisRequests.Count);
+    }
+
+    [TestMethod]
+    public async Task Speech_PttProductionClearanceAutomaticReadbackOnlyAfterDeviceTerminal()
+    {
+        var f = new SpeechFixture();
+        Assert.IsTrue(await f.Ptt());
+        Assert.AreEqual(1, f.Received.Count);
+        var authorized = f.Received[0].Clearance;
+        Assert.AreEqual(HostClearanceAttemptStatus.Generated, authorized.Status, authorized.Message);
+        Assert.AreEqual(authorized.Phraseology!.Text, f.Audio.PendingRequests.Single().Text);
+        Assert.IsTrue(f.Dialogue.Workspace.GetSummary("user")!.HasPendingReadback);
+        StringAssert.Contains(f.Speech.Status.Message, "离线模拟");
+        await f.Play();
+        Assert.AreEqual(1, f.Audio.PendingRequests.Count);
+        var pilot = f.Audio.PendingRequests.Single();
+        Assert.AreEqual(AudioRole.Copilot, pilot.Role);
+        var playback = f.Speech.PumpOnceAsync();
+        f.Speech.Poll();
+        Assert.AreEqual(ReadbackPlaybackStatus.Playing, f.Dialogue.Snapshot.PlaybackStatus);
+        Assert.IsTrue(f.Speech.BlocksHandoff("user"));
+        Assert.IsNotNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(1, f.Received.Count);
+        var blocked = await HostRadioHandoffWorkspaceTests.AttachGroundFixture(f.Dialogue.Workspace).BeginAsync("user");
+        Assert.AreEqual(HostHandoffStage.Failed, blocked.Stage);
+        Assert.AreEqual(AudioPlaybackOperationStatus.DeviceManaged,
+            f.Audio.CompletePlayback(f.Audio.ActivePlaybacks.Single().PlaybackId).Status);
+        f.Device.Finish(HostAudioTerminal.Completed);
+        await playback;
+        Assert.AreEqual(2, f.Received.Count);
+        Assert.AreEqual(ReadbackStatus.Correct, f.Received[1].Routing.Response!.ClearanceReadbackStatus);
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(ReadbackPlaybackStatus.Completed, f.Dialogue.Snapshot.PlaybackStatus);
+        Assert.AreEqual(pilot.Text, f.Device.SynthesisRequests[1].Text);
+        Assert.AreEqual(1, f.Device.MaximumConcurrent);
+    }
+
+    [DataTestMethod]
+    [DataRow(ReadbackMode.ManualClick, ReadbackTrigger.ManualClick)]
+    [DataRow(ReadbackMode.PushToTalk, ReadbackTrigger.PushToTalk)]
+    public async Task Speech_ManualTriggersOnceAndDeviceFailureNeverClearsPending(ReadbackMode mode, ReadbackTrigger trigger)
+    {
+        var f = new SpeechFixture(mode);
+        await f.Grant();
+        Assert.IsFalse(f.Speech.TriggerReadback("user", trigger));
+        await f.Play();
+        Assert.AreEqual(0, f.Audio.PendingRequests.Count);
+        Assert.IsTrue(f.Speech.TriggerReadback("user", trigger));
+        Assert.IsFalse(f.Speech.TriggerReadback("user", trigger));
+        await f.Play(HostAudioTerminal.Failed);
+        Assert.AreEqual(ReadbackPlaybackStatus.Failed, f.Dialogue.Snapshot.PlaybackStatus);
+        Assert.IsNotNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.IsFalse(f.Speech.TriggerReadback("user", trigger));
+        var manual = await f.Messages.SendAsync("user", "CCA1234，可以推出。", false);
+        Assert.AreEqual(ReadbackStatus.Correct, manual.Routing.Response!.ClearanceReadbackStatus);
+    }
+
+    [TestMethod]
+    public async Task Speech_ManualPttVerificationUsesExistingCorrectionAndPreservesPending()
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        await f.Grant();
+        await f.Play();
+        f.Device.Recognition = new(true, "CCA1234，可以起飞。", .98);
+        Assert.IsTrue(await f.Ptt());
+        Assert.AreEqual(ReadbackStatus.Incorrect, f.Received.Single().Routing.Response!.ClearanceReadbackStatus);
+        Assert.IsNotNull(f.Dialogue.Snapshot.PendingInstruction);
+        f.Device.Recognition = new(true, "CCA1234，可以推出。", .99);
+        Assert.IsTrue(await f.Ptt());
+        Assert.AreEqual(ReadbackStatus.Correct, f.Received.Last().Routing.Response!.ClearanceReadbackStatus);
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.IsNull(f.Dialogue.Snapshot.PlaybackStatus);
+    }
+
+    [DataTestMethod]
+    [DataRow("", .99)]
+    [DataRow("CCA1234，可以推出。", .2)]
+    [DataRow("CCA1234，可以推出。", -1.0)]
+    public async Task Speech_UnusableSttDoesNotConsumePendingAndCanRetry(string transcript, double confidence)
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        await f.Grant();
+        await f.Play();
+        var instruction = f.Dialogue.Snapshot.PendingInstruction;
+        f.Device.Recognition = new(true, transcript, confidence);
+        Assert.IsFalse(await f.Ptt());
+        Assert.AreSame(instruction, f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(0, f.Received.Count);
+        f.Device.Recognition = new(true, "CCA1234，可以推出。", .99);
+        Assert.IsTrue(await f.Ptt());
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+    }
+
+    [TestMethod]
+    public async Task Speech_ProviderFailureTimeoutMissingConfidenceDoNotLeakOrClearPending()
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        await f.Grant();
+        await f.Play();
+        var instruction = f.Dialogue.Snapshot.PendingInstruction;
+        f.Device.RecognitionFailure = new InvalidOperationException("SECRET_TEST_TOKEN");
+        Assert.IsFalse(await f.Ptt());
+        Assert.IsFalse(f.Speech.Status.Message.Contains("SECRET_TEST_TOKEN"));
+        f.Device.RecognitionFailure = new TimeoutException("SECRET_TEST_TOKEN");
+        Assert.IsFalse(await f.Ptt());
+        StringAssert.Contains(f.Speech.Status.Message, "超时");
+        Assert.IsFalse(f.Speech.Status.Message.Contains("SECRET_TEST_TOKEN"));
+        f.Device.RecognitionFailure = null;
+        f.Device.Recognition = new(true, "CCA1234，可以推出。", null);
+        Assert.IsFalse(await f.Ptt());
+        Assert.AreSame(instruction, f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.AreEqual(ReadbackStatus.Correct, (await f.Messages.SendAsync("user", "CCA1234，可以推出。", false)).Routing.Response!.ClearanceReadbackStatus);
+    }
+
+    [TestMethod]
+    public async Task Speech_ChangedRadioCancelsPilotOutputWaitsTerminalAndDiscardsLateSuccess()
+    {
+        var f = new SpeechFixture();
+        await f.Grant();
+        await f.Play();
+        var playing = f.Speech.PumpOnceAsync();
+        f.Speech.Poll();
+        Assert.IsNotNull(f.Dialogue.Snapshot.ActivePlaybackId);
+        f.Radio = f.Radio! with { ActiveFrequencyMHz = 120.0m };
+        f.Speech.Poll();
+        Assert.IsTrue(f.Device.StopRequested);
+        Assert.IsTrue(f.Speech.BlocksHandoff("user"));
+        Assert.IsFalse(f.Speech.BeginPtt("user"));
+        await f.Speech.PumpOnceAsync();
+        Assert.AreEqual(1, f.Device.MaximumConcurrent);
+        f.Device.Finish(HostAudioTerminal.Completed); // late callback after revocation
+        await playing;
+        Assert.AreEqual(ReadbackPlaybackStatus.Cancelled, f.Dialogue.Snapshot.PlaybackStatus);
+        Assert.IsNotNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.IsFalse(f.Speech.BlocksHandoff("user")); // core pending instruction still blocks
+    }
+
+    [TestMethod]
+    public async Task Speech_SelectionRevokesOutstandingRecognitionAndNoStaleSubmission()
+    {
+        var f = new SpeechFixture();
+        f.Device.PendingRecognition = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.IsTrue(f.Speech.BeginPtt("user"));
+        var ptt = f.Speech.EndPttAsync();
+        f.Speech.Select("other");
+        f.Device.PendingRecognition.SetResult(new(true, "CCA1234，申请推出。", .99));
+        Assert.IsFalse(await ptt);
+        Assert.AreEqual(0, f.Received.Count);
+        Assert.IsNull(f.Dialogue.Snapshot.PendingInstruction);
+    }
+
+    [TestMethod]
+    public async Task Speech_SynthesisFailureNoStartAndQueueFullPreserveText()
+    {
+        var f = new SpeechFixture();
+        await f.Grant();
+        f.Device.FailSynthesis = true;
+        await f.Speech.PumpOnceAsync();
+        Assert.IsFalse(f.Device.Playing);
+        Assert.IsNotNull(f.Dialogue.Snapshot.PendingInstruction);
+        Assert.AreEqual(0, f.Audio.PendingRequests.Count);
+        Assert.IsNull(f.Dialogue.Snapshot.PlaybackStatus);
+        var g = new SpeechFixture(capacity: 1);
+        Assert.IsTrue(g.Audio.Enqueue(new() { RequestId = "cabin", Role = AudioRole.CabinCrew, Text = "客舱广播" }).IsEnqueued);
+        await g.Grant();
+        StringAssert.Contains(g.Speech.Status.Message, "入队失败");
+        Assert.AreEqual("cabin", g.Audio.PendingRequests.Single().RequestId);
+        Assert.IsNotNull(g.Dialogue.Snapshot.PendingInstruction);
+        var h = new SpeechFixture();
+        await h.Grant();
+        h.Device.ReportStart = false;
+        await h.Play();
+        Assert.IsNull(h.Dialogue.Snapshot.PlaybackStatus);
+        Assert.AreEqual(0, h.Audio.PendingRequests.Count);
+        Assert.IsNotNull(h.Dialogue.Snapshot.PendingInstruction);
+    }
+
+    [TestMethod]
+    public async Task Speech_PriorityPreemptionWaitsStopAndCabinCannotInterruptController()
+    {
+        var f = new SpeechFixture(ReadbackMode.ManualClick);
+        Assert.IsTrue(f.Audio.Enqueue(new() { RequestId = "cabin", Role = AudioRole.CabinCrew,
+            Text = "客舱广播", Priority = AudioPriority.Normal, OutputChannel = "cabin" }).IsEnqueued);
+        var cabin = f.Speech.PumpOnceAsync();
+        Assert.IsTrue(f.Device.Playing);
+        await f.Grant();
+        f.Speech.Poll();
+        Assert.IsTrue(f.Device.StopRequested);
+        await f.Speech.PumpOnceAsync();
+        Assert.AreEqual(1, f.Device.SynthesisRequests.Count);
+        f.Device.Finish(HostAudioTerminal.Cancelled);
+        await cabin;
+        var controller = f.Speech.PumpOnceAsync();
+        Assert.AreEqual(AudioRole.AtcController, f.Device.SynthesisRequests.Last().Role);
+        Assert.IsTrue(f.Audio.Enqueue(new() { RequestId = "captain", Role = AudioRole.Captain,
+            Text = "普通机长广播", Priority = AudioPriority.Normal }).IsEnqueued);
+        f.Speech.Poll();
+        Assert.IsFalse(f.Device.StopRequested);
+        f.Device.Finish(HostAudioTerminal.Completed);
+        await controller;
+        Assert.IsTrue(f.Speech.TriggerReadback("user", ReadbackTrigger.ManualClick));
+        Assert.AreEqual(AudioRole.Copilot, f.Audio.PendingRequests.First().Role);
+        await f.Play();
+        Assert.AreEqual(1, f.Device.MaximumConcurrent);
+    }
+
+    [TestMethod]
+    public void Speech_StartupIsExplicitAndGroundLimitRemainsVisible()
+    {
+        Assert.IsFalse(HostStartupOptions.EnableLiveBridgeRadioHandoff([]));
+        Assert.IsFalse(HostStartupOptions.EnableLiveBridgeRadioHandoff(["--enable-live-v2-handoff=false"]));
+        Assert.IsTrue(HostStartupOptions.EnableLiveBridgeRadioHandoff([HostStartupOptions.LiveV2Flag]));
+        StringAssert.Contains(HostStartupOptions.GroundHandoffNotice, "on_ground");
+    }
+
     [TestMethod]
     public async Task ActualProductionClearancePendingBlocksV2Handoff()
     {

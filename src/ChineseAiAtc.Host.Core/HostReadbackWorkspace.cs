@@ -71,7 +71,7 @@ public sealed class HostReadbackWorkspace
     public ReadbackDispatchResult SetPreviewInstruction(string aircraftKey, ReadbackInstruction instruction)
     {
         ArgumentNullException.ThrowIfNull(instruction);
-        var session = RequireSession(aircraftKey);
+        var session = RequireLegacySession(aircraftKey);
         session.SetPendingReadbackInstruction(instruction);
         return session.LastReadbackDispatch!;
     }
@@ -102,23 +102,30 @@ public sealed class HostReadbackWorkspace
     {
         if (!Enum.IsDefined(trigger))
             throw new ArgumentOutOfRangeException(nameof(trigger));
-        return RequireSession(aircraftKey).TryDispatchPendingReadback(trigger);
+        return RequireLegacySession(aircraftKey).TryDispatchPendingReadback(trigger);
     }
 
     public ReadbackVerificationResult Verify(string aircraftKey, string pilotReadback) =>
-        RequireSession(aircraftKey).VerifyReadback(pilotReadback);
+        RequireLegacySession(aircraftKey).VerifyReadback(pilotReadback);
 
     public ReadbackPlaybackResult StartPlayback(string aircraftKey) =>
-        RequireSession(aircraftKey).StartReadbackPlayback();
+        RequireLegacySession(aircraftKey).StartReadbackPlayback();
 
     public ReadbackPlaybackResult CompletePlayback(string aircraftKey, string playbackId) =>
-        RequireSession(aircraftKey).CompleteReadbackPlayback(playbackId);
+        RequireLegacySession(aircraftKey).CompleteReadbackPlayback(playbackId);
 
     public ReadbackPlaybackResult FailPlayback(string aircraftKey, string playbackId, string? reason = null) =>
-        RequireSession(aircraftKey).FailReadbackPlayback(playbackId, reason);
+        RequireLegacySession(aircraftKey).FailReadbackPlayback(playbackId, reason);
 
     public ReadbackPlaybackResult CancelPlayback(string aircraftKey, string playbackId, string? reason = null) =>
-        RequireSession(aircraftKey).CancelReadbackPlayback(playbackId, reason);
+        RequireLegacySession(aircraftKey).CancelReadbackPlayback(playbackId, reason);
+
+    private AtcSession RequireLegacySession(string aircraftKey)
+    {
+        if (_sessions.Speech is not null)
+            throw new InvalidOperationException("语音运行时接管后，请使用统一通话入口及设备回执，禁止手工模拟复诵状态。");
+        return RequireSession(aircraftKey);
+    }
 
     private AtcSession RequireSession(string aircraftKey)
     {

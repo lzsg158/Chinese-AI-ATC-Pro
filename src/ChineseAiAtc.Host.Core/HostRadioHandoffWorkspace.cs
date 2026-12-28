@@ -319,6 +319,7 @@ public sealed class HostRadioHandoffWorkspace
                 entry.Status = result with { NewPhraseology = null };
         }
         else lastAttempts[key] = result with { NewPhraseology = null };
+        sessions.Speech?.PublishHandoff(key, result);
         return result;
     }
 
@@ -328,6 +329,8 @@ public sealed class HostRadioHandoffWorkspace
         Refresh();
         if (outstanding is not null && !starting && !reconciling && !entries.Values.Any(e => e.Busy))
             await ReconcileOutstandingAsync(token);
+        if (sessions.BlocksSpeechHandoff(key))
+            return new(HostHandoffStage.Failed, "当前通话、播报或复诵尚未结束，禁止开始移交。");
         if (sessions.HasPendingCandidateMessage)
             return new(HostHandoffStage.Failed, "飞行员通话仍在等待 AI 候选处理，不能开始新移交。");
         if (starting || reconciling || outstanding is not null || entries.Values.Any(e => e.Busy || e.Owner.HasPendingHostHandoff))
@@ -359,7 +362,8 @@ public sealed class HostRadioHandoffWorkspace
                 || !TryCapture(key, out var again, out var againPlan, out var againObservation, out _)
                 || !ReferenceEquals(again, session) || !ReferenceEquals(againPlan, plan)
                 || (observed with { ObservedAtUtc = againObservation.ObservedAtUtc }) != againObservation
-                || control != initialControl || sessions.HasPendingCandidateMessage || session.PendingReadbackInstruction is not null
+                || control != initialControl || sessions.HasPendingCandidateMessage || sessions.BlocksSpeechHandoff(key)
+                || session.PendingReadbackInstruction is not null
                 || session.ActiveReadbackPlaybackId is not null || session.PendingHandoffId is not null)
                 return new(HostHandoffStage.Failed, "无线电或会话观察已变化，未签发移交。");
             if (!entries.TryGetValue(key, out entry) || !ReferenceEquals(entry.Session, session))
@@ -478,6 +482,8 @@ public sealed class HostRadioHandoffWorkspace
     public async Task<HostRadioHandoffStatus> ExecuteAuthorizedAsync(string key, CancellationToken token = default)
     {
         Refresh();
+        if (sessions.BlocksSpeechHandoff(key))
+            return new(HostHandoffStage.Failed, "当前播报/复诵尚未得到设备终态，禁止调频。");
         if (!entries.TryGetValue(key, out var entry) || entry.Busy || outstanding is not null
             || !entry.Owner.HostReadbackCorrect || !Current(key, entry))
             return new(HostHandoffStage.Failed, "尚无当前有效的正确移交复诵，禁止调频。");
@@ -513,12 +519,12 @@ public sealed class HostRadioHandoffWorkspace
 
     private async Task<bool> ExecuteStage(string key, Entry entry, RadioOperationKind kind, CancellationToken token)
     {
-        if (!Current(key, entry) || entry.Request is not { } request) return false;
+        if (sessions.BlocksSpeechHandoff(key) || !Current(key, entry) || entry.Request is not { } request) return false;
         Set(entry, kind == RadioOperationKind.TuneStandby ? HostHandoffStage.VerifyingStandby : HostHandoffStage.VerifyingActivation,
             kind == RadioOperationKind.TuneStandby ? "备用频率调谐与验证中。" : "激活备用频率与验证中。");
         var caps = await radio!.ReadCapabilitiesAsync(request.RadioUnit, token).WaitAsync(token);
         var before = await radio.ReadObservationAsync(request, token).WaitAsync(token);
-        if (!Current(key, entry)) return false;
+        if (sessions.BlocksSpeechHandoff(key) || !Current(key, entry)) return false;
         var id = Guid.NewGuid().ToString("N");
         outstanding = new(entry, request, id, kind);
         if (!await entry.Owner.DispatchAsync(request, id, kind, caps, before, token))

@@ -62,7 +62,7 @@ public sealed class AudioPlaybackWindow : Window
     public AudioPlaybackWindow(HostAudioPlaybackWorkspace workspace)
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
-        Title = "音频控制台（离线演示与历史）";
+        Title = _workspace.IsDeviceManaged ? "音频控制台（设备状态与历史）" : "音频控制台（离线演示与历史）";
         Width = 860;
         Height = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -77,7 +77,7 @@ public sealed class AudioPlaybackWindow : Window
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock
         {
-            Text = "离线音频控制台：只驱动 Global Audio Manager 的队列、优先级抢占、停止确认、暂停/恢复、过期、完成/失败/取消与内存历史，不合成语音、不打开声卡，也不代表真实音频已经播放、停止或暂停。真实 TTS、物理输出、PTT 打断和 Windows 人工验收仍需电脑验证。",
+            Text = _workspace.IsDeviceManaged ? "设备接管：只查看真实设备回执、请求取消，不允许手工标记播放完成或注入演示管制。" : "离线音频控制台：只驱动 Global Audio Manager 的队列、优先级抢占、停止确认、暂停/恢复、过期、完成/失败/取消与内存历史，不合成语音、不打开声卡，也不代表真实音频已经播放、停止或暂停。真实 TTS、物理输出、PTT 打断和 Windows 人工验收仍需电脑验证。",
             TextWrapping = TextWrapping.Wrap
         });
 
@@ -103,10 +103,12 @@ public sealed class AudioPlaybackWindow : Window
         form.Children.Add(Place(_policy, 2, 1));
         form.Children.Add(Place(new TextBlock { Text = "过期秒（0=不过期）", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) }, 2, 2));
         form.Children.Add(Place(_expirySeconds, 2, 3));
+        form.IsEnabled = !_workspace.IsDeviceManaged;
         panel.Children.Add(form);
 
         var enqueue = MakeButton("入队演示请求");
         enqueue.Click += (_, _) => Enqueue();
+        enqueue.IsEnabled = !_workspace.IsDeviceManaged;
         panel.Children.Add(enqueue);
 
         var startPanel = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -116,9 +118,10 @@ public sealed class AudioPlaybackWindow : Window
         _startChannel.Margin = new Thickness(0, 4, 8, 0);
         startPanel.Children.Add(MakeButton("开始下一条", (_, _) => Run(() =>
             _workspace.StartNext(string.IsNullOrWhiteSpace(_startChannel.Text) ? null : _startChannel.Text))));
+        startPanel.IsEnabled = !_workspace.IsDeviceManaged;
         panel.Children.Add(startPanel);
 
-        panel.Children.Add(Label("活动播报（选择后操作；不同通道可并行）"));
+        panel.Children.Add(Label(_workspace.IsDeviceManaged ? "活动播报（单设备串行）" : "活动播报（选择后操作；不同通道可并行）"));
         panel.Children.Add(_active);
 
         var activePanel = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -134,6 +137,9 @@ public sealed class AudioPlaybackWindow : Window
             _status.Text = $"已清除 {removed} 条播放历史（仅内存）。";
             Refresh();
         }));
+        if (_workspace.IsDeviceManaged)
+            foreach (var button in activePanel.Children.OfType<Button>())
+                button.IsEnabled = Equals(button.Content, "取消") || Equals(button.Content, "清除历史");
         panel.Children.Add(activePanel);
 
         panel.Children.Add(_status);

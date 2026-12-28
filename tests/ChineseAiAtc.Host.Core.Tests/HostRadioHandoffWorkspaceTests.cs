@@ -185,6 +185,47 @@ public sealed class HostRadioHandoffWorkspaceTests
     }
 
     [TestMethod]
+    public async Task Speech_V2PublishedTransferRequiresActualReadbackOutputBeforeRadioWrites()
+    {
+        // The synthetic radio's observations are injected; real 2-4 routing
+        // and V2 verification/settlement remain unchanged.
+        var f = new Fixture(FlightPhase.Cruise, AtcStation.Center, 4);
+        var device = new OfflineHostSpeechDevice();
+        var audio = new GlobalAudioManager();
+        int id = 0;
+        var speech = new HostSpeechWorkspace(f.Sessions, audio, device.Adapters,
+            _ => new(RadioUnit.COM1, f.Radio.Active, f.Radio.Control.Generation),
+            f.Clock, () => (++id).ToString());
+        speech.Select("user");
+        var messages = new HostDialogueWorkspace(f.Sessions, speech);
+        HostDialogueResult? readback = null;
+        speech.SubmitPilotMessageAsync = async (key, text, source) =>
+            readback = await messages.SendAsync(key, text, false, source);
+        var begin = await f.Begin();
+        Assert.AreEqual(HostHandoffStage.AwaitingReadback, begin.Stage, begin.Message);
+        Assert.AreEqual(begin.NewPhraseology, audio.PendingRequests.Single().Text);
+        var controller = speech.PumpOnceAsync();
+        speech.Poll();
+        var premature = await messages.SendAsync("user", f.Correct(begin), false);
+        Assert.IsFalse(premature.Routing.IsProcessed);
+        Assert.AreEqual(HostHandoffStage.Failed, (await f.Handoffs.ExecuteAuthorizedAsync("user")).Stage);
+        Assert.AreEqual(0, f.Radio.Writes.Count);
+        device.Finish(HostAudioTerminal.Completed);
+        await controller;
+        var pilot = speech.PumpOnceAsync();
+        speech.Poll();
+        Assert.AreEqual(HostHandoffStage.Failed, (await f.Handoffs.ExecuteAuthorizedAsync("user")).Stage);
+        Assert.AreEqual(0, f.Radio.Writes.Count);
+        device.Finish(HostAudioTerminal.Completed);
+        await pilot;
+        Assert.AreEqual(ReadbackStatus.Correct, readback!.Routing.Response!.HandoffReadbackStatus);
+        Assert.IsFalse(speech.BlocksHandoff("user"));
+        Assert.AreEqual(HostHandoffStage.Completed, (await f.Handoffs.ExecuteAuthorizedAsync("user")).Stage);
+        CollectionAssert.AreEqual(new[] { RadioOperationKind.TuneStandby, RadioOperationKind.ActivateStandby }, f.Radio.Writes);
+        Assert.AreEqual(1, device.MaximumConcurrent);
+    }
+
+    [TestMethod]
     public async Task Golden_EntireResolvedBeijingJinanShanghaiChain()
     {
         var f = new Fixture();

@@ -15,6 +15,13 @@ public sealed class GlobalAudioQueue
     public const int MaxTextLength = 4096;
     public const int MaxOutputChannelLength = 64;
 
+    private readonly int _capacity;
+    public GlobalAudioQueue(int capacity = 1024)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
+        _capacity = capacity;
+    }
+
     private readonly object _gate = new();
     private readonly List<AudioRequest> _pending = [];
     private readonly HashSet<string> _pendingIds = new(StringComparer.Ordinal);
@@ -81,12 +88,15 @@ public sealed class GlobalAudioQueue
         };
         lock (_gate)
         {
-            if (!_pendingIds.Add(requestId))
+            if (_pendingIds.Contains(requestId))
                 return Reject(AudioQueueEnqueueStatus.DuplicateRequestId, requestId, "待播报队列中已存在相同的请求编号。");
+            if (_pending.Count >= _capacity)
+                return Reject(AudioQueueEnqueueStatus.QueueFull, requestId, "音频队列已满，请保留文字并稍后重试。");
+            _pendingIds.Add(requestId);
 
             var index = 0;
             while (index < _pending.Count
-                && (int)_pending[index].Priority >= (int)normalized.Priority)
+                && AudioPriorityOrder.Rank(_pending[index].Priority) >= AudioPriorityOrder.Rank(normalized.Priority))
                 index++;
             _pending.Insert(index, normalized);
         }

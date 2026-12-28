@@ -650,19 +650,23 @@
                                 <StackPanel Grid.Column="1" Margin="26,0,0,0" VerticalAlignment="Center"
                                             HorizontalAlignment="Center">
                                     <Button x:Name="PttButton" Style="{StaticResource PttButton}"
-                                            Click="PushToTalkButton_Click">
+                                            PreviewMouseLeftButtonDown="PttButton_PreviewMouseLeftButtonDown"
+                                            PreviewMouseLeftButtonUp="PttButton_PreviewMouseLeftButtonUp" LostMouseCapture="PttButton_LostMouseCapture">
                                         <StackPanel>
                                             <TextBlock Text="PTT" Foreground="White" FontSize="44"
                                                        FontWeight="Bold" HorizontalAlignment="Center" />
                                             <TextBlock Text="按住说话" Foreground="White" FontSize="21"
                                                        FontWeight="SemiBold" HorizontalAlignment="Center"
                                                        Margin="0,2,0,0" />
-                                            <TextBlock Text="快捷键 F8" Foreground="#D6E8FF" FontSize="14"
+                                            <TextBlock x:Name="PttKeyText" Text="快捷键 F8" Foreground="#D6E8FF" FontSize="14"
                                                        HorizontalAlignment="Center" Margin="0,6,0,0" />
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="ReadbackShortcutButton" Style="{StaticResource ShortcutButton}"
-                                            Content="复诵 F9" Margin="0,22,0,0" Click="ReadbackButton_Click" />
+                                            Content="复诵 F9" Margin="0,22,0,0" Click="ReadbackShortcutButton_Click" />
+                                    <TextBlock x:Name="SpeechStatusText" Text="语音未配置，文字可用。" MaxWidth="210"
+                                               TextWrapping="Wrap" Foreground="#D6E8FF" FontSize="12"
+                                               Margin="0,8,0,0" />
                                     <Button x:Name="RadioShortcutButton" Style="{StaticResource ShortcutButton}"
                                             Content="转频 F10" Margin="0,10,0,0" Click="RadioPanelButton_Click" />
                                 </StackPanel>

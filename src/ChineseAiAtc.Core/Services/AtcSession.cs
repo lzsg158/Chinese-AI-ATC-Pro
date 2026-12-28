@@ -729,6 +729,19 @@ public sealed class AtcSession
         return LastReadbackDispatch;
     }
 
+    /// <summary>Explicit Host speech runtime only: produce readback of the
+    /// exact already-authorized pending instruction. The legacy text path
+    /// continues to require manual text and cannot create a new clearance.</summary>
+    public ReadbackDispatchResult DispatchAuthorizedReadback(string instructionId, ReadbackTrigger trigger)
+    {
+        if (PendingReadbackInstruction is not { ClearanceApprovalId: not null } instruction
+            || instruction.Id != instructionId || HasHostHandoffDialogue || ActiveReadbackPlaybackId is not null)
+            return new() { Status = ReadbackDispatchStatus.NoPendingInstruction, Message = "没有匹配的当前授权复诵。" };
+        LastReadbackDispatch = _readbackDispatchCoordinator.TryDispatch(trigger, authorizedSpeech: true);
+        RecordReadbackDispatchResult(LastReadbackDispatch);
+        return LastReadbackDispatch;
+    }
+
     public void SetPendingReadbackInstruction(ReadbackInstruction instruction)
     {
         ArgumentNullException.ThrowIfNull(instruction);
@@ -1525,6 +1538,8 @@ public sealed class AtcSession
     {
         if (PendingReadbackInstruction is not { ClearanceApprovalId: not null } instruction)
             return;
+        if (_activeReadbackPlayback is { } active && active.InstructionId == instruction.Id)
+            CancelReadbackPlayback(active.PlaybackId, reason);
         PendingReadbackInstruction = null;
         _readbackDispatchCoordinator.ClearPendingInstruction(instruction.Id);
         LastReadbackDispatch = null;

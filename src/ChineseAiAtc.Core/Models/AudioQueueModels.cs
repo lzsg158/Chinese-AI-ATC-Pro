@@ -9,7 +9,19 @@ public enum AudioPriority
     Routine = 0,
     Normal = 1,
     High = 2,
-    SafetyCritical = 3
+    SafetyCritical = 3,
+    // Appended to preserve stored numeric values. Rank is between Normal and High.
+    ControllerRoutine = 4
+}
+
+public static class AudioPriorityOrder
+{
+    public static int Rank(AudioPriority priority) => priority switch
+    {
+        AudioPriority.Routine => 0, AudioPriority.Normal => 1,
+        AudioPriority.ControllerRoutine => 2, AudioPriority.High => 3,
+        AudioPriority.SafetyCritical => 4, _ => -1
+    };
 }
 
 /// <summary>
@@ -84,7 +96,8 @@ public enum AudioQueueEnqueueStatus
     InvalidPriority,
     InvalidExpiry,
     InvalidInterruptionPolicy,
-    InvalidOutputChannel
+    InvalidOutputChannel,
+    QueueFull
 }
 
 public sealed record AudioQueueEnqueueResult

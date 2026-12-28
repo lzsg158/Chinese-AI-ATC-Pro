@@ -17,7 +17,8 @@ public enum AudioPlaybackOperationStatus
     Resumed,
     PlaybackPaused,
     AlreadyPaused,
-    NotPaused
+    NotPaused,
+    DeviceManaged
 }
 
 /// <summary>The currently active playback handed to the host/TTS output adapter.</summary>

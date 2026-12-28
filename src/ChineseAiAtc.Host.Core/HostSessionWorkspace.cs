@@ -31,6 +31,14 @@ public sealed class HostSessionWorkspace
     private int _candidateMessagesInFlight;
     internal bool HasPendingCandidateMessage => Volatile.Read(ref _candidateMessagesInFlight) != 0;
     public HostRadioHandoffWorkspace? RadioHandoffs { get; private set; }
+    public HostSpeechWorkspace? Speech { get; private set; }
+    internal void AttachSpeechWorkspace(HostSpeechWorkspace speech)
+    {
+        if (Speech is not null) throw new InvalidOperationException("语音工作区已挂载。");
+        Speech = speech;
+    }
+
+    internal bool BlocksSpeechHandoff(string key) => Speech?.BlocksHandoff(key) == true;
     internal void AttachHandoffWorkspace(HostRadioHandoffWorkspace workspace)
     {
         if (RadioHandoffs is not null) throw new InvalidOperationException("移交工作区已挂载。");

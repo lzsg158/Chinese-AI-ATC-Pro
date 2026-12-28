@@ -73,7 +73,15 @@ public partial class MainWindow : Window
     private DateTimeOffset _lastRecordedStatusAt = DateTimeOffset.MinValue;
     private string? _lastRecordedStatusFlightId;
     private readonly GlobalAudioManager _audioManager;
-    private readonly HostAudioPlaybackWorkspace _audioPlayback;
+    private readonly HostSpeechWorkspace _speech;
+    private readonly HostDialogueWorkspace _dialogue;
+    private readonly DispatcherTimer _speechTimer;
+    private string? _selectionSessionId;
+    private string? _selectedVoiceKey;
+    private bool _pttMouseHeld;
+    private bool _pttKeyHeld;
+    private bool _closing;
+    private readonly HashSet<string> _configuredReadbackSessions = new(StringComparer.Ordinal);
     private readonly HostRadioPanelWorkspace _radioPanel;
     private HostSafeExitService? _safeExit;
     private bool _internetCafeMode;
@@ -148,7 +156,8 @@ public partial class MainWindow : Window
     public static MainWindow CreateWithLiveBridgeRadioHandoff() =>
         new(enableLiveBridgeRadioHandoff: true);
 
-    public MainWindow(bool enableLiveBridgeRadioHandoff)
+    public MainWindow(bool enableLiveBridgeRadioHandoff, HostSpeechAdapters? speechAdapters = null,
+        Func<string, HostSpeechRadioBinding?>? speechRadioSource = null)
     {
         InitializeComponent();
         MultiplayerStatusText.Text = BuildMultiplayerStatusText();
@@ -247,7 +256,19 @@ public partial class MainWindow : Window
         _automationCoordinators = HostPilotTakeoverFactory.CreateDefaultSet(_workspace, sharedAudio);
         _pilotTakeover = _automationCoordinators.Takeover;
         _automationConsole = new HostAutomationConsoleWorkspace(_automationCoordinators);
-        _audioPlayback = new HostAudioPlaybackWorkspace(sharedAudio);
+        _speech = new HostSpeechWorkspace(_workspace, sharedAudio, speechAdapters, speechRadioSource ?? ReadSpeechRadio);
+        _dialogue = new HostDialogueWorkspace(_workspace, _speech);
+        _speech.SubmitPilotMessageAsync = (key, message, source) => SubmitMessageAsync(key, false, message, source);
+        _speech.StatusChanged += OnSpeechStatus;
+        _speechTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _speechTimer.Tick += SpeechTimer_Tick;
+        Deactivated += (_, _) =>
+        {
+            _pttKeyHeld = _pttMouseHeld = false;
+            if (PttButton.IsMouseCaptured) PttButton.ReleaseMouseCapture();
+            if (_speech.IsCapturing) _speech.CancelPtt("窗口失去焦点，PTT 已取消。");
+        };
+
         _captainAnnouncements = new HostCaptainAnnouncementWorkspace(_workspace, sharedAudio);
         _cabinAnnouncements = new HostCabinAnnouncementWorkspace(_workspace, sharedAudio);
         if (_crewEvents is not null)
@@ -396,6 +417,9 @@ public partial class MainWindow : Window
         AppendLog(historyStartupMessage);
         AppendLog(clearanceStartupMessage);
         AppendLog(handoffStartupMessage);
+        AppendLog(HostStartupOptions.GroundHandoffNotice);
+        OnSpeechStatus(_speech.Status);
+        _speechTimer.Start();
         AppendLog(crewEventStartupMessage);
         AppendLog(audioSettingsStartupMessage);
         AppendLog(coverageStartupMessage);
@@ -575,6 +599,7 @@ public partial class MainWindow : Window
     private async Task DisconnectBridgeAsync()
     {
         _bridgeTimer.Stop();
+        _speech.CancelAll("Bridge 断开，旧通话与播报已取消。");
         _workspace.RadioHandoffs?.CancelAll("Bridge 断开，移交已撤销。");
         _captainAnnouncements.Dispose();
         _automation.ClearAutoAdmittedSessions();
@@ -623,6 +648,7 @@ public partial class MainWindow : Window
         var process = currentSession?.ProcessInstance;
         if (process != _lastBridgeProcess)
         {
+            _speech.CancelAll("Bridge 进程已变化，旧通话与播报已取消。");
             _workspace.RadioHandoffs?.CancelAll("Bridge 进程已变化，旧移交撤销。");
             _lastBridgeProcess = process;
             _automation.ClearAutoAdmittedSessions();
@@ -633,6 +659,8 @@ public partial class MainWindow : Window
         var isConnected = (currentSession as LiveAirportBridgeHost)?.IsConnected == true;
         if (!isConnected)
         {
+            if (!_speech.IsOfflineSimulation && (_speech.IsCapturing || _speech.IsRecognizing || _speech.IsDevicePlaying))
+                _speech.CancelAll("Bridge 连接失效，旧语音已取消。");
             _workspace.RadioHandoffs?.CancelAll("Bridge 连接不可用，移交已撤销。");
             _automation.ClearAutoAdmittedSessions();
             ClearTrafficView();
@@ -734,9 +762,11 @@ public partial class MainWindow : Window
         await SubmitMessageAsync(null, byCallsign: true);
     }
 
-    private async Task SubmitMessageAsync(string? selectedAircraftKey, bool byCallsign)
+    private async Task SubmitMessageAsync(string? selectedAircraftKey, bool byCallsign,
+        string? recognizedMessage = null, HostPilotMessageSource source = HostPilotMessageSource.Text)
     {
-        var message = MessageInput.Text;
+        if (_isSending || _closing) return;
+        var message = recognizedMessage ?? MessageInput.Text;
         if (string.IsNullOrWhiteSpace(message))
         {
             StatusText.Text = "请输入通话内容。";
@@ -758,19 +788,11 @@ public partial class MainWindow : Window
         HostClearanceAttempt clearance;
         try
         {
-            result = useAi
-                ? byCallsign
-                    ? await _workspace.SendPilotMessageByCallsignWithAiCandidateAsync(
-                        message, _demoAiProvider)
-                    : await _workspace.SendPilotMessageByAircraftKeyWithAiCandidateAsync(
-                        selectedAircraftKey!, message, _demoAiProvider)
-                : byCallsign
-                    ? _workspace.SendPilotMessageByCallsign(message)
-                    : _workspace.SendPilotMessageByAircraftKey(selectedAircraftKey!, message);
-            var clearanceSelection = (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId;
-            clearance = await _workspace.GenerateCurrentClearancePhraseologyAsync(result,
-                isCurrentHostSelection: () =>
-                    (SessionGrid.SelectedItem as AtcSessionSummary)?.SessionId == clearanceSelection);
+            var selection = _selectionSessionId;
+            var dialogue = await _dialogue.SendAsync(selectedAircraftKey, message, byCallsign, source,
+                useAi ? _demoAiProvider : null, () => _selectionSessionId == selection);
+            result = dialogue.Routing;
+            clearance = dialogue.Clearance;
         }
         catch (ArgumentException error)
         {
@@ -785,7 +807,15 @@ public partial class MainWindow : Window
         }
 
         var routeLabel = byCallsign ? "按呼号" : selectedAircraftKey ?? "未指定";
-        AppendLog($"飞行员（{routeLabel}）：{message}");
+        var sourceLabel = source switch
+        {
+            HostPilotMessageSource.Speech => "语音",
+            HostPilotMessageSource.OfflineSimulation => "离线模拟识别",
+            HostPilotMessageSource.DeviceReadback => "设备复诵",
+            HostPilotMessageSource.OfflineDeviceReadback => "离线模拟设备复诵",
+            _ => "文本"
+        };
+        AppendLog($"飞行员（{routeLabel} / {sourceLabel}）：{message}");
         if (useAi)
         {
             var evaluation = result.AiIntentCandidateEvaluation;
@@ -849,13 +879,10 @@ public partial class MainWindow : Window
                 else
                 {
                     AppendLog($"管制（{result.AircraftKey}）：{result.Response!.Text}");
-                    var speech = _audioPlayback.EnqueueControllerReply(result);
-                    if (!speech.IsEnqueued)
-                        AppendLog($"管制语音入队失败：{speech.Message}");
                     StatusText.Text = $"已处理；目标会话 {result.AircraftKey}。";
                 }
             }
-            MessageInput.Clear();
+            if (recognizedMessage is null) MessageInput.Clear();
         }
         else
         {
@@ -975,6 +1002,11 @@ public partial class MainWindow : Window
     private void UpdateSelectedSession()
     {
         UpdateDashboard();
+        if (_radioPanel is not null && PttKeyText is not null && ReadbackShortcutButton is not null)
+        {
+            PttKeyText.Text = "快捷键 " + _radioPanel.Shortcuts.PttKey;
+            ReadbackShortcutButton.Content = "复诵 " + _radioPanel.Shortcuts.ReadbackKey;
+        }
         MessageInput.IsEnabled = !_isSending;
         SendByCallsignButton.IsEnabled = !_isSending;
         AiCandidateCheckBox.IsEnabled = !_isSending;
@@ -996,6 +1028,23 @@ public partial class MainWindow : Window
         var persistence = AtcLabels.Persistence(selected.EventJournalPersistenceStatus);
         if (!string.IsNullOrWhiteSpace(selected.EventJournalPersistenceErrorCode))
             persistence += $"（{selected.EventJournalPersistenceErrorCode}）";
+        if (_speech is not null && (_selectedVoiceKey != selected.AircraftKey || _selectionSessionId != selected.SessionId))
+        {
+            _selectedVoiceKey = selected.AircraftKey;
+            _selectionSessionId = selected.SessionId;
+            _speech.Select(selected.AircraftKey);
+            if (_configuredReadbackSessions.Add(selected.SessionId))
+            {
+                try
+                {
+                    var settings = new HostReadbackTriggerSettingsStore(HostReadbackTriggerSettingsStore.DefaultFilePath).EnsureLoaded();
+                    var readback = new HostReadbackWorkspace(_workspace);
+                    readback.ConfigureMode(selected.AircraftKey, settings.Mode);
+                    readback.ConfigureTransferMode(selected.AircraftKey, settings.FrequencyTransferMode);
+                }
+                catch { /* default session modes retain safe behavior */ }
+            }
+        }
         SelectedSessionText.Text =
             $"航空器键 {selected.AircraftKey} ｜ 呼号 {selected.Callsign} ｜ 席位 {AtcLabels.Station(selected.ActiveStation)}" +
             $" ｜ 阶段 {AtcLabels.Phase(selected.CurrentFlightPhase)}" +
@@ -1259,7 +1308,8 @@ public partial class MainWindow : Window
             StatusText.Text = "请先选择当前航空器会话。";
             return;
         }
-        var window = new ReadbackWindow(_workspace, selected.AircraftKey, _crewEvents) { Owner = this };
+        var window = new ReadbackWindow(_workspace, selected.AircraftKey, _speech,
+            text => SubmitMessageAsync(selected.AircraftKey, false, text, HostPilotMessageSource.Text)) { Owner = this };
         window.ShowDialog();
         RefreshWorkspaceKeepingSelection();
     }
@@ -1441,10 +1491,111 @@ public partial class MainWindow : Window
             ToolsHeaderText.Text = $"搜索 · {query}（没有匹配的功能）";
     }
 
-    private void PushToTalkButton_Click(object sender, RoutedEventArgs e)
+    private HostSpeechRadioBinding? ReadSpeechRadio(string key)
     {
-        StatusText.Text = "真实语音输入尚未接入（需在电脑上验证麦克风/COM）；请在下方输入文字通话。";
-        MessageInput.Focus();
+        if (key != BridgeUserAircraftSessionTracker.AircraftKey
+            || _bridgeSupervisor?.LatestTelemetry is not { } latest
+            || latest.CurrentAgeSeconds is < 0 or > 2.0
+            || latest.Generation == 0 || latest.Generation > long.MaxValue
+            || !BridgeRadioTelemetryParser.TryParse(latest.Json, DateTimeOffset.UtcNow, out var radio)
+            || radio.TransmitRadio is not (RadioUnit.COM1 or RadioUnit.COM2)) return null;
+        var state = radio.TransmitRadio == RadioUnit.COM1 ? radio.Com1 : radio.Com2;
+        return state.ActiveFrequencyMHz is { } mhz
+            ? new HostSpeechRadioBinding(state.RadioUnit, mhz, (long)latest.Generation, latest.ProcessInstance) : null;
+    }
+
+    private void OnSpeechStatus(HostSpeechStatus status)
+    {
+        if (_closing) return;
+        SpeechStatusText.Text = status.Message
+            + (status.Transcript is { } text ? "\n识别：" + text : "")
+            + (status.SpeakingText is { } speaking ? "\n播报：" + speaking : "");
+    }
+
+    private async void SpeechTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_closing) return;
+        _speech.Poll();
+        try { await _speech.PumpOnceAsync(); }
+        catch { if (!_closing) OnSpeechStatus(new("语音运行失败；继续使用文本。")); }
+    }
+
+    private bool BeginPtt()
+    {
+        if (_isSending || SessionGrid.SelectedItem is not AtcSessionSummary selected)
+        {
+            StatusText.Text = "请先选择当前航空器并等待通话处理结束。";
+            return false;
+        }
+        return _speech.BeginPtt(selected.AircraftKey);
+    }
+
+    private void PttButton_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (_pttMouseHeld || _pttKeyHeld) return;
+        _pttMouseHeld = BeginPtt();
+        if (_pttMouseHeld) PttButton.CaptureMouse();
+    }
+
+    private async void PttButton_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (!_pttMouseHeld) return;
+        _pttMouseHeld = false;
+        PttButton.ReleaseMouseCapture();
+        await _speech.EndPttAsync();
+    }
+
+    private void PttButton_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (!_pttMouseHeld) return;
+        _pttMouseHeld = false;
+        _speech.CancelPtt("PTT 鼠标捕获丢失，已取消。");
+    }
+
+    private bool IsShortcut(Key actual, string configured) =>
+        Enum.TryParse<Key>(configured, true, out var key) && key == actual;
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (_radioPanel is not null && !_closing)
+        {
+            var keys = _radioPanel.Shortcuts;
+            if (IsShortcut(e.Key, keys.PttKey))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat && !_pttKeyHeld && !_pttMouseHeld)
+                    _pttKeyHeld = BeginPtt();
+                return;
+            }
+            if (IsShortcut(e.Key, keys.ReadbackKey))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat && SessionGrid.SelectedItem is AtcSessionSummary selected)
+                    _speech.TriggerReadback(selected.AircraftKey, ReadbackTrigger.PushToTalk);
+                return;
+            }
+        }
+        base.OnPreviewKeyDown(e);
+    }
+
+    protected override async void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        if (_radioPanel is not null && IsShortcut(e.Key, _radioPanel.Shortcuts.PttKey))
+        {
+            e.Handled = true;
+            if (_pttKeyHeld) { _pttKeyHeld = false; await _speech.EndPttAsync(); }
+            return;
+        }
+        base.OnPreviewKeyUp(e);
+    }
+
+    private void ReadbackShortcutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionGrid.SelectedItem is AtcSessionSummary selected)
+            _speech.TriggerReadback(selected.AircraftKey, ReadbackTrigger.ManualClick);
+        else StatusText.Text = "请先选择航空器会话。";
     }
 
     private void MessageInput_TextChanged(object sender, TextChangedEventArgs e)
@@ -1533,6 +1684,7 @@ public partial class MainWindow : Window
             StatusText.Text = "请先选择航空器会话，再执行飞行员接管。";
             return;
         }
+        _speech.CancelAll("飞行员接管，语音已取消。");
         var result = _pilotTakeover.EngageTakeover(
             selected.AircraftKey, "飞行员在 Host 界面接管");
         AppendLog($"{selected.AircraftKey} 飞行员接管：{result.Message}");
@@ -2037,6 +2189,9 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _closing = true;
+        _speechTimer.Stop();
+        _speech.Close();
         _bridgeTimer.Stop();
         _cabinAnnouncements.AnnouncementStarted -= OnCabinAnnouncementStarted;
         _workspace.FlightPhaseChanged -= OnRecordedFlightPhaseChanged;

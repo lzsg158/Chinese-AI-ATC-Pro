@@ -1,0 +1,56 @@
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+
+namespace ChineseAiAtc.Host.Core;
+
+public sealed record HostDialogueResult(AtcPilotMessageRoutingResult Routing, HostClearanceAttempt Clearance);
+
+/// <summary>Common Host submission path for keyboard, recognized PTT and
+/// device-confirmed readback. Existing routing and real clearance composition
+/// remain the only authorities. This wrapper never executes radio operations.</summary>
+public sealed class HostDialogueWorkspace(HostSessionWorkspace sessions, HostSpeechWorkspace? speech = null)
+{
+    private bool busy;
+
+    public async Task<HostDialogueResult> SendAsync(string? key, string text, bool byCallsign,
+        HostPilotMessageSource source = HostPilotMessageSource.Text,
+        IAiIntentCandidateProvider? provider = null, Func<bool>? currentSelection = null,
+        CancellationToken token = default)
+    {
+        HostDialogueResult Rejected(string message) => new(
+            new AtcPilotMessageRoutingResult { Status = AtcPilotMessageRoutingStatus.HandoffContextChanged, Message = message },
+            new(HostClearanceAttemptStatus.NotApplicable));
+        if (busy) return Rejected("已有飞行员通话正在处理，请重试。");
+        if (string.IsNullOrWhiteSpace(text)) return Rejected("通话内容为空。");
+        if (source == HostPilotMessageSource.Text) speech?.BeforeManualMessage(byCallsign ? null : key);
+        // The by-callsign path may target another session. A V2 handoff
+        // must not consume a pilot message while its device playback is pending.
+        if (sessions.Sessions.Any(summary => (byCallsign || summary.AircraftKey == key)
+            && summary.PendingHandoffStation is not null && sessions.BlocksSpeechHandoff(summary.AircraftKey)))
+            return Rejected("移交通话仍在播放/停止确认中，请等待设备终态后复诵。");
+        busy = true;
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            var routed = provider is null
+                ? byCallsign ? sessions.SendPilotMessageByCallsign(text) : sessions.SendPilotMessageByAircraftKey(key!, text)
+                : byCallsign
+                    ? await sessions.SendPilotMessageByCallsignWithAiCandidateAsync(text, provider, cancellationToken: token)
+                    : await sessions.SendPilotMessageByAircraftKeyWithAiCandidateAsync(key!, text, provider, cancellationToken: token);
+            var clearance = await sessions.GenerateCurrentClearancePhraseologyAsync(routed, token, currentSelection);
+            speech?.Publish(routed, clearance);
+            return new(routed, clearance);
+        }
+        finally { busy = false; }
+    }
+}
+
+/// <summary>Explicit opt-in only; no configuration file, credential or implicit
+/// environment switch can enable the accepted 2-5 live Bridge composition.</summary>
+public static class HostStartupOptions
+{
+    public const string LiveV2Flag = "--enable-live-v2-handoff";
+    public const string GroundHandoffNotice = "地面阶段（on_ground）自动换频仍禁止；真实 COM 待电脑验证。";
+    public static bool EnableLiveBridgeRadioHandoff(IEnumerable<string> args) =>
+        args.Contains(LiveV2Flag, StringComparer.Ordinal);
+}
