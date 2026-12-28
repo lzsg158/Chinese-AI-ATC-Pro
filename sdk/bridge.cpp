@@ -149,7 +149,7 @@ struct Runtime {
     std::array<bool, 2> radioMapped{};
     std::array<bool, 2> standbyMapped{};
     std::array<bool, 2> swapMapped{};
-    std::array<std::uint64_t, 2> radioSequences{};
+    std::array<radio::ObservationSequence, 2> radioSequences{};
     struct RawRadio {
         Clock::time_point observed;
         double tx;
@@ -325,7 +325,6 @@ struct Runtime {
         radioState.com1_sequence.reset();
         radioState.com2_sequence.reset();
         rawRadio = {};
-        radioSequences = {};
         standby.clear();
         metadata.clear();
         radioGuard.reset_generation();
@@ -375,8 +374,10 @@ struct Runtime {
         radioState.com2_spacing_mode = metadata.spacing(2);
         radioState.com1_metadata_at = metadata.observed(1);
         radioState.com2_metadata_at = metadata.observed(2);
-        radioState.com1_sequence = radioSequences[0] ? std::optional<std::uint64_t>{radioSequences[0]} : std::nullopt;
-        radioState.com2_sequence = radioSequences[1] ? std::optional<std::uint64_t>{radioSequences[1]} : std::nullopt;
+        radioState.com1_sequence = radioSequences[0].observe(
+            radioState.radio_at, radioState.com1_standby_at, radioState.com1_metadata_at, now);
+        radioState.com2_sequence = radioSequences[1].observe(
+            radioState.radio_at, radioState.com2_standby_at, radioState.com2_metadata_at, now);
     }
 
     void radioReport(std::size_t i, std::span<const std::byte> payload) {
@@ -386,7 +387,6 @@ struct Runtime {
         const auto now = Clock::now();
         if (r.ok) rawRadio[i] = RawRadio{now, tx, freq};
         else rawRadio[i].reset();
-        if (i < radioSequences.size()) ++radioSequences[i];
         refreshRadio(now);
         radioGuard.observe(radioState, now);
         drainRadioSettlement();
@@ -613,9 +613,9 @@ struct Runtime {
             if (w.precipitationStateMask) json << *w.precipitationStateMask;
             else json << "null";
         }
-        ++radioSequences[0];
-        ++radioSequences[1];
         refreshRadio(now);
+        radioGuard.observe(radioState, now);
+        drainRadioSettlement();
         auto radioValue = [&](const char* name, std::optional<int> value) {
             json << ",\"" << name << "\":";
             if (value) json << *value;
@@ -626,13 +626,13 @@ struct Runtime {
         radioValue("transmitRadio", radioState.transmit_radio);
         standby.append_json(json, now);
         metadata.append_json(json, now);
-        auto radioSequence = [&](const char* name, std::uint64_t value) {
+        auto radioSequence = [&](const char* name, std::optional<std::uint64_t> value) {
             json << ",\"" << name << "\":";
-            if (value) json << value;
+            if (value) json << *value;
             else json << "null";
         };
-        radioSequence("com1RadioSequence", radioSequences[0]);
-        radioSequence("com2RadioSequence", radioSequences[1]);
+        radioSequence("com1RadioSequence", radioState.com1_sequence);
+        radioSequence("com2RadioSequence", radioState.com2_sequence);
         auto radioBool = [&](const char* name, bool value) {
             json << ",\"" << name << "\":" << (value ? "true" : "false");
         };
@@ -1213,14 +1213,12 @@ struct Runtime {
                     for (std::size_t i = 0; i < radio::standby_channels.size(); ++i) {
                         if (m->dwRequestID == radio::standby_channels[i].request) {
                             standby.observe(m->dwRequestID, m->dwDefineID, m->dwDefineCount, *bytes, now);
-                            ++radioSequences[i];
                             radioUpdated = true;
                         }
                     }
                     for (std::size_t i = 0; i < radio::metadata_channels.size(); ++i) {
                         if (m->dwRequestID == radio::metadata_channels[i].request) {
                             metadata.observe(m->dwRequestID, m->dwDefineID, m->dwDefineCount, *bytes, now);
-                            ++radioSequences[i];
                             radioUpdated = true;
                         }
                     }

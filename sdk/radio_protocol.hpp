@@ -1,5 +1,6 @@
 #pragma once
 #include "wire.hpp"
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <chrono>
@@ -150,6 +151,29 @@ struct Snapshot {
     std::optional<std::uint64_t> com1_sequence, com2_sequence;
 };
 
+// A V2 sequence advances only when a complete new set of active/TX,
+ // standby and metadata observations is available. Telemetry publication
+ // and isolated radio callbacks cannot advance it.
+class ObservationSequence {
+public:
+    std::optional<std::uint64_t> observe(
+        std::optional<Clock::time_point> active, std::optional<Clock::time_point> standby,
+        std::optional<Clock::time_point> metadata, Clock::time_point now) noexcept {
+        const auto fresh = [now](auto at) {
+            return at && now >= *at && now - *at <= freshness;
+        };
+        if (!fresh(active) || !fresh(standby) || !fresh(metadata)) return {};
+        if (!last_ || (*active > *last_ && *standby > *last_ && *metadata > *last_)) {
+            last_ = std::max(*active, std::max(*standby, *metadata));
+            ++sequence_;
+        }
+        return sequence_ ? std::optional<std::uint64_t>{sequence_} : std::nullopt;
+    }
+private:
+    std::optional<Clock::time_point> last_;
+    std::uint64_t sequence_{};
+};
+
 struct RadioSettlement {
     std::uint64_t id{}, generation{}, sequence{};
     CommandKind kind{CommandKind::Tune};
@@ -198,6 +222,8 @@ public:
             if (*status != 0) return "radio_status_not_normal";
             if (*spacing != 0) return "spacing_mode_unsupported";
             if (!recent(metadata_at, now)) return "stale_readback";
+            if (!(tune.radio == 1 ? state.com1_sequence : state.com2_sequence))
+                return "radio_observation_unavailable";
         }
         return {};
     }
@@ -207,7 +233,7 @@ public:
         settlement_.reset();
         pending_ = Pending{tune.kind, tune.id, tune.generation, tune.radio,
                            tune.expected_khz, tune.expected_standby_khz, tune.target_khz,
-                           now + acknowledgement_window, baseline_sequence};
+                           now + acknowledgement_window, baseline_sequence, now};
     }
 
     void observe(const Snapshot& state, Clock::time_point now = Clock::now()) noexcept {
@@ -221,7 +247,8 @@ public:
             return;
         }
         if (state.generation != pending_->generation || !state.connected
-            || state.running != true || state.paused != false || state.on_ground != false)
+            || state.running != true || state.paused != false || state.on_ground != false
+            || state.transmit_radio != pending_->radio)
             return;
         if (!recent(state.telemetry_at, now) || !recent(state.radio_at, now)) return;
         const auto standby = pending_->radio == 1 ? state.com1_standby_khz : state.com2_standby_khz;
@@ -233,6 +260,11 @@ public:
         if (!recent(standby_at, now) || !recent(metadata_at, now)
             || !available || !*available || !status || *status != 0
             || !spacing || *spacing != 0)
+            return;
+        // Every constituent of a settlement must have been independently
+        // observed after transmission, not just the changed frequency.
+        if (*state.radio_at <= pending_->issued_at || *standby_at <= pending_->issued_at
+            || *metadata_at <= pending_->issued_at || *state.telemetry_at <= pending_->issued_at)
             return;
         if (!active || !standby) return;
         bool matched = pending_->kind == CommandKind::SetStandby
@@ -269,6 +301,7 @@ private:
         int radio{}, expected_khz{}, expected_standby_khz{}, target_khz{};
         Clock::time_point expires{};
         std::uint64_t baseline_sequence{};
+        Clock::time_point issued_at{};
     };
     std::uint64_t newest_{};
     std::optional<Pending> pending_;

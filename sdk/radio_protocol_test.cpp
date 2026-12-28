@@ -10,7 +10,7 @@ using namespace yunji::sim::radio;
 using namespace std::chrono_literals;
 
 static void test_standby_readback() {
-    const Clock::time_point now{134s};
+    Clock::time_point now{134s};
     StandbyReadback standby;
     const auto& first = standby_channels[0];
     const auto& second = standby_channels[1];
@@ -99,7 +99,7 @@ int main() {
     assert(!selected_tx(1, 0, 2));
     assert(!selected_tx(0, 0, 0));
 
-    const Clock::time_point now{134s};
+    Clock::time_point now{134s};
     Snapshot s{};
     s.generation = 2; s.connected = true; s.running = true; s.paused = false; s.on_ground = false;
     s.com1_khz = 118000; s.com2_khz = 118500; s.transmit_radio = 1;
@@ -200,30 +200,44 @@ int main() {
     auto pick = [&](Tune command) { return command; };
     auto standby1 = *standby; standby1.radio = 1;
     assert(g2.check(standby1, safe, now).empty());
-    g2.issued(standby1, now);
+    g2.issued(standby1, now, 4);
     assert(g2.check(pick(standby1), safe, now) == "duplicate_or_out_of_order");
     auto standby2 = standby1; ++standby2.id; standby2.target_khz = 121500;
     assert(g2.check(standby2, safe, now) == "request_pending");
     safe.com1_standby_khz = 121500;
     safe.com1_sequence = 5;
     g2.observe(safe, now);
-    assert(!g2.pending(now));
+    assert(g2.pending(now) && !g2.take_settlement());
+    auto settledAt = now + 1s;
+    safe.com1_standby_at = settledAt;
+    g2.observe(safe, settledAt);
+    assert(g2.pending(settledAt) && !g2.take_settlement());
+    safe.radio_at = safe.com1_metadata_at = safe.telemetry_at = settledAt;
+    safe.transmit_radio = 2;
+    g2.observe(safe, settledAt);
+    assert(g2.pending(settledAt) && !g2.take_settlement());
+    safe.transmit_radio = 1;
+    g2.observe(safe, settledAt);
+    assert(!g2.pending(settledAt));
     const auto standbySettlement = g2.take_settlement();
     assert(standbySettlement && standbySettlement->kind == CommandKind::SetStandby &&
            standbySettlement->id == standby1.id && standbySettlement->sequence == 5 &&
            standbySettlement->active_khz == 118000 && standbySettlement->standby_khz == 121500);
     assert(!g2.take_settlement());
 
+    now = settledAt;
     auto swap2 = *swap; swap2.id = 30;
     auto beforeSwap = safe;
     beforeSwap.com1_khz = 121500; beforeSwap.com1_standby_khz = 118000;
     beforeSwap.com1_sequence = 6;
     auto swap1 = swap2; swap1.radio = 1; swap1.id = 31; swap1.expected_khz = 121500;
     assert(g2.check(swap1, beforeSwap, now).empty());
-    g2.issued(swap1, now);
+    g2.issued(swap1, now, 6);
     auto afterSwap = beforeSwap;
     afterSwap.com1_khz = 118000; afterSwap.com1_standby_khz = 121500; afterSwap.com1_sequence = 7;
-    g2.observe(afterSwap, now);
+    afterSwap.radio_at = afterSwap.com1_standby_at = afterSwap.com1_metadata_at =
+        afterSwap.telemetry_at = now + 1s;
+    g2.observe(afterSwap, now + 1s);
     const auto swapSettlement = g2.take_settlement();
     assert(swapSettlement && swapSettlement->kind == CommandKind::Swap && swapSettlement->sequence == 7 &&
            swapSettlement->active_khz == 118000 && swapSettlement->standby_khz == 121500);
@@ -319,6 +333,14 @@ int main() {
     assert(!metadata.available(1));
     metadata.observe(mc1.request, mc1.definition, 3, std::as_bytes(std::span{good}), now);
     assert(metadataJson(now + 3s) == R"({"com1Available":null,"com1Status":null,"com1SpacingMode":null,"com2Available":null,"com2Status":null,"com2SpacingMode":null})");
+
+    ObservationSequence coherent;
+    assert(!coherent.observe(now, now, {}, now));
+    assert(coherent.observe(now, now, now, now) == 1);
+    assert(coherent.observe(now, now, now, now + 100ms) == 1);
+    assert(coherent.observe(now + 1s, now, now, now + 1s) == 1);
+    assert(coherent.observe(now + 1s, now + 1s, now + 1s, now + 1s) == 2);
+    assert(!coherent.observe(now, now, now, now + 3s));
 
     std::cout << "Simulator COM standby readback, pipe framing and retune guards passed (offline only).\n";
 }

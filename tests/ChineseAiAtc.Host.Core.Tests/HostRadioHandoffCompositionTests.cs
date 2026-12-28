@@ -16,11 +16,11 @@ public sealed class HostRadioHandoffCompositionTests
         public long ConnectionGeneration => 0;
         public long ControlEpoch => 0;
         public BridgeTelemetryObservation? LatestTelemetry => null;
-        public Task<BridgeRadioCommandResult> SendRadioCommandAsync(BridgeRadioCommandKind kind,
+        public Task<BridgeRadioCommandResult> SendRadioCommandAsync(BridgeRadioTransportBinding binding, BridgeRadioCommandKind kind,
             RadioUnit unit, int expectedActiveKhz, int? expectedStandbyKhz, int? targetKhz,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(BridgeRadioCommandResult.Local("not_connected"));
-        public Task<BridgeRadioSettlement?> WaitForRadioSettlementAsync(ulong id,
+        public Task<BridgeRadioSettlement?> WaitForRadioSettlementAsync(BridgeRadioTransportBinding binding, ulong id,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<BridgeRadioSettlement?>(null);
     }

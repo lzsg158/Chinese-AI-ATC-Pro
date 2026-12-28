@@ -758,6 +758,31 @@ public sealed class LiveAirportBridgeHostTests
     }
 
     [TestMethod]
+    public async Task V2SettlementReceivedBeforeQueryIsRetainedAndStaleGenerationCannotWrite()
+    {
+        using var child = new Child();
+        await using var host = child.Launch(StreamStart, null);
+        await Until(() => host.IsConnected && host.LatestTelemetry != null);
+
+        var stale = await host.SendRadioCommandAsync(BridgeRadioCommandKind.Standby,
+            RadioUnit.COM1, 118000, 118025, 118050, expectedGeneration: 2);
+        Assert.IsFalse(stale.Accepted);
+        Assert.AreEqual("wrong_generation", stale.Reason);
+        Assert.IsFalse(File.Exists(child.Marker + ".commands"));
+
+        var submitted = await host.SendRadioCommandAsync(BridgeRadioCommandKind.Standby,
+            RadioUnit.COM1, 118000, 118025, 118050, expectedGeneration: 1);
+        Assert.IsTrue(submitted.Accepted);
+        var proof = await host.WaitForRadioSettlementAsync(submitted.Id);
+        Assert.IsNotNull(proof);
+        Assert.AreEqual(submitted.Id, proof.Id);
+        Assert.AreEqual(1UL, proof.Generation);
+        Assert.AreEqual(118050, proof.StandbyKhz);
+        Assert.IsNull(await host.WaitForRadioSettlementAsync(submitted.Id));
+        Assert.AreEqual("STANDBY 1 1 1 118000 118025 118050\n", File.ReadAllText(child.Marker + ".commands"));
+    }
+
+    [TestMethod]
     public async Task RadioTuneRejectsInvalidGridAndDisconnectedHostWithoutWriting()
     {
         using var child = new Child();

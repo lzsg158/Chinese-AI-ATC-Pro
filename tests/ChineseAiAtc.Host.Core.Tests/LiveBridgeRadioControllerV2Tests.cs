@@ -47,6 +47,7 @@ public sealed class LiveBridgeRadioControllerV2Tests
         public bool NoSettlement { get; set; }
         public bool StaleSettlement { get; set; }
         public bool DisconnectAfterSubmit { get; set; }
+        public bool ChangeGenerationBeforeSend { get; set; }
         public bool SettlementThrowsTimeout { get; set; }
         public bool SettlementCancelled { get; set; }
         public int Writes { get; private set; }
@@ -94,10 +95,14 @@ public sealed class LiveBridgeRadioControllerV2Tests
                 $"\"radioSettlementSupported\":{Bool(SettlementSupported)}}}";
         }
 
-        public Task<BridgeRadioCommandResult> SendRadioCommandAsync(BridgeRadioCommandKind kind,
+        public Task<BridgeRadioCommandResult> SendRadioCommandAsync(BridgeRadioTransportBinding binding, BridgeRadioCommandKind kind,
             RadioUnit unit, int expectedActiveKhz, int? expectedStandbyKhz, int? targetKhz,
             CancellationToken cancellationToken = default)
         {
+            if (ChangeGenerationBeforeSend) BridgeGeneration++;
+            if (binding.ProcessInstance != ProcessInstance || binding.ConnectionGeneration != ConnectionGeneration
+                || binding.ControlEpoch != ControlEpoch || binding.RawGeneration != (ulong)BridgeGeneration)
+                return Task.FromResult(BridgeRadioCommandResult.Local("control_changed_before_write"));
             Kinds.Add(kind);
             Writes++;
             if (AckTimeout)
@@ -134,7 +139,7 @@ public sealed class LiveBridgeRadioControllerV2Tests
                 true, "submitted_wait_for_readback"));
         }
 
-        public Task<BridgeRadioSettlement?> WaitForRadioSettlementAsync(ulong id,
+        public Task<BridgeRadioSettlement?> WaitForRadioSettlementAsync(BridgeRadioTransportBinding binding, ulong id,
             CancellationToken cancellationToken = default)
         {
             if (SettlementThrowsTimeout)
@@ -237,8 +242,7 @@ public sealed class LiveBridgeRadioControllerV2Tests
         Assert.AreEqual(118.050m, transport.Standby1Khz / 1000m);
         Assert.AreEqual(1, transport.Writes);
 
-        var swap = Context(clock, baseline: 101, expectedActive: 118.000m,
-            expectedStandby: 118.050m, target: 118.050m);
+        var swap = tune; // The real Host never replaces this immutable context.
         var swapReceipt = await controller.ActivateStandbyAsync(swap, "op-swap");
         Assert.AreEqual(RadioOperationLifecycleStatus.Submitted, swapReceipt.Status);
         var swapApplied = await controller.ReadOperationReceiptAsync(swap, "op-swap");
@@ -246,6 +250,38 @@ public sealed class LiveBridgeRadioControllerV2Tests
         Assert.AreEqual(118.050m, transport.Active1Khz / 1000m);
         Assert.AreEqual(118.000m, transport.Standby1Khz / 1000m);
         Assert.AreEqual(2, transport.Writes);
+        CollectionAssert.AreEqual(new[] { BridgeRadioCommandKind.Standby, BridgeRadioCommandKind.Swap },
+            transport.Kinds);
+    }
+
+    [TestMethod]
+    public async Task ProductionControllerAndV2CoordinatorCompleteBothStagesOnOneImmutableRequest()
+    {
+        var clock = new Clock();
+        var transport = new FakeTransport(clock);
+        var controller = new LiveBridgeRadioControllerV2(transport, clock: clock);
+        var writes = new RadioWriteCoordinatorV2(controller, 1, 1, clock);
+        var context = Context(clock, baseline: 99);
+        foreach (var kind in new[] { RadioOperationKind.TuneStandby, RadioOperationKind.ActivateStandby })
+        {
+            var id = kind.ToString();
+            var caps = await controller.ReadCapabilitiesAsync(context.RadioUnit);
+            var before = await controller.ReadObservationAsync(context);
+            Assert.IsTrue(await writes.TryDispatchAsync(context, id, kind, caps, before));
+            var receipt = await controller.ReadOperationReceiptAsync(context, id);
+            Assert.AreEqual(RadioOperationLifecycleStatus.ObservedApplied, receipt.Status);
+            Assert.IsTrue(writes.TryRecordReceipt(receipt));
+            var proof = await controller.ReadSettlementAsync(context, id, kind, default);
+            Assert.IsNotNull(proof);
+            var after = await controller.ReadObservationAsync(context);
+            Assert.IsTrue(receipt.ObservationSequence < proof.Sequence);
+            Assert.IsTrue(proof.Sequence < after.ObservationSequence);
+            Assert.AreEqual(RadioWriteResolution.Verified, writes.Reconcile(proof, after));
+            Assert.IsFalse(writes.IsBlocked(context.RadioUnit));
+        }
+
+        Assert.AreEqual(118050, transport.Active1Khz);
+        Assert.AreEqual(118000, transport.Standby1Khz);
         CollectionAssert.AreEqual(new[] { BridgeRadioCommandKind.Standby, BridgeRadioCommandKind.Swap },
             transport.Kinds);
     }
@@ -288,6 +324,18 @@ public sealed class LiveBridgeRadioControllerV2Tests
         var wrongEpoch = await controller.TuneStandbyAsync(
             Context(clock, baseline: 99, epoch: 2), "op-epoch");
         Assert.AreEqual(RadioOperationLifecycleStatus.Rejected, wrongEpoch.Status);
+        Assert.AreEqual(0, transport.Writes);
+    }
+
+    [TestMethod]
+    public async Task RawGenerationChangeAtDeviceBoundaryRejectsOldCommandWithoutWriting()
+    {
+        var clock = new Clock();
+        var transport = new FakeTransport(clock) { AdvanceOnRead = false, ChangeGenerationBeforeSend = true };
+        var controller = new LiveBridgeRadioControllerV2(transport, clock: clock);
+        var rejected = await controller.TuneStandbyAsync(Context(clock, baseline: 99), "old-command");
+        Assert.AreEqual(RadioOperationLifecycleStatus.Rejected, rejected.Status);
+        Assert.AreEqual("control_changed_before_write", rejected.Message);
         Assert.AreEqual(0, transport.Writes);
     }
 
@@ -389,7 +437,7 @@ public sealed class LiveBridgeRadioControllerV2Tests
     }
 
     [TestMethod]
-    public async Task GenerationChangeReleasesPendingButOldCommandNeverReplays()
+    public async Task GenerationChangeCannotReleaseUncertainPendingOrReplayOldCommand()
     {
         var clock = new Clock();
         var transport = new FakeTransport(clock) { AdvanceOnRead = false, AckTimeout = true };
@@ -404,13 +452,14 @@ public sealed class LiveBridgeRadioControllerV2Tests
         transport.ControlEpoch = 2;
         var newContext = Context(clock, baseline: 99, generation: 2, epoch: 2);
         var newReceipt = await controller.TuneStandbyAsync(newContext, "op-new");
-        Assert.AreEqual(RadioOperationLifecycleStatus.Submitted, newReceipt.Status);
-        Assert.AreEqual(2, transport.Writes);
+        Assert.AreEqual(RadioOperationLifecycleStatus.Rejected, newReceipt.Status);
+        Assert.AreEqual("request_pending", newReceipt.Message);
+        Assert.AreEqual(1, transport.Writes);
         Assert.AreEqual(RadioOperationLifecycleStatus.Unknown,
             (await controller.ReadOperationReceiptAsync(oldContext, "op-old")).Status);
         Assert.AreEqual(RadioOperationLifecycleStatus.Unknown,
             (await controller.ReadOperationReceiptAsync(newContext, "op-old")).Status);
-        Assert.AreEqual(2, transport.Writes);
+        Assert.AreEqual(1, transport.Writes);
     }
 
     [TestMethod]

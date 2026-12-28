@@ -16,7 +16,7 @@ if (File.Exists(live + ".jsonl"))
         lock (output) { Console.Write(text); Console.Out.Flush(); }
     }
     // The host owns a private stdin pipe. Commands are intentionally limited to
-    // the documented TUNE grammar so the fixture also exercises malformed input.
+    // the documented TUNE/STANDBY grammar; malformed commands fail closed.
     var reader = new Thread(() =>
     {
         while (Console.In.ReadLine() is { } command)
@@ -36,6 +36,27 @@ if (File.Exists(live + ".jsonl"))
                     type = "radioResult", id, generation,
                     status = denied ? "denied" : "accepted",
                     reason = denied ? "frequency_changed_or_unknown" : "submitted_wait_for_readback"
+                }) + "\n");
+            }
+            else if (parts.Length == 7 && parts[0] == "STANDBY"
+                && ulong.TryParse(parts[1], out var standbyId)
+                && ulong.TryParse(parts[2], out var standbyGeneration)
+                && int.TryParse(parts[3], out var standbyRadio)
+                && int.TryParse(parts[4], out var standbyActive)
+                && int.TryParse(parts[6], out var standbyTarget))
+            {
+                // Deliberately deliver the independent frame before the
+                // acknowledgement so the query always happens after both.
+                EmitLine(JsonSerializer.Serialize(new
+                {
+                    type = "radioSettlement", id = standbyId, generation = standbyGeneration,
+                    kind = "standby", radio = standbyRadio, sequence = 2, activeKhz = standbyActive,
+                    standbyKhz = standbyTarget, settledAtUtc = DateTimeOffset.UtcNow
+                }) + "\n");
+                EmitLine(JsonSerializer.Serialize(new
+                {
+                    type = "radioResult", id = standbyId, generation = standbyGeneration,
+                    status = "accepted", reason = "submitted_wait_for_readback"
                 }) + "\n");
             }
             else

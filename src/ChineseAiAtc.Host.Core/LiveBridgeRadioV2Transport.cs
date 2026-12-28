@@ -75,22 +75,38 @@ public sealed class LiveBridgeRadioV2Transport : IBridgeRadioV2Transport
 
     public BridgeTelemetryObservation? LatestTelemetry => host()?.LatestTelemetry;
 
-    public async Task<BridgeRadioCommandResult> SendRadioCommandAsync(
-        BridgeRadioCommandKind kind, RadioUnit unit, int expectedActiveKhz,
-        int? expectedStandbyKhz, int? targetKhz, CancellationToken cancellationToken = default)
+    private LiveAirportBridgeHost? BoundHost(BridgeRadioTransportBinding binding)
     {
-        var current = host();
-        if (current is null || !current.IsConnected || current.LatestTelemetry is not { } latest
-            || latest.CurrentAgeSeconds is < 0 or > 2.0)
-            return BridgeRadioCommandResult.Local("not_connected_or_stale");
-        return await current.SendRadioCommandAsync(kind, unit, expectedActiveKhz,
-            expectedStandbyKhz, targetKhz, cancellationToken).ConfigureAwait(false);
+        lock (gate)
+        {
+            RefreshLocked();
+            var current = host();
+            var sample = current?.LatestTelemetry;
+            return connected && generation == binding.ConnectionGeneration && epoch == binding.ControlEpoch
+                && identity == binding.ProcessInstance && rawGeneration == binding.RawGeneration
+                && current is { IsConnected: true } && current.ProcessInstance == binding.ProcessInstance
+                && sample is not null && sample.ProcessInstance == binding.ProcessInstance
+                && sample.Generation == binding.RawGeneration && sample.CurrentAgeSeconds is >= 0 and <= 2.0
+                ? current : null;
+        }
     }
 
-    public async Task<BridgeRadioSettlement?> WaitForRadioSettlementAsync(ulong id,
+    public async Task<BridgeRadioCommandResult> SendRadioCommandAsync(
+        BridgeRadioTransportBinding binding, BridgeRadioCommandKind kind, RadioUnit unit,
+        int expectedActiveKhz, int? expectedStandbyKhz, int? targetKhz,
         CancellationToken cancellationToken = default)
     {
-        var current = host();
+        var current = BoundHost(binding);
+        if (current is null)
+            return BridgeRadioCommandResult.Local("control_changed_before_write");
+        return await current.SendRadioCommandAsync(kind, unit, expectedActiveKhz,
+            expectedStandbyKhz, targetKhz, binding.RawGeneration, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<BridgeRadioSettlement?> WaitForRadioSettlementAsync(BridgeRadioTransportBinding binding,
+        ulong id, CancellationToken cancellationToken = default)
+    {
+        var current = BoundHost(binding);
         return current is null
             ? null
             : await current.WaitForRadioSettlementAsync(id, cancellationToken).ConfigureAwait(false);

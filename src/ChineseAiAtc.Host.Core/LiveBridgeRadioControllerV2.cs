@@ -19,6 +19,7 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
     private readonly object gate = new();
     private readonly Dictionary<string, Operation> operations = new(StringComparer.Ordinal);
     private readonly Dictionary<RadioUnit, string> pendingByRadio = new();
+    private readonly Dictionary<(RadioUnit Unit, long Generation), long> lastObservation = new();
 
     private sealed class Operation
     {
@@ -30,6 +31,10 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         public required long RawGeneration { get; init; }
         public required long HostGeneration { get; init; }
         public required Guid ProcessInstance { get; init; }
+        public long DispatchBaseline { get; init; }
+        public BridgeRadioSettlement? Applied { get; set; }
+        public BridgeRadioTransportBinding Binding => new(ProcessInstance, HostGeneration,
+            Context.ControlEpoch, (ulong)RawGeneration);
         public ulong BridgeId { get; set; }
         public bool Accepted { get; set; }
         public RadioCommandSettlement? Proof { get; set; }
@@ -92,7 +97,8 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         var now = NowUtc();
         if (!BridgeRadioTelemetryParser.TryParseV2(latest.Json, now, out var parsed)
             || parsed.ConnectionGeneration is not { } rawGeneration
-            || rawGeneration <= 0 || latest.Generation != (ulong)rawGeneration)
+            || rawGeneration <= 0 || latest.Generation != (ulong)rawGeneration
+            || latest.ProcessInstance != process)
             return false;
         fresh = new FreshRadioTelemetry(parsed, now, generation, process, rawGeneration);
         return true;
@@ -150,7 +156,8 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
                 && control.Generation == context.RadioConnectionGeneration
                 && control.Epoch == context.ControlEpoch
                 && transport.IsConnected
-                && transport.ConnectionGeneration == context.RadioConnectionGeneration;
+                && transport.ConnectionGeneration == context.RadioConnectionGeneration
+                && transport.ControlEpoch == context.ControlEpoch;
         }
         catch (Exception)
         {
@@ -160,7 +167,10 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
 
     private bool TransportMatches(Operation operation) =>
         transport.IsConnected && transport.ConnectionGeneration == operation.HostGeneration
-        && transport.ProcessInstance == operation.ProcessInstance;
+        && transport.ProcessInstance == operation.ProcessInstance
+        && transport.ControlEpoch == operation.Context.ControlEpoch
+        && transport.LatestTelemetry is { } sample && sample.ProcessInstance == operation.ProcessInstance
+        && sample.Generation == (ulong)operation.RawGeneration;
 
     private bool ControlChanged(HandoffOperationContext context)
     {
@@ -177,26 +187,34 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         }
     }
 
-    // Called under gate. A pending command belongs to one exact host generation
-    // and process instance; once either changes, an old command can no longer
-    // settle and must not block new commands on that radio forever.
-    private void ReleaseStalePending()
+    // Never release an uncertain write on generation/epoch change alone.
+    // The shared V2 coordinator likewise retains it until positive proof.
+    private void ReleasePending(Operation operation)
     {
-        if (!transport.IsConnected) return;
-        var generation = transport.ConnectionGeneration;
-        var process = transport.ProcessInstance;
-        HostHandoffControl? control = null;
-        try { control = controlSource(); } catch { }
-        var stale = pendingByRadio
-            .Where(pair => !operations.TryGetValue(pair.Value, out var operation)
-                || operation.HostGeneration != generation
-                || operation.ProcessInstance != process
-                || (control is { Connected: true } && (operation.Context.RadioConnectionGeneration
-                    != control.Generation || operation.Context.ControlEpoch != control.Epoch)))
-            .Select(pair => pair.Key)
-            .ToArray();
-        foreach (var radio in stale)
-            pendingByRadio.Remove(radio);
+        if (pendingByRadio.GetValueOrDefault(operation.Context.RadioUnit) == operation.OperationId)
+            pendingByRadio.Remove(operation.Context.RadioUnit);
+    }
+
+    private void RememberObservation(RadioUnit unit, long generation, long sequence)
+    {
+        lock (gate)
+        {
+            var key = (unit, generation);
+            lastObservation[key] = Math.Max(lastObservation.GetValueOrDefault(key), sequence);
+        }
+    }
+
+    private long LastObservation(RadioUnit unit, long generation)
+    {
+        lock (gate)
+        {
+            var sequence = lastObservation.GetValueOrDefault((unit, generation));
+            foreach (var operation in operations.Values)
+                if (operation.Context.RadioUnit == unit && operation.HostGeneration == generation
+                    && operation.Proof is { } proof)
+                    sequence = Math.Max(sequence, proof.Sequence);
+            return sequence;
+        }
     }
 
     private RadioObservation EmptyObservation(RadioUnit unit, DateTimeOffset now) =>
@@ -215,33 +233,56 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
             state.StandbyKhz is int standby ? standby / 1000m : null, Spacing(state),
             fresh.HostGeneration, state.ObservationSequence ?? 0, fresh.ObservedAt,
             state.Status is null ? null : state.Status == 0 ? "OK" : $"COM_STATUS_{state.Status}");
+        RememberObservation(unit, observation.ConnectionGeneration, observation.ObservationSequence);
         return Task.FromResult<RadioObservation?>(observation);
     }
 
-    public Task<RadioObservation> ReadObservationAsync(HandoffOperationContext context,
+    public async Task<RadioObservation> ReadObservationAsync(HandoffOperationContext context,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!TryUnit(context.RadioUnit) || !TryReadFresh(out var fresh))
-            return Task.FromResult(EmptyObservation(context.RadioUnit, NowUtc()));
-        if (!ControlMatches(context) || fresh.HostGeneration != context.RadioConnectionGeneration)
-            return Task.FromResult(EmptyObservation(context.RadioUnit, NowUtc()));
-        var state = State(fresh.Value, context.RadioUnit);
-        return Task.FromResult(new RadioObservation(context.RadioUnit, Availability(state),
-            state.ActiveKhz is int active ? active / 1000m : null,
-            state.StandbyKhz is int standby ? standby / 1000m : null, Spacing(state),
-            fresh.HostGeneration, state.ObservationSequence ?? 0, fresh.ObservedAt,
-            state.Status is null ? null : state.Status == 0 ? "OK" : $"COM_STATUS_{state.Status}"));
+        var unit = context.RadioUnit;
+        var deadline = Stopwatch.GetTimestamp() + (long)(SettlementTimeout.TotalSeconds * Stopwatch.Frequency);
+        while (TryUnit(unit) && ControlMatches(context) && TryReadFresh(out var fresh)
+            && fresh.HostGeneration == context.RadioConnectionGeneration)
+        {
+            var state = State(fresh.Value, unit);
+            if (state.ObservationSequence is long sequence
+                && sequence > Math.Max(context.RadioObservationSequenceBaseline,
+                    LastObservation(unit, fresh.HostGeneration)))
+            {
+                RememberObservation(unit, fresh.HostGeneration, sequence);
+                return new RadioObservation(unit, Availability(state),
+                    state.ActiveKhz is int active ? active / 1000m : null,
+                    state.StandbyKhz is int standby ? standby / 1000m : null, Spacing(state),
+                    fresh.HostGeneration, sequence, fresh.ObservedAt,
+                    state.Status is null ? null : state.Status == 0 ? "OK" : $"COM_STATUS_{state.Status}");
+            }
+            if (Stopwatch.GetTimestamp() >= deadline) break;
+            await Task.Delay(50, cancellationToken).ConfigureAwait(false);
+        }
+        return EmptyObservation(unit, NowUtc());
     }
 
-    public Task<RadioCapabilitySnapshot> ReadCapabilitiesAsync(RadioUnit radioUnit,
+    public async Task<RadioCapabilitySnapshot> ReadCapabilitiesAsync(RadioUnit radioUnit,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var now = NowUtc();
         if (!TryUnit(radioUnit) || !TryReadFresh(out var fresh))
-            return Task.FromResult(UnknownCapabilities(radioUnit, now));
+            return UnknownCapabilities(radioUnit, now);
+        var generation = fresh.HostGeneration;
+        var deadline = Stopwatch.GetTimestamp() + (long)(SettlementTimeout.TotalSeconds * Stopwatch.Frequency);
+        while (State(fresh.Value, radioUnit).ObservationSequence is long sequence
+            && sequence <= LastObservation(radioUnit, generation))
+        {
+            if (Stopwatch.GetTimestamp() >= deadline)
+                return UnknownCapabilities(radioUnit, NowUtc());
+            await Task.Delay(50, cancellationToken).ConfigureAwait(false);
+            if (!TryReadFresh(out fresh) || fresh.HostGeneration != generation)
+                return UnknownCapabilities(radioUnit, NowUtc());
+        }
         var state = State(fresh.Value, radioUnit);
         var generationPresent = fresh.Value.ConnectionGeneration is not null;
         var sequencePresent = state.ObservationSequence is not null && generationPresent;
@@ -272,10 +313,10 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
             TrackInFlightCommands: Safety(commandInput, settlement),
             ConfirmCommandSettled: Safety(commandInput, settlement, active, standby, status,
                 spacing, availabilityField, sequencePresent));
-        return Task.FromResult(new RadioCapabilitySnapshot(radioUnit, availability,
+        return new RadioCapabilitySnapshot(radioUnit, availability,
             fresh.HostGeneration, state.ObservationSequence ?? 0, fresh.ObservedAt,
             capabilities, Spacing(state),
-            state.Status is null ? null : state.Status == 0 ? "OK" : $"COM_STATUS_{state.Status}"));
+            state.Status is null ? null : state.Status == 0 ? "OK" : $"COM_STATUS_{state.Status}");
     }
 
     public Task<RadioOperationReceipt> TuneStandbyAsync(HandoffOperationContext context,
@@ -323,7 +364,6 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
                     return UnknownReceipt(context, operationId, kind, "operation_id_conflict");
                 return existing.Receipt ?? UnknownReceipt(context, operationId, kind, "operation_pending");
             }
-            ReleaseStalePending();
             if (pendingByRadio.ContainsKey(context.RadioUnit))
                 return RejectedReceipt(context, operationId, kind, "request_pending");
         }
@@ -358,12 +398,11 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         }
         else
         {
-            if (context.ExpectedStandbyFrequencyMHz is not { } expectedStandbyMHz
-                || !TryKhz(expectedStandbyMHz, out var expectedStandby)
-                || state.StandbyKhz != expectedStandby
-                || expectedStandby != targetKhz || targetKhz == expectedActiveKhz)
+            // The same immutable V2 request describes the ORIGINAL standby.
+            // Activation expects the verified target now in standby.
+            if (state.StandbyKhz != targetKhz || targetKhz == expectedActiveKhz)
                 return StoreRejected(context, operationId, kind, "frequency_changed_or_unknown");
-            expectedStandbyKhz = expectedStandby;
+            expectedStandbyKhz = targetKhz;
         }
         if (fresh.Value.CommandInputAvailable != true || fresh.Value.SettlementSupported != true
             || (kind == RadioOperationKind.TuneStandby
@@ -377,7 +416,7 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
             OperationId = operationId, Context = context, Kind = kind, SubmittedAtUtc = submittedAt,
             Receipt = null, RawGeneration = fresh.RawGeneration,
             HostGeneration = fresh.HostGeneration, ProcessInstance = fresh.ProcessInstance,
-            BridgeId = 0, Accepted = false, InFlight = true
+            DispatchBaseline = baseline, BridgeId = 0, Accepted = false, InFlight = true
         };
         lock (gate)
         {
@@ -390,7 +429,7 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         BridgeRadioCommandResult result;
         try
         {
-            result = await transport.SendRadioCommandAsync(
+            result = await transport.SendRadioCommandAsync(operation.Binding,
                 kind == RadioOperationKind.TuneStandby
                     ? BridgeRadioCommandKind.Standby : BridgeRadioCommandKind.Swap,
                 context.RadioUnit, expectedActiveKhz, expectedStandbyKhz,
@@ -429,12 +468,12 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
                 // is not a definite rejection: the write may already have been
                 // transmitted. Keep the radio pending and report unknown.
                 var uncertain = result.Accepted || result.Reason is "host_ack_timeout"
-                    or "bridge_write_failed" or "bridge_transport_failed";
+                    or "bridge_write_failed" or "bridge_transport_failed" or "bridge_stopped";
                 var rejected = uncertain
                     ? UnknownReceipt(context, operationId, kind, result.Reason)
                     : RejectedReceipt(context, operationId, kind, result.Reason);
                 operation.Receipt = rejected;
-                if (!uncertain) pendingByRadio.Remove(context.RadioUnit);
+                if (!uncertain) ReleasePending(operation);
                 return rejected;
             }
 
@@ -471,7 +510,6 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         Operation? operation;
         lock (gate)
         {
-            ReleaseStalePending();
             operations.TryGetValue(operationId, out operation);
         }
         if (operation is null || operation.Context != context)
@@ -486,8 +524,9 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
     private async Task<RadioOperationReceipt> CompleteReceiptAsync(Operation operation,
         CancellationToken cancellationToken)
     {
-        if (operation.Proof is not null)
-            return AppliedReceipt(operation, operation.Proof);
+        if (operation.Proof is not null && operation.Applied is { } applied
+            && ControlMatches(operation.Context) && TransportMatches(operation))
+            return AppliedReceipt(operation, applied);
         if (operation.UncertainReason is not null)
             return UnknownReceipt(operation.Context, operation.OperationId, operation.Kind,
                 operation.UncertainReason);
@@ -506,16 +545,18 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
                 ? UnknownReceipt(operation.Context, operation.OperationId, operation.Kind,
                     operation.UncertainReason)
                 : operation.Receipt!;
-        return AppliedReceipt(operation, proof);
+        return operation.Applied is { } appliedProof
+            ? AppliedReceipt(operation, appliedProof)
+            : UnknownReceipt(operation.Context, operation.OperationId, operation.Kind, "settlement_missing");
     }
 
-    private static RadioOperationReceipt AppliedReceipt(Operation operation, RadioCommandSettlement proof)
+    private static RadioOperationReceipt AppliedReceipt(Operation operation, BridgeRadioSettlement proof)
     {
         var receipt = new RadioOperationReceipt(operation.OperationId, operation.Context.HandoffId,
             operation.Context.RadioUnit, operation.Context.RadioConnectionGeneration,
             operation.Kind, RadioOperationLifecycleStatus.ObservedApplied,
             operation.Context.TargetFrequencyMHz, operation.SubmittedAtUtc,
-            proof.SettledAtUtc, proof.Sequence, "bridge_settlement_observed");
+            proof.SettledAtUtc, (long)proof.Sequence, "bridge_settlement_observed");
         operation.Receipt = receipt;
         return receipt;
     }
@@ -529,7 +570,6 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         Operation? operation;
         lock (gate)
         {
-            ReleaseStalePending();
             operations.TryGetValue(operationId, out operation);
         }
         if (operation is null || operation.Context != request || operation.Kind != kind
@@ -569,7 +609,7 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         BridgeRadioSettlement? bridge;
         try
         {
-            bridge = await transport.WaitForRadioSettlementAsync(operation.BridgeId, cancellationToken)
+            bridge = await transport.WaitForRadioSettlementAsync(operation.Binding, operation.BridgeId, cancellationToken)
                 .WaitAsync(SettlementTimeout, cancellationToken).ConfigureAwait(false);
         }
         catch (TimeoutException)
@@ -610,9 +650,8 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
             || !TryKhz(operation.Context.TargetFrequencyMHz, out var target)
             || operation.Context.ExpectedStandbyFrequencyMHz is not { } expectedStandbyMHz
             || !TryKhz(expectedStandbyMHz, out var expectedStandby)
-            || (operation.Kind == RadioOperationKind.ActivateStandby
-                && (expectedStandby != target || target == expectedActive))
-            || bridge.Sequence <= (ulong)operation.Context.RadioObservationSequenceBaseline)
+            || (operation.Kind == RadioOperationKind.ActivateStandby && target == expectedActive)
+            || bridge.Sequence <= (ulong)operation.DispatchBaseline)
         {
             MarkUncertain(operation, "settlement_invalid_or_stale");
             return null;
@@ -632,6 +671,8 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
         }
 
         var deadline = Stopwatch.GetTimestamp() + (long)(SettlementTimeout.TotalSeconds * Stopwatch.Frequency);
+        FreshRadioTelemetry settled;
+        long settledSequence;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -649,7 +690,11 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
                 && State(after.Value, operation.Context.RadioUnit).ObservationSequence is long sequence
                 && sequence > (long)bridge.Sequence
                 && NowUtc() >= settledAt)
+            {
+                settled = after;
+                settledSequence = sequence;
                 break;
+            }
             if (Stopwatch.GetTimestamp() >= deadline)
             {
                 MarkUncertain(operation, "post_settlement_telemetry_timeout");
@@ -668,13 +713,17 @@ public sealed class LiveBridgeRadioControllerV2 : IHostRadioControllerV2
 
         var proof = new RadioCommandSettlement(operation.Context, operation.OperationId,
             operation.Kind, operation.HostGeneration, operation.Context.ControlEpoch,
-            (long)bridge.Sequence, settledAt);
+            settledSequence, settled.ObservedAt);
         lock (gate)
         {
             if (operation.UncertainReason is not null)
                 return null;
+            // The first native post-state is the applied receipt. A later
+            // independently sampled stream item is settlement; the coordinator
+            // will require yet another observation strictly after this proof.
+            operation.Applied = bridge;
             operation.Proof = proof;
-            pendingByRadio.Remove(operation.Context.RadioUnit);
+            ReleasePending(operation);
         }
         return proof;
     }
