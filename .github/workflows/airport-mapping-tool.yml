@@ -1,0 +1,35 @@
+name: Offline airport mapping tool package
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/airport-mapping-tool.yml'
+permissions:
+  contents: read
+jobs:
+  linux-mapping-tool:
+    name: Publish self-contained Linux airport mapping CLI
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish and smoke test mapping tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/airport-mapping-linux-x64"
+          dotnet publish tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj -c Release -r linux-x64 --self-contained true -o "$out"
+          "$out/ChineseAiAtc.AirportMapping" report --catalog data/airport-catalog.json --ledger data/msfs-airport-mapping.json --output "$RUNNER_TEMP/mapping-smoke.md"
+          printf '%s\n' "$GITHUB_SHA" > "$out/BUILD-COMMIT.txt"
+          tar -C "$out" -czf "$RUNNER_TEMP/airport-mapping-linux-x64.tar.gz" .
+      - name: Upload offline tool
+        uses: actions/upload-artifact@v4
+        with:
+          name: airport-mapping-linux-x64
+          path: ${{ runner.temp }}/airport-mapping-linux-x64.tar.gz
+          if-no-files-found: error
+          compression-level: 0
