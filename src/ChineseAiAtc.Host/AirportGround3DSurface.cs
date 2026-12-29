@@ -259,8 +259,7 @@ internal sealed class AirportGround3DSurface : Grid
     private void TryRender(Action action)
     {
         try { action(); }
-        catch (Exception error) when (error is ArgumentException or InvalidOperationException or NotSupportedException
-            or System.Runtime.InteropServices.ExternalException or OutOfMemoryException)
+        catch (Exception)
         {
             RenderFailed?.Invoke();
         }

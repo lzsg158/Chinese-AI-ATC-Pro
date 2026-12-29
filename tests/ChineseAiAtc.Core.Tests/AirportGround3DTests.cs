@@ -12,7 +12,7 @@ public sealed class AirportGround3DTests
 
     // Pure test coordinates in metres; no actual airport geometry or default input values.
     private static AirportGroundFeature Feature(string id, AirportMapLayerKind layer, AirportGroundShape shape,
-        params AirportGroundPoint[] points) => new(id, layer, id, "test fixture only", Observed, true, points);
+        params AirportGroundPoint[] points) => new(id, layer, id, shape, "test fixture only", Observed, true, points);
 
     private static AirportGroundMap Map(params AirportGroundFeature[] features) =>
         new("TEST-ONLY", new(0, 0), features, [], []);

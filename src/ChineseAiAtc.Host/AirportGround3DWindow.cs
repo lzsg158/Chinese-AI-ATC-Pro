@@ -250,8 +250,7 @@ public sealed class AirportGround3DWindow : Window
                 active.Visibility = Visibility.Visible;
                 _twoD.Visibility = Visibility.Collapsed;
             }
-            catch (Exception error) when (error is ArgumentException or InvalidOperationException or NotSupportedException
-                or System.Runtime.InteropServices.ExternalException or OutOfMemoryException)
+            catch (Exception)
             {
                 HandleRenderFailure();
                 return;
