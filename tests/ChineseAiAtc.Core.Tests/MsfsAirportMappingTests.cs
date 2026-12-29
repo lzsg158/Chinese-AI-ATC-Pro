@@ -164,6 +164,17 @@ public sealed class MsfsAirportMappingTests
     }
 
     [TestMethod]
+    public void JsonlImporter_CandidateScopeNeverProvesGlobalCompletion()
+    {
+        var jsonl = Jsonl("测试机场", "complete") + "\n"
+            + """{"type":"airportInventoryScope","scope":"mainland-icao-prefix-candidates-v1","coverageProven":false}""";
+        var result = new MsfsAirportFacilityJsonlImporter().Import(jsonl);
+        Assert.IsFalse(result.HasCompleteFacilityScan);
+        Assert.AreEqual(1, result.FacilityRecords.Count);
+        CollectionAssert.Contains(result.Issues, "SCOPED_CANDIDATE_SCAN_NOT_GLOBAL");
+    }
+
+    [TestMethod]
     public void JsonlImporter_ResolvesMissingInventoryRegionFromUniqueFacilityIdentity()
     {
         var jsonl = Jsonl("测试机场", "complete")

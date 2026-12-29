@@ -43,6 +43,20 @@ Assert-ScanState (-not (Test-ScanCount ([decimal]1))) 'count validation must not
 Assert-InventoryReject @($row,$row) 'Duplicate inventory identity'
 $other = [pscustomobject]@{source=$row.source;icao='TSTB';region=$row.region;lat=$row.lat;lon=$row.lon;elevationM=$row.elevationM;packetIndex=0;rowIndex=0}
 Assert-InventoryReject @($row,$other) 'Duplicate inventory packet/row index'
+# A short worldwide identifier is real SDK inventory, but it is not a
+# supported detailed request and must not block mainland candidate selection.
+$selectionInput = @(
+    [pscustomobject]@{icao='57';region=''},
+    [pscustomobject]@{icao='VHHH';region='VH'},
+    [pscustomobject]@{icao='ZKXX';region='ZK'},
+    [pscustomobject]@{icao='ZMXX';region='ZM'},
+    [pscustomobject]@{icao='zbxx';region=''},
+    [pscustomobject]@{icao='ZSXX';region='ZS'},
+    [pscustomobject]@{icao='TEST';region='ZG'}
+)
+$selection = @(Get-MainlandCandidateRows $selectionInput)
+Assert-ScanState (($selection.icao -join ',') -ceq 'zbxx,ZSXX,TEST') 'candidate scope included unrelated or omitted matching SDK rows'
+Assert-ScanState (@(Get-MainlandCandidateRows @([pscustomobject]@{icao='57';region=''})).Count -eq 0) 'empty candidate subset'
 # Facility batch roots use the same location validator, including Windows PS 5.1 JSON parsing.
 $root = '{"type":"facility","kind":"airport","icao":"TSTA","region":"ZZ","reportedIcao":"TSTA","name64":"Test Airport","lat":60.19848056138,"lon":-154.3230499327,"elevationM":99.74100494385,"runways":1,"taxiPoints":0,"taxiPaths":0,"parkingSpots":0,"jetways":0,"starts":0,"approaches":0,"taxiNames":0}'
 $result = '{"type":"facilityResult","icao":"TSTA","region":"ZZ","status":"complete"}'

@@ -47,6 +47,12 @@ public sealed class MsfsAirportFacilityJsonlImporter
                             inventory.Add(inventoryRow);
                         break;
 
+                    case "airportInventoryScope":
+                        // A scoped candidate acquisition is not complete global
+                        // facility evidence, even if every selected query succeeds.
+                        issues.Add("SCOPED_CANDIDATE_SCAN_NOT_GLOBAL");
+                        break;
+
                     case "airportInventoryResult":
                         var nextStatus = ReadString(root, "status");
                         if (nextStatus is not ("complete" or "partial" or "unavailable"))

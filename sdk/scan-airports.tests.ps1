@@ -16,12 +16,13 @@ function Assert-Scan([bool]$Passed, [string]$Context) {
 }
 
 function Invoke-Case {
-    param([string]$Scenario, [string]$Mode, [int]$Expected, [string]$Calls, [int]$Retries = 0)
+    param([string]$Scenario, [string]$Mode, [int]$Expected, [string]$Calls, [int]$Retries = 0, [switch]$MainlandCandidates)
     [IO.File]::WriteAllText((Join-Path $root 'scenario.txt'), $Scenario, $utf8)
     [IO.File]::WriteAllText($trace, '', $utf8)
     $params = @('-NoProfile', '-NonInteractive', '-File', $testScript, '-NoAutoBuild',
         '-BridgePath', $fixture, '-BatchSize', '2', '-RetryCount', "$Retries",
-        '-OutputPath', $output, '-SkipLedgerImport', $Mode)
+        '-OutputPath', $output, $Mode)
+    if ($MainlandCandidates) { $params += '-MainlandCandidates' } else { $params += '-SkipLedgerImport' }
     $console = & $pwsh @params 2>&1
     $code = $LASTEXITCODE
     $actual = [IO.File]::ReadAllLines($trace) -join ','
@@ -93,6 +94,19 @@ try {
     $row = $result.airportMappings[0]
     Assert-Scan ($result.verifiedMatchCount -eq 1 -and $row.evidence.autoVerified -and $row.facility.icao -eq 'TSTA') 'localized fixture identity failed'
     Assert-Scan ($row.sceneStatus -eq 'not-verified' -and $row.geometry.aprons -eq 'unknown') 'fixture inferred missing scenery data'
+    Invoke-Case mainland-ok '-Reset' 0 'inventory,ZBXX' -MainlandCandidates
+    $candidateManifest = [IO.File]::ReadAllLines((Join-Path $work 'facility-batch-00000.txt'))
+    Assert-Scan (($candidateManifest -join ',') -ceq 'ZBXX|ZB,ZSXX|ZS') 'non-candidates entered detailed batch'
+    $scope = [IO.File]::ReadAllText((Join-Path $work 'candidate-scope.jsonl')) | ConvertFrom-Json
+    Assert-Scan ($scope.scope -eq 'mainland-icao-prefix-candidates-v1' -and $scope.worldInventoryRecordCount -eq 5 -and $scope.candidateRequestCount -eq 2 -and -not $scope.coverageProven) 'scope proof or counts incorrect'
+    Assert-Scan ([IO.File]::ReadAllLines($output).Count -eq 11) 'world inventory or scoped evidence not preserved'
+    $candidateHash = (Get-FileHash -LiteralPath $output).Hash
+    Invoke-Case mainland-ok '-Resume' 0 'inventory' -MainlandCandidates
+    Assert-Scan ((Get-FileHash -LiteralPath $output).Hash -ceq $candidateHash) 'scoped resume changed evidence'
+    Invoke-Case mainland-ok '-Resume' 1 ''
+    Invoke-Case mainland-changed '-Resume' 1 'inventory' -MainlandCandidates
+    Invoke-Case mainland-empty '-Reset' 1 'inventory' -MainlandCandidates
+    Assert-Scan ((Get-FileHash -LiteralPath $output).Hash -ceq $candidateHash) 'empty scoped scan replaced evidence'
     Write-Host 'Scanner interruption, integrity, retry and recovery checks passed.'
 } finally {
     $env:ATC_SCAN_FIXTURE_DIR = $priorFixture

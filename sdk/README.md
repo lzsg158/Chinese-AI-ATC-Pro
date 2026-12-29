@@ -136,6 +136,18 @@ ZXYZ|
 .\sdk\scan-airports.ps1 -SkipLedgerImport
 ~~~
 
+### 中国大陆候选设施扫描（仅证据采集）
+
+只关心大陆机场时，可以避免逐个请求全球机场设施：
+
+~~~powershell
+.\sdk\scan-airports.ps1 -MainlandCandidates -NoAutoBuild
+~~~
+
+官方 `SimConnect_RequestAllFacilities` 仍返回全球机场清单，不支持国家参数。脚本完整保留清单及 SDK 原始计数，随后只请求实际 ICAO 或 Region 以 ZB/ZG/ZH/ZJ/ZL/ZP/ZS/ZU/ZW/ZY 开头的候选设施。前缀依据 [ICAO APAC ANP Vol I, Table AOP I-1，中国机场示例，2026-03](https://www.icao.int/sites/default/files/APAC/Documents/edocs/ATM/APAC-ANP-Volume-I_Updated_March-2026.pdf)；这是筛选条件而非国别或完整机场覆盖证明，不导入频率、程序或 ICAO 映射。
+
+默认独立写入 `sdk/out/msfs-airport-mainland-candidates.jsonl`，并记录 `airportInventoryScope`。仅候选行进入原有设施请求身份及坐标校验。恢复须同时指定 `-MainlandCandidates -Resume`，核对原始证据哈希、相同候选范围及重新枚举的候选指纹；不能与全球扫描混用。范围模式不运行账本自动导入和地景包盘点；即使候选批次全部成功，全球设施扫描门禁仍拒绝自动核验。未筛到、非标准编号或国别不清的机场不能因此认定不存在。
+
 恢复模式要求相同的 Bridge、BatchSize 和机场清单。它会先重新枚举全局清单，核对设施标识、区域、坐标和标高，忽略数据包顺序，仅在一致时复用此前的详情。-Reset 才会创建新快照。扫描原始数据、分批片段、错误日志和检查点保存在 msfs-airport-scan.jsonl.work 目录。即使部分批次失败，脚本也会保留证据；导入器会把全体机场维持为待处理状态，而不会根据不完整扫描生成无匹配结论。
 
 如果全局清单未提供 region，但唯一的机场详细根记录/结果提供了 region，导入器只在该 ICAO 于 inventory、root、result 三处均唯一时补齐内部组合键；无法唯一判定时不做推断。

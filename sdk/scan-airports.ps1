@@ -7,12 +7,22 @@ param(
     [switch]$Resume,
     [switch]$Reset,
     [switch]$SkipLedgerImport,
+    [switch]$MainlandCandidates,
     [switch]$NoAutoBuild,
     [string]$SdkRoot = $env:MSFS2024_SDK,
     [string]$DotNetPath = 'dotnet'
 )
 
 $ErrorActionPreference = 'Stop'
+$scanScope = if ($MainlandCandidates) { 'mainland-icao-prefix-candidates-v1' } else { 'world' }
+if ($MainlandCandidates) {
+    # A candidate scan has deliberately incomplete world facility coverage.
+    # Never offer it to the existing full-world mapping ledger importer.
+    $SkipLedgerImport = $true
+    if (-not $PSBoundParameters.ContainsKey('OutputPath')) {
+        $OutputPath = Join-Path $PSScriptRoot 'out\msfs-airport-mainland-candidates.jsonl'
+    }
+}
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 $BridgePath = [IO.Path]::GetFullPath($BridgePath)
@@ -102,6 +112,16 @@ function Get-InventoryState {
     }
 }
 
+function Get-ScanRequestRows {
+    param([object[]]$Rows)
+    if ($MainlandCandidates) {
+        $selected = @(Get-MainlandCandidateRows $Rows)
+        if ($selected.Count -eq 0) { throw '没有符合大陆候选前缀的机场；不会生成空的成功扫描。' }
+        return $selected
+    }
+    return $Rows
+}
+
 function Get-NormalizedKey {
     param([object]$Record)
     $icao = ([string]$Record.icao).Trim().ToUpperInvariant()
@@ -158,8 +178,14 @@ if ($Resume) {
         }
         $inventoryLines = [IO.File]::ReadAllLines($InventoryPath, $Utf8NoBom)
         $inventoryState = Get-InventoryState -Lines $inventoryLines -ExitCode 0
-        if (-not $inventoryState.Complete -or $inventoryState.Rows.Count -ne $snapshot.inventoryRecordCount -or
-            $snapshot.fingerprint -cne (Get-InventoryFingerprint $inventoryState.Rows)) { throw 'Invalid inventory.' }
+        $savedScope = if ($null -eq $snapshot.scope) { 'world' } else { $snapshot.scope }
+        if ($savedScope -cne $scanScope) { throw 'Scan scope changed.' }
+        if (-not $inventoryState.Complete -or $inventoryState.Rows.Count -ne $snapshot.inventoryRecordCount) {
+            throw 'Invalid inventory.'
+        }
+        $selectedRows = @(Get-ScanRequestRows $inventoryState.Rows)
+        if ($MainlandCandidates -and $selectedRows.Count -ne $snapshot.requestRecordCount) { throw 'Invalid candidate count.' }
+        if ($snapshot.fingerprint -cne (Get-InventoryFingerprint $selectedRows)) { throw 'Invalid inventory fingerprint.' }
     } catch {
         throw "无法验证旧扫描快照。请保留原始证据并用 -Reset 重新扫描。$($_.Exception.Message)"
     }
@@ -168,7 +194,7 @@ if ($Resume) {
     $probe = Invoke-CapturedProcess -FilePath $BridgePath -Arguments @('--airport-inventory') -Tag 'resume-check'
     $live = Get-InventoryState -Lines $probe.Lines -ExitCode $probe.ExitCode
     if (-not $live.Complete) { throw '当前清单不完整，已暂停恢复。连接正常后可重新使用 -Resume。' }
-    if ((Get-InventoryFingerprint $live.Rows) -cne $snapshot.fingerprint) {
+    if ((Get-InventoryFingerprint @(Get-ScanRequestRows $live.Rows)) -cne $snapshot.fingerprint) {
         throw '模拟器机场清单已改变，拒绝混合旧批次。请使用 -Reset 重新扫描。'
     }
     $live = $null
@@ -183,12 +209,15 @@ if ($Resume) {
     if (-not $inventoryState.Complete) {
         throw "全量清单未通过验证：$($inventoryState.Reason)。本次原始输出仅保存在工作目录，未更新正式结果。请使用 -Reset 重试。"
     }
+    $selectedRows = @(Get-ScanRequestRows $inventoryState.Rows)
     $snapshot = [pscustomobject]@{
         version = 2
+        scope = $scanScope
+        requestRecordCount = $selectedRows.Count
         scanId = [guid]::NewGuid().ToString('N')
         bridgeSha256 = $bridgeDigest
         inventorySha256 = Get-ScanHash $InventoryPath
-        fingerprint = Get-InventoryFingerprint $inventoryState.Rows
+        fingerprint = Get-InventoryFingerprint $selectedRows
         inventoryRecordCount = $inventoryState.Rows.Count
         batchSize = $BatchSize
         capturedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
@@ -199,8 +228,12 @@ if ($Resume) {
     Write-Host "全量机场清单完整：$($inventoryState.Rows.Count) 条记录。"
 }
 
-$inventoryRows = @($inventoryState.Rows | Sort-Object packetIndex, rowIndex)
+$inventoryRows = @($selectedRows | Sort-Object packetIndex, rowIndex)
 $requests = New-Object System.Collections.Generic.List[object]
+if ($MainlandCandidates) {
+    Write-Host "大陆候选：$($inventoryRows.Count) / 世界清单 $($inventoryState.Rows.Count) 条。仅筛选实际 ICAO/Region 前缀，非国别或覆盖证明。"
+    Write-Host '仅扫描候选机场的设施；账本自动导入与地景包盘点关闭。'
+}
 foreach ($row in $inventoryRows) {
     $requests.Add([pscustomobject]@{
         Icao = ([string]$row.icao).Trim().ToUpperInvariant()
@@ -213,6 +246,18 @@ $completedBatches = New-Object System.Collections.Generic.List[int]
 $batchCount = [int][Math]::Ceiling($requests.Count / [double]$BatchSize)
 $digests = [ordered]@{}
 $digests[$InventoryPath] = $snapshot.inventorySha256
+if ($MainlandCandidates) {
+    $scopePath = Join-Path $WorkDirectory 'candidate-scope.jsonl'
+    Write-ScanState $scopePath ([ordered]@{
+        type = 'airportInventoryScope'
+        scope = $scanScope
+        worldInventorySha256 = $snapshot.inventorySha256
+        worldInventoryRecordCount = $snapshot.inventoryRecordCount
+        candidateRequestCount = $requests.Count
+        coverageProven = $false
+    })
+    $digests[$scopePath] = Get-ScanHash $scopePath
+}
 for ($batchIndex = 0; $batchIndex -lt $batchCount; $batchIndex++) {
         $offset = $batchIndex * $BatchSize
         $count = [Math]::Min($BatchSize, $requests.Count - $offset)
@@ -289,7 +334,9 @@ $sceneryInventoryPath = Join-Path $OutputDirectory 'msfs-scenery-package-invento
 $sceneryMarkdownPath = Join-Path $OutputDirectory 'msfs-scenery-package-inventory.md'
 $sceneryScannerPath = Join-Path $PSScriptRoot 'scan-scenery-packages.ps1'
 $sceneryScanStatus = 'unavailable'
-if (Test-Path -LiteralPath $sceneryScannerPath -PathType Leaf) {
+if ($MainlandCandidates) {
+    $sceneryScanStatus = 'not-requested-candidate-scope'
+} elseif (Test-Path -LiteralPath $sceneryScannerPath -PathType Leaf) {
     try {
         Write-Host '正在盘点 MSFS 2024 已安装的官方/社区机场与地景包……'
         $sceneryScanResult = & $sceneryScannerPath -OutputPath $sceneryInventoryPath -MarkdownPath $sceneryMarkdownPath
@@ -315,12 +362,15 @@ else {
 $completeBatchCount = $completedBatches.Count
 Write-Host ''
 Write-Host '机场扫描汇总'
-Write-Host "  全量清单记录：$($inventoryRows.Count)"
+Write-Host "  世界清单记录：$($inventoryState.Rows.Count)"
+if ($MainlandCandidates) { Write-Host '  范围：大陆候选设施（未证明完整大陆覆盖，未更新账本）' }
 Write-Host "  唯一 ICAO+Region 请求：$($requests.Count)"
 Write-Host "  完整批次：$completeBatchCount / $batchCount"
 Write-Host "  JSONL 证据：$OutputPath"
-Write-Host "  地景包清单：$sceneryInventoryPath"
-Write-Host "  地景包报告：$sceneryMarkdownPath"
+if (-not $MainlandCandidates) {
+    Write-Host "  地景包清单：$sceneryInventoryPath"
+    Write-Host "  地景包报告：$sceneryMarkdownPath"
+}
 Write-Host "  地景包扫描状态：$sceneryScanStatus"
 
 $importExitCode = 0

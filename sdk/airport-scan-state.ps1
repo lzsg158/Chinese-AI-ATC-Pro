@@ -50,6 +50,19 @@ function Test-ScanLocation {
     return ($Row.lat -ge -90 -and $Row.lat -le 90 -and $Row.lon -ge -180 -and $Row.lon -le 180)
 }
 
+# Candidate selection only, not proof of a country or an airport match.
+# ICAO APAC ANP Vol I, Table AOP I-1 (March 2026) contains mainland
+# examples for these prefixes. No official frequencies or procedures are used.
+function Get-MainlandCandidateRows {
+    param([object[]]$Rows)
+    $prefix = '^(ZB|ZG|ZH|ZJ|ZL|ZP|ZS|ZU|ZW|ZY)'
+    foreach ($row in $Rows) {
+        $icao = ([string]$row.icao).Trim().ToUpperInvariant()
+        $region = ([string]$row.region).Trim().ToUpperInvariant()
+        if ($icao -match $prefix -or $region -match $prefix) { $row }
+    }
+}
+
 function Get-InventoryFingerprint {
     param([object[]]$Rows)
     # Packet ordering may change on reconnect. Compare identity and location only.
