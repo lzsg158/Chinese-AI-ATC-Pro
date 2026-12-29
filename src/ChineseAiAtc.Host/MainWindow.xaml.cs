@@ -279,7 +279,9 @@ public partial class MainWindow : Window
         if (_crewEvents is not null)
             _cabinAnnouncements.AnnouncementStarted += OnCabinAnnouncementStarted;
         _mealService = new HostMealServiceWorkspace(_workspace, sharedAudio);
-        _destinationIntroductions = new HostDestinationIntroductionWorkspace(_workspace, sharedAudio);
+        _destinationIntroductions = new HostDestinationIntroductionWorkspace(
+            _workspace, sharedAudio,
+            destinationAirportRecordResolver: HostDestinationAirportResolver.Load().Resolve);
 
         string radioPanelStartupMessage;
         try

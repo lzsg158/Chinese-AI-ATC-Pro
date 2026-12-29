@@ -17,6 +17,7 @@ public sealed class DestinationIntroductionService : IDisposable
 
     private FlightPhase _phase = FlightPhase.Unknown;
     private string? _destinationIcao;
+    private string? _destinationAirportRecordId;
     private AtcPhraseologyLanguage _language = AtcPhraseologyLanguage.Chinese;
     private bool _introduced;
     private string? _pendingRequestId;
@@ -55,7 +56,8 @@ public sealed class DestinationIntroductionService : IDisposable
     public DestinationIntroductionResult Sync(
         FlightPhase phase,
         string? destinationIcao,
-        AtcPhraseologyLanguage language = AtcPhraseologyLanguage.Chinese)
+        AtcPhraseologyLanguage language = AtcPhraseologyLanguage.Chinese,
+        string? destinationAirportRecordId = null)
     {
         lock (_gate)
         {
@@ -70,11 +72,15 @@ public sealed class DestinationIntroductionService : IDisposable
                     "当前播报语言无效。");
 
             var normalized = NormalizeDestination(destinationIcao);
+            var normalizedRecord = NormalizeAirportRecordId(destinationAirportRecordId);
             var destinationChanged = !string.Equals(
-                _destinationIcao, normalized, StringComparison.Ordinal);
+                    _destinationIcao, normalized, StringComparison.Ordinal)
+                || !string.Equals(
+                    _destinationAirportRecordId, normalizedRecord, StringComparison.OrdinalIgnoreCase);
 
             _phase = phase;
             _destinationIcao = normalized;
+            _destinationAirportRecordId = normalizedRecord;
             _language = language;
 
             if (phase != FlightPhase.Descent)
@@ -92,14 +98,14 @@ public sealed class DestinationIntroductionService : IDisposable
                 return Record(DestinationIntroductionStatus.AlreadyIntroduced, normalized,
                     "本航班已播放过目的地介绍，不会因目的地更改、复飞或重连再次播放。", remember: false);
 
-            if (normalized is null)
+            if (normalized is null && normalizedRecord is null)
             {
                 CancelPendingLocked("目的地未知，取消未播报的目的地介绍。");
                 return Record(DestinationIntroductionStatus.DestinationUnknown, null,
-                    "目的地 ICAO 缺失或无效，跳过目的地介绍。");
+                    "目的地 ICAO 和机场记录 ID 均缺失或无效，跳过目的地介绍。");
             }
 
-            if (!_library.TryGet(normalized, out var script))
+            if (!_library.TryGet(normalized, normalizedRecord, out var script))
             {
                 CancelPendingLocked("没有该目的地的可用介绍文案。");
                 return Record(DestinationIntroductionStatus.CopyUnavailable, normalized,
@@ -141,12 +147,14 @@ public sealed class DestinationIntroductionService : IDisposable
         lock (_gate)
         {
             DestinationIntroductionScript? script = null;
-            if (_destinationIcao is not null)
-                _library.TryGet(_destinationIcao, out script);
+            if (_destinationIcao is not null || _destinationAirportRecordId is not null)
+                _library.TryGet(_destinationIcao, _destinationAirportRecordId, out script);
             return new DestinationIntroductionSnapshot
             {
                 CurrentPhase = _phase,
                 DestinationIcao = _destinationIcao,
+                AirportRecordId = _destinationAirportRecordId,
+                AirportName = script?.AirportName,
                 IsIntroduced = _introduced,
                 PendingRequestId = _pendingRequestId,
                 ActiveRequestId = _activeRequestId,
@@ -187,6 +195,7 @@ public sealed class DestinationIntroductionService : IDisposable
             {
                 Status = DestinationIntroductionStatus.Started,
                 DestinationIcao = _destinationIcao ?? string.Empty,
+                AirportRecordId = _destinationAirportRecordId ?? string.Empty,
                 RequestId = request.RequestId,
                 Message = "目的地介绍已开始，本航班记为已播。"
             };
@@ -240,6 +249,7 @@ public sealed class DestinationIntroductionService : IDisposable
         {
             Status = status,
             DestinationIcao = destinationIcao ?? string.Empty,
+            AirportRecordId = _destinationAirportRecordId ?? string.Empty,
             RequestId = requestId,
             Message = message
         };
@@ -254,5 +264,11 @@ public sealed class DestinationIntroductionService : IDisposable
         if (trimmed is null || trimmed.Length != 4 || trimmed.Any(c => c < 'A' || c > 'Z'))
             return null;
         return trimmed;
+    }
+
+    private static string? NormalizeAirportRecordId(string? value)
+    {
+        var trimmed = value?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 }

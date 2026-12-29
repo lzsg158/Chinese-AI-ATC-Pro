@@ -125,13 +125,23 @@ public sealed class DestinationIntroductionWindow : Window
             $"播放中：{snapshot.ActiveRequestId ?? "—"}\r\n" +
             $"统一音频队列：{_introductions.Audio.PendingCount}　" +
             $"活动播放：{_introductions.Audio.ActivePlaybacks.Count}";
-        _script.Text = snapshot.CityName is null
-            ? "该目的地没有项目内置文案，系统会跳过。"
-            : $"目的地：{snapshot.DestinationIcao} / {snapshot.CityName}\r\n" +
-              $"地标：{string.Join("、", snapshot.Landmarks)}\r\n" +
-              $"中文：{snapshot.ChineseText}\r\n" +
-              $"英文：{snapshot.EnglishText}\r\n" +
-              $"最近状态：{snapshot.LastResult?.Status} / {snapshot.LastResult?.Message}";
+        if (snapshot.CityName is null)
+        {
+            _script.Text = "该目的地没有项目内置文案，系统会跳过。";
+        }
+        else
+        {
+            var landmarks = snapshot.Landmarks.Count == 0
+                ? "（无，通用到港文案不包含景点）"
+                : string.Join("、", snapshot.Landmarks);
+            _script.Text =
+                $"目的地：{snapshot.DestinationIcao ?? "—"} / {snapshot.CityName}\r\n" +
+                $"机场：{snapshot.AirportName ?? "—"}　记录：{snapshot.AirportRecordId ?? "—"}\r\n" +
+                $"地标：{landmarks}\r\n" +
+                $"中文：{snapshot.ChineseText}\r\n" +
+                $"英文：{snapshot.EnglishText}\r\n" +
+                $"最近状态：{snapshot.LastResult?.Status} / {snapshot.LastResult?.Message}";
+        }
         if (!string.IsNullOrWhiteSpace(host.ErrorMessage))
             _script.Text += $"\r\n最近错误：{host.ErrorMessage}";
     }
