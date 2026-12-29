@@ -65,6 +65,18 @@ int main() {
     assert(aligned40.rowStride() == 40);
     aligned40.row(true); aligned40.row(true);
     assert(aligned40.complete());
+    // Bridge adaptive geometry accepts a self-consistent layout beyond the
+    // fixed 36/40/41 legacy set (payload 96 = 2 rows x 48 bytes).
+    InventoryProgress adaptive;
+    assert(adaptive.packetWithGeometry(0, 1, 2, 96, {0, 48}));
+    assert(adaptive.rowStride() == 48);
+    adaptive.row(true); adaptive.row(true);
+    assert(adaptive.complete());
+    InventoryProgress trailingPadding;
+    assert(trailingPadding.packetWithGeometry(0, 1, 1, 44, {0, 36}));
+    assert(trailingPadding.rowStride() == 36);
+    trailingPadding.row(true);
+    assert(trailingPadding.complete());
     InventoryProgress unknownStride;
     assert(!unknownStride.packet(0, 1, 1, 36, 38));
     assert(!unknownStride.packet(0, 1, 2, 36, 76));
@@ -86,6 +98,20 @@ int main() {
     assert(decoded->latitude == lat && decoded->longitude == lon && decoded->altitude == alt);
     std::vector<std::byte> shortRow(rowBytes.begin(), rowBytes.begin() + 35);
     assert(!decodeAirportInventoryRow(shortRow));
+    std::vector<std::byte> alignedRow(40, std::byte{0xAA});
+    std::memcpy(alignedRow.data(), "ZBAA     ", 9);
+    std::memcpy(alignedRow.data() + 9, "ZB ", 3);
+    std::memcpy(alignedRow.data() + 16, &lat, sizeof lat);
+    std::memcpy(alignedRow.data() + 24, &lon, sizeof lon);
+    std::memcpy(alignedRow.data() + 32, &alt, sizeof alt);
+    const auto alignedDecoded = decodeAirportInventoryRow(alignedRow, 16);
+    assert(alignedDecoded);
+    auto alignedIdent = alignedDecoded->ident;
+    auto alignedRegion = alignedDecoded->region;
+    assert(normalizeIdent(alignedIdent, 1, 8) && alignedIdent == "ZBAA");
+    assert(normalizeIdent(alignedRegion, 0, 2) && alignedRegion == "ZB");
+    assert(alignedDecoded->latitude == lat && alignedDecoded->longitude == lon &&
+           alignedDecoded->altitude == alt);
     std::string id = "abc123de ";
     assert(normalizeIdent(id, 1, 8) && id == "ABC123DE");
     id = "a";

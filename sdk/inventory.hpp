@@ -25,6 +25,38 @@ public:
     static constexpr std::uint32_t MaxPackets = 65536;
     static constexpr std::uint64_t MaxRows = 1000000;
 
+    struct Geometry {
+        std::size_t leading{};
+        std::size_t stride{};
+    };
+
+    // Bridge-side adaptive path: the caller has already validated the row
+    // layout against the received bytes. Only structural limits are checked
+    // here; trailing bytes are limited to the SDK alignment padding range.
+    bool packetWithGeometry(std::uint32_t index, std::uint32_t count, std::uint32_t rows,
+                            std::size_t payloadBytes, Geometry geometry) {
+        if (count == 0 || count > MaxPackets || index >= count ||
+            (count > 1 && rows == 0) || geometry.stride < 32 || geometry.stride > 64 ||
+            geometry.leading > 16 || rows > MaxRows - reportedRows_ ||
+            (expected() && *expected() != count)) {
+            rejectPacket();
+            return false;
+        }
+        if (seen_.empty()) seen_.resize(count, false);
+        if (seen_[index]) { rejectPacket(); return false; }
+        const auto dataBytes = geometry.leading + static_cast<std::size_t>(rows) * geometry.stride;
+        if (payloadBytes < dataBytes || payloadBytes - dataBytes > 8) {
+            rejectPacket();
+            return false;
+        }
+        seen_[index] = true;
+        ++received_;
+        reportedRows_ += rows;
+        lastRowStride_ = geometry.stride;
+        lastRowLeading_ = geometry.leading;
+        return true;
+    }
+
     // Foreign request IDs must be filtered before calling this function.
     bool packet(std::uint32_t index, std::uint32_t count, std::uint32_t rows,
                 std::size_t rowBytes, std::size_t payloadBytes) {
@@ -53,6 +85,7 @@ public:
     // Keep the data width strict: trailing bytes are only accepted as part of
     // one of those known entry strides, never as arbitrary packet padding.
     std::size_t rowStride() const { return lastRowStride_; }
+    std::size_t rowLeading() const { return lastRowLeading_; }
 
     void rejectPacket() { ++rejectedPackets_; }
     void row(bool valid) {
@@ -87,6 +120,7 @@ private:
     std::uint32_t received_{};
     std::uint64_t reportedRows_{}, validRows_{}, invalidRows_{}, rejectedPackets_{};
     std::size_t lastRowStride_{};
+    std::size_t lastRowLeading_{};
 };
 
 
@@ -103,10 +137,12 @@ struct AirportInventoryRow {
 // Ident[9] @0, Region[3] @9, Latitude @12, Longitude @20, Altitude @28.
 // The host compiler's struct sizeof() is not the wire stride; strides of 36,
 // 40 and 41 bytes have all been observed in multi-entry list payloads.
-inline std::optional<AirportInventoryRow> decodeAirportInventoryRow(std::span<const std::byte> row) {
-    if (row.size() < 36) return std::nullopt;
+inline std::optional<AirportInventoryRow> decodeAirportInventoryRow(
+    std::span<const std::byte> row, std::size_t doubleOffset = 12) {
+    if (doubleOffset < 12 || doubleOffset > 16 || row.size() < doubleOffset + 24)
+        return std::nullopt;
     std::array<double, 3> values{};
-    std::memcpy(values.data(), row.data() + 12, sizeof values);
+    std::memcpy(values.data(), row.data() + doubleOffset, sizeof values);
     return AirportInventoryRow{
         Reader(row.subspan(0, 9)).ascii(9),
         Reader(row.subspan(9, 3)).ascii(3),

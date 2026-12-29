@@ -137,6 +137,7 @@ struct Runtime {
     DWORD activeFacilityRequest{facilityRequest};
     bool inventoryTerminal{};
     InventoryProgress inventory;
+    unsigned inventoryRejectionDiagnostics{};
     bool connectionOpen{};
     bool metarCommBusSubscribed{};
     bool telemStale{};
@@ -278,15 +279,91 @@ struct Runtime {
 
     void inventoryPacket(const SIMCONNECT_RECV_FACILITIES_LIST& m, std::span<const std::byte> bytes) {
         if (m.dwRequestID != inventoryRequest || inventoryTerminal) return;
-        // The SDK structure's sizeof() follows host compiler alignment and is not
-        // the wire stride. Read only the 36 documented data bytes by fixed offset:
-        // Ident[9] @0, Region[3] @9, Latitude @12, Longitude @20, Altitude @28.
-        constexpr std::size_t rowDataBytes = 36;
-        if (!inventory.packet(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, rowDataBytes, bytes.size())) return;
-        const auto stride = inventory.rowStride();
+        struct Candidate {
+            std::size_t leading{};
+            std::size_t stride{};
+            std::size_t doubleOffset{};
+        };
+        auto score = [&](const Candidate& candidate) -> std::optional<std::uint32_t> {
+            if (candidate.doubleOffset < 12 || candidate.doubleOffset > 16 ||
+                candidate.stride < 32 || candidate.stride > 64 || candidate.leading > 16)
+                return std::nullopt;
+            const auto end = candidate.leading +
+                static_cast<std::size_t>(m.dwArraySize) * candidate.stride;
+            if (end > bytes.size() || bytes.size() - end > 8) return std::nullopt;
+            std::uint32_t usableRows = 0;
+            for (std::uint32_t i = 0; i < m.dwArraySize; ++i) {
+                const auto row = decodeAirportInventoryRow(
+                    bytes.subspan(candidate.leading + static_cast<std::size_t>(i) * candidate.stride,
+                                  candidate.stride),
+                    candidate.doubleOffset);
+                if (!row) return std::nullopt;
+                auto ident = row->ident;
+                auto region = row->region;
+                if (normalizeIdent(ident, 1, 8) && normalizeIdent(region, 0, 2) &&
+                    valid({row->latitude, row->longitude}) && std::isfinite(row->altitude) &&
+                    std::abs(row->altitude) < 20000)
+                    ++usableRows;
+            }
+            return usableRows;
+        };
+        std::optional<Candidate> best;
+        std::uint32_t bestUsable = 0;
+        if (m.dwArraySize == 0) {
+            if (!inventory.packetWithGeometry(m.dwEntryNumber, m.dwOutOf, 0, bytes.size(),
+                                              {0, 36}))
+                return;
+            if (inventory.accounted()) inventoryEnd("invalid_rows_or_packets");
+            return;
+        }
+        // MSFS 2024 has shipped airport-list rows with compact (12-byte prefix)
+        // and 8-byte-aligned (16-byte prefix) layouts and variable trailing
+        // padding. Identify a self-consistent shape from the actual payload
+        // instead of guessing one fixed stride.
+        for (const auto doubleOffset : {std::size_t{12}, std::size_t{16}}) {
+            for (std::size_t stride = 32; stride <= 64; ++stride) {
+                for (std::size_t leading = 0; leading <= 8; ++leading) {
+                    const Candidate candidate{leading, stride, doubleOffset};
+                    const auto scored = score(candidate);
+                    if (!scored || *scored == 0) continue;
+                    if (*scored > bestUsable) {
+                        bestUsable = *scored;
+                        best = candidate;
+                    }
+                    if (*scored == m.dwArraySize) break;
+                }
+                if (best && bestUsable == m.dwArraySize) break;
+            }
+            if (best && bestUsable == m.dwArraySize) break;
+        }
+        if (!best) {
+            if (inventoryRejectionDiagnostics < 5) {
+                ++inventoryRejectionDiagnostics;
+                std::ostringstream json;
+                json << "{\"type\":\"airportInventoryRejected\",\"entryNumber\":"
+                     << m.dwEntryNumber << ",\"outOf\":" << m.dwOutOf
+                     << ",\"rows\":" << m.dwArraySize
+                     << ",\"payloadBytes\":" << bytes.size() << ",\"headHex\":\"";
+                const auto limit = bytes.size() < 64 ? bytes.size() : 64;
+                static constexpr char digits[] = "0123456789ABCDEF";
+                for (std::size_t i = 0; i < limit; ++i) {
+                    const auto value = std::to_integer<unsigned>(bytes[i]);
+                    json << digits[value >> 4] << digits[value & 0x0F];
+                }
+                json << "\"}";
+                line(json.str());
+            }
+            inventory.rejectPacket();
+            return;
+        }
+        if (!inventory.packetWithGeometry(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, bytes.size(),
+                                          {best->leading, best->stride}))
+            return;
         for (std::uint32_t i = 0; i < m.dwArraySize; ++i) {
             const auto row = decodeAirportInventoryRow(
-                bytes.subspan(static_cast<std::size_t>(i) * stride, stride));
+                bytes.subspan(best->leading + static_cast<std::size_t>(i) * best->stride,
+                              best->stride),
+                best->doubleOffset);
             if (!row) return;
             auto ident = row->ident;
             auto region = row->region;
