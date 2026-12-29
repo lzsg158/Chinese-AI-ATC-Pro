@@ -1813,3 +1813,8 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - `LiveAirportBridgeHostTests` 新增 `PushbackUsesPrivatePipeAndReturnsBridgeSubmissionReceipts`：真实子进程私有管道发送 `PUSHBACK 1 1 START`/`PUSHBACK 2 1 STOP`，断言回执 id/generation 与 `.commands` 精确内容；原 39 项 Bridge Host 回归保持通过。
 - `sdk/pushback_protocol_test.cpp` 覆盖严格字段/动作、边界 ID、非法空白/大小写/额外内容；Linux g++ C++20 通过，CI Linux 使用 UBSan、Windows 使用 MSVC /W4 编译运行。
 - 本地：Core **1727/1727**、Host.Core **454/454**、WPF Host Release 0 警告 0 错误；真实 MSFS、SimConnect PUSHBACK 事件、真实语音/桥接回执仍未验证。`LIVE_MSFS_VALIDATION=NOT_RUN`。
+## 2-9 全国机场目的地介绍（2026-12-29）
+
+- Core `DestinationNationalCoverageTests` 4 项：目录全部 270 条均生成记录 ID 文案且无编造地标/英文翻译；仅记录 ID 可在下降阶段排队并回填机场名/记录 ID；记录 ID 变化取消旧待播；ICAO 与记录 ID 均缺为 DestinationUnknown，记录 ID 不存在为 CopyUnavailable。
+- Host.Core `HostDestinationAirportResolverTests` 2 项：只接受已核验匹配与已核验设施的映射，pending/未审核/未知 ICAO 不解析；Host 工作区通过记录 ID 解析器取到全国通用文案并入队。
+- 本地持久验证：Core **1731/1731**、Host.Core **456/456**、WPF Host Release 0 警告 0 错误。真实 TTS/音频、Windows 窗口交互与 MSFS 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。

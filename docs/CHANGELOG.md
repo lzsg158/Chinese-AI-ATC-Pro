@@ -1,3 +1,7 @@
+## 2026-12-29 · 2-9 全国机场目的地介绍（按已审核机场映射记录）
+
+- 代码 `93c3545`：`DestinationIntroductionLibrary` 增 `CreateNational(AirportCatalog)`，按项目 `AirportRecordId` 为全部 270 个机场生成通用到港文案（不含地标）；保留 5 条精修；`DestinationIntroductionService.Sync` 增 `destinationAirportRecordId` 并检测变化；快照/结果/窗口显示机场名与记录 ID。新增 `HostDestinationAirportResolver` 仅使用已核验映射解析 ICAO→记录 ID，`HostDestinationIntroductionDefaults` 合并精修与全国文案并接入 Host 工作区/主窗口。Core 4 项、Host.Core 2 项新测试；Core 1731/1731、Host.Core 456/456、WPF 0 警告 0 错误；CI：GitHub Actions 运行 [52428679790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52428679790) 的 Linux acceptance（job `162182432737`）、Windows acceptance（job `162182433311`）均 **success**。真实 TTS/音频/MSFS 与英文官方译名未验证。下一项 2-10（广播/ATIS 音频、候机楼/登机广播）。
+
 ## 2026-12-29 · 2-8 Host 可选自动推出（离线安全编排）与 Bridge PUSHBACK
 
 - 新增严格 `sdk/pushback_protocol.hpp` 与协议测试；Bridge 支持 `PUSHBACK` 命令、事件 140 `TOGGLE_PUSHBACK`、`pushbackResult` 与代次/地面/新鲜度 Guard；不触发电台 TUNE/STANDBY/SWAP 语义。`LiveAirportBridgeHost` 增加私有管道 `RequestPushbackAsync` 与回执等待；Host.Core 新增 `HostAutoPushbackWorkspace`（默认关闭、显式确认、一次尝试、失联/离地/代次变更/接管/语音忙碌中止，运动与完成仅由后续遥测/阶段证据产生），`AtcSession` 记录已核验复诵场景与批准 ID，`HostSessionWorkspace.GetLastCompletedClearanceReadback` 仅暴露该完成事实；WPF 新增 `PushbackWindow` 与“功能页 → 航线与计划 → 自动推出...”入口，主窗口显式组合 Bridge 命令、待复诵、接管与语音状态。

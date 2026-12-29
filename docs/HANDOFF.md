@@ -656,7 +656,7 @@ sdk/scan-airports.ps1 now auto-invokes sdk/build.ps1 when the bridge executable 
 | MOD-23 | ☑️ AI 机长广播 | ☑️ R11.01 按阶段自动（离线阶段广播入队，真实播报待验） <br> ☑️ R11.02 手动播控和重播（离线队列控制，真实音频待验） <br> ☑️ R11.03 中英双语（文字/请求语言，真实音频待验） <br> ☑️ R11.04 独立音色（Captain 角色与分配模型，真实音色待验） <br> ☑️ R11.05 延误、颠簸及备降等场景（离线场景状态，真实播报待验） |
 | MOD-24 | ☑️ AI 客舱广播 | ☑️ R12.01 双语安全及服务广播 <br> ☑️ R12.05 乘务长与乘务员音色 <br> ☑️ V24 自动及手动播控 |
 | MOD-25 | ☑️ 送餐广播 | ☑️ R12.02 自动与手动 <br> ☑️ R12.03 餐饮、特殊餐、暂停、恢复与结束 <br> ☑️ R12.04 颠簸及安全暂停 |
-| MOD-26 | ☑️ 目的地介绍 | ☑️ R12.06 乘务长仅在进近前播报一次城市风光和地标（离线队列与状态完成；真实音频/首个音频帧/实机待验） |
+| MOD-26 | ☑️ 目的地介绍 | ☑️ R12.06 乘务长仅在进近前播报一次城市风光和地标（离线队列与状态完成；5 条精修 + 按已核验机场映射记录 ID 覆盖全国 270 条通用到港文案，不编造地标/英文地名；真实音频/首个音频帧/实机待验） |
 | MOD-27 | 🔄 Global Audio Manager | ☑️ R13.01 全角色共用队列（统一队列 + Host 管制回复入队；真实 TTS/物理输出待验） <br> 🔄 R13.06 分角色音量、声音和播放设置（角色配置已注入统一队列并形成入队快照；真实 TTS/播放待验） <br> ☑️ R13.07 手动暂停恢复与历史（离线队列控制台与内存历史；真实音频待验） |
 | MOD-28 | 🔄 语音优先级 | ☑️ R13.02 优先级与中断（离线逻辑队列与确认停止流程；真实音频/PTT待验） <br> ☑️ R13.03 同通道防重叠（逻辑通道模型与并发/互斥回归；物理通道绑定待验） <br> 🔄 R13.04 恢复或取消（Cancel/Restart 策略与暂停/恢复已实现，音频片段续播待验证） <br> ☑️ R13.05 消息过期（离线队列 TTL 与 Host 控制台过期设置；真实音频待验） <br> ☑️ R13.08 安全提示优先（SafetyCritical 入队优先及确认停止后抢占；真实输出待验） |
 | MOD-29 | 🔄 模拟器实时气象 | 🔄 R14.01 QNH、风、温度、露点、能见度和云况（离线输入适配已完成，MSFS/COM 接入待做） <br> ☑️ R14.05 禁止虚构气象或跑道（只读 Host 面板与边界测试） <br> ☑️ R14.06 标明过期或不可用（只读 Host 面板与边界测试） |
@@ -4782,10 +4782,21 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 新增 `AnnouncementContentTests` 3 项：机长长文案与安全信息、客舱中英双语角色与段数、餐食安全与长度。本地 Core **1726/1726**、Host.Core **447/447**、WPF Host Release **0 警告 0 错误**、Python **11/11**。代码提交 `0cac680`（[windows-test]）；CI 占位符：GitHub Actions 运行 [52385578926](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52385578926) 的 Linux、Windows 作业均 success（双平台 success 后替换）。
 - 2-7 只完成广播文案第一版：全国机场目的地介绍仍只覆盖 5 个机场（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY），候机楼/登机广播、全国城市文案与真实 TTS/音频仍待后续；不改 ATIS 生成逻辑，不增加真实频率/真实空域数据，不改变 44 模块 17/26/1/0、140 追踪项 71/67/1/1、电脑验证 3/20、完整产品验收 0/44。`LIVE_MSFS_VALIDATION=NOT_RUN`。下一项：2-8 Host 可选自动推出（离线安全编排，阶段 5 起点）。
 
-<a id="latest"></a>
 ## 2026-12-29 · 2-8 Host 可选自动推出（离线安全编排）与 Bridge PUSHBACK
 
 - 新增 `sdk/pushback_protocol.hpp`（严格单行 `PUSHBACK id generation START|STOP`，id/generation 1..9007199254740991）与 `sdk/pushback_protocol_test.cpp`；`sdk/bridge.cpp` 增加 `PUSHBACK` 命令、事件 140 `TOGGLE_PUSHBACK`、`pushbackResult`，检查连接/运行/暂停/on_ground/2 秒遥测/代次/active；START 仅提交事件，不代表飞机移动。`LiveAirportBridgeHost.RequestPushbackAsync(stop, ct)` 通过私有 stdin 管道发送并等待回执，`ReceivePushbackResult` 校验并完成待请求，Stop 以 `bridge_stopped` 拒绝未决。
 - `AtcSession` 仅在带许可批准 ID 与场景的正确复诵完成后记录 `LastCompletedClearanceReadback*`；`HostSessionWorkspace.GetLastCompletedClearanceReadback(key)` 暴露该完成事实，不从呼号/自由文本推断。`HostAutoPushbackWorkspace` 默认关闭，`SetAutoEnabled(bool)` 显式开启；条件为 Parked/Pushback、已验证推出复诵、无待复诵/移交、2 秒内遥测、on_ground、速度≤2kt、非暂停、无接管、语音空闲；每份复诵只尝试一次，不自动重试；失联/代次或会话变化/拒绝/离地/超速/接管失败或停止；移动/完成只由速度、航向与阶段观察。`PushbackWindow` 与“功能页... → 航线与计划 → 自动推出...”显式入口，默认未勾选自动模式，无 COM 写入/模拟输入。
 - 测试：Core 新增 `PushbackUsesPrivatePipeAndReturnsBridgeSubmissionReceipts`（START/STOP 回执与精确 `.commands`）；Host.Core 新增 `HostAutoPushbackWorkspaceTests` 7 项（默认关闭、自动一次、安全门、运动/停止/完成、拒绝/遥测丢失、代次变化、自动启动）；Linux g++ C++20 协议测试通过。本地 Core **1727/1727**、Host.Core **454/454**、WPF Host Release **0 警告 0 错误**；CI 占位：GitHub Actions 运行 [52410423219](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52410423219) 的 Linux acceptance（job 162120824846）、Windows acceptance（job 162120824329）均 success。
 - 功能/测试/CI 变更：pushback 协议与测试、Bridge、fixture、`LiveAirportBridgeHost`、`AtcSession`、`HostSessionWorkspace`、`HostAutoPushbackWorkspace`、`PushbackWindow`、`MainWindow`、`ModulePagesWindow`、测试与 CI 脚本；代码提交 `ab04ed9`（[windows-test]，仅 main）。2-1/2-2 频率数据、2-5 语义、模块/追踪勾选不变：44 模块 17/26/1/0，140 项 71/67/1/1；新增 PC-21，电脑验证 3/21，完整验收 0/44。真实 MSFS 2024/SimConnect PUSHBACK 事件、真实推移动、COM/音频与 Windows UI 待 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+
+
+<a id="latest"></a>
+## 2026-12-29 · 2-9 全国机场目的地介绍（按已审核机场映射记录）
+
+- 基线 `bfb0d07`；功能提交 `93c3545`（`[windows-test]`，仅 main）。
+- `DestinationIntroductionLibrary` 改为 ICAO + 项目 `AirportRecordId` 双键；保留 5 条精修介绍（ZBAA/ZSPD/ZGGG/ZUUU/ZLXY），新增 `CreateNational(AirportCatalog)` 为目录全部 270 条生成通用到港文案：中文只使用目录机场名与城市，不含编造地标；英文使用不含未核实城市/景点译名的通用提示；允许地标为空。`DestinationIntroductionService.Sync` 增可选 `destinationAirportRecordId`，ICAO 或记录 ID 变化即取消旧待播；两者都缺失才 `DestinationUnknown`；`DestinationIntroductionSnapshot/Result` 带记录 ID 与机场名。`DestinationIntroductionWindow` 展示机场名/记录 ID，通用文案明确标注无地标。
+- `HostDestinationAirportResolver` 只用 `VerifiedMatch` 且设施 `Verified` 的映射账本条目把 ICAO 解析为项目记录 ID，绝不从 `simulatorAirportIdent` 或未审核映射猜测；`HostDestinationIntroductionDefaults.LoadLibrary` 合并 5 条精修与全国 270 条；Host 工作区经解析器把已确认计划的目的地 ICAO 转为记录 ID；`MainWindow` 注入解析器。
+- 测试：Core 新增 `DestinationNationalCoverageTests` 4 项（270 条覆盖、无编造地标、记录 ID 排队/显示、记录 ID 变化取消、双缺未知/缺记录不可用）；Host.Core 新增 `HostDestinationAirportResolverTests` 2 项（只接受已核验映射、Host 工作区经解析器使用全国文案）；既有目的地服务、库、窗口和工作区测试保持通过。
+- 本地 Core **1731/1731**、Host.Core **456/456**、WPF Host Release **0 警告 0 错误**。首次 Host 全量在 Core 全量并行运行时出现一次 `HostRadioHandoffWorkspaceTests.Golden_EntireResolvedBeijingJinanShanghaiChain` 失败，单独复跑通过、随后 Host 全量重跑 **456/456**；未判定与本次改动有关，以 CI 全量结果为准。
+- CI 占位：GitHub Actions 运行 [52428679790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52428679790) 的 Linux acceptance（job `162182432737`）、Windows acceptance（job `162182433311`）均 **success**
+- 真实 TTS/音频/首个音频帧/Windows UI/MSFS 仍未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`；全国文案为项目原创的通用到港广播，不代表任何真实机场/城市官方介绍或官方英文译名。不改变 2-1/2-2 数据、2-5/2-6/2-7/2-8 语义与统计：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整验收 0/44。下一项：2-10 广播/ATIS 音频与全国候机楼/登机广播（待规划）。

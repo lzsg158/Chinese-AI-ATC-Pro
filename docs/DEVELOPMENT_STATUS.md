@@ -1,3 +1,9 @@
+## 2026-12-29 · 2-9 全国机场目的地介绍（按已审核机场映射记录）
+
+- `DestinationIntroductionLibrary` 支持 ICAO 与项目 `AirportRecordId` 双键，保留 5 条精修并新增全国 270 条通用到港文案（不编造地标；英文不含未核实城市/景点译名）；`DestinationIntroductionService` 增记录 ID 输入与变化检测；`DestinationIntroductionWindow` 显示机场名/记录 ID。
+- 新增 `HostDestinationAirportResolver`（仅用已核验映射账本）与 `HostDestinationIntroductionDefaults`；`HostDestinationIntroductionWorkspace` 和 `MainWindow` 经解析器使用记录 ID。新增 Core 4 项与 Host.Core 2 项测试。
+- 本地 Core **1731/1731**、Host.Core **456/456**、WPF Host Release **0 警告 0 错误**；CI 占位：GitHub Actions 运行 [52428679790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52428679790) 的 Linux acceptance（job `162182432737`）、Windows acceptance（job `162182433311`）均 **success**。真实 TTS/音频/MSFS/Windows UI 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整验收 0/44。
+
 # Development Status
 
 ## 2026-12-29 · 2-8 Host 可选自动推出（离线安全编排）
