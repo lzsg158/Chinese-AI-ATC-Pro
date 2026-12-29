@@ -39,6 +39,7 @@ public sealed class UnifiedFlightPlanValidationTests
     }
 
     [TestMethod]
+    [DataRow("---", "CN-APT-0017", "CN-APT-0074", "WXI DCT AND", "35000", null, "CALLSIGN_INVALID")]
     [DataRow("", "CN-APT-0017", "CN-APT-0074", "WXI DCT AND", "35000", null, "CALLSIGN_INVALID")]
     [DataRow("CCA1234", "", "CN-APT-0074", "WXI DCT AND", "35000", null, "ORIGIN_INVALID")]
     [DataRow("CCA1234", "ZBAA", "CN-APT-0074", "WXI DCT AND", "35000", null, "ORIGIN_INVALID")]

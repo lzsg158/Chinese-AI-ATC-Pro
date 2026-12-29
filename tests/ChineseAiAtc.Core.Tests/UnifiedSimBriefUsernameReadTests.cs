@@ -45,10 +45,13 @@ public sealed class UnifiedSimBriefUsernameReadTests
     [TestMethod]
     [DataRow("invalidXml")]
     [DataRow("missingCallsign")]
+    [DataRow("malformedCallsign")]
     [DataRow("missingOrigin")]
     [DataRow("missingRoute")]
     [DataRow("badRoute")]
     [DataRow("duplicate")]
+    [DataRow("aircraftAliasConflict")]
+    [DataRow("navlogWhitespace")]
     [DataRow("navlogInvalid")]
     [DataRow("http")]
     [DataRow("timeout")]
@@ -63,10 +66,13 @@ public sealed class UnifiedSimBriefUsernameReadTests
             {
                 "invalidXml" => "<OFP>",
                 "missingCallsign" => Ofp.Replace("CCA1234", ""),
+                "malformedCallsign" => Ofp.Replace("CCA1234", "---"),
                 "missingOrigin" => Ofp.Replace("ZBAA", ""),
                 "missingRoute" => Ofp.Replace("WXI DCT AND", ""),
                 "badRoute" => Ofp.Replace("WXI DCT AND", "WXI A1 DCT AND"),
                 "duplicate" => Ofp.Replace("</atc>", "<callsign>CCA9999</callsign></atc>"),
+                "aircraftAliasConflict" => Ofp.Replace("</aircraft>", "<icao_code>A320</icao_code></aircraft>"),
+                "navlogWhitespace" => Ofp.Replace("</OFP>", "<navlog><fix><ident>BAD FIX</ident><pos_lat>1</pos_lat><pos_long>2</pos_long></fix></navlog></OFP>"),
                 "navlogInvalid" => Ofp.Replace("</OFP>", "<navlog><fix><ident>WXI</ident></fix></navlog></OFP>"),
                 _ => Ofp
             };
@@ -77,5 +83,17 @@ public sealed class UnifiedSimBriefUsernameReadTests
         Assert.IsFalse(result.IsAccepted, result.Message);
         Assert.IsFalse(result.ActuallyFetchedFromSimBrief);
         Assert.IsTrue(result.Issues.Count > 0);
+        var expected = mode switch
+        {
+            "invalidXml" => "SIMBRIEF_XML_INVALID",
+            "network" => "SIMBRIEF_NETWORK_FAILED",
+            "timeout" => "SIMBRIEF_TIMEOUT",
+            "http" => "SIMBRIEF_HTTP_ERROR",
+            "duplicate" or "aircraftAliasConflict" => "SIMBRIEF_OFP_DUPLICATE",
+            "malformedCallsign" => "CALLSIGN_INVALID",
+            "navlogInvalid" or "navlogWhitespace" => "UNIFIED_NAVLOG_INVALID",
+            _ => null
+        };
+        if (expected is not null) Assert.IsTrue(result.Issues.Any(i => i.Code == expected), result.Message);
     }
 }

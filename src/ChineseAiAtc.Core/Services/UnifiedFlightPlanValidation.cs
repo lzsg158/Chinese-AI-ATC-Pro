@@ -19,8 +19,7 @@ public static class UnifiedFlightPlanValidation
         var callsign = input.Callsign?.Trim().ToUpperInvariant();
         if (AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var canonical))
             callsign = canonical;
-        if (callsign is not { Length: >= 2 and <= 12 }
-            || !callsign.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+        if (!IsCallsign(callsign))
             Issue("CALLSIGN_INVALID", "呼号缺失或非法。");
         var validCatalog = catalog is not null && new AirportCatalogValidator().Validate(catalog).IsValid;
         if (!validCatalog)
@@ -100,6 +99,8 @@ public static class UnifiedFlightPlanValidation
         ArgumentNullException.ThrowIfNull(plan);
         if (!plan.IsAccepted) return plan;
         var issues = new List<SimBriefPlanIssue>();
+        if (!IsCallsign(plan.Callsign))
+            issues.Add(new("CALLSIGN_INVALID", "计划呼号非法，不能设为当前计划。"));
         if (plan.RouteAnalysis is not { IsSyntaxValid: true } route
             || (plan.Navlog.Count < 2 && (route.Legs.Count < 1
                 || route.Legs.Count != route.Elements.Count(e => e.Point is not null) - 1
@@ -108,7 +109,9 @@ public static class UnifiedFlightPlanValidation
             || route.Legs.Any(l => l.From.Kind == l.To.Kind && l.From.Identifier == l.To.Identifier))
             issues.Add(new("UNIFIED_ROUTE_INCOMPLETE", "航路语法有问题或缺少连续航点，不能设为当前计划。"));
         if (plan.Issues.Any(i => i.Code.StartsWith("SIMBRIEF_NAVLOG_", StringComparison.Ordinal)
-            && i.Code != "SIMBRIEF_NAVLOG_MISSING"))
+            && i.Code != "SIMBRIEF_NAVLOG_MISSING")
+            || plan.Navlog.Any(f => string.IsNullOrWhiteSpace(f.Identifier)
+                || f.Identifier.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || char.IsSurrogate(c))))
             issues.Add(new("UNIFIED_NAVLOG_INVALID", "已提供的导航日志不完整或非法，未采用计划。"));
         if (issues.Count == 0) return plan;
         return plan with
@@ -119,6 +122,11 @@ public static class UnifiedFlightPlanValidation
             ActuallyFetchedFromSimBrief = false
         };
     }
+
+    private static bool IsCallsign(string? callsign) =>
+        callsign is { Length: >= 2 and <= 12 }
+        && char.IsAsciiLetterOrDigit(callsign[0]) && char.IsAsciiLetterOrDigit(callsign[^1])
+        && callsign.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
 
     private static SimBriefPlanResult Reject(List<SimBriefPlanIssue> issues, SimBriefPlanSource source) => new()
     {

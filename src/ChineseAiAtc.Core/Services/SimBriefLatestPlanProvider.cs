@@ -69,8 +69,8 @@ public sealed class SimBriefLatestPlanProvider
             var result = strictUsernameRead
                 ? ParseUsernameReadDocument(doc)
                 : ParseDocument(doc, authorization);
-            if (cancellationToken.IsCancellationRequested)
-                return Failure("SIMBRIEF_FETCH_FAILED", "SimBrief 请求已取消；原计划不变。");
+            if (deadline.IsCancellationRequested)
+                return CancelOrTimeout(cancellationToken);
             // Injected transport is a test/adapter boundary, not proof of a live request.
             var live = result.IsAccepted && ReferenceEquals(_client, Shared);
             return result with { ActuallyFetchedFromSimBrief = live,
@@ -80,12 +80,28 @@ public sealed class SimBriefLatestPlanProvider
                     ? "已从 SimBrief 获取最新 OFP；仅预览，未激活航路。"
                     : "已解析注入传输响应；不视为真实 SimBrief 网络验证。" };
         }
-        catch (Exception e) when (e is HttpRequestException or IOException or XmlException
-            or OperationCanceledException or InvalidOperationException)
+        catch (OperationCanceledException)
         {
-            return Failure("SIMBRIEF_FETCH_FAILED", "SimBrief 请求取消、超时或响应无效；原计划不变。");
+            return CancelOrTimeout(cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+            return Failure("SIMBRIEF_NETWORK_FAILED", "无法连接 SimBrief，请检查网络后重试；原计划不变。");
+        }
+        catch (XmlException)
+        {
+            return Failure("SIMBRIEF_XML_INVALID", "SimBrief OFP XML 格式无效或超过大小限制；原计划不变。");
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or UriFormatException)
+        {
+            return Failure("SIMBRIEF_FETCH_FAILED", "SimBrief 请求或响应读取失败；原计划不变。");
         }
     }
+
+    private static SimBriefPlanResult CancelOrTimeout(CancellationToken cancellationToken) =>
+        cancellationToken.IsCancellationRequested
+            ? Failure("SIMBRIEF_CANCELLED", "SimBrief 读取已取消；原计划不变。")
+            : Failure("SIMBRIEF_TIMEOUT", "SimBrief 读取超时，请稍后重试；原计划不变。");
 
     /// <summary>Operator-selected local XML preview marker, not a network credential
     /// and not proof of SimBrief account ownership.</summary>
@@ -113,7 +129,7 @@ public sealed class SimBriefLatestPlanProvider
     private static SimBriefPlanResult ParseUsernameReadDocument(XDocument doc)
     {
         if (doc.Root is not { } root)
-            return Failure("SIMBRIEF_OFP_INVALID", "SimBrief OFP 状态无效。");
+            return Failure("SIMBRIEF_OFP_INVALID", "SimBrief 未返回成功的 OFP，请检查用户名及是否已生成计划。");
         var known = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["fetch"] = ["status"], ["params"] = ["airac"],
@@ -129,6 +145,11 @@ public sealed class SimBriefLatestPlanProvider
                 && fields.Any(field => entries[0].Elements(field).Take(2).Count() > 1)))
                 return Failure("SIMBRIEF_OFP_DUPLICATE", "OFP 包含重复计划字段，未采用不明确的计划。");
         }
+        var aircraft = root.Element("aircraft");
+        if (aircraft?.Element("icaocode") is { } firstCode
+            && aircraft.Element("icao_code") is { } secondCode
+            && !string.Equals(firstCode.Value.Trim(), secondCode.Value.Trim(), StringComparison.Ordinal))
+            return Failure("SIMBRIEF_OFP_DUPLICATE", "OFP 机型字段存在冲突，未采用不明确的计划。");
         foreach (var fix in root.Element("navlog")?.Elements("fix") ?? [])
             if (new[] { "ident", "name", "type", "pos_lat", "pos_long", "via_airway" }
                 .Any(field => fix.Elements(field).Take(2).Count() > 1))
@@ -144,7 +165,7 @@ public sealed class SimBriefLatestPlanProvider
         string? Read(string section, string field) => root?.Element(section)?.Element(field)?.Value.Trim();
         if (root?.Name.LocalName != "OFP"
             || !string.Equals(Read("fetch", "status"), "Success", StringComparison.OrdinalIgnoreCase))
-            return Failure("SIMBRIEF_OFP_INVALID", "SimBrief OFP 状态无效。");
+            return Failure("SIMBRIEF_OFP_INVALID", "SimBrief 未返回成功的 OFP，请检查用户名及是否已生成计划。");
         var route = Read("general", "route");
         var altitude = double.TryParse(Read("general", "initial_altitude"), NumberStyles.Float,
             CultureInfo.InvariantCulture, out var feet) ? (double?)feet : null;
