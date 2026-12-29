@@ -922,6 +922,8 @@
                                                 Content="机场地图..." Click="AirportMapButton_Click" />
                                         <Button Style="{StaticResource ToolButton}"
                                                 Content="2D 机场地面图..." Click="AirportGroundMapButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}"
+                                                Content="3D 机场地面图..." Click="AirportGround3DButton_Click" />
                                         <Button x:Name="CurrentAirportButton" Style="{StaticResource ToolButton}"
                                                 Content="当前机场..." Click="CurrentAirportButton_Click" />
                                     </WrapPanel>

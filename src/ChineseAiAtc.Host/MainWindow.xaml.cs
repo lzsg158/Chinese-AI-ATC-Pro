@@ -1917,6 +1917,13 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void AirportGround3DButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new AirportGround3DWindow(new HostAirportGround3DWorkspace(), ReadGroundMapTelemetry)
+        { Owner = this };
+        window.ShowDialog();
+    }
+
     private BridgeDiagnosticSnapshot? ReadGroundMapTelemetry()
     {
         var supervisor = _bridgeSupervisor;
