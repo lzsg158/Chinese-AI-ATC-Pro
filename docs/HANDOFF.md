@@ -4791,6 +4791,13 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 
 <a id="latest"></a>
+## 2026-12-29 · 2-10 全国候机楼/登机广播与 ATIS 共享语音输出（离线）
+
+- 代码 `7c5e9bb`：新增 Core `TerminalAnnouncementModels` / `TerminalAnnouncementService`，按项目机场记录生成“开始登机 / 催促登机 / 到达”中文与通用英文文案；只使用机场名/城市及操作员填写航班、登机口，缺字段明确退化，不编造航班/登机口/时刻；增 4 项测试。`AudioRole.TerminalAnnouncement` 追加于末尾并同步音频窗口角色标签。
+- 新增 Host.Core `HostTerminalAnnouncementWorkspace`（读取 270 机场目录、`AudioRole.TerminalAnnouncement`、Routine 优先级、5 分钟过期、入队/取消）与 3 项测试；新增 `TerminalAnnouncementWindow`，入口为“功能页 → 机组与客舱 → 候机楼/登机广播...”。不接真实 TTS/音频/候机楼硬件。
+- `AtisPlaybackCoordinator` 在请求已从共享队列移除且无活动播报时标记完成（手动重播可用，自动同版次仍去重）；新增 Core 1 项、Host.Core 1 项共享语音设备测试（ATIS 请求经 `HostSpeechWorkspace` 设备合成/播放至终态）。2-3/2-4/2-5/2-6/2-7/2-8/2-9 语义不变。
+- 本地 Core **1736/1736**、Host.Core **460/460**、WPF Host Release **0 警告 0 错误**；CI：GitHub Actions 运行 [52452775326](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52452775326) 的 Linux acceptance（job `162262670700`）、Windows acceptance（job `162262670346`）均 **success**。真实 TTS/音频、候机楼硬件、COM 与 MSFS 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`；统计不变（44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整验收 0/44）。
+
 ## 2026-12-29 · 2-9 全国机场目的地介绍（按已审核机场映射记录）
 
 - 基线 `bfb0d07`；功能提交 `93c3545`（`[windows-test]`，仅 main）。

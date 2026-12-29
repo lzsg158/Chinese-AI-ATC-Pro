@@ -1,3 +1,11 @@
+## 2026-12-29 · 2-10 全国候机楼/登机广播与 ATIS 共享语音输出（离线）
+
+- Core `TerminalAnnouncementServiceTests`（4 项）：开始登机/催促登机/到达的完整文案只使用传入航班、登机口与机场名；任一必填字段缺失时退化为不含未确认航班/登机口/地点的通用广播；到达场景忽略登机口；空请求、未知场景、过长字段拒绝。
+- Core `AtisPlaybackCoordinatorTests` 新增 `DeviceCompletedPlayback_StopsBlockingManualReplayButNotAutomaticDedup`：共享设备完成播放（请求已从待播/活动队列移除）后不阻塞手动重播，但自动播报仍按版次去重。
+- Host.Core `HostTerminalAnnouncementWorkspaceTests`（3 项）：从项目目录加载 270 个机场并接受入队（`AudioRole.TerminalAnnouncement`、普通优先级、请求号 `terminal-`、5 分钟过期）；缺字段走通用文案、未知机场返回 `TERMINAL_AIRPORT_NOT_FOUND`；取消待播后不再出现在音频队列。
+- Host.Core `AtisSharedSpeechDeviceTests`（1 项）：ATIS 请求经共享 `HostSpeechWorkspace` 设备合成/播放至终态，终态后不卡手动重播。
+- 本地 Core **1736/1736**、Host.Core **460/460**、WPF Host Release **0 警告 0 错误**、Python 11/11；CI：GitHub Actions 运行 [52452775326](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52452775326) 的 Linux acceptance（job `162262670700`）、Windows acceptance（job `162262670346`）均 **success**。真实 TTS/音频设备、候机楼硬件、COM、MSFS 2024 与 Windows UI 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+
 ## 2026-12-29 · 2-6-R1 复诵快捷键统一与不确定语音人工确认
 
 - Host.Core 新增 `Speech_MissingConfidenceOffersTranscriptForManualSendWithoutSubmitting`、`Speech_LowConfidenceOffersTranscriptForManualSendWithoutSubmitting`、`Speech_NonFinalTranscriptIsNotOfferedForReview`；验证缺置信度/低置信度不会自动提交或清除待复诵，人工发送识别文本后仍完成原许可复诵核对，非最终文本不提供人工稿。
