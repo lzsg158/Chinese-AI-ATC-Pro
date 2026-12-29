@@ -50,7 +50,7 @@ $filters = @(
   'FullyQualifiedName~AiracCompatibilityEvaluatorTests',
   'FullyQualifiedName~AircraftCompatibilityEvaluatorTests',
   'FullyQualifiedName~AirportGeometryCapabilityValidatorTests',
-  'FullyQualifiedName~MsfsAirportMappingLedgerImportValidatorTests',
+  'FullyQualifiedName~MsfsAirportMappingLedgerImportValidatorTests|FullyQualifiedName~MainlandScopedAirportMappingTests',
   'FullyQualifiedName~AirportScenerySourceServiceTests',
   'FullyQualifiedName~OfflineOperationalClearanceEvidenceProviderTests',
   'FullyQualifiedName~AiIntentCandidateOfflineHardeningTests',

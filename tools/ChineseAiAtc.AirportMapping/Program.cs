@@ -8,6 +8,7 @@ static int Usage()
 {
     Console.Error.WriteLine("用法：");
     Console.Error.WriteLine("  airport-mapping apply --scan <scan.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
+    Console.Error.WriteLine("  airport-mapping apply-mainland-identities --inventory <inventory.jsonl> --summary <airport-summary.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
     Console.Error.WriteLine("  airport-mapping report --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <coverage-report.md> [--json-output <coverage-report.json>]");
     Console.Error.WriteLine("  airport-mapping search-facilities --scan <msfs-airport-scan.jsonl> [--query <text>] [--country <name>] [--region <ICAO-region>] [--limit <1-1000>]");
     Console.Error.WriteLine("  airport-mapping review-facility --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --decision <approved|rejected> --reviewer <id> [--selected-facility-key <ICAO|REGION>] [--scan <complete-scan.jsonl>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
@@ -73,6 +74,38 @@ try
 {
     var command = args[0].Trim().ToLowerInvariant();
     var options = ParseOptions(args, 1);
+
+    if (command == "apply-mainland-identities")
+    {
+        string[] allowed = ["--inventory", "--summary", "--catalog", "--ledger", "--output"];
+        if (options.Count != allowed.Length || options.Keys.Any(key => !allowed.Contains(key, StringComparer.OrdinalIgnoreCase)))
+            return Usage();
+        var inventory = Path.GetFullPath(Required(options, "--inventory"));
+        var summary = Path.GetFullPath(Required(options, "--summary"));
+        var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
+        var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
+        var output = Path.GetFullPath(Required(options, "--output"));
+        ValidateLedgerForWrite(output, inventory, summary, catalogPath, ledgerPath);
+        if (File.Exists(output))
+            throw new InvalidOperationException("输出账本已存在；为保留证据请使用新文件名。");
+        if (new FileInfo(inventory).Length > 128 * 1024 * 1024 || new FileInfo(summary).Length > 16 * 1024 * 1024)
+            throw new InvalidDataException("输入扫描证据过大。");
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
+        var baseline = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
+        var applied = MainlandScopedAirportMapping.Apply(catalog, baseline, File.ReadAllBytes(inventory), File.ReadAllBytes(summary));
+        // CreateNew is intentional: no accidental overwrite of a prior review.
+        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+        var content = new UTF8Encoding(false).GetBytes(MsfsAirportMappingLedgerJson.Serialize(applied.Ledger));
+        using (var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            stream.Write(content);
+        foreach (var decision in applied.Decisions)
+            Console.WriteLine($"{decision.AirportRecordId} {decision.Icao}: {decision.Status}");
+        Console.WriteLine($"新增设施身份核验：{applied.Ledger.VerifiedMatchCount - baseline.VerifiedMatchCount}");
+        Console.WriteLine($"账本已核验：{applied.Ledger.VerifiedMatchCount}/{applied.Ledger.AirportCount}");
+        Console.WriteLine("未证明完整大陆覆盖、全球设施扫描或地景目视核验；未修改原账本。");
+        Console.WriteLine($"输出：{output}");
+        return 0;
+    }
 
     if (command == "apply")
     {

@@ -1873,3 +1873,7 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 - Core `DestinationNationalCoverageTests` 4 项：目录全部 270 条均生成记录 ID 文案且无编造地标/英文翻译；仅记录 ID 可在下降阶段排队并回填机场名/记录 ID；记录 ID 变化取消旧待播；ICAO 与记录 ID 均缺为 DestinationUnknown，记录 ID 不存在为 CopyUnavailable。
 - Host.Core `HostDestinationAirportResolverTests` 2 项：只接受已核验匹配与已核验设施的映射，pending/未审核/未知 ICAO 不解析；Host 工作区通过记录 ID 解析器取到全国通用文案并入队。
 - 本地持久验证：Core **1731/1731**、Host.Core **456/456**、WPF Host Release 0 警告 0 错误。真实 TTS/音频、Windows 窗口交互与 MSFS 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。
+
+### PC-01 大陆候选离线身份核验回归
+
+`MainlandScopedAirportMappingTests` 包括空/本地化/明确 China 国家、名字/Region/国家/坐标冲突、文件哈希不一致、重复 ICAO、缺失结束记录、不完整设施、证据篡改、账本往返、重复执行及旧扫描不可覆盖。Linux 全量、Windows Core 兼容回归均包含本类。真实 PC 上传的 84271 条全球清单与 528 个候选设施已通过独立离线数据审计：首批 13 条身份参考中 9 条满足条件，3 条 Region 冲突、1 条名称冲突；此审计不是 C# 执行结果，不表示正式账本已更新或 PC-01 通过。新的 C# 实际运行与 CI 结果须另行记录。

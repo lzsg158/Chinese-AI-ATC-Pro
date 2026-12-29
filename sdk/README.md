@@ -415,3 +415,22 @@ Official references: [MSFS 2024 JavaScript Communication API](https://docs.fligh
 ### Coherent METAR source-adapter timeout
 
 The injected provider adapter applies a configurable local timeout (default 10 seconds; accepted range 1–60 seconds). A provider timeout or rejection is propagated to the caller and does not publish a METAR result. If a provider resolves after the timeout, its late result is discarded. The timeout is a project-side guardrail, not a documented MSFS Coherent API timing guarantee; the provider signature and response schema still require live MSFS 2024 verification.
+
+### 大陆候选设施：使用已保存的证据进行独立身份核验（不重新扫描）
+
+此前 `-MainlandCandidates` 的结果仍不是全球设施完整扫描。现在提供
+`apply-mainland-identities`，读入同一次扫描的原始 `inventory.jsonl` 和
+`airport-summary.jsonl`（通常位于输出路径的 `.work` 目录）。
+在安装 .NET 8 SDK 的仓库根目录运行：
+
+```powershell
+dotnet run --project tools/ChineseAiAtc.AirportMapping --configuration Release -- apply-mainland-identities --inventory "C:\PC-evidence\PC-01-20261230\mainland\msfs-airport-mainland-candidates.jsonl.work\inventory.jsonl" --summary "C:\PC-evidence\PC-01-20261230\mainland\msfs-airport-mainland-candidates.jsonl.work\airport-summary.jsonl" --catalog data/airport-catalog.json --ledger data/msfs-airport-mapping.json --output "C:\PC-evidence\PC-01-20261230\mainland\source-identity-ledger.json"
+```
+
+使用实际文件路径；若文件曾移动，以实际保存位置为准。无需连接模拟器或重新下载 Bridge。
+原始清单 SHA-256 必须与候选范围标记一致。新账本不能覆盖旧账本或证据。
+首批固定来源仅涵盖 13 个机场身份，核对官方 ICAO APAC ANP Volume I（2026-06），
+AOP I-1 中国机场名称与 ICAO 标识；所有设施、坐标及几何计数来自 SDK。
+明确的外部国家冲突、名字冲突、Region 冲突、坐标差异、重复或不完整结果不自动核验；
+空国家或与 ICAO 完全相符的本地化占位符保持原样。未列入固定来源的机场不受影响。
+退出码 0 代表导入完成，不表示 270 个机场、全中国或 PC-01 验收完成。

@@ -141,6 +141,21 @@ public sealed record MsfsAirportMappingEvidence
     public string? FacilityKey { get; init; }
     public int InventoryRecordCount { get; init; }
     public int FacilityRecordCount { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MsfsScopedIdentityEvidence? ScopedIdentityEvidence { get; init; }
+}
+
+public sealed record MsfsScopedIdentityEvidence
+{
+    public string ReferenceSource { get; init; } = string.Empty;
+    public string ReferenceEdition { get; init; } = string.Empty;
+    public string Scope { get; init; } = string.Empty;
+    public string InventorySha256 { get; init; } = string.Empty;
+    public string SummarySha256 { get; init; } = string.Empty;
+    public string InventoryRegion { get; init; } = string.Empty;
+    public double InventoryLatitude { get; init; }
+    public double InventoryLongitude { get; init; }
+    public double InventoryElevationM { get; init; }
 }
 
 public sealed record MsfsAirportFacilityReview

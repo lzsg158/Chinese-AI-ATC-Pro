@@ -48,6 +48,13 @@ public sealed class MsfsAirportMappingDecisionService
         {
             var current = currentById[airport.Id];
             var suggestion = suggestionsById[airport.Id];
+            // A legacy scan (even a complete one) must not silently replace a
+            // separately source-backed scoped decision or its scene audit.
+            if (current.Evidence?.AutoVerificationRule == MainlandScopedAirportMapping.Rule)
+            {
+                nextEntries.Add(current);
+                continue;
+            }
             if (!MsfsAirportMappingEvidenceDigest.IsValid(suggestion.EvidenceSha256))
                 throw new InvalidDataException($"Decision for {airport.Id} has no valid source evidence digest.");
 
