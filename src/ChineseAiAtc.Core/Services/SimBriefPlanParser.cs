@@ -35,18 +35,22 @@ public sealed class SimBriefPlanParser
     public SimBriefPlanResult Parse(SimBriefAuthorization? authorization,
         SimBriefPlanPayload? payload, DateTimeOffset evaluationTimeUtc)
     {
-        var issues = new List<SimBriefPlanIssue>();
         if (ValidateAuthorization(authorization, evaluationTimeUtc) is { } authorizationIssue)
-        {
-            issues.Add(authorizationIssue);
-            return Reject(issues);
-        }
+            return Reject([authorizationIssue]);
+        return ParsePayload(payload);
+    }
+
+    // Shared field validation. The username-read provider calls this only after
+    // explicit per-request consent; the legacy authorization API remains intact.
+    internal static SimBriefPlanResult ParsePayload(SimBriefPlanPayload? payload)
+    {
+        var issues = new List<SimBriefPlanIssue>();
         if (payload is null)
         {
             issues.Add(new("SIMBRIEF_PAYLOAD_MISSING", "SimBrief 计划数据缺失，已拒绝。"));
             return Reject(issues);
         }
-        if (!Enum.IsDefined(payload.Source) || payload.Source == SimBriefPlanSource.Unknown)
+        if (!Enum.IsDefined(payload.Source) || payload.Source is SimBriefPlanSource.Unknown or SimBriefPlanSource.ManualInput)
         {
             issues.Add(new("SIMBRIEF_SOURCE_UNKNOWN", "SimBrief 计划来源未知，已拒绝。"));
             return Reject(issues);

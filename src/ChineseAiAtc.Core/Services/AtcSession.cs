@@ -199,7 +199,7 @@ public sealed class AtcSession
         _activeFlightPlan = active;
         var details = new List<string>
         {
-            $"已激活飞行计划 #{request.PreviewVersion}（{plan.OriginIcao} → {plan.DestinationIcao}）。",
+            $"已激活飞行计划 #{request.PreviewVersion}（{plan.OriginIcao ?? plan.OriginAirportRecordId} → {plan.DestinationIcao ?? plan.DestinationAirportRecordId}）。",
             "导航身份未验证；本会话仅将其作为计划上下文，不用于导航或自动转频。"
         };
         if (request.Airac is null) details.Add("AIRAC 兼容性未核验。");

@@ -4,7 +4,7 @@ namespace ChineseAiAtc.Core.Models;
 public enum SimBriefAuthorizationState { Unknown, NotAuthorized, Authorized, Expired, Revoked }
 
 /// <summary>Origin of parser input; a successful production fetch is reported separately by the provider.</summary>
-public enum SimBriefPlanSource { Unknown, SyntheticFixture, OperatorProvided }
+public enum SimBriefPlanSource { Unknown, SyntheticFixture, OperatorProvided, ManualInput }
 
 public sealed record SimBriefAuthorization
 {
@@ -69,6 +69,10 @@ public sealed record SimBriefPlanResult
     public string? OriginIcao { get; init; }
     public string? DestinationIcao { get; init; }
     public string? AlternateIcao { get; init; }
+    /// <summary>Explicitly selected catalogue keys for manual plans; not ICAO claims.</summary>
+    public string? OriginAirportRecordId { get; init; }
+    public string? DestinationAirportRecordId { get; init; }
+    public string? AlternateAirportRecordId { get; init; }
     public int? CruiseAltitudeFeet { get; init; }
     public IReadOnlyList<string> RouteTokens { get; init; } = [];
     /// <summary>Structured OFP route syntax. Navigation identity is never validated here.</summary>
@@ -86,6 +90,7 @@ public sealed record SimBriefPlanResult
         {
             SimBriefPlanSource.SyntheticFixture => "合成测试样本",
             SimBriefPlanSource.OperatorProvided => "操作员提供的离线 OFP 文件",
+            SimBriefPlanSource.ManualInput => "手动输入",
             _ => "未知来源"
         };
     public string AiInvolvementDisclosure => AiInvolved

@@ -7,8 +7,8 @@ using ChineseAiAtc.Core.Models;
 namespace ChineseAiAtc.Core.Services;
 
 /// <summary>User-initiated latest OFP retrieval using the documented public
-/// SimBrief endpoint. A valid local operator authorization and per-request
-/// consent are both required before any network request; no passwords, polling
+/// SimBrief endpoint. Username-only reads require explicit per-request consent;
+/// the legacy grant-based overload remains available. No passwords, polling
 /// or account-ownership claim. Public username retrieval is not OAuth.
 /// https://developers.navigraph.com/docs/simbrief/fetching-ofp-data</summary>
 public sealed class SimBriefLatestPlanProvider
@@ -31,8 +31,27 @@ public sealed class SimBriefLatestPlanProvider
             || !string.Equals(authorization!.CredentialReferenceId, expectedReference, StringComparison.Ordinal))
             return Failure("SIMBRIEF_AUTHORIZATION_ACCOUNT_MISMATCH",
                 "本机 SimBrief 授权与当前用户名不匹配，已拒绝读取计划。");
+        return await FetchCoreAsync(username, authorization, strictUsernameRead: false, cancellationToken);
+    }
+
+    /// <summary>Public latest-OFP username read. No standing local grant or password
+    /// is required; consent is specific to this one request.</summary>
+    public Task<SimBriefPlanResult> FetchLatestAsync(string? username, bool userConsent,
+        CancellationToken cancellationToken = default)
+    {
+        if (!userConsent || string.IsNullOrWhiteSpace(username) || username.Length > 128
+            || username.Any(char.IsControl))
+            return Task.FromResult(Failure("SIMBRIEF_CONSENT_REQUIRED",
+                "请填写 1–128 字符的 SimBrief 用户名，并确认本次读取自己的最新飞行计划。"));
+        return FetchCoreAsync(username, null, strictUsernameRead: true, cancellationToken);
+    }
+
+    private async Task<SimBriefPlanResult> FetchCoreAsync(string username,
+        SimBriefAuthorization? authorization, bool strictUsernameRead, CancellationToken cancellationToken)
+    {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var uri = new Uri("https://www.simbrief.com/api/xml.fetcher.php?username="
                 + Uri.EscapeDataString(username.Trim()));
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -47,10 +66,16 @@ public sealed class SimBriefLatestPlanProvider
                 MaxCharactersInDocument = 8_000_000
             });
             var doc = await XDocument.LoadAsync(reader, LoadOptions.None, deadline.Token);
-            var result = ParseDocument(doc, authorization);
+            var result = strictUsernameRead
+                ? ParseUsernameReadDocument(doc)
+                : ParseDocument(doc, authorization);
+            if (cancellationToken.IsCancellationRequested)
+                return Failure("SIMBRIEF_FETCH_FAILED", "SimBrief 请求已取消；原计划不变。");
             // Injected transport is a test/adapter boundary, not proof of a live request.
             var live = result.IsAccepted && ReferenceEquals(_client, Shared);
             return result with { ActuallyFetchedFromSimBrief = live,
+                Source = strictUsernameRead && result.IsAccepted && !live
+                    ? SimBriefPlanSource.SyntheticFixture : result.Source,
                 Message = !result.IsAccepted ? result.Message : live
                     ? "已从 SimBrief 获取最新 OFP；仅预览，未激活航路。"
                     : "已解析注入传输响应；不视为真实 SimBrief 网络验证。" };
@@ -79,7 +104,41 @@ public sealed class SimBriefLatestPlanProvider
     /// passes the locally granted authorization here; no network acquisition is
     /// claimed by this method. Route tokens are structured by syntax only;
     /// navigation identity remains unvalidated.</summary>
-    public static SimBriefPlanResult ParseDocument(XDocument doc, SimBriefAuthorization? authorization)
+    public static SimBriefPlanResult ParseDocument(XDocument doc, SimBriefAuthorization? authorization) =>
+        ParseDocumentCore(doc, payload => new SimBriefPlanParser().Parse(
+            authorization, payload, DateTimeOffset.UtcNow));
+
+    // Only called by the per-request consent fetch path. Reject ambiguous known
+    // fields instead of taking the first of duplicated sections/keys.
+    private static SimBriefPlanResult ParseUsernameReadDocument(XDocument doc)
+    {
+        if (doc.Root is not { } root)
+            return Failure("SIMBRIEF_OFP_INVALID", "SimBrief OFP 状态无效。");
+        var known = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["fetch"] = ["status"], ["params"] = ["airac"],
+            ["general"] = ["route", "initial_altitude", "sid_ident", "star_ident"],
+            ["atc"] = ["callsign"], ["aircraft"] = ["icaocode", "icao_code"],
+            ["origin"] = ["icao_code"], ["destination"] = ["icao_code"],
+            ["alternate"] = ["icao_code"], ["navlog"] = []
+        };
+        foreach (var (section, fields) in known)
+        {
+            var entries = root.Elements(section).Take(2).ToArray();
+            if (entries.Length > 1 || (entries.Length == 1
+                && fields.Any(field => entries[0].Elements(field).Take(2).Count() > 1)))
+                return Failure("SIMBRIEF_OFP_DUPLICATE", "OFP 包含重复计划字段，未采用不明确的计划。");
+        }
+        foreach (var fix in root.Element("navlog")?.Elements("fix") ?? [])
+            if (new[] { "ident", "name", "type", "pos_lat", "pos_long", "via_airway" }
+                .Any(field => fix.Elements(field).Take(2).Count() > 1))
+                return Failure("SIMBRIEF_OFP_DUPLICATE", "OFP 航路点包含重复字段，未采用不明确的计划。");
+        var plan = ParseDocumentCore(doc, SimBriefPlanParser.ParsePayload);
+        return UnifiedFlightPlanValidation.ValidateSimBrief(plan);
+    }
+
+    private static SimBriefPlanResult ParseDocumentCore(XDocument doc,
+        Func<SimBriefPlanPayload, SimBriefPlanResult> parse)
     {
         var root = doc.Root;
         string? Read(string section, string field) => root?.Element(section)?.Element(field)?.Value.Trim();
@@ -100,7 +159,7 @@ public sealed class SimBriefLatestPlanProvider
             Sid = Read("general", "sid_ident"), Star = Read("general", "star_ident"),
             AiracCycle = Read("params", "airac")
         };
-        var parsed = new SimBriefPlanParser().Parse(authorization, payload, DateTimeOffset.UtcNow);
+        var parsed = parse(payload);
         if (!parsed.IsAccepted) return parsed;
         var navlog = SimBriefNavlogParser.Parse(root?.Element("navlog"));
         if (navlog.Issues.Count == 0) return parsed with { Navlog = navlog.Fixes };

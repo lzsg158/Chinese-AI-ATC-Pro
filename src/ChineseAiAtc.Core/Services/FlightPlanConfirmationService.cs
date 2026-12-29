@@ -202,10 +202,12 @@ public static class FlightPlanConfirmationService
         const FlightPlanNavigationSourceKind kind = FlightPlanNavigationSourceKind.SimBrief;
         const string label = "SimBrief";
         var plan = request.SimBrief;
-        if (plan is null)
+        if (plan is null || plan.Source == SimBriefPlanSource.ManualInput)
         {
             return new EvaluatedSource(
-                MissingSource(kind, label, "SimBrief", "未提供 SimBrief 离线计划。"),
+                MissingSource(kind, label, "SimBrief", plan?.Source == SimBriefPlanSource.ManualInput
+                    ? "当前为手动计划，不能冒充 SimBrief；请使用飞行计划统一入口。"
+                    : "未提供 SimBrief 离线计划。"),
                 null);
         }
 

@@ -37,9 +37,11 @@ public sealed record AtcSessionSummary
     public long ActiveFlightPlanVersion { get; init; }
     public string? ActiveFlightPlanOrigin { get; init; }
     public string? ActiveFlightPlanDestination { get; init; }
+    public string? ActiveFlightPlanOriginRecordId { get; init; }
+    public string? ActiveFlightPlanDestinationRecordId { get; init; }
     public string ActiveFlightPlanLabel => ActiveFlightPlanVersion <= 0
         ? "—"
-        : $"#{ActiveFlightPlanVersion} {ActiveFlightPlanOrigin}→{ActiveFlightPlanDestination}";
+        : $"#{ActiveFlightPlanVersion} {ActiveFlightPlanOrigin ?? ActiveFlightPlanOriginRecordId}→{ActiveFlightPlanDestination ?? ActiveFlightPlanDestinationRecordId}";
     public int HistoryCount { get; init; }
     public string? LastControllerResponse { get; init; }
     public int EventJournalCount { get; init; }

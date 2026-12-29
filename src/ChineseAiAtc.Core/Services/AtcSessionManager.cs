@@ -136,6 +136,8 @@ public sealed class AtcSessionManager
                         ActiveFlightPlanVersion = session.ActiveFlightPlan?.PreviewVersion ?? 0,
                         ActiveFlightPlanOrigin = session.ActiveFlightPlan?.Plan.OriginIcao,
                         ActiveFlightPlanDestination = session.ActiveFlightPlan?.Plan.DestinationIcao,
+                        ActiveFlightPlanOriginRecordId = session.ActiveFlightPlan?.Plan.OriginAirportRecordId,
+                        ActiveFlightPlanDestinationRecordId = session.ActiveFlightPlan?.Plan.DestinationAirportRecordId,
                         HistoryCount = historyCount,
                         LastControllerResponse = historyCount == 0 ? null : session.History[^1].Text,
                         EventJournalCount = session.EventJournal.Count,

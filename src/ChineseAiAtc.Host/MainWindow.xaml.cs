@@ -1301,11 +1301,21 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private HostUnifiedFlightPlanWorkspace? _unifiedFlightPlans;
+
+    private void UnifiedFlightPlanButton_Click(object sender, RoutedEventArgs e)
+    {
+        _unifiedFlightPlans ??= new HostUnifiedFlightPlanWorkspace(_workspace,
+            HostManualRouteWorkspace.DefaultDataDirectory);
+        new UnifiedFlightPlanWindow(_unifiedFlightPlans, SessionGrid.SelectedItem as AtcSessionSummary)
+        { Owner = this }.ShowDialog();
+    }
+
     private void SimBriefButton_Click(object sender, RoutedEventArgs e)
     {
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
-            StatusText.Text = "请先选择当前航空器会话。";
+            UnifiedFlightPlanButton_Click(sender, e);
             return;
         }
         var window = new SimBriefImportWindow(new HostFlightPlanCoordinator(_workspace), selected.AircraftKey)

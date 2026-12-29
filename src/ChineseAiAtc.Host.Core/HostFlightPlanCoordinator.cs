@@ -83,6 +83,28 @@ public sealed class HostFlightPlanCoordinator
         return ReviewPreview(key, session.SessionId, plan, dataDirectory);
     }
 
+    /// <summary>Compatibility SimBrief window: one explicit username read,
+    /// without the former local standing grant. Session identity is checked
+    /// before/after the request and the result is only a preview.</summary>
+    public async Task<HostFlightPlanResult> FetchLatestSimBriefPlanAsync(string? aircraftKey,
+        string? username, bool consent, CancellationToken cancellationToken = default)
+    {
+        if (Gate(aircraftKey) is { } rejected) return rejected;
+        var key = aircraftKey!.Trim();
+        var session = _workspace.GetSummary(key)!;
+        var plan = await new SimBriefLatestPlanProvider().FetchLatestAsync(username, consent, cancellationToken);
+        if (cancellationToken.IsCancellationRequested || _workspace.GetSummary(key)?.SessionId != session.SessionId)
+            return new() { AircraftKey = key, Message = "航空器会话已改变或请求取消，未应用计划。" };
+        return ReviewPreview(key, session.SessionId, plan);
+    }
+
+    // Only the unified workspace calls this with its accepted in-memory draft.
+    // No new activation authority: ReviewPreview then ActivatePreview are the
+    // same existing session/callsign/version checks used by other entry points.
+    internal HostFlightPlanResult ReviewUnifiedPreview(string aircraftKey, string sessionId,
+        SimBriefPlanResult plan, string dataDirectory) =>
+        ReviewPreview(aircraftKey, sessionId, plan, dataDirectory);
+
     /// <summary>Explicit user action: parse a locally saved SimBrief OFP XML file.
     /// This never performs a network request and never claims SimBrief acquisition;
     /// the user must confirm the file is their own. Parsing does not validate
@@ -191,13 +213,15 @@ public sealed class HostFlightPlanCoordinator
                 ? $" 航路语法解析为 {route.Legs.Count} 段；导航身份未验证。"
                 : $" 航路存在 {route.Issues.Count} 项语法问题；原文已保留。"
             : " 航路结构未解析。";
-        var matchText = matches.HasRequiredMatches
-            ? " 起降机场身份已匹配。"
-            : " 起降机场尚未全部匹配。";
-        var previewVersion = NextPreviewSequence();
+        var matchText = plan.Source == SimBriefPlanSource.ManualInput
+            ? " 起降机场使用目录项目编号；模拟器 ICAO 映射未验证。"
+            : matches.HasRequiredMatches
+                ? " 起降机场身份已匹配。"
+                : " 起降机场尚未全部匹配。";
+        var previewVersion = NextPreviewSequence(key);
         var messageText = plan.Message + routeText + matchText
             + $" 预览版本 #{previewVersion}，仅保留预览，计划未激活。";
-        Audit(key, "SimBriefPreviewReviewed", messageText);
+        Audit(key, plan.Source == SimBriefPlanSource.ManualInput ? "ManualPreviewReviewed" : "SimBriefPreviewReviewed", messageText);
         var result = new HostFlightPlanResult
         {
             Status = HostFlightPlanStatus.Accepted, AircraftKey = key,
@@ -342,9 +366,15 @@ public sealed class HostFlightPlanCoordinator
         };
     }
 
-    private long NextPreviewSequence()
+    private long NextPreviewSequence(string key)
     {
-        lock (_previewGate) return ++_previewSequence;
+        lock (_previewGate)
+        {
+            // Different tool windows may create separate coordinators. A new
+            // preview must not restart at version one after an active plan.
+            _previewSequence = Math.Max(_previewSequence, _workspace.GetActiveFlightPlan(key)?.PreviewVersion ?? 0);
+            return ++_previewSequence;
+        }
     }
 
     private void StorePreview(string key, string sessionId, HostFlightPlanResult result)
