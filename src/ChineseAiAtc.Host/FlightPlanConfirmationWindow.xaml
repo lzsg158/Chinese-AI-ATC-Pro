@@ -14,7 +14,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
-                   Text="本窗口只做离线飞行计划确认：读取调用方传入的 SimBrief 计划与项目频率计划，并可导入操作员选择的本地 MSFS .pln 或 X-Plane FMS v3 .fms 文本文件；不联网、不解析 .flt 或机模内部 FMS 数据库、不读取机模内部数据、不调用 SimConnect/COM、不改 Host 会话状态，也不会触发无线电、交接或 ATC 动作。导入的 .pln 未验证导航数据库身份与 AIRAC。" />
+                   Text="本窗口只做离线飞行计划确认：读取调用方传入的 SimBrief 计划与项目频率计划，并可导入操作员选择的本地 MSFS .pln 文件；不联网、不解析 .flt/机模 FMS 文件、不读取机模内部数据、不调用 SimConnect/COM、不改 Host 会话状态，也不会触发无线电、交接或 ATC 动作。导入的 .pln 未验证导航数据库身份与 AIRAC。" />
 
         <WrapPanel Grid.Row="1" Margin="0,10,0,0">
             <TextBlock x:Name="SessionText" Margin="0,3,24,3" FontWeight="SemiBold" />
@@ -51,16 +51,12 @@
                         Content="选择 MSFS 世界导航来源" Click="SelectMsfsButton_Click" />
                 <Button x:Name="ImportPlnButton" Margin="8,0,0,0" Padding="10,4"
                         Content="导入 MSFS .pln 文件..." Click="ImportPlnButton_Click" />
-                <Button x:Name="ImportFmsButton" Margin="8,0,0,0" Padding="10,4"
-                        Content="导入 FMS .fms 文件..." Click="ImportFmsButton_Click" />
                 <Button x:Name="ConfirmButton" Margin="16,0,0,0" Padding="10,4"
                         Content="确认所选来源" Click="ConfirmButton_Click" />
             </WrapPanel>
             <TextBlock x:Name="SelectionStatusText" Margin="0,8,0,0" TextWrapping="Wrap"
                        Foreground="#0B5394" />
             <TextBlock x:Name="PlnImportStatusText" Margin="0,4,0,0" TextWrapping="Wrap"
-                       Foreground="#0B5394" />
-            <TextBlock x:Name="FmsImportStatusText" Margin="0,4,0,0" TextWrapping="Wrap"
                        Foreground="#0B5394" />
         </StackPanel>
 

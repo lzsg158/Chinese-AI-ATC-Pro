@@ -285,41 +285,6 @@ public sealed class HostFlightPlanConfirmationWorkspaceTests
         Assert.AreEqual("ALPHA", workspace.ConfirmedPlan.OrderedWaypoints[1].Identifier);
     }
 
-    [TestMethod]
-    public void ImportedXPlaneFms_FlowsIntoConfirmationAsAircraftFmsSource()
-    {
-        const string fms = """
-            I
-            1100 Version
-            CYCLE 2513
-            ADEP ZBAA
-            ADES ZGGG
-            NUMENR 3
-            1 ZBAA ADEP 116 40.080278 116.597222
-            11 ALPHA DRCT 0 38.0 115.0
-            1 ZGGG ADES 50 23.392436 113.298889
-            """;
-        var imported = XPlaneFmsFlightPlanParser.Parse(fms);
-        Assert.IsTrue(imported.IsAccepted, imported.Message);
-
-        var workspace = new HostFlightPlanConfirmationWorkspace(new HostFlightPlanConfirmationInput
-        {
-            SessionAircraftKey = AircraftKey,
-            AircraftFms = imported.Snapshot,
-            FrequencyPlan = LoadPlan(),
-            OriginAirportRecordId = OriginRecord,
-            DestinationAirportRecordId = DestinationRecord
-        });
-        workspace.SelectSource(FlightPlanNavigationSourceKind.AircraftFms);
-        Assert.IsTrue(workspace.CanConfirmSelectedSource);
-
-        Assert.IsTrue(workspace.ConfirmSelectedSource());
-        Assert.AreEqual(FlightPlanNavigationSourceKind.AircraftFms, workspace.ConfirmedPlan!.Source);
-        Assert.IsTrue(workspace.ConfirmedPlan.NavigationIdentityValidated == false);
-        Assert.AreEqual(3, workspace.ConfirmedPlan.OrderedWaypoints.Count);
-        Assert.AreEqual("ALPHA", workspace.ConfirmedPlan.OrderedWaypoints[1].Identifier);
-    }
-
     private static FlightPlanNavigationSnapshot Snapshot(
         string[] waypoints,
         string origin = OriginIcao,

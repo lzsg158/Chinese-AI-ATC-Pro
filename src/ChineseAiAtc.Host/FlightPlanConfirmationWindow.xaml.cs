@@ -140,30 +140,6 @@ public partial class FlightPlanConfirmationWindow : Window
         PlnImportStatusText.Text = $"已导入 {System.IO.Path.GetFileName(dialog.FileName)}：{imported.Message}";
     }
 
-    private void ImportFmsButton_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = "选择 X-Plane FMS v3 文本飞行计划",
-            Filter = "FMS v3 文本计划 (*.fms)|*.fms|所有文件 (*.*)|*.*",
-            CheckFileExists = true,
-            Multiselect = false
-        };
-        if (dialog.ShowDialog(this) != true)
-            return;
-
-        var imported = XPlaneFmsFlightPlanParser.ParseFile(dialog.FileName);
-        if (!imported.IsAccepted || imported.Snapshot is null)
-        {
-            FmsImportStatusText.Text = $"未能导入：{string.Join("、", imported.Issues)}；{imported.Message}";
-            return;
-        }
-
-        _workspace.UpdateInput(_workspace.Input with { AircraftFms = imported.Snapshot });
-        RefreshView();
-        FmsImportStatusText.Text = $"已导入 {System.IO.Path.GetFileName(dialog.FileName)}：{imported.Message}";
-    }
-
     private SimBriefPlanResult? TryReadPlan()
     {
         try
