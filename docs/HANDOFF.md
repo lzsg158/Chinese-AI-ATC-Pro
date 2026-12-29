@@ -4791,6 +4791,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 
 <a id="latest"></a>
+## 2026-12-29 · 2-12 已撤回（X-Plane FMS 不再纳入）
+
+- 用户指出 X-Plane `.fms` 不属于 MSFS 2024 目标范围；已撤回代码 `02285be` 与文档 `d2d58e7`（`e29eb87`、`b85481e`）。当前 main 内容与 2-11 完成态 `a61dc10` 一致：44 模块 17/26/1/0、140 项 71/67/1/1、电脑验证 3/21、完整验收 0/44；Core 1741/1741、Host.Core 461/461、WPF 0/0。
+- 撤回 CI：GitHub Actions 运行 [52514468491](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52514468491) 已完成成功（Linux/Windows 作业 success）。
+- 说明：2-12 的 X-Plane FMS 解析器、窗口导入按钮及文档全部移除；2-11 的 MSFS `.pln` 导入保留。后续离线候选：2-13 广播角色校正（登机广播应走乘务长）、2D/3D 机场地图、MSFS `.flt` 导入、R17.04 多区调有序链/扇区；等待用户命令。
+
 ## 2026-12-29 · 2-11 离线导入 MSFS .pln 飞行计划（四源确认界面接入）
 
 - 新增 Core `MsfsPlnFlightPlanParser`（`Parse(string?)`、`ParseFile(string?)`）：用禁止 DTD、2 MiB 上限的 XML 读取器解析 AceXML `FlightPlan.FlightPlan`；读取 `DepartureID`、`DestinationID`、`CruisingAlt`、`DepartureRunway`、`ArrivalRunway` 与 `ATCWaypoint@id`/`WorldPosition`（DMS 或十进制度、N/S/E/W；最多 500 点）。缺机场/高度/跑道或无效坐标保留为问题码，不补造；XML 无效、缺计划节点、无航路点、文件缺失或超限拒绝；`AiracCycle` 始终 null，来源声明明确未连接 MSFS 世界导航/未验证导航数据库身份与 AIRAC。新增 5 项测试。
