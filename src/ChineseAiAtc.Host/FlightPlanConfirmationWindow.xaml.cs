@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using ChineseAiAtc.Core.Services;
+using Microsoft.Win32;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Host.Core;
 
@@ -112,6 +114,30 @@ public partial class FlightPlanConfirmationWindow : Window
     {
         _workspace.ConfirmSelectedSource();
         RefreshView();
+    }
+
+    private void ImportPlnButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择 MSFS .pln 飞行计划",
+            Filter = "MSFS 飞行计划 (*.pln)|*.pln|所有文件 (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        var imported = new MsfsPlnFlightPlanParser().ParseFile(dialog.FileName);
+        if (!imported.IsAccepted || imported.Snapshot is null)
+        {
+            PlnImportStatusText.Text = $"未能导入：{string.Join("、", imported.Issues)}；{imported.Message}";
+            return;
+        }
+
+        _workspace.UpdateInput(_workspace.Input with { MsfsWorldNavigation = imported.Snapshot });
+        RefreshView();
+        PlnImportStatusText.Text = $"已导入 {System.IO.Path.GetFileName(dialog.FileName)}：{imported.Message}";
     }
 
     private SimBriefPlanResult? TryReadPlan()

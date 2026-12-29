@@ -248,6 +248,43 @@ public sealed class HostFlightPlanConfirmationWorkspaceTests
             string.Equals(choice.Id, OriginIcao, StringComparison.OrdinalIgnoreCase)));
     }
 
+
+    [TestMethod]
+    public void ImportedMsfsPln_FlowsIntoConfirmationAsMsfsSource()
+    {
+        const string xml = """
+            <SimBase.Document><FlightPlan.FlightPlan>
+              <DepartureID>ZBAA</DepartureID>
+              <DestinationID>ZGGG</DestinationID>
+              <CruisingAlt>35000</CruisingAlt>
+              <DepartureRunway>36L</DepartureRunway>
+              <ArrivalRunway>01R</ArrivalRunway>
+              <ATCWaypoint id="ZBAA"><WorldPosition>N40° 4' 49.00",E116° 35' 50.00"</WorldPosition></ATCWaypoint>
+              <ATCWaypoint id="ALPHA"><WorldPosition>N38° 0' 0.00",E115° 0' 0.00"</WorldPosition></ATCWaypoint>
+              <ATCWaypoint id="ZGGG"><WorldPosition>N23° 23' 35.00",E113° 17' 56.00"</WorldPosition></ATCWaypoint>
+            </FlightPlan.FlightPlan></SimBase.Document>
+            """;
+        var imported = new MsfsPlnFlightPlanParser().Parse(xml);
+        Assert.IsTrue(imported.IsAccepted, imported.Message);
+
+        var workspace = new HostFlightPlanConfirmationWorkspace(new HostFlightPlanConfirmationInput
+        {
+            SessionAircraftKey = AircraftKey,
+            MsfsWorldNavigation = imported.Snapshot,
+            FrequencyPlan = LoadPlan(),
+            OriginAirportRecordId = OriginRecord,
+            DestinationAirportRecordId = DestinationRecord
+        });
+        workspace.SelectSource(FlightPlanNavigationSourceKind.MsfsWorldNavigation);
+        Assert.IsTrue(workspace.CanConfirmSelectedSource);
+
+        Assert.IsTrue(workspace.ConfirmSelectedSource());
+        Assert.AreEqual(FlightPlanNavigationSourceKind.MsfsWorldNavigation, workspace.ConfirmedPlan!.Source);
+        Assert.IsTrue(workspace.ConfirmedPlan.NavigationIdentityValidated == false);
+        Assert.AreEqual(3, workspace.ConfirmedPlan.OrderedWaypoints.Count);
+        Assert.AreEqual("ALPHA", workspace.ConfirmedPlan.OrderedWaypoints[1].Identifier);
+    }
+
     private static FlightPlanNavigationSnapshot Snapshot(
         string[] waypoints,
         string origin = OriginIcao,
