@@ -4896,3 +4896,8 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ### PC-01 离线身份入口交接（2026-12-30）
 
 实际原始证据：全球清单 84271 条、74/74 包、0 拒绝/无效；候选设施 528/528 complete。原始 inventory SHA-256 `E3D899FAE760608409C8882224BFACB269B75D40892C3C745C3874BF849F2CEB`，summary SHA-256 `1A59DEB3F822C3E35F9EE50559B3051CDACEE93691988EAC2AF1EA9ACBFBBE6A`（大小写不影响哈希意义）。独立数据审计按首批固定来源得到 9 条符合规则、3 条 Region 冲突（ZUUU/ZUTF/ZUGY）、1 条 SDK 名称冲突（ZYCC）。本次不上传原始扫描数据、不修改正式账本、不标记 PC-01 通过；运行新的 `apply-mainland-identities` 生成独立账本，CI 和真实导入运行后再记录结果。没有完成全部 270 个身份，也没有验证地景目视覆盖。
+
+
+### PC-01 首批真实账本已生成（2026-12-30）
+
+前述 C# 实际运行已完成：基于 `a3bc019` 的 [Linux CLI 产物](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52632925301)，对用户上传的两个真实原始文件执行独立导入。9/270 身份核验，261 待处理（ZUUU/ZUTF/ZUGY Region、ZYCC 名称冲突均待处理），0 地景核验。实际 CLI 报告、Schema、同证据重复导入字节一致、篡改拒绝均通过。账本 SHA-256 `09ACE2CE81690F182B205A508E22360117E35A79CD96F82948B59A8D5E1FBC51`，独立交付用户，不覆盖内置账本及既有 Windows 审核。本体 CI #121 Linux/Windows success，Core 1874、Host.Core 496 均 0 失败，WPF 0 警告/0 错误；PC-01 仍待完整验收、电脑验证 4/22。下一轮继续补充独立来源身份，不把 528 候选当成 270 个正式映射。

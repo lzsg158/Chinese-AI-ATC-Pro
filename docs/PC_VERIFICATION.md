@@ -20,7 +20,7 @@ Last updated: 2026-12-30
 
 | ID | 相关项 | 在电脑上验证什么 | 前置 | 状态 |
 |---|---|---|---|---|
-| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-27 首次失败，2026-12-30 第二次复测仍失败：CI 52562118201 的新 Bridge（438,784 字节，SHA-256 `6FFD21E4…`）在 MSFS 1.9.37.0 下 74 个清单包全部被拒（`rejectedPackets=74`、`sdk_timeout`）；已提交 `6b5a10c` 自适应行几何识别与 `airportInventoryRejected` 诊断；CI 运行 [52613607126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52613607126) 的 Linux job 162809860011、Windows job 162809860427 均 success，产物 `windows-native-evidence` id 18184616716，待新 Bridge 再测。另：审核后的 `verified` 映射账本可放入 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json` 供 Host 自动识别当前机场并加载项目频率数据；当前内置基线 0/270 已核验，不会猜测） |
+| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-27 首次失败，2026-12-30 第二次复测仍失败：CI 52562118201 的新 Bridge（438,784 字节，SHA-256 `6FFD21E4…`）在 MSFS 1.9.37.0 下 74 个清单包全部被拒（`rejectedPackets=74`、`sdk_timeout`）；已提交 `6b5a10c` 自适应行几何识别与 `airportInventoryRejected` 诊断；CI 运行 [52613607126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52613607126) 的 Linux job 162809860011、Windows job 162809860427 均 success，产物 `windows-native-evidence` id 18184616716，待新 Bridge 再测。另：审核后的 `verified` 映射账本可放入 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json` 供 Host 自动识别当前机场并加载项目频率数据；当前内置基线 0/270 已核验，不会猜测；2026-12-30 后续复测已完成全球清单 74/74 包、84271 条及 528/528 大陆候选详情，真实数据离线独立账本 9/270 已核验、261 待处理，范围与地景未最终核验；详见下方记录） |
 | PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界；离线手调检测器与无线电面板显示已开发完成（R03.03 离线范围），真实读取、驾驶舱手调识别与自动流程撤权未验证 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-30 部分验证：COM 读取、手刹/飞行中/拒绝与回读、驾驶舱手调通过；缺第二机模与 8.33/25 kHz 边界，未通过） |
 | PC-04 | R17.03、R05.02、R05.04、V02 | 核对机场设施详情：跑道、滑行节点/路径、机位、廊桥；区分设施可读、地景包来源和画面可见性 | Windows、MSFS 2024；[sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-30 仅设施数据库完整可读：ZBAA `complete`、1,920,204 字节、3 跑道/5009 节点/6524 路径/384 机位/106 廊桥；未在 ZBAA 场景目视对照与地景来源核对，廊桥 parkingSpot 语义 40 条不确定，未通过） |
 | PC-20 | V01 | 用真实 OpenAI 兼容端点与凭据验证 AI 候选提供方：候选受确定性校验约束、失败回退离线规则、审计不含密钥；核对 Host 环境配置与中文候选注入 | 真实端点与凭据；Host 开发预览 | ☐ 未验证 |
@@ -178,3 +178,13 @@ PC-01/PC-03/PC-04/PC-20 是当前可开始的**实机证据采集、Host 面板�
 - 本页按“验证操作”拆分；[PHASE_GATES.md](PHASE_GATES.md#deferred-live-checks) 的 AIRMAP-001 至 004、LIVE-01 至 05 是发布门禁归集，两者都必须在发布前完成。
 - 开发清单标记为 ☑️ 的项，可以在本页仍有未完成电脑验证；这是有意分离，不是漏项。
 - 浏览器/手机账号验证在外部网络设备上进行时，也归入电脑/外部验证；不能只凭离线模拟或合成数据打勾。
+
+
+### PC-01 后续电脑扫描与离线账本实际核验（2026-12-30，阶段性成功，仍未最终通过）
+
+- 用户 Windows 实测 Bridge `8ddcfed` 获取全球完整机场清单：74/74 包、84271/84271 条、拒绝和无效记录均为 0；脚本 `335f375` 的大陆候选设施扫描 528/528 完成（6/6 批次）。范围标记 `mainland-icao-prefix-candidates-v1`、`coverageProven=false`。
+- 用户上传的 `inventory.jsonl` 与 `airport-summary.jsonl` SHA-256 分别为 `E3D899FAE760608409C8882224BFACB269B75D40892C3C745C3874BF849F2CEB`、`1A59DEB3F822C3E35F9EE50559B3051CDACEE93691988EAC2AF1EA9ACBFBBE6A`。原始文件未上传仓库。
+- 独立身份规则实现 `c2aa40d`：[CI #121](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52630981216) Linux/Windows 均 success，Core 1874/1874，Host.Core 496/496，WPF Release 0 警告、0 错误。
+- 由 main `a3bc019` 的 [独立 Linux CLI 发布](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52632925301) 成功获取离线工具（job 162875538629，artifact 18192411919），在 GPT 工作环境对真实的上述两个文件实际执行 `apply-mainland-identities`，生成独立账本，9/270 已核验、261/270 待处理。已核验 ZBAA/ZBAD/ZGGG/ZGHA/ZSSS/ZSPD/ZGSZ/ZSHC/ZJSY；ZUUU/ZUTF/ZUGY 的 Region 冲突、ZYCC SDK 名称冲突保持待处理。
+- `report` 真实回读成功；JSON Schema 校验通过；相同真实输入重复导入新增 0 且输出逐字节一致；临时副本坐标篡改被拒（`INVALID_SCOPED_IDENTITY_VERIFICATION_AUDIT:CN-APT-0017`）。独立账本 SHA-256 `09ACE2CE81690F182B205A508E22360117E35A79CD96F82948B59A8D5E1FBC51`。独立账本与验证报告保留给用户，未改内置基线或导入电脑 Host；地景目视核验仍为 0。
+- 本记录只证明实际采集及首批身份的离线账本生成；未证明全大陆覆盖或全部 270 条身份，不将 PC-01 标为通过。电脑验证保持 **4/22**，其他验收项不变。

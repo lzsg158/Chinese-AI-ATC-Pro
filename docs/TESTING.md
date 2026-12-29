@@ -1877,3 +1877,8 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 ### PC-01 大陆候选离线身份核验回归
 
 `MainlandScopedAirportMappingTests` 包括空/本地化/明确 China 国家、名字/Region/国家/坐标冲突、文件哈希不一致、重复 ICAO、缺失结束记录、不完整设施、证据篡改、账本往返、重复执行及旧扫描不可覆盖。Linux 全量、Windows Core 兼容回归均包含本类。真实 PC 上传的 84271 条全球清单与 528 个候选设施已通过独立离线数据审计：首批 13 条身份参考中 9 条满足条件，3 条 Region 冲突、1 条名称冲突；此审计不是 C# 执行结果，不表示正式账本已更新或 PC-01 通过。新的 C# 实际运行与 CI 结果须另行记录。
+
+
+### PC-01 真实文件离线执行结果（2026-12-30）
+
+[CI #121](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52630981216) Linux/Windows success：Core 1874、Host.Core 496 全部通过；Windows WPF Release 0 警告 0 错误、2 项 WPF 测试通过。通过 [Linux CLI 发布](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52632925301) 获取自包含实际工具后，对用户原始扫描文件实际运行导入、报告回读、Schema 校验、相同证据重复导入逐字节相等、篡改坐标拒绝；均成功。9/270 身份已核验，261 待处理，0 地景，PC-01 不标最终通过。
