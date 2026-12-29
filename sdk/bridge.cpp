@@ -273,97 +273,63 @@ struct Runtime {
              << ",\"reportedRows\":" << inventory.reportedRows()
              << ",\"validRows\":" << inventory.validRows()
              << ",\"invalidRows\":" << inventory.invalidRows()
-             << ",\"rejectedPackets\":" << inventory.rejectedPackets() << '}';
+             << ",\"rejectedPackets\":" << inventory.rejectedPackets()
+             << ",\"zeroedSpareSlots\":" << inventory.zeroedSpareSlots() << '}';
         line(json.str());
     }
 
-    void inventoryPacket(const SIMCONNECT_RECV_FACILITIES_LIST& m, std::span<const std::byte> bytes) {
+    void inventoryPacket(const SIMCONNECT_RECV_FACILITIES_LIST& m, std::span<const std::byte> bytes,
+                         DWORD callbackBytes) {
         if (m.dwRequestID != inventoryRequest || inventoryTerminal) return;
-        struct Candidate {
-            std::size_t leading{};
-            std::size_t stride{};
-            std::size_t doubleOffset{};
-        };
-        auto score = [&](const Candidate& candidate) -> std::optional<std::uint32_t> {
-            if (candidate.doubleOffset < 12 || candidate.doubleOffset > 16 ||
-                candidate.stride < 32 || candidate.stride > 64 || candidate.leading > 16)
-                return std::nullopt;
-            const auto end = candidate.leading +
-                static_cast<std::size_t>(m.dwArraySize) * candidate.stride;
-            if (end > bytes.size() || bytes.size() - end > 8) return std::nullopt;
-            std::uint32_t usableRows = 0;
-            for (std::uint32_t i = 0; i < m.dwArraySize; ++i) {
-                const auto row = decodeAirportInventoryRow(
-                    bytes.subspan(candidate.leading + static_cast<std::size_t>(i) * candidate.stride,
-                                  candidate.stride),
-                    candidate.doubleOffset);
-                if (!row) return std::nullopt;
-                auto ident = row->ident;
-                auto region = row->region;
-                if (normalizeIdent(ident, 1, 8) && normalizeIdent(region, 0, 2) &&
-                    valid({row->latitude, row->longitude}) && std::isfinite(row->altitude) &&
-                    std::abs(row->altitude) < 20000)
-                    ++usableRows;
-            }
-            return usableRows;
-        };
-        std::optional<Candidate> best;
-        std::uint32_t bestUsable = 0;
         if (m.dwArraySize == 0) {
-            if (!inventory.packetWithGeometry(m.dwEntryNumber, m.dwOutOf, 0, bytes.size(),
-                                              {0, 36}))
+            if (!inventory.packetWithGeometry(m.dwEntryNumber, m.dwOutOf, 0, bytes.size(), {0, 36}))
                 return;
             if (inventory.accounted()) inventoryEnd("invalid_rows_or_packets");
             return;
         }
-        // MSFS 2024 has shipped airport-list rows with compact (12-byte prefix)
-        // and 8-byte-aligned (16-byte prefix) layouts and variable trailing
-        // padding. Identify a self-consistent shape from the actual payload
-        // instead of guessing one fixed stride.
-        for (const auto doubleOffset : {std::size_t{12}, std::size_t{16}}) {
-            for (std::size_t stride = 32; stride <= 64; ++stride) {
-                for (std::size_t leading = 0; leading <= 8; ++leading) {
-                    const Candidate candidate{leading, stride, doubleOffset};
-                    const auto scored = score(candidate);
-                    if (!scored || *scored == 0) continue;
-                    if (*scored > bestUsable) {
-                        bestUsable = *scored;
-                        best = candidate;
-                    }
-                    if (*scored == m.dwArraySize) break;
-                }
-                if (best && bestUsable == m.dwArraySize) break;
-            }
-            if (best && bestUsable == m.dwArraySize) break;
-        }
-        if (!best) {
+        const auto detected = detectAirportInventoryLayout(m.dwArraySize, bytes);
+        if (!detected.layout) {
             if (inventoryRejectionDiagnostics < 5) {
                 ++inventoryRejectionDiagnostics;
                 std::ostringstream json;
                 json << "{\"type\":\"airportInventoryRejected\",\"entryNumber\":"
                      << m.dwEntryNumber << ",\"outOf\":" << m.dwOutOf
                      << ",\"rows\":" << m.dwArraySize
-                     << ",\"payloadBytes\":" << bytes.size() << ",\"headHex\":\"";
-                const auto limit = bytes.size() < 64 ? bytes.size() : 64;
-                static constexpr char digits[] = "0123456789ABCDEF";
-                for (std::size_t i = 0; i < limit; ++i) {
-                    const auto value = std::to_integer<unsigned>(bytes[i]);
-                    json << digits[value >> 4] << digits[value & 0x0F];
-                }
+                     << ",\"payloadBytes\":" << bytes.size()
+                     << ",\"sdkMessageBytes\":" << m.dwSize << ",\"callbackBytes\":" << callbackBytes
+                     << ",\"packedExtraSlotShape\":" << (detected.packedExtraSlotShape ? "true" : "false")
+                     << ",\"packedDeclaredUsableRows\":" << detected.packedDeclaredUsableRows
+                     << ",\"extraSlotAllZero\":" << (detected.extraSlotAllZero ? "true" : "false")
+                     << ",\"extraSlotLooksLikeAirport\":" << (detected.extraSlotLooksLikeAirport ? "true" : "false")
+                     << ",\"ambiguousLayout\":" << (detected.ambiguousLayout ? "true" : "false");
+                const auto writeHex = [&](std::span<const std::byte> part) {
+                    static constexpr char digits[] = "0123456789ABCDEF";
+                    for (const auto b : part) {
+                        const auto value = std::to_integer<unsigned>(b);
+                        json << digits[value >> 4] << digits[value & 0x0F];
+                    }
+                };
+                const auto limit = (std::min)(bytes.size(), std::size_t{72});
+                json << ",\"headHex\":\"";
+                writeHex(bytes.first(limit));
+                json << "\",\"tailHex\":\"";
+                writeHex(bytes.last(limit));
                 json << "\"}";
                 line(json.str());
             }
             inventory.rejectPacket();
             return;
         }
-        if (!inventory.packetWithGeometry(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, bytes.size(),
-                                          {best->leading, best->stride}))
-            return;
+        const auto& layout = *detected.layout;
+        const bool accounted = layout.zeroedSpareSlot
+            ? inventory.packetWithZeroedSpareSlot(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, bytes)
+            : inventory.packetWithGeometry(m.dwEntryNumber, m.dwOutOf, m.dwArraySize, bytes.size(), layout.geometry);
+        if (!accounted) return;
         for (std::uint32_t i = 0; i < m.dwArraySize; ++i) {
             const auto row = decodeAirportInventoryRow(
-                bytes.subspan(best->leading + static_cast<std::size_t>(i) * best->stride,
-                              best->stride),
-                best->doubleOffset);
+                bytes.subspan(layout.geometry.leading + static_cast<std::size_t>(i) * layout.geometry.stride,
+                              layout.geometry.stride),
+                layout.doubleOffset);
             if (!row) return;
             auto ident = row->ident;
             auto region = row->region;
@@ -1298,6 +1264,7 @@ struct Runtime {
 
     void dispatch(SIMCONNECT_RECV* p, DWORD size) {
         if (!p || size < sizeof *p || p->dwSize < sizeof *p || p->dwSize > size) return;
+        const auto callbackBytes = size;
         size = p->dwSize;
         auto tail = [p,size](const void* data) -> std::optional<std::span<const std::byte>> {
             const auto* begin = reinterpret_cast<const std::byte*>(p);
@@ -1412,7 +1379,7 @@ struct Runtime {
             if (inventoryMode && !inventoryTerminal && size >= sizeof(SIMCONNECT_RECV_FACILITIES_LIST)) {
                 const auto* m = static_cast<SIMCONNECT_RECV_AIRPORT_LIST*>(p);
                 if (m->dwRequestID == inventoryRequest) {
-                    if (auto bytes = tail(m->rgData)) inventoryPacket(*m, *bytes);
+                    if (auto bytes = tail(m->rgData)) inventoryPacket(*m, *bytes, callbackBytes);
                     else inventory.rejectPacket();
                 }
             }

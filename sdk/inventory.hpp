@@ -57,6 +57,25 @@ public:
         return true;
     }
 
+    // The SDK count is authoritative. A full additional packed slot can be
+    // treated as an unused allocation only when every byte is zero. Do not
+    // consume a plausible undeclared airport or arbitrary nonzero padding.
+    bool packetWithZeroedSpareSlot(std::uint32_t index, std::uint32_t count,
+                                  std::uint32_t rows, std::span<const std::byte> payload) {
+        constexpr std::size_t stride = 36;
+        if (rows == 0 || rows > MaxRows ||
+            payload.size() != (static_cast<std::size_t>(rows) + 1) * stride ||
+            !std::all_of(payload.end() - stride, payload.end(),
+                         [](std::byte b) { return b == std::byte{}; })) {
+            rejectPacket();
+            return false;
+        }
+        if (!packetWithGeometry(index, count, rows, payload.size() - stride, {0, stride}))
+            return false;
+        ++zeroedSpareSlots_;
+        return true;
+    }
+
     // Foreign request IDs must be filtered before calling this function.
     bool packet(std::uint32_t index, std::uint32_t count, std::uint32_t rows,
                 std::size_t rowBytes, std::size_t payloadBytes) {
@@ -105,6 +124,7 @@ public:
     auto validRows() const { return validRows_; }
     auto invalidRows() const { return invalidRows_; }
     auto rejectedPackets() const { return rejectedPackets_; }
+    auto zeroedSpareSlots() const { return zeroedSpareSlots_; }
 private:
     static std::optional<std::size_t> rowStrideFor(std::uint32_t rows,
                                                    std::size_t rowBytes,
@@ -118,7 +138,7 @@ private:
 
     std::vector<bool> seen_;
     std::uint32_t received_{};
-    std::uint64_t reportedRows_{}, validRows_{}, invalidRows_{}, rejectedPackets_{};
+    std::uint64_t reportedRows_{}, validRows_{}, invalidRows_{}, rejectedPackets_{}, zeroedSpareSlots_{};
     std::size_t lastRowStride_{};
     std::size_t lastRowLeading_{};
 };
@@ -147,6 +167,96 @@ inline std::optional<AirportInventoryRow> decodeAirportInventoryRow(
         Reader(row.subspan(0, 9)).ascii(9),
         Reader(row.subspan(9, 3)).ascii(3),
         values[0], values[1], values[2]};
+}
+
+inline bool usableAirportInventoryRow(const AirportInventoryRow& row) {
+    auto ident = row.ident;
+    auto region = row.region;
+    return normalizeIdent(ident, 1, 8) && normalizeIdent(region, 0, 2) &&
+           valid({row.latitude, row.longitude}) && std::isfinite(row.altitude) &&
+           std::abs(row.altitude) < 20000;
+}
+
+struct AirportInventoryLayout {
+    InventoryProgress::Geometry geometry;
+    std::size_t doubleOffset{};
+    bool zeroedSpareSlot{};
+};
+
+struct AirportInventoryLayoutResult {
+    std::optional<AirportInventoryLayout> layout;
+    bool packedExtraSlotShape{};
+    std::uint32_t packedDeclaredUsableRows{};
+    bool extraSlotAllZero{};
+    bool extraSlotLooksLikeAirport{};
+    bool ambiguousLayout{};
+};
+
+// Use the documented count, not sizeof a compiler struct or payload-derived
+// row count. PC-01 (MSFS 2024) observed count=1139 and payload=41040, exactly
+// one 36-byte slot beyond the declared 1139 packed rows. The captured head
+// establishes the packed candidate but not the tail's contents: accept that
+// shape only with all declared rows usable and a fully zeroed extra slot;
+// otherwise leave it unverified and report the tail. Keep ordinary layout
+// handling for the previous exact/short-padding formats.
+inline AirportInventoryLayoutResult detectAirportInventoryLayout(
+    std::uint32_t rows, std::span<const std::byte> bytes) {
+    AirportInventoryLayoutResult result;
+    if (rows == 0 || rows > InventoryProgress::MaxRows) return result;
+    const auto scoreRows = [&](std::size_t leading, std::size_t stride, std::size_t offset)
+        -> std::optional<std::uint32_t> {
+        const auto end = leading + static_cast<std::size_t>(rows) * stride;
+        if (end > bytes.size() || stride < offset + 24) return std::nullopt;
+        std::uint32_t usable = 0;
+        for (std::uint32_t i = 0; i < rows; ++i) {
+            const auto row = decodeAirportInventoryRow(
+                bytes.subspan(leading + static_cast<std::size_t>(i) * stride, stride), offset);
+            if (!row) return std::nullopt;
+            if (usableAirportInventoryRow(*row)) ++usable;
+        }
+        return usable;
+    };
+    constexpr std::size_t packedStride = 36;
+    const auto packedDataBytes = static_cast<std::size_t>(rows) * packedStride;
+    if (bytes.size() == packedDataBytes + packedStride) {
+        result.packedExtraSlotShape = true;
+        const auto tail = bytes.subspan(packedDataBytes, packedStride);
+        result.extraSlotAllZero = std::all_of(tail.begin(), tail.end(),
+            [](std::byte b) { return b == std::byte{}; });
+        if (const auto extra = decodeAirportInventoryRow(tail))
+            result.extraSlotLooksLikeAirport = usableAirportInventoryRow(*extra);
+        result.packedDeclaredUsableRows = scoreRows(0, packedStride, 12).value_or(0);
+        if (result.packedDeclaredUsableRows == rows) {
+            if (result.extraSlotAllZero)
+                result.layout = AirportInventoryLayout{{0, packedStride}, 12, true};
+            // Never reinterpret the tail as a larger stride to conceal an
+            // undeclared/unknown row after a completely valid packed array.
+            return result;
+        }
+    }
+    std::uint32_t bestUsable = 0;
+    // rgData is the documented start of the array. Do not guess a shifted
+    // first airport. Also refuse equally plausible but differently decoded
+    // layouts; finite misaligned doubles can otherwise look like positions.
+    for (const auto offset : {std::size_t{12}, std::size_t{16}}) {
+        for (std::size_t stride = 32; stride <= 64; ++stride) {
+            const auto end = static_cast<std::size_t>(rows) * stride;
+            if (end > bytes.size() || bytes.size() - end > 8) continue;
+            const auto score = scoreRows(0, stride, offset);
+            if (!score || *score == 0) continue;
+            if (*score > bestUsable) {
+                bestUsable = *score;
+                result.layout = AirportInventoryLayout{{0, stride}, offset, false};
+                result.ambiguousLayout = false;
+            } else if (*score == bestUsable && result.layout &&
+                       (result.layout->doubleOffset != offset ||
+                        (rows > 1 && result.layout->geometry.stride != stride))) {
+                result.ambiguousLayout = true;
+            }
+        }
+    }
+    if (result.ambiguousLayout) result.layout.reset();
+    return result;
 }
 
 struct FacilityBatchRequest {

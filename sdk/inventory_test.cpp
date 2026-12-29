@@ -112,6 +112,82 @@ int main() {
     assert(normalizeIdent(alignedRegion, 0, 2) && alignedRegion == "ZB");
     assert(alignedDecoded->latitude == lat && alignedDecoded->longitude == lon &&
            alignedDecoded->altitude == alt);
+    // PC-01 real packet geometry: declared count=1139, payload=41040.
+    // Only the sizes are taken from the live diagnostic. The row bytes below
+    // are synthetic test data, including the proposed all-zero spare slot.
+    constexpr std::uint32_t observedRows = 1139;
+    constexpr std::size_t packedStride = 36;
+    std::vector<std::byte> observedShape((observedRows + 1) * packedStride);
+    for (std::uint32_t i = 0; i < observedRows; ++i) {
+        std::copy_n(rowBytes.begin(), packedStride,
+                    observedShape.begin() + static_cast<std::size_t>(i) * packedStride);
+    }
+    assert(observedShape.size() == 41040);
+    const auto spare = detectAirportInventoryLayout(observedRows, observedShape);
+    assert(spare.packedExtraSlotShape && spare.layout && spare.layout->zeroedSpareSlot);
+    assert(spare.packedDeclaredUsableRows == observedRows && spare.extraSlotAllZero &&
+           !spare.extraSlotLooksLikeAirport);
+    assert(spare.layout->geometry.leading == 0 && spare.layout->geometry.stride == 36 &&
+           spare.layout->doubleOffset == 12);
+    InventoryProgress spareProgress;
+    for (std::uint32_t packet = 0; packet < 74; ++packet) {
+        assert(spareProgress.packetWithZeroedSpareSlot(packet, 74, observedRows, observedShape));
+        for (std::uint32_t i = 0; i < observedRows; ++i) spareProgress.row(true);
+    }
+    assert(spareProgress.complete() && spareProgress.received() == 74 &&
+           spareProgress.zeroedSpareSlots() == 74 &&
+           spareProgress.reportedRows() == std::uint64_t{74} * observedRows &&
+           spareProgress.validRows() == spareProgress.reportedRows());
+    // Do not silently truncate a plausible extra airport or arbitrary bytes.
+    auto extraAirport = observedShape;
+    std::copy_n(rowBytes.begin(), packedStride, extraAirport.end() - packedStride);
+    const auto undeclared = detectAirportInventoryLayout(observedRows, extraAirport);
+    assert(undeclared.packedExtraSlotShape && !undeclared.layout &&
+           undeclared.packedDeclaredUsableRows == observedRows && undeclared.extraSlotLooksLikeAirport);
+    auto unknownTail = observedShape;
+    unknownTail.back() = std::byte{0xAA};
+    const auto unknown = detectAirportInventoryLayout(observedRows, unknownTail);
+    assert(unknown.packedExtraSlotShape && !unknown.layout && !unknown.extraSlotAllZero);
+    InventoryProgress stray;
+    assert(!stray.packetWithZeroedSpareSlot(0, 1, observedRows, extraAirport));
+    assert(!stray.packetWithZeroedSpareSlot(0, 1, observedRows, unknownTail));
+    assert(!stray.packetWithZeroedSpareSlot(0, 1, observedRows, std::span(observedShape).first(41039)));
+    assert(stray.rejectedPackets() == 3 && !stray.complete() && stray.zeroedSpareSlots() == 0);
+    auto invalidDeclared = observedShape;
+    invalidDeclared[0] = std::byte{};
+    const auto invalidLayout = detectAirportInventoryLayout(observedRows, invalidDeclared);
+    assert(invalidLayout.packedExtraSlotShape && !invalidLayout.layout &&
+           invalidLayout.packedDeclaredUsableRows == observedRows - 1);
+    // Standard exact packed/aligned and padded arrays remain supported.
+    auto exact = std::span(observedShape).first(observedRows * packedStride);
+    const auto exactLayout = detectAirportInventoryLayout(observedRows, exact);
+    assert(exactLayout.layout && !exactLayout.layout->zeroedSpareSlot &&
+           exactLayout.layout->geometry.stride == packedStride);
+    // Synthetic coordinates chosen so a shifted double field is invalid;
+    // undocumented 40/41-byte layouts that are ambiguous must fail closed.
+    const double lat2 = 45.678912345, lon2 = 115.78912345, alt2 = 36.789123;
+    auto unambiguous40 = alignedRow;
+    std::memcpy(unambiguous40.data() + 16, &lat2, sizeof lat2);
+    std::memcpy(unambiguous40.data() + 24, &lon2, sizeof lon2);
+    std::memcpy(unambiguous40.data() + 32, &alt2, sizeof alt2);
+    auto unambiguous41 = rowBytes;
+    std::memcpy(unambiguous41.data() + 12, &lat2, sizeof lat2);
+    std::memcpy(unambiguous41.data() + 20, &lon2, sizeof lon2);
+    std::memcpy(unambiguous41.data() + 28, &alt2, sizeof alt2);
+    std::vector<std::byte> exact40, exact41, ambiguous40;
+    for (int i = 0; i < 20; ++i) {
+        exact40.insert(exact40.end(), unambiguous40.begin(), unambiguous40.end());
+        exact41.insert(exact41.end(), unambiguous41.begin(), unambiguous41.end());
+        ambiguous40.insert(ambiguous40.end(), alignedRow.begin(), alignedRow.end());
+    }
+    const auto alignedLayout = detectAirportInventoryLayout(20, exact40);
+    assert(alignedLayout.layout && !alignedLayout.layout->zeroedSpareSlot &&
+           alignedLayout.layout->geometry.stride == 40 && alignedLayout.layout->doubleOffset == 16);
+    const auto paddedLayout = detectAirportInventoryLayout(20, exact41);
+    assert(paddedLayout.layout && !paddedLayout.layout->zeroedSpareSlot &&
+           paddedLayout.layout->geometry.stride == 41 && paddedLayout.layout->doubleOffset == 12);
+    const auto ambiguous = detectAirportInventoryLayout(20, ambiguous40);
+    assert(!ambiguous.layout && ambiguous.ambiguousLayout);
     std::string id = "abc123de ";
     assert(normalizeIdent(id, 1, 8) && id == "ABC123DE");
     id = "a";

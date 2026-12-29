@@ -120,6 +120,10 @@ $scriptLines = @(
   'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\live_facility_test.cpp /Fe:live-facility-test.exe',
   'if errorlevel 1 exit /b 1',
   'live-facility-test.exe',
+  'if errorlevel 1 exit /b 1',
+  'cl /nologo /std:c++20 /EHsc /W4 /utf-8 sdk\inventory_test.cpp /Fe:inventory-test.exe',
+  'if errorlevel 1 exit /b 1',
+  'inventory-test.exe',
   'if errorlevel 1 exit /b 1'
 )
 [System.IO.File]::WriteAllLines($scriptPath, $scriptLines, [System.Text.Encoding]::ASCII)
