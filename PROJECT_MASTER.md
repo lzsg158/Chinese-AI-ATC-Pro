@@ -8,10 +8,6 @@
 - Canonical repository: https://github.com/lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or replacement repositories.
 
-## 当前进度 · 2026-12-29（2-12）
-
-2-12 已合入：X-Plane FMS v3 文本计划解析与四源确认窗口“导入 FMS .fms 文件...”入口，支持 ADEP/ADES/CYCLE/航路点行，缺字段/坏行只报问题不补造，不读机模内部 FMS 或连接 Simulator。代码 `02285be`；Linux Core 1746/1746、Host.Core 462/462、Windows WPF 0 警告 0 错误；CI 运行 `52467057043` 双作业 success。统计不变：44 模块 17/26/1/0，140 追踪项 71/67/1/1，电脑验证 3/21，完整验收 0/44。
-
 ## 当前进度 · 2026-12-29（晚间）
 
 2-11 已合入：离线 MSFS .pln（AceXML）解析器与四源飞行计划确认窗口导入入口，缺字段/坏坐标只报问题不补造，仍不连接 SimConnect 或验证导航数据库身份。最新代码 `3037fad`；Linux Core 1741/1741、Host.Core 461/461、Windows WPF 0 警告 0 错误；CI 运行 `52462855939` 双作业 success。统计不变：44 模块 17/26/1/0，140 追踪项 71/67/1/1，电脑验证 3/21，完整验收 0/44。后续离线：FMS/.flt 导入、2D/3D 地图等；真实 TTS/音频、MSFS、COM、云端与安装仍需电脑验证。
