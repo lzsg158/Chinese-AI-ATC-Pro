@@ -1,3 +1,15 @@
+## 2026-12-29 · 2-14 2D 机场地面图（离线）
+
+- 基线 `084d3f5`；功能提交 `365c9a3`（`[windows-test] 2-14: add offline 2D airport ground map`，仅 main）。
+- 新增 `AirportGroundMapJson` / `AirportGroundMapProjection` / `AirportGroundViewport`：独立地面图 v1 JSON、严格校验几何拓扑和来源时间，使用 WGS84 ECEF 到本地米制东/北切平面的投影（原点 20 km 范围），不引入外部地图。只将明确声明可靠且存在有效几何的要素交付渲染；缺失、未知/不可靠的几何及图层显示警告，不补造位置或线面。该可靠声明不等于实际 MSFS 设施身份/来源已验证。
+- 新增 `HostAirportGroundMapWorkspace`：导入严格 UTF-8 的本地 JSON、显示状态/问题、另存已校验原始文档（保留未绘制要素的来源及声明，不保存遥测）；失败导入清除旧图，保存失败不损坏当前地图。仅从已连接且进程一致的 Bridge 诊断快照读取新鲜（接收年龄 ≤2 s）、有效未暂停的本机遥测，使用同一投影；无可靠底图、断开、无效/过期、暂停或超出投影范围时不显示本机，不保留旧位置。
+- 主窗口“2D 机场地面图...”打开独立 WPF `AirportGroundMapWindow`，四设施图层开关、滚轮及按钮缩放、拖动平移、全图适配、跑道/滑行道名称、比例尺、来源/观测 UTC 及本机标记。固定屏幕线宽仅表达中心线，不是假造的跑道/滑行道宽度；保留已有 `AirportMapWindow` / `AirportMapService` 原行为。
+- 新增 `AirportGroundMapTests`（49 项）：全部四层及两种机位形状、未知和重复属性（含转义/大小写）、无效 JSON/来源/时间、未知层与重复 ID、点线面拓扑、自交/退化/倒退边、无可靠/缺失几何、坐标边界/溢出、超限输入、WGS84 米制投影和经度跨界、缩放锚点/平移/北向/比例尺。
+- 新增 `HostAirportGroundMapWorkspaceTests`（17 项）：默认/拒绝状态、文件导入/另存往返及保留来源和排除几何、严格 UTF-8/字节上限、失败保存保留地图、本机仅从匹配的 Bridge 遥测投影、过期/断开/进程不一致/无几何/超界、错误来源/类型/代次/序号/重复坐标属性/暂停时隐藏。测试夹具坐标仅用于离线结构测试，未作为机场数据发布。
+- CI Linux 全量 Core **1802/1802**、Host.Core **478/478**（0 失败、0 跳过），Python 11/11；Windows Host.Core **478/478**，Core 38 组筛选回归合计 1131 次通过、1 次跳过、0 失败（组间可能重叠，不是独立测试总数），WPF Host Release **0 警告 0 错误**。当前执行环境无 .NET SDK，未运行本地 .NET/WPF 测试；已执行源代码差异检查、XAML XML 解析与测试用例静态计数，不计为测试通过。 GitHub Actions [Acceptance CI #110](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52540272456)：[Linux acceptance / job 162555984365](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52540272456/job/162555984365) 与 [Windows acceptance / job 162555983700](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52540272456/job/162555983700) 均 success。
+- 未导入任何真实机场几何、AIP 频率/程序或外部瓦片/卫星图；当前须由操作员提供带真实来源的本地几何文档。没有直接读取 MSFS 内部数据或调用 SimConnect/COM，未改旧地图及 Bridge；未验证真实 MSFS 设施、真实本机遥测叠加、Windows 人工 UI、3D 或游戏内引导。
+  `LIVE_MSFS_VALIDATION=NOT_RUN`。 统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。R05.01 既有离线状态不重复计数，MOD-09 的真实设施/实机子范围保持未验。
+
 ## 2026-12-29 · 2-13 广播角色校正（离线）
 
 - 基线 `1c05327`，功能提交 `9a7f570`（`[windows-test] 2-13: route boarding announcement to purser`，仅 main）。

@@ -8,6 +8,26 @@
 
 This file distinguishes implemented Core contracts from planned integration boundaries.
 
+## 2026-12-29 · 2-14 2D 机场地面图（离线）
+
+### 地面图 v1 JSON（严格 UTF-8；camelCase，成员名称区分大小写）
+
+| 位置 | 约束 |
+|---|---|
+| 根 | `version: 1`；`airportRecordId` 非空（文档声明的机场记录 ID，不是独立核验的身份）；`reference` 地理投影原点；`features` 要素数组。缺/空要素数组生成明确缺层状态，不表示设施不存在。 |
+| `reference` 和各 `coordinates[]` | `latitudeDegrees`（-90..90）、`longitudeDegrees`（-180..180），均为有限 JSON 数字；WGS84，平面坐标由同一投影计算，原点弦长限 20 km。 |
+| 每条要素 | `featureId`（唯一，忽略大小写）、`name`（跑道编号/滑行道名称等）、`layer`、`shape`、`source`（来源非空）、`observedAtUtc`（明确 Z 或 +00:00 的 ISO UTC 时间，不晚于评估时间）、`geometryReliable`（true / false / null 或缺失）、`coordinates`。ID/名称 ≤100 字符，来源 ≤300 字符且不含控制字符。 |
+| `layer` / `shape` | `Runways` / `Taxiways` → `Polyline`（至少 2 点）；`Aprons` → `Polygon`（至少 3 点）；`Stands` → `Point`（恰 1 点）或 `Polygon`（各轴跨度 ≤500 m）。形状与图层名称为精确字符串。 |
+| 多边形 | 不重复首点封闭，由渲染器隐式封闭；拒绝重复点、零面积、自交/非相邻边触碰、相邻边倒退重叠。线段拒绝相邻重合点。 |
+| 限制 | 2 MiB UTF-8 文件/文本（可有 UTF-8 BOM），最大 JSON 深度 12、2,000 要素、每要素 256 顶点、总计 50,000 顶点；拒绝未知成员、重复属性（含嵌套、大小写及转义）、非法坐标及无效非空形状。 |
+| 缺失与可靠性 | `geometryReliable` 只有明确 true 且几何有效才入 `Features`；缺/空坐标或 false/null/缺失标志降级未绘制。即使不可靠，也拒绝非法坐标或非空的非法形状。每层给出 ImportedCount/PlottableCount；Accepted 只表示已提供数据通过结构校验且四层有可绘制数据，不宣称集合完整或为当前地景。 |
+
+- `AirportGroundMapJson.Parse(json, evaluationTimeUtc)` 返回 `AirportGroundMapImportResult`（拒绝时 Map=null，问题码可读；降级时仅可靠几何入图）。原点只是投影参考，不是机场坐标猜测。历史离线观测允许使用，保留 UTC 来源时间，不等同于实时证据；原有点地图 30 秒证据规则不变。
+- `AirportGroundMapProjection.TryProject(reference, position, out point)`：WGS84 零椭球高 ECEF 到东/北米制切平面（经度跨界处理自然一致，完整空间弦长防止对跖点误投影）。`AirportGroundViewport.Fit/Pan/ZoomAt/ToScreen/ScaleBarMeters`：纯 2D 摄像机数学，北朝上，屏幕 DIP/米比例，缩放 0.001..20 DIP/米、中心平移限 ±40 km；不是航空导航/滑行许可。
+- `HostAirportGroundMapWorkspace.LoadFile/LoadJson/SaveFile/GetState(BridgeDiagnosticSnapshot?)`：导入/另存原始经过校验的文档（UTF-8 无 BOM，不保存本机或相机状态），拒绝导入后不可保存旧图；`GroundMapOwnshipStatus` 区分 NoMap、NoGeometry、NoTelemetry、InvalidTelemetry、OutsideMap 与 Available。主窗口每 500 ms 只读当前 Bridge 诊断快照，不新建连接，不使用计划/文件/人工位置作本机输入；要求 MSFS2024_SIMCONNECT user telemetry 信封、进程一致、代次/序号一致、paused=false、合法经纬及年龄在 0..2 s。
+- Windows 入口在主窗口的“航线与计划 → 2D 机场地面图...”。仅使用输入几何，无预置样例、外部瓦片或卫星图。该窗口不向许可/滑行控制/COM 写入任何内容。现有点地图窗口与 API 保持原样。
+
+
 ## 2026-12-29 · 2-13 广播角色校正（离线）
 
 - `CaptainAnnouncementService.CreateRequest`：`CaptainAnnouncementKind.Boarding` 使用 `AudioRole.Purser`，其余 11 种使用 `AudioRole.Captain`；自动、手动和重播共享该路径。沿用 GlobalAudioManager 的角色语音/频道配置与显式输出频道覆盖行为，不改变优先级、过期、输入审核和队列控制。
