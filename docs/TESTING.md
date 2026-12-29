@@ -1,3 +1,11 @@
+## 2026-12-30 · 飞行计划统一入口（SimBrief 读取 / 手动输入）
+
+- 基线 `6efaecf`；功能提交 `e3e32eb`（`[windows-test] unify SimBrief fetch and manual flight plan entry`），自审补强提交 `d00a6e6`（细化网络/超时/XML/取消错误并拒绝歧义机型与导航日志标识），仅 main。
+- 新增 Core 31 用例：`UnifiedFlightPlanValidationTests`（17：目录名/ID、手动来源、起降同一、缺/非法机场/呼号/高度/航路、无目录、手动不得冒充 SimBrief）、`UnifiedSimBriefUsernameReadTests`（14：单次确认无授权、纯用户名、无网络/超时/HTTP/XML/缺字段、重复/冲突字段、非法导航日志和来源不冒充实读）。新增 Host.Core 5 用例 `HostUnifiedFlightPlanWorkspaceTests`：两页未绑会话草稿、真正会话确认、确认/重放门槛、失效/错呼号会话、失败不覆盖当前计划、跨协调器版本、独立页签与取消。Windows Core 筛选组纳入两组新用例。
+- 首轮 [CI #113](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52561042861) 的 [Linux job 162628051381](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52561042861/job/162628051381) / [Windows job 162628052542](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52561042861/job/162628052542) 均 success（Core 1857/1857、Host.Core 496/496、Windows WPF 0/0）；最后以 #114 为准。
+- 最终 GitHub Actions [Acceptance CI #114](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201)：[Linux acceptance / job 162631788231](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201/job/162631788231) 与 [Windows acceptance / job 162631787717](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201/job/162631787717) 均 success。Linux 全量 Core **1861/1861**、Host.Core **496/496**（均 0 失败、0 跳过）、Python 11/11、C++ 推出协议通过；Windows Host.Core **496/496**，38 组 Core 定向筛选合计 1162 次通过、1 次跳过、0 失败（组间可能有重叠，不作为独立测试总数），WPF Host Release **0 警告 0 错误**，C++ 推出协议、官方 SDK Bridge 原生编译与打包成功。执行环境没有 .NET SDK，未运行本地 .NET/WPF 测试；XAML XML 解析和 Git 差异检查不是构建/测试通过证据。
+- 真实 SimBrief 网络/账号所有权、实际 Windows UI 操作、真实音频、MSFS 2024 与 COM 未验证；`LIVE_MSFS_VALIDATION=NOT_RUN`。不改地图、广播、ATIS、管制区划、账户或数据、PC_VERIFICATION，不引入 X-Plane 或其他平台；2-16 .flt 格式研究阻塞状态不变，无 2-17。统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。等待主控验收。
+
 ## 2026-12-29 · 2-16 MSFS 2024 .flt 格式调研（功能阻塞）
 
 - 本卡仅研究：核对官方 SDK 与两个真实公开 2024 保存样例（无活动计划、无航点），缺少携带完整计划的正向原生样例，未实现解析器。详见[完整调研与两份样例对照](MSFS_FLT_FORMAT_RESEARCH.md)。

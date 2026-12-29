@@ -8,6 +8,20 @@
 
 This file distinguishes implemented Core contracts from planned integration boundaries.
 
+## 2026-12-30 · 飞行计划统一入口（SimBrief 读取 / 手动输入）
+
+- 基线 `6efaecf`；功能提交 `e3e32eb`（`[windows-test] unify SimBrief fetch and manual flight plan entry`），自审补强提交 `d00a6e6`（细化网络/超时/XML/取消错误并拒绝歧义机型与导航日志标识），仅 main。
+- `SimBriefLatestPlanProvider.FetchLatestAsync(username, userConsent, cancellationToken)`：不需要授权对象，只在单次确认与有效用户名通过时使用现有 HTTPS 传输；原 `FetchAsync(..., authorization, ...)` 按原授权规则保留。新路径复用 Core 字段验证且额外检查重复计划字段、冲突机型别名、航路完整性及导航日志标识/坐标，分类问题码 `SIMBRIEF_HTTP_ERROR/SIMBRIEF_NETWORK_FAILED/SIMBRIEF_TIMEOUT/SIMBRIEF_XML_INVALID/SIMBRIEF_CANCELLED/SIMBRIEF_OFP_DUPLICATE/UNIFIED_ROUTE_INCOMPLETE/UNIFIED_NAVLOG_INVALID` 等；不写账户或会话。
+- SimBrief 用户名 1–128 个非控制字符，使用原公开 OFP endpoint（HTTPS、禁重定向、20 秒截止、8,000,000 XML 字符上限、禁止 DTD/外部实体）；每次读取必须勾选本人计划确认，读取后清除勾选。可选原 `HostSimBriefSettingsWorkspace` 本机仅保存用户名，不输入/保存密码、令牌或账号凭据，不依赖离线参考账号登录或 30 天本机授权。旧授权 overload 仍保留给既有调用者/回归测试，而新、旧可见窗口使用新单次确认 API。预览显示用户名、读取时间 UTC、来源、呼号、起降、航路、航点数量与解析问题，注入 HTTP 测试响应明确是合成样本，不声称真实读取。拒绝缺必需字段、歧义字段、非法航路/不完整航点、非法导航日志；缺可选备降/SID/STAR/AIRAC 等仍为标注缺失，缺导航日志仅在有连续有效的解析航段时可预览。网络/HTTP/超时/XML/取消失败明确提示，原活动计划不变。
+- `UnifiedFlightPlanValidation.PreviewManual(ManualFlightPlanInput, AirportCatalog?)` 返回沿用 `SimBriefPlanResult` 的未激活计划容器，`Source=ManualInput`。手动输入呼号、270 机场目录中准确项目编号或唯一机场名称、航路、巡航高度（1000–60000 英尺整数）、可选备降机场。复用 `SimBriefRouteParser` 严格语法，空格分隔、至少两点、航路/直飞符在航点之间、邻点不得相同、不接受未展开程序；最多 512 token / 32768 字符。只保存操作员选择的项目机场 ID（`OriginAirportRecordId/DestinationAirportRecordId/AlternateAirportRecordId`），不猜 ICAO 或填入机型、AIRAC、导航日志。来源 `ManualInput` / “手动输入”，不得作为 SimBrief 来源；未验证机场映射继续按既有安全规则降级。
+- `HostUnifiedFlightPlanWorkspace`：`ReadSimBriefAsync`、`PreviewManual`、`Invalidate` 管理分源独立的计划修订号和内存草稿；`Confirm(kind, draftRevision, selectedSession, pilotConfirmed)` 返回 Rejected / SavedUnbound / Activated；会话 ID 及呼号都要匹配实际所选会话。失效修订、取消、未确认、缺会话不会激活，缺会话的明确确认只保存待用草稿。
+- 两种预览仅能通过 `HostFlightPlanCoordinator.ReviewUnifiedPreview`（现有 ReviewPreview）→ `ActivatePreview` → `HostSessionWorkspace.ActivateFlightPlan` → `AtcSession.TryActivateFlightPlan`，原会话、呼号、预览版本、AIRAC/机模冲突等激活检查未放宽；跨窗口新预览版本严格大于当前活动版本。无会话确认仅保留草稿，编辑或失败读取使该页旧预览失效，过期读取/取消、错误目标/呼号或未明确确认均不激活；成功后消耗对应草稿，失败不覆盖原计划。活动计划只作上下文，导航身份未验证；无自动导航/转频，无真实许可/COM/位置数据。
+- 手动计划的项目机场 ID 独立于 ICAO，AtcSessionSummary 仅显示标签回退至项目 ID；仍不把项目编号当作 ICAO 供运行数据消费者使用。`FlightPlanConfirmationService` 不将 ManualInput 当作 SimBrief 导航来源。
+- 主窗口“飞行计划...”统一入口（`UnifiedFlightPlanWindow`）提供“SimBrief 读取”和“手动输入”。两页预览独立，不需先建立/选择会话；会话选择器可选择未绑定，保存为待用草稿。草稿只保存在主窗口运行期间内存中，可关闭/重开该窗口继续使用，退出 Host 丢失；不创建会话、不自动绑定、不自动激活。最终按钮及再次确认对话框明确显示目标会话，只有当前精确会话/呼号匹配时才调用原协调器的安全激活。原手动计划编辑、SimBrief 导入（本机 OFP/AIRAC 复核）、四源确认及 .pln 入口保留，SimBrief 旧入口无会话时打开统一窗口。
+- 最终 GitHub Actions [Acceptance CI #114](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201)：[Linux acceptance / job 162631788231](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201/job/162631788231) 与 [Windows acceptance / job 162631787717](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201/job/162631787717) 均 success。Linux 全量 Core **1861/1861**、Host.Core **496/496**（均 0 失败、0 跳过）、Python 11/11、C++ 推出协议通过；Windows Host.Core **496/496**，38 组 Core 定向筛选合计 1162 次通过、1 次跳过、0 失败（组间可能有重叠，不作为独立测试总数），WPF Host Release **0 警告 0 错误**，C++ 推出协议、官方 SDK Bridge 原生编译与打包成功。执行环境没有 .NET SDK，未运行本地 .NET/WPF 测试；XAML XML 解析和 Git 差异检查不是构建/测试通过证据。
+- 真实 SimBrief 网络/账号所有权、实际 Windows UI 操作、真实音频、MSFS 2024 与 COM 未验证；`LIVE_MSFS_VALIDATION=NOT_RUN`。不改地图、广播、ATIS、管制区划、账户或数据、PC_VERIFICATION，不引入 X-Plane 或其他平台；2-16 .flt 格式研究阻塞状态不变，无 2-17。统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。等待主控验收。
+
+
 ## 2026-12-29 · 2-16 MSFS 2024 .flt 格式调研（功能阻塞）
 
 - 无新增 FLT API：SDK 的 `[Departure]`、`[Arrival]`、`[ATC_ActiveFlightPlan.N]` 等仅为调研依据，不是本项目解析契约。两份 2024 保存样例无活动航路；不能确认正向航点、来源、创建时间等，故不新增解析器/问题码/导入入口。详见[完整调研与两份样例对照](MSFS_FLT_FORMAT_RESEARCH.md)。
