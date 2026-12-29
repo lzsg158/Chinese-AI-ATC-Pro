@@ -4,6 +4,7 @@ using System.Security;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
@@ -19,8 +20,11 @@ public partial class UnifiedFlightPlanWindow : Window
     private bool _initializing = true;
     private bool _closed;
     private bool _reading;
+    private bool _manualCheckQueued;
+    private ManualFlightPlanInput? _previewedManualInput;
 
-    public UnifiedFlightPlanWindow(HostUnifiedFlightPlanWorkspace workspace, AtcSessionSummary? initialSession)
+    public UnifiedFlightPlanWindow(HostUnifiedFlightPlanWorkspace workspace, AtcSessionSummary? initialSession,
+        string? usernameSettingsPath = null)
     {
         _workspace = workspace;
         InitializeComponent();
@@ -30,11 +34,11 @@ public partial class UnifiedFlightPlanWindow : Window
         {
             box.ItemsSource = workspace.Airports;
             box.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler(ManualChanged));
-            box.SelectionChanged += (_, _) => InvalidateManual();
+            box.SelectionChanged += (_, _) => QueueManualInputCheck();
         }
         try
         {
-            _settings = new(HostSimBriefSettingsWorkspace.DefaultFilePath);
+            _settings = new(usernameSettingsPath ?? HostSimBriefSettingsWorkspace.DefaultFilePath);
             _settings.Load();
             UsernameBox.Text = _settings.Username;
             RememberBox.IsChecked = _settings.HasStoredUsername;
@@ -58,12 +62,22 @@ public partial class UnifiedFlightPlanWindow : Window
             AlternateBox.Text = plan.AlternateAirportRecordId ?? string.Empty;
             AltitudeBox.Text = plan.CruiseAltitudeFeet?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             RouteBox.Text = string.Join(" ", plan.RouteTokens);
+            // Restored fields are the exact canonical inputs represented by the saved draft.
+            _previewedManualInput = new(plan.Callsign ?? string.Empty, plan.OriginAirportRecordId ?? string.Empty,
+                plan.DestinationAirportRecordId ?? string.Empty, string.Join(" ", plan.RouteTokens),
+                plan.CruiseAltitudeFeet?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                plan.AlternateAirportRecordId ?? string.Empty);
             ManualOutput.Text = FormatDraft(manual);
         }
         else ManualOutput.Text = "输入计划后生成预览；不会自动激活。";
         PopulateSessions(initialSession);
         _initializing = false;
         UpdateTarget();
+        Closing += (_, _) =>
+        {
+            // Do not retain a stale draft if the user edits and immediately closes the window.
+            if (_manualCheckQueued) CheckManualInput();
+        };
         Closed += (_, _) =>
         {
             _closed = true;
@@ -113,14 +127,32 @@ public partial class UnifiedFlightPlanWindow : Window
         UpdateTarget();
     }
 
-    private void ManualChanged(object sender, TextChangedEventArgs e) => InvalidateManual();
+    private void ManualChanged(object sender, TextChangedEventArgs e) => QueueManualInputCheck();
 
-    private void InvalidateManual()
+    private void QueueManualInputCheck()
     {
-        if (_initializing) return;
+        if (_initializing || _closed || _manualCheckQueued || _workspace.ManualDraft is null) return;
+        // Editable ComboBoxes emit routed TextChanged/SelectionChanged notifications as
+        // their templates are realized (including when an initially hidden tab is selected).
+        // Read the final public values after the current WPF layout/data-binding work.
+        _manualCheckQueued = true;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            _manualCheckQueued = false;
+            if (!_closed) CheckManualInput();
+        }));
+    }
+
+    private bool CheckManualInput()
+    {
+        if (_workspace.ManualDraft is null) return false;
+        if (_previewedManualInput is not null && CurrentManualInput() == _previewedManualInput)
+            return true;
+        _previewedManualInput = null;
         _workspace.Invalidate(HostUnifiedPlanKind.Manual);
         ManualOutput.Text = "输入已修改，请重新生成预览；当前计划不变。";
         UpdateTarget();
+        return false;
     }
 
     private string? PersistUsername()
@@ -174,10 +206,14 @@ public partial class UnifiedFlightPlanWindow : Window
         box.SelectedItem is HostManualAirportChoice choice && box.Text == choice.DisplayName
             ? choice.Id : box.Text;
 
+    private ManualFlightPlanInput CurrentManualInput() => new(CallsignBox.Text, AirportInput(OriginBox),
+        AirportInput(DestinationBox), RouteBox.Text, AltitudeBox.Text, AirportInput(AlternateBox));
+
     private void PreviewManual_Click(object sender, RoutedEventArgs e)
     {
-        var result = _workspace.PreviewManual(new(CallsignBox.Text, AirportInput(OriginBox),
-            AirportInput(DestinationBox), RouteBox.Text, AltitudeBox.Text, AirportInput(AlternateBox)));
+        var input = CurrentManualInput();
+        var result = _workspace.PreviewManual(input);
+        _previewedManualInput = result.IsAccepted ? input : null;
         ManualOutput.Text = _workspace.ManualDraft is { } draft ? FormatDraft(draft) : FormatFailure(result);
         UpdateTarget();
     }
@@ -214,8 +250,11 @@ public partial class UnifiedFlightPlanWindow : Window
     private void ConfirmSimBrief_Click(object sender, RoutedEventArgs e) =>
         Confirm(_workspace.SimBriefDraft, SimBriefOutput);
 
-    private void ConfirmManual_Click(object sender, RoutedEventArgs e) =>
-        Confirm(_workspace.ManualDraft, ManualOutput);
+    private void ConfirmManual_Click(object sender, RoutedEventArgs e)
+    {
+        // A click may arrive before the deferred input check; never confirm stale values.
+        if (CheckManualInput()) Confirm(_workspace.ManualDraft, ManualOutput);
+    }
 
     private void Confirm(HostUnifiedPlanDraft? draft, TextBox output)
     {

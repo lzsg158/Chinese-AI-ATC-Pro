@@ -9,6 +9,9 @@ dotnet build src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj --configuration Rele
 if ($LASTEXITCODE -ne 0) { throw 'Windows Host build failed.' }
 dotnet test tests/ChineseAiAtc.Host.Core.Tests/ChineseAiAtc.Host.Core.Tests.csproj --configuration Release
 if ($LASTEXITCODE -ne 0) { throw 'Windows Host workspace tests failed.' }
+Write-Host '=== Run Windows WPF control regression ==='
+dotnet test tests/ChineseAiAtc.Host.Windows.Tests/ChineseAiAtc.Host.Windows.Tests.csproj --configuration Release
+if ($LASTEXITCODE -ne 0) { throw 'Windows WPF regression failed.' }
 Write-Host '=== Build Demo and verify pinned routes ==='
 dotnet build src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj --configuration Release
 if ($LASTEXITCODE -ne 0) { throw 'Demo build failed.' }
