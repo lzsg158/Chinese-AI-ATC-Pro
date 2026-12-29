@@ -1,3 +1,10 @@
+## 2026-12-29 · 2-12 离线导入 X-Plane FMS v3 文本计划（机模 FMS 来源接入）
+
+- 新增 `XPlaneFmsFlightPlanParser`（`Parse(string?)`、`ParseFile(string?)`）：仅解析公开 X-Plane FMS v3 文本子集（首行可 `I`，`1100 Version`，`CYCLE`、`ADEP`、`ADES`、`NUMENR`，随后 `type ident via altitude lat lon` 行；最多 500 点、2 MiB）。保留 ADEP/ADES 与航路点坐标，`AiracCycle` 取 `CYCLE`；不推断巡航高度、跑道或程序，不读写机模内部 FMS 数据库、不连接 SimConnect/FMS。缺 `ADEP`/`ADES`/`CYCLE` 或坏行记问题码，坏版本、缺 `NUMENR`、数量不一致（记录问题）、无可用航路点、文件缺失/超限则拒绝。新增 5 项测试。
+- `FlightPlanConfirmationWindow` 增“导入 FMS .fms 文件...”按钮（文件对话框），解析成功后写入 `AircraftFms` 快照并刷新视图/状态文本；失败不改已选/已确认状态；说明文字明确 `.fms` 为 X-Plane v3 文本、不是机模内部数据库。
+- Host.Core 新增 `ImportedXPlaneFms_FlowsIntoConfirmationAsAircraftFmsSource` 测试（导入 .fms → 选择机模 FMS 来源 → 确认，`NavigationIdentityValidated=false`，航路点保留）。
+- 本地 Core **1746/1746**、Host.Core **462/462**、WPF Host Release **0 警告 0 错误**、Python 11/11；CI：GitHub Actions 运行 [52467057043](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52467057043) 的 Linux acceptance（job `162309495242`）、Windows acceptance（job `162309495664`）均 **success**。真实 MSFS/机模 FMS/COM/TTS/音频/导航身份未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`；统计不变（44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整验收 0/44）。
+
 ## 2026-12-29 · 2-11 离线导入 MSFS .pln 飞行计划（四源确认界面接入）
 
 - 新增 Core `MsfsPlnFlightPlanParser`（`Parse(string?)`、`ParseFile(string?)`）：用禁止 DTD、2 MiB 上限的 XML 读取器解析 AceXML `FlightPlan.FlightPlan`；读取 `DepartureID`、`DestinationID`、`CruisingAlt`、`DepartureRunway`、`ArrivalRunway` 与 `ATCWaypoint@id`/`WorldPosition`（DMS 或十进制度、N/S/E/W；最多 500 点）。缺机场/高度/跑道或无效坐标保留为问题码，不补造；XML 无效、缺计划节点、无航路点、文件缺失或超限拒绝；`AiracCycle` 始终 null，来源声明明确未连接 MSFS 世界导航/未验证导航数据库身份与 AIRAC。新增 5 项测试。
