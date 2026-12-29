@@ -1,0 +1,36 @@
+name: Windows Host preview package
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/host-preview.yml'
+permissions:
+  contents: read
+jobs:
+  host-preview:
+    name: Publish self-contained Windows Host
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Host
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'ChineseAiAtcPro-Host-win-x64'
+          dotnet publish src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release -r win-x64 --self-contained true -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'Host publish failed.' }
+          foreach ($file in @('ChineseAiAtc.Host.exe','data/airport-catalog.json','data/msfs-airport-mapping.json','data/real-atc-airspace.json','data/frequency-plan.json')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $out $file) -PathType Leaf)) { throw "Missing publish file: $file" }
+          }
+          Set-Content -LiteralPath (Join-Path $out 'BUILD-COMMIT.txt') -Value $env:GITHUB_SHA -Encoding ascii
+      - name: Upload Windows Host preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChineseAiAtcPro-Host-win-x64
+          path: ${{ runner.temp }}/ChineseAiAtcPro-Host-win-x64/
+          if-no-files-found: error
