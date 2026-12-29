@@ -8,6 +8,16 @@
 
 This file distinguishes implemented Core contracts from planned integration boundaries.
 
+## 2026-12-29 · 2-15 3D 机场地面图（离线，2D 备用）
+
+- `AirportGround3DParameters(RunwayWidthMeters?, TaxiwayWidthMeters?, StandPointSideMeters?, VisualThicknessMeters?)`：四项均为当前导入对应的**操作员显示参数**，默认为 null 而非猜测值。非空宽/边长允许 0.05..500 m，厚度 0.05..50 m；每层采用统一宽度/点机位边长，不代表逐要素实测。非法或非有限值拒绝整个 3D 构建；缺厚度不生成任何网格，缺跑道/滑行道宽度或点机位边长仅跳过对应可靠要素并发出问题码；多边形沿导入边界，无宽度需求。所有网格上表面为局部 Up=0，底面 Up=-VisualThicknessMeters，不推断真实地形/机场高程。
+- `AirportGround3DBuilder.Build(AirportGroundMap?, AirportGround3DParameters)`：输入为原 `AirportGroundMapJson.Parse` 严格校验的 2D 地图，保留 `FeatureId/Layer/Name/GeometrySource/ObservedAtUtc`；过滤不可靠、非法形状/坐标及无法安全构建的几何。中心线带按输入宽度沿各段垂直扩张，外转角加斜切三角连接；点机位以原点居中的正方形显示块（不代表实际边界/方向）；多边形支持凹形耳切三角剖分，闭合上下/侧面三角网格。`AirportGround3DMesh` 记录 `AppliedWidthMeters`（多边形为 null）、`VisualThicknessMeters`、`DimensionSource=操作员输入（仅显示尺寸，非设施实测）`、局部 `Vertices` (East,North,Up, m) 和 `TriangleIndices`。不填充缺失设施、不从路线猜位置；扩张后的顶点亦须在 20 km 局部范围。保留 2-14 原始要素/坐标限制，另外限制 250,000 顶点、400,000 三角形、10,000,000 几何检查次数；超限返回空场景 + MESH_LIMIT，不返回截断场景。
+- `AirportGround3DCamera.Fit(scene, aspectRatio)` / `Top/Operational/Orbit/Zoom/Pan/Pose/Project`：纯正交相机数学，正北朝上俯视 90°、功能视角 45°、仰角限定 15..90°、方位角归一化、可视宽度 1..200,000 m、相机中心 ±40 km。Project 使用同一正交视角把合法 ENU 点映射到屏幕 DIP，用于固定大小本机符号，不产生飞机高度/姿态或导航数据。
+- `HostAirportGround3DWorkspace.LoadFile/LoadJson/ClearDimensions/ApplyDimensions/SaveFile/RequestMode/GetState/Report3DRenderFailure`：原 `HostAirportGroundMapWorkspace` 继续唯一负责严格导入、读取、保存和 Bridge 校验；新工作区不修改 v1 文件结构或 2D API。ApplyDimensions 使用操作员字符串（InvariantCulture，点作小数符号，留空未知）；无模型、缺尺寸、非法尺寸或网格超限、同步 3D 渲染/初始化异常时 `EffectiveMode=TwoD` + `FallbackReason`，可手动 2D/3D/重试，保留原有效底图。换图和编辑尺寸必须清除之前尺寸和场景，无定时器自动恢复失败视图。
+- `HostAirportGround3DState.OwnshipMarker`：仅当有效模式 ThreeD 且原 2D Bridge 状态为 Available 时返回同一 East/North、显示平面 Up=0；活动 UI 每 500 ms 刷新。没有遥测/过期/暂停/进程或信封不一致/超出投影范围不画本机，保留 2D 的原失效规则。保存只保存原已校验底图，不写入显示尺寸、相机或本机位置。
+- WPF 主窗口“航线与计划 → 3D 机场地面图...” → 独立 `AirportGround3DWindow`。内部 `AirportGround3DSurface` 使用原生 Viewport3D/OrthographicCamera，由纯 Core 三角网格绘制；左键旋转、右键平移、滚轮缩放，也可关闭 3D 鼠标操作、用俯视/功能视角、转动/升降/方向/缩放/重置按钮操作。无可用 3D 时回退同一原 `AirportGroundMapSurface`，单独旧 2D 入口及 AirportMapWindow/AirportMapService 不变。真实设施/遥测/UI 渲染未实机验证。
+
+
 ## 2026-12-29 · 2-14 2D 机场地面图（离线）
 
 ### 地面图 v1 JSON（严格 UTF-8；camelCase，成员名称区分大小写）

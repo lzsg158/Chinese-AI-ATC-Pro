@@ -1,3 +1,16 @@
+## 2026-12-29 · 2-15 3D 机场地面图（离线，2D 备用）
+
+- 基线 `d470a8d`；功能提交 `75c18a9`（`[windows-test] 2-15: add offline 3D airport ground view`），修复提交 `88f20eb`（补齐 Core 测试夹具 shape 参数，并隔离 3D 同步渲染/初始化异常），仅 main。
+- 新增 Core `AirportGround3DModels`、`AirportGround3DBuilder` 和 `AirportGround3DCamera`。复用 2-14 的严格 JSON 导入和 WGS84 局部米制投影，只有 `GeometryReliable=true` 且通过几何/网格检查的要素进入 3D。中心线按操作员输入宽度建矩形带和斜切转接，机坪/多边形机位沿原边界三角剖分挤出，点机位按操作员输入边长建显示块。宽度/边长均没有默认值；操作员为每层显式输入统一显示宽度/边长和显示厚度（不是实测宽度/高度）；厚度仅向局部地图平面下方挤出，不是机场标高。缺厚度不构建，缺宽度的要素不绘制并警告；超出资源/工作量上限整场回退。
+- 新增 `HostAirportGround3DWorkspace` 组合原 `HostAirportGroundMapWorkspace`，换图/编辑尺寸/非法参数清除旧 3D；保留底图及另存原始 JSON（不保存显示参数、相机或遥测）。无可构建网格或报告 3D 初始化/绘制失败时自动回退 2D；失败状态不由定时器自动恢复，可手动重试。只使用原 2D 已校验 Bridge 遥测位置（新鲜、进程匹配、未暂停、同一投影），3D 使用固定屏幕符号标注平面位置，不推断标高/姿态/机身尺寸，失效立即清除。
+- 主窗口新增“3D 机场地面图...”独立入口，WPF 原生 `Viewport3D`、正交视角、旋转/缩放/平移、重置/适配、俯视/功能视角、图层开关与鼠标操作关闭选项；按钮可在鼠标操作禁用时使用。内嵌原 `AirportGroundMapSurface` 作 2D 回退并支持手动切换。原 2D 窗口、点地图/服务、Bridge、数据文件、项目依赖均未修改。
+- Core `AirportGround3DTests` 新增 28 项：宽度/厚度/网格顶点与索引、闭合边与三角形绕向/体积、折线斜切转接、凹多边形两种绕向与面积、共线中间点、点/面机位、缺尺寸/不可靠/非法坐标及形状、资源限制整场不截断、相机 fit、正交投影、北向、旋转/平移/缩放和边界。
+- Host.Core `HostAirportGround3DWorkspaceTests` 新增 13 项：默认/缺尺寸回退、严格 2D 导入后的四层网格、排除不可靠几何、部分缺尺寸警告、非法参数清除旧场景、手动 2D 与确定性初始化失败回退/显式重试、换图/修改参数/拒绝导入失效、无可靠几何、同一 Bridge 投影/断开/过期/超界/无效样本不出现 3D 本机、原文件导入/另存不含显示参数或遥测。测试使用合成夹具，不发布机场数据。
+- 首轮 [CI #111](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548100197) 的 [Linux job 162582986890](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548100197/job/162582986890) 与 [Windows job 162582987368](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548100197/job/162582987368) 均因新增 Core 测试夹具缺 shape 参数（CS7036）失败；已按修复提交更正，最终以 #112 为准。
+- CI Linux 全量 Core **1830/1830**、Host.Core **491/491**（0 失败、0 跳过），Python 11/11；Windows Host.Core **491/491**，Core 38 组筛选回归合计 1131 次通过、1 次跳过、0 失败（组间可能重叠，不是独立测试总数），WPF Host Release **0 警告 0 错误**。本执行环境无 .NET SDK，未运行本地 .NET/WPF 测试；源代码差异检查、XAML XML 解析及用例静态计数不计作测试通过。 最终 GitHub Actions [Acceptance CI #112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548682208)：[Linux acceptance / job 162584972102](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548682208/job/162584972102) 与 [Windows acceptance / job 162584971621](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548682208/job/162584971621) 均 success。
+- 只做离线可视化，无实际设施宽度/高程、外部素材、地图瓦片、卫星图、WebView2/CDN/NuGet 新依赖、不读取 MSFS 内部数据或直接调用 SimConnect/COM。条带由操作员显示尺寸生成，转接是绘制近似；重叠的共面条带/平台不是测绘边界的合并，真实绘制/相交显示效果、鼠标/UI 实际操作、设备兼容、真实 MSFS 设施和遥测叠加仍需 PC 验证；本卡未进行这些实机或 Windows 人工验证。
+  `LIVE_MSFS_VALIDATION=NOT_RUN`。 统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。R05.01 不重复计数，真实设施/实机子范围仍未验。
+
 ## 2026-12-29 · 2-14 2D 机场地面图（离线）
 
 - 基线 `084d3f5`；功能提交 `365c9a3`（`[windows-test] 2-14: add offline 2D airport ground map`，仅 main）。
