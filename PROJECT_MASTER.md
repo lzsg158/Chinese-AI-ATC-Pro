@@ -8,6 +8,10 @@
 - Canonical repository: https://github.com/lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or replacement repositories.
 
+## 当前进度 · 2026-12-29（晚间）
+
+2-11 已合入：离线 MSFS .pln（AceXML）解析器与四源飞行计划确认窗口导入入口，缺字段/坏坐标只报问题不补造，仍不连接 SimConnect 或验证导航数据库身份。最新代码 `3037fad`；Linux Core 1741/1741、Host.Core 461/461、Windows WPF 0 警告 0 错误；CI 运行 `52462855939` 双作业 success。统计不变：44 模块 17/26/1/0，140 追踪项 71/67/1/1，电脑验证 3/21，完整验收 0/44。后续离线：FMS/.flt 导入、2D/3D 地图等；真实 TTS/音频、MSFS、COM、云端与安装仍需电脑验证。
+
 ## 当前进度 · 2026-12-29
 
 2-10 离线广播范围已合入：全国候机楼/登机广播（开始登机、催促登机、到达）与 ATIS 共享语音输出终态；2-9 全国 270 机场目的地介绍、2-8 可选自动推出、2-7 广播文稿、2-6 语音/复诵闭环、2-5 V2 电台生产适配、2-4 V2 移交、2-3 许可运行时均已提交。最新代码 `7c5e9bb`；Linux Core 1736/1736、Host.Core 460/460、Windows WPF 0 警告 0 错误，CI 运行 `52452775326` 双作业 success。统计：44 模块 17/26/1/0，140 追踪项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。真实 TTS/音频、候机楼硬件、COM、MSFS 2024、账号云服务与 Windows 安装环境仍待电脑验证。详见 [最新交接](docs/HANDOFF.md#latest)。

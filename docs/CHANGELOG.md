@@ -1,3 +1,10 @@
+## 2026-12-29 · 2-11 离线导入 MSFS .pln 飞行计划（四源确认界面接入）
+
+- 新增 Core `MsfsPlnFlightPlanParser`（`Parse(string?)`、`ParseFile(string?)`）：用禁止 DTD、2 MiB 上限的 XML 读取器解析 AceXML `FlightPlan.FlightPlan`；读取 `DepartureID`、`DestinationID`、`CruisingAlt`、`DepartureRunway`、`ArrivalRunway` 与 `ATCWaypoint@id`/`WorldPosition`（DMS 或十进制度、N/S/E/W；最多 500 点）。缺机场/高度/跑道或无效坐标保留为问题码，不补造；XML 无效、缺计划节点、无航路点、文件缺失或超限拒绝；`AiracCycle` 始终 null，来源声明明确未连接 MSFS 世界导航/未验证导航数据库身份与 AIRAC。新增 5 项测试。
+- `FlightPlanConfirmationWindow` 增“导入 MSFS .pln 文件...”按钮（文件对话框选择本地 .pln），解析成功后把快照写入 `MsfsWorldNavigation` 并刷新四源/差异视图；失败只显示问题码，不改变已选/已确认状态。顶部说明改为可导入本地 .pln，仍不解析 .flt/机模 FMS、不读机模内部数据、不调用 SimConnect/COM。
+- Host.Core 新增 1 项 `ImportedMsfsPln_FlowsIntoConfirmationAsMsfsSource`（解析 .pln → 四源确认 → 选择 MSFS 来源 → 确认，`NavigationIdentityValidated=false`）。
+- 本地 Core **1741/1741**、Host.Core **461/461**、WPF Host Release **0 警告 0 错误**、Python 11/11；CI：GitHub Actions 运行 [52462855939](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52462855939) 的 Linux acceptance（job `162295687378`）、Windows acceptance（job `162295687807`）均 **success**。真实 MSFS/COM/TTS/音频、机模 FMS 格式、导航数据库身份与 Windows UI 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`；统计不变（44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整验收 0/44）。下一项：继续补齐 FMS/.flt 离线导入与 2D/3D 地图等剩余离线范围。
+
 ## 2026-12-29 · 2-10 全国候机楼/登机广播与 ATIS 共享语音输出（离线）
 
 - 代码 `7c5e9bb`：新增 Core `TerminalAnnouncementModels` / `TerminalAnnouncementService`，按项目机场记录生成“开始登机 / 催促登机 / 到达”中文与通用英文文案；只使用机场名/城市及操作员填写航班、登机口，缺字段明确退化，不编造航班/登机口/时刻；增 4 项测试。`AudioRole.TerminalAnnouncement` 追加于末尾并同步音频窗口角色标签。
