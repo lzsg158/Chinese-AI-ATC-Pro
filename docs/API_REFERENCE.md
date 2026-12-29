@@ -8,6 +8,12 @@
 
 This file distinguishes implemented Core contracts from planned integration boundaries.
 
+## 2026-12-29 · 2-16 MSFS 2024 .flt 格式调研（功能阻塞）
+
+- 无新增 FLT API：SDK 的 `[Departure]`、`[Arrival]`、`[ATC_ActiveFlightPlan.N]` 等仅为调研依据，不是本项目解析契约。两份 2024 保存样例无活动航路；不能确认正向航点、来源、创建时间等，故不新增解析器/问题码/导入入口。详见[完整调研与两份样例对照](MSFS_FLT_FORMAT_RESEARCH.md)。
+- `MsfsPlnFlightPlanParser`、`FlightPlanConfirmationWindow` 现有 PLN 导入及 `MsfsWorldNavigation` 四源确认行为不变。不自动读取 FLT 引用或旁路 PLN，仍不接 SimConnect/COM 或验证导航身份。
+
+
 ## 2026-12-29 · 2-15 3D 机场地面图（离线，2D 备用）
 
 - `AirportGround3DParameters(RunwayWidthMeters?, TaxiwayWidthMeters?, StandPointSideMeters?, VisualThicknessMeters?)`：四项均为当前导入对应的**操作员显示参数**，默认为 null 而非猜测值。非空宽/边长允许 0.05..500 m，厚度 0.05..50 m；每层采用统一宽度/点机位边长，不代表逐要素实测。非法或非有限值拒绝整个 3D 构建；缺厚度不生成任何网格，缺跑道/滑行道宽度或点机位边长仅跳过对应可靠要素并发出问题码；多边形沿导入边界，无宽度需求。所有网格上表面为局部 Up=0，底面 Up=-VisualThicknessMeters，不推断真实地形/机场高程。

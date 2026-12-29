@@ -1,3 +1,8 @@
+## 2026-12-29 · 2-16 MSFS 2024 .flt 格式调研（功能阻塞）
+
+- 仅提交调研报告及文档。基线 `05d95a3`；官方 SDK 确认 CFG 风格的 FLT 及计划相关节，但两份公开 2024 实际保存样例均无活动航路，终点与航路字段实际语义尚未核实；详见[完整调研与两份样例对照](MSFS_FLT_FORMAT_RESEARCH.md)。
+- 按任务卡停止，不新增 FLT 解析器/UI/API/测试，不修改 .pln 四源确认或恢复 .fms。功能状态 BLOCKED / NOT_IMPLEMENTED；无本卡功能 CI 或实机验收，不改变统计。
+
 ## 2026-12-29 · 2-15 3D 机场地面图（离线，2D 备用）
 
 - 基线 `d470a8d`；功能提交 `75c18a9`（`[windows-test] 2-15: add offline 3D airport ground view`），修复提交 `88f20eb`（补齐 Core 测试夹具 shape 参数，并隔离 3D 同步渲染/初始化异常），仅 main。

@@ -1,3 +1,9 @@
+## 2026-12-29 · 2-16 MSFS 2024 .flt 格式调研（功能阻塞）
+
+- 基线 `05d95a3`，仅 main。已核对官方 SDK、Cardiff / Edmonton 两份公开 2024 保存文件；两者航点数均为 0，未取得能验证正向路线字段的原生样例。详见[完整调研与两份样例对照](MSFS_FLT_FORMAT_RESEARCH.md)。
+- 功能 **BLOCKED / NOT_IMPLEMENTED**，只交报告与文档；现有 .pln 和四源确认不变，无新解析/导入入口或测试，不把调研标为功能完成。需真实带路线的 2024 FLT 和明确字段证据或由主控调整范围。
+- 2-15 基线 CI #112 Linux/Windows success 已核对；非 2-16 新 CI。本地未运行 .NET/WPF，`LIVE_MSFS_VALIDATION=NOT_RUN`。44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44，不改 PC_VERIFICATION。停在 2-16 等主控，不开始 2-17。
+
 ## 2026-12-29 · 2-15 3D 机场地面图（离线，2D 备用）
 
 - 基线 `d470a8d`；功能提交 `75c18a9`（`[windows-test] 2-15: add offline 3D airport ground view`），修复提交 `88f20eb`（补齐 Core 测试夹具 shape 参数，并隔离 3D 同步渲染/初始化异常），仅 main。
