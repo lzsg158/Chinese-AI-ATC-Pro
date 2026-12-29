@@ -143,6 +143,10 @@ if (-not (Test-Path -LiteralPath $pwshPath)) { throw 'PowerShell Core executable
 if ($LASTEXITCODE -ne 0) { throw 'SDK build preflight tests failed.' }
 & $pwshPath -NoProfile -File sdk/scan-scenery-packages.tests.ps1
 if ($LASTEXITCODE -ne 0) { throw 'Scenery package scanner tests failed.' }
+& (Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoProfile -NonInteractive -ExecutionPolicy Bypass -File sdk/airport-scan-state.tests.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell 5.1 scanner numeric regression failed.' }
+& $pwshPath -NoProfile -File sdk/airport-scan-state.tests.ps1
+if ($LASTEXITCODE -ne 0) { throw 'PowerShell Core scanner numeric regression failed.' }
 & $pwshPath -NoProfile -File sdk/scan-airports.tests.ps1
 if ($LASTEXITCODE -ne 0) { throw 'Airport scanner recovery tests failed.' }
 Write-Host '=== Prepare official SDK native build evidence directory ==='

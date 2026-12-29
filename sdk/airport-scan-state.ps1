@@ -40,10 +40,14 @@ function Test-ScanCount {
 function Test-ScanLocation {
     param($Row)
     foreach ($number in @($Row.lat, $Row.lon, $Row.elevationM)) {
-        if ($number -isnot [long] -and $number -isnot [int] -and $number -isnot [double]) { return $false }
-        if ([double]::IsNaN($number) -or [double]::IsInfinity($number)) { return $false }
+        # Windows PowerShell 5.1 deserializes JSON fractional numbers as
+        # Decimal; PowerShell 7 normally uses Double. Both are numeric data,
+        # unlike strings, booleans and nulls. Keep range checks on the original
+        # numeric values so a Decimal just outside the bound cannot round in.
+        if ($number -isnot [long] -and $number -isnot [int] -and $number -isnot [double] -and $number -isnot [decimal]) { return $false }
+        if ([double]::IsNaN([double]$number) -or [double]::IsInfinity([double]$number)) { return $false }
     }
-    return ([Math]::Abs([double]$Row.lat) -le 90 -and [Math]::Abs([double]$Row.lon) -le 180)
+    return ($Row.lat -ge -90 -and $Row.lat -le 90 -and $Row.lon -ge -180 -and $Row.lon -le 180)
 }
 
 function Get-InventoryFingerprint {
@@ -54,11 +58,15 @@ function Get-InventoryFingerprint {
     $records = New-Object 'System.Collections.Generic.List[string]'
     foreach ($row in $Rows) {
         $key = Get-NormalizedKey $row
-        if ($row.source -cne 'MSFS2024_SIMCONNECT' -or $key -cnotmatch '^[A-Z0-9]{3,8}\|[A-Z0-9]{0,2}$' -or
-            -not (Test-ScanLocation $row) -or -not (Test-ScanCount $row.packetIndex) -or
-            -not (Test-ScanCount $row.rowIndex) -or -not $keys.Add($key) -or
-            -not $slots.Add("$($row.packetIndex)|$($row.rowIndex)")) {
-            throw "Invalid or duplicate inventory row: $key"
+        if ($row.source -cne 'MSFS2024_SIMCONNECT') { throw "Invalid inventory source: $key" }
+        if ($key -cnotmatch '^[A-Z0-9]{3,8}\|[A-Z0-9]{0,2}$') { throw "Invalid inventory identity: $key" }
+        if (-not (Test-ScanLocation $row)) { throw "Invalid inventory coordinate: $key" }
+        if (-not (Test-ScanCount $row.packetIndex) -or -not (Test-ScanCount $row.rowIndex)) {
+            throw "Invalid inventory packet/row index: $key"
+        }
+        if (-not $keys.Add($key)) { throw "Duplicate inventory identity: $key" }
+        if (-not $slots.Add("$($row.packetIndex)|$($row.rowIndex)")) {
+            throw "Duplicate inventory packet/row index: $key"
         }
         $records.Add([string]::Format([Globalization.CultureInfo]::InvariantCulture,
             '{0}|{1:R}|{2:R}|{3:R}', [object[]]@($key, [double]$row.lat, [double]$row.lon, [double]$row.elevationM)))
