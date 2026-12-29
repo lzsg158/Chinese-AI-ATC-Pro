@@ -27,15 +27,73 @@ public sealed class CaptainAnnouncementServiceTests
 
         var chinese = manager.TryStartNext(clock.Now);
         Assert.IsTrue(chinese.IsAccepted);
-        Assert.AreEqual(AudioRole.Captain, chinese.Request!.Role);
+        Assert.AreEqual(AudioRole.Purser, chinese.Request!.Role);
         Assert.AreEqual(AtcPhraseologyLanguage.Chinese, chinese.Request.Language);
         StringAssert.Contains(chinese.Request.Text, "欢迎登机");
         Assert.IsTrue(manager.CompletePlayback(chinese.PlaybackId!, clock.Now).IsAccepted);
 
         var english = manager.TryStartNext(clock.Now);
         Assert.IsTrue(english.IsAccepted);
-        Assert.AreEqual(AtcPhraseologyLanguage.English, english.Request!.Language);
+        Assert.AreEqual(AudioRole.Purser, english.Request!.Role);
+        Assert.AreEqual(AtcPhraseologyLanguage.English, english.Request.Language);
         StringAssert.Contains(english.Request.Text, "welcome aboard");
+    }
+
+    [TestMethod]
+    [DataRow(CaptainAnnouncementKind.Boarding, AudioRole.Purser)]
+    [DataRow(CaptainAnnouncementKind.DepartureBriefing, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.TakeoffPreparation, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.AfterTakeoff, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.Cruise, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.DescentBriefing, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.ApproachBriefing, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.Landing, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.GoAround, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.Delay, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.Turbulence, AudioRole.Captain)]
+    [DataRow(CaptainAnnouncementKind.Diversion, AudioRole.Captain)]
+    public void EveryAnnouncementUsesExpectedRoleAndConfiguredChannel(
+        CaptainAnnouncementKind kind, AudioRole expectedRole)
+    {
+        var settings = new GlobalAudioSettings();
+        foreach (var role in new[] { AudioRole.Purser, AudioRole.Captain })
+        {
+            Assert.IsTrue(settings.UpdateProfile(new AudioRoleProfile
+            {
+                Role = role,
+                OutputChannel = $"{role}-test-channel",
+                ChineseVoiceId = $"{role}-zh",
+                EnglishVoiceId = $"{role}-en"
+            }).IsUpdated);
+        }
+
+        var manager = new GlobalAudioManager(settings: settings);
+        var service = new CaptainAnnouncementService(manager, () => Start);
+        var input = new CaptainAnnouncementInput
+        {
+            Source = CaptainAnnouncementInputSource.PilotOrOperator,
+            DelayMinutes = 45,
+            DiversionAirport = "ZBAA"
+        };
+
+        var result = service.QueueManual(kind, input);
+        Assert.IsTrue(result.IsEnqueued, result.Message);
+        Assert.AreEqual(2, result.RequestIds.Count);
+        var channel = $"{expectedRole}-test-channel";
+
+        foreach (var language in new[] { AtcPhraseologyLanguage.Chinese, AtcPhraseologyLanguage.English })
+        {
+            var playback = manager.TryStartNextForChannel(channel, Start);
+            Assert.IsTrue(playback.IsAccepted);
+            Assert.AreEqual(expectedRole, playback.Request!.Role);
+            Assert.AreEqual(channel, playback.Request.OutputChannel);
+            Assert.AreEqual(language, playback.Request.Language);
+            var suffix = language == AtcPhraseologyLanguage.Chinese ? "zh" : "en";
+            Assert.AreEqual($"{expectedRole}-{suffix}", playback.Request.Synthesis!.VoiceId);
+            Assert.IsTrue(manager.CompletePlayback(playback.PlaybackId!, Start).IsAccepted);
+        }
+
+        Assert.AreEqual(0, manager.PendingCount);
     }
 
     [TestMethod]

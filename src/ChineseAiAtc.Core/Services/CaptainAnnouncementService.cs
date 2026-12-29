@@ -503,7 +503,7 @@ public sealed class CaptainAnnouncementService
         return new AudioRequest
         {
             RequestId = requestId,
-            Role = AudioRole.Captain,
+            Role = kind == CaptainAnnouncementKind.Boarding ? AudioRole.Purser : AudioRole.Captain,
             Text = text,
             Language = language,
             OutputChannel = _outputChannel,

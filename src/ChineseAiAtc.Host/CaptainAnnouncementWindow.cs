@@ -51,7 +51,7 @@ public sealed class CaptainAnnouncementWindow : Window
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock
         {
-            Text = "离线队列预览：未连接真实语音输出。自动与手动广播都进入统一 Global Audio Manager 队列。",
+            Text = "离线队列预览：未连接真实语音输出。自动与手动广播都进入统一 Global Audio Manager 队列。登机广播由乘务长频道播出，其余由机长频道播出。",
             TextWrapping = TextWrapping.Wrap,
             Foreground = System.Windows.Media.Brushes.DimGray
         });
