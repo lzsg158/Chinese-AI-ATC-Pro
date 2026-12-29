@@ -22,7 +22,8 @@ public sealed class AudioPlaybackWindow : Window
         (AudioRole.CabinCrew, "乘务员"),
         (AudioRole.SystemAlert, "系统提示"),
         (AudioRole.Atis, "ATIS"),
-        (AudioRole.Preview, "试听")
+        (AudioRole.Preview, "试听"),
+        (AudioRole.TerminalAnnouncement, "候机楼广播")
     ];
 
     private static readonly (AudioPriority Priority, string Label)[] PriorityOptions =

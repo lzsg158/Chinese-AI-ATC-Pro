@@ -282,4 +282,26 @@ public sealed class AtisPlaybackCoordinatorTests
         Assert.AreEqual(AtisPlaybackRequestStatus.NotFound,
             f.Coordinator.Fail("atis:unknown").Status);
     }
+
+    [TestMethod]
+    public void DeviceCompletedPlayback_StopsBlockingManualReplayButNotAutomaticDedup()
+    {
+        var f = Fixture.Create();
+        var first = f.Coordinator.RequestManual(AtcPhraseologyLanguage.Chinese);
+        Assert.AreEqual(AtisPlaybackRequestStatus.Queued, first.Status);
+        var started = f.Audio.TryStartNext(f.Now);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Started, started.Status);
+        Assert.AreEqual(AudioPlaybackOperationStatus.Completed,
+            f.Audio.CompletePlayback(started.PlaybackId!, f.Now).Status);
+
+        // The shared audio output completed the request without the coordinator
+        // being told. The same edition stays deduplicated for automatic calls,
+        // but an operator can request it again manually.
+        Assert.AreEqual(AtisPlaybackRequestStatus.Deduplicated,
+            f.Coordinator.RequestAutomatic(AtcPhraseologyLanguage.Chinese).Status);
+        var replay = f.Coordinator.RequestManual(AtcPhraseologyLanguage.Chinese);
+        Assert.AreEqual(AtisPlaybackRequestStatus.Queued, replay.Status);
+        Assert.AreEqual(1, f.Audio.PendingCount);
+    }
+
 }

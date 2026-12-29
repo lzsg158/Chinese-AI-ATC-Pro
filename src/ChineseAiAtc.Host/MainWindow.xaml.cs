@@ -63,6 +63,7 @@ public partial class MainWindow : Window
     private readonly HostCaptainAnnouncementWorkspace _captainAnnouncements;
     private readonly HostCabinAnnouncementWorkspace _cabinAnnouncements;
     private readonly HostMealServiceWorkspace _mealService;
+    private readonly HostTerminalAnnouncementWorkspace _terminalAnnouncements;
     private readonly HostDestinationIntroductionWorkspace _destinationIntroductions;
     private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
@@ -279,6 +280,7 @@ public partial class MainWindow : Window
         if (_crewEvents is not null)
             _cabinAnnouncements.AnnouncementStarted += OnCabinAnnouncementStarted;
         _mealService = new HostMealServiceWorkspace(_workspace, sharedAudio);
+        _terminalAnnouncements = new HostTerminalAnnouncementWorkspace(sharedAudio);
         _destinationIntroductions = new HostDestinationIntroductionWorkspace(
             _workspace, sharedAudio,
             destinationAirportRecordResolver: HostDestinationAirportResolver.Load().Resolve);
@@ -1433,6 +1435,9 @@ public partial class MainWindow : Window
                 break;
             case ModulePageAction.Pushback:
                 PushbackButton_Click(this, new RoutedEventArgs());
+                break;
+            case ModulePageAction.TerminalAnnouncement:
+                new TerminalAnnouncementWindow(_terminalAnnouncements) { Owner = this }.ShowDialog();
                 break;
         }
     }

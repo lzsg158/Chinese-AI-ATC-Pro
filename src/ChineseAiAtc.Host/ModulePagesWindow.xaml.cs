@@ -19,7 +19,8 @@ public enum ModulePageAction
     Diagnostics,
     Account,
     CloudBackup,
-    Pushback
+    Pushback,
+    TerminalAnnouncement
 }
 
 public partial class ModulePagesWindow : Window
@@ -103,6 +104,7 @@ public partial class ModulePagesWindow : Window
             ModulePageId.CrewAndCabin =>
             [
                 ("机长广播...", ModulePageAction.CaptainAnnouncement),
+                ("候机楼/登机广播...", ModulePageAction.TerminalAnnouncement),
                 ("检查单...", ModulePageAction.Checklist)
             ],
             ModulePageId.Voice =>

@@ -19,7 +19,8 @@ public partial class AudioSettingsWindow : Window
         "客舱乘务员",
         "系统警报",
         "ATIS",
-        "试听"
+        "试听",
+        "候机楼广播"
     ];
 
     private readonly HostAudioSettingsWorkspace _workspace;

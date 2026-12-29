@@ -48,7 +48,9 @@ public enum AudioRole
     CabinCrew,
     SystemAlert,
     Atis,
-    Preview
+    Preview,
+    // Appended to preserve stored numeric values; terminal PA is separate from cabin roles.
+    TerminalAnnouncement
 }
 
 /// <summary>

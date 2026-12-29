@@ -31,7 +31,7 @@ public static class MainDashboardService
         {
             Id = ModulePageId.CrewAndCabin,
             Title = "机组与客舱",
-            Summary = "机长广播与检查单入口。",
+            Summary = "机长广播、候机楼登机广播与检查单入口。",
             Availability = ModulePageAvailability.Available,
             AvailabilityText = "可用：桌面入口已提供；真实播报与音频未验证。"
         },

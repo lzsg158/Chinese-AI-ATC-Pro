@@ -130,6 +130,16 @@ public sealed class AtisPlaybackCoordinator
         lock (_gate)
         {
             _latestByOutput.TryGetValue(key, out var latest);
+            if (latest is not null && !latest.Finished
+                && !_audio.PendingRequests.Any(item => string.Equals(
+                    item.RequestId, latest.Request.RequestId, StringComparison.Ordinal))
+                && !_audio.ActivePlaybacks.Any(item => string.Equals(
+                    item.Request.RequestId, latest.Request.RequestId, StringComparison.Ordinal)))
+            {
+                // The shared audio manager already consumed the request through
+                // another output path (device completion, cancellation or failure).
+                latest.Finished = true;
+            }
             if (latest is not null
                 && latest.Request.EditionSequence == edition.Sequence)
             {

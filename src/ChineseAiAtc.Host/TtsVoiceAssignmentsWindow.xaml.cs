@@ -84,7 +84,8 @@ public partial class TtsVoiceAssignmentsWindow : Window
             (AudioRole.Purser, "乘务长"),
             (AudioRole.CabinCrew, "客舱乘务员"),
             (AudioRole.SystemAlert, "系统警报"),
-            (AudioRole.Atis, "ATIS")
+            (AudioRole.Atis, "ATIS"),
+            (AudioRole.TerminalAnnouncement, "候机楼广播")
         };
         foreach (var (role, label) in roles)
             AddRow(role, AtcStation.Unknown, label);
