@@ -1,3 +1,8 @@
+## 2026-12-30 · 新增电脑验证任务 PC-22（飞行计划统一入口）
+
+- 仅文档：用户批准把 2-18 飞行计划统一入口纳入独立电脑验证项 PC-22，覆盖 `UnifiedFlightPlanWindow` 的真实 SimBrief 用户名读取、手动输入、无会话待用草稿、确认绑定当前会话、失败不覆盖原计划，以及重启后草稿丢失的已知边界。
+- 更新 `docs/PC_VERIFICATION.md`（当前可开始 5 项，3/22 已验证）与 `docs/PC_TEST_GUIDE.md`（标题 PC-01 至 PC-22，新增操作步骤）；不修改代码、开发统计、既有电脑验证结论与完整产品验收（0/44）。PC-22 未实测，不预填通过；历史条目中的 3/21 保留当时数值。
+
 ## 2026-12-30 · 飞行计划统一入口（SimBrief 读取 / 手动输入）
 
 - 基线 `6efaecf`；功能提交 `e3e32eb`（`[windows-test] unify SimBrief fetch and manual flight plan entry`），自审补强提交 `d00a6e6`（细化网络/超时/XML/取消错误并拒绝歧义机型与导航日志标识），仅 main。
