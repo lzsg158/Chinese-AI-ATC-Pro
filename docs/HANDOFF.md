@@ -4864,7 +4864,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 原 PLN 导入、四源确认、.fms 撤回及既有代码完全不变。新测试为 0，未跑本地 .NET/WPF 或本卡功能 CI。基线 [CI #112](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548682208) 的 [Linux job 162584972102](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548682208/job/162584972102)、[Windows job 162584971621](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52548682208/job/162584971621) 均 success（已重新查询状态，非本卡成功）。
 - 等真实 2024 带路线 FLT 正向样例和对照计划，或由主控裁决是否调整范围。统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44；`LIVE_MSFS_VALIDATION=NOT_RUN`。停在 2-16，等待主控，不开始 2-17。
 
-<a id="latest"></a>
 ## 2026-12-30 · 飞行计划统一入口（SimBrief 读取 / 手动输入）
 
 - 基线 `6efaecf`；功能提交 `e3e32eb`（`[windows-test] unify SimBrief fetch and manual flight plan entry`），自审补强提交 `d00a6e6`（细化网络/超时/XML/取消错误并拒绝歧义机型与导航日志标识），仅 main。
@@ -4877,3 +4876,12 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 最终 GitHub Actions [Acceptance CI #114](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201)：[Linux acceptance / job 162631788231](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201/job/162631788231) 与 [Windows acceptance / job 162631787717](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52562118201/job/162631787717) 均 success。Linux 全量 Core **1861/1861**、Host.Core **496/496**（均 0 失败、0 跳过）、Python 11/11、C++ 推出协议通过；Windows Host.Core **496/496**，38 组 Core 定向筛选合计 1162 次通过、1 次跳过、0 失败（组间可能有重叠，不作为独立测试总数），WPF Host Release **0 警告 0 错误**，C++ 推出协议、官方 SDK Bridge 原生编译与打包成功。执行环境没有 .NET SDK，未运行本地 .NET/WPF 测试；XAML XML 解析和 Git 差异检查不是构建/测试通过证据。
 - 真实 SimBrief 网络/账号所有权、实际 Windows UI 操作、真实音频、MSFS 2024 与 COM 未验证；`LIVE_MSFS_VALIDATION=NOT_RUN`。不改地图、广播、ATIS、管制区划、账户或数据、PC_VERIFICATION，不引入 X-Plane 或其他平台；2-16 .flt 格式研究阻塞状态不变，无 2-17。统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。等待主控验收。
 - 主控补充（2026-12-30）：经用户批准新增电脑验证任务 **PC-22（飞行计划统一入口）**，覆盖真实 SimBrief 用户名读取、手动输入、无会话待用草稿、确认绑定当前会话与失败不覆盖原计划；电脑验证条目为 22 项，当前 **3/22 已验证、5 项可开始**（PC-01、PC-03、PC-04、PC-20、PC-22）。PC-22 尚未实测；本次仅更新电脑验证清单、测试指南与当前统计，不改变代码、开发统计和完整产品验收（0/44），历史条目中的 3/21 保留当时数值。
+
+<a id="latest"></a>
+## 2026-12-30 · 电脑端 PC-01/PC-03/PC-04 复测与机场清单解码修复
+
+- 用户授权按顺序继续电脑验证；电脑端回传 `summary(6).md`、`summary(7).md`、`summary(8).md`，证据目录为 `C:\PC-evidence\PC-01-20261230\`、`PC-03-20261230\`、`PC-04-20261230\`。电脑验证仍 **3/22**，完整产品验收 0/44；开发统计不变：44 模块 17/26/1/0、140 项 71/67/1/1。
+- PC-01 第二次复测仍失败：CI 52562118201 的新 Bridge（438,784 字节，SHA-256 `6FFD21E4A5316E83884FB20920C915FFE002CD282BDC17C48A604885FB141B98`）在 MSFS 1.9.37.0 下仍 74 个清单包全部 `rejectedPackets=74`、`sdk_timeout`，未收到任何行，脚本报 `Incomplete inventory packets.`；说明 `27253a0` 的 36/40/41 步长仍不匹配实际 payload。
+- PC-03 首次部分验证：COM 读取、驾驶舱手调、地面/暂停/同频/非法步进拒绝、飞行中 118.025 接受并回读通过；缺第二台机模/飞机与 8.33/25 kHz 边界，未通过。PC-04 首次部分验证：`--airport-facility ZBAA` 返回 complete，1,920,204 字节，3 跑道/5009 节点/6524 路径/384 机位/106 廊桥计数一致；未在 ZBAA 场景目视对照、未核地景来源与可见性，廊桥 `parkingSpot` 语义 40 条不确定，未通过。
+- 修复提交 `6b5a10c`（`[windows-test] fix airport inventory row geometry detection and diagnostics`）：`sdk/inventory.hpp` 新增 `packetWithGeometry`/`Geometry` 与 `rowLeading()`，`decodeAirportInventoryRow` 支持 12/16 字节双精度起始偏移；`sdk/bridge.cpp` 的 `inventoryPacket` 按实际 payload 自适应识别行起始偏移（0–8）、步长（32–64）和尾部填充（≤8），对行字段做可用性评分；全部失败时输出最多 5 条 `airportInventoryRejected`（entryNumber/outOf/rows/payloadBytes/前 64 字节 hex），便于下一轮定位。`sdk/inventory_test.cpp` 新增自适应几何与 8 字节对齐行解码断言并通过本地 g++ 测试。
+- CI 运行 [52613607126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52613607126)：Linux job 162809860011、Windows job 162809860427 均 success，`windows-native-evidence` artifact id `18184616716`（107,452,451 字节）。下一步：CI 成功后取新 `windows-native-evidence` Bridge 再测 PC-01；若仍失败用 `airportInventoryRejected` 诊断定位实际 payload。PC-03 补第二机模；PC-04 需进 ZBAA 场景对照。PC-01/03/04 仍为未通过/部分验证，不得勾选。

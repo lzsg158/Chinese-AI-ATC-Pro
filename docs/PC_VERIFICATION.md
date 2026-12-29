@@ -20,9 +20,9 @@ Last updated: 2026-12-30
 
 | ID | 相关项 | 在电脑上验证什么 | 前置 | 状态 |
 |---|---|---|---|---|
-| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-27 首次尝试失败：清单 74 包全部因行宽校验被拒，`sdk_timeout`；修复 `27253a0`/`ad2d21b` 待新 Bridge 复测。另：审核后的 `verified` 映射账本可放入 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json` 供 Host 自动识别当前机场并加载项目频率数据；当前内置基线 0/270 已核验，不会猜测） |
-| PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界；离线手调检测器与无线电面板显示已开发完成（R03.03 离线范围），真实读取、驾驶舱手调识别与自动流程撤权未验证 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
-| PC-04 | R17.03、R05.02、R05.04、V02 | 核对机场设施详情：跑道、滑行节点/路径、机位、廊桥；区分设施可读、地景包来源和画面可见性 | Windows、MSFS 2024；[sdk/README.md](../sdk/README.md) | ☐ 未验证 |
+| PC-01 | R02.02、R17.01、R17.02、R17.03、V02 | 用 Windows 官方 SDK 构建的 Bridge 运行全国机场设施扫描，核对清单/详情完整性、ICAO/Region 唯一性和账本生成 | Windows、MSFS 2024、官方 SDK；按 [sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-27 首次失败，2026-12-30 第二次复测仍失败：CI 52562118201 的新 Bridge（438,784 字节，SHA-256 `6FFD21E4…`）在 MSFS 1.9.37.0 下 74 个清单包全部被拒（`rejectedPackets=74`、`sdk_timeout`）；已提交 `6b5a10c` 自适应行几何识别与 `airportInventoryRejected` 诊断；CI 运行 [52613607126](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52613607126) 的 Linux job 162809860011、Windows job 162809860427 均 success，产物 `windows-native-evidence` id 18184616716，待新 Bridge 再测。另：审核后的 `verified` 映射账本可放入 `%LOCALAPPDATA%\ChineseAiAtcPro\msfs-airport-mapping.json` 供 Host 自动识别当前机场并加载项目频率数据；当前内置基线 0/270 已核验，不会猜测） |
+| PC-03 | R03.03、R03.04 | 用 Bridge/Monitor 读取 COM1/2 活动与备用频率，核实驾驶舱手调、不同机模和 8.33/25 kHz 的实际读数边界；离线手调检测器与无线电面板显示已开发完成（R03.03 离线范围），真实读取、驾驶舱手调识别与自动流程撤权未验证 | Windows、MSFS 2024、真实飞机；[sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-30 部分验证：COM 读取、手刹/飞行中/拒绝与回读、驾驶舱手调通过；缺第二机模与 8.33/25 kHz 边界，未通过） |
+| PC-04 | R17.03、R05.02、R05.04、V02 | 核对机场设施详情：跑道、滑行节点/路径、机位、廊桥；区分设施可读、地景包来源和画面可见性 | Windows、MSFS 2024；[sdk/README.md](../sdk/README.md) | ☐ 未验证（2026-12-30 仅设施数据库完整可读：ZBAA `complete`、1,920,204 字节、3 跑道/5009 节点/6524 路径/384 机位/106 廊桥；未在 ZBAA 场景目视对照与地景来源核对，廊桥 parkingSpot 语义 40 条不确定，未通过） |
 | PC-20 | V01 | 用真实 OpenAI 兼容端点与凭据验证 AI 候选提供方：候选受确定性校验约束、失败回退离线规则、审计不含密钥；核对 Host 环境配置与中文候选注入 | 真实端点与凭据；Host 开发预览 | ☐ 未验证 |
 | PC-22 | R06.01、R06.02（2-18 统一入口） | 飞行计划统一入口：真实 SimBrief 用户名读取、手动输入、无会话待用草稿、确认绑定当前会话激活、失败不覆盖原计划；真实网络、Windows UI 与 Windows 人工操作未验证 | Windows、最新 Host；真实 SimBrief 用户名与网络（不输入密码/令牌） | ☐ 未验证 |
 
@@ -142,6 +142,26 @@ PC-01/PC-03/PC-04/PC-20/PC-22 是当前可开始的**实机证据采集、Host �
 - 预期：MSFS 返回全部 74 个清单包并进入逐机场设施扫描和账本生成。
 - 实际：Bridge 输出 `{"type":"airportInventoryResult","status":"unavailable","reason":"sdk_timeout","expectedPackets":74,"receivedPackets":0,"reportedRows":0,"validRows":0,"invalidRows":0,"rejectedPackets":74}`；脚本约 46 秒后以 `Incomplete inventory packets.` 退出（exit 1）；`-Resume` 因无 `snapshot.json` 被拒；独立原始 Bridge 复核 45.46 秒结果相同；未生成正式扫描 JSONL、映射账本或覆盖报告；未从 SDK 导入频率、未补造机场。
 - 结论：**未通过**，电脑验证保持 **3/20**。根因：`sdk/bridge.cpp` 用 `sizeof(SIMCONNECT_DATA_FACILITY_AIRPORT)` 作为行宽，而 MSFS 2024 清单为 36 数据字节、步长 36/40/41（41 含 5 字节尾部），导致 74 个包全部被 `InventoryProgress` 拒绝。已提交 `27253a0` 固定偏移解码与步长兼容、`ad2d21b` PowerShell BOM；需重新构建 Bridge 后复测。证据：`C:\PC-evidence\PC-01-20261227\` 的 `summary(5).md`、`scan-console.log`、`attempt4-inventory.*`、`inventory-direct-retry.stdout.txt`、`preflight-msfs.txt` 等。
+
+
+### PC-01 第二次电脑验证记录（2026-12-30，未通过）
+
+- 环境/版本：Windows 11 Pro 23H2 22631.6060 x64 网吧环境；MSFS 2024 1.9.37.0 飞行中 A321/N7378B 位于 ZSPD；MSFS SDK 1.8.3 安装到 `C:\MSFS 2024 SDK`；最新 main 源码（无 git）。Bridge 为 CI 运行 52562118201 的 `windows-native-evidence` 产物 438,784 字节，SHA-256 `6FFD21E4A5316E83884FB20920C915FFE002CD282BDC17C48A604885FB141B98`；产物缺 `SimConnect.dll`，复制 SDK DLL 并加入 PATH 后启动。
+- 步骤：MSFS 进入飞行、关闭 Host，运行 `sdk\scan-airports.ps1 -BridgePath <新Bridge> -NoAutoBuild`，再以独立输出目录 `retry-2` 重跑一次。
+- 预期：74 个清单包全部有效并继续逐机场设施扫描、写出账本。
+- 实际：两次均 `airportInventoryResult {"status":"unavailable","reason":"sdk_timeout","expectedPackets":74,"receivedPackets":0,"reportedRows":0,"validRows":0,"invalidRows":0,"rejectedPackets":74}`；脚本报 `Incomplete inventory packets.`（`sdk\scan-airports.ps1:91`）退出；未写出 scan JSONL、snapshot/checkpoint 或映射账本。说明 `27253a0` 的 36/40/41 字节步长仍不匹配 MSFS 1.9.37.0 实际 payload；需要自适应行几何与拒绝诊断。证据：`C:\PC-evidence\PC-01-20261230\`（`summary.md`、`inventory.jsonl`、`retry-2\*`、控制台日志与截图）。
+
+### PC-03 首次电脑验证记录（2026-12-30，部分验证，未通过）
+
+- 环境：Windows 11 22631；MSFS 1.9.37.0；A321/N7378B 位于 ZSPD；Host 为 main `5eceefa` 自包含发布（.NET SDK 8.0.404）；Bridge 同 PC-01 第二次的新 Bridge（SHA-256 `6FFD21E4…`）。
+- 实际：COM1/COM2 活动与备用频率和座舱/乘客 RMP 一致；地面 118.025 被拒 `ground_or_unknown`；飞行中 118.025 接受（id 7，代次 1）并回读 118.025；同频与非法 25 kHz 步进（118.030）在 Host 本地拒绝；暂停时 118.075 被拒 `paused_or_unknown`；驾驶舱手调 118.050→118.075 被识别并提示人工确认。额外观察：起飞时 124.850→124.000 未被检出（可能状态切换重置基线，待复查）；Bridge 初期偶发 `sdk_exception code=7`。
+- 未完成：换第二台机模/飞机、8.33/25 kHz 跨机模边界。结论：**未通过（部分验证）**，电脑验证仍 3/22。证据：`C:\PC-evidence\PC-03-20261230\summary.md` 与截图。
+
+### PC-04 首次电脑验证记录（2026-12-30，部分验证，未通过）
+
+- 环境：PC-01/03 同机；飞机在 ZSPD，未在 ZBAA 场景内。
+- 实际：`--airport-facility ZBAA` 返回 `facilityResult status=complete reason=sdk_end`；1,920,204 字节/12,194 行（连接 1 + 设施 12,192 + 结果 1），stderr 空；根记录 `北京首都机场`，runways 3、taxiPoints 5009、taxiPaths 6524、parkingSpots 384、taxiNames 135、jetways 106、starts 6、approaches 24，逐类计数一致；3 条跑道尺寸/航向/关闭/起降标志齐全，滑行路径端点全在节点范围，机位字段齐全，廊桥字段齐全；`parkingSpot` 与 parking index 仅 66/106 匹配，另 40 条与 `parking.number` 匹配，引用语义无法唯一确定，按未知标注；JSONL 无频率字段。
+- 结论：**仅设施数据库可读且完整**；未在 ZBAA 场景内目视对照跑道/滑行/机位/廊桥，未区分地景包来源与画面可见性，**未通过**，电脑验证仍 3/22。证据：`C:\PC-evidence\PC-04-20261230\summary.md`、`facility-ZBAA.jsonl`、stderr 与截图。
 
 
 ## 任务与发布门禁
