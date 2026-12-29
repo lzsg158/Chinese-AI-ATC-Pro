@@ -8,6 +8,12 @@
 
 This file distinguishes implemented Core contracts from planned integration boundaries.
 
+## 2026-12-29 · 2-13 广播角色校正（离线）
+
+- `CaptainAnnouncementService.CreateRequest`：`CaptainAnnouncementKind.Boarding` 使用 `AudioRole.Purser`，其余 11 种使用 `AudioRole.Captain`；自动、手动和重播共享该路径。沿用 GlobalAudioManager 的角色语音/频道配置与显式输出频道覆盖行为，不改变优先级、过期、输入审核和队列控制。
+- `CaptainAnnouncementWindow` 新增说明：“登机广播由乘务长频道播出，其余由机长频道播出”。
+- 仅验证离线角色、配置选择和队列；真实 TTS/音色、声卡播放、Windows 人工 UI、COM、MSFS 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。未改其他广播文案、真实设备、账户、地图、频率或空域数据。
+
 ## 2026-12-28 · 2-2 安全接口（覆盖历史说明）
 
 - `AtcPhraseologyTemplateService.Generate` / `AtcResponseEngine.GeneratePhraseology` 不信任调用方审核状态；许可、非终点移交默认降级。内部 `FormatPreview` 只验证格式，不返回授权状态/字段。
@@ -1306,7 +1312,7 @@ Bridge 诊断命令每轮在 Host 的同一把锁下读取连接、自机遥测�
 ## 2026-12-25 · MOD-23 AI 机长广播（离线子范围）
 
 - `CaptainAnnouncementKind`、`CaptainAnnouncementLanguage`、`CaptainAnnouncementEnqueueStatus/Result`、`CaptainAnnouncementControlStatus/Result` 定义阶段/场景广播与队列控制结果；`CaptainAnnouncementText` 提供阶段映射、中英文文本和场景判定。
-- `CaptainAnnouncementService(GlobalAudioManager, clock?, outputChannel?)`：`AutoPhaseEnabled`、`NotifyPhase`、`QueueCurrentPhase`、`QueueManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`InvalidateScenario`；音频请求使用 `AudioRole.Captain`，只入统一队列，不合成/播放真实音频。阶段自动播报与手动请求去重；延误/颠簸/备降需要有效的核实输入，失效后不能恢复原内容。
+- `CaptainAnnouncementService(GlobalAudioManager, clock?, outputChannel?)`：`AutoPhaseEnabled`、`NotifyPhase`、`QueueCurrentPhase`、`QueueManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`InvalidateScenario`；音频请求按 2-13 使用 `Boarding → AudioRole.Purser`、其他类型 `AudioRole.Captain`，只入统一队列，不合成/播放真实音频。阶段自动播报与手动请求去重；延误/颠簸/备降需要有效的核实输入，失效后不能恢复原内容。
 - `HostCaptainAnnouncementWorkspace(HostSessionWorkspace, GlobalAudioManager?, clock?)`：`SetAutoPhaseEnabled`、`NotifyPhase`、`QueueCurrentPhase`、`QueueManual`、`Pause`、`Resume`、`Stop`、`Repeat`、`InvalidateScenario`、`GetSnapshot`、`Dispose`；订阅 `HostSessionWorkspace.FlightPhaseChanged` 自动入队，快照包含最近入队和播控结果。
 - WPF `CaptainAnnouncementWindow` 提供自动开关、手动当前阶段、场景输入、暂停/恢复/重播/停止、队列与活动计数；只显示/操作离线队列，不接真实语音。`MainWindow` 持有工作区并在关闭时释放。
 

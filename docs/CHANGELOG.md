@@ -1,3 +1,12 @@
+## 2026-12-29 · 2-13 广播角色校正（离线）
+
+- 基线 `1c05327`，功能提交 `9a7f570`（`[windows-test] 2-13: route boarding announcement to purser`，仅 main）。
+- `CaptainAnnouncementService.CreateRequest`：`CaptainAnnouncementKind.Boarding` 使用 `AudioRole.Purser`，其余 11 种使用 `AudioRole.Captain`；自动、手动和重播共享该路径。沿用 GlobalAudioManager 的角色语音/频道配置与显式输出频道覆盖行为，不改变优先级、过期、输入审核和队列控制。
+- `CaptainAnnouncementWindow` 新增说明：“登机广播由乘务长频道播出，其余由机长频道播出”。
+- `CaptainAnnouncementServiceTests.EveryAnnouncementUsesExpectedRoleAndConfiguredChannel` 新增 12 个 DataRow 用例，显式覆盖全部枚举；不同角色配置不同频道及中英文 voice ID，逐个断言两条入队请求的角色、频道、语言和语音配置，模拟队列完成后无残留。原 `AutomaticPhaseAnnouncementIsBilingualAndDoesNotRepeat` 同时断言自动登机的中英文请求均为 Purser，保留文本/去重断言。
+- CI Linux 全量 Core **1753/1753**、Host.Core **461/461**（均 0 失败、0 跳过）；Windows Host.Core **461/461**，Core 38 组筛选回归合计执行 1131 次通过、1 次跳过、0 失败（筛选组可能重叠，不是独立测试总数）；WPF Host Release **0 警告 0 错误**。本执行环境没有 .NET SDK，未运行本地 .NET/WPF 测试。 GitHub Actions [Acceptance CI #109](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52521511403)：Linux acceptance（job [162491845458](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52521511403/job/162491845458)）与 Windows acceptance（job [162491845760](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52521511403/job/162491845760)）均 success。
+- 仅验证离线角色、配置选择和队列；真实 TTS/音色、声卡播放、Windows 人工 UI、COM、MSFS 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。未改其他广播文案、真实设备、账户、地图、频率或空域数据。 统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。 后续按任务卡顺序处理 2-14（2D 机场地面图），本卡不实现。
+
 ## 2026-12-29 · 2-11 离线导入 MSFS .pln 飞行计划（四源确认界面接入）
 
 - 新增 Core `MsfsPlnFlightPlanParser`（`Parse(string?)`、`ParseFile(string?)`）：用禁止 DTD、2 MiB 上限的 XML 读取器解析 AceXML `FlightPlan.FlightPlan`；读取 `DepartureID`、`DestinationID`、`CruisingAlt`、`DepartureRunway`、`ArrivalRunway` 与 `ATCWaypoint@id`/`WorldPosition`（DMS 或十进制度、N/S/E/W；最多 500 点）。缺机场/高度/跑道或无效坐标保留为问题码，不补造；XML 无效、缺计划节点、无航路点、文件缺失或超限拒绝；`AiracCycle` 始终 null，来源声明明确未连接 MSFS 世界导航/未验证导航数据库身份与 AIRAC。新增 5 项测试。

@@ -4790,7 +4790,6 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 功能/测试/CI 变更：pushback 协议与测试、Bridge、fixture、`LiveAirportBridgeHost`、`AtcSession`、`HostSessionWorkspace`、`HostAutoPushbackWorkspace`、`PushbackWindow`、`MainWindow`、`ModulePagesWindow`、测试与 CI 脚本；代码提交 `ab04ed9`（[windows-test]，仅 main）。2-1/2-2 频率数据、2-5 语义、模块/追踪勾选不变：44 模块 17/26/1/0，140 项 71/67/1/1；新增 PC-21，电脑验证 3/21，完整验收 0/44。真实 MSFS 2024/SimConnect PUSHBACK 事件、真实推移动、COM/音频与 Windows UI 待 PC 验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。
 
 
-<a id="latest"></a>
 ## 2026-12-29 · 2-12 已撤回（X-Plane FMS 不再纳入）
 
 - 用户指出 X-Plane `.fms` 不属于 MSFS 2024 目标范围；已撤回代码 `02285be` 与文档 `d2d58e7`（`e29eb87`、`b85481e`）。当前 main 内容与 2-11 完成态 `a61dc10` 一致：44 模块 17/26/1/0、140 项 71/67/1/1、电脑验证 3/21、完整验收 0/44；Core 1741/1741、Host.Core 461/461、WPF 0/0。
@@ -4820,3 +4819,14 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 本地 Core **1731/1731**、Host.Core **456/456**、WPF Host Release **0 警告 0 错误**。首次 Host 全量在 Core 全量并行运行时出现一次 `HostRadioHandoffWorkspaceTests.Golden_EntireResolvedBeijingJinanShanghaiChain` 失败，单独复跑通过、随后 Host 全量重跑 **456/456**；未判定与本次改动有关，以 CI 全量结果为准。
 - CI 占位：GitHub Actions 运行 [52428679790](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52428679790) 的 Linux acceptance（job `162182432737`）、Windows acceptance（job `162182433311`）均 **success**
 - 真实 TTS/音频/首个音频帧/Windows UI/MSFS 仍未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`；全国文案为项目原创的通用到港广播，不代表任何真实机场/城市官方介绍或官方英文译名。不改变 2-1/2-2 数据、2-5/2-6/2-7/2-8 语义与统计：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整验收 0/44。下一项：2-10 广播/ATIS 音频与全国候机楼/登机广播（待规划）。
+
+<a id="latest"></a>
+## 2026-12-29 · 2-13 广播角色校正（离线）
+
+- 基线 `1c05327`，功能提交 `9a7f570`（`[windows-test] 2-13: route boarding announcement to purser`，仅 main）。
+- `CaptainAnnouncementService.CreateRequest`：`CaptainAnnouncementKind.Boarding` 使用 `AudioRole.Purser`，其余 11 种使用 `AudioRole.Captain`；自动、手动和重播共享该路径。沿用 GlobalAudioManager 的角色语音/频道配置与显式输出频道覆盖行为，不改变优先级、过期、输入审核和队列控制。
+- `CaptainAnnouncementWindow` 新增说明：“登机广播由乘务长频道播出，其余由机长频道播出”。
+- `CaptainAnnouncementServiceTests.EveryAnnouncementUsesExpectedRoleAndConfiguredChannel` 新增 12 个 DataRow 用例，显式覆盖全部枚举；不同角色配置不同频道及中英文 voice ID，逐个断言两条入队请求的角色、频道、语言和语音配置，模拟队列完成后无残留。原 `AutomaticPhaseAnnouncementIsBilingualAndDoesNotRepeat` 同时断言自动登机的中英文请求均为 Purser，保留文本/去重断言。
+- CI Linux 全量 Core **1753/1753**、Host.Core **461/461**（均 0 失败、0 跳过）；Windows Host.Core **461/461**，Core 38 组筛选回归合计执行 1131 次通过、1 次跳过、0 失败（筛选组可能重叠，不是独立测试总数）；WPF Host Release **0 警告 0 错误**。本执行环境没有 .NET SDK，未运行本地 .NET/WPF 测试。 GitHub Actions [Acceptance CI #109](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52521511403)：Linux acceptance（job [162491845458](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52521511403/job/162491845458)）与 Windows acceptance（job [162491845760](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52521511403/job/162491845760)）均 success。
+- 仅验证离线角色、配置选择和队列；真实 TTS/音色、声卡播放、Windows 人工 UI、COM、MSFS 未验证，`LIVE_MSFS_VALIDATION=NOT_RUN`。未改其他广播文案、真实设备、账户、地图、频率或空域数据。 统计不变：44 模块 17/26/1/0，140 项 71/67/1/1，电脑验证 3/21，完整产品验收 0/44。
+- 下一项：2-14 2D 机场地面图（离线），完成并单独汇报后再处理 2-15、2-16、2-17、电脑验证卡；继续禁止其他模拟器平台与未经核实数据。
