@@ -1910,6 +1910,24 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void AirportGroundMapButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new AirportGroundMapWindow(new HostAirportGroundMapWorkspace(), ReadGroundMapTelemetry)
+        { Owner = this };
+        window.ShowDialog();
+    }
+
+    private BridgeDiagnosticSnapshot? ReadGroundMapTelemetry()
+    {
+        var supervisor = _bridgeSupervisor;
+        if (supervisor is null || supervisor.CurrentSession is not LiveAirportBridgeHost host)
+            return null;
+
+        var observation = host.CaptureDiagnosticSnapshot();
+        return ReferenceEquals(_bridgeSupervisor, supervisor) && ReferenceEquals(supervisor.CurrentSession, host)
+            ? observation : null;
+    }
+
     private OwnshipFlightStrip BuildOwnshipStrip() =>
         _ownshipStrip.Build(DateTimeOffset.UtcNow);
 

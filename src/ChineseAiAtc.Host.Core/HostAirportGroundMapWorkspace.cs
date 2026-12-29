@@ -1,0 +1,196 @@
+using System.Security;
+using System.Text;
+using System.Text.Json;
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
+
+namespace ChineseAiAtc.Host.Core;
+
+public enum GroundMapOwnshipStatus { NoMap, NoGeometry, NoTelemetry, InvalidTelemetry, OutsideMap, Available }
+
+public sealed record GroundMapOwnship(
+    GroundMapOwnshipStatus Status, AirportGroundPoint? Position, string Message);
+
+public sealed record HostAirportGroundMapState(
+    AirportGroundMap? Map, string Message, IReadOnlyList<AirportMapIssue> Issues, GroundMapOwnship Ownship)
+{
+    public bool CanSave => Map is not null;
+}
+
+public sealed record HostAirportGroundMapOperation(bool Succeeded, string Message);
+
+/// <summary>Operator-selected offline document and a read-only, non-persistent Bridge overlay.
+/// No sample, route, current airport, or default template can manufacture ownship coordinates.
+/// </summary>
+public sealed class HostAirportGroundMapWorkspace
+{
+    public const double MaxTelemetryAgeSeconds = 2;
+    private readonly Func<DateTimeOffset> _clock;
+    private readonly Func<BridgeTelemetryObservation, double> _telemetryAge;
+    private string? _validatedJson;
+    private AirportGroundMap? _map;
+    private IReadOnlyList<AirportMapIssue> _issues = [];
+    private string _message = "未导入地面图：需要本地带来源的几何 JSON，不提供示例机场几何。";
+
+    public HostAirportGroundMapWorkspace(Func<DateTimeOffset>? clock = null,
+        Func<BridgeTelemetryObservation, double>? telemetryAge = null)
+    {
+        _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _telemetryAge = telemetryAge ?? (sample => sample.CurrentAgeSeconds);
+    }
+
+    public HostAirportGroundMapOperation LoadFile(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return Reject("MAP_FILE_PATH", "请选择地面图 JSON 文件。");
+        try
+        {
+            return LoadJson(HostRoutePreviewWorkspace.ReadBoundedText(path, "地面图"));
+        }
+        catch (Exception error) when (IsFileError(error))
+        {
+            return Reject("MAP_FILE_READ", $"地面图读取失败：{error.Message}");
+        }
+    }
+
+    public HostAirportGroundMapOperation LoadJson(string? json)
+    {
+        var result = AirportGroundMapJson.Parse(json, _clock());
+        if (!result.Succeeded)
+        {
+            _map = null;
+            _validatedJson = null;
+            _issues = result.Issues;
+            _message = string.Join(" ", _issues.Select(issue => issue.Message));
+            return new(false, _message);
+        }
+
+        var map = result.Map!;
+        _map = map;
+        var validated = json!;
+        _validatedJson = validated[0] == '\uFEFF' ? validated[1..] : validated;
+        _issues = result.Issues;
+        _message = $"已导入 {map.AirportRecordId}：可绘制 {map.Features.Count} 个几何。"
+            + (map.Status == AirportMapStatus.Degraded ? " 存在缺失或不可靠图层，请查看警告。" : "")
+            + " 导入声明不代表 MSFS 设施已验证。";
+        return new(true, _message);
+    }
+
+    /// <summary>Save the validated input document, including excluded features and their provenance.
+    /// A temporary sibling file prevents a partially written destination. No telemetry is saved.</summary>
+    public HostAirportGroundMapOperation SaveFile(string? path)
+    {
+        if (_validatedJson is null)
+            return new(false, "没有已校验的地面图可保存。");
+        if (string.IsNullOrWhiteSpace(path))
+            return new(false, "请选择保存路径。");
+        string? temporary = null;
+        var createdTemporary = false;
+        try
+        {
+            var destination = Path.GetFullPath(path);
+            var directory = Path.GetDirectoryName(destination)
+                ?? throw new IOException("保存目录缺失。");
+            temporary = Path.Combine(directory, $".airport-ground-map-{Guid.NewGuid():N}.tmp");
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                createdTemporary = true;
+                var bytes = new UTF8Encoding(false, true).GetBytes(_validatedJson);
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, destination, overwrite: true);
+            temporary = null;
+            return new(true, "已保存经过校验的离线地面图 JSON；不含本机遥测。");
+        }
+        catch (Exception error) when (IsFileError(error))
+        {
+            return new(false, $"地面图保存失败：{error.Message}");
+        }
+        finally
+        {
+            if (createdTemporary && temporary is not null)
+                try { File.Delete(temporary); }
+                catch (Exception error) when (IsFileError(error)) { /* best-effort cleanup */ }
+        }
+    }
+
+    /// <summary>Re-evaluate the current diagnostic observation on every refresh.
+    /// No last-position fallback after disconnect, invalid sample, stale data or new map.</summary>
+    public HostAirportGroundMapState GetState(BridgeDiagnosticSnapshot? bridge = null) =>
+        new(_map, _message, _issues, GetOwnship(bridge));
+
+    private GroundMapOwnship GetOwnship(BridgeDiagnosticSnapshot? bridge)
+    {
+        if (_map is null)
+            return Hidden(GroundMapOwnshipStatus.NoMap, "本机未显示：尚未导入地面图。");
+        if (_map.Features.Count == 0)
+            return Hidden(GroundMapOwnshipStatus.NoGeometry, "本机未显示：没有可靠底图几何。");
+        if (bridge is not { IsConnected: true, Telemetry: { } telemetry }
+            || bridge.ProcessInstance == Guid.Empty || telemetry.ProcessInstance != bridge.ProcessInstance
+            || _telemetryAge(telemetry) is not (>= 0 and <= MaxTelemetryAgeSeconds))
+            return Hidden(GroundMapOwnshipStatus.NoTelemetry, "本机未显示：Bridge 未连接或无新鲜遥测。");
+        if (!TryReadPosition(telemetry, out var position))
+            return Hidden(GroundMapOwnshipStatus.InvalidTelemetry, "本机未显示：Bridge 遥测无效或暂停状态未知/暂停。");
+        if (!AirportGroundMapProjection.TryProject(_map.Reference, position, out var point))
+            return Hidden(GroundMapOwnshipStatus.OutsideMap, "本机未显示：遥测位置超出地面图投影范围。");
+        return new(GroundMapOwnshipStatus.Available, point,
+            "本机：Bridge 新鲜遥测平面投影（不代表已识别机场或地面占用）。");
+    }
+
+    // Consume only position fields of the actual user-telemetry wire envelope; no motion,
+    // callsign or other unrelated field defaults. The production caller supplies a
+    // connected Bridge diagnostic snapshot, never file/UI/plan inputs.
+    private static bool TryReadPosition(BridgeTelemetryObservation sample, out AirportGroundGeoPoint? position)
+    {
+        position = null;
+        if (sample.Generation == 0 || sample.Sequence == 0 || string.IsNullOrWhiteSpace(sample.Json)
+            || sample.Json.Length > 64 * 1024)
+            return false;
+        try
+        {
+            using var json = JsonDocument.Parse(sample.Json, new JsonDocumentOptions { MaxDepth = 4 });
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return false;
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (root.EnumerateObject().Any(p => !names.Add(p.Name))
+                || !root.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String
+                || type.GetString() != "telemetry"
+                || !root.TryGetProperty("source", out var source) || source.ValueKind != JsonValueKind.String
+                || source.GetString() != "MSFS2024_SIMCONNECT"
+                || !root.TryGetProperty("generation", out var generation) || generation.ValueKind != JsonValueKind.Number
+                || !generation.TryGetUInt64(out var gen) || gen != sample.Generation
+                || !root.TryGetProperty("seq", out var seq) || seq.ValueKind != JsonValueKind.Number
+                || !seq.TryGetUInt64(out var sequence) || sequence != sample.Sequence
+                || !root.TryGetProperty("paused", out var paused) || paused.ValueKind != JsonValueKind.False
+                || !root.TryGetProperty("lat", out var lat) || lat.ValueKind != JsonValueKind.Number
+                || !lat.TryGetDouble(out var latitude)
+                || !root.TryGetProperty("lon", out var lon) || lon.ValueKind != JsonValueKind.Number
+                || !lon.TryGetDouble(out var longitude))
+                return false;
+            position = new(latitude, longitude);
+            return AirportGroundMapProjection.IsValid(position);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private HostAirportGroundMapOperation Reject(string code, string message)
+    {
+        _map = null;
+        _validatedJson = null;
+        _issues = Array.AsReadOnly(new[] { new AirportMapIssue(code, message) });
+        _message = message;
+        return new(false, _message);
+    }
+
+    private static GroundMapOwnship Hidden(GroundMapOwnshipStatus status, string message) =>
+        new(status, null, message);
+
+    private static bool IsFileError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException
+            or NotSupportedException or SecurityException;
+}
