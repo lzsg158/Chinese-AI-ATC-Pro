@@ -5167,3 +5167,9 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 - lin 16:03 指令：停止仅围绕静态账本开发；旧动态识别只认已核验账本不符合要求。新增 `Pc01RuntimeAirportIdentification` + `IPc01BridgeFacilitySource`：Bridge 按需读 MSFS 设施（新增 `--airport-nearby` 现实气泡清单协议 v1、按 ident 复用既有设施读取），无账本新用户也能靠实时设施+270 数据库可靠匹配自动识别、关联频率、按需缓存；账本仅增强证据。覆盖率单独统计（数据库 270/动态能力 270/账本可用 171/运行时观测单计）不阻塞运行。详见 PC01_REMAINING_99.md 架构纠正节；Host 接入与界面状态接口已点名协调，未改 Host/UI。
 - 新增有效映射 0，剩余 99，270/270 标准不降，PC-01 部分完成不打勾，电脑验证 6/22 不变。测试 PC-01 相关 20/20（进程内运行器）；Bridge C++ 待 CI Windows 编译验证。本地提交未推送，交 GPT 审核。
+
+## 2026-12-30 · CI 52732396985 扫描恢复测试修复（PC-01）
+
+- 根因：v4 失败批次拆小补扫改变失败场景调用序列与证据构成，`sdk/scan-airports.tests.ps1` 旧期望未更新（exit-error/truncated/mismatch/unreadable/poison），且 poison 不完整证据被误作完整导入前提；另空 stdout 时 `Lines` 被展开为 null 导致 WriteAllLines 崩溃。
+- 修复：测试期望按拆小补扫正确行为更新并新增 skipped/ salvaged 断言，导入前补完整扫描；`Invoke-CapturedProcess` 强制 string[]、`Write-JsonLines` 空行守卫。未删/跳过任何测试。
+- 本地 pwsh 7.4.6 实跑 `sdk/scan-airports.tests.ps1` 全过（23 场景），`sdk/airport-scan-state.tests.ps1` 通过。待主聊天代推触发 CI，确认新版 Host/Bridge 产物。

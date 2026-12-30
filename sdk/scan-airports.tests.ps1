@@ -46,10 +46,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot build scanner fixture.' }
     $fixture = Join-Path $bin 'ScanFixture'
     if ($IsWindows) { $fixture += '.exe' }
-    Invoke-Case exit-error -Mode '-Reset' -Expected 2 -Calls 'inventory,TSTA,TSTC'
+    # v4 salvage: failed batch is split down to singles; TSTA still exits
+    # nonzero alone and is skipped, TSTB is salvaged into the evidence.
+    Invoke-Case exit-error -Mode '-Reset' -Expected 2 -Calls 'inventory,TSTA,TSTA,TSTA,TSTB,TSTC'
     Assert-Scan (-not [IO.File]::Exists($first + '.ok.json')) 'nonzero exit was cached'
     Assert-Scan ([IO.File]::Exists($first + '.failed')) 'failed evidence not isolated'
-    Assert-Scan ([IO.File]::ReadAllLines($output).Count -eq 6) 'incomplete evidence merged into result'
+    Assert-Scan (([IO.File]::ReadAllLines($first + '.skipped.txt') -join ',') -ceq 'TSTA|') 'exit-error airport not recorded as skipped'
+    Assert-Scan ([IO.File]::ReadAllLines($output).Count -eq 8) 'salvaged evidence not merged into result'
     $progress = [IO.File]::ReadAllText($checkpoint) | ConvertFrom-Json
     Assert-Scan (($progress.completedBatchIndexes -join ',') -eq '1') 'wrong completed indexes'
 
@@ -79,16 +82,21 @@ try {
     [IO.File]::AppendAllText((Join-Path $work 'inventory.jsonl'), ' ', $utf8)
     Invoke-Case ok '-Resume' 1 ''
     Invoke-Case duplicate '-Reset' 1 'inventory'
-    Invoke-Case truncated '-Reset' 2 'inventory,TSTA,TSTA,TSTC' 1
-    Invoke-Case mismatch '-Resume' 2 'inventory,TSTA'
-    Invoke-Case unreadable '-Resume' 2 'inventory,TSTA'
+    # Salvage splits each failed batch: whole batch, then singles; the
+    # failing airport is skipped, its batch-mate is salvaged.
+    Invoke-Case truncated '-Reset' 2 'inventory,TSTA,TSTA,TSTA,TSTA,TSTB,TSTC' 1
+    Invoke-Case mismatch '-Resume' 2 'inventory,TSTA,TSTA,TSTA,TSTB'
+    Invoke-Case unreadable '-Resume' 2 'inventory,TSTA,TSTA,TSTA,TSTB'
     Invoke-Case ok '-Resume' 0 'inventory,TSTA'
     Assert-Scan ((Get-FileHash -LiteralPath $output).Hash -ceq $original) 'final merge is not reproducible'
-    Invoke-Case poison '-Reset' 2 'inventory,TSTA,TSTA,TSTB,TSTC'
+    Invoke-Case poison '-Reset' 2 'inventory,TSTA,TSTA,TSTA,TSTB,TSTC'
     Assert-Scan (-not [IO.File]::Exists($first + '.ok.json')) 'salvaged batch was cached as complete'
     Assert-Scan (([IO.File]::ReadAllLines($first + '.skipped.txt') -join ',') -ceq 'TSTB|TS') 'skipped airport not recorded'
     Assert-Scan ([IO.File]::ReadAllText($output).Contains('TSTA')) 'salvaged airport missing from evidence'
-    Assert-Scan (-not [IO.File]::ReadAllText($output).Contains('"icao":"TSTB"')) 'skipped airport fabricated in evidence'
+    Assert-Scan (-not [IO.File]::ReadAllText($output).Contains('"kind":"airport","icao":"TSTB"')) 'skipped airport fabricated in evidence'
+    # Import verification needs a complete scan; the poison evidence above
+    # is incomplete and correctly stays pending, so rescan clean first.
+    Invoke-Case ok '-Reset' 0 'inventory,TSTA,TSTC'
     $repo = Split-Path -Parent $PSScriptRoot
     $tool = Join-Path $repo 'tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj'
     $catalog = Join-Path $repo 'tests/fixtures/airport-catalog.json'

@@ -13,6 +13,7 @@ function Publish-ScanFile {
 
 function Write-JsonLines {
     param([string]$Path, [string[]]$Lines)
+    if ($null -eq $Lines) { $Lines = [string[]]@() }
     $tmp = $Path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     try {
         [IO.File]::WriteAllLines($tmp, $Lines, $Utf8NoBom)

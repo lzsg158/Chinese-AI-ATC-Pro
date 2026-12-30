@@ -73,7 +73,7 @@ function Invoke-CapturedProcess {
     Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
     $argumentLine = ConvertTo-ArgumentLine -Arguments $Arguments
     $process = Start-Process -FilePath $FilePath -ArgumentList $argumentLine -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
-    $stdout = if (Test-Path -LiteralPath $stdoutPath) { [IO.File]::ReadAllLines($stdoutPath, [Text.Encoding]::UTF8) } else { [string[]]@() }
+    $stdout = [string[]]@(if (Test-Path -LiteralPath $stdoutPath) { [IO.File]::ReadAllLines($stdoutPath, [Text.Encoding]::UTF8) })
     $stderr = if (Test-Path -LiteralPath $stderrPath) { [IO.File]::ReadAllText($stderrPath, [Text.Encoding]::UTF8) } else { '' }
     return [pscustomobject]@{
         ExitCode = $process.ExitCode
