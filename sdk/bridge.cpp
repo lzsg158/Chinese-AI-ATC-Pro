@@ -31,6 +31,8 @@
 #include <locale>
 #include <sstream>
 #include <string_view>
+#include <type_traits>
+#include <filesystem>
 
 // ---------------------------------------------------------------------------
 // SimConnect runtime: dynamically loaded, never bundled, never linked.
@@ -97,13 +99,14 @@ inline std::string directoryOf(std::string_view path) {
 }
 
 inline std::string envValue(const char* name) {
-    const DWORD needed = GetEnvironmentVariableA(name, nullptr, 0);
+    const auto wideName = widen(name);
+    const DWORD needed = GetEnvironmentVariableW(wideName.c_str(), nullptr, 0);
     if (needed == 0 || needed > 32768) return {};
-    std::string value(needed, '\0');
-    const DWORD written = GetEnvironmentVariableA(name, value.data(), needed);
+    std::wstring value(needed, L'\0');
+    const DWORD written = GetEnvironmentVariableW(wideName.c_str(), value.data(), needed);
     if (written == 0 || written >= needed) return {};
     value.resize(written);
-    return value;
+    return narrow(value);
 }
 
 inline std::string registryString(HKEY root, const wchar_t* subKey, const wchar_t* value) {
@@ -131,7 +134,7 @@ inline std::string runningSimDirectory() {
     for (BOOL ok = Process32FirstW(snapshot, &entry); ok && found.empty();
          ok = Process32NextW(snapshot, &entry)) {
         const std::wstring name(entry.szExeFile);
-        if (name != L"FlightSimulator2024.exe" && name != L"FlightSimulator.exe") continue;
+        if (_wcsicmp(name.c_str(), L"FlightSimulator2024.exe") != 0) continue;
         const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
                                            entry.th32ProcessID);
         if (!process) continue;
@@ -177,7 +180,7 @@ inline std::vector<std::string> installDirectories() {
     for (const auto& steam : steamRoots) {
         add(joinPath(joinPath(joinPath(steam, "steamapps"), "common"),
                      "Microsoft Flight Simulator 2024"));
-        std::ifstream vdf(joinPath(joinPath(steam, "steamapps"), "libraryfolders.vdf"),
+        std::ifstream vdf(std::filesystem::path(widen(joinPath(joinPath(steam, "steamapps"), "libraryfolders.vdf"))),
                           std::ios::binary);
         if (!vdf) continue;
         const std::string text((std::istreambuf_iterator<char>(vdf)),
@@ -219,7 +222,7 @@ inline std::string bridgeDirectory() {
 
 inline bool tryLoad(const std::string& candidate) {
     const std::wstring wide = widen(candidate);
-    if (wide.empty()) return false;
+    if (wide.empty() || !std::filesystem::path(wide).is_absolute()) return false;
     if (GetFileAttributesW(wide.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
     // The game directory must be searchable for the DLL's own dependencies.
     const std::wstring dir = widen(directoryOf(candidate));
@@ -285,6 +288,8 @@ inline bool load() {
 
 #define SimConnect_Open simconnect_runtime::api.SimConnect_Open
 #define SimConnect_Close simconnect_runtime::api.SimConnect_Close
+// Function pointers do not inherit default arguments from SimConnect.h.
+// Calls below explicitly pass the SDK defaults.
 #define SimConnect_AddToDataDefinition simconnect_runtime::api.SimConnect_AddToDataDefinition
 #define SimConnect_RequestDataOnSimObject simconnect_runtime::api.SimConnect_RequestDataOnSimObject
 #define SimConnect_RequestDataOnSimObjectType simconnect_runtime::api.SimConnect_RequestDataOnSimObjectType
@@ -1307,27 +1312,27 @@ struct Runtime {
 
     void registerUserIdentity() {
         if (FAILED(SimConnect_AddToDataDefinition(sim, userIdentityDefinition, "ATC ID", nullptr,
-                                                  SIMCONNECT_DATATYPE_STRING32))) {
+                                                  SIMCONNECT_DATATYPE_STRING32, 0.0f, SIMCONNECT_UNUSED))) {
             status("user_callsign_unavailable");
             return;
         }
         if (FAILED(SimConnect_RequestDataOnSimObject(sim, userIdentityRequest, userIdentityDefinition,
-                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND)))
+                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND, static_cast<SIMCONNECT_DATA_REQUEST_FLAG>(0), 0, 0, 0)))
             status("user_callsign_unavailable");
     }
 
     HRESULT registerTelemetry() {
         for (auto f : vars) {
-            const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64);
+            const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
             if (FAILED(h)) return h;
         }
         if (const auto h = SimConnect_AddToDataDefinition(sim, telemetryDefinition, "TITLE", nullptr,
-                                                          SIMCONNECT_DATATYPE_STRING256); FAILED(h)) return h;
+                                                          SIMCONNECT_DATATYPE_STRING256, 0.0f, SIMCONNECT_UNUSED); FAILED(h)) return h;
         identityInDefinition = SUCCEEDED(SimConnect_AddToDataDefinition(
-            sim, telemetryDefinition, "ATC ID", nullptr, SIMCONNECT_DATATYPE_STRING32));
+            sim, telemetryDefinition, "ATC ID", nullptr, SIMCONNECT_DATATYPE_STRING32, 0.0f, SIMCONNECT_UNUSED));
         if (!identityInDefinition) status("user_callsign_unavailable");
         const auto h = SimConnect_RequestDataOnSimObject(sim, telemetryRequest, telemetryDefinition,
-                                                         SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+                                                         SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND, static_cast<SIMCONNECT_DATA_REQUEST_FLAG>(0), 0, 0, 0);
         if (SUCCEEDED(h))
             registerUserIdentity();
         return h;
@@ -1336,7 +1341,7 @@ struct Runtime {
     void registerTrafficDefinition() {
         auto addNumber = [&](const char* variable, const char* unit) {
             return SimConnect_AddToDataDefinition(sim, trafficDefinition, variable, unit,
-                                                  SIMCONNECT_DATATYPE_FLOAT64);
+                                                  SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
         };
         for (const auto field : traffic::numeric_fields) {
             if (const auto h = addNumber(field.variable.data(), field.unit.data()); FAILED(h)) {
@@ -1345,7 +1350,7 @@ struct Runtime {
             }
         }
         const auto addString = [&](const char* variable, SIMCONNECT_DATATYPE type) {
-            return SimConnect_AddToDataDefinition(sim, trafficDefinition, variable, nullptr, type);
+            return SimConnect_AddToDataDefinition(sim, trafficDefinition, variable, nullptr, type, 0.0f, SIMCONNECT_UNUSED);
         };
         if (const auto h = addString("ATC ID", SIMCONNECT_DATATYPE_STRING32); FAILED(h)) {
             status("traffic_unavailable", h);
@@ -1368,11 +1373,11 @@ struct Runtime {
 
     void requestWeather() {
         for (auto f : weatherVars) {
-            const auto h = SimConnect_AddToDataDefinition(sim, weatherDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64);
+            const auto h = SimConnect_AddToDataDefinition(sim, weatherDefinition, f.var, f.unit, SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
             if (FAILED(h)) { status("sim_weather_unavailable", h); return; }
         }
         const auto h = SimConnect_RequestDataOnSimObject(sim, weatherRequest, weatherDefinition,
-                                                       SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+                                                       SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND, static_cast<SIMCONNECT_DATA_REQUEST_FLAG>(0), 0, 0, 0);
         if (FAILED(h)) status("sim_weather_unavailable", h);
     }
 
@@ -1380,7 +1385,7 @@ struct Runtime {
         for (std::size_t i = 0; i < radioDefinitions.size(); ++i) {
             const DWORD definition = radioDefinitions[i];
             auto add = [&](Fields field) {
-                return SimConnect_AddToDataDefinition(sim, definition, field.var, field.unit, SIMCONNECT_DATATYPE_FLOAT64);
+                return SimConnect_AddToDataDefinition(sim, definition, field.var, field.unit, SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
             };
             if (i < 2) {
                 if (const auto h = add(radioFrequencyVars[i]); FAILED(h)) {
@@ -1393,31 +1398,31 @@ struct Runtime {
                 continue;
             }
             const auto h = SimConnect_RequestDataOnSimObject(sim, radioRequests[i], definition,
-                     SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+                     SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND, static_cast<SIMCONNECT_DATA_REQUEST_FLAG>(0), 0, 0, 0);
             if (FAILED(h)) status("radio_readback_unavailable", h);
             else radioRegistered[i] = true;
         }
         // A missing standby/metadata SimVar must not disable active frequency or TX telemetry.
         for (const auto& channel : radio::standby_channels) {
             auto h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.variable,
-                                                    "Hz", SIMCONNECT_DATATYPE_FLOAT64);
+                                                    "Hz", SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
             if (SUCCEEDED(h))
                 h = SimConnect_RequestDataOnSimObject(sim, channel.request, channel.definition,
-                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND, static_cast<SIMCONNECT_DATA_REQUEST_FLAG>(0), 0, 0, 0);
             if (FAILED(h)) status("radio_standby_unavailable", h);
         }
         for (const auto& channel : radio::metadata_channels) {
             auto h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.available_var,
-                                                    "bool", SIMCONNECT_DATATYPE_FLOAT64);
+                                                    "bool", SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
             if (SUCCEEDED(h))
                 h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.status_var,
-                                                   "number", SIMCONNECT_DATATYPE_FLOAT64);
+                                                   "number", SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
             if (SUCCEEDED(h))
                 h = SimConnect_AddToDataDefinition(sim, channel.definition, channel.spacing_var,
-                                                   "number", SIMCONNECT_DATATYPE_FLOAT64);
+                                                   "number", SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
             if (SUCCEEDED(h))
                 h = SimConnect_RequestDataOnSimObject(sim, channel.request, channel.definition,
-                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
+                                                      SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND, static_cast<SIMCONNECT_DATA_REQUEST_FLAG>(0), 0, 0, 0);
             if (FAILED(h)) status("radio_metadata_unavailable", h);
         }
         const auto input = GetStdHandle(STD_INPUT_HANDLE);

@@ -79,7 +79,7 @@ public sealed class HostSimConnectRuntimeDetectorTests
     }
 
     [TestMethod]
-    public async Task OneClick_MissingRuntime_FailsBeforeLaunchingBridge()
+    public async Task OneClick_ManagedProbeMiss_DoesNotBlockNativeConnection()
     {
         var dir = Path.Combine(Path.GetTempPath(), "atc-simconnect-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "bridge"));
@@ -98,15 +98,23 @@ public sealed class HostSimConnectRuntimeDetectorTests
                         HostSimConnectRuntimeDetector.MissingGuidance)
                 });
             var result = await connector.ConnectAsync(null);
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual(HostBridgeOneClickFailure.SimConnectRuntimeMissing, result.Failure);
-            Assert.AreEqual(0, starts);
-            StringAssert.Contains(result.Message, "不需要手动找 DLL");
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual(HostBridgeOneClickFailure.None, result.Failure);
+            Assert.AreEqual(1, starts);
+            await connector.DisposeAsync();
         }
         finally
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    private sealed class ConnectedHandle : IBridgeConnectionHandle
+    {
+        public bool IsConnected => true;
+        public bool HasExited => false;
+        public string? FailureReason => null;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class CountingLauncher(Action onStart) : IBridgeConnectionLauncher
@@ -115,7 +123,7 @@ public sealed class HostSimConnectRuntimeDetectorTests
             string bridgePath, CancellationToken cancellationToken)
         {
             onStart();
-            throw new InvalidOperationException("must not launch");
+            return Task.FromResult<IBridgeConnectionHandle>(new ConnectedHandle());
         }
     }
 }

@@ -761,6 +761,8 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                 while (true)
                 {
                     var first = await Task.WhenAny(pending).ConfigureAwait(false);
+                    if (opened.Task.IsFaulted)
+                        await opened.Task.ConfigureAwait(false);
                     await first.ConfigureAwait(false);
                     if (first == opened.Task)
                     {
@@ -1178,8 +1180,12 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                         case "telemetry_stale":
                             InvalidateTelemetry();
                             break;
-                        case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed"
-                            or "simconnect_runtime_missing":
+                        case "simconnect_runtime_missing":
+                            // Preserve the native loader's own failure through
+                            // the startup acknowledgement and supervisor.
+                            opened.TrySetException(new InvalidOperationException("simconnect_runtime_missing"));
+                            Stop(); break;
+                        case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed":
                             Stop(); break;
                     }
                     return;

@@ -1,3 +1,9 @@
+## 2026-12-30 · SimConnect 动态加载接管修正（未实机验证）
+
+- 在既有 main 自动加载实现基础上修正 12 处 AddToDataDefinition 及 6 处 RequestDataOnSimObject 的间接调用默认参数缺失；Windows 构建新增 PE 依赖检查，禁止静态链接 SimConnect DLL。
+- 原生 Bridge 权威探测 MSFS 2024，支持 Unicode 环境变量路径，忽略相对 DLL 路径和 MSFS 2020 进程；Host 不再用额外托管检测阻断原生连接，缺失状态保留到一键连接诊断。未改机场识别、运行规则、频率、UI 或其他模块。
+- 本地 C++ 动态加载候选单测通过；新增 Host.Core 两条回归覆盖（托管检测漏报仍连接、原生缺失指导），等待 CI 的 .NET / 官方 SDK MSVC 构建及打包。未实机验证、不勾选新增 PC 项目。
+
 ## 2026-12-30 · SimConnect 依赖彻底解决（自动加载游戏自带组件，离线，未实机验证）
 
 - 许可核实：MSFS 2024 SimConnect.dll/SimConnect.msi 再分发无公开授权确认（DevSupport 多帖未获授权答复），继续禁止打包，清单与打包脚本对 SimConnect.dll/SimConnect_internal.dll/SimConnect.msi 三名 fail-closed。依据与方案见 docs/SIMCONNECT_RUNTIME.md。

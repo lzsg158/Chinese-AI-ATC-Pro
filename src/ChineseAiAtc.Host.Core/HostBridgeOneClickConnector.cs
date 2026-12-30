@@ -56,9 +56,9 @@ public sealed record HostBridgeOneClickOptions
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
-    /// Optional pre-launch SimConnect runtime detection. When supplied and
-    /// no game/SDK-provided copy exists, connect fails before launching the
-    /// Bridge with plain-language repair guidance (never "find a DLL").
+    /// Optional diagnostic hint. A missing result must not prevent the native
+    /// Bridge from loading a valid runtime using its own Windows probes.
+    /// Only used to supplement a failed native connection attempt.
     /// </summary>
     public Func<HostSimConnectRuntimeResult>? SimConnectRuntimeDetector { get; init; }
 
@@ -198,26 +198,6 @@ public sealed class HostBridgeOneClickConnector : IAsyncDisposable
                 bridgePath = discovered;
             }
 
-            if (_options.SimConnectRuntimeDetector is { } detectRuntime)
-            {
-                HostSimConnectRuntimeResult runtime;
-                try
-                {
-                    runtime = detectRuntime();
-                }
-                catch (Exception)
-                {
-                    runtime = new HostSimConnectRuntimeResult(false, null,
-                        HostSimConnectRuntimeSource.NotFound,
-                        HostSimConnectRuntimeDetector.MissingGuidance);
-                }
-                if (!runtime.Found)
-                {
-                    return Fail(HostBridgeOneClickFailure.SimConnectRuntimeMissing,
-                        runtime.Message);
-                }
-            }
-
             SetStatus(HostBridgeOneClickState.Starting, "正在启动 Bridge…");
             IBridgeConnectionHandle handle;
             try
@@ -257,12 +237,23 @@ public sealed class HostBridgeOneClickConnector : IAsyncDisposable
                 {
                     var reason = handle.FailureReason;
                     await DisposeQuietlyAsync(handle).ConfigureAwait(false);
+                    if (reason?.Contains("simconnect_runtime_missing", StringComparison.Ordinal) == true)
+                        return Fail(HostBridgeOneClickFailure.SimConnectRuntimeMissing,
+                            HostSimConnectRuntimeDetector.MissingGuidance);
+                    string? diagnostic = null;
+                    try
+                    {
+                        if (_options.SimConnectRuntimeDetector?.Invoke() is { Found: false } probe)
+                            diagnostic = probe.Message;
+                    }
+                    catch (Exception) { /* Diagnostic only; preserve the native failure. */ }
                     return Fail(HostBridgeOneClickFailure.ExitedBeforeReady,
                         "Bridge 在连接成功前已退出"
                         + (string.IsNullOrWhiteSpace(reason) ? "。" : $"：{reason}。")
                         + "常见原因：MSFS 2024 未运行或未进入飞行，或游戏自带的 SimConnect 组件损坏"
                         + "（请在 Steam / Xbox 应用里对 MSFS 2024 做一次验证/修复；不需要手动找 DLL，"
-                        + "也不需要安装开发 SDK）。");
+                        + "也不需要安装开发 SDK）。"
+                        + (string.IsNullOrWhiteSpace(diagnostic) ? "" : $" 检测提示：{diagnostic}"));
                 }
                 if (waited >= _options.ReadyTimeout)
                 {

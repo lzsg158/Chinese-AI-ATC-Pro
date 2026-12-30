@@ -64,7 +64,14 @@ $object = Join-Path $OutDir 'bridge.obj'
 # via LoadLibraryExW from the user's own game/SDK installation.
 & cl.exe /nologo /std:c++20 /utf-8 /O2 /EHsc /MT /W4 "/I$headers" "/Fo$object" "/Fe$executable" $source /link /MACHINE:X64 shlwapi.lib user32.lib ws2_32.lib advapi32.lib
 if ($LASTEXITCODE -ne 0) { throw "MSVC native bridge compile/link failed: $LASTEXITCODE" }
-Write-BuildStage 'completed' 'Official SDK native Bridge compile/link completed.'
+Write-BuildStage 'verify_runtime_imports' 'Checking that Bridge has no static SimConnect DLL dependency.'
+$imports = & dumpbin.exe /DEPENDENTS $executable 2>&1
+if ($LASTEXITCODE -ne 0) { throw "Unable to inspect native Bridge imports: $LASTEXITCODE" }
+$imports | Write-Output
+if (($imports -join "`n") -match '(?im)^\s*SimConnect(?:_internal)?\.dll\s*$') {
+    throw 'Bridge unexpectedly imports a SimConnect DLL. The player must not need an SDK or a manually installed DLL.'
+}
+Write-BuildStage 'completed' 'Official SDK native Bridge compile/link completed; no static SimConnect DLL dependency.'
 $sha = [System.Security.Cryptography.SHA256]::Create()
 try {
     $stream = [System.IO.File]::OpenRead($executable)

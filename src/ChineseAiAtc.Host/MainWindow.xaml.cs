@@ -704,15 +704,11 @@ public partial class MainWindow : Window
             AppendLog("已启动 Bridge 监督器（实验性本机接入）。");
             return supervisor;
         });
+        // The native Bridge is authoritative: it can locate the running
+        // simulator via Windows process APIs and actually validate DLL exports.
+        // A separate managed filesystem probe must not block its launch.
         _bridgeOneClick = new HostBridgeOneClickConnector(
-            launcher, AppContext.BaseDirectory,
-            new HostBridgeOneClickOptions
-            {
-                // No SDK / no manual DLL: detect the game-provided
-                // SimConnect_internal.dll before launching the Bridge.
-                SimConnectRuntimeDetector =
-                    new HostSimConnectRuntimeDetector().Detect
-            });
+            launcher, AppContext.BaseDirectory);
         _bridgeOneClick.StatusChanged += (_, statusText) =>
             Dispatcher.Invoke(() => SetBridgeStatus(statusText));
         _bridgeConnectCts?.Dispose();

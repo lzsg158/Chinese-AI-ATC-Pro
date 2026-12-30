@@ -26,19 +26,20 @@
 
 ## 实现（调用链）
 
-1. Host 一键连接（`HostBridgeOneClickConnector`）启动 Bridge 前先跑
-   `HostSimConnectRuntimeDetector.Detect()`：运行中游戏进程目录 →
-   注册表卸载项 InstallLocation / Steam（含 libraryfolders.vdf 多库）/
-   Xbox·Microsoft Store 常见路径 → Bridge 目录 → SDK 根目录（兜底）。
-   找不到时不启动 Bridge，直接给合规引导：启动游戏进飞行，或在
-   Steam / Xbox 应用对 MSFS 2024 验证/修复；明示不需要手动找 DLL、
-   不需要装开发 SDK。
+1. Host 一键连接（`HostBridgeOneClickConnector`）直接启动已校验的
+   Bridge。独立的托管文件探测仅供诊断，不能因无法读取游戏进程路径
+   或安装位置而阻止原生 Bridge 尝试连接。只有原生连接回执才算成功。
+   原生加载失败时给出启动游戏/在 Steam 或 Xbox 验证修复游戏的引导，
+   不要求玩家找 DLL 或安装开发 SDK。
 2. Bridge（`sdk/bridge.cpp` + `sdk/simconnect_loader.hpp`）不链接
    `SimConnect.lib`（构建只用官方头文件类型），启动时按同一顺序生成
    候选路径（运行中 `FlightSimulator2024.exe` 目录优先），用
    `LoadLibraryExW`（含游戏目录依赖搜索）加载，并 fail-closed 校验
    全部 14 个所需导出；任一候选不合格自动试下一个，全部失败输出
    `simconnect_runtime_missing` 并退出，Host 显示上述引导。
+   原有 18 处使用 SDK 默认参数的调用已显式传入相同默认值，
+   保证函数指针调用的签名完整；MSVC 构建后使用 `dumpbin /DEPENDENTS`
+   拒绝任何静态 SimConnect DLL 依赖。
 3. 打包（`tools/package_unified_host_bridge.ps1`、
    `HostUnifiedPackageManifest`）：禁止打包三个 SimConnect 文件名，
    清单把该依赖记为游戏安装自动提供，README 说明零手动。
@@ -47,9 +48,10 @@
 ## 验证状态与边界
 
 - 离线已验：候选路径顺序/去重/Steam 库解析/检测器来源优先级/
-  一键连接缺失拦截（C++ `simconnect_loader_test` + Host.Core 测试）。
+  一键连接失效诊断（C++ `simconnect_loader_test` + Host.Core 测试）。
+  本次修正新增原生缺失提示及托管探测不阻断测试，完整 Windows CI 待确认。
 - **未实机验证**：在未安装开发 SDK 的 Windows + MSFS 2024 环境一键
-  连接成功，仍需 lin 在新机（或卸载 SDK 后）实测：解压一体包 →
+  连接成功，仍需在不依赖 SDK 的游戏环境实测（不要求用户卸载现有 SDK）：解压一体包 →
   启动游戏进飞行 → 一键连接 → 截图/日志确认识别与遥测。
   在此之前不得宣称无 SDK 环境已通过。
 - 若游戏目录 DLL 导出与 SDK 头文件不一致，Bridge 会拒绝加载并报

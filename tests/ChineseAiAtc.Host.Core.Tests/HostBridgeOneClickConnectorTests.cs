@@ -184,6 +184,28 @@ public sealed class HostBridgeOneClickConnectorTests
     }
 
     [TestMethod]
+    public async Task Connect_NativeLoaderMissing_ReportsRepairGuidance()
+    {
+        MakeBundledBridge();
+        var handle = new FakeHandle
+        {
+            HasExited = true,
+            FailureReason = "InvalidOperationException: simconnect_runtime_missing"
+        };
+        var launcher = new FakeLauncher(_ => handle);
+        await using var connector = MakeConnector(launcher);
+
+        var result = await connector.ConnectAsync(null);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(HostBridgeOneClickFailure.SimConnectRuntimeMissing, result.Failure);
+        Assert.AreEqual(1, launcher.StartCount);
+        Assert.IsTrue(handle.Disposed);
+        StringAssert.Contains(result.Message, "不需要手动找 DLL");
+        Assert.AreEqual(HostBridgeOneClickState.Idle, connector.State);
+    }
+
+    [TestMethod]
     public async Task Connect_NeverReady_TimesOutInsteadOfClaimingConnected()
     {
         MakeBundledBridge();
