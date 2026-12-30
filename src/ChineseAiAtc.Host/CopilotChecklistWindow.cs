@@ -54,6 +54,7 @@ public sealed class CopilotChecklistWindow : Window
         HostChecklistAircraftLinkWorkspace? links = null,
         HostCopilotChecklistWorkspace? workspace = null)
     {
+        ProductWindowChrome.Apply(this);
         _workspace = workspace ?? new HostCopilotChecklistWorkspace(audio: audio);
         _sessions = sessions;
         _aircraftKey = string.IsNullOrWhiteSpace(aircraftKey) ? null : aircraftKey.Trim();

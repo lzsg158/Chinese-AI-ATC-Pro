@@ -5,8 +5,18 @@
         MinHeight="480" MinWidth="760" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="14">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="当前机场" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="查看当前机场的席位、区调与交接路线。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -66,5 +76,7 @@
                 </DataGrid>
             </TabItem>
         </TabControl>
+    </Grid>
+        </Border>
     </Grid>
 </Window>

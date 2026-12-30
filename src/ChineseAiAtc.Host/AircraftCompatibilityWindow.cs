@@ -51,6 +51,7 @@ public sealed class AircraftCompatibilityWindow : Window
     public AircraftCompatibilityWindow(HostFlightPlanCoordinator coordinator,
         string aircraftKey, LiveAirportBridgeSupervisor? bridgeSupervisor)
     {
+        ProductWindowChrome.Apply(this);
         _coordinator = coordinator;
         _key = aircraftKey;
         _bridge = bridgeSupervisor;

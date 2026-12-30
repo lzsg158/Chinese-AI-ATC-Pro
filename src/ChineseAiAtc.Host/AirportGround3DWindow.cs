@@ -42,6 +42,7 @@ public sealed class AirportGround3DWindow : Window
 
     public AirportGround3DWindow(HostAirportGround3DWorkspace workspace, Func<BridgeDiagnosticSnapshot?> readBridge)
     {
+        ProductWindowChrome.Apply(this);
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _readBridge = readBridge ?? throw new ArgumentNullException(nameof(readBridge));
         Title = "3D 机场地面图（离线，2D 备用）";
@@ -269,7 +270,7 @@ public sealed class AirportGround3DWindow : Window
         }
 
         _cameraControls.IsEnabled = state.EffectiveMode == AirportGroundViewMode.ThreeD;
-        _status.Foreground = state.FallbackReason is null ? Brushes.DarkGreen : Brushes.DarkGoldenrod;
+        _status.Foreground = state.FallbackReason is null ? Brushes.LightGreen : Brushes.Khaki;
         _status.Text = state.FallbackReason is { } reason
             ? $"当前 2D（自动回退）：{reason}" + (state.GroundMap.Map is null ? " " + state.GroundMap.Message : "")
             : state.EffectiveMode == AirportGroundViewMode.ThreeD

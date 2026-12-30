@@ -29,6 +29,7 @@ public sealed class AiracReviewWindow : Window
     public AiracReviewWindow(HostFlightPlanCoordinator coordinator, string aircraftKey,
         HostFlightPlanResult preview)
     {
+        ProductWindowChrome.Apply(this);
         _key = aircraftKey;
         _preview = preview;
         _workspace = new HostAiracReviewWorkspace(coordinator);

@@ -4,8 +4,18 @@
         Title="云备份目录（可选）" Height="560" Width="820" WindowStartupLocation="CenterOwner" MinWidth="640" MinHeight="480" ResizeMode="CanResizeWithGrip"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <DockPanel Margin="12">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="云备份目录" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="把航班记录备份到你指定的本地或已同步文件夹。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <DockPanel Margin="0">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="1. 选择备份文件夹　2. 启用并保存　3. 备份全部航班或恢复选中备份。程序只写入你指定的本地/已同步文件夹，不连接云服务，也不确认网盘同步成功。"
                        TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,0,0,8"/>
@@ -32,7 +42,11 @@
             <ListBox x:Name="BackupsList" Height="120"/>
             <TextBlock x:Name="StatusText" Text="" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#7FD3FF"/>
         </StackPanel>
-        <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
-                 HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" Margin="0,8,0,0"/>
+        <Expander Header="高级：操作日志" IsExpanded="False" Margin="0,8,0,0">
+            <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+        </Expander>
     </DockPanel>
+        </Border>
+    </Grid>
 </Window>

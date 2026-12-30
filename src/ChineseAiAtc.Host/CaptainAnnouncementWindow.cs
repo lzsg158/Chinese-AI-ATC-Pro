@@ -37,6 +37,7 @@ public sealed class CaptainAnnouncementWindow : Window
         HostCaptainAnnouncementWorkspace announcements,
         string aircraftKey)
     {
+        ProductWindowChrome.Apply(this);
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _announcements = announcements ?? throw new ArgumentNullException(nameof(announcements));
         _key = aircraftKey?.Trim() ?? throw new ArgumentNullException(nameof(aircraftKey));

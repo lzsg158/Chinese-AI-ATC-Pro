@@ -1,12 +1,22 @@
 <Window x:Class="ChineseAiAtc.Host.AudioSettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="音频设置" Height="700" Width="680" MinHeight="650" MinWidth="620"
+        Title="音频设置" Height="760" Width="680" MinHeight="680" MinWidth="620"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="音频设置" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="按角色保存本机音色、音量与语速配置。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -96,8 +106,8 @@
         <TextBlock Grid.Row="8" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="语言音色编号 留空时使用默认音色编号。输出通道留空表示使用默认通道；不同通道只有在映射到不同物理输出时才可并行。音量和语速仅是本应用的本地输入范围。" />
 
-        <Border Grid.Row="9" Margin="0,12,0,0" BorderBrush="#DDD" BorderThickness="1"
-                CornerRadius="4" Padding="10" VerticalAlignment="Top">
+        <Border Grid.Row="9" Style="{StaticResource ProductCard}" Margin="0,12,0,0"
+                Padding="12,10" VerticalAlignment="Top">
             <TextBlock x:Name="SelectedProfileText" TextWrapping="Wrap"
                        Text="请选择角色查看当前配置。" />
         </Border>
@@ -109,10 +119,12 @@
                     HorizontalAlignment="Right">
             <Button x:Name="ResetButton" Padding="14,5" Content="全部恢复默认"
                     Click="ResetButton_Click" />
-            <Button x:Name="ApplyButton" Margin="8,0,0,0" Padding="14,5"
+            <Button x:Name="ApplyButton" Style="{StaticResource ProductPrimaryButton}" Margin="8,0,0,0" Padding="14,5"
                     Content="应用并保存" Click="ApplyButton_Click" />
             <Button x:Name="CloseButton" Margin="8,0,0,0" Padding="14,5"
                     Content="关闭" IsCancel="True" Click="CloseButton_Click" />
         </StackPanel>
+    </Grid>
+        </Border>
     </Grid>
 </Window>

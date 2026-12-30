@@ -37,6 +37,7 @@ public sealed class CrewEventRecordingWindow : Window
         ChineseAiAtc.Host.Core.HostCrewEventRecorder? recorder,
         ChineseAiAtc.Host.Core.HostCrewEventSettingsStore? settingsStore)
     {
+        ProductWindowChrome.Apply(this);
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _recorder = recorder;
         _settingsStore = settingsStore;

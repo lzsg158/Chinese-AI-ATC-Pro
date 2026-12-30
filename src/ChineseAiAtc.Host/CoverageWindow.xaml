@@ -5,8 +5,18 @@
         MinHeight="640" MinWidth="920" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="机场与频率覆盖" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="查看频率计划与机场设施映射的真实覆盖和缺项。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -15,7 +25,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="机场与频率覆盖" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0"
                        Text="查看频率计划和机场设施映射的真实覆盖与缺项。未覆盖、未核验会如实列出，不冒充全部可用。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
@@ -84,12 +93,14 @@
                    TextWrapping="Wrap" Foreground="#7FD3FF" Text="正在读取覆盖数据。" />
         <StackPanel Grid.Row="3" Margin="0,12,0,0" Orientation="Horizontal"
                     HorizontalAlignment="Right">
-            <Button x:Name="RefreshButton" Padding="14,5" Content="重新读取"
+            <Button x:Name="RefreshButton" Style="{StaticResource ProductPrimaryButton}" Padding="14,5" Content="重新读取"
                     Click="RefreshButton_Click" />
             <Button x:Name="RoutePreviewButton" Margin="8,0,0,0" Padding="14,5"
                     Content="航线预览..." Click="RoutePreviewButton_Click" />
             <Button Margin="8,0,0,0" Padding="14,5" Content="关闭" IsCancel="True"
                     Click="CloseButton_Click" />
         </StackPanel>
+    </Grid>
+        </Border>
     </Grid>
 </Window>

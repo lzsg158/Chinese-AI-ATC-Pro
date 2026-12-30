@@ -1,93 +1,167 @@
 <Window x:Class="ChineseAiAtc.Host.AirportMapWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="机场地图" Height="780" Width="1120"
-        MinHeight="640" MinWidth="900" WindowStartupLocation="CenterOwner"
+        Title="机场地图" Height="820" Width="1160"
+        MinHeight="660" MinWidth="920" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="170" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0">
-            <TextBlock Text="机场地图" Foreground="White" FontSize="22" FontWeight="Bold" />
-            <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0"
-                       Text="动态机场识别及设施加载等待 PC-01 提供正式接口，接口接通前这里如实显示未加载原因，不补造坐标；手工请求文件在高级模式中。" />
-            <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
-                      Content="高级模式（手工地图请求文件）"
-                      Checked="AdvancedModeCheckBox_Changed"
-                      Unchecked="AdvancedModeCheckBox_Changed" />
-        </StackPanel>
+        <!-- Header card: current airport + automatic load status -->
+        <Border Grid.Row="0" Style="{StaticResource ProductCard}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="AirportTitleText" Text="机场地图"
+                               Style="{StaticResource ProductSectionTitle}" Margin="0" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,6,12,0"
+                               Style="{StaticResource ProductMutedText}"
+                               Text="打开窗口即自动读取当前识别机场在模拟器中的设施几何（跑道、滑行道、机位），无需导入文件。几何来自当前场景，仅供地面查看，不是滑行许可。" />
+                    <TextBlock x:Name="StatusText" TextWrapping="Wrap" Margin="0,8,12,0"
+                               Foreground="#7FD3FF" />
+                    <TextBlock x:Name="OwnshipStatusText" TextWrapping="Wrap" Margin="0,4,12,0"
+                               Style="{StaticResource ProductMutedText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                    <Button x:Name="RetryButton" Content="重新加载" MinWidth="104"
+                            Style="{StaticResource ProductPrimaryButton}"
+                            Click="RetryButton_Click" />
+                    <Button x:Name="FitButton" Content="适配全图" MinWidth="104" Margin="0,8,0,0"
+                            Click="FitButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
 
-        <Grid x:Name="RequestPanel" Grid.Row="1" Margin="0,10,0,0" Visibility="Collapsed">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="请求文件：" />
-            <TextBox x:Name="RequestPathTextBox" Grid.Column="1" Margin="6,0,0,0" Padding="4,2" />
-            <Button x:Name="BrowseButton" Grid.Column="2" Margin="8,0,0,0" Padding="12,3"
-                    Content="选择..." Click="BrowseButton_Click" />
-            <Button x:Name="RenderButton" Grid.Column="3" Margin="8,0,0,0" Padding="12,3"
-                    Content="生成地图" Click="RenderButton_Click" />
-        </Grid>
+        <!-- Map card -->
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <WrapPanel Grid.Row="0" Margin="0,0,0,10" VerticalAlignment="Center">
+                    <CheckBox x:Name="RunwayLayerCheckBox" Content="跑道" IsChecked="True"
+                              Margin="0,0,16,0" Checked="LayerCheckBox_Changed"
+                              Unchecked="LayerCheckBox_Changed" />
+                    <CheckBox x:Name="TaxiwayLayerCheckBox" Content="滑行道" IsChecked="True"
+                              Margin="0,0,16,0" Checked="LayerCheckBox_Changed"
+                              Unchecked="LayerCheckBox_Changed" />
+                    <CheckBox x:Name="ApronLayerCheckBox" Content="机坪" IsChecked="True"
+                              Margin="0,0,16,0" Checked="LayerCheckBox_Changed"
+                              Unchecked="LayerCheckBox_Changed" />
+                    <CheckBox x:Name="StandLayerCheckBox" Content="机位" IsChecked="True"
+                              Margin="0,0,16,0" Checked="LayerCheckBox_Changed"
+                              Unchecked="LayerCheckBox_Changed" />
+                    <CheckBox x:Name="OwnshipLayerCheckBox" Content="本机位置" IsChecked="True"
+                              Margin="0,0,16,0" Checked="LayerCheckBox_Changed"
+                              Unchecked="LayerCheckBox_Changed" />
+                    <CheckBox x:Name="RouteLayerCheckBox" Content="滑行路线" IsChecked="True"
+                              Margin="0,0,16,0" Checked="LayerCheckBox_Changed"
+                              Unchecked="LayerCheckBox_Changed" />
+                    <Button x:Name="ZoomInButton" Content="＋" MinWidth="40" Padding="8,3"
+                            Click="ZoomInButton_Click" />
+                    <Button x:Name="ZoomOutButton" Content="－" MinWidth="40" Padding="8,3"
+                            Margin="6,0,0,0" Click="ZoomOutButton_Click" />
+                    <TextBlock Margin="14,0,0,0" VerticalAlignment="Center"
+                               Style="{StaticResource ProductMutedText}"
+                               Text="滚轮缩放，拖动平移；图层开关只改变显示。" />
+                </WrapPanel>
 
-        <Grid x:Name="EvaluationPanel" Grid.Row="2" Margin="0,8,0,0" Visibility="Collapsed">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="评估时间（UTC，留空=当前）：" />
-            <TextBox x:Name="EvaluationTimeTextBox" Grid.Column="1" Width="230" Margin="6,0,0,0"
-                     Padding="4,4" ToolTip="例如 2026-12-26T00:00:00Z；也接受带时区偏移的时间并换算为 UTC" />
-            <TextBlock Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center"
-                       Foreground="#A9C0D8" Text="要素 observedAtUtc 必须在此时间之前 30 秒内。" />
-        </Grid>
+                <Border Grid.Row="1" CornerRadius="12" ClipToBounds="True"
+                        Background="#0A1622" BorderBrush="{StaticResource ProductBorderBrush}"
+                        BorderThickness="1">
+                    <Grid x:Name="MapHost">
+                        <Canvas x:Name="MapCanvas" Background="#0A1622" ClipToBounds="True" />
+                        <Canvas x:Name="OverlayCanvas" Background="Transparent"
+                                ClipToBounds="True" IsHitTestVisible="False" />
+                        <Border x:Name="RouteHudPanel" Visibility="Collapsed"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Margin="12" CornerRadius="10" Padding="12,8"
+                                Background="#CC10273D"
+                                BorderBrush="{StaticResource ProductBorderBrush}"
+                                BorderThickness="1">
+                            <TextBlock x:Name="RouteHudText" TextWrapping="Wrap"
+                                       Foreground="#B7F0C0" FontSize="13" />
+                        </Border>
+                        <Border x:Name="EmptyStatePanel" Visibility="Collapsed"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                MaxWidth="560" CornerRadius="14" Padding="24,20"
+                                Background="{StaticResource ProductSurfaceBrush}"
+                                BorderBrush="{StaticResource ProductBorderBrush}"
+                                BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="设施几何未加载" FontSize="17"
+                                           FontWeight="SemiBold" Foreground="White"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock x:Name="EmptyStateText" TextWrapping="Wrap"
+                                           Margin="0,10,0,0" TextAlignment="Center"
+                                           Style="{StaticResource ProductMutedText}" />
+                                <Button x:Name="EmptyRetryButton" Content="重试"
+                                        MinWidth="120" Margin="0,16,0,0"
+                                        HorizontalAlignment="Center"
+                                        Style="{StaticResource ProductPrimaryButton}"
+                                        Click="RetryButton_Click" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
 
-        <TextBlock x:Name="StatusText" Grid.Row="3" Margin="0,8,0,0"
-                   TextWrapping="Wrap" Foreground="#7FD3FF" />
-
-        <StackPanel Grid.Row="4" Margin="0,8,0,0">
-            <StackPanel Orientation="Horizontal">
-                <CheckBox x:Name="RunwayLayerCheckBox" Content="跑道 Runways" Margin="0,0,16,0"
-                          Checked="LayerCheckBox_Changed" Unchecked="LayerCheckBox_Changed" />
-                <CheckBox x:Name="TaxiwayLayerCheckBox" Content="滑行道 Taxiways" Margin="0,0,16,0"
-                          Checked="LayerCheckBox_Changed" Unchecked="LayerCheckBox_Changed" />
-                <CheckBox x:Name="ApronLayerCheckBox" Content="机坪 Aprons" Margin="0,0,16,0"
-                          Checked="LayerCheckBox_Changed" Unchecked="LayerCheckBox_Changed" />
-                <CheckBox x:Name="StandLayerCheckBox" Content="机位 Stands" Margin="0,0,16,0"
-                          Checked="LayerCheckBox_Changed" Unchecked="LayerCheckBox_Changed" />
-                <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#A9C0D8"
-                           Text="图层开关只改变显示，不改变证据判断。" />
+        <!-- Advanced / diagnostics: manual request file stays available, collapsed -->
+        <Expander Grid.Row="2" Margin="0,12,0,0" IsExpanded="False"
+                  Header="高级 / 诊断（手工地图请求文件、图层与数据来源）">
+            <StackPanel Margin="4,10,4,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="请求文件：" />
+                    <TextBox x:Name="RequestPathTextBox" Grid.Column="1" Margin="6,0,0,0" />
+                    <Button x:Name="BrowseButton" Grid.Column="2" Margin="8,0,0,0"
+                            Content="选择..." Click="BrowseButton_Click" />
+                    <Button x:Name="RenderButton" Grid.Column="3" Margin="8,0,0,0"
+                            Content="生成地图" Click="RenderButton_Click" />
+                </Grid>
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" VerticalAlignment="Center"
+                               Text="评估时间（UTC，留空=当前）：" />
+                    <TextBox x:Name="EvaluationTimeTextBox" Grid.Column="1" Width="230"
+                             Margin="6,0,0,0"
+                             ToolTip="例如 2026-12-26T00:00:00Z；也接受带时区偏移的时间并换算为 UTC" />
+                    <TextBlock Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Style="{StaticResource ProductMutedText}"
+                               Text="要素 observedAtUtc 必须在此时间之前 30 秒内。手工文件仅作诊断，自动加载不依赖它。" />
+                </Grid>
+                <TextBox x:Name="DetailsTextBox" IsReadOnly="True" TextWrapping="Wrap"
+                         Height="150" Margin="0,10,0,0"
+                         VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
+                         AcceptsReturn="True" />
             </StackPanel>
-            <ScrollViewer Margin="0,8,0,0" HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto" Background="#0F2438"
-                          BorderBrush="#CCC" BorderThickness="1">
-                <Canvas x:Name="MapCanvas" Width="960" Height="560" Background="#0F2438"
-                        ClipToBounds="True" />
-            </ScrollViewer>
-        </StackPanel>
+        </Expander>
 
-        <GroupBox Grid.Row="5" Margin="0,10,0,0" Header="图层说明、要素清单与问题（只读）" Padding="8">
-            <TextBox x:Name="DetailsTextBox" IsReadOnly="True" TextWrapping="Wrap"
-                     BorderThickness="0" Background="Transparent"
-                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" AcceptsReturn="True" />
-        </GroupBox>
-
-        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right"
-                    Margin="0,10,0,0">
-            <Button x:Name="CloseButton" Padding="14,4" Content="关闭" Click="CloseButton_Click" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right"
+                    Margin="0,12,0,0">
+            <Button x:Name="CloseButton" MinWidth="104" Content="关闭"
+                    Click="CloseButton_Click" />
         </StackPanel>
     </Grid>
 </Window>

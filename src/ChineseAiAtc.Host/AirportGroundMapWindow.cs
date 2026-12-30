@@ -35,6 +35,7 @@ public sealed class AirportGroundMapWindow : Window
 
     public AirportGroundMapWindow(HostAirportGroundMapWorkspace workspace, Func<BridgeDiagnosticSnapshot?> readBridge)
     {
+        ProductWindowChrome.Apply(this);
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _readBridge = readBridge ?? throw new ArgumentNullException(nameof(readBridge));
         Title = "机场地面图";
@@ -167,7 +168,7 @@ public sealed class AirportGroundMapWindow : Window
         {
             var result = _workspace.SaveFile(dialog.FileName);
             _status.Text = result.Message;
-            _status.Foreground = result.Succeeded ? Brushes.DarkGreen : Brushes.Firebrick;
+            _status.Foreground = result.Succeeded ? Brushes.LightGreen : Brushes.LightCoral;
         }
     }
 
@@ -177,9 +178,9 @@ public sealed class AirportGroundMapWindow : Window
         _status.Text = state.Message;
         // Errors/warnings stay visible in the normal view, never only
         // inside the collapsed diagnostics section.
-        _status.Foreground = state.Map?.Status == AirportMapStatus.Accepted ? Brushes.DarkGreen
-            : state.Map is null && state.Issues.Count > 0 ? Brushes.Firebrick
-            : Brushes.DarkGoldenrod;
+        _status.Foreground = state.Map?.Status == AirportMapStatus.Accepted ? Brushes.LightGreen
+            : state.Map is null && state.Issues.Count > 0 ? Brushes.LightCoral
+            : Brushes.Khaki;
         _save.IsEnabled = state.CanSave;
         _surface.SetMap(state.Map);
         _details.Text = BuildDetails(state);

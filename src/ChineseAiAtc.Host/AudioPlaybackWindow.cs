@@ -62,6 +62,7 @@ public sealed class AudioPlaybackWindow : Window
 
     public AudioPlaybackWindow(HostAudioPlaybackWorkspace workspace)
     {
+        ProductWindowChrome.Apply(this);
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         Title = _workspace.IsDeviceManaged ? "音频控制台（设备状态与历史）" : "音频控制台（离线演示与历史）";
         Width = 860;

@@ -5,8 +5,18 @@
         MinHeight="560" MinWidth="780" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="ATIS 播报" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="查看当前 ATIS 版次并手动播报；真实播放未接通时会明确标注。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -19,7 +29,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="ATIS 播报" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0"
                        Text="自动天气数据与真实播报能力等待主聊天接入；接通前只能查看已有版次并把播报放入队列，结果会明确标注“未真实播放”，不补造天气或跑道数据。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
@@ -61,7 +70,7 @@
                 <ComboBoxItem Content="中文" />
                 <ComboBoxItem Content="English" />
             </ComboBox>
-            <Button x:Name="ManualButton" Margin="16,0,0,0" Padding="12,3"
+            <Button x:Name="ManualButton" Style="{StaticResource ProductPrimaryButton}" Margin="16,0,0,0" Padding="12,3"
                     Content="手动播报" Click="ManualButton_Click" />
             <Button x:Name="AutomaticButton" Margin="8,0,0,0" Padding="12,3"
                     Content="自动播报（等待接入）" Click="AutomaticButton_Click" />
@@ -78,5 +87,7 @@
 
         <Button x:Name="CloseButton" Grid.Row="7" Padding="14,4" Margin="0,10,0,0"
                 HorizontalAlignment="Right" Content="关闭" Click="CloseButton_Click" />
+    </Grid>
+        </Border>
     </Grid>
 </Window>
