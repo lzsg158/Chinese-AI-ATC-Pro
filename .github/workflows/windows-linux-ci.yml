@@ -27,6 +27,8 @@ jobs:
           node-version: '22'
       - name: Install Linux tools
         run: sudo apt-get update && sudo apt-get install -y jq g++
+      - name: Run update release verification tests
+        run: python tests/test_verify_update_release.py
       - name: Run Linux acceptance
         run: bash tools/ci/linux-acceptance.sh
       - name: Upload airport coverage report
@@ -64,11 +66,61 @@ jobs:
       - name: Package unified Host and Bridge
         shell: pwsh
         run: |
-          dotnet publish src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release -r win-x64 --self-contained true -o artifacts/host-publish
-          & .\tools\package_unified_host_bridge.ps1 -HostPublishDir artifacts/host-publish -BridgePath .\sdk\out\ci-native\ChineseAiAtcBridge.exe -OutputRoot artifacts/unified
+          # One monotonic three-part version, shared by AssemblyVersion, ZIP and feed.
+          $version = "0.1.$env:GITHUB_RUN_NUMBER"
+          if ([int]$env:GITHUB_RUN_NUMBER -gt 65534) { throw 'Release version range exhausted.' }
+          & .\tools\package_unified_host_bridge.ps1 -BridgePath .\sdk\out\ci-native\ChineseAiAtcBridge.exe -OutputRoot artifacts/unified -Version $version -CommitSha $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Unified package failed.' }
+          python tools/verify_update_release.py artifacts/unified $version $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Update release verification failed.' }
       - name: Upload unified package
         uses: actions/upload-artifact@v4
         with:
           name: chinese-ai-atc-pro-unified
-          path: artifacts/unified/ChineseAiAtcPro-0.1.0-win-x64.zip
+          path: artifacts/unified/ChineseAiAtcPro-*-win-x64.zip
           if-no-files-found: error
+      - name: Upload update feed
+        uses: actions/upload-artifact@v4
+        with:
+          name: chinese-ai-atc-pro-update-feed
+          path: artifacts/unified/update-feed.json
+          if-no-files-found: error
+
+  release:
+    name: Publish verified online update
+    needs: [linux, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    concurrency:
+      group: chinese-ai-atc-pro-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: chinese-ai-atc-pro-unified
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: chinese-ai-atc-pro-update-feed
+          path: release
+      - name: Verify and publish matching ZIP and feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="0.1.$GITHUB_RUN_NUMBER"
+          tag="v$version"
+          python3 tools/verify_update_release.py release "$version" "$GITHUB_SHA"
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]; then
+            echo "A newer main commit exists; skipping superseded release."
+            exit 0
+          fi
+          # No mutable assets: a retry of a completed release is harmless,
+          # and a partial draft is not published until its assets are verified.
+          python3 tools/publish_update_release.py release "$version" "$GITHUB_SHA"

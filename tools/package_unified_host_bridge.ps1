@@ -173,6 +173,12 @@ try {
         Require-File (Join-Path $HostPublishDir $required) "Host publish output: $required"
     }
 
+    $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName(
+        (Join-Path $HostPublishDir 'ChineseAiAtc.Host.dll')).Version.ToString(3)
+    if ($assemblyVersion -ne $Version) {
+        throw "Host assembly version $assemblyVersion does not match package version $Version."
+    }
+
     Set-PackageStage 'assemble_package' 'Copying Host publish output and Bridge into the unified package.'
     New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
     Copy-Item -Path (Join-Path $HostPublishDir '*') -Destination $packageDir -Recurse -Force

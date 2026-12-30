@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace ChineseAiAtc.Host.Core;
 
@@ -15,17 +16,15 @@ public sealed record HostUpdateApplyResult(bool Started, string Message);
 /// then hands off to a PowerShell script that waits for this process to
 /// exit, copies package files over the install directory (never deleting
 /// extra files, so user data/settings in the install folder survive; app
-/// data under LocalAppData is untouched) and restarts the Host. Any failure
-/// aborts before touching the install directory (fail-closed).
+/// data under LocalAppData is untouched) and restarts the Host. Preflight failures never touch the installation; a failed copy rolls
+/// back touched files before restarting the old Host.
 /// </summary>
 public sealed class HostUpdateApplier
 {
     private const long MaximumPackageBytes = 512L * 1024 * 1024;
-    private static readonly string[] RequiredEntries =
-    {
-        "ChineseAiAtc.Host.exe", "ChineseAiAtc.Host.dll",
-        "bridge/ChineseAiAtcBridge.exe", "package-manifest.json"
-    };
+    private static readonly IReadOnlyList<string> RequiredEntries =
+        HostUnifiedPackageManifestBuilder.RequiredRelativePaths
+            .Append(HostUnifiedPackageManifestBuilder.ManifestFileName).ToArray();
 
     private readonly Func<string, CancellationToken, Task<byte[]>> _download;
 
@@ -48,6 +47,7 @@ public sealed class HostUpdateApplier
 
         var staging = Path.Combine(Path.GetTempPath(),
             "ChineseAiAtcPro-update-" + Guid.NewGuid().ToString("N"));
+        var handedOff = false;
         try
         {
             progress?.Invoke($"正在下载新版本 {update.TargetVersion}…");
@@ -60,47 +60,91 @@ public sealed class HostUpdateApplier
                 return new(false, "更新包 SHA-256 与清单不一致，已拒绝更新，当前版本未受影响。");
 
             progress?.Invoke("校验通过，正在解压…");
-            Directory.CreateDirectory(staging);
-            ExtractSafely(bytes, staging);
+            var payload = Path.Combine(staging, "payload");
+            Directory.CreateDirectory(payload);
+            ExtractSafely(bytes, payload);
             foreach (var required in RequiredEntries)
             {
-                var path = Path.Combine(staging,
+                var path = Path.Combine(payload,
                     required.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(path) || new FileInfo(path).Length == 0)
                     return new(false, $"更新包缺少 {required}，已取消更新，当前版本未受影响。");
             }
 
+            ValidateExtractedManifest(payload, update.TargetVersion);
             var scriptPath = Path.Combine(staging, "apply-update.ps1");
             File.WriteAllText(scriptPath,
-                BuildApplyScript(staging, installDirectory, currentProcessId),
+                BuildApplyScript(payload, installDirectory, currentProcessId),
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             progress?.Invoke("准备完成，软件将关闭、替换文件并自动重启…");
-            Process.Start(new ProcessStartInfo
+            using var updater = Process.Start(new ProcessStartInfo
             {
                 FileName = "powershell.exe",
                 Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true
             });
+            if (updater is null)
+                return new(false, "无法启动更新程序，当前版本未受影响。");
+            handedOff = true;
             return new(true, $"正在更新到 {update.TargetVersion}，软件即将重启。");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
-                                       or IOException or InvalidDataException
+                                       or IOException or InvalidDataException or JsonException
+                                       or InvalidOperationException or ArgumentException
                                        or UnauthorizedAccessException
                                        or System.ComponentModel.Win32Exception)
         {
             return new(false, $"更新失败：{ex.Message}；当前版本未受影响。");
         }
+        finally
+        {
+            if (!handedOff)
+            {
+                try { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+    }
+
+    public static void ValidateExtractedManifest(string directory, string expectedVersion)
+    {
+        var manifest = JsonSerializer.Deserialize<HostUnifiedPackageManifest>(
+            File.ReadAllText(Path.Combine(directory, HostUnifiedPackageManifestBuilder.ManifestFileName)),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        if (manifest is null || manifest.SchemaVersion != 1 ||
+            manifest.PackageId != HostUnifiedPackageManifestBuilder.PackageId ||
+            manifest.Version != expectedVersion || manifest.Target != "win-x64" ||
+            manifest.HostExecutable != HostUnifiedPackageManifestBuilder.HostExecutableRelativePath ||
+            manifest.BridgeExecutable != HostUnifiedPackageManifestBuilder.BridgeExecutableRelativePath ||
+            manifest.Files is null || string.IsNullOrWhiteSpace(manifest.CommitSha))
+            throw new InvalidDataException("更新包版本或清单身份不匹配。");
+        var actual = HostUnifiedPackageManifestBuilder.Build(directory, expectedVersion,
+            manifest.CommitSha, DateTimeOffset.UtcNow);
+        var declared = manifest.Files.ToDictionary(row => row.RelativePath, StringComparer.OrdinalIgnoreCase);
+        if (actual.Files.Count != declared.Count || actual.Files.Any(row =>
+                !declared.TryGetValue(row.RelativePath, out var entry) || row.Bytes != entry.Bytes ||
+                !string.Equals(row.Sha256, entry.Sha256, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException("更新包文件清单或文件哈希不匹配。");
     }
 
     public static void ExtractSafely(byte[] zipBytes, string destination)
     {
         var root = Path.GetFullPath(destination);
         using var archive = new ZipArchive(new MemoryStream(zipBytes), ZipArchiveMode.Read);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        long totalBytes = 0;
         foreach (var entry in archive.Entries)
         {
             if (string.IsNullOrEmpty(entry.Name))
                 continue;
+            totalBytes += entry.Length;
+            var parts = entry.FullName.Split('/');
+            if (totalBytes > 2 * MaximumPackageBytes || entry.FullName.Contains('\\') ||
+                parts.Any(p => p.Length == 0 || p is "." or ".." || p.Contains(':') ||
+                    p.EndsWith('.') || p.EndsWith(' ')) || !seen.Add(entry.FullName))
+                throw new InvalidDataException($"更新包含不安全或重复路径：{entry.FullName}");
             var target = Path.GetFullPath(Path.Combine(root,
                 entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
             if (!target.StartsWith(root + Path.DirectorySeparatorChar,
@@ -108,7 +152,7 @@ public sealed class HostUpdateApplier
                 throw new InvalidDataException($"更新包含越界路径：{entry.FullName}");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             using var source = entry.Open();
-            using var file = File.Create(target);
+            using var file = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
             source.CopyTo(file);
         }
     }
@@ -121,31 +165,88 @@ public sealed class HostUpdateApplier
             $ErrorActionPreference = 'Stop'
             $staging = {{Q(staging)}}
             $install = {{Q(installDirectory)}}
+            $backup = Join-Path (Split-Path $staging -Parent) ('backup-' + [guid]::NewGuid().ToString('N'))
             $log = Join-Path $env:LOCALAPPDATA 'ChineseAiAtcPro\update.log'
+            $touched = New-Object 'System.Collections.Generic.List[object]'
+            $oldExited = $false
+            $rollbackOk = $true
+            function Assert-PlainPath($path) {
+                # Do not write via junctions/symlinks in the installation.
+                while ($path) {
+                    if (Test-Path -LiteralPath $path) {
+                        $item = Get-Item -LiteralPath $path -Force
+                        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                            throw "Unsafe reparse point: $path"
+                        }
+                    }
+                    $parent = Split-Path $path -Parent
+                    if (!$parent -or $parent -eq $path) { break }
+                    $path = $parent
+                }
+            }
             try {
                 New-Item -ItemType Directory -Path (Split-Path $log) -Force | Out-Null
-                # Wait for the old Host (and its Bridge child) to exit.
-                try { Wait-Process -Id {{processId}} -Timeout 60 -ErrorAction Stop } catch {}
-                Get-Process ChineseAiAtcBridge -ErrorAction SilentlyContinue |
-                    Stop-Process -Force -ErrorAction SilentlyContinue
-                Start-Sleep -Seconds 1
-                # Copy package files over the install dir; never delete extra
-                # files so user data/settings placed there are preserved.
-                Get-ChildItem -LiteralPath $staging -Recurse -File |
-                    Where-Object { $_.Name -ne 'apply-update.ps1' } |
-                    ForEach-Object {
-                        $relative = $_.FullName.Substring($staging.Length).TrimStart('\')
-                        $target = Join-Path $install $relative
-                        New-Item -ItemType Directory -Path (Split-Path $target) -Force | Out-Null
-                        Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+                # Normal Host shutdown stops its own Bridge. Never kill a
+                # different installation's process or overwrite a running Host.
+                if (Get-Process -Id {{processId}} -ErrorAction SilentlyContinue) {
+                    try { Wait-Process -Id {{processId}} -Timeout 60 -ErrorAction Stop } catch {
+                        if (Get-Process -Id {{processId}} -ErrorAction SilentlyContinue) { throw }
                     }
+                }
+                $oldExited = $true
+                $install = [IO.Path]::GetFullPath($install)
+                $staging = [IO.Path]::GetFullPath($staging).TrimEnd([char]92)
+                $files = @(Get-ChildItem -LiteralPath $staging -Recurse -File -Force)
+                if ($files.Count -eq 0) { throw 'Empty update payload' }
+                # Back up every existing destination before modifying any file.
+                $plan = @(
+                    foreach ($file in $files) {
+                        $relative = $file.FullName.Substring($staging.Length).TrimStart([char]92)
+                        $target = Join-Path $install $relative
+                        Assert-PlainPath $target
+                        $saved = Join-Path $backup $relative
+                        $exists = Test-Path -LiteralPath $target
+                        if ($exists) {
+                            if (!(Test-Path -LiteralPath $target -PathType Leaf)) { throw "Not a file: $target" }
+                            New-Item -ItemType Directory -Path (Split-Path $saved) -Force | Out-Null
+                            Copy-Item -LiteralPath $target -Destination $saved -Force
+                        }
+                        [pscustomobject]@{ Source=$file.FullName; Target=$target; Backup=$saved; Existed=$exists }
+                    }
+                )
+                foreach ($entry in $plan) {
+                    Assert-PlainPath $entry.Target
+                    New-Item -ItemType Directory -Path (Split-Path $entry.Target) -Force | Out-Null
+                    $touched.Add($entry)
+                    Copy-Item -LiteralPath $entry.Source -Destination $entry.Target -Force
+                    if ((Get-FileHash -LiteralPath $entry.Source).Hash -ne
+                        (Get-FileHash -LiteralPath $entry.Target).Hash) { throw "Copy verification failed: $($entry.Target)" }
+                }
                 "$(Get-Date -Format o) update applied" | Add-Content $log
             } catch {
                 "$(Get-Date -Format o) update failed: $($_.Exception.Message)" |
                     Add-Content $log -ErrorAction SilentlyContinue
+                for ($i = $touched.Count - 1; $i -ge 0; $i--) {
+                    $entry = $touched[$i]
+                    try {
+                        if ($entry.Existed) { Copy-Item -LiteralPath $entry.Backup -Destination $entry.Target -Force }
+                        elseif (Test-Path -LiteralPath $entry.Target -PathType Leaf) {
+                            Remove-Item -LiteralPath $entry.Target -Force
+                        }
+                    } catch {
+                        $rollbackOk = $false
+                        "Rollback failed: $($entry.Target): $($_.Exception.Message)" | Add-Content $log -ErrorAction SilentlyContinue
+                    }
+                }
+                if ($rollbackOk) { "Rollback complete" | Add-Content $log -ErrorAction SilentlyContinue }
             } finally {
-                Start-Process -FilePath (Join-Path $install 'ChineseAiAtc.Host.exe') `
-                    -WorkingDirectory $install
+                if ($oldExited -and $rollbackOk) {
+                    Start-Process -FilePath (Join-Path $install 'ChineseAiAtc.Host.exe') `
+                        -WorkingDirectory $install
+                }
+                if ($rollbackOk -and (Test-Path -LiteralPath $backup)) {
+                    Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+                }
             }
             """;
     }
@@ -162,6 +263,16 @@ public sealed class HostUpdateApplier
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength > MaximumPackageBytes)
             throw new InvalidOperationException("更新包过大。");
-        return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await stream.ReadAsync(chunk, ct).ConfigureAwait(false)) > 0)
+        {
+            if (buffer.Length + read > MaximumPackageBytes)
+                throw new InvalidOperationException("更新包过大。");
+            buffer.Write(chunk, 0, read);
+        }
+        return buffer.ToArray();
     }
 }

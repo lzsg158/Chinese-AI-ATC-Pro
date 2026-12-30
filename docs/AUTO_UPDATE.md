@@ -2,12 +2,9 @@
 
 - 默认更新源：`https://github.com/lzsg158/Chinese-AI-ATC-Pro/releases/latest/download/update-feed.json`
   （环境变量 `CHINESE_AI_ATC_UPDATE_FEED_URL` 可覆盖，设为 `none` 关闭）。
-- 启动自动检查；发现严格更新的版本才弹窗，用户点“是”才一键更新，
-  绝不静默下载/安装。
-- 一键更新：HTTPS 下载一体包 ZIP → SHA-256 与清单核对 → 防越界解压 →
-  核对必需文件 → 关闭软件后脚本覆盖替换（不删除额外文件，用户数据与
-  LocalAppData 数据保留）→ 自动重启。任一步失败不触碰当前版本。
-- 发布流程：CI 打包脚本 `tools/package_unified_host_bridge.ps1 -Version X.Y.Z`
-  生成 ZIP 与 `update-feed.json`；把两者传到 GitHub Release `vX.Y.Z` 即可，
-  下次启动旧版自动提示。版本号须递增（程序集版本随打包参数写入）。
-- 未实机验证：真实下载替换重启须在 Windows 上验（PC 验证）。
+- 启动自动检查；发现严格更新的版本才弹窗，用户点“是”才一键更新，绝不静默下载安装。
+- 下载 HTTPS ZIP、核对清单 SHA-256、限制下载和解压大小、拒绝越界和重复路径、核对包内版本及每个文件 SHA-256。
+- 关闭 Host 等其自有 Bridge 正常退出；预先备份全部待覆盖文件，逐项复制核验，失败回滚已触及文件，不删除非包内用户文件，不碰 LocalAppData（网吧模式仍按原退出策略清理）。回滚失败保留备份并记录 %LOCALAPPDATA%/ChineseAiAtcPro/update.log，不启动不完整程序。
+- Acceptance CI 发布规则：仅 main；版本号 `0.1.<GITHUB_RUN_NUMBER>` 同时写入 Host 程序集、ZIP 和清单；Linux、Windows（含临时目录的成功升级和注入失败回滚脚本测试）及打包验证都通过后，release 作业核验提交号、文件哈希和版本一致才创建 draft、回读验证两项资产并公布 latest。过期 main 构建不得发布，不覆盖已发布版本，不创建开发分支。
+- 发布物为同版本 ZIP 和 update-feed.json；保留原 Actions 统一包下载入口。发布标签是版本标签，不是分支。
+- 首次从旧 0.1.0 升级仍使用旧客户端的更新器，旧更新器无本次回滚保护；如需确保使用新保护，先使用新版完整包。须在 Windows 真机检查旧版提示、下载、退出重启、版本、设置、连接和机场识别。CI 临时目录测试不等于实机验收。PC-17 仍待验收。

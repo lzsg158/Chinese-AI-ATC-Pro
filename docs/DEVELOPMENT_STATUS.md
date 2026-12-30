@@ -1,3 +1,9 @@
+## 2026-12-30 · PC-17 在线更新发布闭环（待 CI 和实机验证）
+
+- 修复构建始终使用 0.1.0、仅 Actions ZIP 未上传更新清单/发布 Release 的缺口：CI 统一递增版本，双平台通过后上传已校验 ZIP 与 feed，draft 回读验证后发布 latest；陈旧提交不发布。
+- 更新器新增包内版本/文件哈希校验、大小和路径保护、覆盖前备份、失败回滚，不全局结束 Bridge 进程；Windows 临时目录脚本测试覆盖正常替换和人为注入复制失败后恢复，设置保留。
+- 未修改机场、登录授权、主窗口布局、SDK 和业务功能。不创建分支。真实旧版到新版升级和 MSFS 实机回归未验证，PC-17 与 PC-01 不提前打勾；旧更新器首次升级无新回滚保护。
+
 ## 2026-12-30 · PC-21 可选自动推出离线落地（共享实例联动，未实机验证）
 
 - 共享实例+主窗口驱动：此前每次打开模态推出窗口都新建 `HostAutoPushbackWorkspace`，关窗即丢自动模式/去重/停止能力，同一许可重开可重复 START，推出中接管不可达也不撤销。现在 `MainWindow` 构造期建唯一共享工作区（key 固定 `BridgeUserAircraftSessionTracker.AircraftKey`）并经薄封装 `HostPushbackLinkage`（重入守卫、状态/文案跃迁回调记日志、`Revoke`）由现有 500ms Bridge timer 驱动 `ObserveAndAutoStartAsync`；断连/未连接/无遥测分支也 `Observe`/`Revoke` 撤销。`PushbackButton` 只把同一实例交给非模态单实例复用的 `PushbackWindow`（窗口定时器只观察渲染），XAML 仅文案最小改（手动不需勾选自动、关窗不取消）。未改全局 UI 布局，未碰 PC-01，未改 PUSHBACK 协议。

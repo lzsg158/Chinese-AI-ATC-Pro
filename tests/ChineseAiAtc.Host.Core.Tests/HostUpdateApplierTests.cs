@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using ChineseAiAtc.Host.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -91,5 +92,103 @@ public sealed class HostUpdateApplierTests
         StringAssert.Contains(script, "Copy-Item");
         Assert.IsFalse(script.Contains("Remove-Item -LiteralPath $install"));
         StringAssert.Contains(script, "ChineseAiAtc.Host.exe");
+    }
+
+    [TestMethod]
+    public void Manifest_RejectsWrongVersionAndModifiedFiles()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            foreach (var relative in HostUnifiedPackageManifestBuilder.RequiredRelativePaths)
+            {
+                var path = Path.Combine(root, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, "test content");
+            }
+            HostUnifiedPackageManifestBuilder.WriteTo(root, "0.2.0", new string('a', 40), DateTimeOffset.UtcNow);
+            HostUpdateApplier.ValidateExtractedManifest(root, "0.2.0");
+            Assert.ThrowsException<InvalidDataException>(
+                () => HostUpdateApplier.ValidateExtractedManifest(root, "0.3.0"));
+            File.WriteAllText(Path.Combine(root, "ChineseAiAtc.Host.dll"), "changed content");
+            Assert.ThrowsException<InvalidDataException>(
+                () => HostUpdateApplier.ValidateExtractedManifest(root, "0.2.0"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [TestMethod]
+    public void DuplicateArchivePathRejected()
+    {
+        var destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(destination);
+        try
+        {
+            var zip = Zip(("data/a.txt", "first"), ("data/A.txt", "second"));
+            Assert.ThrowsException<InvalidDataException>(
+                () => HostUpdateApplier.ExtractSafely(zip, destination));
+        }
+        finally { Directory.Delete(destination, recursive: true); }
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WindowsApplyScript_PreservesSettingsAndRollsBackOnCopyFailure(bool forceFailure)
+    {
+        if (!OperatingSystem.IsWindows())
+            return; // Executed by Windows acceptance; no PowerShell on Linux.
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var payload = Path.Combine(root, "payload");
+        var install = Path.Combine(root, "install");
+        Directory.CreateDirectory(payload);
+        Directory.CreateDirectory(install);
+        try
+        {
+            File.WriteAllText(Path.Combine(install, "a.dll"), "old");
+            File.WriteAllText(Path.Combine(install, "settings.json"), "keep");
+            File.WriteAllText(Path.Combine(payload, "a.dll"), "new");
+            File.WriteAllText(Path.Combine(payload, "z.dll"), "additional");
+            // Stub process launch: this test exercises PowerShell against only
+            // the temporary installation, never starting a real Host.
+            var script = """
+                function Start-Process($FilePath, $WorkingDirectory) {
+                    Set-Content -LiteralPath (Join-Path $WorkingDirectory 'restart.marker') -Value 'restart'
+                }
+
+                """ + HostUpdateApplier.BuildApplyScript(payload, install, int.MaxValue);
+            if (forceFailure)
+                script = script.Replace(
+                    "Copy-Item -LiteralPath $entry.Source -Destination $entry.Target -Force",
+                    "Copy-Item -LiteralPath $entry.Source -Destination $entry.Target -Force; if ($touched.Count -eq $plan.Count) { throw 'test copy failure' }");
+            var path = Path.Combine(root, "test.ps1");
+            File.WriteAllText(path, script);
+            var info = new ProcessStartInfo("powershell.exe")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            info.ArgumentList.Add("-NoProfile");
+            info.ArgumentList.Add("-ExecutionPolicy");
+            info.ArgumentList.Add("Bypass");
+            info.ArgumentList.Add("-File");
+            info.ArgumentList.Add(path);
+            info.Environment["LOCALAPPDATA"] = root;
+            using var process = Process.Start(info)!;
+            if (!process.WaitForExit(30000))
+            {
+                process.Kill(entireProcessTree: true);
+                Assert.Fail("PowerShell update test timed out.");
+            }
+            Assert.AreEqual(0, process.ExitCode);
+            Assert.AreEqual(forceFailure ? "old" : "new", File.ReadAllText(Path.Combine(install, "a.dll")));
+            Assert.AreEqual("keep", File.ReadAllText(Path.Combine(install, "settings.json")));
+            Assert.AreEqual(!forceFailure, File.Exists(Path.Combine(install, "z.dll")));
+            Assert.IsTrue(File.Exists(Path.Combine(install, "restart.marker")));
+            StringAssert.Contains(File.ReadAllText(Path.Combine(root, "ChineseAiAtcPro", "update.log")),
+                forceFailure ? "Rollback complete" : "update applied");
+        }
+        finally { Directory.Delete(root, recursive: true); }
     }
 }
