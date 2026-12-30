@@ -262,4 +262,126 @@ public sealed class MainlandScopedAirportMappingTests
                     "INVALID_SCOPED_IDENTITY_VERIFICATION_AUDIT", StringComparison.Ordinal)));
         }
     }
+
+    private static JsonElement LoadUncoveredCandidates()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "data",
+            "pc01-uncovered-airport-candidates.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        return document.RootElement.Clone();
+    }
+
+    [TestMethod]
+    public void UncoveredCandidates_Have187UniqueEntriesWithOnlyFourOfficialIcao()
+    {
+        var root = LoadUncoveredCandidates();
+        Assert.AreEqual(1, root.GetProperty("schemaVersion").GetInt32());
+        var counts = root.GetProperty("counts");
+        Assert.AreEqual(270, counts.GetProperty("catalogTotal").GetInt32());
+        Assert.AreEqual(72, counts.GetProperty("references").GetInt32());
+        Assert.AreEqual(11, counts.GetProperty("excludedConflicts").GetInt32());
+        Assert.AreEqual(187, counts.GetProperty("total").GetInt32());
+        Assert.AreEqual(4, counts.GetProperty("officialIcaoPendingSdkName").GetInt32());
+        Assert.AreEqual(183, counts.GetProperty("pendingOfficialIcaoAndSdkName").GetInt32());
+        StringAssert.Contains(root.GetProperty("nextStep").GetString()!, "528");
+
+        var candidates = root.GetProperty("candidates").EnumerateArray().ToList();
+        Assert.AreEqual(187, candidates.Count);
+        var ids = candidates.Select(row => row.GetProperty("airportRecordId").GetString()!)
+            .ToList();
+        Assert.AreEqual(187, ids.Distinct(StringComparer.Ordinal).Count());
+
+        // Only these four carry an official ICAO (CAAC AIP CHINA AD 1.3,
+        // 2025-9-1 edition, EFF2510011600); no sdkName is guessed for any row.
+        var expectedOfficial = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["CN-APT-0081"] = "ZBDT", // 大同云冈国际机场
+            ["CN-APT-0242"] = "ZBER", // 二连浩特赛乌素国际机场
+            ["CN-APT-0053"] = "ZBYC", // 运城盐湖国际机场
+            ["CN-APT-0212"] = "ZHEC"  // 鄂州花湖国际机场
+        };
+        foreach (var row in candidates)
+        {
+            var id = row.GetProperty("airportRecordId").GetString()!;
+            Assert.AreEqual(JsonValueKind.Null, row.GetProperty("sdkName").ValueKind, id);
+            if (expectedOfficial.TryGetValue(id, out var icao))
+            {
+                Assert.AreEqual("official-icao-pending-sdk-name",
+                    row.GetProperty("status").GetString(), id);
+                Assert.AreEqual(icao, row.GetProperty("icao").GetString(), id);
+                StringAssert.Contains(row.GetProperty("source").GetString()!,
+                    "AIP CHINA AD 1.3");
+                Assert.AreEqual("AIP CHINA AD 1.3，2025-9-1 版，EFF2510011600，CAAC 发布",
+                    row.GetProperty("edition").GetString(), id);
+            }
+            else
+            {
+                Assert.AreEqual("pending-official-icao-and-sdk-name",
+                    row.GetProperty("status").GetString(), id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("icao").ValueKind, id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("source").ValueKind, id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
+            }
+        }
+        Assert.AreEqual(4, candidates.Count(row =>
+            row.GetProperty("status").GetString() == "official-icao-pending-sdk-name"));
+        Assert.AreEqual(183, candidates.Count(row =>
+            row.GetProperty("status").GetString() == "pending-official-icao-and-sdk-name"));
+    }
+
+    [TestMethod]
+    public void UncoveredCandidates_CompleteThe270CatalogPartition()
+    {
+        var catalogPath = Path.Combine(AppContext.BaseDirectory, "data",
+            "airport-catalog.json");
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath));
+        var catalogById = catalog.AirportRecords.ToDictionary(
+            row => row.Id, row => row.AirportName, StringComparer.Ordinal);
+        Assert.AreEqual(270, catalogById.Count);
+
+        var candidates = LoadUncoveredCandidates().GetProperty("candidates")
+            .EnumerateArray().ToList();
+        var candidateIds = candidates
+            .Select(row => row.GetProperty("airportRecordId").GetString()!)
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var row in candidates)
+        {
+            var id = row.GetProperty("airportRecordId").GetString()!;
+            Assert.IsTrue(catalogById.TryGetValue(id, out var catalogName), id);
+            Assert.AreEqual(catalogName, row.GetProperty("catalogName").GetString(), id);
+        }
+
+        var referenceIds = MainlandScopedAirportMapping.AllReferences
+            .Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
+        Assert.AreEqual(72, referenceIds.Count);
+        Assert.IsFalse(candidateIds.Overlaps(referenceIds));
+
+        // The 11 excluded conflict / version-mismatch / missing-root airports
+        // (official-rows-new-exclusions.json) stay out of both lists. The older
+        // ZUUU/ZUTF/ZUGY/ZYCC conflicts are inside the 72 references instead.
+        var excludedIds = new[]
+        {
+            "CN-APT-0146", // ZHES 恩施许家坪国际机场
+            "CN-APT-0038", // ZSGZ 赣州黄金机场
+            "CN-APT-0052", // ZBLA 呼伦贝尔海拉尔国际机场
+            "CN-APT-0031", // ZULS 拉萨贡嘎国际机场
+            "CN-APT-0230", // ZSYT 烟台蓬莱国际机场
+            "CN-APT-0059", // ZUZY 遵义新舟机场
+            "CN-APT-0032", // ZUCK 重庆江北国际机场
+            "CN-APT-0123", // ZSOF 合肥新桥国际机场
+            "CN-APT-0030", // ZPPP 昆明长水国际机场
+            "CN-APT-0169", // ZSQD 青岛胶东国际机场
+            "CN-APT-0163"  // ZUXC 西昌青山机场
+        }.ToHashSet(StringComparer.Ordinal);
+        Assert.AreEqual(11, excludedIds.Count);
+        Assert.IsFalse(candidateIds.Overlaps(excludedIds));
+        Assert.IsFalse(referenceIds.Overlaps(excludedIds));
+
+        // 72 references + 187 uncovered + 11 excluded = the full 270 catalog.
+        var union = new HashSet<string>(referenceIds, StringComparer.Ordinal);
+        union.UnionWith(candidateIds);
+        union.UnionWith(excludedIds);
+        Assert.AreEqual(270, union.Count);
+        Assert.IsTrue(union.SetEquals(catalogById.Keys));
+    }
 }
