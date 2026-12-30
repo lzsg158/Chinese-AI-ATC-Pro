@@ -41,7 +41,7 @@
 
     <!-- Exact-type Window only; subclasses set these explicitly (see header). -->
     <Style TargetType="Window">
-        <Setter Property="Icon" Value="/Assets/app-icon.ico" />
+        <Setter Property="Icon" Value="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico" />
         <Setter Property="Background" Value="{StaticResource ProductBackgroundBrush}" />
         <Setter Property="Foreground" Value="{StaticResource ProductTextBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource ProductFontFamily}" />

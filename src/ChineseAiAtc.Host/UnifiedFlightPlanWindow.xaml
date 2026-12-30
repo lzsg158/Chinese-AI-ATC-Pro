@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource ProductBackgroundBrush}"
         Foreground="{DynamicResource ProductTextBrush}"
-        FontFamily="{DynamicResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+        FontFamily="{DynamicResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
     <!-- Self-contained theme: this window is also constructed without an
          Application instance (WPF regression tests), where App.xaml merged
          resources do not exist and StaticResource Product* throws. Root

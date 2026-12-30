@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:FlightPhaseLabelConverter x:Key="PhaseLabel" />

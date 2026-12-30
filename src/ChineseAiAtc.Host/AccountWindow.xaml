@@ -225,7 +225,7 @@
     </Window.Resources>
 
     <Grid x:Name="Root" Background="#08182B" MouseLeftButtonDown="Window_MouseLeftButtonDown">
-        <Image Source="/Assets/login-background.png" Stretch="UniformToFill" />
+        <Image Source="pack://application:,,,/ChineseAiAtc.Host;component/Assets/login-background.png" Stretch="UniformToFill" />
         <Rectangle>
             <Rectangle.Fill>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">

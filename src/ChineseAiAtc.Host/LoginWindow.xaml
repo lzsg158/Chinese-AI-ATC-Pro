@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterScreen"
         Background="#08182B" FontFamily="Microsoft YaHei UI, Segoe UI"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" Icon="/Assets/app-icon.ico">
+        TextOptions.TextFormattingMode="Display" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
     <Window.Resources>
         <Style x:Key="GlassInput" TargetType="TextBox">
             <Setter Property="Height" Value="54" /><Setter Property="FontSize" Value="18" />
@@ -122,7 +122,7 @@
     <!-- Tower photo fills the whole window, sharp (no blur); a light gradient
          only at the bottom keeps text readable without hiding the scene. -->
     <Grid MouseLeftButtonDown="Window_MouseLeftButtonDown">
-        <Image Source="/Assets/login-background.png" Stretch="UniformToFill" />
+        <Image Source="pack://application:,,,/ChineseAiAtc.Host;component/Assets/login-background.png" Stretch="UniformToFill" />
         <Rectangle>
             <Rectangle.Fill>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">

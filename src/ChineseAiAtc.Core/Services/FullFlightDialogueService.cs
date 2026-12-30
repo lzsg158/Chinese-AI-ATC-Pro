@@ -28,7 +28,12 @@ public sealed class FullFlightDialogueService
         if (t.StartsWith("A2") || t.StartsWith("A3") || t.Contains("AIRBUS") || t.Contains("空客"))
             return AircraftFamily.Airbus;
         if (t.StartsWith("B7") || t.StartsWith("B38") || t.StartsWith("B39")
-            || t.Contains("BOEING") || t.Contains("波音"))
+            || t.Contains("BOEING") || t.Contains("波音")
+            // Bare Boeing model numbers as typed in flight plans: 737-800,
+            // 777-300ER, 787-9 (hyphens already stripped above).
+            || t.StartsWith("707") || t.StartsWith("717") || t.StartsWith("727")
+            || t.StartsWith("737") || t.StartsWith("747") || t.StartsWith("757")
+            || t.StartsWith("767") || t.StartsWith("777") || t.StartsWith("787"))
             return AircraftFamily.Boeing;
         return AircraftFamily.Generic;
     }

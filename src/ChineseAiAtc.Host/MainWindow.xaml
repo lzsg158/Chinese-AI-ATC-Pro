@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterScreen" Background="#08182B"
         FontFamily="Microsoft YaHei UI, Segoe UI"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" Icon="/Assets/app-icon.ico">
+        TextOptions.TextFormattingMode="Display" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:FlightPhaseLabelConverter x:Key="PhaseLabel" />
@@ -262,7 +262,7 @@
     </Window.Resources>
 
     <Grid x:Name="Root" Background="#08182B" MouseLeftButtonDown="Window_MouseLeftButtonDown">
-        <Image Source="/Assets/main-background.png" Stretch="UniformToFill" />
+        <Image Source="pack://application:,,,/ChineseAiAtc.Host;component/Assets/main-background.png" Stretch="UniformToFill" />
         <Rectangle>
             <Rectangle.Fill>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
