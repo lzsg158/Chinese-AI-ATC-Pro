@@ -287,8 +287,9 @@ public sealed class MainlandScopedAirportMappingTests
         Assert.AreEqual(184, counts.GetProperty("total").GetInt32());
         Assert.AreEqual(1, counts.GetProperty("officialIcaoNoSdkRoot").GetInt32());
         Assert.AreEqual(50, counts.GetProperty("sdkExactNameMatchPendingOfficialIcao").GetInt32());
-        Assert.AreEqual(133, counts.GetProperty("pendingOfficialIcaoAndSdkName").GetInt32());
-        StringAssert.Contains(root.GetProperty("nextStep").GetString()!, "68/270");
+        Assert.AreEqual(41, counts.GetProperty("sdkAliasMatchPendingOfficialIcao").GetInt32());
+        Assert.AreEqual(92, counts.GetProperty("pendingOfficialIcaoAndSdkName").GetInt32());
+        StringAssert.Contains(root.GetProperty("nextStep").GetString()!, "71/270");
 
         var candidates = root.GetProperty("candidates").EnumerateArray().ToList();
         Assert.AreEqual(184, candidates.Count);
@@ -324,9 +325,22 @@ public sealed class MainlandScopedAirportMappingTests
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
                 Assert.AreEqual(row.GetProperty("catalogName").GetString(),
                     sdkCandidate.GetProperty("name").GetString(), id);
+                StringAssert.Contains(row.GetProperty("officialSourceSearch").GetString()!,
+                    "NAIP");
                 var icao = sdkCandidate.GetProperty("icao").GetString()!;
                 Assert.AreEqual(icao[..2], sdkCandidate.GetProperty("region").GetString(), id);
                 sdkCandidateIcaos.Add(icao);
+            }
+            else if (status == "sdk-alias-match-pending-official-icao")
+            {
+                // Alias-matched SDK root registered as candidate only; official
+                // icao/source stay null until an official identity source is found.
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("icao").ValueKind, id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("source").ValueKind, id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(
+                    row.GetProperty("matchMethod").GetString()), id);
+                sdkCandidateIcaos.Add(sdkCandidate.GetProperty("icao").GetString()!);
             }
             else
             {
@@ -337,8 +351,8 @@ public sealed class MainlandScopedAirportMappingTests
                 Assert.AreEqual(JsonValueKind.Null, sdkCandidate.ValueKind, id);
             }
         }
-        Assert.AreEqual(50, sdkCandidateIcaos.Count);
-        Assert.AreEqual(50, sdkCandidateIcaos.Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(91, sdkCandidateIcaos.Count);
+        Assert.AreEqual(91, sdkCandidateIcaos.Distinct(StringComparer.Ordinal).Count());
         var referenceIcaos = MainlandScopedAirportMapping.AllReferences
             .Select(row => row.Icao).ToHashSet(StringComparer.Ordinal);
         Assert.IsFalse(sdkCandidateIcaos.Any(referenceIcaos.Contains));

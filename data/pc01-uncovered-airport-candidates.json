@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedFrom": "data/airport-catalog.json 270 条目录减去 MainlandScopedAirportMapping.References 75 条与 11 条排除冲突机场后的剩余 184 条。2026-12-30 用 Windows 侧导出的 528 个 SDK 候选根（msfs-mainland-528-roots.jsonl，SHA-256 A64769958CF8839929FE20A4C5282CE725ED799B3BFEABE2E85CF4C3A16C2863）批量匹配原 187 条：4 条已有 CAAC AIP CHINA AD 1.3 官方 ICAO 中，ZBDT/ZBER/ZBYC 在 528 根中有唯一根且 Region 与 ICAO 前缀一致，已录入 References（参考表 72→75）；ZHEC 鄂州花湖国际机场在 528 根中无根记录，保留待处理。其余 183 条无官方 ICAO 来源：50 条与 SDK 根 name64 精确同名且唯一、Region 与候选 ICAO 前缀一致，登记 sdkCandidate 但不录入 References——现有规则要求 curated-official-identity-reference，MSFS SDK 扫描是设施证据不是官方身份表，不得冒标官方来源；133 条无精确同名根（别名/旧名/英文名/新机场未建模均未猜测）。目录无坐标字段，未做坐标交叉。",
+  "generatedFrom": "data/airport-catalog.json 270 条目录减去 MainlandScopedAirportMapping.References 75 条与 11 条排除冲突机场后的剩余 184 条。2026-12-30 Windows 侧在 main d9850a7 重跑账本确认正式核验 71/270（账本 source-identity-ledger-d9850a7-20261230.json，SHA-256 75F05E6864E3766D24746FE9D620F37E1DC911A597C066B91B0607D5E4ABC486），新增通过 ZBYC/ZBDT/ZBER，冲突 4 条不变，PC-01 未通过。本轮两条线：(1) 50 条精确同名 sdkCandidate 批量查官方 ICAO 来源，未找到公开官方全量表覆盖国内机场，录入 0 条，逐条 officialSourceSearch 注明已查来源；其中 ZWTP/ZLUU 与非官方列表不一致，标记疑似非官方 SDK 代码。(2) 133 条无精确同名用 528 根别名匹配（去后缀互为包含/英文名，唯一无歧义），新登记 41 条 sdk-alias-match，剩余 92 条仍无候选；巴丹吉林→吉林机场为包含假阳性已排除。别名登记仅为 SDK 设施证据，不录入 References。",
   "counts": {
     "catalogTotal": 270,
     "references": 75,
@@ -8,9 +8,10 @@
     "total": 184,
     "officialIcaoNoSdkRoot": 1,
     "sdkExactNameMatchPendingOfficialIcao": 50,
-    "pendingOfficialIcaoAndSdkName": 133
+    "sdkAliasMatchPendingOfficialIcao": 41,
+    "pendingOfficialIcaoAndSdkName": 92
   },
-  "nextStep": "Windows 侧拉取含 75 条参考的 main 后用原始 inventory/summary 重跑 apply-mainland-identities 生成独立新账本（当前正式核验 68/270，账本 source-identity-ledger-a5c0a3c-20261230.json SHA-256 3DF5E514770C56FAB409F439E2CBC35D071E0F2BD5126E6751DC454025447EE8；3 条新增录入预计上限 71/270，以重跑为准）。50 条 sdkCandidate 需取得官方 ICAO 身份来源（NAIP 或民航管理部门/机场运营方官方表）后才能录入 References；133 条另需 SDK 别名证据与官方来源；ZHEC 需 SDK 出现根记录。证据齐全前不录入。",
+  "nextStep": "正式核验 71/270，剩余 199 待处理，PC-01 未通过。50 条精确同名与 41 条别名匹配均需官方 ICAO 身份来源（NAIP 或民航管理部门/机场运营方官方表，公开渠道暂未找到）后才能录入 References；92 条另需 SDK 名称证据；ZHEC 需 SDK 出现根记录。证据齐全前不录入、不凑数。",
   "candidates": [
     {
       "airportRecordId": "CN-APT-0001",
@@ -45,12 +46,20 @@
     {
       "airportRecordId": "CN-APT-0004",
       "catalogName": "安阳红旗渠机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZHAY",
+        "name": "安阳机场",
+        "region": "ZH",
+        "latitude": 36.1342709139,
+        "longitude": 114.3403601646
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0005",
@@ -76,7 +85,8 @@
         "region": "ZB",
         "latitude": 36.88307091594,
         "longitude": 114.4293156266
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0007",
@@ -131,12 +141,20 @@
     {
       "airportRecordId": "CN-APT-0012",
       "catalogName": "蚌埠滕湖机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZSBB",
+        "name": "蚌埠机场",
+        "region": "ZS",
+        "latitude": 32.84775484353,
+        "longitude": 117.3202501237
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0013",
@@ -182,7 +200,8 @@
         "region": "ZS",
         "latitude": 37.50613667071,
         "longitude": 118.7894582748
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0041",
@@ -198,7 +217,8 @@
         "region": "ZS",
         "latitude": 30.58236312121,
         "longitude": 117.0504207909
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0045",
@@ -224,7 +244,8 @@
         "region": "ZB",
         "latitude": 36.52594920248,
         "longitude": 114.4254054129
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0055",
@@ -240,7 +261,8 @@
         "region": "ZL",
         "latitude": 32.8364751488,
         "longitude": 97.03631266952
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0056",
@@ -256,7 +278,8 @@
         "region": "ZL",
         "latitude": 37.5731902197,
         "longitude": 105.1548305154
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0058",
@@ -272,7 +295,8 @@
         "region": "ZL",
         "latitude": 38.36000014096,
         "longitude": 109.5933334529
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0061",
@@ -288,7 +312,8 @@
         "region": "ZU",
         "latitude": 29.30366121233,
         "longitude": 94.33514893055
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0064",
@@ -323,12 +348,20 @@
     {
       "airportRecordId": "CN-APT-0071",
       "catalogName": "池州九华山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZSJH",
+        "name": "九华山机场",
+        "region": "ZS",
+        "latitude": 30.74205916375,
+        "longitude": 117.68467471
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0076",
@@ -343,22 +376,38 @@
     {
       "airportRecordId": "CN-APT-0078",
       "catalogName": "白山长白山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZYBS",
+        "name": "长白山机场",
+        "region": "ZY",
+        "latitude": 42.06695649773,
+        "longitude": 127.602314651
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0079",
       "catalogName": "锦州锦州湾机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZYJZ",
+        "name": "锦州机场",
+        "region": "ZY",
+        "latitude": 41.10134080052,
+        "longitude": 121.0616071522
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0082",
@@ -373,12 +422,20 @@
     {
       "airportRecordId": "CN-APT-0083",
       "catalogName": "库尔勒梨城机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWKL",
+        "name": "库尔勒机场",
+        "region": "ZW",
+        "latitude": 41.61511458457,
+        "longitude": 86.14161640406
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0085",
@@ -394,7 +451,8 @@
         "region": "ZL",
         "latitude": 36.40002485365,
         "longitude": 94.78624999523
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0086",
@@ -410,7 +468,8 @@
         "region": "ZL",
         "latitude": 36.07911162078,
         "longitude": 106.2167479098
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0087",
@@ -436,7 +495,8 @@
         "region": "ZL",
         "latitude": 33.13429489732,
         "longitude": 107.2044888139
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0090",
@@ -462,17 +522,26 @@
         "region": "ZH",
         "latitude": 32.15051829815,
         "longitude": 112.290802896
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0092",
       "catalogName": "绵阳南郊机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZUMY",
+        "name": "绵阳机场",
+        "region": "ZU",
+        "latitude": 31.42999581993,
+        "longitude": 104.7398257256
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0094",
@@ -488,7 +557,8 @@
         "region": "ZU",
         "latitude": 30.5559168756,
         "longitude": 97.10670366883
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0096",
@@ -504,7 +574,8 @@
         "region": "ZU",
         "latitude": 29.51473664492,
         "longitude": 108.8319079578
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0097",
@@ -540,27 +611,44 @@
         "region": "ZH",
         "latitude": 32.98268102109,
         "longitude": 112.6174646616
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0101",
       "catalogName": "景德镇罗家机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZSJD",
+        "name": "景德镇机场",
+        "region": "ZS",
+        "latitude": 29.3390160799,
+        "longitude": 117.1758306026
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0103",
       "catalogName": "阜阳机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZSFY",
+        "name": "阜阳西关机场",
+        "region": "ZS",
+        "latitude": 32.88206566125,
+        "longitude": 115.7342536747
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0104",
@@ -576,7 +664,8 @@
         "region": "ZS",
         "latitude": 28.96656822413,
         "longitude": 118.8993398845
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0106",
@@ -592,7 +681,8 @@
         "region": "ZY",
         "latitude": 46.75104729831,
         "longitude": 125.1386234164
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0107",
@@ -607,12 +697,20 @@
     {
       "airportRecordId": "CN-APT-0108",
       "catalogName": "长治王村机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZBCZ",
+        "name": "长治机场",
+        "region": "ZB",
+        "latitude": 36.24733675271,
+        "longitude": 113.1260065734
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0110",
@@ -627,12 +725,20 @@
     {
       "airportRecordId": "CN-APT-0111",
       "catalogName": "阿克苏红旗坡机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWAK",
+        "name": "阿克苏机场",
+        "region": "ZW",
+        "latitude": 41.26295529306,
+        "longitude": 80.28952270746
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0112",
@@ -648,7 +754,8 @@
         "region": "ZL",
         "latitude": 35.80029599369,
         "longitude": 107.6018576324
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0113",
@@ -674,7 +781,8 @@
         "region": "ZG",
         "latitude": 24.20779902488,
         "longitude": 109.3915884197
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0115",
@@ -730,7 +838,8 @@
         "region": "ZU",
         "latitude": 32.09992479533,
         "longitude": 80.05306452513
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0122",
@@ -766,7 +875,8 @@
         "region": "ZY",
         "latitude": 40.54242242128,
         "longitude": 122.3585768044
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0127",
@@ -781,22 +891,38 @@
     {
       "airportRecordId": "CN-APT-0128",
       "catalogName": "十堰武当山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZHSY",
+        "name": "Shiyan Civil Aviation",
+        "region": "ZH",
+        "latitude": 32.58746556938,
+        "longitude": 110.9090137482
+      },
+      "matchMethod": "528 根英文名唯一匹配：SDK 根为英文名（Shiyan Civil Aviation），与目录机场对应且候选唯一；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0129",
       "catalogName": "三沙永兴机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZYON",
+        "name": "永兴机场",
+        "region": "ZY",
+        "latitude": 31.66417110711,
+        "longitude": 121.5191397071
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0130",
@@ -832,7 +958,8 @@
         "region": "ZS",
         "latitude": 29.47721220553,
         "longitude": 115.8016160131
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0134",
@@ -847,12 +974,20 @@
     {
       "airportRecordId": "CN-APT-0135",
       "catalogName": "赤峰玉龙机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZBCF",
+        "name": "赤峰机场",
+        "region": "ZB",
+        "latitude": 42.23309990019,
+        "longitude": 118.9100942016
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0136",
@@ -898,37 +1033,62 @@
         "region": "ZL",
         "latitude": 34.56010524184,
         "longitude": 105.8603180945
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0140",
       "catalogName": "兴义万峰林机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZUYI",
+        "name": "兴义机场",
+        "region": "ZU",
+        "latitude": 25.08661642671,
+        "longitude": 104.9594856799
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0141",
       "catalogName": "南充高坪机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZUNC",
+        "name": "南充机场",
+        "region": "ZU",
+        "latitude": 30.79546127468,
+        "longitude": 106.1626330018
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0142",
       "catalogName": "日喀则和平机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZURK",
+        "name": "Xigaze Peace Airport",
+        "region": "ZU",
+        "latitude": 29.35207474977,
+        "longitude": 89.3104827404
+      },
+      "matchMethod": "528 根英文名唯一匹配：SDK 根为英文名（Xigaze Peace Airport），与目录机场对应且候选唯一；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0144",
@@ -944,17 +1104,26 @@
         "region": "ZG",
         "latitude": 23.72002791613,
         "longitude": 106.960272789
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0145",
       "catalogName": "怀化芷江机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZGCJ",
+        "name": "芷江机场",
+        "region": "ZG",
+        "latitude": 27.44389023632,
+        "longitude": 109.7052133083
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0153",
@@ -1000,7 +1169,8 @@
         "region": "ZY",
         "latitude": 45.2930239588,
         "longitude": 131.1930821836
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0157",
@@ -1016,37 +1186,62 @@
         "region": "ZB",
         "latitude": 43.55694673955,
         "longitude": 122.1996375918
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0158",
       "catalogName": "丹东浪头机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZYDD",
+        "name": "丹东机场",
+        "region": "ZY",
+        "latitude": 40.02565328032,
+        "longitude": 124.2869071662
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0159",
       "catalogName": "伊犁伊宁国际机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWYN",
+        "name": "伊宁机场",
+        "region": "ZW",
+        "latitude": 43.95612481982,
+        "longitude": 81.3305644691
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0161",
       "catalogName": "金昌金川机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZLJC",
+        "name": "金川机场",
+        "region": "ZL",
+        "latitude": 38.54208894074,
+        "longitude": 102.3485063016
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0162",
@@ -1061,12 +1256,20 @@
     {
       "airportRecordId": "CN-APT-0164",
       "catalogName": "大理凤仪机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZPDL",
+        "name": "大理机场",
+        "region": "ZP",
+        "latitude": 25.64974017441,
+        "longitude": 100.318838954
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0165",
@@ -1091,12 +1294,20 @@
     {
       "airportRecordId": "CN-APT-0167",
       "catalogName": "永州零陵机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZGLG",
+        "name": "零陵机场",
+        "region": "ZG",
+        "latitude": 26.33885700256,
+        "longitude": 111.6099768877
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0168",
@@ -1132,7 +1343,8 @@
         "region": "ZB",
         "latitude": 38.59801199287,
         "longitude": 112.9686194658
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0175",
@@ -1198,17 +1410,26 @@
         "region": "ZY",
         "latitude": 41.53829410672,
         "longitude": 120.4343676567
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0181",
       "catalogName": "乌兰浩特义勒力特机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZBUL",
+        "name": "乌兰浩特机场",
+        "region": "ZB",
+        "latitude": 46.19652606547,
+        "longitude": 122.0050679147
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0182",
@@ -1223,12 +1444,20 @@
     {
       "airportRecordId": "CN-APT-0183",
       "catalogName": "克拉玛依古海机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWKM",
+        "name": "克拉玛依机场",
+        "region": "ZW",
+        "latitude": 45.46654511243,
+        "longitude": 84.95272278786
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0184",
@@ -1244,7 +1473,8 @@
         "region": "ZL",
         "latitude": 38.80715522915,
         "longitude": 100.663574785
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0185",
@@ -1260,7 +1490,8 @@
         "region": "ZU",
         "latitude": 26.26058209687,
         "longitude": 105.8732928336
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0186",
@@ -1276,7 +1507,8 @@
         "region": "ZU",
         "latitude": 32.85319000483,
         "longitude": 103.6821502447
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0187",
@@ -1292,7 +1524,8 @@
         "region": "ZP",
         "latitude": 25.05202565342,
         "longitude": 99.16758880019
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0188",
@@ -1308,7 +1541,8 @@
         "region": "ZL",
         "latitude": 23.08348238468,
         "longitude": 113.0711947381
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。非官方列表作 ZGFS，且 Region ZL 与广东地理分区不符，SDK 代码疑似非官方，未核实前不录入。"
     },
     {
       "airportRecordId": "CN-APT-0189",
@@ -1334,7 +1568,8 @@
         "region": "ZS",
         "latitude": 27.80248247087,
         "longitude": 114.3063278496
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0193",
@@ -1379,12 +1614,20 @@
     {
       "airportRecordId": "CN-APT-0197",
       "catalogName": "荆州沙市机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZHSS",
+        "name": "沙市机场",
+        "region": "ZH",
+        "latitude": 30.32489988953,
+        "longitude": 112.2799788415
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0198",
@@ -1399,12 +1642,20 @@
     {
       "airportRecordId": "CN-APT-0199",
       "catalogName": "长海大长山岛机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZYCH",
+        "name": "长海机场",
+        "region": "ZY",
+        "latitude": 39.26645938307,
+        "longitude": 122.6668144763
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0200",
@@ -1420,17 +1671,26 @@
         "region": "ZB",
         "latitude": 43.91197398305,
         "longitude": 115.9603969753
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0201",
       "catalogName": "哈密伊州机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWHM",
+        "name": "哈密机场",
+        "region": "ZW",
+        "latitude": 42.84158516675,
+        "longitude": 93.66850778461
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0202",
@@ -1486,7 +1746,8 @@
         "region": "ZP",
         "latitude": 22.79367975891,
         "longitude": 100.9592530131
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0209",
@@ -1502,7 +1763,8 @@
         "region": "ZY",
         "latitude": 50.37457555532,
         "longitude": 124.1183741391
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0210",
@@ -1547,32 +1809,56 @@
     {
       "airportRecordId": "CN-APT-0215",
       "catalogName": "库车龟兹机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWKC",
+        "name": "库车机场",
+        "region": "ZW",
+        "latitude": 41.67666658759,
+        "longitude": 82.87166655064
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0216",
       "catalogName": "泸州云龙机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZULZ",
+        "name": "泸州机场",
+        "region": "ZU",
+        "latitude": 28.85261557996,
+        "longitude": 105.3925797343
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0217",
       "catalogName": "迪庆香格里拉机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZPDQ",
+        "name": "迪庆机场",
+        "region": "ZP",
+        "latitude": 27.79229812324,
+        "longitude": 99.6779461205
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0218",
@@ -1588,7 +1874,8 @@
         "region": "ZS",
         "latitude": 36.64688967168,
         "longitude": 119.1186802089
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0220",
@@ -1633,12 +1920,20 @@
     {
       "airportRecordId": "CN-APT-0224",
       "catalogName": "漠河古莲机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZYMH",
+        "name": "古莲机场",
+        "region": "ZY",
+        "latitude": 52.91696671396,
+        "longitude": 122.4231675267
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0225",
@@ -1654,7 +1949,8 @@
         "region": "ZB",
         "latitude": 39.79478213936,
         "longitude": 106.7995923758
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0226",
@@ -1670,7 +1966,8 @@
         "region": "ZW",
         "latitude": 43.03074728698,
         "longitude": 89.09875810146
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。非官方列表作 ZWTL，SDK 代码疑似非官方/旧码，未核实前不录入。"
     },
     {
       "airportRecordId": "CN-APT-0227",
@@ -1685,12 +1982,20 @@
     {
       "airportRecordId": "CN-APT-0228",
       "catalogName": "攀枝花保安营机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZUZH",
+        "name": "保安营机场",
+        "region": "ZU",
+        "latitude": 26.53998177499,
+        "longitude": 101.7984741926
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0229",
@@ -1706,17 +2011,26 @@
         "region": "ZP",
         "latitude": 23.73900990933,
         "longitude": 100.0245214999
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0231",
       "catalogName": "抚远东极机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZYFY",
+        "name": "东极机场",
+        "region": "ZY",
+        "latitude": 48.19729674608,
+        "longitude": 134.3632940948
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0232",
@@ -1732,7 +2046,8 @@
         "region": "ZW",
         "latitude": 44.89547196776,
         "longitude": 82.30010926723
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0233",
@@ -1747,12 +2062,20 @@
     {
       "airportRecordId": "CN-APT-0234",
       "catalogName": "广元盘龙机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZUGU",
+        "name": "广元机场",
+        "region": "ZU",
+        "latitude": 32.39046469331,
+        "longitude": 105.6948776543
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0235",
@@ -1768,7 +2091,8 @@
         "region": "ZP",
         "latitude": 27.32785016298,
         "longitude": 103.7565279007
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0236",
@@ -1784,7 +2108,8 @@
         "region": "ZB",
         "latitude": 41.13024964929,
         "longitude": 113.1065498292
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0237",
@@ -1800,17 +2125,26 @@
         "region": "ZB",
         "latitude": 40.9269291535,
         "longitude": 107.7394491434
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0238",
       "catalogName": "布尔津喀纳斯机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWKN",
+        "name": "喀纳斯机场",
+        "region": "ZW",
+        "latitude": 48.22243575007,
+        "longitude": 86.99566662312
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0239",
@@ -1826,7 +2160,8 @@
         "region": "ZU",
         "latitude": 29.31683219969,
         "longitude": 100.0604639947
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0240",
@@ -1861,12 +2196,20 @@
     {
       "airportRecordId": "CN-APT-0244",
       "catalogName": "甘孜康定机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZUKD",
+        "name": "康定机场",
+        "region": "ZU",
+        "latitude": 30.14309540391,
+        "longitude": 101.7385366559
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0245",
@@ -1902,7 +2245,8 @@
         "region": "ZB",
         "latitude": 47.31056950986,
         "longitude": 119.9118389189
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0248",
@@ -1938,17 +2282,26 @@
         "region": "ZW",
         "latitude": 43.43173015863,
         "longitude": 83.37745204568
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0251",
       "catalogName": "阿拉善左旗巴彦浩特机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZBAY",
+        "name": "巴彦浩特机场",
+        "region": "ZB",
+        "latitude": 38.74836422503,
+        "longitude": 105.5841435492
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0252",
@@ -1963,12 +2316,20 @@
     {
       "airportRecordId": "CN-APT-0253",
       "catalogName": "石河子花园机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZSHI",
+        "name": "石河子机场",
+        "region": "ZS",
+        "latitude": 44.33320585638,
+        "longitude": 86.1165882647
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0254",
@@ -1983,12 +2344,20 @@
     {
       "airportRecordId": "CN-APT-0255",
       "catalogName": "塔城千泉机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWTC",
+        "name": "塔城机场",
+        "region": "ZW",
+        "latitude": 46.67089417577,
+        "longitude": 83.34569871426
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0256",
@@ -2013,12 +2382,20 @@
     {
       "airportRecordId": "CN-APT-0258",
       "catalogName": "且末玉都机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-alias-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
       "edition": null,
-      "sdkCandidate": null
+      "sdkCandidate": {
+        "icao": "ZWCM",
+        "name": "且末机场",
+        "region": "ZW",
+        "latitude": 38.14949568361,
+        "longitude": 85.53266823292
+      },
+      "matchMethod": "528 根别名唯一匹配：目录名去“国际/机场”后缀后与 SDK 根 name64 互为包含（城市名/专名别名），候选唯一且未被参考表或精确匹配占用；仅登记不录入，待官方 ICAO 来源核对。",
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0259",
@@ -2034,7 +2411,8 @@
         "region": "ZB",
         "latitude": 45.48810269684,
         "longitude": 119.4032406807
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0260",
@@ -2060,7 +2438,8 @@
         "region": "ZW",
         "latitude": 38.24505642056,
         "longitude": 77.05771833658
-      }
+      },
+      "officialSourceSearch": "2026-12-30 批量查官方来源未覆盖：CAAC AIP CHINA AD 1.3（2025-9-1，EFF2510011600）只列国际机场；NAIP 国内航空资料汇编非公开资料；ICAO Doc 7910 Location Indicators 为付费出版物、无公开全量表；ICAO APAC ANP/AOP 表（2024/2021/June 2026）不覆盖国内机场；民航局/空管局站内与机场集团官网未见批量四字代码表。非官方列表（维基等）不作录入依据。"
     },
     {
       "airportRecordId": "CN-APT-0262",
