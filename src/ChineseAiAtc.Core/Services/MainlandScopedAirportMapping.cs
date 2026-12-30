@@ -19,7 +19,15 @@ public static class MainlandScopedAirportMapping
     public const string Scope = "mainland-icao-prefix-candidates-v1";
     public const string ReferenceSource = "https://www.icao.int/sites/default/files/APAC/APAC-ANP/APAC-ANP-Volume-I_Updated_June-2026.pdf";
     public const string ReferenceEdition = "ICAO APAC ANP Volume I, June 2026, AOP I-1 China";
-    private sealed record Reference(string Id, string Name, string Icao, string SdkName);
+    public const string ReferenceSource2024 = "https://www.icao.int/sites/default/files/APAC/Meetings/2025/2025%20Workshop%20on%20Transposition%20of%20Annex%2014%20SARPs/1-Report/Appendix-A-D-to-the-Report.pdf";
+    public const string ReferenceEdition2024 = "ICAO APAC \"Aerodromes to be listed in Asia Pacific Air Navigation Plan\" Updated 25 June 2024 (Appendix A-D to the Report), China rows";
+    public const string ReferenceSource2021 = "http://ats.atmb.net.cn/UploadFiles/20210219130921165.pdf";
+    public const string ReferenceEdition2021 = "ICAO APAC ANP Volume I, Part II (AOP), Amendment Nos. APAC-I 20/38, 40 and 42 (December 2020), Table AOP I-1 China";
+    // Each reference carries its own official source/edition; legacy entries default
+    // to the June 2026 source so previously generated ledgers keep validating.
+    internal sealed record Reference(string Id, string Name, string Icao, string SdkName,
+        string Source = ReferenceSource, string Edition = ReferenceEdition);
+    internal static IReadOnlyList<Reference> AllReferences => References;
     // Fixed references, not user-supplied overrides. Only identity/name/ICAO from
     // AOP I-1; the exact local aliases were examined against the PC-01 SDK evidence.
     private static readonly Reference[] References =
@@ -36,7 +44,66 @@ public static class MainlandScopedAirportMapping
         new("CN-APT-0029", "成都双流国际机场", "ZUUU", "双流机场"),
         new("CN-APT-0075", "成都天府国际机场", "ZUTF", "成都天府国际机场"),
         new("CN-APT-0028", "贵阳龙洞堡国际机场", "ZUGY", "龙洞堡机场"),
-        new("CN-APT-0019", "长春龙嘉国际机场", "ZYCC", "龙嘉机场")
+        new("CN-APT-0019", "长春龙嘉国际机场", "ZYCC", "龙嘉机场"),
+        new("CN-APT-0109", "包头东河国际机场", "ZBOW", "包头机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0098", "北海福成机场", "ZGBH", "北海机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0043", "常州奔牛国际机场", "ZSCG", "常州奔牛国际机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0057", "敦煌莫高国际机场", "ZLDH", "敦煌机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0047", "海口美兰国际机场", "ZJHK", "美兰机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0160", "和田昆冈机场", "ZWTN", "霍坦机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0073", "淮安涟水国际机场", "ZSSH", "涟水机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0150", "黄山屯溪国际机场", "ZSTX", "屯溪机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0077", "佳木斯松江国际机场", "ZYJM", "佳木斯机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0116", "揭阳潮汕国际机场", "ZGOW", "揭阳潮汕国际机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0084", "连云港花果山国际机场", "ZSLG", "连云港花果山机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0063", "丽江三义国际机场", "ZPLJ", "三义机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0148", "临沂启阳国际机场", "ZSLY", "沭埠岭机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0068", "洛阳北郊机场", "ZHLY", "洛阳机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0117", "德宏芒市国际机场", "ZPMS", "德宏芒市国际机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0214", "满洲里西郊机场", "ZBMZ", "西郊机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0049", "牡丹江海浪国际机场", "ZYMD", "海浪机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0147", "南昌昌北国际机场", "ZSCN", "昌北机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0152", "南通兴东国际机场", "ZSNT", "兴东机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0072", "宁波栎社国际机场", "ZSNB", "栎社机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0080", "鄂尔多斯伊金霍洛国际机场", "ZBDS", "伊金霍洛机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0105", "琼海博鳌国际机场", "ZJQH", "琼海博鳌国际机场 ", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0133", "齐齐哈尔三家子机场", "ZYQQ", "齐齐哈尔三家子机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0102", "泉州晋江国际机场", "ZSQZ", "晋江机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0023", "石家庄正定国际机场", "ZBSJ", "正定机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0207", "威海大水泊国际机场", "ZSWH", "大水泊机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0151", "温州龙湾国际机场", "ZSWZ", "龙湾机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0172", "无锡硕放机场", "ZSWX", "硕放机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0170", "武夷山机场", "ZSWY", "南平武夷山机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0024", "西宁曹家堡国际机场", "ZLXN", "曹家堡机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0095", "西双版纳嘎洒国际机场", "ZPJH", "嘎洒机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0192", "徐州观音国际机场", "ZSXZ", "观音机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0208", "盐城南洋国际机场", "ZSYN", "南阳机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0050", "延吉朝阳川国际机场", "ZYYJ", "延吉机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0219", "扬州泰州国际机场", "ZSYA", "台州机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0067", "宜昌三峡国际机场", "ZHYC", "宜昌三峡机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0025", "银川河东国际机场", "ZLIC", "河东机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0171", "义乌机场", "ZSYW", "义乌机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0143", "湛江吴川国际机场", "ZGZJ", "湛江机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0048", "张家界荷花机场", "ZGDY", "张家界和华国际机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0037", "郑州新郑国际机场", "ZHCC", "新郑机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0191", "舟山普陀山国际机场", "ZSZS", "舟山机场", ReferenceSource2024, ReferenceEdition2024),
+        new("CN-APT-0020", "大连周水子国际机场", "ZYTL", "周水子机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0040", "福州长乐国际机场", "ZSFZ", "长乐机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0066", "桂林两江国际机场", "ZGKL", "两江机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0018", "哈尔滨太平国际机场", "ZYHB", "太平机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0021", "呼和浩特白塔国际机场", "ZBHH", "白塔机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0089", "济南遥墙国际机场", "ZSJN", "遥墙机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0093", "喀什徕宁国际机场", "ZWSH", "喀什机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0026", "兰州中川国际机场", "ZLLL", "中川机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0125", "南京禄口国际机场", "ZSNJ", "禄口机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0034", "南宁吴圩国际机场", "ZGNN", "南宁吴圩国际机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0051", "沈阳桃仙国际机场", "ZYTX", "桃仙机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0022", "太原武宿国际机场", "ZBYN", "武宿机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0016", "天津滨海国际机场", "ZBTJ", "滨海机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0062", "乌鲁木齐天山国际机场", "ZWWW", "地窝堡机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0036", "武汉天河国际机场", "ZHHH", "天河机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0149", "厦门高崎国际机场", "ZSAM", "高崎机场", ReferenceSource2021, ReferenceEdition2021),
+        new("CN-APT-0027", "西安咸阳国际机场", "ZLXY", "咸阳机场", ReferenceSource2021, ReferenceEdition2021)
     ];
     private static readonly HashSet<string> Prefixes = new(StringComparer.Ordinal)
     { "ZB", "ZG", "ZH", "ZJ", "ZL", "ZP", "ZS", "ZU", "ZW", "ZY" };
@@ -78,6 +145,8 @@ public static class MainlandScopedAirportMapping
     private static string IdentityIssue(Reference reference, AirportCatalogRecord airport,
         MsfsAirportFacilityReference facility, MsfsAirportInventoryRecord inventory)
     {
+        if (string.IsNullOrWhiteSpace(reference.Source) || string.IsNullOrWhiteSpace(reference.Edition))
+            return "SOURCE_REFERENCE_INCOMPLETE";
         if (airport.Id != reference.Id || airport.AirportName != reference.Name
             || facility.Icao != reference.Icao || inventory.Icao != reference.Icao)
             return "SOURCE_IDENTITY_CONFLICT";
@@ -227,7 +296,7 @@ public static class MainlandScopedAirportMapping
                 {
                     var provenance = new MsfsScopedIdentityEvidence
                     {
-                        ReferenceSource = ReferenceSource, ReferenceEdition = ReferenceEdition,
+                        ReferenceSource = reference.Source, ReferenceEdition = reference.Edition,
                         Scope = Scope, InventorySha256 = inventorySha, SummarySha256 = summarySha,
                         InventoryRegion = inventory.Region, InventoryLatitude = inventory.Latitude,
                         InventoryLongitude = inventory.Longitude, InventoryElevationM = inventory.ElevationM
@@ -265,22 +334,35 @@ public static class MainlandScopedAirportMapping
 
     internal static bool IsValidAudit(MsfsAirportMappingEntry entry, AirportCatalog catalog)
     {
+        if (entry is null || catalog?.AirportRecords is null) return false;
         var e = entry.Evidence;
         var facility = entry.Facility;
+        // Source/edition are validated against this airport's own reference, not a
+        // global constant: legacy June 2026 entries and newer per-airport sources
+        // each must match exactly. Empty or tampered values fail closed (the
+        // evidence digest also covers these fields).
+        var reference = References.SingleOrDefault(row => row.Id == entry.AirportRecordId);
+        var airport = catalog.AirportRecords.SingleOrDefault(row => row.Id == entry.AirportRecordId);
+        if (reference is null || airport is null
+            || string.IsNullOrWhiteSpace(reference.Source)
+            || string.IsNullOrWhiteSpace(reference.Edition))
+            return false;
         if (e is null || e.ScopedIdentityEvidence is not { } p || facility is null
             || entry.MatchStatus != MsfsAirportMappingStatuses.VerifiedMatch || e.HumanReviewed
             || entry.FacilityReview is not null || !e.AutoVerified || e.MatchMethod != Rule
             || e.AutoVerificationRule != Rule || e.InventoryStatus != "complete" || e.FacilityStatus != "partial"
             || e.FacilityRecordCount <= 0 || e.InventoryRecordCount < e.FacilityRecordCount
-            || p.ReferenceSource != ReferenceSource || p.ReferenceEdition != ReferenceEdition || p.Scope != Scope
+            || string.IsNullOrWhiteSpace(p.ReferenceSource)
+            || string.IsNullOrWhiteSpace(p.ReferenceEdition)
+            || p.ReferenceSource != reference.Source || p.ReferenceEdition != reference.Edition
+            || p.Scope != Scope
+            || !double.IsFinite(p.InventoryLatitude) || !double.IsFinite(p.InventoryLongitude)
+            || !double.IsFinite(p.InventoryElevationM)
             || !MsfsAirportMappingEvidenceDigest.IsValid(p.InventorySha256)
             || !MsfsAirportMappingEvidenceDigest.IsValid(p.SummarySha256)
             || e.SourceScanSha256 != Digest(new { inventorySha = p.InventorySha256, summarySha = p.SummarySha256 })
             || !(e.AutoVerificationChecks ?? []).SequenceEqual(Checks) || string.IsNullOrWhiteSpace(e.DecisionReason))
             return false;
-        var reference = References.SingleOrDefault(row => row.Id == entry.AirportRecordId);
-        var airport = catalog.AirportRecords.SingleOrDefault(row => row.Id == entry.AirportRecordId);
-        if (reference is null || airport is null) return false;
         var inventory = new MsfsAirportInventoryRecord
         {
             Icao = facility.Icao, Region = p.InventoryRegion, Latitude = p.InventoryLatitude,

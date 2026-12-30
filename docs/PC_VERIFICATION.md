@@ -188,3 +188,9 @@ PC-01/PC-03/PC-04/PC-20 是当前可开始的**实机证据采集、Host 面板�
 - 由 main `a3bc019` 的 [独立 Linux CLI 发布](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52632925301) 成功获取离线工具（job 162875538629，artifact 18192411919），在 GPT 工作环境对真实的上述两个文件实际执行 `apply-mainland-identities`，生成独立账本，9/270 已核验、261/270 待处理。已核验 ZBAA/ZBAD/ZGGG/ZGHA/ZSSS/ZSPD/ZGSZ/ZSHC/ZJSY；ZUUU/ZUTF/ZUGY 的 Region 冲突、ZYCC SDK 名称冲突保持待处理。
 - `report` 真实回读成功；JSON Schema 校验通过；相同真实输入重复导入新增 0 且输出逐字节一致；临时副本坐标篡改被拒（`INVALID_SCOPED_IDENTITY_VERIFICATION_AUDIT:CN-APT-0017`）。独立账本 SHA-256 `09ACE2CE81690F182B205A508E22360117E35A79CD96F82948B59A8D5E1FBC51`。独立账本与验证报告保留给用户，未改内置基线或导入电脑 Host；地景目视核验仍为 0。
 - 本记录只证明实际采集及首批身份的离线账本生成；未证明全大陆覆盖或全部 270 条身份，不将 PC-01 标为通过。电脑验证保持 **4/22**，其他验收项不变。
+### PC-01 第二批参考录入记录（2026-12-30，离线，未通过）
+
+- 基线 `644c028`。`MainlandScopedAirportMapping` 参考表由 13 条扩至 72 条：新增 59 条逐机场来源/版本参考（42 条 ICAO 2024-06-25 拟列入 APAC ANP 机场表、17 条 APAC ANP Volume I 2020-12 修订 Table AOP I-1 China），既有 13 条保持 June 2026 来源，旧账本 9 条已核验条目校验兼容不变。证据与审计校验按每条参考自己的来源/版本执行，空值/篡改 fail-closed；Schema 同步改为三来源/三版本枚举。
+- 未录入并保持待处理：ZBLA/ZULS/ZUCK/ZUXC（SDK Region 与 ICAO 前缀冲突）、ZSYT（SDK 为旧莱山机场位置）、ZSOF/ZPPP/ZSQD（旧资料与当前机场版本错配）、ZHES/ZSGZ/ZUZY（528 候选中无 SDK 根记录）；既有 ZUUU/ZUTF/ZUGY/ZYCC 冲突不变。未修改任何 SDK Region、名称或坐标。
+- 本地 Linux 测试：Core 1878 通过、1 跳过、0 失败，Host.Core 496/496（沙箱拦截回环 TCP，vstest 无法连接 testhost，以进程内 MSTest 运行器执行同一测试程序集）；WPF 无法在 Linux 构建，待 CI Windows 作业。
+- 边界：本环境无 Windows 原始扫描文件，未重跑 `apply-mainland-identities`、未生成新独立账本、未覆盖内置基线。正式核验仍为 9/270；59 条录入后的预计上限 68/270 须以真实扫描重跑为准。离线录入不等于 PC-01 实机通过，电脑验证保持 **4/22**，地景目视核验仍为 0。

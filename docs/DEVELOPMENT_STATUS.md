@@ -1,3 +1,10 @@
+## 2026-12-30 · PC-01 机场映射第二批参考录入（逐机场来源/版本，离线）
+
+- 基线 `644c028`，仅 main。`MainlandScopedAirportMapping.Reference` 增加逐条 `Source`/`Edition`：既有 13 条保持 ICAO APAC ANP Volume I June 2026 来源（旧账本 9 条已核验条目校验不变）；新增 59 条候选参考录入（42 条 ICAO 2024-06-25 “Aerodromes to be listed in Asia Pacific Air Navigation Plan”、17 条 APAC ANP Volume I 2020-12 修订 Table AOP I-1 China），参考表共 72 条。证据写入与 `IsValidAudit` 均按该机场自己的来源/版本校验，空值或篡改来源/版本 fail-closed（证据摘要同时覆盖）；`data/msfs-airport-mapping.schema.json` 的 `referenceSource`/`referenceEdition` 由单一 const 改为三来源/三版本枚举。
+- 59 条已逐条核对：目录 ID/中文名一致、ICAO 唯一、SDK Region 等于 ICAO 前缀、SDK 精确名称（含 ZJQH 尾随空格、ZSYA/ZGDY/ZWSH 别名）按交接证据固定。冲突与版本错配机场未录入：ZBLA/ZULS/ZUCK/ZUXC（Region 冲突）、ZSYT（SDK 旧莱山位置）、ZSOF/ZPPP/ZSQD（旧资料版本错配）、ZHES/ZSGZ/ZUZY（无 SDK 候选根）；既有 ZUUU/ZUTF/ZUGY/ZYCC 冲突保持待处理，未改 Region/名称/坐标凑数。
+- 本地 Linux 测试：Core 全量 1878 通过、1 跳过、0 失败（新增 5 用例：72 条构成与冲突排除、2024/2021/June 2026 三来源各自核验与 JSON 往返兼容、来源/版本篡改与空值拒绝）；Host.Core 全量 496/496。本环境沙箱拦截回环 TCP，vstest 无法连接 testhost，测试以进程内 MSTest 运行器执行同一批测试程序集；WPF 无法在 Linux 构建，留待推送后 CI 的 Windows 作业验证。
+- 边界：本轮只是参考表与校验代码的离线准备。正式账本生成需 Windows 原始扫描文件（inventory/summary）重跑 `apply-mainland-identities`，本环境没有该文件，未生成新独立账本，内置基线与既有账本未覆盖。当前正式核验仍为 9/270；59 条录入后预计上限 68/270，须以真实扫描重跑结果为准。离线核验不等于 PC-01 实机通过，电脑验证保持 4/22，完整产品验收 0/44，`LIVE_MSFS_VALIDATION=NOT_RUN`。剩余 187 个未覆盖机场待后续官方来源。
+
 ## 2026-12-30 · PC-22 飞行计划统一入口电脑验证补录
 
 - 用户实测确认通过：真实 SimBrief 用户名读取、本人确认门槛、无会话草稿与恢复、手动计划、明确绑定/激活、非法高度拒绝且旧计划不变。草稿恢复修复 `ffcdb12`，CI [#117](https://github.com/lzsg158/Chinese-AI-ATC-Pro/actions/runs/52617461016) 双作业 success。人工证据与 CI 分开记录，详见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。
