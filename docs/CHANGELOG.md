@@ -1,3 +1,8 @@
+## 2026-12-30 · 修复 PC-01 真实 Bridge 协议与当前机场显示
+
+- 解决用户实机连接成功后 `Unexpected Bridge facility message type 'connection'`：识别正常连接确认行、核对 Nearby 终止计数、按需补查名称与跑道，兼容原生 name64/parkingSpots。失败不伪造机场。
+- Host 使用实际启动的 Bridge 路径，实时结果绑定当前连接/代次/飞行、新鲜位置和高度，发布机场 ICAO、名称与已有原创项目数据，不写用户账本、不自动调谐。新增真实协议形状回归测试。CI 和 Windows 复测尚待完成，未增加电脑验收通过项。
+
 ## 2026-12-30 · SimConnect 动态加载接管修正（未实机验证）
 
 - 在既有 main 自动加载实现基础上修正 12 处 AddToDataDefinition 及 6 处 RequestDataOnSimObject 的间接调用默认参数缺失；Windows 构建新增 PE 依赖检查，禁止静态链接 SimConnect DLL。

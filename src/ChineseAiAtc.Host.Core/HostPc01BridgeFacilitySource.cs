@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using ChineseAiAtc.Core.Services;
 
@@ -84,6 +85,7 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
     {
         Pc01BridgeFacility? facility = null;
         string? terminal = null;
+        var connected = false;
         try
         {
             foreach (var line in lines)
@@ -92,6 +94,16 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
                 using var doc = JsonDocument.Parse(line);
                 var root = doc.RootElement;
                 var type = root.TryGetProperty("type", out var t) ? t.GetString() : null;
+                if (terminal is not null)
+                    return Pc01BridgeFacilityQuery.Failed("protocol-mismatch", "Message after facility terminal.");
+                if (type == "connection")
+                {
+                    if (connected || facility is not null || Str(root, "status") != "connected")
+                        return Pc01BridgeFacilityQuery.Failed("bridge-unavailable",
+                            $"Bridge connection status: {Str(root, "status")}.");
+                    connected = true;
+                    continue;
+                }
                 if (type == "facility"
                     && root.TryGetProperty("kind", out var kind)
                     && kind.GetString() == "airport")
@@ -99,19 +111,27 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
                     var icao = Str(root, "icao") ?? "";
                     var lat = Num(root, "latitude") ?? Num(root, "lat");
                     var lon = Num(root, "longitude") ?? Num(root, "lon");
-                    if (string.IsNullOrWhiteSpace(icao) || lat is null || lon is null
+                    var reported = Str(root, "reportedIcao");
+                    if (facility is not null
+                        || !string.Equals(icao, wantedIdent, StringComparison.OrdinalIgnoreCase)
+                        || (reported is not null && !string.Equals(reported, icao, StringComparison.OrdinalIgnoreCase))
+                        || string.IsNullOrWhiteSpace(icao) || lat is null || lon is null
                         || !double.IsFinite(lat.Value) || !double.IsFinite(lon.Value)
                         || lat is < -90 or > 90 || lon is < -180 or > 180)
                         return Pc01BridgeFacilityQuery.Failed("invalid-facility-row",
                             "Bridge facility row has invalid ident or coordinates.");
                     facility = new Pc01BridgeFacility(
-                        icao.Trim().ToUpperInvariant(), Str(root, "airportName") ?? Str(root, "name"),
+                        icao.Trim().ToUpperInvariant(), Str(root, "name64") ?? Str(root, "airportName") ?? Str(root, "name"),
                         Str(root, "region"), lat.Value, lon.Value,
                         Num(root, "elevationM"), Count(root, "runways"),
-                        Count(root, "taxiPaths"), Count(root, "stands"), "unknown");
+                        Count(root, "taxiPaths"), Count(root, "parkingSpots") ?? Count(root, "stands"), "unknown");
                 }
                 else if (type == "facilityResult")
                 {
+                    if (!string.Equals(Str(root, "icao"), wantedIdent, StringComparison.OrdinalIgnoreCase)
+                        || (Str(root, "region") is { } terminalRegion && facility is not null
+                            && !string.Equals(terminalRegion, facility.Region, StringComparison.OrdinalIgnoreCase)))
+                        return Pc01BridgeFacilityQuery.Failed("protocol-mismatch", "Facility terminal identity mismatch.");
                     terminal = Str(root, "status");
                 }
             }
@@ -147,6 +167,7 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
+            StandardOutputEncoding = Encoding.UTF8,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
@@ -154,6 +175,7 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
         using var process = Process.Start(start)
             ?? throw new InvalidOperationException("Bridge process did not start.");
         var lines = new List<string>();
+        var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
         try
         {
             string? line;
@@ -161,6 +183,9 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
                        .ConfigureAwait(false)) is not null)
                 lines.Add(line);
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await stderr.ConfigureAwait(false);
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"Bridge facility query exited with code {process.ExitCode}.");
         }
         catch (OperationCanceledException)
         {
@@ -238,5 +263,9 @@ public sealed class HostPc01RuntimeLinkage
         _service.NotifySceneryChanged(sceneryVersion);
 
     /// <summary>Bridge reconnect: cached facilities may be stale.</summary>
-    public void OnBridgeReconnected() => _service.InvalidateFacilityCache();
+    public void OnBridgeReconnected()
+    {
+        _service.InvalidateFacilityCache();
+        _lastIdentifyUtc = DateTimeOffset.MinValue;
+    }
 }

@@ -1,3 +1,9 @@
+## 2026-12-30 · PC-01 实机连接成功，机场运行时协议缺陷修复（待复测）
+
+- 用户截图（统一包 2230279）：MSFS 2024 一键连接成功、本机呼号 N7378B、电台已读取；PC-01 失败为 `protocol-mismatch: Unexpected Bridge facility message type 'connection'`；不能据此判定无 SDK 环境或 PC-01 整项通过。
+- 对照原生 Bridge 输出和此前用户保存的 ZBAA 设施证据，修复连接确认行、Nearby 缺名称/跑道时自动按需查询设施、原生 name64/parkingSpots 字段解析、实时识别结果发布到当前机场工作区及主界面。新用户不需要扫描或导入账本即可尝试识别；只加载现有项目原创频率，拒绝冲突、不完整设施，不新增持久映射。
+- 新增真实协议形状的回归夹具（ZBAA 名称与字段来自实机证据），覆盖无账本识别、显示状态、高空/过期/重置及异常协议；本地无 .NET/Windows 环境，等待 CI 与新版 Windows 实机复测。此前 171/270 设施核验与 6/22 电脑验证记录保持，270/270 验收标准不变，PC-01 不打钩。
+
 ## 2026-12-30 · PC-21 可选自动推出离线落地（共享实例联动，未实机验证）
 
 - 共享实例+主窗口驱动：此前每次打开模态推出窗口都新建 `HostAutoPushbackWorkspace`，关窗即丢自动模式/去重/停止能力，同一许可重开可重复 START，推出中接管不可达也不撤销。现在 `MainWindow` 构造期建唯一共享工作区（key 固定 `BridgeUserAircraftSessionTracker.AircraftKey`）并经薄封装 `HostPushbackLinkage`（重入守卫、状态/文案跃迁回调记日志、`Revoke`）由现有 500ms Bridge timer 驱动 `ObserveAndAutoStartAsync`；断连/未连接/无遥测分支也 `Observe`/`Revoke` 撤销。`PushbackButton` 只把同一实例交给非模态单实例复用的 `PushbackWindow`（窗口定时器只观察渲染），XAML 仅文案最小改（手动不需勾选自动、关窗不取消）。未改全局 UI 布局，未碰 PC-01，未改 PUSHBACK 协议。

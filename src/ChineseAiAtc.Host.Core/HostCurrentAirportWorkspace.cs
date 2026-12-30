@@ -5,8 +5,8 @@ namespace ChineseAiAtc.Host.Core;
 
 /// <summary>
 /// Deterministic aircraft-position based airport recognition for the Host.
-/// Only airport mappings that have both a verified facility match and a
-/// verified facility identity are trusted. The workspace never guesses an
+/// Live facility identification is consumed directly; verified ledger entries
+/// remain optional fallback reference evidence. The workspace never guesses an
 /// airport, never selects an active ATC position by itself and never tunes a
 /// radio; it only loads the project-authored data set after a unique match.
 /// </summary>
@@ -125,6 +125,10 @@ public sealed class HostCurrentAirportWorkspace
     private readonly int _verifiedMatchCount;
     private readonly int _verifiedFacilityCount;
     private readonly Pc01DynamicAirportIdentification _dynamic;
+    private readonly HashSet<string> _catalogIds;
+    private (Pc01RuntimeAirportIdentification.RuntimeIdentification Result,
+        double Latitude, double Longitude, DateTimeOffset ReceivedAt)? _runtime;
+    private static readonly TimeSpan RuntimeMaxAge = TimeSpan.FromSeconds(60);
 
     public HostCurrentAirportObservation Current { get; private set; }
 
@@ -161,6 +165,8 @@ public sealed class HostCurrentAirportWorkspace
             .Where(record => !string.IsNullOrWhiteSpace(record.Id))
             .GroupBy(record => record.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+
+        _catalogIds = records.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         if (frequencyPlan is not null)
         {
@@ -230,8 +236,18 @@ public sealed class HostCurrentAirportWorkspace
 
     public void Reset(DateTimeOffset? nowUtc = null)
     {
+        _runtime = null;
         Current = HostCurrentAirportObservation.Empty(
             "尚未收到可解析的本机遥测，无法识别当前机场。", nowUtc ?? DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>Publish a completed on-demand result from the current Bridge
+    /// session. It is revalidated against each fresh position; no ledger mutation.</summary>
+    public void ObserveRuntimeResult(
+        Pc01RuntimeAirportIdentification.RuntimeIdentification result,
+        double queryLatitude, double queryLongitude, DateTimeOffset receivedAtUtc)
+    {
+        _runtime = (result, queryLatitude, queryLongitude, receivedAtUtc);
     }
 
     public HostCurrentAirportObservation Observe(
@@ -281,6 +297,47 @@ public sealed class HostCurrentAirportWorkspace
         var dynamic = _dynamic.IdentifyCurrent(
             snapshot.Latitude, snapshot.Longitude,
             radiusNauticalMiles: _radiusNauticalMiles);
+
+        if (_runtime is { } live
+            && nowUtc >= live.ReceivedAt && nowUtc - live.ReceivedAt <= RuntimeMaxAge
+            && DistanceNauticalMiles(snapshot.Latitude, snapshot.Longitude,
+                live.Latitude, live.Longitude) <= 1.0)
+        {
+            var result = live.Result;
+            if (result.Status == "identified" && result.Airport is { } airport
+                && result.Facility is { RunwayCount: > 0, ElevationM: { } elevation } facility
+                && _catalogIds.Contains(airport.AirportRecordId)
+                && double.IsFinite(elevation)
+                && DistanceNauticalMiles(snapshot.Latitude, snapshot.Longitude,
+                    facility.Latitude, facility.Longitude) <= _radiusNauticalMiles
+                && (snapshot.IsOnGround || snapshot.AltitudeFeet <=
+                    elevation * 3.280839895013123 + DefaultMaxAltitudeAboveAirportFeet))
+            {
+                var distance = DistanceNauticalMiles(snapshot.Latitude, snapshot.Longitude,
+                    facility.Latitude, facility.Longitude);
+                var livePositions = new List<HostCurrentAirportPosition>();
+                var liveSectors = new List<HostCurrentAirportSector>();
+                var liveRoutes = new List<HostCurrentAirportRoute>();
+                var loaded = LoadProjectData(airport.AirportRecordId, livePositions, liveSectors, liveRoutes);
+                return new HostCurrentAirportObservation(
+                    HostCurrentAirportState.Identified, airport.AirportRecordId, airport.CatalogName,
+                    facility.Ident, facility.Region, facility.Name, distance, nowUtc,
+                    $"已识别 {facility.Ident}（{airport.CatalogName}，实时模拟器设施，非账本核验）"
+                    + (loaded ? $"。已加载项目原创席位 {livePositions.Count} 项，不自动切换频率。"
+                        : "。无项目频率数据，不生成频率。"),
+                    livePositions, liveSectors, liveRoutes)
+                    { DynamicIdentificationStatus = result.Status };
+            }
+            if (result.Status is "ambiguous" or "conflict")
+                return Rejected(HostCurrentAirportState.Ambiguous,
+                    "实时机场设施存在身份冲突或歧义，不加载机场数据。", nowUtc, result.Status);
+            if (result.Status == "facility-incomplete")
+                return Rejected(HostCurrentAirportState.Unmatched,
+                    "实时机场设施不完整，不加载机场数据。", nowUtc, result.Status);
+            if (_verifiedAirports.Count == 0)
+                return Rejected(HostCurrentAirportState.Unmatched,
+                    "当前机场尚未识别，正在等待有效实时设施。", nowUtc, result.Status);
+        }
 
         if (_verifiedAirports.Count == 0)
         {

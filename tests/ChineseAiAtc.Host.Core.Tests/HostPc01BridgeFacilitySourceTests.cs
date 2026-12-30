@@ -69,6 +69,83 @@ public sealed class HostPc01BridgeFacilitySourceTests
     }
 
     [TestMethod]
+    public async Task NativeWire_NewUserIdentifiesBeijingAndLoadsProjectDataWithoutLedger()
+    {
+        var path = UsableBridgePath();
+        try
+        {
+            var catalog = new AirportCatalog
+            {
+                AirportRecords = [new() { Id = "CN-APT-0017", AirportName = "北京首都国际机场" }]
+            };
+            var plan = new FrequencyPlan
+            {
+                Airports = [new() { Id = "APT", AirportRecordId = "CN-APT-0017", Name = "北京首都国际机场" }]
+            };
+            var detailCalls = 0;
+            var source = new HostPc01BridgeFacilitySource(() => path, (_, args, _) =>
+            {
+                if (args[0] == "--airport-nearby")
+                    return Task.FromResult<IReadOnlyList<string>>(
+                    [
+                        """{"type":"connection","status":"connected"}""",
+                        """{"type":"pc01NearbyFacility","protocolVersion":1,"icao":"ZBAA","region":"ZB","lat":40.07869932801,"lon":116.5947671235,"elevationM":32.13500213623,"source":"unknown"}""",
+                        """{"type":"pc01NearbyResult","protocolVersion":1,"status":"complete","emitted":1}"""
+                    ]);
+                Assert.AreEqual("--airport-facility", args[0]);
+                Assert.AreEqual("ZBAA", args[1]);
+                detailCalls++;
+                return Task.FromResult<IReadOnlyList<string>>(
+                [
+                    """{"type":"connection","status":"connected"}""",
+                    """{"type":"facility","kind":"airport","icao":"ZBAA","reportedIcao":"ZBAA","region":"ZB","name64":"北京首都机场","lat":40.07869932801,"lon":116.5947671235,"elevationM":32.13500213623,"runways":3,"taxiPaths":6524,"parkingSpots":384}""",
+                    """{"type":"facility","kind":"runway","icao":"ZBAA"}""",
+                    """{"type":"facilityResult","icao":"ZBAA","region":"ZB","status":"complete"}"""
+                ]);
+            });
+            var service = new Pc01RuntimeAirportIdentification(catalog, source, plan);
+            var result = await service.IdentifyCurrentAsync(40.0787, 116.5948);
+            Assert.AreEqual(1, detailCalls);
+            Assert.AreEqual("identified", result.Status);
+            Assert.AreEqual("CN-APT-0017", result.Airport!.AirportRecordId);
+            Assert.AreEqual(384, result.Facility!.StandCount);
+            Assert.IsNotNull(result.Frequencies);
+            var workspace = new HostCurrentAirportWorkspace(catalog, new MsfsAirportMappingLedger(), plan);
+            var now = DateTimeOffset.UtcNow;
+            var snapshot = new AircraftSnapshot { Latitude = 40.0787, Longitude = 116.5948,
+                AltitudeFeet = 105, IsOnGround = true, Timestamp = now };
+            workspace.ObserveRuntimeResult(result, snapshot.Latitude, snapshot.Longitude, now);
+            Assert.AreEqual("ZBAA", workspace.Observe(snapshot, now).MatchedIcao);
+            Assert.IsFalse(workspace.Observe(snapshot with { IsOnGround = false, AltitudeFeet = 20000 }, now).IsIdentified);
+            Assert.IsFalse(workspace.Observe(snapshot with { Timestamp = now.AddSeconds(61) }, now.AddSeconds(61)).IsIdentified);
+            workspace.Reset();
+            Assert.IsFalse(workspace.Observe(snapshot, now).IsIdentified);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [TestMethod]
+    public void NativeWire_BadConnectionCountAndReportedIdentAreRejected()
+    {
+        Assert.IsFalse(Pc01RuntimeAirportIdentification.ParseBridgeNearbyLines(
+        [
+            """{"type":"connection","status":"open_failed"}""",
+            """{"type":"pc01NearbyResult","protocolVersion":1,"status":"complete","emitted":0}"""
+        ]).IsComplete);
+        Assert.IsFalse(Pc01RuntimeAirportIdentification.ParseBridgeNearbyLines(
+        [
+            """{"type":"connection","status":"connected"}""",
+            """{"type":"pc01NearbyResult","protocolVersion":1,"status":"complete","emitted":1}"""
+        ]).IsComplete);
+        Assert.IsFalse(HostPc01BridgeFacilitySource.ParseByIdentLines(
+        [
+            """{"type":"connection","status":"connected"}""",
+            """{"type":"facility","kind":"airport","icao":"ZBAA","reportedIcao":"ZBAD","region":"ZB","lat":40.08,"lon":116.58,"runways":3}""",
+            """{"type":"facilityResult","icao":"ZBAA","status":"complete"}"""
+        ], "ZBAA").IsComplete);
+    }
+
+    [TestMethod]
     public async Task Linkage_ThrottlesIdentify_AndInvalidatesOnReconnect()
     {
         var catalog = new AirportCatalog

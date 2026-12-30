@@ -201,9 +201,47 @@ public sealed class Pc01RuntimeAirportIdentification
             return new("facility-unavailable", null, null, null, null, "bridge-nearby",
                 "No simulator facility within radius; airport may be missing in scenery.");
 
-        var matched = ranked
+        // The production nearby list has only ICAO, region and coordinates.
+        // Resolve details on demand before matching, never pretend a list
+        // row proves identity or usable runways. Refuse ambiguous identifiers.
+        var detailed = new List<(Pc01BridgeFacility Facility, double Distance)>();
+        foreach (var candidate in ranked)
+        {
+            var facility = candidate.Facility;
+            if (ranked.Count(x => string.Equals(x.Facility.Ident, facility.Ident,
+                    StringComparison.OrdinalIgnoreCase)) != 1)
+                return new("ambiguous", null, facility, null, candidate.Distance,
+                    "bridge-nearby", "Multiple nearby facilities share the same identifier.");
+            if (string.IsNullOrWhiteSpace(facility.Name) || facility.RunwayCount is null)
+            {
+                var detail = await QueryWithTimeout(
+                    ct => _bridge.QueryByIdentAsync(facility.Ident, ct), cancellationToken)
+                    .ConfigureAwait(false);
+                if (!detail.IsComplete || detail.Facilities.Count != 1)
+                    return new("bridge-unavailable", null, facility, null, candidate.Distance,
+                        "bridge-nearby", $"Facility detail not complete ({facility.Ident}): {detail.Detail}");
+                var root = detail.Facilities[0];
+                if (!string.Equals(root.Ident, facility.Ident, StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(root.Region ?? "", facility.Region ?? "", StringComparison.OrdinalIgnoreCase)
+                    || !ValidPosition(root.Latitude, root.Longitude)
+                    || Pc01DynamicAirportIdentification.DistanceNm(facility.Latitude, facility.Longitude,
+                        root.Latitude, root.Longitude) > 1.0
+                    || root.RunwayCount is null || string.IsNullOrWhiteSpace(root.Name))
+                    return new("conflict", null, facility, null, candidate.Distance,
+                        "bridge-nearby", "Nearby facility and by-ident detail do not agree.");
+                facility = root;
+            }
+            var distance = Pc01DynamicAirportIdentification.DistanceNm(latitude, longitude,
+                facility.Latitude, facility.Longitude);
+            if (distance <= radiusNauticalMiles)
+                detailed.Add((facility, distance));
+        }
+        var matched = detailed.OrderBy(x => x.Distance)
             .Select(x => (x.Facility, x.Distance, Match: MatchProject(x.Facility)))
             .ToList();
+        if (matched.Count == 0)
+            return new("facility-unavailable", null, null, null, null,
+                "bridge-nearby", "No confirmed facility within radius.");
         var usable = matched.Where(x => x.Match.Airport is not null).ToList();
         if (usable.Count == 0)
         {
@@ -219,7 +257,7 @@ public sealed class Pc01RuntimeAirportIdentification
             return new("ambiguous", null, top.Facility, null, top.Distance,
                 "bridge-nearby",
                 "Two project airports match nearby facilities within ambiguity margin; not guessed.");
-        if (top.Facility.RunwayCount is 0)
+        if (top.Facility.RunwayCount is not > 0)
             return new("facility-incomplete", top.Match.Airport, top.Facility,
                 FrequenciesFor(top.Match.Airport), top.Distance, top.Match.Evidence,
                 "Simulator facility exists but has no runway; identified as incomplete, not usable for flight.");
@@ -252,7 +290,7 @@ public sealed class Pc01RuntimeAirportIdentification
         if (match.Airport is null)
             return new(match.Status, null, facility, null, null,
                 "bridge-by-ident", match.Detail);
-        if (facility.RunwayCount is 0)
+        if (facility.RunwayCount is not > 0)
             return new("facility-incomplete", match.Airport, facility,
                 FrequenciesFor(match.Airport), null, match.Evidence,
                 "Simulator facility exists but has no runway.");
@@ -343,6 +381,7 @@ public sealed class Pc01RuntimeAirportIdentification
         var facilities = new List<Pc01BridgeFacility>();
         string? terminalStatus = null;
         var sceneryVersion = "";
+        var connected = false;
         try
         {
             foreach (var line in lines)
@@ -355,8 +394,20 @@ public sealed class Pc01RuntimeAirportIdentification
                     && version.GetInt32() != ProtocolVersion)
                     return Pc01BridgeFacilityQuery.Failed("protocol-mismatch",
                         "Bridge facility protocol version mismatch.");
+                if (terminalStatus is not null)
+                    return Pc01BridgeFacilityQuery.Failed("protocol-mismatch",
+                        "Unexpected message after nearby terminal result.");
                 switch (type)
                 {
+                    case "connection":
+                        // Native Bridge emits its SimConnect open acknowledgement
+                        // before facility rows. Other statuses are actual failures.
+                        var connection = root.GetProperty("status").GetString();
+                        if (connection != "connected" || connected || facilities.Count != 0)
+                            return Pc01BridgeFacilityQuery.Failed("bridge-unavailable",
+                                $"Bridge connection status: {connection}.");
+                        connected = true;
+                        break;
                     case "pc01NearbyFacility":
                     {
                         var ident = root.GetProperty("icao").GetString() ?? "";
@@ -380,6 +431,10 @@ public sealed class Pc01RuntimeAirportIdentification
                     case "pc01NearbyResult":
                         terminalStatus = root.GetProperty("status").GetString();
                         sceneryVersion = OptionalString(root, "sceneryVersion") ?? "";
+                        if (root.TryGetProperty("emitted", out var emitted)
+                            && (!emitted.TryGetInt32(out var count) || count != facilities.Count))
+                            return Pc01BridgeFacilityQuery.Failed("invalid-bridge-output",
+                                "Nearby emitted row count does not match received rows.");
                         break;
                     default:
                         return Pc01BridgeFacilityQuery.Failed("protocol-mismatch",
