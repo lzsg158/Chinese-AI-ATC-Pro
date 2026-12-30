@@ -161,6 +161,94 @@ public sealed class Pc01RuntimeAirportIdentificationTests
     }
 
     [TestMethod]
+    public async Task ShanghaiNativeFacilities_IgnoreLocalIdentifiersAndResolveVerifiedCityShortName()
+    {
+        // Real field shapes from the supplied inventory/airport-summary.
+        // No ledger, no hardcoded airport binding and no user-side scan.
+        var catalog = new AirportCatalog
+        {
+            AirportRecords =
+            [
+                new() { Id = "CN-APT-0074", AirportName = "上海虹桥国际机场",
+                    CityName = "上海", CityMappingStatus = "verified" },
+                new() { Id = "CN-APT-0044", AirportName = "上海浦东国际机场",
+                    CityName = "上海", CityMappingStatus = "verified" }
+            ]
+        };
+        var plan = new FrequencyPlan
+        {
+            Airports = [new() { Id = "CN-APT-0074", AirportRecordId = "CN-APT-0074" }]
+        };
+        var bridge = new FakeBridge();
+        var root = new Pc01BridgeFacility("ZSSS", "虹桥机场", "ZS",
+            31.19666676968, 121.3349997997, 0.113, 2, 100, 50, "unknown");
+        var local = new Pc01BridgeFacility("ZXZ47", null, "",
+            31.2065718323, 121.4003401995, 19.434, null, null, null, "unknown");
+        bridge.Nearby = Complete(local, root with { Name = null, RunwayCount = null });
+        // ZXZ47 deliberately has no detail response: it must never be queried.
+        bridge.ByIdent["ZSSS"] = Complete(root);
+        var service = new Pc01RuntimeAirportIdentification(catalog, bridge, plan);
+        var result = await service.IdentifyCurrentAsync(31.197, 121.335);
+        Assert.AreEqual("identified", result.Status);
+        Assert.AreEqual("CN-APT-0074", result.Airport!.AirportRecordId);
+        Assert.AreEqual("ZSSS", result.Facility!.Ident);
+        Assert.IsNotNull(result.Frequencies);
+        Assert.IsFalse(result.Airport.LedgerVerified);
+        Assert.AreEqual(1, bridge.ByIdentCalls);
+        StringAssert.Contains(result.Detail, "Skipped 1");
+        Assert.AreEqual("identified", (await service.ResolveFlightPlanIdentAsync("ZSSS")).Status);
+        // A local scenery ID with the same display name is not a project airport.
+        bridge.Nearby = Complete(local with { Name = "虹桥机场", RunwayCount = 1 });
+        Assert.AreEqual("unmatched-facility",
+            (await service.IdentifyCurrentAsync(local.Latitude, local.Longitude)).Status);
+    }
+
+    [TestMethod]
+    public async Task EligibleNearbyFailure_BlocksWhenCloseButNotWhenDistant()
+    {
+        var (service, bridge) = Fixture();
+        var airport = Facility("ZBAA", "北京首都国际机场", 40.0799, 116.6031, 3);
+        var nearbyUnknown = Facility("ZBBB", "", 40.0799, 116.604, null);
+        bridge.Nearby = Complete(airport, nearbyUnknown);
+        Assert.AreEqual("bridge-unavailable",
+            (await service.IdentifyCurrentAsync(40.0799, 116.6031)).Status);
+        var calls = bridge.ByIdentCalls;
+        bridge.Nearby = Complete(airport, nearbyUnknown with { Latitude = 40.14 });
+        Assert.AreEqual("identified",
+            (await service.IdentifyCurrentAsync(40.0799, 116.6031)).Status);
+        Assert.AreEqual(calls, bridge.ByIdentCalls);
+    }
+
+    [TestMethod]
+    public async Task MissingRegionIsNotConflictButExplicitContradictionIs()
+    {
+        var (service, bridge) = Fixture();
+        var root = Facility("ZBAA", "北京首都国际机场", 40.0799, 116.6031, 3);
+        bridge.ByIdent["ZBAA"] = Complete(root);
+        bridge.Nearby = Complete(root with { Name = null, RunwayCount = null, Region = "" });
+        Assert.AreEqual("identified",
+            (await service.IdentifyCurrentAsync(root.Latitude, root.Longitude)).Status);
+        bridge.Nearby = Complete(root with { Name = null, RunwayCount = null, Region = "ZS" });
+        Assert.AreEqual("conflict",
+            (await service.IdentifyCurrentAsync(root.Latitude, root.Longitude)).Status);
+    }
+
+    [TestMethod]
+    public async Task DerivedShortName_MustBeUniqueAndCityMustBeVerified()
+    {
+        var bridge = new FakeBridge { Nearby = Complete(Facility("ZSSS", "虹桥机场", 31.2, 121.3)) };
+        var a = new AirportCatalogRecord { Id = "a", AirportName = "上海虹桥国际机场",
+            CityName = "上海", CityMappingStatus = "verified" };
+        var b = a with { Id = "b", AirportName = "测试虹桥机场", CityName = "测试" };
+        var ambiguous = new Pc01RuntimeAirportIdentification(
+            new AirportCatalog { AirportRecords = [a, b] }, bridge);
+        Assert.AreEqual("ambiguous", (await ambiguous.IdentifyCurrentAsync(31.2, 121.3)).Status);
+        var unverified = new Pc01RuntimeAirportIdentification(
+            new AirportCatalog { AirportRecords = [a with { CityMappingStatus = "not-verified" }] }, bridge);
+        Assert.AreEqual("unmatched-facility", (await unverified.IdentifyCurrentAsync(31.2, 121.3)).Status);
+    }
+
+    [TestMethod]
     public void ParseBridgeNearbyLines_FailClosedOnProtocolAndRows()
     {
         var ok = Pc01RuntimeAirportIdentification.ParseBridgeNearbyLines(

@@ -129,6 +129,16 @@ public sealed class Pc01RuntimeAirportIdentification
             if (verified && !string.IsNullOrWhiteSpace(row!.Facility!.Icao))
                 idents.Add(row.Facility.Icao.Trim().ToUpperInvariant());
             var names = new List<string> { (record.AirportName ?? "").Trim() };
+            // The simulator often omits a verified city prefix: for example,
+            // 上海虹桥国际机场 -> 虹桥机场. Derive an exact short-name candidate
+            // from the existing catalog, never guess by substring/fuzzy match.
+            // MatchProject still requires a unique name across all records.
+            var coreName = SimulatorFacilityIdentityMapping.NormalizeAirportName(record.AirportName);
+            var city = SimulatorFacilityIdentityMapping.NormalizeAirportName(record.CityName);
+            if (record.CityMappingStatus == "verified" && city.Length >= 2
+                && coreName.StartsWith(city, StringComparison.Ordinal)
+                && coreName.Length - city.Length >= 2)
+                names.Add(coreName[city.Length..]);
             if (verified && !string.IsNullOrWhiteSpace(row!.Facility!.AirportName))
                 names.Add(row.Facility.AirportName.Trim());
             if (aliasesByRecordId is not null
@@ -189,7 +199,7 @@ public sealed class Pc01RuntimeAirportIdentification
             return new("bridge-unavailable", null, null, null, null, "none",
                 $"Bridge facility query not complete ({query.Status}): {query.Detail}");
 
-        var ranked = query.Facilities
+        var nearby = query.Facilities
             .Where(f => ValidPosition(f.Latitude, f.Longitude)
                 && !string.IsNullOrWhiteSpace(f.Ident))
             .Select(f => (Facility: f, Distance: Pc01DynamicAirportIdentification.DistanceNm(
@@ -197,73 +207,125 @@ public sealed class Pc01RuntimeAirportIdentification
             .Where(x => x.Distance <= radiusNauticalMiles)
             .OrderBy(x => x.Distance)
             .ToList();
-        if (ranked.Count == 0)
+        if (nearby.Count == 0)
             return new("facility-unavailable", null, null, null, null, "bridge-nearby",
                 "No simulator facility within radius; airport may be missing in scenery.");
 
-        // The production nearby list has only ICAO, region and coordinates.
-        // Resolve details on demand before matching, never pretend a list
-        // row proves identity or usable runways. Refuse ambiguous identifiers.
+        // Nationwide licensed mainland transport airport scope. The reality
+        // bubble includes scenery-local five-character IDs, helipads and
+        // other unrelated facilities. Do not query these unless explicitly
+        // known to the project. They must not veto a real transport airport.
+        var ranked = nearby.Where(x => IsProjectIdentifierCandidate(x.Facility.Ident)).ToList();
+        var skipped = nearby.Count - ranked.Count;
+        if (ranked.Count == 0)
+            return new("unmatched-facility", null, nearby[0].Facility, null, nearby[0].Distance,
+                "bridge-nearby", "Nearby facilities are outside the project transport airport identifier scope.");
+
+        // Resolve details independently. An invalid or slow distant facility
+        // cannot veto an already confirmed nearer airport. A failed closer
+        // or similarly close eligible candidate remains an explicit blocker.
         var detailed = new List<(Pc01BridgeFacility Facility, double Distance)>();
+        var failures = new List<RuntimeIdentification>();
+        double? nearestConfirmedDistance = null;
         foreach (var candidate in ranked)
         {
+            // By-ident roots may differ from nearby coordinates by up to 1nm.
+            // Include that uncertainty in the early-stop bound.
+            if (nearestConfirmedDistance is { } confirmed
+                && candidate.Distance > confirmed + AmbiguityMarginNauticalMiles + 1.0)
+                break;
+
             var facility = candidate.Facility;
             if (ranked.Count(x => string.Equals(x.Facility.Ident, facility.Ident,
                     StringComparison.OrdinalIgnoreCase)) != 1)
-                return new("ambiguous", null, facility, null, candidate.Distance,
-                    "bridge-nearby", "Multiple nearby facilities share the same identifier.");
+            {
+                failures.Add(new("ambiguous", null, facility, null, candidate.Distance,
+                    "bridge-nearby", "Multiple nearby facilities share the same identifier."));
+                continue;
+            }
             if (string.IsNullOrWhiteSpace(facility.Name) || facility.RunwayCount is null)
             {
                 var detail = await QueryWithTimeout(
                     ct => _bridge.QueryByIdentAsync(facility.Ident, ct), cancellationToken)
                     .ConfigureAwait(false);
                 if (!detail.IsComplete || detail.Facilities.Count != 1)
-                    return new("bridge-unavailable", null, facility, null, candidate.Distance,
-                        "bridge-nearby", $"Facility detail not complete ({facility.Ident}): {detail.Detail}");
+                {
+                    failures.Add(new("bridge-unavailable", null, facility, null, candidate.Distance,
+                        "bridge-nearby", $"Facility detail not complete ({facility.Ident}): {detail.Detail}"));
+                    continue;
+                }
                 var root = detail.Facilities[0];
+                // Empty list-region is missing metadata, not a contradiction.
+                // Explicit nonempty region disagreement still fails closed.
                 if (!string.Equals(root.Ident, facility.Ident, StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(root.Region ?? "", facility.Region ?? "", StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrWhiteSpace(root.Region) && !string.IsNullOrWhiteSpace(facility.Region)
+                        && !string.Equals(root.Region, facility.Region, StringComparison.OrdinalIgnoreCase))
                     || !ValidPosition(root.Latitude, root.Longitude)
                     || Pc01DynamicAirportIdentification.DistanceNm(facility.Latitude, facility.Longitude,
                         root.Latitude, root.Longitude) > 1.0
                     || root.RunwayCount is null || string.IsNullOrWhiteSpace(root.Name))
-                    return new("conflict", null, facility, null, candidate.Distance,
-                        "bridge-nearby", "Nearby facility and by-ident detail do not agree.");
+                {
+                    failures.Add(new("conflict", null, facility, null, candidate.Distance,
+                        "bridge-nearby", "Nearby facility and by-ident detail do not agree."));
+                    continue;
+                }
                 facility = root;
             }
             var distance = Pc01DynamicAirportIdentification.DistanceNm(latitude, longitude,
                 facility.Latitude, facility.Longitude);
             if (distance <= radiusNauticalMiles)
+            {
                 detailed.Add((facility, distance));
+                if (facility.HasUsableRunway && MatchProject(facility).Airport is not null)
+                    nearestConfirmedDistance = Math.Min(nearestConfirmedDistance ?? distance, distance);
+            }
         }
         var matched = detailed.OrderBy(x => x.Distance)
             .Select(x => (x.Facility, x.Distance, Match: MatchProject(x.Facility)))
             .ToList();
-        if (matched.Count == 0)
-            return new("facility-unavailable", null, null, null, null,
-                "bridge-nearby", "No confirmed facility within radius.");
         var usable = matched.Where(x => x.Match.Airport is not null).ToList();
         if (usable.Count == 0)
         {
+            if (failures.Count != 0)
+                return failures.OrderBy(f => f.DistanceNauticalMiles).First();
+            if (matched.Count == 0)
+                return new("facility-unavailable", null, null, null, null,
+                    "bridge-nearby", "No confirmed facility within radius.");
             var nearest = matched[0];
             return new(nearest.Match.Status, null, nearest.Facility, null,
                 nearest.Distance, "bridge-nearby", nearest.Match.Detail);
         }
         var top = usable[0];
+        // Failed candidates' list coordinates are approximate. Account for
+        // up to 1nm difference instead of choosing a farther airport blindly.
+        var blocker = failures.Where(f => f.DistanceNauticalMiles <= top.Distance
+                + AmbiguityMarginNauticalMiles + 1.0)
+            .OrderBy(f => f.DistanceNauticalMiles).FirstOrDefault();
+        if (blocker is not null)
+            return blocker;
+        var conflict = matched.FirstOrDefault(x => x.Match.Airport is null
+            && (x.Match.Status is "conflict" or "ambiguous"
+                || (x.Facility.HasUsableRunway && x.Distance < top.Distance))
+            && x.Distance <= top.Distance + AmbiguityMarginNauticalMiles);
+        if (conflict.Match is not null)
+            return new(conflict.Match.Status, null, conflict.Facility, null,
+                conflict.Distance, "bridge-nearby", conflict.Match.Detail);
         var rival = usable.Skip(1).FirstOrDefault(x =>
-            x.Match.Airport!.AirportRecordId != top.Match.Airport!.AirportRecordId);
+            x.Match.Airport!.AirportRecordId != top.Match.Airport!.AirportRecordId
+            || !string.Equals(x.Facility.Ident, top.Facility.Ident, StringComparison.OrdinalIgnoreCase));
         if (rival.Match is not null
             && rival.Distance - top.Distance < AmbiguityMarginNauticalMiles)
             return new("ambiguous", null, top.Facility, null, top.Distance,
                 "bridge-nearby",
-                "Two project airports match nearby facilities within ambiguity margin; not guessed.");
+                "Multiple project airport facilities within ambiguity margin; not guessed.");
         if (top.Facility.RunwayCount is not > 0)
             return new("facility-incomplete", top.Match.Airport, top.Facility,
                 FrequenciesFor(top.Match.Airport), top.Distance, top.Match.Evidence,
                 "Simulator facility exists but has no runway; identified as incomplete, not usable for flight.");
         return new("identified", top.Match.Airport, top.Facility,
             FrequenciesFor(top.Match.Airport), top.Distance, top.Match.Evidence,
-            $"Identified at runtime from Bridge facility ({top.Facility.NormalizedSource} scenery); no ledger required.");
+            $"Identified at runtime from Bridge facility ({top.Facility.NormalizedSource} scenery); no ledger required. "
+            + $"Skipped {skipped} out-of-scope nearby facilities.");
     }
 
     /// <summary>
@@ -278,6 +340,9 @@ public sealed class Pc01RuntimeAirportIdentification
             return new("unresolved", null, null, null, null, "none",
                 "Flight-plan ident empty.");
         var wanted = ident.Trim().ToUpperInvariant();
+        if (!IsProjectIdentifierCandidate(wanted))
+            return new("unmatched-facility", null, null, null, null, "none",
+                "Flight-plan identifier is outside the project transport airport scope.");
         var (facility, cacheStatus) = await _facilityCache.GetAsync(
             wanted, now ?? DateTimeOffset.UtcNow, cancellationToken)
             .ConfigureAwait(false);
@@ -306,8 +371,18 @@ public sealed class Pc01RuntimeAirportIdentification
     private sealed record ProjectMatch(
         ProjectAirport? Airport, string Status, string Evidence, string Detail);
 
+    private bool IsProjectIdentifierCandidate(string ident)
+    {
+        var code = ident.Trim().ToUpperInvariant();
+        return (code.Length == 4 && code[0] == 'Z' && code.Skip(1).All(ch => ch is >= 'A' and <= 'Z'))
+            || _airports.Any(a => a.KnownIdents.Contains(code, StringComparer.OrdinalIgnoreCase));
+    }
+
     private ProjectMatch MatchProject(Pc01BridgeFacility facility)
     {
+        if (!IsProjectIdentifierCandidate(facility.Ident))
+            return new(null, "unmatched-facility", "bridge-facility",
+                "Facility identifier is outside the project transport airport scope.");
         var identMatches = _airports.Where(a => a.KnownIdents.Any(id =>
             string.Equals(id, facility.Ident.Trim(), StringComparison.OrdinalIgnoreCase)))
             .ToList();
