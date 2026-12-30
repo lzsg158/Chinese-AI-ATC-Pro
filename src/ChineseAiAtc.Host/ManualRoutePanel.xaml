@@ -1,9 +1,19 @@
 <UserControl x:Class="ChineseAiAtc.Host.ManualRoutePanel"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Background="{StaticResource ProductBackgroundBrush}"
-        Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14">
+        Background="{DynamicResource ProductBackgroundBrush}"
+        Foreground="{DynamicResource ProductTextBrush}"
+        FontFamily="{DynamicResource ProductFontFamily}" FontSize="14">
+    <!-- Self-contained theme: panels are constructed before joining the
+         window logical tree, so ancestor/App resources may not exist yet
+         (e.g. WPF tests without an Application instance). -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/ProductTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
     <Grid Margin="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

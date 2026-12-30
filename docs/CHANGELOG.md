@@ -1,3 +1,9 @@
+## 2026-12-30 · 修 CI #152 飞行计划窗口找不到主题资源（离线，未实机验证）
+
+- 根因：`UnifiedFlightPlanWindow` 根属性与子控件用 `StaticResource Product*`，资源只在 `App.xaml` 合并的 `Themes/ProductTheme.xaml` 里；WPF 回归测试无 `Application` 实例直接构造窗口，主题未加载，`ProductBackgroundBrush` 找不到抛错。生产环境 App 正常加载主题，不受影响。
+- 修复：窗口自带 `Window.Resources` 合并 `Themes/ProductTheme.xaml`，根属性 Background/Foreground/FontFamily 改 `DynamicResource`（BAML 加载时根属性先于 Resources 赋值，StaticResource 仍会找不到）；子控件 StaticResource 在 Resources 赋值后创建，正常解析。内嵌 `ManualRoutePanel`/`FlightPlanConfirmationPanel` 构造时尚未加入窗口逻辑树，同样自带合并字典+根 DynamicResource，避免带 context 构造时同类失败。`App.xaml` 主题合并保持不变。
+- 验证：Host Release 与 Windows 测试项目 Release 本地构建均 0 警告 0 错误；WPF 测试本机 Linux 无法运行，CI 实跑待推送后确认，未冒充通过。电脑验证 6/22 不回退。本地提交未推送。
+
 ## 2026-12-30 · 品牌图标改构建时生成，修 CI 缺图标文件失败（离线，未实机验证）
 
 - 根因：`Assets/app-icon.ico`/`app-icon.png` 二进制推送通道传不了，远程仓库缺文件而 `ChineseAiAtc.Host.csproj` 的 `ApplicationIcon` 与两个 `Resource` 引用它们，CI #146/#149-#151 构建失败。

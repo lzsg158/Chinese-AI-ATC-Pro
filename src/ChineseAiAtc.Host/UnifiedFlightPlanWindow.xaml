@@ -3,9 +3,21 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="飞行计划" Width="980" Height="860" MinWidth="720" MinHeight="560"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ProductBackgroundBrush}"
-        Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+        Background="{DynamicResource ProductBackgroundBrush}"
+        Foreground="{DynamicResource ProductTextBrush}"
+        FontFamily="{DynamicResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <!-- Self-contained theme: this window is also constructed without an
+         Application instance (WPF regression tests), where App.xaml merged
+         resources do not exist and StaticResource Product* throws. Root
+         attributes use DynamicResource because they are set before the
+         Resources property below is assigned during BAML load. -->
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/ProductTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <Grid Margin="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
