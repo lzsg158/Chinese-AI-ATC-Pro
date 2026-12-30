@@ -51,6 +51,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Run Windows updater regression first
+        shell: pwsh
+        run: |
+          dotnet test tests/ChineseAiAtc.Host.Core.Tests/ChineseAiAtc.Host.Core.Tests.csproj --configuration Release --filter FullyQualifiedName~HostUpdateApplierTests --logger "console;verbosity=detailed"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows updater regression failed.' }
       - name: Run Windows acceptance
         shell: pwsh
         run: |

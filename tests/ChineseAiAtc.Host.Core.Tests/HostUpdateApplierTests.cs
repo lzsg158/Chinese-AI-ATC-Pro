@@ -89,7 +89,7 @@ public sealed class HostUpdateApplierTests
         var script = HostUpdateApplier.BuildApplyScript(
             @"C:\Temp\stage", @"C:\Apps\ATC", 1234);
         StringAssert.Contains(script, "Wait-Process -Id 1234");
-        StringAssert.Contains(script, "Copy-Item");
+        StringAssert.Contains(script, "[IO.File]::Copy");
         Assert.IsFalse(script.Contains("Remove-Item -LiteralPath $install"));
         StringAssert.Contains(script, "ChineseAiAtc.Host.exe");
     }
@@ -160,8 +160,8 @@ public sealed class HostUpdateApplierTests
                 """ + HostUpdateApplier.BuildApplyScript(payload, install, int.MaxValue);
             if (forceFailure)
                 script = script.Replace(
-                    "Copy-Item -LiteralPath $entry.Source -Destination $entry.Target -Force",
-                    "Copy-Item -LiteralPath $entry.Source -Destination $entry.Target -Force; if ($touched.Count -eq $plan.Count) { throw 'test copy failure' }");
+                    "[IO.File]::Copy($entry.Source, $entry.Target, $true)",
+                    "[IO.File]::Copy($entry.Source, $entry.Target, $true); if ($touched.Count -eq $plan.Count) { throw 'test copy failure' }");
             var path = Path.Combine(root, "test.ps1");
             File.WriteAllText(path, script);
             var info = new ProcessStartInfo("powershell.exe")
@@ -181,8 +181,23 @@ public sealed class HostUpdateApplierTests
                 process.Kill(entireProcessTree: true);
                 Assert.Fail("PowerShell update test timed out.");
             }
-            Assert.AreEqual(0, process.ExitCode);
-            Assert.AreEqual(forceFailure ? "old" : "new", File.ReadAllText(Path.Combine(install, "a.dll")));
+            var logPath = Path.Combine(root, "ChineseAiAtcPro", "update.log");
+            var updateLog = File.Exists(logPath) ? File.ReadAllText(logPath) : "(update log missing)";
+            // Print exact script error on CI instead of losing it with the
+            // temporary fixture. A preflight failure cannot pass rollback.
+            Console.WriteLine(updateLog);
+            Assert.AreEqual(0, process.ExitCode, updateLog);
+            if (forceFailure)
+            {
+                StringAssert.Contains(updateLog, "test copy failure");
+                StringAssert.Contains(updateLog, "touched: 2");
+            }
+            else
+            {
+                StringAssert.Contains(updateLog, "update applied", updateLog);
+                Assert.IsFalse(updateLog.Contains("update failed"), updateLog);
+            }
+            Assert.AreEqual(forceFailure ? "old" : "new", File.ReadAllText(Path.Combine(install, "a.dll")), updateLog);
             Assert.AreEqual("keep", File.ReadAllText(Path.Combine(install, "settings.json")));
             Assert.AreEqual(!forceFailure, File.Exists(Path.Combine(install, "z.dll")));
             Assert.IsTrue(File.Exists(Path.Combine(install, "restart.marker")));

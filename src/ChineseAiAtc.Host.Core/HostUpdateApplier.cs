@@ -167,25 +167,32 @@ public sealed class HostUpdateApplier
             $install = {{Q(installDirectory)}}
             $backup = Join-Path (Split-Path $staging -Parent) ('backup-' + [guid]::NewGuid().ToString('N'))
             $log = Join-Path $env:LOCALAPPDATA 'ChineseAiAtcPro\update.log'
-            $touched = New-Object 'System.Collections.Generic.List[object]'
+            $touched = [System.Collections.Generic.List[object]]::new()
             $oldExited = $false
             $rollbackOk = $true
-            function Assert-PlainPath($path) {
-                # Do not write via junctions/symlinks in the installation.
-                while ($path) {
-                    if (Test-Path -LiteralPath $path) {
-                        $item = Get-Item -LiteralPath $path -Force
-                        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                            throw "Unsafe reparse point: $path"
+            function Assert-PlainPath([string]$path) {
+                # Validate the destination and each component inside the
+                # selected install root. The OS may redirect an ancestor
+                # (e.g. a temporary-volume junction) outside that root.
+                $current = [IO.Path]::GetFullPath($path)
+                $prefix = $install + [IO.Path]::DirectorySeparatorChar
+                if (!$current.Equals($install, [StringComparison]::OrdinalIgnoreCase) -and
+                    !$current.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "Destination outside installation: $current"
+                }
+                while ($true) {
+                    if ([IO.File]::Exists($current) -or [IO.Directory]::Exists($current)) {
+                        if ([IO.File]::GetAttributes($current) -band [IO.FileAttributes]::ReparsePoint) {
+                            throw "Unsafe reparse point: $current"
                         }
                     }
-                    $parent = Split-Path $path -Parent
-                    if (!$parent -or $parent -eq $path) { break }
-                    $path = $parent
+                    if ($current.Equals($install, [StringComparison]::OrdinalIgnoreCase)) { break }
+                    $current = [IO.Path]::GetDirectoryName($current)
+                    if ([string]::IsNullOrEmpty($current)) { throw 'Invalid installation path' }
                 }
             }
             try {
-                New-Item -ItemType Directory -Path (Split-Path $log) -Force | Out-Null
+                [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($log)) | Out-Null
                 # Normal Host shutdown stops its own Bridge. Never kill a
                 # different installation's process or overwrite a running Host.
                 if (Get-Process -Id {{processId}} -ErrorAction SilentlyContinue) {
@@ -194,7 +201,8 @@ public sealed class HostUpdateApplier
                     }
                 }
                 $oldExited = $true
-                $install = [IO.Path]::GetFullPath($install)
+                $install = [IO.Path]::GetFullPath($install).TrimEnd([char]92)
+                if ($install.Length -le 2) { throw 'Refusing to update a drive root' }
                 $staging = [IO.Path]::GetFullPath($staging).TrimEnd([char]92)
                 $files = @(Get-ChildItem -LiteralPath $staging -Recurse -File -Force)
                 if ($files.Count -eq 0) { throw 'Empty update payload' }
@@ -207,31 +215,35 @@ public sealed class HostUpdateApplier
                         $saved = Join-Path $backup $relative
                         $exists = Test-Path -LiteralPath $target
                         if ($exists) {
-                            if (!(Test-Path -LiteralPath $target -PathType Leaf)) { throw "Not a file: $target" }
-                            New-Item -ItemType Directory -Path (Split-Path $saved) -Force | Out-Null
-                            Copy-Item -LiteralPath $target -Destination $saved -Force
+                            if (![IO.File]::Exists($target)) { throw "Not a file: $target" }
+                            if ([IO.File]::GetAttributes($target) -band [IO.FileAttributes]::ReadOnly) {
+                                throw "Read-only destination: $target"
+                            }
+                            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($saved)) | Out-Null
+                            [IO.File]::Copy($target, $saved, $false)
                         }
                         [pscustomobject]@{ Source=$file.FullName; Target=$target; Backup=$saved; Existed=$exists }
                     }
                 )
                 foreach ($entry in $plan) {
                     Assert-PlainPath $entry.Target
-                    New-Item -ItemType Directory -Path (Split-Path $entry.Target) -Force | Out-Null
+                    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($entry.Target)) | Out-Null
                     $touched.Add($entry)
-                    Copy-Item -LiteralPath $entry.Source -Destination $entry.Target -Force
+                    [IO.File]::Copy($entry.Source, $entry.Target, $true)
                     if ((Get-FileHash -LiteralPath $entry.Source).Hash -ne
                         (Get-FileHash -LiteralPath $entry.Target).Hash) { throw "Copy verification failed: $($entry.Target)" }
                 }
                 "$(Get-Date -Format o) update applied" | Add-Content $log
             } catch {
-                "$(Get-Date -Format o) update failed: $($_.Exception.Message)" |
-                    Add-Content $log -ErrorAction SilentlyContinue
+                $failure = "$(Get-Date -Format o) update failed: $($_.Exception.Message); line: $($_.InvocationInfo.ScriptLineNumber); touched: $($touched.Count)"
+                $failure | Add-Content $log -ErrorAction SilentlyContinue
+                Write-Output $failure
                 for ($i = $touched.Count - 1; $i -ge 0; $i--) {
                     $entry = $touched[$i]
                     try {
-                        if ($entry.Existed) { Copy-Item -LiteralPath $entry.Backup -Destination $entry.Target -Force }
-                        elseif (Test-Path -LiteralPath $entry.Target -PathType Leaf) {
-                            Remove-Item -LiteralPath $entry.Target -Force
+                        if ($entry.Existed) { [IO.File]::Copy($entry.Backup, $entry.Target, $true) }
+                        elseif ([IO.File]::Exists($entry.Target)) {
+                            [IO.File]::Delete($entry.Target)
                         }
                     } catch {
                         $rollbackOk = $false
