@@ -57,10 +57,11 @@ public static class HostSpeechComposition
             return false;
         }
 
+        var usageGuard = new HostSpeechUsageGuard();
         adapters = new HostSpeechAdapters(
             capture!,
-            new HostDoubaoSpeechRecognizer(sttSettings!),
-            new HostDoubaoSpeechSynthesizer(ttsSettings!),
+            new HostDoubaoSpeechRecognizer(sttSettings!, usageGuard),
+            new HostDoubaoSpeechSynthesizer(ttsSettings!, usageGuard),
             output!);
         message = "豆包语音适配器已组合；真实麦克风/扬声器、云端凭据与音色可用性尚未验证。";
         return true;

@@ -1,5 +1,6 @@
 using System.Globalization;
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 
 namespace ChineseAiAtc.Host.Core;
 
@@ -50,6 +51,8 @@ public sealed class HostExternalFlightWorkspace
     public const string SeparateLaneLegend =
         "外部真实航班（外部数据源）与模拟器交通分开显示，不合并、不触发管制。";
     public const string InvalidSourceStatus = "外部来源标识无效，未显示真实航班。";
+    public const string SourceConfusionStatus =
+        "外部来源与模拟器来源混淆，未显示真实航班。";
     public const string IncompleteStatus = "外部快照不完整，未显示真实航班。";
     public const string StaleStatus = "外部数据已过期，未显示真实航班。";
     public const string ConnectedEmptyStatus = "外部来源已连接，当前没有外部真实航班。";
@@ -93,6 +96,20 @@ public sealed class HostExternalFlightWorkspace
                 StatusText = InvalidSourceStatus,
                 SourceId = sourceId ?? string.Empty,
                 SourceLabel = sourceLabel ?? string.Empty
+            };
+            return;
+        }
+
+        // Source separation (R04.10): a simulator source presented as an
+        // external real-flight source is lane confusion; the whole
+        // snapshot is refused instead of relabelled.
+        if (TrafficClassificationSources.IsSimulatorSource(sourceId))
+        {
+            View = new HostExternalFlightView
+            {
+                StatusText = SourceConfusionStatus,
+                SourceId = sourceId,
+                SourceLabel = sourceLabel
             };
             return;
         }
@@ -178,6 +195,22 @@ public sealed class HostExternalFlightWorkspace
             || !IsFiniteOrMissing(target.AltitudeFeet, -1500, 100000)
             || !IsFiniteOrMissing(target.GroundSpeedKnots, 0, 1500)
             || !IsFiniteOrMissing(target.HeadingDegrees, 0, 360))
+            return false;
+
+        // Same fail-closed classification model as every other lane:
+        // external targets are confirmed read-only and can never
+        // establish an ATC session.
+        var classification = TrafficSourceSeparation.Classify(
+            new TrafficClassificationEvidence
+            {
+                StableKey = FlightTrafficLaneKeys.ExternalReal(
+                    snapshotSourceId, targetKey),
+                Lane = TrafficSourceLane.ExternalRealFlight,
+                ClaimedKind = TrafficObjectKind.ExternalRealFlight,
+                Source = snapshotSourceId,
+                Callsign = target.Callsign
+            });
+        if (!classification.IsKindConfirmed || classification.CanEstablishSession)
             return false;
 
         var callsign = Clean(target.Callsign, 32);

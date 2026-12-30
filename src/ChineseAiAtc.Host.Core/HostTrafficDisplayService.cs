@@ -1,3 +1,4 @@
+using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
 namespace ChineseAiAtc.Host.Core;
@@ -15,14 +16,19 @@ public sealed record HostTrafficDisplayRow(
     string Classification,
     string SourceTimestamp,
     double SampleAgeSeconds,
-    bool CanEstablishSession);
+    bool CanEstablishSession,
+    TrafficObjectKind Kind = TrafficObjectKind.Unknown,
+    TrafficSourceLane Lane = TrafficSourceLane.Unknown,
+    bool IsKindConfirmed = false);
 
 /// <summary>
 /// Presentation projection of a bridge traffic snapshot. It keeps partial
 /// snapshots visible with an explicit warning instead of silently treating
-/// missing targets as absent traffic. Source, timestamp and unknown
-/// classification remain explicit; the bridge does not provide a trustworthy
-/// AI-traffic flag, so this view never guesses one.
+/// missing targets as absent traffic. Classification goes through the
+/// R04.02 fail-closed model (<see cref="TrafficSourceSeparation"/>): the
+/// bridge provides no trustworthy AI/multiplayer flag, so every target is
+/// labelled 交通类型未知 instead of guessed, and duplicate stable keys in
+/// one snapshot lose session eligibility (source separation).
 /// </summary>
 public sealed record HostTrafficDisplay(
     HostTrafficSnapshotState State,
@@ -31,7 +37,7 @@ public sealed record HostTrafficDisplay(
     IReadOnlyList<HostTrafficDisplayRow> Rows,
     bool CanPromoteAny)
 {
-    public const string BridgeSource = "MSFS2024_SIMCONNECT";
+    public const string BridgeSource = TrafficClassificationSources.SimulatorBridge;
 
     public static HostTrafficDisplay From(BridgeTrafficObservation? traffic)
     {
@@ -50,20 +56,40 @@ public sealed record HostTrafficDisplay(
               + (traffic.ProtocolError ? "协议错误；" : "")
               + "部分结果仅可用于观察，不能据此建立会话或断言目标不存在。";
 
+        var separation = TrafficSourceSeparation.ValidateSeparation(
+            traffic.Targets.Select(target => (TrafficClassificationEvidence?)new
+                TrafficClassificationEvidence
+                {
+                    StableKey = BridgeTrafficSessionTracker.CreateSessionKey(
+                        traffic.ProcessInstance, target.TrafficToken),
+                    Lane = TrafficSourceLane.SimulatorTraffic,
+                    ClaimedKind = TrafficObjectKind.Unknown,
+                    Source = BridgeSource,
+                    Callsign = target.Callsign
+                }).ToArray());
         var rows = new List<HostTrafficDisplayRow>(traffic.Targets.Count);
-        foreach (var target in traffic.Targets)
+        for (var i = 0; i < traffic.Targets.Count; i++)
         {
+            var target = traffic.Targets[i];
+            // Oversized snapshots fail closed as unclassified, never crash.
+            var classification = i < separation.Targets.Count
+                ? separation.Targets[i]
+                : new TrafficClassification();
             var hasReadableCallsign = !string.IsNullOrWhiteSpace(target.Callsign)
                 && !string.Equals(target.Callsign.Trim(), "未知呼号", StringComparison.Ordinal);
             rows.Add(new HostTrafficDisplayRow(
                 target,
                 BridgeSource,
                 hasReadableCallsign
-                    ? "可读目标（交通类型未知：桥接未提供可信 AI/模拟器分类）"
-                    : "未知目标（缺少可信呼号）",
+                    ? $"可读目标（{classification.Label}）"
+                    : $"未知目标（缺少可信呼号；{classification.Label}）",
                 $"样本年龄 {target.SampleAgeSecondsAtReceipt:0.0} 秒",
                 target.SampleAgeSecondsAtReceipt,
-                complete && target.TrafficToken > 0));
+                complete && target.TrafficToken > 0
+                    && classification.CanEstablishSession,
+                classification.Kind,
+                classification.Lane,
+                classification.IsKindConfirmed));
         }
 
         return new(state, status, detail, rows, complete && rows.Any(row => row.CanEstablishSession));

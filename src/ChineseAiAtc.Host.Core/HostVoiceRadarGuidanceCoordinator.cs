@@ -21,8 +21,11 @@ namespace ChineseAiAtc.Host.Core;
 /// guidance slot in the manager (physical stop remains the real adapter's
 /// job, none is connected), automatic guidance stops, and released
 /// takeover never re-queues stale guidance. A manual request through this
-/// same coordinator remains available during takeover. No real TTS,
-/// telemetry producer or WPF caller exists yet. Use on the host UI thread,
+/// same coordinator remains available during takeover. The PC-10
+/// auto-linkage in <see cref="HostFlightAutomationCoordinator"/> re-runs
+/// host-registered guidance contexts on complete snapshots through this
+/// coordinator; no real TTS adapter or guidance producer is connected
+/// yet. Use on the host UI thread,
 /// like <see cref="HostSessionWorkspace"/>.
 /// </summary>
 public sealed class HostVoiceRadarGuidanceCoordinator

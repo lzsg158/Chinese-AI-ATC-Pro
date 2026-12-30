@@ -7,8 +7,9 @@ namespace ChineseAiAtc.Host.Core;
 /// manual-control and takeover state live in the coordinator (pilot
 /// actions), evaluation time comes from the host clock and the evidence
 /// source from the trust gate; the caller supplies the R04.05 vector and
-/// its UTC observation time. No real autopilot or telemetry producer
-/// feeds this yet; callers must not invent vectors.
+/// its UTC observation time. The PC-10 auto-linkage re-runs
+/// host-registered contexts on complete snapshots through this entry;
+/// no real autopilot is connected and callers must not invent vectors.
 /// </summary>
 public sealed record HostAutopilotLinkageUpdate
 {

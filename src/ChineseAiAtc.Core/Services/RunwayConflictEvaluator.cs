@@ -347,9 +347,21 @@ public sealed partial class RunwayConflictEvaluator
         string? raw, string prefix, string label, List<RunwayConflictIssue> issues)
     {
         var id = raw?.Trim();
-        if (string.IsNullOrWhiteSpace(id) || id.Length > 64 || id.Any(char.IsControl))
+        // 160 matches the traffic stable-key bound: simulator session keys
+        // (sim:traffic:{process}:{token}) legitimately exceed 64 chars.
+        if (string.IsNullOrWhiteSpace(id) || id.Length > 160 || id.Any(char.IsControl))
         {
             issues.Add(new($"INVALID_{prefix}_ID", $"{label}缺失、超长或含控制字符。"));
+            return null;
+        }
+        // Source separation (R04.10): external real flights are read-only
+        // observations in their own lane and must never enter a simulator
+        // runway-occupancy / ground-air conflict decision, as subject,
+        // occupant or approach traffic.
+        if (id.StartsWith("external:", StringComparison.Ordinal))
+        {
+            issues.Add(new("EXTERNAL_FLIGHT_IN_SIMULATOR_CONFLICT",
+                $"{label}为外部真实航班标识，与模拟器交通来源混淆，拒绝判定。"));
             return null;
         }
         return id;

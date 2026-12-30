@@ -212,7 +212,7 @@ public static class SimulatorFacilityIdentityMapping
             IdentityKind = MsfsAirportIdentityKinds.SimulatorFacilityIdentity,
             SimulatorIdentityEvidence = new MsfsSimulatorIdentityEvidence
             {
-                Scope = MainlandScopedAirportMapping.Scope,
+                Scope = scan.Scope,
                 InventorySha256 = scan.InventorySha256,
                 SummarySha256 = scan.SummarySha256,
                 InventoryRegion = inventory?.Region ?? "",
@@ -471,7 +471,7 @@ public static class SimulatorFacilityIdentityMapping
             || e.ScopedIdentityEvidence is not null
             || e.InventoryStatus != "complete" || e.FacilityStatus != "partial"
             || e.FacilityRecordCount <= 0 || e.InventoryRecordCount < e.FacilityRecordCount
-            || p.Scope != MainlandScopedAirportMapping.Scope
+            || p.Scope is not (MainlandScopedAirportMapping.Scope or MainlandScopedAirportMapping.ExpandedScope)
             || p.CatalogName != (airport.AirportName ?? "").Trim()
             || p.FacilityName != facility.AirportName
             || !double.IsFinite(p.InventoryLatitude) || !double.IsFinite(p.InventoryLongitude)
@@ -523,7 +523,7 @@ public static class SimulatorFacilityIdentityMapping
             || e.IdentityKind != MsfsAirportIdentityKinds.SimulatorFacilityIdentity
             || e.ScopedIdentityEvidence is not null
             || e.FacilityKey is not null
-            || p.Scope != MainlandScopedAirportMapping.Scope
+            || p.Scope is not (MainlandScopedAirportMapping.Scope or MainlandScopedAirportMapping.ExpandedScope)
             || p.CatalogName != (airport.AirportName ?? "").Trim()
             || !MsfsAirportMappingEvidenceDigest.IsValid(p.InventorySha256)
             || !MsfsAirportMappingEvidenceDigest.IsValid(p.SummarySha256)

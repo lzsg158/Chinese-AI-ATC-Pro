@@ -15,7 +15,7 @@ public sealed class HostDialogueWorkspace(HostSessionWorkspace sessions, HostSpe
     public async Task<HostDialogueResult> SendAsync(string? key, string text, bool byCallsign,
         HostPilotMessageSource source = HostPilotMessageSource.Text,
         IAiIntentCandidateProvider? provider = null, Func<bool>? currentSelection = null,
-        CancellationToken token = default)
+        CancellationToken token = default, TimeSpan? providerTimeout = null)
     {
         HostDialogueResult Rejected(string message) => new(
             new AtcPilotMessageRoutingResult { Status = AtcPilotMessageRoutingStatus.HandoffContextChanged, Message = message },
@@ -35,8 +35,8 @@ public sealed class HostDialogueWorkspace(HostSessionWorkspace sessions, HostSpe
             var routed = provider is null
                 ? byCallsign ? sessions.SendPilotMessageByCallsign(text) : sessions.SendPilotMessageByAircraftKey(key!, text)
                 : byCallsign
-                    ? await sessions.SendPilotMessageByCallsignWithAiCandidateAsync(text, provider, cancellationToken: token)
-                    : await sessions.SendPilotMessageByAircraftKeyWithAiCandidateAsync(key!, text, provider, cancellationToken: token);
+                    ? await sessions.SendPilotMessageByCallsignWithAiCandidateAsync(text, provider, providerTimeout: providerTimeout, cancellationToken: token)
+                    : await sessions.SendPilotMessageByAircraftKeyWithAiCandidateAsync(key!, text, provider, providerTimeout: providerTimeout, cancellationToken: token);
             var clearance = await sessions.GenerateCurrentClearancePhraseologyAsync(routed, token, currentSelection);
             speech?.Publish(routed, clearance);
             return new(routed, clearance);

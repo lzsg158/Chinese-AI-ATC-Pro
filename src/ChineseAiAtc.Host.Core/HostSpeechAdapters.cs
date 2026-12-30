@@ -48,16 +48,18 @@ public sealed record HostSpeechAdapters(
 /// Existing STT client lacks provider confidence, so even final results require
 /// operator review rather than inventing a score. The raw provider errors are
 /// never surfaced to Host UI or logs.</summary>
-public sealed class HostDoubaoSpeechRecognizer(DoubaoSttSettings settings) : IHostSpeechRecognizer
+public sealed class HostDoubaoSpeechRecognizer(DoubaoSttSettings settings, HostSpeechUsageGuard? usageGuard = null) : IHostSpeechRecognizer
 {
     public async Task<HostSpeechRecognition> RecognizeAsync(ReadOnlyMemory<byte> pcm, CancellationToken token)
     {
+        if (usageGuard is not null && !usageGuard.TryAdmitStt(pcm.Length))
+            return new(false, null, null);
         var result = await new DoubaoSttClient().TranscribePcmAsync(settings, pcm, cancellationToken: token);
         return new(result.Completed && result.Chunks.Any(chunk => chunk.IsFinal), result.Text, null);
     }
 }
 
-public sealed class HostDoubaoSpeechSynthesizer(DoubaoTtsSettings settings) : IHostSpeechSynthesizer
+public sealed class HostDoubaoSpeechSynthesizer(DoubaoTtsSettings settings, HostSpeechUsageGuard? usageGuard = null) : IHostSpeechSynthesizer
 {
     public async Task<HostSynthesizedSpeech?> SynthesizeAsync(AudioRequest exactRequest, CancellationToken token)
     {
@@ -65,6 +67,8 @@ public sealed class HostDoubaoSpeechSynthesizer(DoubaoTtsSettings settings) : IH
         // AuthorizedVoiceTypes is rejected here and never reaches the client.
         var voice = ResolveAuthorizedVoice(settings, exactRequest);
         if (voice is null) return null;
+        if (usageGuard is not null && !usageGuard.TryAdmitTts(exactRequest.Text.Length))
+            return null;
         var result = await new DoubaoTtsClient().SynthesizePcmAsync(
             settings, voice, exactRequest.Text, cancellationToken: token);
         return result.Completed && result.Pcm.Length > 0 ? new(result.Pcm, 24000) : null;

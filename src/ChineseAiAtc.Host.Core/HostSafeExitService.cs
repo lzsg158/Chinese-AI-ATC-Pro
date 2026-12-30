@@ -20,7 +20,25 @@ public sealed record HostSafeExitResult(
     string Message,
     IReadOnlyList<string> RemovedFiles,
     IReadOnlyList<string> RemovedDirectories,
-    IReadOnlyList<string> Issues);
+    IReadOnlyList<string> Issues)
+{
+    /// <summary>Session id written into the marker by BeginSession; empty otherwise.</summary>
+    public string SessionId { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// Three-state session policy. A missing policy file is Home (first run);
+/// an unreadable/corrupt policy is Invalid and must be treated as
+/// restricted (fail-closed), never silently as Home: on a shared machine a
+/// corrupted policy would otherwise keep the previous user's credentials
+/// and remembered login visible to the next user.
+/// </summary>
+public enum HostSessionPolicy
+{
+    Home,
+    InternetCafe,
+    Invalid
+}
 
 /// <summary>
 /// MOD-43 / R16.08 offline boundary for safe exit. It tracks one active
@@ -34,30 +52,11 @@ public sealed class HostSafeExitService
     public const string SessionMarkerFileName = "active-session.json";
     public const string PolicyFileName = "session-policy.json";
     public const int PolicySchemaVersion = 1;
-    public const int SessionSchemaVersion = 1;
-
-    private static readonly string[] CredentialFiles =
-    [
-        "simbrief-authorization.json",
-        "simbrief-settings.json",
-        "doubao-stt-settings.json",
-        "doubao-tts-settings.json"
-    ];
-
-    private static readonly string[] SessionFiles =
-    [
-        "processed-events.jsonl",
-        "flight-identities.jsonl"
-    ];
-
-    private static readonly string[] SessionDirectories =
-    [
-        "history",
-        "flights"
-    ];
+    public const int SessionSchemaVersion = 2;
 
     private readonly Func<int, DateTimeOffset?> _processStartedAtUtc;
     private readonly Func<DateTimeOffset> _utcNow;
+    private string _sessionId = string.Empty;
 
     public HostSafeExitService(
         string applicationDirectory,
@@ -105,12 +104,14 @@ public sealed class HostSafeExitService
             return Failed(false, false, "无法开始会话。", issues);
 
         var startedAt = _processStartedAtUtc(processId) ?? _utcNow();
+        var sessionId = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
         try
         {
             Directory.CreateDirectory(ApplicationDirectory);
             var json = JsonSerializer.Serialize(new
             {
                 schemaVersion = SessionSchemaVersion,
+                sessionId,
                 internetCafeMode,
                 processId,
                 processStartedAtUtc = startedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
@@ -125,33 +126,73 @@ public sealed class HostSafeExitService
             return Failed(false, false, "无法写入会话标记。", issues);
         }
 
-        return Ok(false, false, "已记录当前会话标记。");
+        _sessionId = sessionId;
+        return Ok(false, false, "已记录当前会话标记。") with { SessionId = sessionId };
     }
 
     /// <summary>
     /// Removes the current session marker on a normal exit. In internet-cafe
     /// mode the app-owned credential and session artifacts are deleted first.
     /// </summary>
-    public HostSafeExitResult CompleteSession(bool internetCafeMode)
+    public HostSafeExitResult CompleteSession(bool internetCafeMode) =>
+        CompleteSession(internetCafeMode ? HostSessionPolicy.InternetCafe : HostSessionPolicy.Home);
+
+    /// <summary>
+    /// Policy-aware completion. InternetCafe removes every catalog entry
+    /// flagged for cafe cleanup; Invalid (restricted) removes credential
+    /// class only and keeps history/flight records; Home removes nothing.
+    /// Ownership is verified against the marker's session id first: a marker
+    /// belonging to another instance is never deleted and its data is never
+    /// cleaned by this instance. An unreadable marker also refuses
+    /// (fail-closed) because ownership cannot be proven.
+    /// </summary>
+    public HostSafeExitResult CompleteSession(HostSessionPolicy policy)
     {
+        // Unknown enum values are treated as restricted, never as Home.
+        if (policy is not (HostSessionPolicy.Home or HostSessionPolicy.InternetCafe
+                or HostSessionPolicy.Invalid))
+            policy = HostSessionPolicy.Invalid;
         var issues = new List<string>();
         var files = new List<string>();
         var directories = new List<string>();
+        var cleanup = policy is HostSessionPolicy.InternetCafe or HostSessionPolicy.Invalid;
 
-        if (internetCafeMode)
-            CleanInternetCafeData(files, directories, issues);
+        if (File.Exists(SessionMarkerPath))
+        {
+            if (!TryReadMarker(out var marker, out var markerError))
+            {
+                issues.Add(markerError);
+                return Failed(true, false,
+                    "会话标记无效，无法核对归属，未清理任何文件。", issues);
+            }
+            if (marker.SessionId.Length > 0 &&
+                !string.Equals(marker.SessionId, _sessionId, StringComparison.Ordinal))
+            {
+                issues.Add("会话标记属于另一实例，拒绝删除其标记或清理其数据。");
+                return Failed(true, false,
+                    "会话标记归属不符，安全退出已拒绝。", issues);
+            }
+        }
+
+        if (policy == HostSessionPolicy.InternetCafe)
+            CleanCatalogData(AppDataCatalog.InternetCafeCleanupEntries, files, directories, issues);
+        else if (policy == HostSessionPolicy.Invalid)
+            CleanCatalogData(AppDataCatalog.RestrictedCleanupEntries, files, directories, issues);
 
         if (issues.Count == 0)
             TryDeleteMarker(issues);
 
         if (issues.Count > 0)
-            return Failed(true, internetCafeMode,
+            return Failed(true, cleanup,
                 "安全退出未完成，会话标记已保留，以便下次启动重试。", issues, files, directories);
 
-        return Ok(false, internetCafeMode, internetCafeMode
-            ? "网吧模式安全退出完成：已清理凭据与会话文件。"
-            : "已结束当前会话。",
-            files, directories);
+        _sessionId = string.Empty;
+        return Ok(false, cleanup, policy switch
+        {
+            HostSessionPolicy.InternetCafe => "网吧模式安全退出完成：已清理凭据与会话文件。",
+            HostSessionPolicy.Invalid => "受限模式安全退出完成：已清理凭据类文件，历史与航程记录保留。",
+            _ => "已结束当前会话。"
+        }, files, directories);
     }
 
     /// <summary>
@@ -179,10 +220,16 @@ public sealed class HostSafeExitService
         var directories = new List<string>();
         // The operator may switch internet-cafe mode during the session; use
         // either the persisted policy or the marker so an abnormal exit after
-        // enabling the mode still cleans up on the next start.
-        var cleanup = marker.InternetCafeMode || LoadInternetCafeMode(out _);
-        if (cleanup)
-            CleanInternetCafeData(files, directories, issues);
+        // enabling the mode still cleans up on the next start. A corrupt
+        // policy is restricted: credential class is cleaned, records kept.
+        var policy = LoadPolicy(out _);
+        var cafeCleanup = marker.InternetCafeMode || policy == HostSessionPolicy.InternetCafe;
+        var restrictedCleanup = !cafeCleanup && policy == HostSessionPolicy.Invalid;
+        var cleanup = cafeCleanup || restrictedCleanup;
+        if (cafeCleanup)
+            CleanCatalogData(AppDataCatalog.InternetCafeCleanupEntries, files, directories, issues);
+        else if (restrictedCleanup)
+            CleanCatalogData(AppDataCatalog.RestrictedCleanupEntries, files, directories, issues);
 
         if (issues.Count == 0)
             TryDeleteMarker(issues);
@@ -191,25 +238,37 @@ public sealed class HostSafeExitService
             return Failed(true, cleanup,
                 "上一会话清理未完成，会话标记已保留。", issues, files, directories);
 
-        return Ok(true, cleanup, cleanup
+        return Ok(true, cleanup, cafeCleanup
             ? "已清理异常退出会话的凭据与会话文件。"
-            : "上一会话为家庭模式，未删除持久数据。",
+            : restrictedCleanup
+                ? "会话策略损坏（受限模式）：已清理异常退出会话的凭据类文件，历史与航程记录保留。"
+                : "上一会话为家庭模式，未删除持久数据。",
             files, directories);
     }
 
-    public bool LoadInternetCafeMode(out string message)
+    /// <summary>Compatibility wrapper; new code should use <see cref="LoadPolicy"/>.</summary>
+    public bool LoadInternetCafeMode(out string message) =>
+        LoadPolicy(out message) == HostSessionPolicy.InternetCafe;
+
+    /// <summary>
+    /// Reads the persisted session policy. Missing file = Home (first run).
+    /// Any unreadable/corrupt/oversized/unknown-field policy = Invalid
+    /// (restricted, fail-closed) with an explanatory message; it is never
+    /// silently downgraded to Home.
+    /// </summary>
+    public HostSessionPolicy LoadPolicy(out string message)
     {
         message = string.Empty;
         if (!File.Exists(PolicyPath))
-            return false;
+            return HostSessionPolicy.Home;
 
         try
         {
             var info = new FileInfo(PolicyPath);
             if (info.Length > 4096)
             {
-                message = "会话策略文件超过大小上限，按家庭模式处理。";
-                return false;
+                message = "会话策略文件超过大小上限，按受限模式处理（禁自动/记住登录、退出清凭据）。";
+                return HostSessionPolicy.Invalid;
             }
 
             var json = File.ReadAllText(PolicyPath, Encoding.UTF8);
@@ -253,12 +312,12 @@ public sealed class HostSafeExitService
             if (schemaVersion != PolicySchemaVersion || !hasMode)
                 throw new InvalidDataException("会话策略版本或字段不完整。");
 
-            return internetCafeMode;
+            return internetCafeMode ? HostSessionPolicy.InternetCafe : HostSessionPolicy.Home;
         }
         catch (Exception error) when (IsFileError(error) || error is JsonException or InvalidDataException)
         {
-            message = $"读取会话策略失败，按家庭模式处理：{error.Message}";
-            return false;
+            message = $"读取会话策略失败，按受限模式处理（禁自动/记住登录、退出清凭据、保留历史记录）：{error.Message}";
+            return HostSessionPolicy.Invalid;
         }
     }
 
@@ -286,17 +345,29 @@ public sealed class HostSafeExitService
         return Ok(false, false, internetCafeMode ? "已启用网吧模式：退出时清理凭据与会话文件。" : "已关闭网吧模式：退出时保留本地数据。");
     }
 
-    private void CleanInternetCafeData(
+    /// <summary>
+    /// Deletes exactly the catalog entries given (derived from
+    /// <see cref="AppDataCatalog"/>), plus each file's ".tmp" write residue
+    /// so an interrupted atomic write cannot leave credential content behind.
+    /// </summary>
+    private void CleanCatalogData(
+        IReadOnlyList<AppDataEntry> entries,
         List<string> removedFiles,
         List<string> removedDirectories,
         List<string> issues)
     {
-        foreach (var file in CredentialFiles)
-            DeleteFile(file, removedFiles, issues);
-        foreach (var file in SessionFiles)
-            DeleteFile(file, removedFiles, issues);
-        foreach (var directory in SessionDirectories)
-            DeleteDirectory(directory, removedDirectories, issues);
+        foreach (var entry in entries)
+        {
+            if (entry.IsDirectory)
+            {
+                DeleteDirectory(entry.RelativePath, removedDirectories, issues);
+            }
+            else
+            {
+                DeleteFile(entry.RelativePath, removedFiles, issues);
+                DeleteFile(entry.RelativePath + ".tmp", removedFiles, issues);
+            }
+        }
     }
 
     private void DeleteFile(string relativePath, List<string> removed, List<string> issues)
@@ -385,6 +456,8 @@ public sealed class HostSafeExitService
 
     private void TryDeleteMarker(List<string> issues)
     {
+        // Interrupted atomic-write residue of the marker itself.
+        DeleteFile(SessionMarkerFileName + ".tmp", new List<string>(), issues);
         if (!File.Exists(SessionMarkerPath))
             return;
 
@@ -416,7 +489,7 @@ public sealed class HostSafeExitService
 
     private bool TryReadMarker(out SessionMarker marker, out string error)
     {
-        marker = new SessionMarker(false, 0, DateTimeOffset.MinValue);
+        marker = new SessionMarker(false, 0, DateTimeOffset.MinValue, string.Empty);
         error = string.Empty;
         try
         {
@@ -446,6 +519,7 @@ public sealed class HostSafeExitService
             var internetCafeMode = false;
             var hasMode = false;
             var processId = 0;
+            var sessionId = string.Empty;
             DateTimeOffset? processStartedAtUtc = null;
             foreach (var property in root.EnumerateObject())
             {
@@ -474,6 +548,20 @@ public sealed class HostSafeExitService
                         internetCafeMode = property.Value.GetBoolean();
                         hasMode = true;
                         break;
+                    case "sessionId":
+                        if (property.Value.ValueKind != JsonValueKind.String)
+                        {
+                            error = "会话标记会话编号无效。";
+                            return false;
+                        }
+                        sessionId = property.Value.GetString() ?? string.Empty;
+                        if (sessionId.Length is 0 or > 64 ||
+                            sessionId.Any(ch => !Uri.IsHexDigit(ch)))
+                        {
+                            error = "会话标记会话编号无效。";
+                            return false;
+                        }
+                        break;
                     case "processId":
                         if (property.Value.ValueKind != JsonValueKind.Number
                             || !property.Value.TryGetInt32(out processId) || processId <= 0)
@@ -498,13 +586,17 @@ public sealed class HostSafeExitService
                 }
             }
 
-            if (schemaVersion != SessionSchemaVersion || !hasMode || processStartedAtUtc is null)
+            // Schema 1 markers (pre-sessionId) remain readable for recovery;
+            // schema 2 must carry a session id for ownership verification.
+            if (schemaVersion is not (1 or SessionSchemaVersion) || !hasMode
+                || processStartedAtUtc is null
+                || (schemaVersion == SessionSchemaVersion && sessionId.Length == 0))
             {
                 error = "会话标记字段不完整或版本不受支持。";
                 return false;
             }
 
-            marker = new SessionMarker(internetCafeMode, processId, processStartedAtUtc.Value);
+            marker = new SessionMarker(internetCafeMode, processId, processStartedAtUtc.Value, sessionId);
             return true;
         }
         catch (Exception error2) when (IsFileError(error2) || error2 is JsonException or InvalidDataException)
@@ -554,5 +646,6 @@ public sealed class HostSafeExitService
     private sealed record SessionMarker(
         bool InternetCafeMode,
         int ProcessId,
-        DateTimeOffset ProcessStartedAtUtc);
+        DateTimeOffset ProcessStartedAtUtc,
+        string SessionId);
 }

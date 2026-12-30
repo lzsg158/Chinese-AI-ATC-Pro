@@ -125,6 +125,75 @@ public sealed record TrafficAdmissionCandidate
     public AtcStation? OperatorInitialStation { get; init; }
 }
 
+/// <summary>
+/// Guidance context registered by the host for one live session (PC-10:
+/// R04.08 voice guidance + V07 autopilot linkage auto-linkage). The host's
+/// trusted source supplies the R04.05 vector and the UTC time the state it
+/// was built from was observed; nothing here is invented from telemetry
+/// positions, and a later snapshot never refreshes
+/// <see cref="ObservedAtUtc"/> — stale evidence fails closed and the host
+/// must re-register fresh evidence. <see cref="Trust"/> defaults to
+/// <see cref="AircraftObservationTrust.Unknown"/>, which is untrusted and
+/// rejects fail-closed.
+/// </summary>
+public sealed record HostGuidanceLinkageContext
+{
+    public RadarVectorRequest? Vector { get; init; }
+    public DateTimeOffset? ObservedAtUtc { get; init; }
+    public AircraftObservationTrust Trust { get; init; } =
+        AircraftObservationTrust.Unknown;
+}
+
+/// <summary>Outcome of one automatic guidance/linkage re-run (PC-10).</summary>
+public enum HostGuidanceLinkageAutoStatus
+{
+    /// <summary>Rejected; safe default. Context kept unless ContextCleared.</summary>
+    Rejected = 0,
+
+    /// <summary>
+    /// Voice guidance queued (or deduplicated) and linkage evaluated
+    /// through the existing gated coordinators. Queued is not played and
+    /// a prepared linkage command is not executed.
+    /// </summary>
+    Completed,
+
+    /// <summary>Pilot takeover stopped the automatic re-run; manual paths remain.</summary>
+    StoppedByPilotTakeover,
+
+    /// <summary>
+    /// Evidence was expired, untrusted or otherwise defective in the
+    /// registered context itself; the context was cleared fail-closed and
+    /// the host must re-register fresh evidence.
+    /// </summary>
+    EvidenceRejectedContextCleared
+}
+
+/// <summary>Result of one automatic guidance/linkage re-run (PC-10).</summary>
+public sealed record HostGuidanceLinkageAutoResult
+{
+    public HostGuidanceLinkageAutoStatus Status { get; init; }
+    public string AircraftKey { get; init; } = string.Empty;
+
+    /// <summary>Voice outcome; null when deduplicated or stopped by takeover.</summary>
+    public HostVoiceRadarGuidanceResult? VoiceResult { get; init; }
+
+    /// <summary>Linkage outcome; null when stopped by takeover.</summary>
+    public HostAutopilotLinkageResult? LinkageResult { get; init; }
+
+    /// <summary>Same vector fingerprint already queued; voice not re-queued.</summary>
+    public bool VoiceDeduplicated { get; init; }
+
+    /// <summary>Registered context was cleared; host must re-register.</summary>
+    public bool ContextCleared { get; init; }
+    public string Message { get; init; } = string.Empty;
+
+    /// <summary>Always false offline: queued guidance is never reported played.</summary>
+    public bool ActuallyPlayed => false;
+
+    /// <summary>Always false offline: no real autopilot is connected.</summary>
+    public bool ActuallyExecuted => false;
+}
+
 /// <summary>Outcome of one user-aircraft Bridge telemetry observation.</summary>
 public sealed record HostUserTelemetryObservationResult
 {
@@ -132,6 +201,13 @@ public sealed record HostUserTelemetryObservationResult
     public bool SessionChanged { get; init; }
     public string? Callsign { get; init; }
     public AutomaticPhaseApplicationResult? PhaseResult { get; init; }
+
+    /// <summary>
+    /// Automatic voice-guidance/autopilot-linkage re-run for the ownship
+    /// session triggered by this telemetry snapshot (PC-10), when a
+    /// guidance context is registered; otherwise null.
+    /// </summary>
+    public HostGuidanceLinkageAutoResult? GuidanceLinkageResult { get; init; }
     public string Message { get; init; } = string.Empty;
 }
 
@@ -141,6 +217,12 @@ public sealed record HostTrafficObservationResult
     public int AdmittedCount { get; init; }
     public int RemovedCount { get; init; }
     public int RejectedCount { get; init; }
+    /// <summary>R04.02 source-separation violations in this snapshot.</summary>
+    public int SeparationIssueCount { get; init; }
+    /// <summary>Runway-conflict checks auto-run from this snapshot (R04.07).</summary>
+    public int RunwayConflictCheckCount { get; init; }
+    /// <summary>Guidance/linkage re-runs auto-run from this snapshot (PC-10).</summary>
+    public int GuidanceLinkageCheckCount { get; init; }
     public string Message { get; init; } = string.Empty;
 }
 

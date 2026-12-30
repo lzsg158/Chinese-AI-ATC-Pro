@@ -1,3 +1,4 @@
+using System.Globalization;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 
@@ -6,7 +7,12 @@ namespace ChineseAiAtc.Host.Core;
 /// <summary>
 /// R01.04 host automation: automatic telemetry flight-phase application,
 /// automatic traffic admission, trusted initial-station assignment and
-/// cross-process flight identity persistence/recovery.
+/// cross-process flight identity persistence/recovery. Also the production
+/// auto-linkage trigger for registered runway-conflict contexts (R04.07)
+/// and registered voice-guidance/autopilot-linkage contexts (PC-10:
+/// R04.08/V07/R04.09): complete trusted telemetry/traffic snapshots re-run
+/// the existing gated coordinators; this class invents no vector, evidence
+/// or clearance of its own.
 ///
 /// Safety rules, in order: the pilot/operator has the highest control
 /// authority (a manual phase change holds off automation, and automation
@@ -32,13 +38,31 @@ public sealed class HostFlightAutomationCoordinator
     private readonly List<FlightAutomationAuditEvent> _audit = [];
     private Guid? _userProcessInstance;
     private ulong? _userFlightSequence;
+    private readonly HostRunwayConflictCoordinator? _runwayConflict;
+    private readonly Dictionary<string, HostRunwayConflictUpdate> _runwayConflictContexts =
+        new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HostRunwayConflictResult> _lastRunwayConflictResults =
+        new(StringComparer.Ordinal);
+    private readonly HostVoiceRadarGuidanceCoordinator? _voiceGuidance;
+    private readonly HostAutopilotLinkageCoordinator? _autopilotLinkage;
+    private readonly HostPilotTakeoverCoordinator? _pilotTakeover;
+    private readonly Dictionary<string, HostGuidanceLinkageContext> _guidanceContexts =
+        new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HostGuidanceLinkageAutoResult> _lastGuidanceResults =
+        new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _queuedGuidanceFingerprints =
+        new(StringComparer.Ordinal);
 
     public HostFlightAutomationCoordinator(
         HostSessionWorkspace workspace,
         HostFlightAutomationOptions? options = null,
         FrequencyPlanCatalog? frequencyPlan = null,
         FlightIdentityJournalFileStore? identityStore = null,
-        Func<DateTimeOffset>? clock = null)
+        Func<DateTimeOffset>? clock = null,
+        HostRunwayConflictCoordinator? runwayConflict = null,
+        HostVoiceRadarGuidanceCoordinator? voiceGuidance = null,
+        HostAutopilotLinkageCoordinator? autopilotLinkage = null,
+        HostPilotTakeoverCoordinator? pilotTakeover = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         _workspace = workspace;
@@ -47,6 +71,10 @@ public sealed class HostFlightAutomationCoordinator
         _stationResolver = new InitialStationAssignmentService(frequencyPlan);
         _identityStore = identityStore;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _runwayConflict = runwayConflict;
+        _voiceGuidance = voiceGuidance;
+        _autopilotLinkage = autopilotLinkage;
+        _pilotTakeover = pilotTakeover;
         AutoPhaseEnabled = _options.AutoPhaseEnabled;
     }
 
@@ -427,6 +455,11 @@ public sealed class HostFlightAutomationCoordinator
             PersistIdentity(key);
             _workspace.RemoveAircraft(key);
             _states.Remove(key);
+            // The old flight's guidance context must not carry over to the
+            // fresh session under the same key.
+            _guidanceContexts.Remove(key);
+            _lastGuidanceResults.Remove(key);
+            _queuedGuidanceFingerprints.Remove(key);
             live = null;
             changed = true;
             Audit(key, "IdentityChanged", "本机飞行身份变化，已移除旧会话。");
@@ -468,14 +501,299 @@ public sealed class HostFlightAutomationCoordinator
         var phaseResult = ApplyTelemetryPhase(
             key, snapshot, AircraftObservationTrust.TrustedSimulator,
             new TelemetryFlightPhaseContext { HeightAboveGroundFeet = aglFeet });
+
+        // PC-10 automatic linkage: a valid trusted ownship telemetry
+        // snapshot re-runs the registered guidance context for this
+        // session through the gated voice/linkage coordinators.
+        HostGuidanceLinkageAutoResult? guidanceResult = null;
+        if (_guidanceContexts.TryGetValue(key, out var guidanceContext))
+            guidanceResult = RunGuidanceLinkage(key, guidanceContext);
+
         return new HostUserTelemetryObservationResult
         {
             SessionActive = true,
             SessionChanged = changed,
             Callsign = callsign,
             PhaseResult = phaseResult,
+            GuidanceLinkageResult = guidanceResult,
             Message = phaseResult.Message
         };
+    }
+
+    /// <summary>
+    /// Registers the runway-conflict context for one live session (R04.07
+    /// production linkage). The operator/host supplies airport, runway,
+    /// operation and trusted occupancy/approach evidence; nothing is
+    /// invented from traffic positions. From then on every complete
+    /// Bridge traffic snapshot observed through
+    /// <see cref="ObserveTraffic"/> automatically re-runs the gated
+    /// conflict check for this session and stores the result for
+    /// <see cref="LastRunwayConflictResult"/>. Registration alone runs no
+    /// check and issues no clearance. Evidence freshness rules are
+    /// unchanged: a stale context rejects fail-closed until the host
+    /// re-registers fresh evidence. Returns false when no conflict
+    /// coordinator is wired or the session does not exist.
+    /// </summary>
+    public bool RegisterRunwayConflictContext(
+        string aircraftKey, HostRunwayConflictUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        var key = aircraftKey.Trim();
+        if (_runwayConflict is null || _workspace.GetSummary(key) is null)
+            return false;
+        _runwayConflictContexts[key] = update;
+        Audit(key, "RunwayConflictContextRegistered",
+            "已登记跑道冲突上下文，后续完整交通快照将自动判定。");
+        return true;
+    }
+
+    /// <summary>Stops automatic conflict checks for one session.</summary>
+    public bool ClearRunwayConflictContext(string aircraftKey)
+    {
+        var key = aircraftKey.Trim();
+        _lastRunwayConflictResults.Remove(key);
+        return _runwayConflictContexts.Remove(key);
+    }
+
+    /// <summary>Latest automatic conflict result for a session, if any.</summary>
+    public HostRunwayConflictResult? LastRunwayConflictResult(string aircraftKey) =>
+        _lastRunwayConflictResults.TryGetValue(aircraftKey.Trim(), out var result)
+            ? result
+            : null;
+
+    /// <summary>
+    /// Registers the voice-guidance/autopilot-linkage context for one live
+    /// session (PC-10 production linkage, mirroring
+    /// <see cref="RegisterRunwayConflictContext"/>). The host's trusted
+    /// source supplies the R04.05 vector and its evidence observation
+    /// time; nothing is invented from telemetry. From then on every
+    /// complete trusted traffic snapshot (<see cref="ObserveTraffic"/>)
+    /// and, for the ownship session, every valid user telemetry snapshot
+    /// (<see cref="ObserveUserTelemetry"/>) automatically re-runs the
+    /// existing gated voice and linkage coordinators and stores the
+    /// result for <see cref="LastGuidanceLinkageResult"/>. Registration
+    /// alone queues no guidance and prepares no linkage command. The
+    /// snapshot is only a trigger: it never refreshes the evidence
+    /// observation time, so expired or untrusted evidence rejects
+    /// fail-closed, clears the context and requires re-registration.
+    /// Re-registering replaces the context; an identical vector
+    /// fingerprint (vector + observation time) already queued is not
+    /// re-queued. Returns false when the voice/linkage coordinators are
+    /// not wired or the session does not exist.
+    /// </summary>
+    public bool RegisterGuidanceLinkageContext(
+        string aircraftKey, HostGuidanceLinkageContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var key = aircraftKey.Trim();
+        if (_voiceGuidance is null || _autopilotLinkage is null
+            || key.Length == 0 || _workspace.GetSummary(key) is null)
+            return false;
+        _guidanceContexts[key] = context;
+        Audit(key, "GuidanceLinkageContextRegistered",
+            "已登记语音引导/自动驾驶联动上下文，后续完整可信快照将自动重跑。");
+        return true;
+    }
+
+    /// <summary>
+    /// Stops automatic guidance/linkage re-runs for one session and drops
+    /// its queued-vector fingerprint, so a later explicit re-registration
+    /// is treated as a new issuance.
+    /// </summary>
+    public bool ClearGuidanceLinkageContext(string aircraftKey)
+    {
+        var key = aircraftKey.Trim();
+        _lastGuidanceResults.Remove(key);
+        _queuedGuidanceFingerprints.Remove(key);
+        return _guidanceContexts.Remove(key);
+    }
+
+    /// <summary>Whether a guidance/linkage context is registered for a session.</summary>
+    public bool HasGuidanceLinkageContext(string aircraftKey) =>
+        _guidanceContexts.ContainsKey(aircraftKey.Trim());
+
+    /// <summary>Latest automatic guidance/linkage result for a session, if any.</summary>
+    public HostGuidanceLinkageAutoResult? LastGuidanceLinkageResult(string aircraftKey) =>
+        _lastGuidanceResults.TryGetValue(aircraftKey.Trim(), out var result)
+            ? result
+            : null;
+
+    // One automatic PC-10 re-run through the existing gated coordinators.
+    // Returns null when the session is gone (context cleaned up, not
+    // counted as a check, mirroring the runway-conflict loop).
+    private HostGuidanceLinkageAutoResult? RunGuidanceLinkage(
+        string key, HostGuidanceLinkageContext context)
+    {
+        var summary = _workspace.GetSummary(key);
+        if (summary is null)
+        {
+            _guidanceContexts.Remove(key);
+            _lastGuidanceResults.Remove(key);
+            _queuedGuidanceFingerprints.Remove(key);
+            return null;
+        }
+
+        // Pilot takeover stops automation (R04.09); manual voice guidance
+        // and manual linkage actions remain available through their own
+        // coordinators. The context is kept so a released takeover can
+        // resume on the next snapshot, subject to evidence freshness.
+        if ((_pilotTakeover?.IsTakeoverActive(key) ?? false)
+            || _voiceGuidance!.IsPilotTakeoverActive(key)
+            || _autopilotLinkage!.IsPilotTakeoverActive(key))
+        {
+            var stopped = new HostGuidanceLinkageAutoResult
+            {
+                Status = HostGuidanceLinkageAutoStatus.StoppedByPilotTakeover,
+                AircraftKey = key,
+                Message = "飞行员接管中，自动语音引导与自动驾驶联动已停止；"
+                    + "手动功能保留，不覆盖人工决定。"
+            };
+            _lastGuidanceResults[key] = stopped;
+            Audit(key, "GuidanceLinkageAutoStopped", stopped.Message);
+            return stopped;
+        }
+
+        var fingerprint = GuidanceFingerprint(context);
+        var deduplicated = _queuedGuidanceFingerprints.TryGetValue(key, out var queued)
+            && string.Equals(queued, fingerprint, StringComparison.Ordinal);
+        HostVoiceRadarGuidanceResult? voice = null;
+        if (!deduplicated)
+        {
+            voice = _voiceGuidance.ObserveVoiceGuidance(key,
+                new HostVoiceRadarGuidanceUpdate
+                {
+                    Vector = context.Vector,
+                    ObservedAtUtc = context.ObservedAtUtc
+                }, context.Trust);
+            if (voice.IsQueued)
+                _queuedGuidanceFingerprints[key] = fingerprint;
+        }
+
+        // Linkage re-evaluates on every snapshot even when voice was
+        // deduplicated; it stays off unless the pilot explicitly enabled
+        // it, and a prepared command is never executed.
+        var linkage = _autopilotLinkage.EvaluateLinkage(key,
+            new HostAutopilotLinkageUpdate
+            {
+                Vector = context.Vector,
+                ObservedAtUtc = context.ObservedAtUtc
+            }, context.Trust);
+
+        var voiceNote = deduplicated
+            ? "相同向量指纹已入队，语音引导去重未重复入队。"
+            : voice!.Message;
+        var message = $"{voiceNote} {linkage.Message}";
+
+        if (HasContextDefect(context, summary.Callsign, voice, linkage))
+        {
+            // The defect is in the registered context itself (expired or
+            // untrusted evidence, missing/illegal vector, callsign
+            // mismatch): fail closed, clear it and require the host to
+            // re-register. The queued fingerprint is kept so identical
+            // stale evidence cannot re-queue by mere re-registration;
+            // fresh evidence has a new observation time and fingerprint.
+            _guidanceContexts.Remove(key);
+            var cleared = new HostGuidanceLinkageAutoResult
+            {
+                Status = HostGuidanceLinkageAutoStatus.EvidenceRejectedContextCleared,
+                AircraftKey = key,
+                VoiceResult = voice,
+                LinkageResult = linkage,
+                VoiceDeduplicated = deduplicated,
+                ContextCleared = true,
+                Message = message + " 上下文证据已失效并清除，须由宿主重新登记新鲜证据。"
+            };
+            _lastGuidanceResults[key] = cleared;
+            Audit(key, "GuidanceLinkageAutoRejected", cleared.Message);
+            return cleared;
+        }
+
+        var completed = deduplicated || voice!.IsQueued;
+        var result = new HostGuidanceLinkageAutoResult
+        {
+            Status = completed
+                ? HostGuidanceLinkageAutoStatus.Completed
+                : HostGuidanceLinkageAutoStatus.Rejected,
+            AircraftKey = key,
+            VoiceResult = voice,
+            LinkageResult = linkage,
+            VoiceDeduplicated = deduplicated,
+            Message = message
+        };
+        _lastGuidanceResults[key] = result;
+        Audit(key, "GuidanceLinkageAutoCheck", result.Message);
+        return result;
+    }
+
+    private bool HasContextDefect(
+        HostGuidanceLinkageContext context, string sessionCallsign,
+        HostVoiceRadarGuidanceResult? voice, HostAutopilotLinkageResult linkage)
+    {
+        if (!IsTrusted(context.Trust) || context.Vector is null)
+            return true;
+        // Freshness ceiling, checked here as well as in the coordinators:
+        // when voice is deduplicated and linkage is switched off, neither
+        // gate re-validates evidence age, so an expired context would
+        // otherwise linger instead of failing closed. The ceiling is the
+        // shared default evidence max age; a coordinator configured
+        // stricter still rejects first, and a looser one only means the
+        // host re-registers sooner (the fail-closed direction).
+        var now = _clock();
+        if (context.ObservedAtUtc is not { } observed
+            || observed.Offset != TimeSpan.Zero
+            || observed > now
+            || now - observed > new VoiceRadarGuidanceOptions().EvidenceMaxAge)
+            return true;
+        if (!string.Equals(
+                context.Vector.Callsign?.Trim(), sessionCallsign,
+                StringComparison.Ordinal))
+            return true;
+        // Evidence-binding rejections from either Core gate. An illegal
+        // vector is rejected by both gates with validator codes; treat
+        // voice+linkage both rejecting (outside takeover, handled above)
+        // as a context defect too, while a lone voice queue rejection
+        // keeps the context for the next snapshot.
+        string[] evidenceCodes =
+        [
+            "EVIDENCE_EXPIRED", "OBSERVED_TIME_MISSING", "OBSERVED_TIME_NOT_UTC",
+            "OBSERVED_TIME_IN_FUTURE", "SOURCE_UNTRUSTED", "MISSING_VECTOR"
+        ];
+        var voiceCodes = voice?.CoreResult?.Issues.Select(issue => issue.Code)
+            ?? Enumerable.Empty<string>();
+        var linkageCodes = linkage.CoreResult?.Issues.Select(issue => issue.Code)
+            ?? Enumerable.Empty<string>();
+        if (voiceCodes.Concat(linkageCodes).Any(evidenceCodes.Contains))
+            return true;
+        return voice is { IsQueued: false }
+            && linkage.Status == HostAutopilotLinkageStatus.Rejected;
+    }
+
+    // Fingerprint of the exact issuance: vector content plus evidence
+    // observation time. The same registered context re-run on successive
+    // snapshots deduplicates; fresh evidence (new observation time) or a
+    // changed vector is a new issuance and queues again.
+    private static string GuidanceFingerprint(HostGuidanceLinkageContext context)
+    {
+        static string Number(double? value) => value is { } number
+            ? number.ToString("R", CultureInfo.InvariantCulture)
+            : "null";
+        var observed = context.ObservedAtUtc is { } at
+            ? $"{at.UtcTicks}/{at.Offset.Ticks}"
+            : "null";
+        if (context.Vector is not { } vector)
+            return $"no-vector|{observed}";
+        var components = vector.Components is null
+            ? "null"
+            : string.Join(",", vector.Components.Select(component =>
+                component is null
+                    ? "null"
+                    : $"{(int)component.Kind}:{Number(component.Value)}"));
+        return string.Join("|",
+            vector.Callsign?.Trim() ?? "null",
+            Number(vector.CurrentHeadingDegrees),
+            Number(vector.CurrentAltitudeMeters),
+            Number(vector.CurrentSpeedKnots),
+            components, observed);
     }
 
     /// <summary>
@@ -496,12 +814,36 @@ public sealed class HostFlightAutomationCoordinator
             };
         }
 
+        // R04.02 source separation before admission: duplicate stable
+        // keys (same token twice) or an ownship-key collision are lane
+        // confusion; those targets are rejected, never merged into an
+        // existing session. Kind stays Unknown: the Bridge provides no
+        // trustworthy AI/multiplayer classification.
+        var separation = TrafficSourceSeparation.ValidateSeparation(
+            traffic.Targets.Select(target => (TrafficClassificationEvidence?)new
+                TrafficClassificationEvidence
+                {
+                    StableKey = BridgeTrafficSessionTracker.CreateSessionKey(
+                        traffic.ProcessInstance, target.TrafficToken),
+                    Lane = TrafficSourceLane.SimulatorTraffic,
+                    ClaimedKind = TrafficObjectKind.Unknown,
+                    Source = TrafficClassificationSources.SimulatorBridge,
+                    Callsign = target.Callsign
+                }).ToArray());
+        var separationIssues = separation.Issues.Count;
+        if (separationIssues > 0)
+            Audit("sim:traffic", "TrafficSeparationViolation",
+                string.Join("；", separation.Issues.Select(issue => issue.Message)));
+
         var admitted = 0;
         var rejected = 0;
         var activeKeys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var target in traffic.Targets)
+        for (var i = 0; i < traffic.Targets.Count; i++)
         {
-            if (target.TrafficToken == 0)
+            var target = traffic.Targets[i];
+            if (target.TrafficToken == 0
+                || i >= separation.Targets.Count
+                || !separation.Targets[i].CanEstablishSession)
             {
                 rejected++;
                 continue;
@@ -556,11 +898,54 @@ public sealed class HostFlightAutomationCoordinator
             _states.Remove(pair.Key);
         }
 
+        // R04.07 automatic linkage: a complete traffic snapshot is the
+        // production trigger that re-runs registered runway-conflict
+        // contexts through the same gated coordinator (session, trust
+        // and pilot-takeover gates unchanged). Results are stored and
+        // audited; a check changes no session state and is never a
+        // takeoff/landing clearance.
+        var conflictChecks = 0;
+        if (_runwayConflict is not null)
+        {
+            foreach (var (key, context) in _runwayConflictContexts.ToArray())
+            {
+                if (_workspace.GetSummary(key) is null)
+                {
+                    _runwayConflictContexts.Remove(key);
+                    _lastRunwayConflictResults.Remove(key);
+                    continue;
+                }
+                var result = _runwayConflict.ObserveRunwayConflict(key, context);
+                _lastRunwayConflictResults[key] = result;
+                conflictChecks++;
+                Audit(key, "RunwayConflictAutoCheck", result.Message);
+            }
+        }
+
+        // PC-10 automatic linkage: a complete traffic snapshot re-runs
+        // every registered guidance context through the same gated voice
+        // and linkage coordinators (session, trust, callsign-binding and
+        // pilot-takeover gates unchanged; identical vector fingerprints
+        // are not re-queued). Incomplete snapshots returned earlier and
+        // never reach here.
+        var guidanceChecks = 0;
+        if (_voiceGuidance is not null && _autopilotLinkage is not null)
+        {
+            foreach (var (key, context) in _guidanceContexts.ToArray())
+            {
+                if (RunGuidanceLinkage(key, context) is not null)
+                    guidanceChecks++;
+            }
+        }
+
         return new HostTrafficObservationResult
         {
             AdmittedCount = admitted,
             RemovedCount = removed,
             RejectedCount = rejected,
+            SeparationIssueCount = separationIssues,
+            RunwayConflictCheckCount = conflictChecks,
+            GuidanceLinkageCheckCount = guidanceChecks,
             Message = $"完整交通快照：准入 {admitted}，移除缺席 {removed}，拒绝 {rejected}。"
         };
     }
@@ -586,12 +971,28 @@ public sealed class HostFlightAutomationCoordinator
 
         _userProcessInstance = null;
         _userFlightSequence = null;
+        // Disconnect invalidates registered conflict contexts: their
+        // evidence belongs to the old Bridge process/flight.
+        _runwayConflictContexts.Clear();
+        _lastRunwayConflictResults.Clear();
+        // Same for guidance/linkage contexts and queued fingerprints.
+        _guidanceContexts.Clear();
+        _lastGuidanceResults.Clear();
+        _queuedGuidanceFingerprints.Clear();
         return removed;
     }
 
     /// <summary>Drops automation state for a session the operator removed.</summary>
-    public void ForgetSession(string aircraftKey) =>
-        _states.Remove(aircraftKey.Trim());
+    public void ForgetSession(string aircraftKey)
+    {
+        var key = aircraftKey.Trim();
+        _states.Remove(key);
+        _runwayConflictContexts.Remove(key);
+        _lastRunwayConflictResults.Remove(key);
+        _guidanceContexts.Remove(key);
+        _lastGuidanceResults.Remove(key);
+        _queuedGuidanceFingerprints.Remove(key);
+    }
 
     /// <summary>
     /// Persists the current identity (flight id, session id, callsign, phase,
