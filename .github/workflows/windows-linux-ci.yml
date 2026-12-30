@@ -61,3 +61,14 @@ jobs:
           name: windows-native-evidence
           path: sdk/out/ci-native
           if-no-files-found: warn
+      - name: Package unified Host and Bridge
+        shell: pwsh
+        run: |
+          dotnet publish src/ChineseAiAtc.Host/ChineseAiAtc.Host.csproj -c Release -r win-x64 --self-contained true -o artifacts/host-publish
+          & .\tools\package_unified_host_bridge.ps1 -HostPublishDir artifacts/host-publish -BridgePath .\sdk\out\ci-native\ChineseAiAtcBridge.exe -OutputRoot artifacts/unified
+      - name: Upload unified package
+        uses: actions/upload-artifact@v4
+        with:
+          name: chinese-ai-atc-pro-unified
+          path: artifacts/unified/ChineseAiAtcPro-0.1.0-win-x64.zip
+          if-no-files-found: error
