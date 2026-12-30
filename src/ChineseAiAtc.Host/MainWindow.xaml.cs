@@ -121,7 +121,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _bridgeConnectCts;
     private bool _bridgeConnectInProgress;
     private HostBridgeConnectionSettingsStore? _bridgeConnectionSettings;
-    private AtcStation _bridgeOperatorStation = AtcStation.Ground;
+    private AtcStation? _bridgeOperatorStation;
     private BridgeTrafficObservation? _latestTraffic;
     private BridgeTrafficObservation? _lastSeenTraffic;
     private Guid? _lastBridgeProcess;
@@ -461,8 +461,8 @@ public partial class MainWindow : Window
 
         StationCombo.ItemsSource = StationLabels;
         StationCombo.SelectedIndex = 0;
-        BridgeStationCombo.ItemsSource = StationLabels;
-        BridgeStationCombo.SelectedIndex = 2;
+        BridgeStationCombo.ItemsSource = StationLabels.Append("自动（按机场和飞行阶段）").ToArray();
+        BridgeStationCombo.SelectedIndex = HostBridgeConnectionSettings.AutomaticStationIndex;
         try
         {
             _bridgeConnectionSettings = new HostBridgeConnectionSettingsStore(
@@ -470,7 +470,7 @@ public partial class MainWindow : Window
             _bridgeConnectionSettings.Load();
             var remembered = _bridgeConnectionSettings.Settings;
             if (remembered.StationIndex >= 0
-                && remembered.StationIndex < StationLabels.Length)
+                && remembered.StationIndex <= HostBridgeConnectionSettings.AutomaticStationIndex)
                 BridgeStationCombo.SelectedIndex = remembered.StationIndex;
             // Remembered path first; otherwise auto-discover a bundled
             // Bridge beside the Host so a unified package connects in one
@@ -643,7 +643,7 @@ public partial class MainWindow : Window
         if (_bridgeSupervisor is not null)
             return;
 
-        if (BridgeStationCombo.SelectedIndex < 0 || BridgeStationCombo.SelectedIndex >= StationValues.Length)
+        if (BridgeStationCombo.SelectedIndex < 0 || BridgeStationCombo.SelectedIndex > HostBridgeConnectionSettings.AutomaticStationIndex)
         {
             SetBridgeStatus("连接失败：初始席位无效，请在高级诊断里重新选择席位。");
             return;
@@ -684,8 +684,9 @@ public partial class MainWindow : Window
             AppendLog($"项目频率计划未加载，当前机场只能识别名称：{error.Message}");
         }
 
-        var station = StationValues[BridgeStationCombo.SelectedIndex];
         var stationIndex = BridgeStationCombo.SelectedIndex;
+        AtcStation? station = stationIndex == HostBridgeConnectionSettings.AutomaticStationIndex
+            ? null : StationValues[stationIndex];
         var launcher = new SupervisorBridgeLauncher(bridgePath =>
         {
             _bridgeOperatorStation = station;
@@ -1450,7 +1451,7 @@ public partial class MainWindow : Window
         // Auto-save configuration; the player never has to press save.
         if (_bridgeConnectionSettings is null
             || BridgeStationCombo.SelectedIndex < 0
-            || BridgeStationCombo.SelectedIndex >= StationValues.Length)
+            || BridgeStationCombo.SelectedIndex > HostBridgeConnectionSettings.AutomaticStationIndex)
             return;
         _bridgeConnectionSettings.Save(
             BridgePathBox.Text.Trim(), BridgeStationCombo.SelectedIndex);
@@ -2265,7 +2266,11 @@ public partial class MainWindow : Window
             : connectionDetail;
         HeaderStationText.Text = selected is null
             ? "未选择"
-            : AtcLabels.Station(selected.ActiveStation);
+            : selected.ActiveStation == AtcStation.Unknown && _bridgeOperatorStation is null
+                ? "自动分配中" : AtcLabels.Station(selected.ActiveStation);
+        HeaderStationText.ToolTip = selected?.ActiveStation == AtcStation.Unknown
+            ? "等待有效机场、飞行阶段和项目原创频率计划，尚未分配席位。"
+            : "当前会话的管制席位。文本通话可直接联系该席位；电台读写仍由独立门控控制。";
         HeaderAirportText.Text = _currentAirport?.Current is { IsIdentified: true } airport
             ? $"{airport.MatchedIcao} {airport.AirportName}"
             : "未识别";
@@ -2531,7 +2536,9 @@ public partial class MainWindow : Window
         }
         if (_currentAirport is { } airportWorkspace)
         {
-            UpdateCurrentAirport(airportWorkspace.Observe(snapshot, now));
+            var airport = airportWorkspace.Observe(snapshot, now);
+            UpdateCurrentAirport(airport);
+            CompleteAutomaticInitialStation(telemetry, airport);
             if (_pc01Runtime is { } linkage && telemetry.CurrentAgeSeconds is >= 0 and <= 2)
                 _ = ObserveRuntimeAirportAsync(linkage, airportWorkspace, telemetry, snapshot, now);
         }
@@ -2549,6 +2556,19 @@ public partial class MainWindow : Window
             IsOnGround = snapshot.IsOnGround,
             Source = "msfs-bridge"
         }, now);
+    }
+
+    private void CompleteAutomaticInitialStation(BridgeTelemetryObservation telemetry,
+        HostCurrentAirportObservation airport)
+    {
+        if (_bridgeOperatorStation is not null)
+            return;
+        if (_automation.TryCompleteOwnshipInitialStation(telemetry, airport) is { } assignment)
+        {
+            AppendLog($"初始管制席位：{AtcLabels.Station(assignment.Station)}；请联系该席位。");
+            UpdateSelectedSession();
+            UpdateDashboard();
+        }
     }
 
     private async Task ObserveRuntimeAirportAsync(HostPc01RuntimeLinkage linkage,
@@ -2577,7 +2597,9 @@ public partial class MainWindow : Window
                 return;
             airportWorkspace.ObserveRuntimeResult(result, requestedSnapshot.Latitude,
                 requestedSnapshot.Longitude, evaluatedAt);
-            UpdateCurrentAirport(airportWorkspace.Observe(current, evaluatedAt));
+            var airport = airportWorkspace.Observe(current, evaluatedAt);
+            UpdateCurrentAirport(airport);
+            CompleteAutomaticInitialStation(latest, airport);
             AppendLog($"PC-01 运行时识别：{result.Status} {result.Facility?.Ident} {result.Airport?.CatalogName} {result.Detail}");
         }
         catch (Exception error)

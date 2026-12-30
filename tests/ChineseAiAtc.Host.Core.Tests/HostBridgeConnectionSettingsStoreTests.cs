@@ -46,6 +46,22 @@ public sealed class HostBridgeConnectionSettingsStoreTests
     }
 
     [TestMethod]
+    public void LegacyDefaultMigratesToAutomaticButNewManualSelectionIsRetained()
+    {
+        var file = Path.Combine(_dir, "bridge-connection.json");
+        File.WriteAllText(file, """{"stationIndex":2}""");
+        var store = new HostBridgeConnectionSettingsStore(file);
+        store.Load();
+        Assert.AreEqual(HostBridgeConnectionSettings.AutomaticStationIndex, store.Settings.StationIndex);
+        Assert.IsTrue(store.Save(null, 2));
+        store.Load();
+        Assert.AreEqual(2, store.Settings.StationIndex);
+        Assert.IsTrue(store.Save(null, HostBridgeConnectionSettings.AutomaticStationIndex));
+        store.Load();
+        Assert.AreEqual(HostBridgeConnectionSettings.AutomaticStationIndex, store.Settings.StationIndex);
+    }
+
+    [TestMethod]
     public void Load_DropsRememberedPathThatNoLongerExists()
     {
         var bridge = MakeBridge();

@@ -719,7 +719,7 @@
                                         <Button Style="{StaticResource ToolButton}"
                                                 Content="3D 机场地面图..." ToolTip="地面设施三维视图，无可靠几何时回退 2D" Click="AirportGround3DButton_Click" />
                                         <Button x:Name="CurrentAirportButton" Style="{StaticResource ToolButton}"
-                                                Content="当前机场..." ToolTip="按已核验映射自动识别当前机场与席位频率" Click="CurrentAirportButton_Click" />
+                                                Content="当前机场..." ToolTip="读取模拟器实时识别的机场与项目原创席位频率" Click="CurrentAirportButton_Click" />
                                     </WrapPanel>
                                     <WrapPanel x:Name="ToolsGroupComms" Visibility="Collapsed">
                                         <Button x:Name="RadioPanelButton" Style="{StaticResource ToolButton}"

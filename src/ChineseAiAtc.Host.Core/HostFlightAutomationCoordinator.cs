@@ -415,6 +415,42 @@ public sealed class HostFlightAutomationCoordinator
     }
 
     /// <summary>
+    /// Airport identification is asynchronous, so a fresh automatic ownship
+    /// session may exist before its airport is known. Complete the initial
+    /// assignment only with current evidence for that same flight, using the
+    /// existing phase/frequency resolver. Never retune a radio or overwrite a
+    /// station already chosen by the pilot or by a completed handoff.
+    /// </summary>
+    public InitialStationAssignment? TryCompleteOwnshipInitialStation(
+        BridgeTelemetryObservation? telemetry, HostCurrentAirportObservation? airport)
+    {
+        const string key = BridgeUserAircraftSessionTracker.AircraftKey;
+        if (telemetry is null || telemetry.CurrentAgeSeconds is not (>= 0 and <= 2)
+            || telemetry.ProcessInstance != _userProcessInstance
+            || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var sequence)
+            || sequence != _userFlightSequence
+            || airport is not { IsIdentified: true, AirportRecordId: { Length: > 0 } recordId }
+            || (_clock() - airport.EvaluatedAtUtc).TotalSeconds is not (>= 0 and <= 2)
+            || _workspace.GetSummary(key) is not { ActiveStation: AtcStation.Unknown } summary
+            || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
+            || !string.Equals(NormalizeCallsign(summary.Callsign), NormalizeCallsign(callsign),
+                StringComparison.Ordinal)
+            || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, callsign, _clock(),
+                out _, out _)
+            || !_states.TryGetValue(key, out var state) || !state.AutoAdmitted)
+            return null;
+
+        var assignment = _stationResolver.Resolve(
+            summary.CurrentFlightPhase, recordId, _workspace.PhraseologyLanguage);
+        if (!assignment.IsAssigned || !_workspace.TryAssignInitialStation(key, assignment.Station))
+            return null;
+        state.AirportRecordId = recordId;
+        PersistIdentity(key, recordId);
+        Audit(key, "StationAssigned", assignment.Message);
+        return assignment;
+    }
+
+    /// <summary>
     /// Real product entry for user-aircraft Bridge telemetry (R01.04):
     /// validates identity, auto-admits a fresh session after a disconnect,
     /// flight-sequence change or Bridge process change, then feeds the

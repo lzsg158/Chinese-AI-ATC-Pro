@@ -74,6 +74,10 @@ public sealed class HostAirportFacilityGeometryServiceTests
         var state = threeD.GetState();
         Assert.AreEqual(AirportGroundViewMode.ThreeD, state.EffectiveMode);
         Assert.AreEqual(3, state.Scene.Meshes.Count);
+        var runway = state.Scene.Meshes.Single(mesh => mesh.Layer == AirportMapLayerKind.Runways);
+        Assert.IsNull(runway.AppliedWidthMeters, "Native runway footprint must not depend on an operator width.");
+        Assert.AreEqual(1000d, runway.Vertices.Max(p => p.East) - runway.Vertices.Min(p => p.East), 0.001);
+        Assert.AreEqual(30d, runway.Vertices.Max(p => p.North) - runway.Vertices.Min(p => p.North), 0.001);
         var taxi = state.Scene.Meshes.Single(mesh => mesh.Layer == AirportMapLayerKind.Taxiways);
         Assert.AreEqual(15d, taxi.AppliedWidthMeters!.Value);
         StringAssert.Contains(taxi.DimensionSource, "模拟器设施");

@@ -52,15 +52,15 @@ public static class AirportGround3DBuilder
                 continue;
             }
 
-            // In production all features come from AirportGroundMapJson's strict parser.
+            // Both strict offline JSON and validated live native geometry feed this builder.
             // Also reject out-of-contract direct inputs before building any mesh.
-            if (!ValidFeature(feature))
+            if (!ValidFeature(feature, liveWidthsMeters is not null))
             {
                 issues.Add(new("GEOMETRY_INVALID", $"{feature.FeatureId} 的 3D 几何输入无效，已排除。"));
                 continue;
             }
 
-            double? width = feature.Layer switch
+            double? width = feature.Shape == AirportGroundShape.Polygon ? null : feature.Layer switch
             {
                 AirportMapLayerKind.Runways => parameters.RunwayWidthMeters,
                 AirportMapLayerKind.Taxiways => parameters.TaxiwayWidthMeters,
@@ -136,7 +136,7 @@ public static class AirportGround3DBuilder
     private static AirportGround3DScene Empty(string code, string reason) =>
         new(Array.Empty<AirportGround3DMesh>(), Array.AsReadOnly(new[] { new AirportMapIssue(code, reason) }));
 
-    private static bool ValidFeature(AirportGroundFeature feature)
+    private static bool ValidFeature(AirportGroundFeature feature, bool liveGeometry)
     {
         if (string.IsNullOrWhiteSpace(feature.FeatureId) || string.IsNullOrWhiteSpace(feature.Name)
             || string.IsNullOrWhiteSpace(feature.Source) || feature.ObservedAtUtc == default
@@ -146,7 +146,10 @@ public static class AirportGround3DBuilder
             return false;
         return feature.Layer switch
         {
-            AirportMapLayerKind.Runways or AirportMapLayerKind.Taxiways =>
+            AirportMapLayerKind.Runways =>
+                feature.Shape == AirportGroundShape.Polyline && feature.Points.Count >= 2
+                || liveGeometry && feature.Shape == AirportGroundShape.Polygon && feature.Points.Count >= 3,
+            AirportMapLayerKind.Taxiways =>
                 feature.Shape == AirportGroundShape.Polyline && feature.Points.Count >= 2,
             AirportMapLayerKind.Aprons =>
                 feature.Shape == AirportGroundShape.Polygon && feature.Points.Count >= 3,

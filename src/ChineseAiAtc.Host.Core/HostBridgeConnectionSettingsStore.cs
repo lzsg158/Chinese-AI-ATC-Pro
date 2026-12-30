@@ -11,7 +11,11 @@ namespace ChineseAiAtc.Host.Core;
 public sealed record HostBridgeConnectionSettings
 {
     public string? BridgePath { get; init; }
-    public int StationIndex { get; init; } = 2;
+    public const int AutomaticStationIndex = 7;
+    public int StationIndex { get; init; } = AutomaticStationIndex;
+    // Legacy index 2 was the hard-coded product default, indistinguishable
+    // from a manual choice. A new explicit selection is always retained.
+    public int StationSelectionVersion { get; init; }
 }
 
 public sealed class HostBridgeConnectionSettingsStore
@@ -99,11 +103,13 @@ public sealed class HostBridgeConnectionSettingsStore
             }
             var loaded = JsonSerializer.Deserialize<HostBridgeConnectionSettings>(
                 File.ReadAllText(FilePath), SerializerOptions);
-            if (loaded is null || loaded.StationIndex < 0 || loaded.StationIndex > 63)
+            if (loaded is null || loaded.StationIndex < 0 || loaded.StationIndex > HostBridgeConnectionSettings.AutomaticStationIndex)
             {
                 LoadStatus = "Bridge 连接设置无效，已忽略。";
                 return;
             }
+            if (loaded.StationSelectionVersion == 0 && loaded.StationIndex == 2)
+                loaded = loaded with { StationIndex = HostBridgeConnectionSettings.AutomaticStationIndex };
             // A remembered path that no longer exists is dropped, not shown
             // as if it could connect.
             Settings = IsUsableBridgePath(loaded.BridgePath)
@@ -123,12 +129,13 @@ public sealed class HostBridgeConnectionSettingsStore
 
     public bool Save(string? bridgePath, int stationIndex)
     {
-        if (stationIndex < 0 || stationIndex > 63)
+        if (stationIndex < 0 || stationIndex > HostBridgeConnectionSettings.AutomaticStationIndex)
             return false;
         var settings = new HostBridgeConnectionSettings
         {
             BridgePath = IsUsableBridgePath(bridgePath) ? bridgePath!.Trim() : null,
-            StationIndex = stationIndex
+            StationIndex = stationIndex,
+            StationSelectionVersion = 1
         };
         try
         {

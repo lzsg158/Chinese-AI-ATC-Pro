@@ -45,7 +45,7 @@ public sealed class HostFlightAutomationTests
             Timestamp = _now
         };
 
-    private static FrequencyPlanCatalog Catalog() => new(new FrequencyPlan
+    private static FrequencyPlanCatalog Catalog(bool includeClearance = false) => new(new FrequencyPlan
     {
         Cities = [new FrequencyCity { Id = "city-1", Name = "示例市", RegionId = "r1" }],
         Airports =
@@ -58,6 +58,13 @@ public sealed class HostFlightAutomationTests
                 AirportRecordId = "REC-1",
                 Positions = new AirportFrequencyPositions
                 {
+                    ClearanceDelivery = includeClearance ? new FrequencyPosition
+                    {
+                        Id = "apt-del",
+                        DisplayName = "放行",
+                        Enabled = true,
+                        Frequency = new FrequencyAssignment { FrequencyMHz = 121.900m }
+                    } : null,
                     Ground = new FrequencyPosition
                     {
                         Id = "apt-gnd",
@@ -474,6 +481,36 @@ public sealed class HostFlightAutomationTests
         };
         Assert.IsFalse(coordinator.ObserveUserTelemetry(stale, AtcStation.Ground).SessionActive);
         Assert.IsNull(workspace.GetSummary("sim:user"));
+    }
+
+    [TestMethod]
+    public void AutomaticallyAdmittedOwnshipWaitsForCurrentAirportThenSelectsClearanceExactlyOnce()
+    {
+        var workspace = new HostSessionWorkspace();
+        var coordinator = Coordinator(workspace, catalog: Catalog(includeClearance: true));
+        Assert.IsTrue(coordinator.ObserveUserTelemetry(Telemetry()).SessionActive);
+        Assert.AreEqual(AtcStation.Unknown, workspace.GetSummary("sim:user")!.ActiveStation);
+        var airport = HostCurrentAirportObservation.Empty("test fixture", _now) with
+        {
+            State = HostCurrentAirportState.Identified,
+            AirportRecordId = "REC-1"
+        };
+        Assert.IsNull(coordinator.TryCompleteOwnshipInitialStation(Telemetry(sequence: 2), airport));
+        Assert.IsNull(coordinator.TryCompleteOwnshipInitialStation(Telemetry(paused: true), airport));
+        Assert.IsNull(coordinator.TryCompleteOwnshipInitialStation(Telemetry(),
+            airport with { EvaluatedAtUtc = _now.AddSeconds(-3) }));
+        Assert.IsNull(coordinator.TryCompleteOwnshipInitialStation(Telemetry(),
+            airport with { State = HostCurrentAirportState.Ambiguous }));
+        Assert.IsNull(coordinator.TryCompleteOwnshipInitialStation(Telemetry(),
+            airport with { AirportRecordId = "UNKNOWN" }));
+        var assignment = coordinator.TryCompleteOwnshipInitialStation(Telemetry(), airport);
+        Assert.IsNotNull(assignment);
+        Assert.AreEqual(AtcStation.ClearanceDelivery, assignment.Station);
+        Assert.AreEqual(AtcStation.ClearanceDelivery, workspace.GetSummary("sim:user")!.ActiveStation);
+        Assert.IsNull(coordinator.TryCompleteOwnshipInitialStation(Telemetry(), airport));
+        Assert.IsTrue(coordinator.ObserveUserTelemetry(Telemetry(sequence: 2), AtcStation.Ground).SessionActive);
+        Assert.IsNull(coordinator.TryCompleteOwnshipInitialStation(Telemetry(sequence: 2), airport));
+        Assert.AreEqual(AtcStation.Ground, workspace.GetSummary("sim:user")!.ActiveStation);
     }
 
     [TestMethod]
