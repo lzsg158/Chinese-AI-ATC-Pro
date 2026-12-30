@@ -1,5 +1,4 @@
 using System.IO;
-using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,6 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace ChineseAiAtc.Host.Windows.Tests;
 
 [TestClass]
+[DoNotParallelize]
 public sealed class UnifiedFlightPlanWindowTests
 {
     private static readonly ManualFlightPlanInput Input =
@@ -133,18 +133,51 @@ public sealed class UnifiedFlightPlanWindowTests
         finally { Directory.Delete(folder, recursive: true); }
     }
 
+    // A real WPF Application owns the production resource dictionary and
+    // must live on the same STA dispatcher as every tested window. WPF only
+    // permits one Application per AppDomain; reuse it across tests.
+    private static Thread? _uiThread;
+    private static Dispatcher? _uiDispatcher;
+
+    [ClassInitialize]
+    public static void StartWpf(TestContext _)
+    {
+        var ready = new TaskCompletionSource<Dispatcher>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _uiThread = new Thread(() =>
+        {
+            try
+            {
+                var app = new App();
+                app.InitializeComponent();
+                app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                ready.SetResult(Dispatcher.CurrentDispatcher);
+                // Do not call App.Run/OnStartup: tests must not launch
+                // the main window, a simulator connection or update check.
+                Dispatcher.Run();
+            }
+            catch (Exception error)
+            {
+                ready.TrySetException(error);
+            }
+        }) { IsBackground = true };
+        _uiThread.SetApartmentState(ApartmentState.STA);
+        _uiThread.Start();
+        _uiDispatcher = ready.Task.WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+    }
+
+    [ClassCleanup]
+    public static void StopWpf()
+    {
+        if (_uiDispatcher is { } dispatcher)
+            dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
+        if (_uiThread is { } thread)
+            Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(30)), "WPF dispatcher did not shut down.");
+    }
+
     private static void RunSta(Action test)
     {
-        ExceptionDispatchInfo? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { test(); }
-            catch (Exception error) { failure = ExceptionDispatchInfo.Capture(error); }
-            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-        }) { IsBackground = true };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(30)), "WPF regression timed out.");
-        failure?.Throw();
+        var dispatcher = _uiDispatcher ?? throw new InvalidOperationException("WPF dispatcher not initialized.");
+        dispatcher.InvokeAsync(test).Task.WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
     }
 }

@@ -9,7 +9,7 @@
         Background="#08182B"
         FontFamily="Microsoft YaHei UI, Segoe UI"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" Icon="/Assets/app-icon.ico">
+        TextOptions.TextFormattingMode="Display" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
     <Window.Resources>
         <Style x:Key="GlassInput" TargetType="TextBox">
             <Setter Property="Height" Value="62" />

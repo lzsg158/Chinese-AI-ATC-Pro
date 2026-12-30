@@ -1,3 +1,9 @@
+## 2026-12-30 · 修复新版 Windows 构建与共享文件回退
+
+- CI #145 Linux 通过，Windows Host.Core 643/643 通过，但两条 PC-22 WPF 测试因未初始化应用主题字典而失败，未产生统一包。测试改为共用真实 App 的 STA 资源和 Dispatcher，不启动实际主窗口、连接或更新；保留原断言，等待 Windows CI 实证。
+- 98fdc2f 的自动更新提交遗漏了此前 MainWindow 的 SimConnect 权威加载及 PC-01 实时识别接线。恢复 2230279/b29ee2a 的功能，保留自动更新新增方法和调用、新界面。不建立分支、不回滚其他提交。
+- 补齐最新主分支项目文件引用的实际 PNG/ICO（沿用原有蓝底白色「塔」标识），窗口图标改用明确 Host 程序集资源 URI。未实机验收，PC-01/PC-17/PC-22 不新增勾选。
+
 ## 2026-12-30 · 修复 PC-01 真实 Bridge 协议与当前机场显示
 
 - 解决用户实机连接成功后 `Unexpected Bridge facility message type 'connection'`：识别正常连接确认行、核对 Nearby 终止计数、按需补查名称与跑道，兼容原生 name64/parkingSpots。失败不伪造机场。

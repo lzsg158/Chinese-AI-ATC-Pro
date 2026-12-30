@@ -4,7 +4,7 @@
         Title="云备份目录（可选）" Height="560" Width="820" WindowStartupLocation="CenterOwner" MinWidth="640" MinHeight="480" ResizeMode="CanResizeWithGrip"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
     <DockPanel Margin="12">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="1. 选择备份文件夹　2. 启用并保存　3. 备份全部航班或恢复选中备份。程序只写入你指定的本地/已同步文件夹，不连接云服务，也不确认网盘同步成功。"
