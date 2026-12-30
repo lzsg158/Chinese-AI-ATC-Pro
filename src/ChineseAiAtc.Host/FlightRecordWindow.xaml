@@ -3,7 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ChineseAiAtc.Host"
         Title="航班记录归档" Height="780" Width="1260" MinHeight="620" MinWidth="980"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ProductBackgroundBrush}"
+        Foreground="{StaticResource ProductTextBrush}"
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:FlightPhaseLabelConverter x:Key="PhaseLabel" />

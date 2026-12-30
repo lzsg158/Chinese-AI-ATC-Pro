@@ -3,7 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ChineseAiAtc.Host"
         Title="通话与复诵历史" Height="740" Width="1120" MinHeight="600" MinWidth="920"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ProductBackgroundBrush}"
+        Foreground="{StaticResource ProductTextBrush}"
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:SessionEventTypeLabelConverter x:Key="EventTypeLabel" />
