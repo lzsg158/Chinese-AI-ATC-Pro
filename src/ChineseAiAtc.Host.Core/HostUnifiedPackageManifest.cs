@@ -74,7 +74,8 @@ public static class HostUnifiedPackageManifestBuilder
     /// bundle Microsoft SDK files), so its presence fails packaging instead of
     /// silently shipping it.
     /// </summary>
-    public static readonly IReadOnlyList<string> ForbiddenFileNames = ["SimConnect.dll"];
+    public static readonly IReadOnlyList<string> ForbiddenFileNames =
+        ["SimConnect.dll", "SimConnect_internal.dll", "SimConnect.msi"];
 
     public static readonly IReadOnlyList<HostUnifiedPackageDependency> DefaultDependencies =
     [
@@ -82,10 +83,12 @@ public static class HostUnifiedPackageManifestBuilder
             "redistributable", "Bundled with the package",
             "Host is published self-contained; no separate .NET install is required."),
         new("SimConnect.dll", false,
-            "unconfirmed-do-not-bundle", "MSFS 2024 / MSFS 2024 SDK installation on the user's PC",
-            "Bridge links the official SimConnect runtime. Redistribution is not "
-            + "confirmed for this project, so the package does not contain it; "
-            + "the user's MSFS/SDK installation must provide it."),
+            "unconfirmed-do-not-bundle", "MSFS 2024 installation on the user's PC (auto-detected)",
+            "Redistribution is not confirmed for this project, so the package "
+            + "does not contain it. The Bridge dynamically loads the "
+            + "SimConnect_internal.dll that ships with the user's own MSFS 2024 "
+            + "installation (SDK copy only as a developer fallback); no SDK "
+            + "install and no manual DLL handling is required."),
         new("Microsoft Flight Simulator 2024", false,
             "not-redistributable", "User's own installation",
             "Must be running and loaded into a flight for Bridge telemetry.")

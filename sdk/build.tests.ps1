@@ -52,8 +52,12 @@ try {
         $caught = $true
         $message = $_.Exception.Message
     }
-    if (-not $caught -or $message -notmatch 'SimConnect.h or SimConnect.lib is absent') {
-        throw "A missing official SimConnect.lib was not rejected. Error: $message"
+    # Header-only SDK is now sufficient: the Bridge loads the SimConnect
+    # runtime dynamically from the user's game installation and never links
+    # SimConnect.lib, so preflight must pass the file check and fail later
+    # at the toolchain gate instead.
+    if (-not $caught -or $message -match 'SimConnect.h is absent') {
+        throw "A header-only SDK was rejected even though no SimConnect.lib is linked. Error: $message"
     }
 
     $libraryOnlyRoot = Join-Path $tempRoot 'library-only-sdk'
@@ -69,7 +73,7 @@ try {
         $caught = $true
         $message = $_.Exception.Message
     }
-    if (-not $caught -or $message -notmatch 'SimConnect.h or SimConnect.lib is absent') {
+    if (-not $caught -or $message -notmatch 'SimConnect.h is absent') {
         throw "A missing official SimConnect.h was not rejected. Error: $message"
     }
 

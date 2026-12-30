@@ -159,4 +159,6 @@ g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/traffic_
 /tmp/atc-traffic-test
 g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/coherent_metar_test.cpp -o /tmp/atc-coherent-metar-test
 /tmp/atc-coherent-metar-test
+g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/simconnect_loader_test.cpp -o /tmp/atc-simconnect-loader-test
+/tmp/atc-simconnect-loader-test
 

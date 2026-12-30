@@ -1,3 +1,10 @@
+## 2026-12-30 · SimConnect 依赖彻底解决（自动加载游戏自带组件，离线，未实机验证）
+
+- 许可核实：MSFS 2024 SimConnect.dll/SimConnect.msi 再分发无公开授权确认（DevSupport 多帖未获授权答复），继续禁止打包，清单与打包脚本对 SimConnect.dll/SimConnect_internal.dll/SimConnect.msi 三名 fail-closed。依据与方案见 docs/SIMCONNECT_RUNTIME.md。
+- Bridge 不再链接 SimConnect.lib（构建只用官方头文件类型），启动时自动检测运行中游戏目录、注册表/Steam（含多库）/Xbox·Store 安装目录的 SimConnect_internal.dll 并 LoadLibraryExW 动态加载，fail-closed 校验 14 个导出，SDK 副本仅兜底；找不到输出 simconnect_runtime_missing。Host 一键连接启动前先检测，缺失时给验证/修复游戏的合规引导，明示不需手动找 DLL、不需装开发 SDK。PC-01 扫描工具不再暂存复制 DLL。
+- 测试：新增 Host.Core 6 条（检测来源优先级/Steam 库解析/缺失引导/一键拦截不启动），Host.Core 全量 640/640（反射运行器，vstest 沙箱受限 CI 为准）；C++ simconnect_loader_test 通过并入 Linux CI；Core/WPF Host/扫描工具构建 0 错误；Bridge 加载段桩头语法检查通过，真实 MSVC/SDK 编译待 CI。
+- 边界：未安装开发 SDK 的 Windows 环境一键连接未实机验证，需 lin 新机或卸载 SDK 后实测，不得宣称已通过。电脑验证 6/22 不回退。本地提交未推送。
+
 ## 2026-12-30 · UI 第五六七批集成（离线，未实机验证）
 
 - 以最新 main 为基准只集成未合入改动：第五批飞行计划与账户普通流程（38ede29→6d7b6ec）、第六批全入口审计与剩余窗口（9d498cc→f924f35）、第七批计划刷新指纹与许可守卫（2e70d2f→bb19391）；第四批已集成去重跳过（包内 09bb8b0 未重复引入）。CloudBackupWindow 冲突保留第六批标题/最小尺寸与已集成第四批备份逻辑；账户、网吧模式、自动推出、备份业务逻辑未改，电脑验证 6/22 不回退，未建分支。

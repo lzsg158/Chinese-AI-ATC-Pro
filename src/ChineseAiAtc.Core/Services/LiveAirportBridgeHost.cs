@@ -1178,7 +1178,8 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                         case "telemetry_stale":
                             InvalidateTelemetry();
                             break;
-                        case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed":
+                        case "closed" or "open_failed" or "open_ack_timeout" or "telemetry_registration_failed"
+                            or "simconnect_runtime_missing":
                             Stop(); break;
                     }
                     return;

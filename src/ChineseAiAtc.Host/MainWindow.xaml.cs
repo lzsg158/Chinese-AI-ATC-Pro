@@ -705,7 +705,14 @@ public partial class MainWindow : Window
             return supervisor;
         });
         _bridgeOneClick = new HostBridgeOneClickConnector(
-            launcher, AppContext.BaseDirectory);
+            launcher, AppContext.BaseDirectory,
+            new HostBridgeOneClickOptions
+            {
+                // No SDK / no manual DLL: detect the game-provided
+                // SimConnect_internal.dll before launching the Bridge.
+                SimConnectRuntimeDetector =
+                    new HostSimConnectRuntimeDetector().Detect
+            });
         _bridgeOneClick.StatusChanged += (_, statusText) =>
             Dispatcher.Invoke(() => SetBridgeStatus(statusText));
         _bridgeConnectCts?.Dispose();

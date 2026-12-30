@@ -81,7 +81,7 @@ $requiredRelativePaths = @(
     'data/real-atc-airspace.json',
     'data/frequency-plan.json'
 )
-$forbiddenFileNames = @('SimConnect.dll')
+$forbiddenFileNames = @('SimConnect.dll', 'SimConnect_internal.dll', 'SimConnect.msi')
 
 function Set-PackageStage([string]$Stage, [string]$Message) {
     $script:currentStage = $Stage
@@ -191,9 +191,11 @@ Chinese AI ATC Pro - 一体化包 (Windows x64)
 
 前置条件
 - Windows x64；.NET 运行时已随包提供，无需另装。
-- MSFS 2024 已安装。Bridge 需要 SimConnect 运行库 (SimConnect.dll)：
-  本包不含该文件（再分发许可未确认），须由本机 MSFS 2024 / MSFS SDK
-  安装提供。若一键连接提示 Bridge 提前退出，先检查这一点。
+- MSFS 2024 已安装即可。Bridge 会自动加载游戏安装目录自带的
+  SimConnect_internal.dll（本包不含该文件，再分发许可未确认），
+  不需要安装开发 SDK，也不需要手动寻找或复制任何 DLL。
+  若提示找不到该组件，请在 Steam / Xbox 应用里对 MSFS 2024
+  做一次验证/修复后重试。
 - package-manifest.json 记录版本、提交号和每个文件的 SHA-256，
   可用于核对包是否完整、是否被改动。
 
@@ -253,8 +255,8 @@ Chinese AI ATC Pro - 一体化包 (Windows x64)
                 name = 'SimConnect.dll'
                 bundled = $false
                 redistributableStatus = 'unconfirmed-do-not-bundle'
-                providedBy = "MSFS 2024 / MSFS 2024 SDK installation on the user's PC"
-                note = 'Bridge links the official SimConnect runtime. Redistribution is not confirmed for this project, so the package does not contain it; the user''s MSFS/SDK installation must provide it.'
+                providedBy = "MSFS 2024 installation on the user's PC (auto-detected)"
+                note = 'Redistribution is not confirmed for this project, so the package does not contain it. The Bridge dynamically loads SimConnect_internal.dll from the user''s own MSFS 2024 installation (auto-detected; SDK copy only as a developer fallback). No SDK install or manual DLL handling is required.'
             },
             [ordered]@{
                 name = 'Microsoft Flight Simulator 2024'

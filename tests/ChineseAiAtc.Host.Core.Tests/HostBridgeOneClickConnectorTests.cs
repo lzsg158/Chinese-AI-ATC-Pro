@@ -177,7 +177,7 @@ public sealed class HostBridgeOneClickConnectorTests
         Assert.IsFalse(result.Success);
         Assert.AreEqual(HostBridgeOneClickFailure.ExitedBeforeReady, result.Failure);
         StringAssert.Contains(result.Message, "exit code 1");
-        StringAssert.Contains(result.Message, "SimConnect.dll");
+        StringAssert.Contains(result.Message, "不需要手动找 DLL");
         Assert.IsTrue(handle.Disposed);
         Assert.AreEqual(HostBridgeOneClickState.Idle, connector.State);
         Assert.IsNull(connector.ConnectedBridgePath);

@@ -12,7 +12,7 @@ The application-side bridge source in this directory was imported from `lzsg158/
 
 ## SDK distribution boundary
 
-This is application-side bridge code, **not** the Microsoft SDK distribution. It does not contain the official `SimConnect.h`, `SimConnect.lib` or a verified official runtime DLL. The build script requires the user/developer to install the official MSFS 2024 SDK locally; it does not download, bundle, redistribute or commit SDK files.
+This is application-side bridge code, **not** the Microsoft SDK distribution. It does not contain the official `SimConnect.h`, `SimConnect.lib` or a verified official runtime DLL. The build script requires the official MSFS 2024 SDK header locally (types only; no SimConnect.lib is linked). At runtime the Bridge dynamically loads SimConnect_internal.dll from the user's own MSFS 2024 installation (SDK copy only as a developer fallback), so players need no SDK and never handle a DLL manually. It does not download, bundle, redistribute or commit SDK files. See docs/SIMCONNECT_RUNTIME.md.
 
 The global airport inventory now uses `SimConnect_RequestAllFacilities`, which requires SimConnect SDK 1.4.1 or later (MSFS 2024 Sim Update 3+). The build script checks for that API before compiling.
 

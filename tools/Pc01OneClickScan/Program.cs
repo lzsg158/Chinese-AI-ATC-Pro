@@ -56,10 +56,9 @@ try
         throw new InvalidOperationException(failureReason);
     }
     Say($"      找到 Bridge：{bridge}");
-    // Bridge 需要官方 SimConnect.dll 才能启动。该 DLL 分发许可未确认，
-    // 不随工具包分发；工具自动查找本机 MSFS SDK 并暂存到工作目录
-    // 与 Bridge 一起加载，用户不用手动找文件或复制。
-    bridge = StageBridgeRuntime(bridge, baseDir, workDir, Say);
+    // Bridge 启动时自动加载游戏安装目录自带的 SimConnect_internal.dll
+    // （许可未确认不随包分发），不需要 SDK、不暂存复制 DLL。
+    Say("      SimConnect 组件由 Bridge 自动从游戏目录加载 ✓");
 
     // 3. 扩大范围扫描
     Say("[3/5] 开始批量扫描机场（扩大范围：全部Z字头 + 全国地理范围）……");
@@ -173,58 +172,6 @@ Say("");
 Say("按任意键关闭窗口。");
 try { Console.ReadKey(intercept: true); } catch { /* 非交互环境直接退出 */ }
 return success ? 0 : 1;
-
-static string StageBridgeRuntime(string bridge, string baseDir, string workDir, Action<string> say)
-{
-    var dll = FindSimConnectDll(bridge, baseDir);
-    if (dll is null)
-    {
-        throw new InvalidOperationException(
-            "Bridge 缺少官方 SimConnect.dll，本机也没找到 MSFS SDK。这个文件许可未确认、不能随工具包分发，只能用你电脑上游戏 SDK 自带的。" +
-            "请在游戏里打开开发者模式（设置→通用→开发者），顶部菜单 Help→SDK Installer 装一次 SDK，" +
-            "然后再双击本工具——它会自动找到并加载，不用你手动复制任何文件。");
-    }
-    say($"      找到 SimConnect：{dll}");
-    var runtimeDir = Path.Combine(workDir, "bridge-runtime");
-    Directory.CreateDirectory(runtimeDir);
-    var stagedBridge = Path.Combine(runtimeDir, "ChineseAiAtcBridge.exe");
-    File.Copy(bridge, stagedBridge, overwrite: true);
-    File.Copy(dll, Path.Combine(runtimeDir, "SimConnect.dll"), overwrite: true);
-    say("      Bridge 运行环境已自动准备好 ✓");
-    return stagedBridge;
-}
-
-static string? FindSimConnectDll(string bridge, string baseDir)
-{
-    var candidates = new List<string>();
-    var bridgeDir = Path.GetDirectoryName(bridge);
-    if (!string.IsNullOrWhiteSpace(bridgeDir))
-        candidates.Add(Path.Combine(bridgeDir, "SimConnect.dll"));
-    candidates.Add(Path.Combine(baseDir, "SimConnect.dll"));
-    foreach (var envName in new[] { "MSFS2024_SDK", "MSFS_SDK" })
-    {
-        var sdkRoot = Environment.GetEnvironmentVariable(envName);
-        if (!string.IsNullOrWhiteSpace(sdkRoot))
-            candidates.Add(Path.Combine(sdkRoot, "SimConnect SDK", "lib", "SimConnect.dll"));
-    }
-    candidates.AddRange(new[]
-    {
-        @"C:\MSFS 2024 SDK\SimConnect SDK\lib\SimConnect.dll",
-        @"C:\MSFS SDK\SimConnect SDK\lib\SimConnect.dll",
-        @"D:\MSFS 2024 SDK\SimConnect SDK\lib\SimConnect.dll",
-        @"D:\MSFS SDK\SimConnect SDK\lib\SimConnect.dll",
-    });
-    foreach (var candidate in candidates)
-        if (File.Exists(candidate)) return candidate;
-    // Bounded search under likely SDK roots only (no full-disk scan).
-    foreach (var root in new[] { @"C:\MSFS 2024 SDK", @"C:\MSFS SDK", @"D:\MSFS 2024 SDK", @"D:\MSFS SDK" })
-    {
-        if (!Directory.Exists(root)) continue;
-        var found = SearchBounded(root, "SimConnect.dll", maxDepth: 4);
-        if (found is not null) return found;
-    }
-    return null;
-}
 
 static string? FindBridge(string baseDir)
 {

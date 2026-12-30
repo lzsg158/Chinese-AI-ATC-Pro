@@ -14,14 +14,12 @@ Write-BuildStage 'validate_sdk_root' 'Checking the official MSFS 2024 SDK root.'
 if (-not $SdkRoot) {
     throw 'Set MSFS2024_SDK to the installed Microsoft Flight Simulator 2024 SDK root, or pass -SdkRoot.'
 }
-Write-BuildStage 'validate_simconnect_files' 'Checking the official SimConnect header and library.'
+Write-BuildStage 'validate_simconnect_files' 'Checking the official SimConnect header (types only; the runtime DLL is loaded dynamically from the user''s own MSFS 2024 installation, never linked or bundled).'
 $simRoot = Join-Path $SdkRoot 'SimConnect SDK'
 $headers = Join-Path $simRoot 'include'
 $header = Join-Path $headers 'SimConnect.h'
-$library = Join-Path $simRoot 'lib\SimConnect.lib'
-if (-not (Test-Path -LiteralPath $header -PathType Leaf) -or
-    -not (Test-Path -LiteralPath $library -PathType Leaf)) {
-    throw 'Official MSFS2024 SimConnect.h or SimConnect.lib is absent. No external fallback is used.'
+if (-not (Test-Path -LiteralPath $header -PathType Leaf)) {
+    throw 'Official MSFS2024 SimConnect.h is absent. No external fallback is used.'
 }
 Write-BuildStage 'validate_simconnect_api' 'Checking the minimum MSFS 2024 SimConnect API version.'
 if (-not (Select-String -LiteralPath $header -Pattern '\bSimConnect_RequestAllFacilities\s*\(' -Quiet)) {
@@ -62,7 +60,9 @@ Write-BuildStage 'compile_and_link' 'Compiling and linking bridge.cpp against th
 $source = Join-Path $PSScriptRoot 'bridge.cpp'
 $executable = Join-Path $OutDir 'ChineseAiAtcBridge.exe'
 $object = Join-Path $OutDir 'bridge.obj'
-& cl.exe /nologo /std:c++20 /utf-8 /O2 /EHsc /MT /W4 "/I$headers" "/Fo$object" "/Fe$executable" $source /link /MACHINE:X64 $library shlwapi.lib user32.lib ws2_32.lib
+# No SimConnect.lib: bridge.cpp resolves every SimConnect export at runtime
+# via LoadLibraryExW from the user's own game/SDK installation.
+& cl.exe /nologo /std:c++20 /utf-8 /O2 /EHsc /MT /W4 "/I$headers" "/Fo$object" "/Fe$executable" $source /link /MACHINE:X64 shlwapi.lib user32.lib ws2_32.lib advapi32.lib
 if ($LASTEXITCODE -ne 0) { throw "MSVC native bridge compile/link failed: $LASTEXITCODE" }
 Write-BuildStage 'completed' 'Official SDK native Bridge compile/link completed.'
 $sha = [System.Security.Cryptography.SHA256]::Create()

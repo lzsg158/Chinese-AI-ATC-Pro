@@ -1,7 +1,9 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <tlhelp32.h>
 #include <SimConnect.h>
+#include "simconnect_loader.hpp"
 #include "wire.hpp"
 #include "inventory.hpp"
 #include "live_facility.hpp"
@@ -29,6 +31,272 @@
 #include <locale>
 #include <sstream>
 #include <string_view>
+
+// ---------------------------------------------------------------------------
+// SimConnect runtime: dynamically loaded, never bundled, never linked.
+//
+// Redistribution of Microsoft's SimConnect.dll/SimConnect.msi is not
+// confirmed for this project, so no copy ships with the Bridge and the
+// build does not link SimConnect.lib. At startup the Bridge finds the copy
+// that already belongs to the user's own MSFS 2024 installation
+// (SimConnect_internal.dll in the game directory; DevSupport staff confirm
+// it differs from the SDK DLL only in same-process version handling) and
+// loads it with LoadLibraryExW. The developer SDK copy is only a fallback.
+// Ordinary players need no SDK and never locate or copy a DLL by hand.
+// ---------------------------------------------------------------------------
+namespace simconnect_runtime {
+using namespace yunji::sim::simconnect_loader;
+
+struct Api {
+    decltype(&::SimConnect_Open) SimConnect_Open{};
+    decltype(&::SimConnect_Close) SimConnect_Close{};
+    decltype(&::SimConnect_AddToDataDefinition) SimConnect_AddToDataDefinition{};
+    decltype(&::SimConnect_RequestDataOnSimObject) SimConnect_RequestDataOnSimObject{};
+    decltype(&::SimConnect_RequestDataOnSimObjectType) SimConnect_RequestDataOnSimObjectType{};
+    decltype(&::SimConnect_AddToFacilityDefinition) SimConnect_AddToFacilityDefinition{};
+    decltype(&::SimConnect_RequestFacilityData) SimConnect_RequestFacilityData{};
+    decltype(&::SimConnect_RequestAllFacilities) SimConnect_RequestAllFacilities{};
+    decltype(&::SimConnect_RequestFacilitiesList_EX1) SimConnect_RequestFacilitiesList_EX1{};
+    decltype(&::SimConnect_GetNextDispatch) SimConnect_GetNextDispatch{};
+    decltype(&::SimConnect_MapClientEventToSimEvent) SimConnect_MapClientEventToSimEvent{};
+    decltype(&::SimConnect_TransmitClientEvent) SimConnect_TransmitClientEvent{};
+    decltype(&::SimConnect_SubscribeToSystemEvent) SimConnect_SubscribeToSystemEvent{};
+    decltype(&::SimConnect_SubscribeToCommBusEvent) SimConnect_SubscribeToCommBusEvent{};
+};
+
+inline Api api;
+inline HMODULE module{};
+inline std::string loadedFrom;
+
+inline std::wstring widen(std::string_view text) {
+    if (text.empty()) return {};
+    const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(),
+                                         static_cast<int>(text.size()), nullptr, 0);
+    if (size <= 0) return {};
+    std::wstring out(static_cast<std::size_t>(size), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
+                        out.data(), size);
+    return out;
+}
+
+inline std::string narrow(std::wstring_view text) {
+    if (text.empty()) return {};
+    const int size = WideCharToMultiByte(CP_UTF8, 0, text.data(),
+                                         static_cast<int>(text.size()),
+                                         nullptr, 0, nullptr, nullptr);
+    if (size <= 0) return {};
+    std::string out(static_cast<std::size_t>(size), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
+                        out.data(), size, nullptr, nullptr);
+    return out;
+}
+
+inline std::string directoryOf(std::string_view path) {
+    const auto pos = path.find_last_of("\\/");
+    return pos == std::string_view::npos ? std::string{} : std::string(path.substr(0, pos));
+}
+
+inline std::string envValue(const char* name) {
+    const DWORD needed = GetEnvironmentVariableA(name, nullptr, 0);
+    if (needed == 0 || needed > 32768) return {};
+    std::string value(needed, '\0');
+    const DWORD written = GetEnvironmentVariableA(name, value.data(), needed);
+    if (written == 0 || written >= needed) return {};
+    value.resize(written);
+    return value;
+}
+
+inline std::string registryString(HKEY root, const wchar_t* subKey, const wchar_t* value) {
+    HKEY key{};
+    if (RegOpenKeyExW(root, subKey, 0, KEY_READ, &key) != ERROR_SUCCESS) return {};
+    wchar_t buffer[4096]{};
+    DWORD bytes = sizeof buffer;
+    DWORD type = 0;
+    const LSTATUS ok = RegQueryValueExW(key, value, nullptr, &type,
+                                        reinterpret_cast<LPBYTE>(buffer), &bytes);
+    RegCloseKey(key);
+    if (ok != ERROR_SUCCESS || (type != REG_SZ && type != REG_EXPAND_SZ)) return {};
+    buffer[4095] = L'\0';
+    return narrow(buffer);
+}
+
+// Directory of the running simulator executable: the most reliable source,
+// because connecting requires the sim to be running anyway.
+inline std::string runningSimDirectory() {
+    const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) return {};
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof entry;
+    std::string found;
+    for (BOOL ok = Process32FirstW(snapshot, &entry); ok && found.empty();
+         ok = Process32NextW(snapshot, &entry)) {
+        const std::wstring name(entry.szExeFile);
+        if (name != L"FlightSimulator2024.exe" && name != L"FlightSimulator.exe") continue;
+        const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
+                                           entry.th32ProcessID);
+        if (!process) continue;
+        wchar_t path[4096]{};
+        DWORD size = 4096;
+        if (QueryFullProcessImageNameW(process, 0, path, &size))
+            found = directoryOf(narrow(std::wstring_view(path, size)));
+        CloseHandle(process);
+    }
+    CloseHandle(snapshot);
+    return found;
+}
+
+// Install locations recorded by Steam / Microsoft Store / Xbox installers.
+inline std::vector<std::string> installDirectories() {
+    std::vector<std::string> dirs;
+    auto add = [&dirs](std::string dir) {
+        if (!dir.empty()) dirs.push_back(std::move(dir));
+    };
+    // Uninstall registry entries whose display name is MSFS 2024.
+    for (const wchar_t* rootPath : {L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+                                    L"SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall"}) {
+        HKEY root{};
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, rootPath, 0, KEY_READ, &root) != ERROR_SUCCESS)
+            continue;
+        for (DWORD i = 0;; ++i) {
+            wchar_t sub[512]{};
+            DWORD subSize = 512;
+            if (RegEnumKeyExW(root, i, sub, &subSize, nullptr, nullptr, nullptr, nullptr)
+                != ERROR_SUCCESS) break;
+            const std::wstring subKey = std::wstring(rootPath) + L"\\" + sub;
+            const std::string display = registryString(HKEY_LOCAL_MACHINE, subKey.c_str(), L"DisplayName");
+            if (display.find("Flight Simulator 2024") == std::string::npos) continue;
+            add(registryString(HKEY_LOCAL_MACHINE, subKey.c_str(), L"InstallLocation"));
+        }
+        RegCloseKey(root);
+    }
+    // Steam: main library plus every library in libraryfolders.vdf.
+    std::vector<std::string> steamRoots;
+    const std::string steamPath = registryString(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath");
+    if (!steamPath.empty()) steamRoots.push_back(steamPath);
+    steamRoots.emplace_back(R"(C:\Program Files (x86)\Steam)");
+    for (const auto& steam : steamRoots) {
+        add(joinPath(joinPath(joinPath(steam, "steamapps"), "common"),
+                     "Microsoft Flight Simulator 2024"));
+        std::ifstream vdf(joinPath(joinPath(steam, "steamapps"), "libraryfolders.vdf"),
+                          std::ios::binary);
+        if (!vdf) continue;
+        const std::string text((std::istreambuf_iterator<char>(vdf)),
+                               std::istreambuf_iterator<char>());
+        // Extract every "path" "<dir>" value; bounded and parse-tolerant.
+        for (std::size_t pos = 0; pos < text.size();) {
+            const auto key = text.find("\"path\"", pos);
+            if (key == std::string::npos) break;
+            const auto open = text.find('"', key + 6);
+            if (open == std::string::npos) break;
+            const auto close = text.find('"', open + 1);
+            if (close == std::string::npos) break;
+            std::string library = text.substr(open + 1, close - open - 1);
+            std::string unescaped;
+            for (std::size_t i = 0; i < library.size(); ++i) {
+                if (library[i] == '\\' && i + 1 < library.size() && library[i + 1] == '\\') ++i;
+                unescaped += library[i];
+            }
+            add(joinPath(joinPath(joinPath(unescaped, "steamapps"), "common"),
+                         "Microsoft Flight Simulator 2024"));
+            pos = close + 1;
+        }
+    }
+    // Xbox app / Microsoft Store default layouts on common drives.
+    for (const char drive : {'C', 'D', 'E', 'F'}) {
+        const std::string root = std::string(1, drive) + ":\\XboxGames\\Microsoft Flight Simulator 2024";
+        add(root);
+        add(joinPath(root, "Content"));
+    }
+    return dirs;
+}
+
+inline std::string bridgeDirectory() {
+    wchar_t path[4096]{};
+    const DWORD size = GetModuleFileNameW(nullptr, path, 4096);
+    if (size == 0 || size >= 4096) return {};
+    return directoryOf(narrow(std::wstring_view(path, size)));
+}
+
+inline bool tryLoad(const std::string& candidate) {
+    const std::wstring wide = widen(candidate);
+    if (wide.empty()) return false;
+    if (GetFileAttributesW(wide.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    // The game directory must be searchable for the DLL's own dependencies.
+    const std::wstring dir = widen(directoryOf(candidate));
+    DLL_DIRECTORY_COOKIE cookie = nullptr;
+    if (!dir.empty()) cookie = AddDllDirectory(dir.c_str());
+    HMODULE loaded = LoadLibraryExW(
+        wide.c_str(), nullptr,
+        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32
+            | LOAD_LIBRARY_SEARCH_USER_DIRS);
+    if (cookie) RemoveDllDirectory(cookie);
+    if (!loaded) return false;
+    Api resolved;
+    bool complete = true;
+    auto resolve = [&loaded, &complete](const char* name, auto& slot) {
+        using Fn = std::remove_reference_t<decltype(slot)>;
+        slot = reinterpret_cast<Fn>(GetProcAddress(loaded, name));
+        if (!slot) complete = false;
+    };
+    resolve("SimConnect_Open", resolved.SimConnect_Open);
+    resolve("SimConnect_Close", resolved.SimConnect_Close);
+    resolve("SimConnect_AddToDataDefinition", resolved.SimConnect_AddToDataDefinition);
+    resolve("SimConnect_RequestDataOnSimObject", resolved.SimConnect_RequestDataOnSimObject);
+    resolve("SimConnect_RequestDataOnSimObjectType", resolved.SimConnect_RequestDataOnSimObjectType);
+    resolve("SimConnect_AddToFacilityDefinition", resolved.SimConnect_AddToFacilityDefinition);
+    resolve("SimConnect_RequestFacilityData", resolved.SimConnect_RequestFacilityData);
+    resolve("SimConnect_RequestAllFacilities", resolved.SimConnect_RequestAllFacilities);
+    resolve("SimConnect_RequestFacilitiesList_EX1", resolved.SimConnect_RequestFacilitiesList_EX1);
+    resolve("SimConnect_GetNextDispatch", resolved.SimConnect_GetNextDispatch);
+    resolve("SimConnect_MapClientEventToSimEvent", resolved.SimConnect_MapClientEventToSimEvent);
+    resolve("SimConnect_TransmitClientEvent", resolved.SimConnect_TransmitClientEvent);
+    resolve("SimConnect_SubscribeToSystemEvent", resolved.SimConnect_SubscribeToSystemEvent);
+    resolve("SimConnect_SubscribeToCommBusEvent", resolved.SimConnect_SubscribeToCommBusEvent);
+    if (!complete) {
+        FreeLibrary(loaded);
+        return false;
+    }
+    api = resolved;
+    module = loaded;
+    loadedFrom = candidate;
+    return true;
+}
+
+// Loads the first candidate that exists and exports the full API surface.
+// Returns false (fail-closed) when no compliant copy is present.
+inline bool load() {
+    if (module) return true;
+    DiscoveryInputs inputs;
+    inputs.overrideDllPath = envValue("CHINESE_AI_ATC_SIMCONNECT_DLL");
+    inputs.runningSimDirectory = runningSimDirectory();
+    inputs.installDirectories = installDirectories();
+    inputs.bridgeDirectory = bridgeDirectory();
+    for (const char* name : {"MSFS2024_SDK", "MSFS_SDK"}) {
+        const std::string root = envValue(name);
+        if (!root.empty()) inputs.sdkRoots.push_back(root);
+    }
+    inputs.sdkRoots.emplace_back(R"(C:\MSFS 2024 SDK)");
+    inputs.sdkRoots.emplace_back(R"(C:\MSFS SDK)");
+    for (const auto& candidate : candidateDllPaths(inputs))
+        if (tryLoad(candidate)) return true;
+    return false;
+}
+} // namespace simconnect_runtime
+
+#define SimConnect_Open simconnect_runtime::api.SimConnect_Open
+#define SimConnect_Close simconnect_runtime::api.SimConnect_Close
+#define SimConnect_AddToDataDefinition simconnect_runtime::api.SimConnect_AddToDataDefinition
+#define SimConnect_RequestDataOnSimObject simconnect_runtime::api.SimConnect_RequestDataOnSimObject
+#define SimConnect_RequestDataOnSimObjectType simconnect_runtime::api.SimConnect_RequestDataOnSimObjectType
+#define SimConnect_AddToFacilityDefinition simconnect_runtime::api.SimConnect_AddToFacilityDefinition
+#define SimConnect_RequestFacilityData simconnect_runtime::api.SimConnect_RequestFacilityData
+#define SimConnect_RequestAllFacilities simconnect_runtime::api.SimConnect_RequestAllFacilities
+#define SimConnect_RequestFacilitiesList_EX1 simconnect_runtime::api.SimConnect_RequestFacilitiesList_EX1
+#define SimConnect_GetNextDispatch simconnect_runtime::api.SimConnect_GetNextDispatch
+#define SimConnect_MapClientEventToSimEvent simconnect_runtime::api.SimConnect_MapClientEventToSimEvent
+#define SimConnect_TransmitClientEvent simconnect_runtime::api.SimConnect_TransmitClientEvent
+#define SimConnect_SubscribeToSystemEvent simconnect_runtime::api.SimConnect_SubscribeToSystemEvent
+#define SimConnect_SubscribeToCommBusEvent simconnect_runtime::api.SimConnect_SubscribeToCommBusEvent
 
 namespace {
 using namespace yunji::sim;
@@ -1623,6 +1891,13 @@ int main(int argc, char** argv) {
     std::locale::global(std::locale::classic());
     _setmode(_fileno(stdout), _O_BINARY);
     SetConsoleCtrlHandler(consoleControl, TRUE);
+    if (!simconnect_runtime::load()) {
+        // No compliant SimConnect copy found in the game installation or
+        // SDK. The Host turns this into plain-language repair guidance;
+        // the user is never asked to find or copy a DLL manually.
+        status("simconnect_runtime_missing");
+        return 3;
+    }
     Runtime runtime;
     if (argc == 2 && std::string_view(argv[1]) == "--airport-inventory") {
         runtime.inventoryMode = true;

@@ -19,6 +19,7 @@ public enum HostBridgeOneClickFailure
     LaunchFailed,
     ExitedBeforeReady,
     TimedOutWaitingForReady,
+    SimConnectRuntimeMissing,
     Cancelled,
     ConnectionInProgress
 }
@@ -53,6 +54,13 @@ public sealed record HostBridgeOneClickOptions
 {
     public TimeSpan ReadyTimeout { get; init; } = TimeSpan.FromSeconds(60);
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// Optional pre-launch SimConnect runtime detection. When supplied and
+    /// no game/SDK-provided copy exists, connect fails before launching the
+    /// Bridge with plain-language repair guidance (never "find a DLL").
+    /// </summary>
+    public Func<HostSimConnectRuntimeResult>? SimConnectRuntimeDetector { get; init; }
 
     /// <summary>Injectable delay so tests do not wait in real time.</summary>
     public Func<TimeSpan, CancellationToken, Task> Delay { get; init; } =
@@ -190,6 +198,26 @@ public sealed class HostBridgeOneClickConnector : IAsyncDisposable
                 bridgePath = discovered;
             }
 
+            if (_options.SimConnectRuntimeDetector is { } detectRuntime)
+            {
+                HostSimConnectRuntimeResult runtime;
+                try
+                {
+                    runtime = detectRuntime();
+                }
+                catch (Exception)
+                {
+                    runtime = new HostSimConnectRuntimeResult(false, null,
+                        HostSimConnectRuntimeSource.NotFound,
+                        HostSimConnectRuntimeDetector.MissingGuidance);
+                }
+                if (!runtime.Found)
+                {
+                    return Fail(HostBridgeOneClickFailure.SimConnectRuntimeMissing,
+                        runtime.Message);
+                }
+            }
+
             SetStatus(HostBridgeOneClickState.Starting, "正在启动 Bridge…");
             IBridgeConnectionHandle handle;
             try
@@ -232,8 +260,9 @@ public sealed class HostBridgeOneClickConnector : IAsyncDisposable
                     return Fail(HostBridgeOneClickFailure.ExitedBeforeReady,
                         "Bridge 在连接成功前已退出"
                         + (string.IsNullOrWhiteSpace(reason) ? "。" : $"：{reason}。")
-                        + "常见原因：MSFS 2024 未运行或未进入飞行、本机缺少 SimConnect 运行库"
-                        + "（一体化包不含 SimConnect.dll，需本机 MSFS/SDK 提供）。");
+                        + "常见原因：MSFS 2024 未运行或未进入飞行，或游戏自带的 SimConnect 组件损坏"
+                        + "（请在 Steam / Xbox 应用里对 MSFS 2024 做一次验证/修复；不需要手动找 DLL，"
+                        + "也不需要安装开发 SDK）。");
                 }
                 if (waited >= _options.ReadyTimeout)
                 {
