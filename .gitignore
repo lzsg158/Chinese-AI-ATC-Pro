@@ -6,3 +6,7 @@ obj/
 sdk/out/
 __pycache__/
 *.pyc
+
+# 构建时生成的品牌图标（见 ChineseAiAtc.Host.csproj GenerateAppIconAssets），不存仓库二进制
+src/ChineseAiAtc.Host/Assets/app-icon.ico
+src/ChineseAiAtc.Host/Assets/app-icon.png

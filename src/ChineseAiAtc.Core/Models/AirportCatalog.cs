@@ -61,6 +61,7 @@ public sealed record AirportCatalogRecord
     public string SimulatorMatchStatus { get; init; } = "not-verified";
     public int SourcePageNumber { get; init; }
     public string SourcePageUrl { get; init; } = string.Empty;
+    public override string ToString() => AirportName;
 }
 
 public sealed record AirportCatalogFrequencyPolicy

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,7 +13,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace ChineseAiAtc.Host.Windows.Tests;
 
 [TestClass]
-[DoNotParallelize]
 public sealed class UnifiedFlightPlanWindowTests
 {
     private static readonly ManualFlightPlanInput Input =
@@ -104,20 +104,50 @@ public sealed class UnifiedFlightPlanWindowTests
 
     private static void RealizeManualTab(Window window)
     {
+        // Three-step layout: the manual tab is nested inside step ②, so the
+        // outer step must be selected first or its content never realizes.
+        var steps = Control<TabControl>(window, "StepTabs");
+        steps.SelectedIndex = 1;
         var tabs = Control<TabControl>(window, "PlanTabs");
         tabs.SelectedIndex = 1;
+        steps.ApplyTemplate();
         tabs.ApplyTemplate();
-        tabs.Measure(new Size(820, 740));
-        tabs.Arrange(new Rect(0, 0, 820, 740));
-        tabs.UpdateLayout();
+        steps.Measure(new Size(940, 760));
+        steps.Arrange(new Rect(0, 0, 940, 760));
+        steps.UpdateLayout();
         Control<ComboBox>(window, "OriginBox").ApplyTemplate();
         Control<ComboBox>(window, "DestinationBox").ApplyTemplate();
         Control<ComboBox>(window, "AlternateBox").ApplyTemplate();
         DrainDispatcher();
     }
 
-    private static void DrainDispatcher() =>
-        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+    private static void DrainDispatcher()
+    {
+        // Do not Invoke at ApplicationIdle: continuous Render/layout work
+        // from the themed templates can starve ApplicationIdle forever on a
+        // thread with no message loop (CI #151: both tests hit the 30 s
+        // RunSta timeout). The window queues its deferred manual-input check
+        // at ContextIdle, so pump a frame until a ContextIdle sentinel queued
+        // after it has run; a Normal-priority timer bounds the wait and
+        // fails fast with a clear message instead of hanging.
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        var frame = new DispatcherFrame();
+        var drained = false;
+        var timer = new DispatcherTimer(DispatcherPriority.Normal, dispatcher)
+        {
+            Interval = TimeSpan.FromSeconds(5)
+        };
+        timer.Tick += (_, _) => frame.Continue = false;
+        timer.Start();
+        _ = dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            drained = true;
+            frame.Continue = false;
+        }));
+        Dispatcher.PushFrame(frame);
+        timer.Stop();
+        Assert.IsTrue(drained, "Dispatcher did not reach ContextIdle within 5 seconds.");
+    }
 
     private static void WithWorkspace(Action<HostSessionWorkspace, HostUnifiedFlightPlanWorkspace, string> test)
     {
@@ -133,51 +163,18 @@ public sealed class UnifiedFlightPlanWindowTests
         finally { Directory.Delete(folder, recursive: true); }
     }
 
-    // A real WPF Application owns the production resource dictionary and
-    // must live on the same STA dispatcher as every tested window. WPF only
-    // permits one Application per AppDomain; reuse it across tests.
-    private static Thread? _uiThread;
-    private static Dispatcher? _uiDispatcher;
-
-    [ClassInitialize]
-    public static void StartWpf(TestContext _)
-    {
-        var ready = new TaskCompletionSource<Dispatcher>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        _uiThread = new Thread(() =>
-        {
-            try
-            {
-                var app = new App();
-                app.InitializeComponent();
-                app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                ready.SetResult(Dispatcher.CurrentDispatcher);
-                // Do not call App.Run/OnStartup: tests must not launch
-                // the main window, a simulator connection or update check.
-                Dispatcher.Run();
-            }
-            catch (Exception error)
-            {
-                ready.TrySetException(error);
-            }
-        }) { IsBackground = true };
-        _uiThread.SetApartmentState(ApartmentState.STA);
-        _uiThread.Start();
-        _uiDispatcher = ready.Task.WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
-    }
-
-    [ClassCleanup]
-    public static void StopWpf()
-    {
-        if (_uiDispatcher is { } dispatcher)
-            dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
-        if (_uiThread is { } thread)
-            Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(30)), "WPF dispatcher did not shut down.");
-    }
-
     private static void RunSta(Action test)
     {
-        var dispatcher = _uiDispatcher ?? throw new InvalidOperationException("WPF dispatcher not initialized.");
-        dispatcher.InvokeAsync(test).Task.WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+        ExceptionDispatchInfo? failure = null;
+        var thread = new Thread(() =>
+        {
+            try { test(); }
+            catch (Exception error) { failure = ExceptionDispatchInfo.Capture(error); }
+            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(30)), "WPF regression timed out.");
+        failure?.Throw();
     }
 }

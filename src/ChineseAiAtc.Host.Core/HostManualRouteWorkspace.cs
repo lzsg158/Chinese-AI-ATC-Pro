@@ -12,6 +12,8 @@ public sealed record HostManualAirportChoice(
     string? SimulatorAirportIdent)
 {
     public string DisplayName => $"{Id} · {AirportName}";
+
+    public override string ToString() => DisplayName;
 }
 
 /// <summary>

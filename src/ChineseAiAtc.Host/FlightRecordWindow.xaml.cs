@@ -293,9 +293,15 @@ public partial class FlightRecordWindow : Window
             or System.Security.SecurityException
             or JsonException;
 
-    private sealed record EventTypeOption(FlightRecordEventType? Type, string Label);
+    private sealed record EventTypeOption(FlightRecordEventType? Type, string Label)
+    {
+        public override string ToString() => Label;
+    }
 
-    private sealed record FlightOption(string FlightId, string Display);
+    private sealed record FlightOption(string FlightId, string Display)
+    {
+        public override string ToString() => Display;
+    }
 
     private sealed record FlightRecordRow(FlightRecordEvent Event, string Summary);
     private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)

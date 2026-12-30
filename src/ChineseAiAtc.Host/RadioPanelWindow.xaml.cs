@@ -263,7 +263,10 @@ public partial class RadioPanelWindow : Window
     private static string FormatStation(AtcStation? station) =>
         station?.ToString() ?? "—";
 
-    private sealed record AircraftChoice(string Key, string Display);
+    private sealed record AircraftChoice(string Key, string Display)
+    {
+        public override string ToString() => Display;
+    }
     private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         var visible = AdvancedModeCheckBox.IsChecked == true

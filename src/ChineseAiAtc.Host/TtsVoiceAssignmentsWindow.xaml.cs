@@ -29,6 +29,7 @@ public partial class TtsVoiceAssignmentsWindow : Window
     {
         public string? VoiceType { get; init; }
         public string Label { get; init; } = string.Empty;
+        public override string ToString() => Label;
     }
 
     private readonly HostDoubaoTtsSettingsWorkspace _workspace;

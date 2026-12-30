@@ -11,10 +11,25 @@ using ChineseAiAtc.Host.Core;
 
 namespace ChineseAiAtc.Host;
 
+/// <summary>Host wiring for the merged flight-plan panels (offline OFP /
+/// AIRAC review, manual waypoint draft, multi-source confirmation). All
+/// business logic stays in the original workspaces/coordinator.</summary>
+public sealed record UnifiedFlightPlanContext(
+    Func<HostFlightPlanCoordinator> CoordinatorFactory,
+    Func<string?, SimBriefPlanResult?> ActivePlanProvider,
+    FrequencyPlan? FrequencyPlan,
+    string DataDirectory);
+
 public partial class UnifiedFlightPlanWindow : Window
 {
-    private sealed record SessionChoice(AtcSessionSummary? Session, string Label);
+    private sealed record SessionChoice(AtcSessionSummary? Session, string Label)
+    {
+        public override string ToString() => Label;
+    }
     private readonly HostUnifiedFlightPlanWorkspace _workspace;
+    private readonly UnifiedFlightPlanContext? _context;
+    private string? _panelAircraftKey;
+    private bool _panelsBuilt;
     private readonly HostSimBriefSettingsWorkspace? _settings;
     private readonly CancellationTokenSource _cancel = new();
     private bool _initializing = true;
@@ -24,9 +39,10 @@ public partial class UnifiedFlightPlanWindow : Window
     private ManualFlightPlanInput? _previewedManualInput;
 
     public UnifiedFlightPlanWindow(HostUnifiedFlightPlanWorkspace workspace, AtcSessionSummary? initialSession,
-        string? usernameSettingsPath = null)
+        string? usernameSettingsPath = null, UnifiedFlightPlanContext? context = null)
     {
         _workspace = workspace;
+        _context = context;
         InitializeComponent();
         CatalogStatus.Text = $"机场目录：{workspace.Airports.Count} 条；只使用项目身份，未验证 MSFS 映射。";
         if (workspace.Airports.Count == 0) CatalogStatus.Text = workspace.AirportStatus;
@@ -112,11 +128,54 @@ public partial class UnifiedFlightPlanWindow : Window
         SessionStatus.Text = Target is { } target
             ? $"确认目标：{target.Callsign}（{target.AircraftKey}）；仅在最终确认时绑定。"
             : "尚未绑定会话：可以读取、预览、保留待用草稿；建立或选择会话后再确认激活。";
-        var label = Target is null ? "保存待用计划" : "确认并设为当前计划";
-        SimBriefConfirm.Content = label;
-        ManualConfirm.Content = label;
+        var label = Target is null ? "保存待用" : "确认并设为当前计划";
+        SimBriefConfirm.Content = $"SimBrief 计划：{label}";
+        ManualConfirm.Content = $"手动计划：{label}";
         SimBriefConfirm.IsEnabled = !_reading && _workspace.SimBriefDraft is not null;
         ManualConfirm.IsEnabled = !_reading && _workspace.ManualDraft is not null;
+        ConfirmSummary.Text =
+            $"目标会话：{(Target is { } chosen ? $"{chosen.Callsign}（{chosen.AircraftKey}）" : "尚未绑定（仅保存待用草稿）")}。" +
+            $"SimBrief 预览：{(_workspace.SimBriefDraft is null ? "无" : "已生成")}；" +
+            $"手动预览：{(_workspace.ManualDraft is null ? "无" : "已生成")}。" +
+            "下方为多来源核对（SimBrief / 机模 FMS / MSFS 世界导航），差异与降级都会如实显示。";
+        RefreshPanels();
+    }
+
+    private void GoStep1_Click(object sender, RoutedEventArgs e) => StepTabs.SelectedIndex = 0;
+    private void GoStep2_Click(object sender, RoutedEventArgs e) => StepTabs.SelectedIndex = 1;
+    private void GoStep3_Click(object sender, RoutedEventArgs e)
+    {
+        StepTabs.SelectedIndex = 2;
+        RefreshPanels(force: true);
+    }
+
+    // The former standalone windows live here as embedded panels, rebuilt
+    // when the selected aircraft changes so their session binding is exact.
+    private void RefreshPanels(bool force = false)
+    {
+        if (_context is null || _initializing) return;
+        var key = Target?.AircraftKey;
+        if (_panelsBuilt && !force && key == _panelAircraftKey) return;
+        var firstBuild = !_panelsBuilt;
+        _panelsBuilt = true;
+        _panelAircraftKey = key;
+        // Manual waypoint draft is window-memory only and not session
+        // bound; build it once, never rebuild or the draft is discarded.
+        if (firstBuild)
+            ManualAdvancedHost.Content = new ManualRoutePanel(_context.DataDirectory);
+        SimBriefAdvancedHost.Content = key is null
+            ? new TextBlock
+            {
+                Text = "先在第 ① 步选择航空器会话，才能导入本机 OFP 或做 AIRAC 复核。",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = (System.Windows.Media.Brush)FindResource("ProductMutedTextBrush")
+            }
+            : new SimBriefImportPanel(_context.CoordinatorFactory(), key);
+        ConfirmationHost.Content = new FlightPlanConfirmationPanel(
+            key,
+            () => _context.ActivePlanProvider(key),
+            _context.FrequencyPlan,
+            _context.DataDirectory);
     }
 
     private void UsernameChanged(object sender, TextChangedEventArgs e)

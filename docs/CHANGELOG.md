@@ -1,3 +1,16 @@
+## 2026-12-30 · 品牌图标改构建时生成，修 CI 缺图标文件失败（离线，未实机验证）
+
+- 根因：`Assets/app-icon.ico`/`app-icon.png` 二进制推送通道传不了，远程仓库缺文件而 `ChineseAiAtc.Host.csproj` 的 `ApplicationIcon` 与两个 `Resource` 引用它们，CI #146/#149-#151 构建失败。
+- 修复：图标二进制移出仓库（`.gitignore` 忽略生成文件），`ChineseAiAtc.Host.csproj` 内联 MSBuild 任务 `GenerateAppIcon` 在 `BeforeBuild` 按原图标几何与配色确定性生成 16/24/32/48/64/128/256 多尺寸 ico 与 256 png（4x 超采样抗锯齿）；`ApplicationIcon`、全部窗口 `Icon="/Assets/app-icon.ico"` 引用不变，任务栏/窗口图标保留。无外部工具依赖，Windows/Linux dotnet 构建均可生成。
+- 验证：删图标文件模拟全新检出，Host Release 构建 0 警告 0 错误且图标自动生成；ico 7 个尺寸条目逐个解码正常，png 目视与原图标一致；增量二次构建通过，生成文件不进 git 状态。CI 实跑待推送后确认，未冒充通过。电脑验证 6/22 不回退。本地提交未推送。
+
+## 2026-12-30 · 飞行计划重复入口合并为三步统一窗口（离线，未实机验证）
+
+- 主界面只保留一个「飞行计划...」入口；删除手动计划草稿、SimBrief 导入、飞行计划确认三个独立入口（模块页「手动计划...」改指向统一窗口）。统一窗口按 lin 批准设计图三步：①选择飞机 ②SimBrief 导入或手动输入航路 ③核对并确认（确认按钮与多来源核对在此步）。
+- 原三窗口原样转内嵌面板保留全部业务逻辑：`SimBriefImportPanel`（本机 OFP 导入、AIRAC 复核、预览激活）在第②步 SimBrief 页高级折叠区；`ManualRoutePanel`（逐航点草稿编辑、整版差异确认）在手动页高级折叠区，草稿面板只建一次不因切步/换会话重建丢弃；`FlightPlanConfirmationPanel`（四源核对、.pln 导入、差异表、ATC 链路）在第③步，计划变化重新核验规则不变。面板随所选航空器重建以保证会话绑定准确；SimBrief 面板仅在宿主窗口关闭时清理，切标签不取消读取。
+- 下拉框显示对象类型修复：主题 ComboBoxItem 模板补 Content/ContentTemplate 绑定；机场/会话/航线等全部下拉选项类型补中文 ToString（机场显示「编号 · 中文名」），不再出现 HostManualAirportChoice/AirportOption 等类型名。
+- 验证：WPF Host Release 构建 0 警告 0 错误；Host.Core/Core 测试项目构建通过，vstest 沙箱连不上 testhost（既有环境问题，CI 为准），未冒充测试通过。未实机截图验证，电脑验证 6/22 不回退。本地提交未推送。
+
 ## 2026-12-30 · 启动登录窗（正式版先登录，离线，未实机验证）
 
 - 新增启动登录门 `LoginWindow`：塔台背景铺满整窗融合清晰（不模糊）、苹果风无边框毛玻璃卡片、无三页签（登录/注册/找回以文字链接切换）、无手机号文字；账号密码登录/注册/找回接现有本机离线账户（`HostAccountCloudLinkage`/`OfflineAccountService`），注册成功自动登录，会话校验通过才进主界面，未登录关闭登录窗直接退出不进主界面。

@@ -25,4 +25,152 @@
     <None Include="../../data/real-atc-airspace.json" Link="data/real-atc-airspace.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/frequency-plan.json" Link="data/frequency-plan.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!--
+    品牌图标（Assets/app-icon.ico / app-icon.png）不存仓库二进制：
+    推送通道传不了 ico/png，远程缺文件曾致 CI #146/#149-#151 构建失败。
+    改为构建前由下方内联任务按原图标几何与配色确定性生成（16-256 多尺寸），
+    ApplicationIcon 与全部窗口 Icon="/Assets/app-icon.ico" 引用不变。
+    生成文件已列入 .gitignore；删掉任一文件或改本文件即在下次构建重新生成。
+  -->
+  <UsingTask TaskName="GenerateAppIcon" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <IcoPath ParameterType="System.String" Required="true" />
+      <PngPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO.Compression" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // 256 坐标系下原图标：深蓝圆角底、蓝色塔台顶、浅蓝窗、白色塔身、蓝色底座、右侧双弧。
+        int ColorAt(double x, double y)
+        {
+            const int Transparent = 0;
+            const int Navy = unchecked((int)0xFF0D2A54);
+            const int Blue = unchecked((int)0xFF38A0FF);
+            const int Window = unchecked((int)0xFFBEE4FF);
+            const int Tower = unchecked((int)0xFFEBF4FF);
+            const int Arc = unchecked((int)0xFF78C8FF);
+            double qx = Math.Abs(x - 128) - 76;
+            double qy = Math.Abs(y - 128) - 76;
+            double ax = Math.Max(qx, 0), ay = Math.Max(qy, 0);
+            if (Math.Sqrt(ax * ax + ay * ay) + Math.Min(Math.Max(qx, qy), 0) > 52) return Transparent;
+            int color = Navy;
+            double dx = x - 128, dy = y - 64;
+            double r = Math.Sqrt(dx * dx + dy * dy);
+            double angle = Math.Atan2(dy, dx) * 180 / Math.PI;
+            if (angle >= -95 && angle <= 68 && (Math.Abs(r - 74) <= 4 || Math.Abs(r - 100) <= 4)) color = Arc;
+            if (y >= 44 && y <= 90 && Math.Abs(x - 128) <= 46 + (y - 44) / 46 * 22) color = Blue;
+            if (x >= 76 && x <= 180 && y >= 56 && y <= 76) color = Window;
+            if (y >= 90 && y <= 216 && Math.Abs(x - 128) <= 14 + (y - 90) / 126 * 9) color = Tower;
+            if (x >= 66 && x <= 190 && y >= 216 && y <= 232) color = Blue;
+            return color;
+        }
+        uint Crc32(byte[] data)
+        {
+            uint crc = 0xFFFFFFFF;
+            foreach (byte b in data)
+            {
+                crc ^= b;
+                for (int i = 0; i < 8; i++) crc = (crc >> 1) ^ (0xEDB88320 & (uint)-(int)(crc & 1));
+            }
+            return crc ^ 0xFFFFFFFF;
+        }
+        void Chunk(MemoryStream ms, string type, byte[] data)
+        {
+            var typeBytes = System.Text.Encoding.ASCII.GetBytes(type);
+            var crcData = new byte[typeBytes.Length + data.Length];
+            Buffer.BlockCopy(typeBytes, 0, crcData, 0, typeBytes.Length);
+            Buffer.BlockCopy(data, 0, crcData, typeBytes.Length, data.Length);
+            uint crc = Crc32(crcData);
+            ms.WriteByte((byte)(data.Length >> 24)); ms.WriteByte((byte)(data.Length >> 16));
+            ms.WriteByte((byte)(data.Length >> 8)); ms.WriteByte((byte)data.Length);
+            ms.Write(typeBytes, 0, typeBytes.Length);
+            ms.Write(data, 0, data.Length);
+            ms.WriteByte((byte)(crc >> 24)); ms.WriteByte((byte)(crc >> 16));
+            ms.WriteByte((byte)(crc >> 8)); ms.WriteByte((byte)crc);
+        }
+        byte[] RenderPng(int size)
+        {
+            const int SS = 4;
+            var raw = new byte[size * (1 + size * 4)];
+            for (int py = 0; py < size; py++)
+            for (int px = 0; px < size; px++)
+            {
+                long sumA = 0, sumR = 0, sumG = 0, sumB = 0;
+                for (int sy = 0; sy < SS; sy++)
+                for (int sx = 0; sx < SS; sx++)
+                {
+                    double x = (px * SS + sx + 0.5) / (size * SS) * 256;
+                    double y = (py * SS + sy + 0.5) / (size * SS) * 256;
+                    int c = ColorAt(x, y);
+                    long a = (c >> 24) & 0xFF;
+                    sumA += a;
+                    sumR += ((c >> 16) & 0xFF) * a;
+                    sumG += ((c >> 8) & 0xFF) * a;
+                    sumB += (c & 0xFF) * a;
+                }
+                int o = py * (1 + size * 4) + 1 + px * 4;
+                raw[o + 3] = (byte)((sumA + SS * SS / 2) / (SS * SS));
+                if (sumA > 0)
+                {
+                    raw[o] = (byte)((sumR + sumA / 2) / sumA);
+                    raw[o + 1] = (byte)((sumG + sumA / 2) / sumA);
+                    raw[o + 2] = (byte)((sumB + sumA / 2) / sumA);
+                }
+            }
+            uint adlerA = 1, adlerB = 0;
+            foreach (byte b in raw) { adlerA = (adlerA + b) % 65521; adlerB = (adlerB + adlerA) % 65521; }
+            using (var ms = new MemoryStream())
+            {
+                ms.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, 0, 8);
+                var ihdr = new byte[13];
+                ihdr[2] = (byte)(size >> 8); ihdr[3] = (byte)size;
+                ihdr[6] = (byte)(size >> 8); ihdr[7] = (byte)size;
+                ihdr[8] = 8; ihdr[9] = 6;
+                Chunk(ms, "IHDR", ihdr);
+                using (var zlib = new MemoryStream())
+                {
+                    zlib.WriteByte(0x78); zlib.WriteByte(0x9C);
+                    using (var deflate = new DeflateStream(zlib, CompressionLevel.Optimal, true))
+                        deflate.Write(raw, 0, raw.Length);
+                    uint adler = (adlerB << 16) | adlerA;
+                    zlib.WriteByte((byte)(adler >> 24)); zlib.WriteByte((byte)(adler >> 16));
+                    zlib.WriteByte((byte)(adler >> 8)); zlib.WriteByte((byte)adler);
+                    Chunk(ms, "IDAT", zlib.ToArray());
+                }
+                Chunk(ms, "IEND", new byte[0]);
+                return ms.ToArray();
+            }
+        }
+        var sizes = new[] { 16, 24, 32, 48, 64, 128, 256 };
+        var pngs = new byte[sizes.Length][];
+        for (int i = 0; i < sizes.Length; i++) pngs[i] = RenderPng(sizes[i]);
+        Directory.CreateDirectory(Path.GetDirectoryName(IcoPath));
+        File.WriteAllBytes(PngPath, pngs[pngs.Length - 1]);
+        using (var ms = new MemoryStream())
+        using (var writer = new BinaryWriter(ms))
+        {
+            writer.Write((short)0); writer.Write((short)1); writer.Write((short)sizes.Length);
+            int offset = 6 + 16 * sizes.Length;
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                writer.Write((byte)(sizes[i] == 256 ? 0 : sizes[i]));
+                writer.Write((byte)(sizes[i] == 256 ? 0 : sizes[i]));
+                writer.Write((byte)0); writer.Write((byte)0);
+                writer.Write((short)1); writer.Write((short)32);
+                writer.Write(pngs[i].Length); writer.Write(offset);
+                offset += pngs[i].Length;
+            }
+            for (int i = 0; i < sizes.Length; i++) writer.Write(pngs[i]);
+            writer.Flush();
+            File.WriteAllBytes(IcoPath, ms.ToArray());
+        }
+        Log.LogMessage(MessageImportance.Normal, "Generated app icon: " + IcoPath);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="GenerateAppIconAssets" BeforeTargets="BeforeBuild"
+          Inputs="$(MSBuildProjectFile)" Outputs="Assets\app-icon.ico;Assets\app-icon.png">
+    <GenerateAppIcon IcoPath="$(MSBuildProjectDirectory)\Assets\app-icon.ico"
+                     PngPath="$(MSBuildProjectDirectory)\Assets\app-icon.png" />
+  </Target>
 </Project>

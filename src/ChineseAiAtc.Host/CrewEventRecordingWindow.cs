@@ -242,5 +242,6 @@ public sealed class CrewEventRecordingWindow : Window
         public SessionChoice(ChineseAiAtc.Core.Models.AtcSessionSummary summary) => Summary = summary;
         public ChineseAiAtc.Core.Models.AtcSessionSummary Summary { get; }
         public string Display => $"{Summary.Callsign} · {Summary.SessionId} · {Summary.CurrentFlightPhase}";
+        public override string ToString() => Display;
     }
 }

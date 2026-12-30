@@ -360,7 +360,10 @@ public partial class HistoryWindow : Window
             or UnauthorizedAccessException
             or NotSupportedException;
 
-    private sealed record SessionOption(string? SessionId, string Display);
+    private sealed record SessionOption(string? SessionId, string Display)
+    {
+        public override string ToString() => Display;
+    }
     private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         var visible = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;

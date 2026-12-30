@@ -34,6 +34,7 @@ public sealed record ModulePageDescriptor
     public string Summary { get; init; } = string.Empty;
     public ModulePageAvailability Availability { get; init; }
     public string AvailabilityText { get; init; } = string.Empty;
+    public override string ToString() => Title;
 }
 
 /// <summary>

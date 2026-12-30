@@ -428,7 +428,10 @@ public partial class ReplayWindow : Window
     private static string FormatNumber(double? value, string format) =>
         value?.ToString(format, CultureInfo.InvariantCulture) ?? "缺测";
 
-    private sealed record FlightOption(string FlightId, string Display);
+    private sealed record FlightOption(string FlightId, string Display)
+    {
+        public override string ToString() => Display;
+    }
 
     private sealed record TrackRow(long Sequence, string Time, string Latitude, string Longitude, string Altitude);
 

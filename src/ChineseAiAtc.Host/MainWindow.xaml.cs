@@ -1562,21 +1562,6 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
-    private void FlightPlanConfirmationButton_Click(object sender, RoutedEventArgs e)
-    {
-        var selected = SessionGrid.SelectedItem as AtcSessionSummary;
-        var aircraftKey = selected?.AircraftKey;
-        var window = new FlightPlanConfirmationWindow(
-            aircraftKey,
-            () => _workspace.GetActiveFlightPlan(aircraftKey ?? string.Empty)?.Plan,
-            LoadFrequencyPlanForConfirmation(),
-            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory)
-        {
-            Owner = this
-        };
-        window.ShowDialog();
-    }
-
     private static FrequencyPlan? LoadFrequencyPlanForConfirmation()
     {
         try
@@ -1618,25 +1603,19 @@ public partial class MainWindow : Window
         _unifiedFlightPlans ??= new HostUnifiedFlightPlanWorkspace(_workspace,
             HostManualRouteWorkspace.DefaultDataDirectory);
         var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
-        new UnifiedFlightPlanWindow(_unifiedFlightPlans, SessionGrid.SelectedItem as AtcSessionSummary)
+        var context = new UnifiedFlightPlanContext(
+            () => new HostFlightPlanCoordinator(_workspace),
+            key => _workspace.GetActiveFlightPlan(key ?? string.Empty)?.Plan,
+            LoadFrequencyPlanForConfirmation(),
+            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory);
+        new UnifiedFlightPlanWindow(_unifiedFlightPlans, SessionGrid.SelectedItem as AtcSessionSummary,
+            context: context)
         { Owner = this }.ShowDialog();
         // Plan activation refreshes summaries; keep the same aircraft
         // selected so route preview does not report "no plan".
         RefreshWorkspaceKeepingSelection();
         if (SessionGrid.SelectedItem is null && selectedKey is not null)
             SelectSession(selectedKey);
-    }
-
-    private void SimBriefButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
-        {
-            UnifiedFlightPlanButton_Click(sender, e);
-            return;
-        }
-        var window = new SimBriefImportWindow(new HostFlightPlanCoordinator(_workspace), selected.AircraftKey)
-        { Owner = this };
-        window.ShowDialog();
     }
 
     private void AircraftCompatibilityButton_Click(object sender, RoutedEventArgs e)
@@ -1800,7 +1779,7 @@ public partial class MainWindow : Window
         switch (action)
         {
             case ModulePageAction.ManualRoute:
-                ManualRouteButton_Click(this, new RoutedEventArgs());
+                UnifiedFlightPlanButton_Click(this, new RoutedEventArgs());
                 break;
             case ModulePageAction.RoutePreview:
                 RoutePreviewButton_Click(this, new RoutedEventArgs());
@@ -2370,16 +2349,6 @@ public partial class MainWindow : Window
     private void TtsSettingsButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new TtsSettingsWindow { Owner = this };
-        window.ShowDialog();
-    }
-
-    private void ManualRouteButton_Click(object sender, RoutedEventArgs e)
-    {
-        var window = new ManualRouteWindow(
-            _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory)
-        {
-            Owner = this
-        };
         window.ShowDialog();
     }
 
