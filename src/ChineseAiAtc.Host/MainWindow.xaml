@@ -463,8 +463,12 @@
                                            HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                             <Button x:Name="SidebarConnectButton" Style="{StaticResource BluePill}"
-                                    Content="连接 MSFS 2024" Margin="0,12,0,0" HorizontalAlignment="Stretch"
+                                    Content="一键连接 MSFS 2024" Margin="0,12,0,0" HorizontalAlignment="Stretch"
                                     Click="QuickConnectButton_Click" />
+                            <!-- Minimal status interface for one-click connect; final product UI layout is coordinated separately. -->
+                            <TextBlock x:Name="MainConnectStatusText" TextWrapping="Wrap"
+                                       Foreground="#A9C0D8" FontSize="12" Margin="0,8,0,0"
+                                       Text="未连接。先打开 MSFS 2024 进入飞行，再点一键连接。" />
                             <Grid Margin="0,14,0,0">
                                 <StackPanel>
                                     <TextBlock Text="网吧模式" Foreground="#EAF3FF" FontSize="14" />
@@ -725,13 +729,14 @@
                                     <Button x:Name="BrowseBridgeButton" Grid.Column="2" Margin="8,0,0,0"
                                             Padding="10,4" Content="浏览..." Click="BrowseBridgeButton_Click" />
                                     <Button x:Name="ConnectBridgeButton" Grid.Column="3" Margin="8,0,0,0"
-                                            Padding="10,4" Content="连接" Click="ConnectBridgeButton_Click" />
+                                            Padding="10,4" Content="一键连接" Click="ConnectBridgeButton_Click" />
                                     <Button x:Name="DisconnectBridgeButton" Grid.Column="4" Margin="8,0,0,0"
                                             Padding="10,4" Content="断开" IsEnabled="False" Click="DisconnectBridgeButton_Click" />
                                     <TextBlock Grid.Row="1" Text="本机初始席位" Margin="0,8,0,0"
                                                VerticalAlignment="Center" Foreground="#DCE8F5" />
                                     <ComboBox x:Name="BridgeStationCombo" Grid.Row="1" Grid.Column="1"
-                                              Margin="8,8,8,0" />
+                                              Margin="8,8,8,0" 
+                                              SelectionChanged="BridgeStationCombo_SelectionChanged" />
                                     <TextBlock x:Name="BridgeStatusText" Grid.Row="1" Grid.Column="2"
                                                Grid.ColumnSpan="3" Margin="8,8,0,0" TextWrapping="Wrap"
                                                VerticalAlignment="Center" Foreground="#7FD3FF" Text="未连接。" />

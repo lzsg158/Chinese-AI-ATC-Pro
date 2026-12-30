@@ -99,6 +99,9 @@ public partial class MainWindow : Window
     private bool _isSending;
     private string? _phaseComboAircraftKey;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
+    private HostBridgeOneClickConnector? _bridgeOneClick;
+    private CancellationTokenSource? _bridgeConnectCts;
+    private bool _bridgeConnectInProgress;
     private HostBridgeConnectionSettingsStore? _bridgeConnectionSettings;
     private AtcStation _bridgeOperatorStation = AtcStation.Ground;
     private BridgeTrafficObservation? _latestTraffic;
@@ -543,23 +546,19 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ConnectBridgeButton_Click(object sender, RoutedEventArgs e)
+    // One-click connect: the coordinator resolves the Bridge (explicit path,
+    // otherwise the bundled copy beside the Host / in its bridge subfolder),
+    // starts the supervisor through the launcher below, and only reports
+    // success on real SimConnect connection evidence. Any failure tears the
+    // supervisor back down and shows the reason instead of retrying silently.
+    private async void ConnectBridgeButton_Click(object sender, RoutedEventArgs e)
     {
         if (_bridgeSupervisor is not null)
             return;
 
-        var bridgePath = BridgePathBox.Text.Trim();
-        if (!Path.IsPathFullyQualified(bridgePath)
-            || !string.Equals(Path.GetFileName(bridgePath), "ChineseAiAtcBridge.exe", StringComparison.OrdinalIgnoreCase)
-            || !File.Exists(bridgePath))
-        {
-            BridgeStatusText.Text = "请选择有效的 ChineseAiAtcBridge.exe 绝对路径。";
-            return;
-        }
-
         if (BridgeStationCombo.SelectedIndex < 0 || BridgeStationCombo.SelectedIndex >= StationValues.Length)
         {
-            BridgeStatusText.Text = "请选择有效的本机初始管制席位。";
+            SetBridgeStatus("连接失败：初始席位无效，请在高级诊断里重新选择席位。");
             return;
         }
 
@@ -580,7 +579,7 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or JsonException or ArgumentException)
         {
-            BridgeStatusText.Text = $"无法读取内置机场目录或映射账本：{error.Message}";
+            SetBridgeStatus($"连接失败：无法读取内置机场数据：{error.Message}");
             return;
         }
 
@@ -598,9 +597,9 @@ public partial class MainWindow : Window
             AppendLog($"项目频率计划未加载，当前机场只能识别名称：{error.Message}");
         }
 
-        _bridgeConnectionSettings?.Save(bridgePath, BridgeStationCombo.SelectedIndex);
         var station = StationValues[BridgeStationCombo.SelectedIndex];
-        try
+        var stationIndex = BridgeStationCombo.SelectedIndex;
+        var launcher = new SupervisorBridgeLauncher(bridgePath =>
         {
             _bridgeOperatorStation = station;
             var supervisor = new LiveAirportBridgeSupervisor(token =>
@@ -616,18 +615,100 @@ public partial class MainWindow : Window
             SetBridgeControls(connected: true);
             _dashboardConnection = DashboardConnectionState.Disconnected;
             _dashboardConnectionDetail = "Bridge 监督器已启动，等待 SimConnect 连接与遥测。";
-            BridgeStatusText.Text = "Bridge 监督器已启动，等待 SimConnect 连接与遥测。";
+            SetBridgeStatus("正在连接 MSFS 2024…",
+                "Bridge 监督器已启动，等待 SimConnect 连接与遥测。");
             UpdateDashboard();
             AppendLog("已启动 Bridge 监督器（实验性本机接入）。");
-        }
-        catch (Exception error) when (error is ArgumentException or IOException
-            or InvalidOperationException or UnauthorizedAccessException)
+            return supervisor;
+        });
+        _bridgeOneClick = new HostBridgeOneClickConnector(
+            launcher, AppContext.BaseDirectory);
+        _bridgeOneClick.StatusChanged += (_, statusText) =>
+            Dispatcher.Invoke(() => SetBridgeStatus(statusText));
+        _bridgeConnectCts?.Dispose();
+        _bridgeConnectCts = new CancellationTokenSource();
+
+        var preferredPath = BridgePathBox.Text.Trim();
+        HostBridgeOneClickResult result;
+        _bridgeConnectInProgress = true;
+        try
         {
-            _bridgeSupervisor = null;
-            _dashboardConnection = DashboardConnectionState.Disconnected;
-            _dashboardConnectionDetail = null;
-            BridgeStatusText.Text = $"无法启动 Bridge：{error.Message}";
-            UpdateDashboard();
+            result = await _bridgeOneClick.ConnectAsync(
+                string.IsNullOrWhiteSpace(preferredPath) ? null : preferredPath,
+                _bridgeConnectCts.Token);
+        }
+        catch (Exception error)
+        {
+            // The coordinator converts expected failures into results; anything
+            // escaping it must still not leave a half-started supervisor.
+            _bridgeConnectInProgress = false;
+            await DisconnectBridgeAsync();
+            SetBridgeStatus($"一键连接失败：{error.Message}");
+            AppendLog($"一键连接失败：{error.Message}");
+            return;
+        }
+
+        _bridgeConnectInProgress = false;
+        if (result.Success)
+        {
+            if (result.BridgePath is not null)
+            {
+                BridgePathBox.Text = result.BridgePath;
+                _bridgeConnectionSettings?.Save(result.BridgePath, stationIndex);
+            }
+            SetBridgeStatus("已连接 MSFS 2024，可以开始飞行。",
+                "Bridge 已连接（SimConnect 连接已确认）。");
+            AppendLog("一键连接成功：Bridge 已连接。");
+            return;
+        }
+
+        // Failure: restore the disconnected state, then surface the reason.
+        await DisconnectBridgeAsync();
+        SetBridgeStatus(result.Message);
+        _dashboardConnectionDetail = result.Message;
+        UpdateDashboard();
+        AppendLog($"一键连接失败：{result.Message}");
+    }
+
+    /// <summary>
+    /// Adapts the existing supervisor/session to the one-click coordinator.
+    /// IsConnected requires the live session's SimConnect flag; a supervisor
+    /// that already restarted once means the first Bridge session ended
+    /// before connecting, which is reported instead of retrying silently.
+    /// </summary>
+    private sealed class SupervisorBridgeLauncher(
+        Func<string, LiveAirportBridgeSupervisor> startSupervisor)
+        : IBridgeConnectionLauncher
+    {
+        public Task<IBridgeConnectionHandle> StartAsync(
+            string bridgePath, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult<IBridgeConnectionHandle>(
+                new SupervisorBridgeHandle(startSupervisor(bridgePath)));
+        }
+    }
+
+    private sealed class SupervisorBridgeHandle(LiveAirportBridgeSupervisor supervisor)
+        : IBridgeConnectionHandle
+    {
+        private bool _disposed;
+
+        public bool IsConnected =>
+            (supervisor.CurrentSession as LiveAirportBridgeHost)?.IsConnected == true;
+
+        public bool HasExited =>
+            supervisor.RestartCount > 0
+            || supervisor.State == LiveAirportBridgeSupervisorState.Stopped;
+
+        public string? FailureReason => supervisor.LastFailure;
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            await supervisor.DisposeAsync();
         }
     }
 
@@ -636,6 +717,8 @@ public partial class MainWindow : Window
 
     private async Task DisconnectBridgeAsync()
     {
+        // Cancels a one-click connect still waiting for SimConnect evidence.
+        _bridgeConnectCts?.Cancel();
         _bridgeTimer.Stop();
         ClearSpeechReviewDraft();
         _speech.CancelAll("Bridge 断开，旧通话与播报已取消。");
@@ -659,8 +742,11 @@ public partial class MainWindow : Window
         if (supervisor is null)
             return;
 
+        if (!_bridgeConnectInProgress && _bridgeOneClick is not null)
+            await _bridgeOneClick.DisconnectAsync();
+
         ConnectBridgeButton.IsEnabled = false;
-        BridgeStatusText.Text = "正在断开 Bridge...";
+        SetBridgeStatus("正在断开…", "正在断开 Bridge...");
         try
         {
             await supervisor.DisposeAsync();
@@ -672,7 +758,7 @@ public partial class MainWindow : Window
         }
 
         SetBridgeControls(connected: false);
-        BridgeStatusText.Text = "未连接。";
+        SetBridgeStatus("未连接。先打开 MSFS 2024 进入飞行，再点一键连接。", "未连接。");
         AppendLog("Bridge 已断开；本机自动会话与交通会话已移除。");
         UpdateSelectedSession();
     }
@@ -711,8 +797,11 @@ public partial class MainWindow : Window
             _currentAirport?.Reset();
             UpdateCurrentAirport(null);
             var failure = supervisor.LastFailure;
-            BridgeStatusText.Text = $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
-                (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}");
+            SetBridgeStatus(
+                "正在连接 MSFS 2024…" +
+                (string.IsNullOrWhiteSpace(failure) ? string.Empty : $"最近错误：{failure}"),
+                $"Bridge 状态：{supervisor.State}；SimConnect 尚未连接。" +
+                (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}"));
             _dashboardConnection = DashboardConnectionState.Disconnected;
             _dashboardConnectionDetail = string.IsNullOrWhiteSpace(failure)
                 ? null
@@ -727,7 +816,7 @@ public partial class MainWindow : Window
             _radioPanel.ClearTelemetry();
             _currentAirport?.Reset();
             UpdateCurrentAirport(null);
-            BridgeStatusText.Text = "SimConnect 已连接，等待有效遥测。";
+            SetBridgeStatus("已连接，等待飞行数据…", "SimConnect 已连接，等待有效遥测。");
             _dashboardConnection = DashboardConnectionState.WaitingForTelemetry;
             _dashboardConnectionDetail = null;
             UpdateDashboard();
@@ -775,9 +864,13 @@ public partial class MainWindow : Window
         if (!flightChanged)
             RefreshTrafficView(supervisor.LatestTraffic);
 
-        BridgeStatusText.Text = observed.Callsign is null
-            ? "SimConnect 已连接，遥测有效；尚未取得有效的本机呼号。"
-            : $"SimConnect 已连接，遥测有效；本机呼号 {observed.Callsign}。";
+        SetBridgeStatus(
+            observed.Callsign is null
+                ? "已连接，等待本机呼号…"
+                : $"已连接，本机呼号 {observed.Callsign}，可以开始飞行。",
+            observed.Callsign is null
+                ? "SimConnect 已连接，遥测有效；尚未取得有效的本机呼号。"
+                : $"SimConnect 已连接，遥测有效；本机呼号 {observed.Callsign}。");
         _dashboardConnection = DashboardConnectionState.Connected;
         _dashboardConnectionDetail = null;
         UpdateDashboard();
@@ -1124,7 +1217,7 @@ public partial class MainWindow : Window
 
     private void SetBridgeControls(bool connected)
     {
-        var connectLabel = connected ? "断开连接" : "连接 MSFS 2024";
+        var connectLabel = connected ? "断开连接" : "一键连接 MSFS 2024";
         SidebarConnectButton.Content = connectLabel;
         TopConnectButton.Content = connectLabel;
         BridgePathBox.IsEnabled = !connected;
@@ -1133,6 +1226,28 @@ public partial class MainWindow : Window
         ConnectBridgeButton.IsEnabled = !connected;
         DisconnectBridgeButton.IsEnabled = connected;
         UpdateSelectedSession();
+    }
+
+    /// <summary>
+    /// Single connection-status sink: the main interface always shows the
+    /// plain status and any failure reason; technical detail goes to the
+    /// advanced-diagnostics card. Errors are never hidden from the player.
+    /// </summary>
+    private void SetBridgeStatus(string mainStatus, string? detailStatus = null)
+    {
+        MainConnectStatusText.Text = mainStatus;
+        BridgeStatusText.Text = detailStatus ?? mainStatus;
+    }
+
+    private void BridgeStationCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Auto-save configuration; the player never has to press save.
+        if (_bridgeConnectionSettings is null
+            || BridgeStationCombo.SelectedIndex < 0
+            || BridgeStationCombo.SelectedIndex >= StationValues.Length)
+            return;
+        _bridgeConnectionSettings.Save(
+            BridgePathBox.Text.Trim(), BridgeStationCombo.SelectedIndex);
     }
 
     private void RefreshTrafficView(BridgeTrafficObservation? traffic)

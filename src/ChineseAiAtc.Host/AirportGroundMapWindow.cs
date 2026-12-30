@@ -12,7 +12,12 @@ using Microsoft.Win32;
 
 namespace ChineseAiAtc.Host;
 
-/// <summary>Separate offline ground-map window. The existing point-map window remains unchanged.</summary>
+/// <summary>
+/// Separate offline ground-map window. The existing point-map window remains unchanged.
+/// The taxi-route overlay drawn here is a Host map-window model only: it is
+/// not rendered inside the game and never makes
+/// <see cref="TaxiGuidanceResult.ActuallyDisplayed"/> true.
+/// </summary>
 public sealed class AirportGroundMapWindow : Window
 {
     private readonly HostAirportGroundMapWorkspace _workspace;
@@ -32,33 +37,60 @@ public sealed class AirportGroundMapWindow : Window
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _readBridge = readBridge ?? throw new ArgumentNullException(nameof(readBridge));
-        Title = "2D 机场地面图（离线）";
+        Title = "机场地面图";
         Width = 1120;
         Height = 760;
         MinWidth = 760;
         MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        FontFamily = new FontFamily("Microsoft YaHei UI");
 
+        // Product layout: the normal view keeps only the map, route/HUD
+        // overlay, necessary controls and always-visible status/errors.
+        // Import/export, layer switches and geometry provenance live in
+        // the collapsed advanced/diagnostics section below; nothing is
+        // removed, and warnings still surface in the status line.
         var layout = new DockPanel { Margin = new Thickness(16), LastChildFill = true };
         var header = new StackPanel();
         DockPanel.SetDock(header, Dock.Top);
         layout.Children.Add(header);
         header.Children.Add(new TextBlock
         {
-            Text = "导入本地 WGS84 几何 JSON。仅绘制声明可靠的中心线、机坪和机位；未核实真实 MSFS 设施，不是滑行许可。鼠标滚轮缩放，拖动平移。",
+            Text = "绿色路线与 HUD 为地图窗口离线叠加，非游戏内显示，也不是滑行许可。鼠标滚轮缩放，拖动平移。",
             TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray
         });
 
-        var actions = new WrapPanel { Margin = new(0, 10, 0, 0) };
-        actions.Children.Add(MakeButton("导入地面图...", Import));
-        _save = MakeButton("另存已校验 JSON...", Save);
+        var toolbar = new WrapPanel { Margin = new(0, 10, 0, 0) };
+        toolbar.Children.Add(MakeButton("＋", () => _surface.Zoom(1.25)));
+        toolbar.Children.Add(MakeButton("－", () => _surface.Zoom(0.8)));
+        toolbar.Children.Add(MakeButton("适配全图", _surface.Fit));
+        var ownshipToggle = new CheckBox
+        {
+            Content = "本机位置", IsChecked = true,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new(10, 0, 0, 0)
+        };
+        ownshipToggle.Checked += (_, _) => _surface.SetOwnshipVisible(true);
+        ownshipToggle.Unchecked += (_, _) => _surface.SetOwnshipVisible(false);
+        toolbar.Children.Add(ownshipToggle);
+        var overlayToggle = new CheckBox
+        {
+            Content = "滑行路线", IsChecked = true,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new(18, 0, 0, 0)
+        };
+        overlayToggle.Checked += (_, _) => _surface.SetTaxiOverlayVisible(true);
+        overlayToggle.Unchecked += (_, _) => _surface.SetTaxiOverlayVisible(false);
+        toolbar.Children.Add(overlayToggle);
+        header.Children.Add(toolbar);
+        header.Children.Add(_status);
+        header.Children.Add(_ownship);
+
+        var advancedContent = new StackPanel { Margin = new(0, 6, 0, 0) };
+        var actions = new WrapPanel();
+        actions.Children.Add(MakeButton("导入地面图数据...", Import));
+        _save = MakeButton("导出已校验数据...", Save);
         _save.IsEnabled = false;
         actions.Children.Add(_save);
-        actions.Children.Add(MakeButton("＋", () => _surface.Zoom(1.25)));
-        actions.Children.Add(MakeButton("－", () => _surface.Zoom(0.8)));
-        actions.Children.Add(MakeButton("适配全图", _surface.Fit));
-        header.Children.Add(actions);
-
+        advancedContent.Children.Add(actions);
         var layers = new WrapPanel { Margin = new(0, 8, 0, 0) };
         foreach (var layer in Enum.GetValues<AirportMapLayerKind>().Where(l => l != AirportMapLayerKind.Unknown))
         {
@@ -67,21 +99,21 @@ public sealed class AirportGroundMapWindow : Window
             toggle.Unchecked += (_, _) => _surface.SetLayerVisible(layer, false);
             layers.Children.Add(toggle);
         }
-        var ownshipToggle = new CheckBox { Content = "本机（Bridge）", IsChecked = true };
-        ownshipToggle.Checked += (_, _) => _surface.SetOwnshipVisible(true);
-        ownshipToggle.Unchecked += (_, _) => _surface.SetOwnshipVisible(false);
-        layers.Children.Add(ownshipToggle);
-        header.Children.Add(layers);
-        header.Children.Add(_status);
-        header.Children.Add(_ownship);
-
-        var details = new GroupBox
+        advancedContent.Children.Add(layers);
+        advancedContent.Children.Add(new GroupBox
         {
             Header = "图层状态、警告与几何来源（UTC）", Content = _details,
-            Height = 158, Margin = new(0, 8, 0, 0)
+            Height = 140, Margin = new(0, 8, 0, 0)
+        });
+        var advanced = new Expander
+        {
+            Header = "高级 / 诊断（导入导出、图层与数据来源）",
+            IsExpanded = false,
+            Content = advancedContent,
+            Margin = new(0, 8, 0, 0)
         };
-        DockPanel.SetDock(details, Dock.Bottom);
-        layout.Children.Add(details);
+        DockPanel.SetDock(advanced, Dock.Bottom);
+        layout.Children.Add(advanced);
         var mapBorder = new Border
         {
             BorderBrush = Brushes.SlateGray, BorderThickness = new Thickness(1), Child = _surface,
@@ -94,6 +126,16 @@ public sealed class AirportGroundMapWindow : Window
         Loaded += (_, _) => { ApplyState(); _timer.Start(); };
         Closed += (_, _) => _timer.Stop();
     }
+
+    /// <summary>
+    /// Shows a taxi-route overlay built by
+    /// <see cref="TaxiRouteOverlayBuilder"/> in this map window, or clears
+    /// it when null/rejected. Map-window rendering only: this does not
+    /// display anything inside the game and does not change
+    /// <see cref="TaxiGuidanceResult.ActuallyDisplayed"/>. Importing a new
+    /// ground map clears the overlay, since its origin may differ.
+    /// </summary>
+    public void SetTaxiOverlay(TaxiRouteOverlay? overlay) => _surface.SetTaxiOverlay(overlay);
 
     private static Button MakeButton(string text, Action action)
     {
@@ -133,7 +175,11 @@ public sealed class AirportGroundMapWindow : Window
     {
         var state = _workspace.GetState(_readBridge());
         _status.Text = state.Message;
-        _status.Foreground = state.Map?.Status == AirportMapStatus.Accepted ? Brushes.DarkGreen : Brushes.DarkGoldenrod;
+        // Errors/warnings stay visible in the normal view, never only
+        // inside the collapsed diagnostics section.
+        _status.Foreground = state.Map?.Status == AirportMapStatus.Accepted ? Brushes.DarkGreen
+            : state.Map is null && state.Issues.Count > 0 ? Brushes.Firebrick
+            : Brushes.DarkGoldenrod;
         _save.IsEnabled = state.CanSave;
         _surface.SetMap(state.Map);
         _details.Text = BuildDetails(state);
@@ -174,7 +220,13 @@ public sealed class AirportGroundMapWindow : Window
     };
 }
 
-/// <summary>Bounded viewport rendering from validated metric features only. Strokes are symbolic centerlines, not surveyed widths.</summary>
+/// <summary>
+/// Bounded viewport rendering from validated metric features only. Strokes
+/// are symbolic centerlines, not surveyed widths. The taxi-route overlay
+/// (green route/arrows, hold markers, HUD) is drawn in this Host window
+/// only; it is not in-game rendering and never implies
+/// <see cref="TaxiGuidanceResult.ActuallyDisplayed"/>.
+/// </summary>
 internal sealed class AirportGroundMapSurface : FrameworkElement
 {
     private static readonly Brush BackgroundBrush = Frozen("#142231");
@@ -183,14 +235,23 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
     private static readonly Brush TaxiwayBrush = Frozen("#F0C66A");
     private static readonly Brush StandBrush = Frozen("#71D9A6");
     private static readonly Brush OwnshipBrush = Frozen("#66D8FF");
+    // Route green matches the main window accent palette (#22C55E).
+    private static readonly Brush RouteBrush = Frozen("#22C55E");
+    private static readonly Brush RouteUnderlayBrush = Frozen("#0B3D1E");
+    private static readonly Brush HoldBrush = Frozen("#F5B301");
+    private static readonly Brush RunwayHoldBrush = Frozen("#E5484D");
+    private static readonly Brush HudPanelBrush = Frozen("#CC0E2A18");
+    private static readonly Brush HudCaptionBrush = Frozen("#9FE8B4");
 
     private readonly HashSet<AirportMapLayerKind> _visible = Enum.GetValues<AirportMapLayerKind>()
         .Where(l => l != AirportMapLayerKind.Unknown).ToHashSet();
     private AirportGroundMap? _map;
     private AirportGroundPoint? _ownship;
+    private TaxiRouteOverlay? _taxiOverlay;
     private AirportGroundViewport _view = new(0, 0, 1);
     private bool _autoFit = true;
     private bool _showOwnship = true;
+    private bool _showTaxiOverlay = true;
     private Point? _drag;
 
     public AirportGroundMapSurface()
@@ -204,7 +265,27 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
     {
         _map = map;
         _ownship = null;
+        // A new map may use a different origin; never keep a stale overlay.
+        _taxiOverlay = null;
         Fit();
+    }
+
+    /// <summary>
+    /// Sets the taxi-route overlay drawn in this map window. Null or a
+    /// rejected overlay clears it (fail-closed, no stale route). This is
+    /// Host-window rendering only, not in-game display; it does not set
+    /// <see cref="TaxiGuidanceResult.ActuallyDisplayed"/>.
+    /// </summary>
+    public void SetTaxiOverlay(TaxiRouteOverlay? overlay)
+    {
+        _taxiOverlay = overlay is { IsAccepted: true } ? overlay : null;
+        InvalidateVisual();
+    }
+
+    public void SetTaxiOverlayVisible(bool visible)
+    {
+        _showTaxiOverlay = visible;
+        InvalidateVisual();
     }
 
     public void SetLayerVisible(AirportMapLayerKind layer, bool visible)
@@ -299,24 +380,58 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
         if (ActualWidth <= 0 || ActualHeight <= 0)
             return;
         dc.DrawRectangle(BackgroundBrush, null, new Rect(0, 0, ActualWidth, ActualHeight));
+        var overlay = _showTaxiOverlay ? _taxiOverlay : null;
         if (_map is not { Features.Count: > 0 } map)
         {
             DrawLabel(dc, _map is null ? "未导入地面图" : "缺少可靠几何，未绘制设施", new(16, 16), Brushes.White, 16);
+            // Without a map origin the route itself is not drawn; the HUD
+            // text still shows so guidance is not silently swallowed.
+            if (overlay is not null)
+                DrawHud(dc, overlay);
             return;
         }
 
-        // Draw areas first, then symbolic lines and stands, then names.
+        // Draw areas first, then symbolic lines and stands, then the
+        // taxi overlay, then de-overlapped names.
         var features = map.Features.Where(f => f.GeometryReliable && _visible.Contains(f.Layer))
             .OrderBy(f => f.Layer == AirportMapLayerKind.Aprons ? 0 : f.Layer == AirportMapLayerKind.Stands ? 2 : 1).ToArray();
         foreach (var feature in features)
             DrawFeature(dc, feature);
-        foreach (var feature in features)
+        if (overlay is not null)
+            DrawTaxiOverlay(dc, overlay);
+
+        var labels = new List<PendingLabel>();
+        for (var i = 0; i < features.Length; i++)
         {
+            var feature = features[i];
+            if (string.IsNullOrWhiteSpace(feature.Name))
+                continue;
             var p = Screen(feature.Points[feature.Points.Count / 2]);
             if (IsVisiblePoint(p))
-                DrawLabel(dc, feature.Name, new(p.X + 6, p.Y - 16), LayerBrush(feature.Layer), 11);
+                labels.Add(new PendingLabel($"feature:{i}", feature.Name,
+                    new(p.X + 6, p.Y - 16), LayerBrush(feature.Layer), 11, LayerLabelPriority(feature.Layer)));
+        }
+        if (overlay is not null)
+        {
+            foreach (var marker in overlay.HoldMarkers)
+            {
+                var p = Screen(marker.Point);
+                if (IsVisiblePoint(p))
+                    labels.Add(new PendingLabel($"hold:{marker.NodeId}", marker.Label,
+                        new(p.X + 10, p.Y - 8), HoldBrushFor(marker.Stop), 12, 90));
+            }
+            var next = overlay.Nodes.FirstOrDefault(n => n.IsNextNode);
+            if (next is not null)
+            {
+                var p = Screen(next.Point);
+                if (IsVisiblePoint(p))
+                    labels.Add(new PendingLabel($"next:{next.NodeId}",
+                        next.TaxiwayName is { } taxiway ? $"下一节点 {taxiway}" : "下一节点",
+                        new(p.X + 10, p.Y + 6), RouteBrush, 12, 80));
+            }
         }
 
+        var ownshipOffscreen = false;
         if (_showOwnship && _ownship is { } position)
         {
             var p = Screen(position);
@@ -324,16 +439,150 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
             {
                 dc.DrawEllipse(OwnshipBrush, new Pen(Brushes.White, 1.5), p, 6, 6);
                 dc.DrawEllipse(null, new Pen(OwnshipBrush, 1), p, 10, 10);
-                DrawLabel(dc, "本机", new(p.X + 12, p.Y - 10), OwnshipBrush, 13);
+                labels.Add(new PendingLabel("ownship", "本机", new(p.X + 12, p.Y - 10), OwnshipBrush, 13, 100));
             }
             else
-                DrawLabel(dc, "本机在当前视口外", new(12, 34), OwnshipBrush, 12);
+                ownshipOffscreen = true;
         }
+        DrawDeclutteredLabels(dc, labels);
+        if (ownshipOffscreen)
+            DrawLabel(dc, "本机在当前视口外", new(12, 34), OwnshipBrush, 12);
 
         if (features.Length == 0)
             DrawLabel(dc, "当前显示图层没有可靠几何", new(12, 56), Brushes.White, 12);
         DrawLabel(dc, "北 ↑", new(12, 8), Brushes.White, 14);
         DrawScale(dc);
+        if (overlay is not null)
+            DrawHud(dc, overlay);
+    }
+
+    private sealed record PendingLabel(string Id, string Text, Point At, Brush Brush, double Size, int Priority);
+
+    private static int LayerLabelPriority(AirportMapLayerKind layer) => layer switch
+    {
+        AirportMapLayerKind.Runways => 40,
+        AirportMapLayerKind.Taxiways => 30,
+        AirportMapLayerKind.Stands => 20,
+        AirportMapLayerKind.Aprons => 10,
+        _ => 0
+    };
+
+    // Dense facility names go through Core declutter (priority + grid);
+    // a rejected batch draws no labels rather than an overlapping mess.
+    private void DrawDeclutteredLabels(DrawingContext dc, List<PendingLabel> labels)
+    {
+        if (labels.Count == 0)
+            return;
+        var formatted = labels.ToDictionary(l => l.Id, l => MakeFormatted(l.Text, l.Brush, l.Size));
+        var candidates = labels.Select(l => (GroundMapLabelCandidate?)new GroundMapLabelCandidate
+        {
+            LabelId = l.Id,
+            Text = l.Text,
+            X = l.At.X,
+            Y = l.At.Y,
+            Width = Math.Max(1, formatted[l.Id].Width),
+            Height = Math.Max(1, formatted[l.Id].Height),
+            Priority = l.Priority
+        }).ToArray();
+        var result = AirportGroundLabelDeclutter.Select(candidates);
+        if (!result.IsAccepted)
+            return;
+        var byId = labels.ToDictionary(l => l.Id);
+        foreach (var visible in result.Visible)
+        {
+            var label = byId[visible.LabelId!.Trim()];
+            dc.DrawText(formatted[label.Id], label.At);
+        }
+    }
+
+    private void DrawTaxiOverlay(DrawingContext dc, TaxiRouteOverlay overlay)
+    {
+        var points = overlay.RoutePoints.Select(Screen).ToArray();
+        if (points.Length >= 2)
+        {
+            var geometry = new StreamGeometry();
+            using (var context = geometry.Open())
+            {
+                context.BeginFigure(points[0], isFilled: false, isClosed: false);
+                context.PolyLineTo(points[1..], isStroked: true, isSmoothJoin: true);
+            }
+            geometry.Freeze();
+            dc.DrawGeometry(null, new Pen(RouteUnderlayBrush, 6), geometry);
+            dc.DrawGeometry(null, new Pen(RouteBrush, 3), geometry);
+        }
+        foreach (var arrow in overlay.Arrows)
+            DrawArrow(dc, Screen(arrow.From), Screen(arrow.Tip), arrow.IsActiveSegment);
+        foreach (var node in overlay.Nodes)
+        {
+            var p = Screen(node.Point);
+            if (!IsVisiblePoint(p))
+                continue;
+            dc.DrawEllipse(RouteBrush, new Pen(Brushes.White, 1), p, 3.5, 3.5);
+            if (node.IsNextNode)
+                dc.DrawEllipse(null, new Pen(RouteBrush, 1.5), p, 8, 8);
+        }
+        foreach (var marker in overlay.HoldMarkers)
+        {
+            var p = Screen(marker.Point);
+            if (!IsVisiblePoint(p))
+                continue;
+            dc.DrawEllipse(HoldBrushFor(marker.Stop), new Pen(Brushes.White, 1.5), p, 7, 7);
+            var bar = new Pen(Brushes.Black, 2.5);
+            dc.DrawLine(bar, new(p.X - 5, p.Y), new(p.X + 5, p.Y));
+        }
+    }
+
+    private static void DrawArrow(DrawingContext dc, Point from, Point tip, bool active)
+    {
+        var dx = tip.X - from.X;
+        var dy = tip.Y - from.Y;
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        if (length < 1)
+            return;
+        var ux = dx / length;
+        var uy = dy / length;
+        dc.DrawLine(new Pen(RouteBrush, active ? 4 : 3), from, tip);
+        const double headLength = 11;
+        const double headHalfWidth = 5.5;
+        var baseX = tip.X - ux * headLength;
+        var baseY = tip.Y - uy * headLength;
+        var head = new StreamGeometry();
+        using (var context = head.Open())
+        {
+            context.BeginFigure(tip, isFilled: true, isClosed: true);
+            context.LineTo(new(baseX - uy * headHalfWidth, baseY + ux * headHalfWidth), true, false);
+            context.LineTo(new(baseX + uy * headHalfWidth, baseY - ux * headHalfWidth), true, false);
+        }
+        head.Freeze();
+        dc.DrawGeometry(RouteBrush, null, head);
+    }
+
+    private static Brush HoldBrushFor(TaxiStop stop) =>
+        stop == TaxiStop.Runway ? RunwayHoldBrush : HoldBrush;
+
+    // HUD panel: guidance sentences verbatim, captioned as map-window
+    // offline overlay so it cannot be mistaken for in-game display.
+    private void DrawHud(DrawingContext dc, TaxiRouteOverlay overlay)
+    {
+        var caption = MakeFormatted("滑行引导 HUD（地图窗口离线叠加，非游戏内显示）", HudCaptionBrush, 11);
+        var lineBrush = overlay.Deviation == TaxiDeviationState.Deviated ? HoldBrush : Brushes.White;
+        var lines = overlay.HudLines.Select(l => MakeFormatted(l, lineBrush, 13)).ToArray();
+        var width = Math.Min(ActualWidth - 24,
+            Math.Max(caption.Width, lines.Select(l => l.Width).DefaultIfEmpty(0).Max()) + 20);
+        if (width <= 40)
+            return;
+        var height = caption.Height + lines.Sum(l => l.Height) + 18;
+        var origin = new Point(ActualWidth - width - 12, 12);
+        dc.DrawRoundedRectangle(HudPanelBrush, new Pen(RouteBrush, 1),
+            new Rect(origin, new Size(width, height)), 6, 6);
+        var y = origin.Y + 8;
+        dc.DrawText(caption, new(origin.X + 10, y));
+        y += caption.Height + 2;
+        foreach (var line in lines)
+        {
+            dc.DrawText(line, new(origin.X + 10, y));
+            y += line.Height;
+        }
     }
 
     private void DrawFeature(DrawingContext dc, AirportGroundFeature feature)
@@ -381,13 +630,13 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
 
     private bool IsVisiblePoint(Point p) => p.X >= 0 && p.Y >= 0 && p.X <= ActualWidth && p.Y <= ActualHeight;
 
-    private void DrawLabel(DrawingContext dc, string text, Point at, Brush brush, double size)
-    {
-        var formatted = new FormattedText(text, CultureInfo.GetCultureInfo("zh-CN"), FlowDirection.LeftToRight,
+    private void DrawLabel(DrawingContext dc, string text, Point at, Brush brush, double size) =>
+        dc.DrawText(MakeFormatted(text, brush, size), at);
+
+    private FormattedText MakeFormatted(string text, Brush brush, double size) =>
+        new(text, CultureInfo.GetCultureInfo("zh-CN"), FlowDirection.LeftToRight,
             new Typeface("Microsoft YaHei UI"), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
         { MaxTextWidth = Math.Max(1, ActualWidth - 16), Trimming = TextTrimming.CharacterEllipsis, MaxLineCount = 1 };
-        dc.DrawText(formatted, at);
-    }
 
     private static Brush LayerBrush(AirportMapLayerKind layer) => layer switch
     {
