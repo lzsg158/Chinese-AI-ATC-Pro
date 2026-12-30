@@ -5,19 +5,23 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="22">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="飞行计划" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="选好航空器，读取或填写计划，预览无误后确认。确认前不会改变当前计划；导航身份未验证时会明确标注。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-
-        <StackPanel Margin="0,0,0,14">
-            <TextBlock Text="飞行计划" FontSize="26" FontWeight="Bold" Foreground="White"/>
-            <TextBlock Style="{StaticResource ProductMutedText}" Margin="0,6,0,0"
-                       Text="选好航空器，读取或填写计划，预览无误后确认。确认前不会改变当前计划；导航身份未验证时会明确标注。"/>
-        </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource ProductCard}">
             <StackPanel>
@@ -113,5 +117,7 @@
                 </Grid>
             </TabItem>
         </TabControl>
+    </Grid>
+        </Border>
     </Grid>
 </Window>

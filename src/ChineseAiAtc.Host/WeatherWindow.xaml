@@ -5,8 +5,18 @@
         MinHeight="560" MinWidth="820" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="天气" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="查看本机环境与机场天气观测，缺测字段如实标注。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,7 +25,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="天气" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0"
                        Text="显示已接收的本机环境和机场天气观测。缺测字段会如实标注，不推算跑道、不把本机气压设定当机场气压；自动天气数据接入状态见下方来源说明。" />
         </StackPanel>
@@ -50,5 +59,7 @@
             <Button x:Name="CloseButton" HorizontalAlignment="Right" Margin="0,8,0,0"
                     Padding="14,4" Content="关闭" Click="CloseButton_Click" />
         </StackPanel>
+    </Grid>
+        </Border>
     </Grid>
 </Window>
