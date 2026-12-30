@@ -3,7 +3,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Shapes;
+using Polygon = System.Windows.Shapes.Polygon;
 using ChineseAiAtc.Host;
 using ChineseAiAtc.Host.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
