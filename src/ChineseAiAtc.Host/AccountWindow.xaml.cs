@@ -56,6 +56,15 @@ public partial class AccountWindow : Window
         ApplyMode(AccountMode.Login);
         UpdateSessionText();
         UpdatePasswordPlaceholders();
+        KeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            e.Handled = true;
+            if (_mode == AccountMode.Register) RegisterButton_Click(this, new RoutedEventArgs());
+            else if (_mode == AccountMode.Recover) RecoverButton_Click(this, new RoutedEventArgs());
+            else LoginButton_Click(this, new RoutedEventArgs());
+        };
+        Loaded += (_, _) => (string.IsNullOrEmpty(UsernameBox.Text) ? UsernameBox : (System.Windows.Controls.Control)PasswordBox).Focus();
     }
 
     private void Window_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -134,9 +143,9 @@ public partial class AccountWindow : Window
         };
         ModeHintText.Text = mode switch
         {
-            AccountMode.Register => "填写任意用户名和密码即可注册，注册成功后自动登录。",
-            AccountMode.Recover => "输入用户名并设置新密码；离线参考账号无需验证码。",
-            _ => "使用用户名登录"
+            AccountMode.Register => "填写用户名和密码即可注册（本机离线账号，不连接云端），注册成功后自动登录。",
+            AccountMode.Recover => "输入用户名并设置新密码（本机离线账号，不连接云端，无需验证码）。",
+            _ => "使用用户名登录（本机离线账号，不连接云端）"
         };
         StatusBox.Text = string.Empty;
         StatusBorder.Visibility = Visibility.Collapsed;
@@ -150,6 +159,7 @@ public partial class AccountWindow : Window
         Report(result);
         if (!remembered)
             StatusBox.Text += " 未能保存本机“记住用户名和密码”。";
+        await AutoValidateAsync(result);
     });
 
     private void LoginButton_Click(object sender, RoutedEventArgs e) => Run(async () =>
@@ -159,7 +169,20 @@ public partial class AccountWindow : Window
         Report(result);
         if (!remembered)
             StatusBox.Text += " 未能保存本机“记住用户名和密码”。";
+        await AutoValidateAsync(result);
     });
+
+    private async Task AutoValidateAsync(AccountResult result)
+    {
+        if (result.Status != AccountOperationStatus.Succeeded || _client.CurrentSession is null)
+            return;
+        var validation = await _client.ValidateSessionAsync();
+        StatusBox.Text += validation.Status == AccountOperationStatus.Succeeded
+            ? " 会话已自动校验有效。"
+            : $" 会话自动校验未通过：{validation.Message}";
+        StatusBorder.Visibility = Visibility.Visible;
+        UpdateSessionText();
+    }
 
     private void RecoverButton_Click(object sender, RoutedEventArgs e) => Run(async () =>
     {
@@ -177,7 +200,11 @@ public partial class AccountWindow : Window
         {
             AccountRememberStore.Clear();
             RememberCheckBox.IsChecked = false;
-            PasswordBox.Password = string.Empty;
+            PasswordBox.Password = NewPasswordBox.Password;
+            NewPasswordBox.Password = string.Empty;
+            ConfirmPasswordBox.Password = string.Empty;
+            ApplyMode(AccountMode.Login);
+            LoginButton.Focus();
         }
         Report(result);
     });

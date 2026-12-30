@@ -268,7 +268,7 @@
                         <TextBlock x:Name="ModeTitleText" Foreground="White" FontSize="36"
                                    FontWeight="Bold" Text="欢迎回来" />
                         <TextBlock x:Name="ModeHintText" Foreground="#E8F2FF" FontSize="20"
-                                   Margin="0,6,0,0" Text="使用用户名登录" />
+                                   Margin="0,6,0,0" TextWrapping="Wrap" Text="使用用户名登录（本机离线账号，不连接云端）" />
 
                         <TextBlock Text="用户名" Foreground="White" FontSize="18"
                                    FontWeight="SemiBold" Margin="0,26,0,9" />
@@ -295,10 +295,15 @@
                         </StackPanel>
 
                         <Grid x:Name="RememberPanel" Margin="0,20,0,0">
-                            <CheckBox x:Name="RememberCheckBox" Content="记住用户名和密码（本机）"
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="RememberCheckBox" Grid.Column="0"
+                                      Content="在本机记住用户名和密码（共用电脑不建议）"
                                       IsChecked="True" Style="{StaticResource RememberToggle}" />
-                            <Button x:Name="ForgotPasswordButton" Content="忘记密码？"
-                                    Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
+                            <Button x:Name="ForgotPasswordButton" Grid.Column="1" Content="忘记密码？"
+                                    Style="{StaticResource LinkButton}" Margin="12,0,0,0"
                                     VerticalAlignment="Center" Click="SwitchToRecover_Click" />
                         </Grid>
 

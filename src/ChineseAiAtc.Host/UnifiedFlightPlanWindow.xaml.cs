@@ -71,6 +71,7 @@ public partial class UnifiedFlightPlanWindow : Window
         }
         else ManualOutput.Text = "输入计划后生成预览；不会自动激活。";
         PopulateSessions(initialSession);
+        Activated += (_, _) => { if (!_initializing) PopulateSessions(Target); };
         _initializing = false;
         UpdateTarget();
         Closing += (_, _) =>

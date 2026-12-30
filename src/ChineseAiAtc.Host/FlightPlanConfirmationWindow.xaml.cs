@@ -27,6 +27,7 @@ public partial class FlightPlanConfirmationWindow : Window
     private readonly FrequencyPlan? _frequencyPlan;
     private readonly HostFlightPlanConfirmationWorkspace _workspace;
     private bool _loading = true;
+    private string? _lastPlanFingerprint;
     private string? _planError;
 
     public FlightPlanConfirmationWindow(
@@ -65,12 +66,52 @@ public partial class FlightPlanConfirmationWindow : Window
                 FrequencyPlan = frequencyPlan
             });
         _loading = false;
+        _lastPlanFingerprint = PlanFingerprint(plan);
         RefreshView();
+        Activated += (_, _) =>
+        {
+            var current = TryReadPlan();
+            if (PlanFingerprint(current) == _lastPlanFingerprint)
+                return; // 计划未变化：保留确认状态，不刷新
+            RefreshButton_Click(this, new RoutedEventArgs()); // 计划变化：重新核验
+            FooterStatusText.Text = "飞行计划已变化，已重新核验，请重新确认来源。";
+        };
     }
+
+    private static string? PlanFingerprint(SimBriefPlanResult? plan) => plan is null ? null
+        : string.Join("|", plan.Status, plan.Source, plan.IsAccepted, plan.ActuallyFetchedFromSimBrief,
+            plan.AiInvolved,
+            plan.Callsign, plan.AircraftType, plan.OriginIcao, plan.DestinationIcao,
+            plan.AlternateIcao, plan.OriginAirportRecordId, plan.DestinationAirportRecordId,
+            plan.AlternateAirportRecordId, plan.CruiseAltitudeFeet, string.Join(" ", plan.RouteTokens),
+            plan.Sid, plan.Star, plan.AiracCycle,
+            RouteAnalysisFingerprint(plan.RouteAnalysis),
+            string.Join(";", plan.Navlog.Select(f => string.Join(",", f.Identifier, f.Name, f.PointType,
+                f.LatitudeDegrees, f.LongitudeDegrees, f.ViaAirway))),
+            string.Join(";", plan.Issues.Select(i => i.ToString())));
+
+    // Structured route data: elements, legs, restrictions and procedures all
+    // participate so a route-only change also forces re-confirmation.
+    private static string RouteAnalysisFingerprint(SimBriefRouteParseResult? route) => route is null ? ""
+        : string.Join("|", route.IsSyntaxValid, route.NavigationValidated,
+            route.Sid.Kind, route.Sid.Name, route.Sid.IsProvided, route.Sid.IsSyntaxValid,
+            route.Star.Kind, route.Star.Name, route.Star.IsProvided, route.Star.IsSyntaxValid,
+            string.Join(";", route.Elements.Select(e => string.Join(",", e.Index, e.RawToken, e.Kind,
+                e.Point?.Identifier, e.Point?.Kind, e.Point?.LatitudeDegrees, e.Point?.LongitudeDegrees,
+                e.Restriction?.RawToken, e.Restriction?.SpeedKnots, e.Restriction?.MachHundredths,
+                e.Restriction?.FlightLevel, e.Restriction?.MetricLevelTensOfMeters,
+                e.Airway, e.IsRecognized))),
+            string.Join(";", route.Legs.Select(l => string.Join(",", l.From.Identifier, l.From.Kind,
+                l.From.LatitudeDegrees, l.From.LongitudeDegrees, l.To.Identifier, l.To.Kind,
+                l.To.LatitudeDegrees, l.To.LongitudeDegrees, l.Airway, l.IsDirect,
+                l.Restriction?.RawToken, l.Restriction?.SpeedKnots, l.Restriction?.MachHundredths,
+                l.Restriction?.FlightLevel, l.Restriction?.MetricLevelTensOfMeters))),
+            string.Join(";", route.Issues.Select(i => i.ToString())));
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
         var plan = TryReadPlan();
+        _lastPlanFingerprint = PlanFingerprint(plan);
         _workspace.UpdateInput(_workspace.Input with
         {
             SessionAircraftKey = _aircraftKey,

@@ -1,3 +1,9 @@
+## 2026-12-30 · UI 第五六七批集成（离线，未实机验证）
+
+- 以最新 main 为基准只集成未合入改动：第五批飞行计划与账户普通流程（38ede29→6d7b6ec）、第六批全入口审计与剩余窗口（9d498cc→f924f35）、第七批计划刷新指纹与许可守卫（2e70d2f→bb19391）；第四批已集成去重跳过（包内 09bb8b0 未重复引入）。CloudBackupWindow 冲突保留第六批标题/最小尺寸与已集成第四批备份逻辑；账户、网吧模式、自动推出、备份业务逻辑未改，电脑验证 6/22 不回退，未建分支。
+- 飞行计划变化检测指纹补齐结构化航路数据：RouteAnalysis 元素/航段/限制/SID/STAR 程序引用与 AiInvolved 一并参与指纹，航路-only 变化也触发重新核验。
+- 测试：Host.Core 全量 634/634、Core 全量 1954 通过 1 不确定（权限环境 Assert.Inconclusive；反射运行器完整口径，vstest 沙箱受限，CI 为准），WPF Host Release 构建 0 警告 0 错误。本地提交未推送。
+
 ## 2026-12-30 · PC-21 可选自动推出离线落地（共享实例联动，未实机验证）
 
 - 共享实例+主窗口驱动：此前每次打开模态推出窗口都新建 `HostAutoPushbackWorkspace`，关窗即丢自动模式/去重/停止能力，同一许可重开可重复 START，推出中接管不可达也不撤销。现在 `MainWindow` 构造期建唯一共享工作区（key 固定 `BridgeUserAircraftSessionTracker.AircraftKey`）并经薄封装 `HostPushbackLinkage`（重入守卫、状态/文案跃迁回调记日志、`Revoke`）由现有 500ms Bridge timer 驱动 `ObserveAndAutoStartAsync`；断连/未连接/无遥测分支也 `Observe`/`Revoke` 撤销。`PushbackButton` 只把同一实例交给非模态单实例复用的 `PushbackWindow`（窗口定时器只观察渲染），XAML 仅文案最小改（手动不需勾选自动、关窗不取消）。未改全局 UI 布局，未碰 PC-01，未改 PUSHBACK 协议。

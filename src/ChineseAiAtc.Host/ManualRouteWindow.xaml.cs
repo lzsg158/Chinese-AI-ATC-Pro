@@ -36,7 +36,11 @@ public partial class ManualRouteWindow : Window
         CurrentDraftBox.Text = "尚未新建草稿。";
         ReviewBox.Text = "尚未预览修改。";
         StatusText.Text =
-            "先填写机场、声明导航版本和航点，点击“新建草稿”；之后修改输入并“预览修改”，核对差异后“确认整版替换”。";
+            "先填写机场、导航版本和航点，点击“新建草稿”；之后修改会自动预览，核对差异后点“确认整版替换”。";
+        TokenBox.TextChanged += (_, _) => AutoPreview();
+        NavigationVersionBox.TextChanged += (_, _) => AutoPreview();
+        OriginCombo.SelectionChanged += (_, _) => AutoPreview();
+        DestinationCombo.SelectionChanged += (_, _) => AutoPreview();
     }
 
     private void StartDraftButton_Click(object sender, RoutedEventArgs e)
@@ -76,6 +80,12 @@ public partial class ManualRouteWindow : Window
         SetDraftButtons();
         StatusText.Text =
             "已新建窗口内草稿。它仍是未解析手动输入，尚未替换任何活动飞行计划。";
+    }
+
+    private void AutoPreview()
+    {
+        if (_workspace.HasDraft)
+            PreviewButton_Click(this, new RoutedEventArgs());
     }
 
     private void PreviewButton_Click(object sender, RoutedEventArgs e)

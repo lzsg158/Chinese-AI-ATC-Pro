@@ -24,7 +24,7 @@
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,10">
             <TextBlock Text="飞行计划" FontSize="22" FontWeight="SemiBold"/>
-            <TextBlock Text="预览不会改变当前计划。仅确认后绑定所选航空器；导航身份未验证。" TextWrapping="Wrap" Margin="0,5"/>
+            <TextBlock Text="1. 选择航空器　2. 读取或手动输入计划并预览　3. 确认后才设为当前计划。预览不会改变当前计划；导航身份未验证时会明确标注。" TextWrapping="Wrap" Margin="0,5"/>
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="刷新会话" Click="RefreshSessions_Click"/>
                 <ComboBox x:Name="SessionCombo" DisplayMemberPath="Label" SelectionChanged="SessionChanged"/>
@@ -32,7 +32,7 @@
             <TextBlock x:Name="SessionStatus" TextWrapping="Wrap" Foreground="#9FB6CE"/>
         </StackPanel>
         <TabControl x:Name="PlanTabs" Grid.Row="1">
-            <TabItem Header="SimBrief 读取">
+            <TabItem Header="从 SimBrief 读取">
                 <Grid Margin="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -83,7 +83,7 @@
                                 <TextBlock Text="目的地机场"/>
                                 <ComboBox x:Name="DestinationBox" IsEditable="True" IsTextSearchEnabled="False"
                                           DisplayMemberPath="DisplayName"/>
-                                <TextBlock Text="机场可选择或输入准确的项目编号/名称。" TextWrapping="Wrap" Margin="0,8"/>
+                                <TextBlock Text="机场请选择或输入准确名称；不确定时不要猜测，确认前会再次核对。" TextWrapping="Wrap" Margin="0,8"/>
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="航路（空格分隔；航点 DCT 航点，或航点 航路名 航点；至少两个航点）" TextWrapping="Wrap"/>

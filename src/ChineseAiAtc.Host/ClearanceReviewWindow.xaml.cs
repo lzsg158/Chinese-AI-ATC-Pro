@@ -10,6 +10,7 @@ namespace ChineseAiAtc.Host;
 public partial class ClearanceReviewWindow : Window
 {
     private readonly HostClearanceReviewWorkspace _workspace;
+    private bool _reviewing;
 
     public ClearanceReviewWindow(HostClearanceReviewWorkspace workspace)
     {
@@ -20,20 +21,28 @@ public partial class ClearanceReviewWindow : Window
 
     private void BrowseButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_reviewing) return;
         var dialog = new OpenFileDialog
         {
-            Title = "选择许可审核请求 JSON",
+            Title = "选择许可审核请求",
             Filter = "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
             CheckFileExists = true,
             Multiselect = false
         };
         if (dialog.ShowDialog(this) == true)
+        {
             RequestPathTextBox.Text = dialog.FileName;
+            ReviewButton_Click(this, new RoutedEventArgs());
+        }
     }
 
     private async void ReviewButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_reviewing) return;
+        _reviewing = true;
         ReviewButton.IsEnabled = false;
+        BrowseButton.IsEnabled = false;
+        RequestPathTextBox.IsEnabled = false;
         StatusText.Text = "正在审核...";
         try
         {
@@ -58,7 +67,10 @@ public partial class ClearanceReviewWindow : Window
         }
         finally
         {
+            _reviewing = false;
             ReviewButton.IsEnabled = true;
+            BrowseButton.IsEnabled = true;
+            RequestPathTextBox.IsEnabled = true;
         }
     }
 
