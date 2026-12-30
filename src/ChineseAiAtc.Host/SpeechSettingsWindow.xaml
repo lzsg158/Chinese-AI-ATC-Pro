@@ -13,7 +13,7 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0">
             <TextBlock Text="语音识别" Style="{StaticResource ProductTitle}" />
-            <TextBlock Text="保存离线识别配置；真实云端语音识别尚未接通。" Style="{StaticResource ProductSubtitle}" />
+            <TextBlock Text="配置豆包语音识别；保存后重启软件应用。" Style="{StaticResource ProductSubtitle}" />
         </StackPanel>
         <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
     <Grid Margin="0">
@@ -33,7 +33,7 @@
 
         <StackPanel Grid.Row="0">
             <TextBlock TextWrapping="Wrap" Foreground="#FFD9A0" Margin="0,6,0,0"
-                       Text="真实云端语音识别尚未接通，当前只能保存和校验离线配置，不会录音或上传语音。密钥不要填在这里。" />
+                       Text="已接入语音识别适配器；需有效的云端配置和麦克风。仅保存配置不会录音或上传，密钥不要填在这里。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
                       Content="高级模式（服务接入配置）"
                       Checked="AdvancedModeCheckBox_Changed"
@@ -108,7 +108,7 @@
                    TextWrapping="Wrap" Foreground="#FFD9A0" />
 
         <TextBlock Grid.Row="10" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
-                   Text="环境变量名必须以 DOUBAO_STT_ 开头。设置文件只保存变量名；真实识别适配器尚未接入。" />
+                   Text="环境变量名必须以 DOUBAO_STT_ 开头。设置文件只保存变量名；有效凭据与服务可用性需要实际验证。" />
     </Grid>
         </Border>
     </Grid>

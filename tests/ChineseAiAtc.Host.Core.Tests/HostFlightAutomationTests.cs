@@ -463,6 +463,20 @@ public sealed class HostFlightAutomationTests
         (paused ? ",\"paused\":true" : "") + "}");
 
     [TestMethod]
+    public void StaleOwnshipTelemetryCannotCreateOrChangeAnAutomaticSession()
+    {
+        var workspace = new HostSessionWorkspace();
+        var coordinator = Coordinator(workspace);
+        var stale = Telemetry() with
+        {
+            ReceivedAtTimestamp = System.Diagnostics.Stopwatch.GetTimestamp()
+                - 3 * System.Diagnostics.Stopwatch.Frequency
+        };
+        Assert.IsFalse(coordinator.ObserveUserTelemetry(stale, AtcStation.Ground).SessionActive);
+        Assert.IsNull(workspace.GetSummary("sim:user"));
+    }
+
+    [TestMethod]
     public void ObserveUserTelemetry_EntryPathAdmitsAppliesPhaseAndCreatesFreshSessionAfterDisconnect()
     {
         var identityPath = Path.Combine(_directory, "identities.jsonl");

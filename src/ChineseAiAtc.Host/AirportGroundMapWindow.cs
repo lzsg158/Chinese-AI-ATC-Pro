@@ -32,8 +32,12 @@ public sealed class AirportGroundMapWindow : Window
     };
     private readonly Button _save;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly LiveGroundMapLoader? _live;
+    private bool _closed;
 
-    public AirportGroundMapWindow(HostAirportGroundMapWorkspace workspace, Func<BridgeDiagnosticSnapshot?> readBridge)
+    public AirportGroundMapWindow(HostAirportGroundMapWorkspace workspace, Func<BridgeDiagnosticSnapshot?> readBridge,
+        Func<HostCurrentAirportObservation?>? currentAirport = null,
+        HostAirportFacilityGeometryService? geometryService = null)
     {
         ProductWindowChrome.Apply(this);
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
@@ -65,6 +69,8 @@ public sealed class AirportGroundMapWindow : Window
         toolbar.Children.Add(MakeButton("＋", () => _surface.Zoom(1.25)));
         toolbar.Children.Add(MakeButton("－", () => _surface.Zoom(0.8)));
         toolbar.Children.Add(MakeButton("适配全图", _surface.Fit));
+        if (currentAirport is not null && geometryService is not null)
+            toolbar.Children.Add(MakeButton("重新加载当前机场", () => _ = _live?.RefreshAsync(force: true)));
         var ownshipToggle = new CheckBox
         {
             Content = "本机位置", IsChecked = true,
@@ -123,9 +129,33 @@ public sealed class AirportGroundMapWindow : Window
         layout.Children.Add(mapBorder);
         Content = layout;
 
-        _timer.Tick += (_, _) => RefreshOwnship();
-        Loaded += (_, _) => { ApplyState(); _timer.Start(); };
-        Closed += (_, _) => _timer.Stop();
+        if (currentAirport is not null && geometryService is not null)
+            _live = new LiveGroundMapLoader(currentAirport, geometryService, result =>
+            {
+                Title = result.Ident is { } ident ? $"2D 机场地面图 — {ident}" : "2D 机场地面图";
+                _workspace.LoadLiveGeometry(result);
+                ApplyState();
+            });
+        _timer.Tick += async (_, _) =>
+        {
+            try
+            {
+                if (_live is not null) await _live.RefreshAsync();
+                if (!_closed) RefreshOwnship();
+            }
+            catch (Exception error) { ReportError(error); }
+        };
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                ApplyState();
+                _timer.Start();
+                if (_live is not null) await _live.RefreshAsync(force: true);
+            }
+            catch (Exception error) { ReportError(error); }
+        };
+        Closed += (_, _) => { _closed = true; _timer.Stop(); _live?.Dispose(); };
     }
 
     /// <summary>
@@ -153,6 +183,7 @@ public sealed class AirportGroundMapWindow : Window
         };
         if (dialog.ShowDialog(this) != true)
             return;
+        _live?.PauseForImport();
         _workspace.LoadFile(dialog.FileName);
         ApplyState();
     }
@@ -185,6 +216,15 @@ public sealed class AirportGroundMapWindow : Window
         _surface.SetMap(state.Map);
         _details.Text = BuildDetails(state);
         UpdateOwnship(state.Ownship);
+    }
+
+    private void ReportError(Exception error)
+    {
+        HostFeatureDiagnostics.Record("2D 机场地面图", error);
+        if (_closed) return;
+        _status.Text = "机场地面图暂不可用；已记录诊断。";
+        _surface.SetMap(null);
+        _surface.SetOwnship(null);
     }
 
     private void RefreshOwnship() => UpdateOwnship(_workspace.GetState(_readBridge()).Ownship);

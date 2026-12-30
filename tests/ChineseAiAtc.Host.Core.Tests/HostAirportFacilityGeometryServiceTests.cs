@@ -61,6 +61,32 @@ public sealed class HostAirportFacilityGeometryServiceTests
         Assert.IsNull(result.Map);
     }
 
+    [TestMethod]
+    public void LiveGeometryFeedsBothGroundViewersWithoutAnImportOrFabricatedDimensions()
+    {
+        var result = Parse(NativeRows);
+        var twoD = new HostAirportGroundMapWorkspace();
+        Assert.IsTrue(twoD.LoadLiveGeometry(result).Succeeded);
+        Assert.AreSame(result.Map, twoD.GetState().Map);
+        Assert.IsFalse(twoD.GetState().CanSave, "No imported document to export.");
+        var threeD = new HostAirportGround3DWorkspace();
+        Assert.IsTrue(threeD.LoadLiveGeometry(result).Succeeded);
+        var state = threeD.GetState();
+        Assert.AreEqual(AirportGroundViewMode.ThreeD, state.EffectiveMode);
+        Assert.AreEqual(3, state.Scene.Meshes.Count);
+        var taxi = state.Scene.Meshes.Single(mesh => mesh.Layer == AirportMapLayerKind.Taxiways);
+        Assert.AreEqual(15d, taxi.AppliedWidthMeters!.Value);
+        StringAssert.Contains(taxi.DimensionSource, "模拟器设施");
+        Assert.AreEqual(HostAirportGround3DWorkspace.LiveVisualThicknessMeters, taxi.VisualThicknessMeters);
+        Assert.IsFalse(state.GroundMap.CanSave);
+        var failure = HostAirportFacilityGeometryResult.Failed("unavailable", "missing", "TST2");
+        Assert.IsFalse(twoD.LoadLiveGeometry(failure).Succeeded);
+        Assert.IsNull(twoD.GetState().Map);
+        Assert.IsFalse(threeD.LoadLiveGeometry(failure).Succeeded);
+        Assert.IsNull(threeD.GetState().GroundMap.Map);
+        Assert.AreEqual(AirportGroundViewMode.TwoD, threeD.GetState().EffectiveMode);
+    }
+
     private static HostAirportFacilityGeometryResult Parse(IEnumerable<string> rows) =>
         HostAirportFacilityGeometryService.ParseFacilityLines(rows, "TST1", DateTimeOffset.UtcNow);
 }

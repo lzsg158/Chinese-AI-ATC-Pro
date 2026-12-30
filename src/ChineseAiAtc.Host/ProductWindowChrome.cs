@@ -19,6 +19,14 @@ internal static class ProductWindowChrome
     public static void Apply(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
+        // Constructed windows may run before App resources are available
+        // (e.g. Windows regression test, recovery or isolated tool launch).
+        if (window.TryFindResource("ProductBackgroundBrush") is null)
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri("pack://application:,,,/ChineseAiAtc.Host;component/Themes/ProductTheme.xaml",
+                    UriKind.Absolute)
+            });
         window.Background = (Brush)window.FindResource("ProductBackgroundBrush");
         window.Foreground = (Brush)window.FindResource("ProductTextBrush");
         window.FontFamily = (FontFamily)window.FindResource("ProductFontFamily");

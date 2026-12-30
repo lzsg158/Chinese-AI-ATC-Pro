@@ -14,7 +14,7 @@ public sealed record GroundMapOwnship(
 public sealed record HostAirportGroundMapState(
     AirportGroundMap? Map, string Message, IReadOnlyList<AirportMapIssue> Issues, GroundMapOwnship Ownship)
 {
-    public bool CanSave => Map is not null;
+    public bool CanSave { get; init; } = Map is not null;
 }
 
 public sealed record HostAirportGroundMapOperation(bool Succeeded, string Message);
@@ -30,7 +30,7 @@ public sealed class HostAirportGroundMapWorkspace
     private string? _validatedJson;
     private AirportGroundMap? _map;
     private IReadOnlyList<AirportMapIssue> _issues = [];
-    private string _message = "地面图未加载：PC-01 动态识别只确认机场身份，设施几何尚未按需加载；需要本地带来源的几何 JSON，不提供示例机场几何，不显示假地图。";
+    private string _message = "地面图未加载：等待当前机场设施数据，或从高级设置导入已校验地面图。";
 
     public HostAirportGroundMapWorkspace(Func<DateTimeOffset>? clock = null,
         Func<BridgeTelemetryObservation, double>? telemetryAge = null)
@@ -76,6 +76,21 @@ public sealed class HostAirportGroundMapWorkspace
         return new(true, _message);
     }
 
+    /// <summary>Use the same validated live facility result as the main airport map.
+    /// Runtime geometry has no imported JSON document to export.</summary>
+    public HostAirportGroundMapOperation LoadLiveGeometry(HostAirportFacilityGeometryResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (!result.Succeeded || result.Map is not { } map || map.Features.Count == 0
+            || !string.Equals(map.AirportRecordId, result.Ident, StringComparison.OrdinalIgnoreCase))
+            return Reject("LIVE_GEOMETRY_UNAVAILABLE", result.Message);
+        _map = map;
+        _validatedJson = null;
+        _issues = map.Issues;
+        _message = result.Message;
+        return new(true, _message);
+    }
+
     /// <summary>Save the validated input document, including excluded features and their provenance.
     /// A temporary sibling file prevents a partially written destination. No telemetry is saved.</summary>
     public HostAirportGroundMapOperation SaveFile(string? path)
@@ -118,12 +133,12 @@ public sealed class HostAirportGroundMapWorkspace
     /// <summary>Re-evaluate the current diagnostic observation on every refresh.
     /// No last-position fallback after disconnect, invalid sample, stale data or new map.</summary>
     public HostAirportGroundMapState GetState(BridgeDiagnosticSnapshot? bridge = null) =>
-        new(_map, _message, _issues, GetOwnship(bridge));
+        new(_map, _message, _issues, GetOwnship(bridge)) { CanSave = _validatedJson is not null };
 
     private GroundMapOwnship GetOwnship(BridgeDiagnosticSnapshot? bridge)
     {
         if (_map is null)
-            return Hidden(GroundMapOwnshipStatus.NoMap, "本机未显示：尚未导入地面图。");
+            return Hidden(GroundMapOwnshipStatus.NoMap, "本机未显示：尚未加载地面图。");
         if (_map.Features.Count == 0)
             return Hidden(GroundMapOwnshipStatus.NoGeometry, "本机未显示：没有可靠底图几何。");
         if (bridge is not { IsConnected: true, Telemetry: { } telemetry }

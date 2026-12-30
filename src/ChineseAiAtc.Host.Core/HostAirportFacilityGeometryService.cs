@@ -565,6 +565,7 @@ public sealed class HostAirportFacilityGeometryService
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
@@ -572,6 +573,7 @@ public sealed class HostAirportFacilityGeometryService
         using var process = Process.Start(start)
             ?? throw new InvalidOperationException("Bridge process did not start.");
         var lines = new List<string>();
+        var drainError = process.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
         try
         {
             string? line;
@@ -582,11 +584,14 @@ public sealed class HostAirportFacilityGeometryService
                 if (lines.Count > MaxRows)
                 {
                     try { process.Kill(entireProcessTree: true); } catch { /* already gone */ }
-                    break;
+                    throw new InvalidDataException("Bridge 设施回包超过行数上限。");
                 }
             }
 
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await drainError.ConfigureAwait(false);
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"Bridge 设施读取退出码：{process.ExitCode}。");
         }
         catch (OperationCanceledException)
         {

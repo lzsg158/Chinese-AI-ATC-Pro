@@ -13,7 +13,7 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0">
             <TextBlock Text="语音合成" Style="{StaticResource ProductTitle}" />
-            <TextBlock Text="保存离线合成配置；真实云端语音合成尚未接通。" Style="{StaticResource ProductSubtitle}" />
+            <TextBlock Text="配置豆包语音合成；保存后重启软件应用。" Style="{StaticResource ProductSubtitle}" />
         </StackPanel>
         <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
     <Grid Margin="0">
@@ -35,7 +35,7 @@
 
         <StackPanel Grid.Row="0">
             <TextBlock TextWrapping="Wrap" Foreground="#FFD9A0" Margin="0,6,0,0"
-                       Text="真实云端语音合成尚未接通，当前只能保存和校验离线配置，不会生成或播放声音。密钥不要填在这里。" />
+                       Text="已接入语音合成适配器；需有效的云端配置、授权音色和输出设备。保存配置不代表播放已通过，密钥不要填在这里。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
                       Content="高级模式（服务接入配置）"
                       Checked="AdvancedModeCheckBox_Changed"
@@ -125,7 +125,7 @@
                    Text="服务状态尚未检查；模型、音色与额度不会由本地配置推断为可用。" />
 
         <TextBlock Grid.Row="12" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
-                   Text="环境变量名必须以 DOUBAO_TTS_ 开头。设置文件只保存变量名；真实合成适配器尚未接入。" />
+                   Text="环境变量名必须以 DOUBAO_TTS_ 开头。设置文件只保存变量名；有效凭据与服务可用性需要实际验证。" />
     </Grid>
         </Border>
     </Grid>

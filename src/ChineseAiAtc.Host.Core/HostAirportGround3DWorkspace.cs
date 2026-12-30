@@ -30,6 +30,9 @@ public sealed class HostAirportGround3DWorkspace
     private AirportGround3DScene _scene;
     private AirportGroundViewMode _requested = AirportGroundViewMode.ThreeD;
     private string? _renderFailure;
+    private IReadOnlyDictionary<string, double>? _liveWidthsMeters;
+    // Display extrusion only; never a simulation altitude or physical facility height.
+    public const double LiveVisualThicknessMeters = 1;
 
     public HostAirportGround3DWorkspace(Func<DateTimeOffset>? clock = null,
         Func<BridgeTelemetryObservation, double>? telemetryAge = null)
@@ -41,6 +44,7 @@ public sealed class HostAirportGround3DWorkspace
     public HostAirportGroundMapOperation LoadFile(string? path)
     {
         var result = _ground.LoadFile(path);
+        _liveWidthsMeters = null;
         ClearDimensions();
         return result;
     }
@@ -48,8 +52,19 @@ public sealed class HostAirportGround3DWorkspace
     public HostAirportGroundMapOperation LoadJson(string? json)
     {
         var result = _ground.LoadJson(json);
+        _liveWidthsMeters = null;
         ClearDimensions();
         return result;
+    }
+
+    public HostAirportGroundMapOperation LoadLiveGeometry(HostAirportFacilityGeometryResult result)
+    {
+        var imported = _ground.LoadLiveGeometry(result);
+        _liveWidthsMeters = imported.Succeeded ? result.FeatureWidthsMeters : null;
+        _parameters = imported.Succeeded
+            ? new(VisualThicknessMeters: LiveVisualThicknessMeters) : new();
+        Rebuild();
+        return imported;
     }
 
     public HostAirportGroundMapOperation SaveFile(string? path) => _ground.SaveFile(path);
@@ -114,7 +129,7 @@ public sealed class HostAirportGround3DWorkspace
         _renderFailure = null;
         try
         {
-            _scene = AirportGround3DBuilder.Build(_ground.GetState().Map, _parameters);
+            _scene = AirportGround3DBuilder.Build(_ground.GetState().Map, _parameters, _liveWidthsMeters);
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException
             or ArithmeticException or OutOfMemoryException)

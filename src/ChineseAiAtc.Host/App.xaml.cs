@@ -6,9 +6,28 @@ namespace ChineseAiAtc.Host;
 
 public partial class App : Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, failure) =>
+            HostFeatureDiagnostics.Record("未处理的界面异常", failure.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, failure) =>
+        {
+            if (failure.ExceptionObject is Exception error)
+                HostFeatureDiagnostics.Record("未处理的运行异常", error);
+        };
+        try { await StartProductAsync(e); }
+        catch (Exception error)
+        {
+            HostFeatureDiagnostics.Record("软件启动", error);
+            MessageBox.Show("软件启动失败；已记录本地诊断。", "Chinese AI ATC Pro",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+        }
+    }
+
+    private async Task StartProductAsync(StartupEventArgs e)
+    {
         // The login gate closes before the main window exists; explicit
         // shutdown until the main window is shown.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -49,22 +68,18 @@ public partial class App : Application
                     // Cloud gate: remembered credentials must re-authenticate
                     // and pass the paid-entitlement check; any failure falls
                     // through to the login window (fail-closed).
-                    var cloudResult = cloud.AuthenticateAsync(
-                        remembered.Username, remembered.Password, register: false)
-                        .GetAwaiter().GetResult();
+                    var cloudResult = await cloud.AuthenticateAsync(
+                        remembered.Username, remembered.Password, register: false);
                     entered = cloudResult.AllowsEntry
-                        && HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
-                            linkage.Client, remembered.Username, remembered.Password)
-                            .GetAwaiter().GetResult();
+                        && await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                            linkage.Client, remembered.Username, remembered.Password);
                 }
                 else
                 {
-                    var auto = linkage.TryAutoLoginAsync(remembered?.Username, remembered?.Password)
-                        .GetAwaiter().GetResult();
+                    var auto = await linkage.TryAutoLoginAsync(remembered?.Username, remembered?.Password);
                     entered = auto.Succeeded && HostLoginGate.MayEnterMainWindow(
                         linkage.Client.CurrentSession is not null,
-                        authorization.CheckAsync(linkage.Client.CurrentSession?.Identifier ?? string.Empty)
-                            .GetAwaiter().GetResult());
+                        await authorization.CheckAsync(linkage.Client.CurrentSession?.Identifier ?? string.Empty));
                 }
             }
             catch (Exception)
@@ -87,23 +102,26 @@ public partial class App : Application
         // microphone/speaker adapters reach MainWindow. Any failure keeps
         // the existing text mode (fail-closed) without a dialog or crash.
         HostSpeechAdapters? speechAdapters = null;
+        var speechCompositionMessage = "语音配置未加载。";
         try
         {
             if (HostSpeechComposition.TryCreateFromDefaultSettings(
                     new WindowsSpeechCapture(), new WindowsAudioOutput(),
-                    out var created, out _))
+                    out var created, out speechCompositionMessage))
             {
                 speechAdapters = created;
             }
         }
-        catch (Exception)
+        catch (Exception error)
         {
             speechAdapters = null;
+            speechCompositionMessage = "语音组件初始化失败，已记录本地诊断；可继续使用文本。";
+            HostFeatureDiagnostics.Record("语音初始化", error);
         }
 
         var window = new MainWindow(
             HostStartupOptions.EnableLiveBridgeRadioHandoff(e.Args), speechAdapters,
-            preauthenticatedAccountCloud: linkage);
+            preauthenticatedAccountCloud: linkage, speechCompositionMessage: speechCompositionMessage);
         MainWindow = window;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         window.Show();

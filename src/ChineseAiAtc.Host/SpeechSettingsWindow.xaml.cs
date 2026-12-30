@@ -69,6 +69,7 @@ public partial class SpeechSettingsWindow : Window
             return;
 
         UpdateCredentialText(settings);
+        StatusText.Text += " 请关闭并重新启动软件应用语音配置。";
     }
 
     private DoubaoSttSettings BuildSettings() => new()
@@ -99,6 +100,7 @@ public partial class SpeechSettingsWindow : Window
     }
     private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
     {
+        if (AdvancedModeCheckBox is null || TechnicalRow1 is null || TechnicalRow6 is null) return;
         var visible = AdvancedModeCheckBox.IsChecked == true
             ? Visibility.Visible
             : Visibility.Collapsed;

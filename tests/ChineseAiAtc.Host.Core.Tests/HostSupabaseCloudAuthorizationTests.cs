@@ -12,6 +12,23 @@ public sealed class HostSupabaseCloudAuthorizationTests
 {
     private const string UserId = "11111111-2222-3333-4444-555555555555";
 
+    [TestMethod]
+    public async Task InvalidOrDisabledProductionConfigNeverPermitsLocalGate()
+    {
+        foreach (var url in new[] { "none", "not-a-url", "http://invalid" })
+        {
+            var service = HostSupabaseCloudAuthorizationService.CreateDefault(
+                name => name == "CHINESE_AI_ATC_SUPABASE_URL" ? url : null);
+            Assert.IsTrue(service.IsConfigured);
+            Assert.IsInstanceOfType(service, typeof(IHostCloudCredentialAuthorizationService));
+            var result = await ((IHostCloudCredentialAuthorizationService)service)
+                .AuthenticateAsync("test@example.invalid", "not-a-real-secret", false);
+            Assert.AreEqual(HostCloudAuthorizationStatus.Unavailable, result.Status);
+            Assert.IsFalse(HostLoginGate.MayEnterMainWindow(true, result));
+            Assert.IsFalse((await service.CheckAsync("test@example.invalid")).AllowsEntry);
+        }
+    }
+
     private sealed class FakeHandler(
         Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {

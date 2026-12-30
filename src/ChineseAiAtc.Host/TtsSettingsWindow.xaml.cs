@@ -71,6 +71,7 @@ public partial class TtsSettingsWindow : Window
             return;
 
         UpdateCredentialText(settings);
+        StatusText.Text += " 请关闭并重新启动软件应用语音配置。";
     }
 
     private void AssignmentsButton_Click(object sender, RoutedEventArgs e)
@@ -96,7 +97,7 @@ public partial class TtsSettingsWindow : Window
         var loaded = _workspace.Load();
         if (loaded.IsLoaded && loaded.Settings is not null)
             ApplySettings(loaded.Settings);
-        StatusText.Text = "已保存分角色/席位音色分配；真实语音合成与试听仍未接入。";
+        StatusText.Text = "已保存分角色/席位音色分配；重启软件应用，实际音色与播放仍需验证。";
     }
 
     private DoubaoTtsSettings BuildSettings() => new()
@@ -134,6 +135,7 @@ public partial class TtsSettingsWindow : Window
     }
     private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
     {
+        if (AdvancedModeCheckBox is null || TechnicalRow1 is null || TechnicalRow7 is null) return;
         var visible = AdvancedModeCheckBox.IsChecked == true
             ? Visibility.Visible
             : Visibility.Collapsed;

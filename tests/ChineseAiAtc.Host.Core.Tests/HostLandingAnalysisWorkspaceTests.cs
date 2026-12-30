@@ -242,6 +242,18 @@ public sealed class HostLandingAnalysisWorkspaceTests
             Assert.AreEqual(LandingMetricMissingReason.NotObserved, pitch.MissingReason);
             var flaps = Metric(report.Touchdowns[0], LandingMetricKind.FlapsDegrees);
             Assert.AreEqual(LandingMetricAvailability.Missing, flaps.Availability);
+
+            // The normal product entry no longer needs the request JSON.
+            var latest = new HostLandingAnalysisWorkspace(
+                new HostFlightRecordWorkspace(recordsDirectory)).AnalyzeLatestRecordedLanding();
+            Assert.IsTrue(latest.Succeeded, latest.Error);
+            Assert.AreEqual("latest-flight-record", latest.Source);
+            Assert.IsNotNull(latest.Report);
+            Assert.AreEqual("FLT-LAND", latest.Report.FlightId);
+            Assert.AreEqual(1, latest.Report.Touchdowns.Count);
+            Assert.IsFalse(latest.Report.RunwayGeometryAvailable);
+            Assert.AreEqual(LandingMetricAvailability.Missing,
+                Metric(latest.Report.Touchdowns[0], LandingMetricKind.PitchDegrees).Availability);
         }
         finally
         {

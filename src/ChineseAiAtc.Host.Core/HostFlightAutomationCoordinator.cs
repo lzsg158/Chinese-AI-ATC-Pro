@@ -428,7 +428,7 @@ public sealed class HostFlightAutomationCoordinator
         string? airportRecordId = null)
     {
         const string key = BridgeUserAircraftSessionTracker.AircraftKey;
-        if (telemetry is null
+        if (telemetry is null || telemetry.CurrentAgeSeconds is not (>= 0 and <= 2)
             || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var sequence)
             || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
             || !BridgeTelemetrySnapshotParser.TryParse(

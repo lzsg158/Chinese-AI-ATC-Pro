@@ -39,13 +39,17 @@ public sealed class AirportGround3DWindow : Window
     private bool _suppressDimensionEvents;
     private bool _dimensionDirty;
     private bool _handlingFailure;
+    private readonly LiveGroundMapLoader? _live;
+    private bool _closed;
 
-    public AirportGround3DWindow(HostAirportGround3DWorkspace workspace, Func<BridgeDiagnosticSnapshot?> readBridge)
+    public AirportGround3DWindow(HostAirportGround3DWorkspace workspace, Func<BridgeDiagnosticSnapshot?> readBridge,
+        Func<HostCurrentAirportObservation?>? currentAirport = null,
+        HostAirportFacilityGeometryService? geometryService = null)
     {
         ProductWindowChrome.Apply(this);
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _readBridge = readBridge ?? throw new ArgumentNullException(nameof(readBridge));
-        Title = "3D 机场地面图（离线，2D 备用）";
+        Title = "3D 机场地面图（2D 备用）";
         Width = 1200;
         Height = 850;
         MinWidth = 820;
@@ -58,11 +62,13 @@ public sealed class AirportGround3DWindow : Window
         root.Children.Add(header);
         header.Children.Add(new TextBlock
         {
-            Text = "离线可视化：基于同一份已校验 WGS84 地面图，尺寸仅为操作员显示输入；不代表设施实测宽高、机场标高或滑行许可。",
+            Text = "自动读取当前机场设施，3D 使用模拟器跑道边界及滑行道/机位尺寸；立体厚度仅为显示效果，不代表真实高度或滑行许可。",
             Foreground = Brushes.LightSteelBlue, TextWrapping = TextWrapping.Wrap
         });
 
         var commands = new WrapPanel { Margin = new(0, 8, 0, 0) };
+        if (currentAirport is not null && geometryService is not null)
+            commands.Children.Add(Button("重新加载当前机场", () => _ = _live?.RefreshAsync(force: true)));
         commands.Children.Add(Button("导入地面图...", Import));
         _save = Button("另存 JSON...", Save);
         commands.Children.Add(_save);
@@ -138,9 +144,39 @@ public sealed class AirportGround3DWindow : Window
             box.TextChanged += (_, _) => DimensionsEdited();
         _mouse.Checked += (_, _) => { if (_threeD is { } view) view.MouseControlsEnabled = true; };
         _mouse.Unchecked += (_, _) => { if (_threeD is { } view) view.MouseControlsEnabled = false; };
-        Loaded += (_, _) => { ApplyState(); _timer.Start(); };
-        Closed += (_, _) => _timer.Stop();
-        _timer.Tick += (_, _) => RefreshOwnship();
+        if (currentAirport is not null && geometryService is not null)
+            _live = new LiveGroundMapLoader(currentAirport, geometryService, result =>
+            {
+                Title = result.Ident is { } ident ? $"3D 机场地面图 — {ident}" : "3D 机场地面图（2D 备用）";
+                _workspace.LoadLiveGeometry(result);
+                _suppressDimensionEvents = true;
+                foreach (var box in new[] { _runway, _taxiway, _stand }) box.Clear();
+                _thickness.Text = result.Succeeded
+                    ? HostAirportGround3DWorkspace.LiveVisualThicknessMeters.ToString(CultureInfo.InvariantCulture) : "";
+                _suppressDimensionEvents = false;
+                _dimensionDirty = false;
+                ApplyState();
+            });
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                ApplyState();
+                _timer.Start();
+                if (_live is not null) await _live.RefreshAsync(force: true);
+            }
+            catch (Exception error) { ReportError(error); }
+        };
+        Closed += (_, _) => { _closed = true; _timer.Stop(); _live?.Dispose(); };
+        _timer.Tick += async (_, _) =>
+        {
+            try
+            {
+                if (_live is not null) await _live.RefreshAsync();
+                if (!_closed) RefreshOwnship();
+            }
+            catch (Exception error) { ReportError(error); }
+        };
     }
 
     private AirportGround3DSurface? Active3D => _threeD is { Visibility: Visibility.Visible } view ? view : null;
@@ -168,6 +204,7 @@ public sealed class AirportGround3DWindow : Window
         };
         if (dialog.ShowDialog(this) != true)
             return;
+        _live?.PauseForImport();
         _workspace.LoadFile(dialog.FileName);
         _suppressDimensionEvents = true;
         foreach (var box in new[] { _runway, _taxiway, _stand, _thickness })
@@ -274,7 +311,7 @@ public sealed class AirportGround3DWindow : Window
         _status.Text = state.FallbackReason is { } reason
             ? $"当前 2D（自动回退）：{reason}" + (state.GroundMap.Map is null ? " " + state.GroundMap.Message : "")
             : state.EffectiveMode == AirportGroundViewMode.ThreeD
-                ? $"当前 3D（显示网格 {state.Scene.Meshes.Count} 个）"
+                ? $"当前 3D（显示网格 {state.Scene.Meshes.Count} 个）：" + state.GroundMap.Message
                     + (state.Scene.Issues.Count > 0 || state.GroundMap.Issues.Count > 0 ? "；部分数据缺失，请查看警告。" : "")
                 : "当前 2D：" + state.GroundMap.Message;
         _details.Text = Details(state);
@@ -298,6 +335,17 @@ public sealed class AirportGround3DWindow : Window
             ApplyState();
         }
         finally { _handlingFailure = false; }
+    }
+
+    private void ReportError(Exception error)
+    {
+        HostFeatureDiagnostics.Record("3D 机场地面图", error);
+        if (_closed) return;
+        _status.Text = "3D 地面图暂不可用；已记录诊断。";
+        try { HandleRenderFailure(); } catch (Exception fallbackError)
+        {
+            HostFeatureDiagnostics.Record("3D 地面图回退", fallbackError);
+        }
     }
 
     private void RefreshOwnship() => UpdateOwnship(_workspace.GetState(_readBridge()));

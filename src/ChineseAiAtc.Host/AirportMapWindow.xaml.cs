@@ -151,7 +151,7 @@ public partial class AirportMapWindow : Window
             StatusText.Text = $"正在从模拟器读取 {ident} 的设施几何（跑道、滑行道、机位）…";
             DetailsTextBox.Text = StatusText.Text;
             var result = await _geometryService.LoadAsync(ident, token);
-            if (token.IsCancellationRequested || _closed) return;
+            if (token.IsCancellationRequested || _closed || _manualMode) return;
             // Never publish geometry for an airport that is no longer current.
             if (!string.Equals(ident, CurrentIdent(), StringComparison.OrdinalIgnoreCase))
             {
@@ -202,7 +202,7 @@ public partial class AirportMapWindow : Window
 
     private void ReportMapError(Exception error)
     {
-        System.Diagnostics.Trace.TraceError("Airport map: {0}", error);
+        HostFeatureDiagnostics.Record("机场地图绘制", error);
         if (!_closed)
         {
             _manualMode = false;

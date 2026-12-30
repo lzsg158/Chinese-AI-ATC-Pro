@@ -11,11 +11,41 @@ public partial class LandingAnalysisWindow : Window
 {
     private readonly HostLandingAnalysisWorkspace _workspace;
 
+    private bool _closed;
+    private bool _loading;
+
     public LandingAnalysisWindow(HostLandingAnalysisWorkspace workspace)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         InitializeComponent();
         _workspace = workspace;
+        Loaded += async (_, _) => await LoadLatestAsync();
+        Closed += (_, _) => _closed = true;
+    }
+
+    private async void LatestButton_Click(object sender, RoutedEventArgs e) => await LoadLatestAsync();
+
+    private async Task LoadLatestAsync()
+    {
+        if (_closed || _loading) return;
+        _loading = true;
+        LatestButton.IsEnabled = false;
+        StatusText.Text = "正在读取最近的着陆记录…";
+        try
+        {
+            var result = await Task.Run(_workspace.AnalyzeLatestRecordedLanding);
+            if (!_closed) ApplyResult(result);
+        }
+        catch (Exception error)
+        {
+            HostFeatureDiagnostics.Record("最近着陆分析", error);
+            if (!_closed) ApplyResult(new HostLandingAnalysisResult { Error = "着陆记录读取失败；已记录诊断。" });
+        }
+        finally
+        {
+            _loading = false;
+            if (!_closed) LatestButton.IsEnabled = true;
+        }
     }
 
     private void BrowseButton_Click(object sender, RoutedEventArgs e)
@@ -33,7 +63,12 @@ public partial class LandingAnalysisWindow : Window
 
     private void AnalyzeButton_Click(object sender, RoutedEventArgs e)
     {
-        var result = _workspace.AnalyzeFile(RequestPathTextBox.Text);
+        if (_loading) return;
+        ApplyResult(_workspace.AnalyzeFile(RequestPathTextBox.Text));
+    }
+
+    private void ApplyResult(HostLandingAnalysisResult result)
+    {
         if (!result.Succeeded || result.Report is null)
         {
             ReportTextBox.Text = string.Empty;
@@ -42,9 +77,12 @@ public partial class LandingAnalysisWindow : Window
         }
 
         ReportTextBox.Text = FormatReport(result.Report);
-        var source = result.Source == "request+flight-record"
-            ? "请求文件 + 本机航班记录"
-            : "离线请求文件";
+        var source = result.Source switch
+        {
+            "request+flight-record" => "请求文件 + 本机航班记录",
+            "latest-flight-record" => "最近本机航班记录",
+            _ => "离线请求文件"
+        };
         StatusText.Text =
             $"分析完成（{source}）；接地 {result.Report.Touchdowns.Count} 次，复飞 {result.Report.GoArounds.Count} 次，问题 {result.Report.Issues.Count} 项。";
     }
@@ -168,6 +206,7 @@ public partial class LandingAnalysisWindow : Window
     };
     private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
     {
+        if (RequestPanel is null || AdvancedModeCheckBox is null) return;
         RequestPanel.Visibility = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 

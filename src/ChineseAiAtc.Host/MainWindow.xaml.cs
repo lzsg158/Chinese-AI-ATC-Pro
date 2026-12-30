@@ -152,7 +152,8 @@ public partial class MainWindow : Window
 
     public MainWindow(bool enableLiveBridgeRadioHandoff, HostSpeechAdapters? speechAdapters = null,
         Func<string, HostSpeechRadioBinding?>? speechRadioSource = null,
-        HostAccountCloudLinkage? preauthenticatedAccountCloud = null)
+        HostAccountCloudLinkage? preauthenticatedAccountCloud = null,
+        string? speechCompositionMessage = null)
     {
         InitializeComponent();
         AiCandidateCheckBox.Content = _aiCandidate.CheckboxLabel;
@@ -515,6 +516,11 @@ public partial class MainWindow : Window
         AppendLog(handoffStartupMessage);
         AppendLog(HostStartupOptions.GroundHandoffNotice);
         OnSpeechStatus(_speech.Status);
+        if (!string.IsNullOrWhiteSpace(speechCompositionMessage))
+        {
+            AppendLog(speechCompositionMessage);
+            SpeechStatusText.ToolTip = speechCompositionMessage;
+        }
         _speechTimer.Start();
         AppendLog(crewEventStartupMessage);
         AppendLog(audioSettingsStartupMessage);
@@ -864,6 +870,25 @@ public partial class MainWindow : Window
         UpdateSelectedSession();
     }
 
+    private readonly HashSet<string> _optionalTelemetryErrors = [];
+
+    private void TryOptionalTelemetryAction(string feature, Action action)
+    {
+        try
+        {
+            action();
+            _optionalTelemetryErrors.Remove(feature);
+        }
+        catch (Exception error)
+        {
+            if (_optionalTelemetryErrors.Add(feature))
+            {
+                HostFeatureDiagnostics.Record(feature, error);
+                AppendLog($"{feature}暂不可用（{error.GetType().Name}）；已记录诊断。");
+            }
+        }
+    }
+
     private void BridgeTimer_Tick(object? sender, EventArgs e)
     {
         var supervisor = _bridgeSupervisor;
@@ -921,15 +946,21 @@ public partial class MainWindow : Window
         }
 
         var telemetry = supervisor.LatestTelemetry;
-        if (telemetry is null)
+        if (telemetry is null || telemetry.CurrentAgeSeconds is not (>= 0 and <= 2))
         {
+            ClearSpeechReviewDraft();
+            if (_speech.IsCapturing || _speech.IsRecognizing || _speech.IsDevicePlaying)
+                _speech.CancelAll("Bridge 遥测已失效，旧通话已取消。");
+            _workspace.RadioHandoffs?.CancelAll("Bridge 遥测已失效，移交已撤销。");
+            ClearTrafficView();
+            _ownshipStrip.Clear();
             _pushbackLinkage.Observe();
             _radioPanel.ClearTelemetry();
             _currentAirport?.Reset();
             UpdateCurrentAirport(null);
             SetBridgeStatus("已连接，等待飞行数据…", "SimConnect 已连接，等待有效遥测。");
             _dashboardConnection = DashboardConnectionState.WaitingForTelemetry;
-            _dashboardConnectionDetail = null;
+            _dashboardConnectionDetail = "等待新鲜飞行遥测（超过 2 秒不使用旧数据）。";
             UpdateDashboard();
             return;
         }
@@ -964,21 +995,21 @@ public partial class MainWindow : Window
         // destination linkage after the session phase path above; stale,
         // paused or incomplete telemetry, takeover or a disabled automatic
         // announcement switch fail closed inside the linkage.
-        _phaseLinkage.Observe(
+        TryOptionalTelemetryAction("阶段广播与检查单", () => _phaseLinkage.Observe(
             userKey, telemetry.Json, observed.Callsign,
             DateTimeOffset.UtcNow,
             TimeSpan.FromSeconds(telemetry.CurrentAgeSeconds),
             autoEnabled: _captainAnnouncements.AutoPhaseEnabled
                 && _cabinAnnouncements.AutoPhaseEnabled,
-            takeoverActive: _pilotTakeover.IsTakeoverActive(userKey));
-        TryRecordBridgeStatus(telemetry);
+            takeoverActive: _pilotTakeover.IsTakeoverActive(userKey)));
+        TryOptionalTelemetryAction("航程记录", () => TryRecordBridgeStatus(telemetry));
         var currentSummary = _workspace.GetSummary(userKey);
         if (observed.SessionChanged)
             _ownshipStrip.Clear();
-        TryRecordRouteTelemetry(
+        TryOptionalTelemetryAction("航线与当前机场", () => TryRecordRouteTelemetry(
             telemetry,
             observed.Callsign ?? currentSummary?.Callsign,
-            currentSummary is null ? null : AtcLabels.Phase(currentSummary.CurrentFlightPhase));
+            currentSummary is null ? null : AtcLabels.Phase(currentSummary.CurrentFlightPhase)));
         TryRecordStationChange(userKey, previousSessionId, previousStation);
         if (observed.SessionChanged && observed.Callsign is not null)
         {
@@ -988,7 +1019,7 @@ public partial class MainWindow : Window
         }
 
         if (!flightChanged)
-            RefreshTrafficView(supervisor.LatestTraffic);
+            TryOptionalTelemetryAction("交通显示", () => RefreshTrafficView(supervisor.LatestTraffic));
 
         SetBridgeStatus(
             observed.Callsign is null
@@ -1538,7 +1569,22 @@ public partial class MainWindow : Window
         StatusText.Text = $"通话语言：{AtcLabels.Language(language)}。";
     }
 
-    private void AudioSettingsButton_Click(object sender, RoutedEventArgs e)
+    private void RunFeatureAction(string feature, Action action)
+    {
+        if (_closing) return;
+        try { action(); }
+        catch (Exception error)
+        {
+            // Contain feature construction/dialog errors; unrelated and fatal
+            // Dispatcher errors are still diagnosed by App, not suppressed.
+            HostFeatureDiagnostics.Record(feature, error);
+            AppendLog($"{feature}打开失败（{error.GetType().Name}），已记录本地诊断。");
+            MessageBox.Show(this, $"{feature}暂不可用；已记录本地诊断。",
+                feature, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void AudioSettingsButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("音频设置", () =>
     {
         if (_audioSettings is null)
         {
@@ -1548,15 +1594,15 @@ public partial class MainWindow : Window
 
         var window = new AudioSettingsWindow(_audioSettings) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void AudioConsoleButton_Click(object sender, RoutedEventArgs e)
+    private void AudioConsoleButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("音频播放", () =>
     {
         var window = new AudioPlaybackWindow(_audioManager) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void CoverageButton_Click(object sender, RoutedEventArgs e)
+    private void CoverageButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("机场与频率覆盖", () =>
     {
         if (_coverage is null)
         {
@@ -1571,7 +1617,7 @@ public partial class MainWindow : Window
             coverageSession?.SessionId,
             () => _workspace.GetActiveFlightPlan(coverageSession?.AircraftKey ?? string.Empty)?.Plan) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
     private static FrequencyPlan? LoadFrequencyPlanForConfirmation()
     {
@@ -1591,7 +1637,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
+    private void RoutePreviewButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("航线预览", () =>
     {
         if (SessionGrid.SelectedItem is null && _workspace.Sessions.Count == 1)
             SelectSession(_workspace.Sessions[0].AircraftKey);
@@ -1605,11 +1651,11 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
-    }
+    });
 
     private HostUnifiedFlightPlanWorkspace? _unifiedFlightPlans;
 
-    private void UnifiedFlightPlanButton_Click(object sender, RoutedEventArgs e)
+    private void UnifiedFlightPlanButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("飞行计划", () =>
     {
         _unifiedFlightPlans ??= new HostUnifiedFlightPlanWorkspace(_workspace,
             HostManualRouteWorkspace.DefaultDataDirectory);
@@ -1627,9 +1673,9 @@ public partial class MainWindow : Window
         RefreshWorkspaceKeepingSelection();
         if (SessionGrid.SelectedItem is null && selectedKey is not null)
             SelectSession(selectedKey);
-    }
+    });
 
-    private void AircraftCompatibilityButton_Click(object sender, RoutedEventArgs e)
+    private void AircraftCompatibilityButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("机型兼容", () =>
     {
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
@@ -1642,9 +1688,9 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
-    }
+    });
 
-    private void ReadbackButton_Click(object sender, RoutedEventArgs e)
+    private void ReadbackButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("复诵", () =>
     {
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
@@ -1656,9 +1702,9 @@ public partial class MainWindow : Window
             readbackKey: _radioPanel?.Shortcuts.ReadbackKey) { Owner = this };
         window.ShowDialog();
         RefreshWorkspaceKeepingSelection();
-    }
+    });
 
-    private void RadioPanelButton_Click(object sender, RoutedEventArgs e)
+    private void RadioPanelButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("无线电", () =>
     {
         var window = new RadioPanelWindow(
             _radioPanel,
@@ -1667,9 +1713,9 @@ public partial class MainWindow : Window
             _bridgeSupervisor, AppendLog) { Owner = this };
         window.ShowDialog();
         UpdateDashboard();
-    }
+    });
 
-    private void AutomationConsoleButton_Click(object sender, RoutedEventArgs e)
+    private void AutomationConsoleButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("自动化", () =>
     {
         var window = new AutomationConsoleWindow(
             _automationConsole,
@@ -1677,9 +1723,9 @@ public partial class MainWindow : Window
             (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey) { Owner = this };
         window.ShowDialog();
         UpdateDashboard();
-    }
+    });
 
-    private void PushbackButton_Click(object sender, RoutedEventArgs e)
+    private void PushbackButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("推出", () =>
     {
         if (_pushbackWindow is not null)
         {
@@ -1687,13 +1733,15 @@ public partial class MainWindow : Window
             return;
         }
         var window = new PushbackWindow(_pushbackLinkage.Workspace) { Owner = this };
-        _pushbackWindow = window;
         window.Closed += (_, _) => _pushbackWindow = null;
         window.Show();
-    }
+        _pushbackWindow = window;
+    });
 
-    private void AccountButton_Click(object sender, RoutedEventArgs e) =>
+    private void AccountButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("账户", () =>
+    {
         new AccountWindow(_accountCloud, _releaseAcceptance.Gate.AllowRememberLogin) { Owner = this }.ShowDialog();
+    });
 
 
     // PC-17: startup auto-linkage for installer environment report and update
@@ -1771,19 +1819,21 @@ public partial class MainWindow : Window
         }
     }
 
-    private void TerminalAnnouncementButton_Click(object sender, RoutedEventArgs e) =>
+    private void TerminalAnnouncementButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("候机楼广播", () =>
+    {
         new TerminalAnnouncementWindow(_terminalAnnouncements) { Owner = this }.ShowDialog();
+    });
 
     private void AdvancedSettingsButton_Click(object sender, RoutedEventArgs e) =>
         ShowToolsGroup("advanced");
 
-    private void ModulePagesButton_Click(object sender, RoutedEventArgs e)
+    private void ModulePagesButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("功能页面", () =>
     {
         var window = new ModulePagesWindow(MainDashboardService.Pages) { Owner = this };
         window.ShowDialog();
         if (window.SelectedAction is { } action)
             OpenModulePageAction(action);
-    }
+    });
 
     private void OpenModulePageAction(ModulePageAction action)
     {
@@ -1826,13 +1876,13 @@ public partial class MainWindow : Window
                 DiagnosticsButton_Click(this, new RoutedEventArgs());
                 break;
             case ModulePageAction.Account:
-                new AccountWindow(_accountCloud, _releaseAcceptance.Gate.AllowRememberLogin) { Owner = this }.ShowDialog();
+                AccountButton_Click(this, new RoutedEventArgs());
                 break;
             case ModulePageAction.Pushback:
                 PushbackButton_Click(this, new RoutedEventArgs());
                 break;
             case ModulePageAction.TerminalAnnouncement:
-                new TerminalAnnouncementWindow(_terminalAnnouncements) { Owner = this }.ShowDialog();
+                TerminalAnnouncementButton_Click(this, new RoutedEventArgs());
                 break;
         }
     }
@@ -2261,7 +2311,7 @@ public partial class MainWindow : Window
         UpdateDashboard();
     }
 
-    private void CaptainAnnouncementButton_Click(object sender, RoutedEventArgs e)
+    private void CaptainAnnouncementButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("机长广播", () =>
     {
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
@@ -2274,9 +2324,9 @@ public partial class MainWindow : Window
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
         RefreshWorkspaceKeepingSelection();
-    }
+    });
 
-    private void CabinAnnouncementButton_Click(object sender, RoutedEventArgs e)
+    private void CabinAnnouncementButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("客舱广播", () =>
     {
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
@@ -2289,9 +2339,9 @@ public partial class MainWindow : Window
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
         RefreshWorkspaceKeepingSelection();
-    }
+    });
 
-    private void MealServiceButton_Click(object sender, RoutedEventArgs e)
+    private void MealServiceButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("餐食服务", () =>
     {
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
@@ -2304,9 +2354,9 @@ public partial class MainWindow : Window
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
         RefreshWorkspaceKeepingSelection();
-    }
+    });
 
-    private void DestinationIntroductionButton_Click(object sender, RoutedEventArgs e)
+    private void DestinationIntroductionButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("目的地介绍", () =>
     {
         if (SessionGrid.SelectedItem is not AtcSessionSummary selected)
         {
@@ -2319,9 +2369,9 @@ public partial class MainWindow : Window
             selected.AircraftKey) { Owner = this };
         window.ShowDialog();
         RefreshWorkspaceKeepingSelection();
-    }
+    });
 
-    private void ChecklistButton_Click(object sender, RoutedEventArgs e)
+    private void ChecklistButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("副驾驶检查单", () =>
     {
         var aircraftKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
         var window = new CopilotChecklistWindow(_workspace, aircraftKey, _crewEvents, _audioManager, _bridgeSupervisor, workspace: _checklist)
@@ -2329,48 +2379,48 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
-    }
+    });
 
-    private void TakeoffPerformanceButton_Click(object sender, RoutedEventArgs e)
+    private void TakeoffPerformanceButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("起飞性能", () =>
     {
         var aircraftKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
         var window = new TakeoffPerformanceWindow(
             flightPlanProvider: () => aircraftKey is null ? null : _workspace.GetActiveFlightPlan(aircraftKey)?.Plan,
             telemetryProvider: () => _bridgeSupervisor?.LatestTelemetry) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void SpeechSettingsButton_Click(object sender, RoutedEventArgs e)
+    private void SpeechSettingsButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("语音识别", () =>
     {
         var window = new SpeechSettingsWindow { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void TtsSettingsButton_Click(object sender, RoutedEventArgs e)
+    private void TtsSettingsButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("语音合成", () =>
     {
         var window = new TtsSettingsWindow { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void WeatherButton_Click(object sender, RoutedEventArgs e)
+    private void WeatherButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("天气", () =>
     {
         var window = new WeatherWindow(_bridgeSupervisor) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void AtisPlaybackButton_Click(object sender, RoutedEventArgs e)
+    private void AtisPlaybackButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("ATIS", () =>
     {
         var window = new AtisPlaybackWindow(_audioManager, _bridgeSupervisor) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void RouteMapButton_Click(object sender, RoutedEventArgs e)
+    private void RouteMapButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("航线地图", () =>
     {
         var window = new RouteMapWindow(BuildRouteMapView, BuildOwnshipStrip) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void AirportMapButton_Click(object sender, RoutedEventArgs e)
+    private void AirportMapButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("机场地图", () =>
     {
         try
         {
@@ -2385,26 +2435,28 @@ public partial class MainWindow : Window
         }
         catch (Exception error)
         {
-            System.Diagnostics.Trace.TraceError("Airport map window: {0}", error);
+            HostFeatureDiagnostics.Record("机场地图", error);
             AppendLog($"机场地图打开失败（{error.GetType().Name}）：{error.Message}");
             MessageBox.Show(this, "机场地图打开失败：" + error.Message,
                 "机场地图", MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
+    });
 
-    private void AirportGroundMapButton_Click(object sender, RoutedEventArgs e)
+    private void AirportGroundMapButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("2D 机场地面图", () =>
     {
-        var window = new AirportGroundMapWindow(new HostAirportGroundMapWorkspace(), ReadGroundMapTelemetry)
+        var window = new AirportGroundMapWindow(new HostAirportGroundMapWorkspace(), ReadGroundMapTelemetry,
+            () => _currentAirport?.Current, new HostAirportFacilityGeometryService(() => _activeBridgePath))
         { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void AirportGround3DButton_Click(object sender, RoutedEventArgs e)
+    private void AirportGround3DButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("3D 机场地面图", () =>
     {
-        var window = new AirportGround3DWindow(new HostAirportGround3DWorkspace(), ReadGroundMapTelemetry)
+        var window = new AirportGround3DWindow(new HostAirportGround3DWorkspace(), ReadGroundMapTelemetry,
+            () => _currentAirport?.Current, new HostAirportFacilityGeometryService(() => _activeBridgePath))
         { Owner = this };
         window.ShowDialog();
-    }
+    });
 
     private BridgeDiagnosticSnapshot? ReadGroundMapTelemetry()
     {
@@ -2420,7 +2472,7 @@ public partial class MainWindow : Window
     private OwnshipFlightStrip BuildOwnshipStrip() =>
         _ownshipStrip.Build(DateTimeOffset.UtcNow);
 
-    private void CurrentAirportButton_Click(object sender, RoutedEventArgs e)
+    private void CurrentAirportButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("当前机场", () =>
     {
         if (_currentAirport is null)
         {
@@ -2430,7 +2482,7 @@ public partial class MainWindow : Window
 
         var window = new CurrentAirportWindow(_currentAirport) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
     private void UpdateCurrentAirport(HostCurrentAirportObservation? observation)
     {
@@ -2535,13 +2587,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ExternalTrafficButton_Click(object sender, RoutedEventArgs e)
+    private void ExternalTrafficButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("外部交通", () =>
     {
         var window = new ExternalTrafficWindow { Owner = this };
         window.ShowDialog();
-    }
+    });
 
-    private void ClearanceReviewButton_Click(object sender, RoutedEventArgs e)
+    private void ClearanceReviewButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("许可审核", () =>
     {
         try
         {
@@ -2558,9 +2610,9 @@ public partial class MainWindow : Window
             StatusText.Text = $"许可审核不可用：{error.Message}";
             AppendLog(StatusText.Text);
         }
-    }
+    });
 
-    private void LandingAnalysisButton_Click(object sender, RoutedEventArgs e)
+    private void LandingAnalysisButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("着陆分析", () =>
     {
         try
         {
@@ -2578,9 +2630,9 @@ public partial class MainWindow : Window
             StatusText.Text = $"着陆分析不可用：{error.Message}";
             AppendLog(StatusText.Text);
         }
-    }
+    });
 
-    private void FlightReplayButton_Click(object sender, RoutedEventArgs e)
+    private void FlightReplayButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("航程回放", () =>
     {
         try
         {
@@ -2595,9 +2647,9 @@ public partial class MainWindow : Window
             StatusText.Text = $"航班回放不可用：{error.Message}";
             AppendLog(StatusText.Text);
         }
-    }
+    });
 
-    private void CloudBackupButton_Click(object sender, RoutedEventArgs e)
+    private void CloudBackupButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("云备份", () =>
     {
         try
         {
@@ -2611,9 +2663,9 @@ public partial class MainWindow : Window
         {
             AppendLog("无法打开云备份窗口：" + exception.Message);
         }
-    }
+    });
 
-    private void FlightRecordsButton_Click(object sender, RoutedEventArgs e)
+    private void FlightRecordsButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("航程记录", () =>
     {
         try
         {
@@ -2628,9 +2680,9 @@ public partial class MainWindow : Window
             StatusText.Text = $"航班记录归档不可用：{error.Message}";
             AppendLog(StatusText.Text);
         }
-    }
+    });
 
-    private void CrewEventsButton_Click(object sender, RoutedEventArgs e)
+    private void CrewEventsButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("机组记录", () =>
     {
         if (_crewEventWindow is not null)
         {
@@ -2643,9 +2695,9 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.Closed += (_, _) => _crewEventWindow = null;
-        _crewEventWindow = window;
         window.Show();
-    }
+        _crewEventWindow = window;
+    });
 
     private void TryRecordBridgeStatus(BridgeTelemetryObservation telemetry)
     {
@@ -2846,7 +2898,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void HistoryButton_Click(object sender, RoutedEventArgs e)
+    private void HistoryButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("历史记录", () =>
     {
         if (_history is null)
         {
@@ -2858,7 +2910,7 @@ public partial class MainWindow : Window
             _history,
             () => _workspace.ActiveSessionIds) { Owner = this };
         window.ShowDialog();
-    }
+    });
 
     private void AppendLog(string text)
     {

@@ -44,6 +44,66 @@ public sealed class HostLandingAnalysisWorkspace
         _service = service ?? new LandingAnalysisService();
     }
 
+    /// <summary>Loads the most recent recorded air-to-ground transition, without
+    /// importing a developer request. The same analyzer enforces evidence
+    /// gaps; unknown runway, weather and missing measurements stay unknown.</summary>
+    public HostLandingAnalysisResult AnalyzeLatestRecordedLanding()
+    {
+        if (_records is null)
+            return Failed("未配置本机航班记录目录。");
+        try
+        {
+            var archive = _records.Archive.Search(new FlightRecordQuery
+            {
+                Types = [FlightRecordEventType.StatusObserved]
+            });
+            var latest = archive.Events
+                .Where(recordEvent => recordEvent.IsOnGround is not null
+                    && !string.IsNullOrWhiteSpace(recordEvent.FlightId))
+                .GroupBy(recordEvent => recordEvent.FlightId, StringComparer.Ordinal)
+                .Select(group =>
+                {
+                    var events = group.OrderBy(e => e.Sequence).ThenBy(e => e.TimestampUtc).ToArray();
+                    var transition = events.Zip(events.Skip(1))
+                        .Where(pair => pair.First.IsOnGround == false && pair.Second.IsOnGround == true)
+                        .Select(pair => (DateTimeOffset?)pair.Second.TimestampUtc).Max();
+                    return (Events: events, Transition: transition);
+                })
+                .Where(candidate => candidate.Transition is not null)
+                .OrderByDescending(candidate => candidate.Transition)
+                .FirstOrDefault();
+            if (latest.Events is null)
+                return Failed("本机航班记录尚无可分析的空地转换；完成一次飞行后再打开。");
+
+            var events = latest.Events;
+            var report = _service.Analyze(new LandingAnalysisRequest
+            {
+                FlightId = events[0].FlightId,
+                Callsign = events.Select(e => e.Callsign).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c)) ?? "",
+                Samples = events.Select(e => new LandingAnalysisSample
+                {
+                    TimestampUtc = e.TimestampUtc,
+                    Phase = e.Phase,
+                    IsOnGround = e.IsOnGround!.Value,
+                    AltitudeFeet = e.AltitudeFeet,
+                    VerticalSpeedFpm = e.VerticalSpeedFeetPerMinute,
+                    GroundSpeedKnots = e.GroundSpeedKnots,
+                    LatitudeDegrees = e.LatitudeDegrees,
+                    LongitudeDegrees = e.LongitudeDegrees
+                }).ToArray()
+            });
+            if (archive.Issues.Count > 0)
+                report = report with { Issues = report.Issues.Concat(archive.Issues.Select(issue =>
+                    new LandingAnalysisIssue("FlightRecordArchiveIssue", $"{issue.FileName}:{issue.LineNumber} {issue.Code}：{issue.Message}"))).ToList() };
+            return new() { Succeeded = true, Source = "latest-flight-record", Report = report };
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or ArgumentException or InvalidOperationException)
+        {
+            return Failed($"无法读取最近着陆记录：{error.Message}");
+        }
+    }
+
     /// <summary>
     /// Reads one UTF-8 JSON request file and returns the analysis report.
     /// Any file, JSON, shape or analysis error is returned explicitly; a failed

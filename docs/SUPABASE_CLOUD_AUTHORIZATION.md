@@ -15,8 +15,9 @@
   key 放进客户端或仓库**）
 - 流程：邮箱+密码注册/登录（GoTrue）→ 查 `public.profiles.entitlement`
   （`pro` / `lifetime` 且未过期才放行）→ 本机镜像会话 → 进主界面
-- 环境变量覆盖：`CHINESE_AI_ATC_SUPABASE_URL`（设为 `none` 关闭云授权，
-  回到本机账号门）、`CHINESE_AI_ATC_SUPABASE_ANON_KEY`
+- 环境变量覆盖：`CHINESE_AI_ATC_SUPABASE_URL`、`CHINESE_AI_ATC_SUPABASE_ANON_KEY`。
+  生产启动中 URL 为 `none` 或无效配置均拒绝进入，不再回退本机账号门；
+  离线授权实现仅供明确注入的开发测试，不作为正式产品入口。
 - 离线/服务器异常/返回无法识别：一律拒绝进入，不冒充已授权
 
 ## 一次性服务器设置（Supabase 控制台 → SQL Editor 粘贴运行）

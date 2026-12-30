@@ -78,18 +78,17 @@ public sealed class HostSupabaseCloudAuthorizationService
 
     public bool IsConfigured => true;
 
-    /// <summary>
-    /// Default production service. Environment overrides:
-    /// CHINESE_AI_ATC_SUPABASE_URL / CHINESE_AI_ATC_SUPABASE_ANON_KEY;
-    /// setting the URL to "none" disables cloud authorization (offline
-    /// local-account gate, honestly labelled in the UI).
-    /// </summary>
-    public static IHostCloudAuthorizationService CreateDefault()
+    /// <summary>Production authorization always fails closed. A missing
+    /// override uses the built-in project; an invalid or disabled override
+    /// cannot downgrade a paid product to an offline-account gate.</summary>
+    public static IHostCloudAuthorizationService CreateDefault(
+        Func<string, string?>? readEnvironment = null)
     {
-        var url = Environment.GetEnvironmentVariable("CHINESE_AI_ATC_SUPABASE_URL");
+        var read = readEnvironment ?? Environment.GetEnvironmentVariable;
+        var url = read("CHINESE_AI_ATC_SUPABASE_URL");
+        var key = read("CHINESE_AI_ATC_SUPABASE_ANON_KEY");
         if (string.Equals(url?.Trim(), "none", StringComparison.OrdinalIgnoreCase))
-            return new HostOfflineCloudAuthorizationService();
-        var key = Environment.GetEnvironmentVariable("CHINESE_AI_ATC_SUPABASE_ANON_KEY");
+            return new UnavailableAuthorization();
         try
         {
             return new HostSupabaseCloudAuthorizationService(
@@ -98,10 +97,24 @@ public sealed class HostSupabaseCloudAuthorizationService
         }
         catch (ArgumentException)
         {
-            // Misconfigured override must not silently grant or crash:
-            // fall back to the honestly-labelled offline gate.
-            return new HostOfflineCloudAuthorizationService();
+            return new UnavailableAuthorization();
         }
+    }
+
+    // Implement credential-aware mode so neither login nor password recovery
+    // accidentally falls back to the local account provider on a config error.
+    private sealed class UnavailableAuthorization : IHostCloudCredentialAuthorizationService
+    {
+        public bool IsConfigured => true;
+        private static Task<HostCloudAuthorizationResult> Reject() =>
+            Task.FromResult(new HostCloudAuthorizationResult(HostCloudAuthorizationStatus.Unavailable,
+                "云授权配置无效，无法校验付费权限；请修复授权服务配置后重试。"));
+        public Task<HostCloudAuthorizationResult> CheckAsync(string accountIdentifier,
+            CancellationToken cancellationToken = default) => Reject();
+        public Task<HostCloudAuthorizationResult> AuthenticateAsync(string email, string password,
+            bool register, CancellationToken cancellationToken = default) => Reject();
+        public Task<HostCloudAuthorizationResult> RequestPasswordResetAsync(string email,
+            CancellationToken cancellationToken = default) => Reject();
     }
 
     public async Task<HostCloudAuthorizationResult> AuthenticateAsync(

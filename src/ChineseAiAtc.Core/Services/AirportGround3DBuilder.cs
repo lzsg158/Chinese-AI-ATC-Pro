@@ -13,18 +13,24 @@ public static class AirportGround3DBuilder
     public const double MinDimensionMeters = 0.05;
     public const double MaxWidthMeters = 500;
     public const double MaxThicknessMeters = 50;
+    // A busy simulator airport can exceed the offline JSON import's 2,000
+    // feature cap (PC-04 observed over 6,000 taxi paths). The live native
+    // parser is independently bounded; mesh/work budgets below still apply.
+    public const int MaxLiveFeatures = 15_000;
     public const int MaxMeshVertices = 250_000;
     public const int MaxMeshTriangles = 400_000;
     public const int MaxTriangulationChecks = 10_000_000;
     private const double Epsilon = 0.000001;
 
-    public static AirportGround3DScene Build(AirportGroundMap? map, AirportGround3DParameters parameters)
+    public static AirportGround3DScene Build(AirportGroundMap? map, AirportGround3DParameters parameters,
+        IReadOnlyDictionary<string, double>? liveWidthsMeters = null)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         if (map is null || !map.Features.Any(f => f.GeometryReliable))
             return Empty("NO_RELIABLE_GEOMETRY", "没有可靠的 2D 底图几何，3D 不可用。");
 
-        if (map.Features.Count > AirportGroundMapJson.MaxFeatures
+        var maxFeatures = liveWidthsMeters is null ? AirportGroundMapJson.MaxFeatures : MaxLiveFeatures;
+        if (map.Features.Count > maxFeatures
             || map.Features.Sum(f => (long)(f.Points?.Count ?? 0)) > AirportGroundMapJson.MaxTotalVertices)
             return Empty("MESH_LIMIT", "3D 输入要素或原始坐标数量超限，保留 2D。");
         if (!ValidDimension(parameters.RunwayWidthMeters, MaxWidthMeters)
@@ -61,9 +67,23 @@ public static class AirportGround3DBuilder
                 AirportMapLayerKind.Stands when feature.Shape == AirportGroundShape.Point => parameters.StandPointSideMeters,
                 _ => null
             };
+            var dimensionSource = OperatorDimensionSource;
+            if (liveWidthsMeters is not null)
+            {
+                // Native facility widths are per feature, never inferred from another taxiway.
+                // A stand's diameter is visualized as a square, not a surveyed footprint.
+                if (feature.Shape == AirportGroundShape.Polygon)
+                    dimensionSource = "模拟器设施边界；厚度仅为显示效果";
+                else if (width is null && liveWidthsMeters.TryGetValue(feature.FeatureId, out var declared)
+                    && ValidDimension(declared, MaxWidthMeters))
+                {
+                    width = declared;
+                    dimensionSource = "模拟器设施尺寸；机位为直径方形标记，厚度仅为显示效果";
+                }
+            }
             if ((feature.Shape is AirportGroundShape.Polyline or AirportGroundShape.Point) && width is null)
             {
-                issues.Add(new("WIDTH_REQUIRED", $"{feature.FeatureId}（{feature.Name}）没有操作员输入的带宽/机位显示边长，3D 未绘制。"));
+                issues.Add(new("WIDTH_REQUIRED", $"{feature.FeatureId}（{feature.Name}）没有可用的带宽/机位显示边长，3D 未绘制。"));
                 continue;
             }
 
@@ -101,7 +121,7 @@ public static class AirportGround3DBuilder
                 continue;
             }
             meshes.Add(new(feature.FeatureId, feature.Layer, feature.Name, feature.Source,
-                feature.ObservedAtUtc, width, thickness, OperatorDimensionSource,
+                feature.ObservedAtUtc, width, thickness, dimensionSource,
                 builder.Vertices.AsReadOnly(), builder.Indices.AsReadOnly()));
         }
 

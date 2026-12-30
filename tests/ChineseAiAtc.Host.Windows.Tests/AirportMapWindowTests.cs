@@ -86,6 +86,51 @@ public sealed class AirportMapWindowTests
         });
     }
 
+    [TestMethod]
+    public void DedicatedGroundWindowsAutomaticallyUseCurrentFacilityData()
+    {
+        RunSta(() =>
+        {
+            var folder = Path.Combine(Path.GetTempPath(), $"atc-ground-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "ChineseAiAtcBridge.exe");
+            File.WriteAllText(path, "synthetic test runner");
+            try
+            {
+                HostCurrentAirportObservation current = new(
+                    HostCurrentAirportState.Identified, "TEST", "测试机场", "TST1", null, null,
+                    0, DateTimeOffset.UtcNow, "test", [], [], []);
+                var geometry = new HostAirportFacilityGeometryService(() => path,
+                    (_, _, _) => Task.FromResult<IReadOnlyList<string>>([
+                        """{"type":"connection","status":"connected"}""",
+                        """{"type":"facility","kind":"airport","icao":"TST1","reportedIcao":"TST1","name64":"Test","lat":30,"lon":110,"runways":1,"taxiPoints":0,"taxiPaths":0,"parkingSpots":0,"taxiNames":0}""",
+                        """{"type":"facility","kind":"runway","icao":"TST1","index":0,"lat":30,"lon":110,"headingDeg":90,"lengthM":1000,"widthM":30,"primaryNumber":9,"secondaryNumber":27}""",
+                        """{"type":"facilityResult","icao":"TST1","status":"complete"}"""
+                    ]));
+                var ground = new HostAirportGroundMapWorkspace();
+                var twoD = new AirportGroundMapWindow(ground, () => null, () => current, geometry);
+                try
+                {
+                    twoD.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                    Assert.IsNotNull(ground.GetState().Map);
+                    StringAssert.Contains(twoD.Title, "TST1");
+                }
+                finally { twoD.Close(); }
+                var ground3D = new HostAirportGround3DWorkspace();
+                var threeD = new AirportGround3DWindow(ground3D, () => null, () => current, geometry);
+                try
+                {
+                    threeD.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                    Assert.IsNotNull(ground3D.GetState().GroundMap.Map);
+                    Assert.IsTrue(ground3D.GetState().Scene.HasGeometry);
+                    StringAssert.Contains(threeD.Title, "TST1");
+                }
+                finally { threeD.Close(); }
+            }
+            finally { Directory.Delete(folder, recursive: true); }
+        });
+    }
+
     private static T Control<T>(Window window, string name) where T : FrameworkElement =>
         (T)window.FindName(name);
 
