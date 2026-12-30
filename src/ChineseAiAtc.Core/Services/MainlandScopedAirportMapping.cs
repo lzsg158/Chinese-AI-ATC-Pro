@@ -32,6 +32,11 @@ public static class MainlandScopedAirportMapping
     internal sealed record Reference(string Id, string Name, string Icao, string SdkName,
         string Source = ReferenceSource, string Edition = ReferenceEdition);
     internal static IReadOnlyList<Reference> AllReferences => References;
+    internal static bool HasOfficialReference(string airportRecordId) =>
+        References.Any(row => row.Id == airportRecordId);
+    internal static bool HasExplicitCountryConflict(string country, string icao) =>
+        !(country is "" or "China" or "中国" or "中华人民共和国" or "People's Republic of China" or "CN" or "CHN" or "PRC")
+        && country != $"TT:AIRPORTSZ.{icao}.country";
     // Fixed references, not user-supplied overrides. Only identity/name/ICAO from
     // AOP I-1; the exact local aliases were examined against the PC-01 SDK evidence.
     private static readonly Reference[] References =
@@ -174,10 +179,16 @@ public static class MainlandScopedAirportMapping
         return "";
     }
 
-    public static MainlandScopedMappingResult Apply(AirportCatalog catalog, MsfsAirportMappingLedger baseline,
-        byte[] inventoryBytes, byte[] summaryBytes)
+    internal sealed record CandidateScan(
+        string InventorySha256, string SummarySha256, int WorldRecordCount, int CandidateCount,
+        IReadOnlyDictionary<string, MsfsAirportFacilityRecord> FacilitiesByIcao,
+        IReadOnlyDictionary<string, MsfsAirportInventoryRecord> InventoryByIcao);
+
+    // Shared strict scan parsing for the official-identity phase and the
+    // simulator-facility-identity phase (plan A): both bind only against the
+    // same complete world inventory + mainland candidate facility evidence.
+    internal static CandidateScan ParseCandidateScan(byte[] inventoryBytes, byte[] summaryBytes)
     {
-        Require(MsfsAirportMappingLedgerValidator.Validate(baseline, catalog).Count == 0, "INVALID_BASELINE_LEDGER");
         var inventoryText = Decode(inventoryBytes, 128 * 1024 * 1024);
         var summaryText = Decode(summaryBytes, 16 * 1024 * 1024);
         var inventorySha = Sha(inventoryBytes);
@@ -277,6 +288,19 @@ public static class MainlandScopedAirportMapping
             && !import.HasCompleteFacilityScan && import.FacilityRecords.Count == selected.Count,
             "INVALID_SCOPED_FACILITY_EVIDENCE");
         var facilities = import.FacilityRecords.ToDictionary(row => row.Icao, StringComparer.Ordinal);
+        return new CandidateScan(inventorySha, summarySha, raw.InventoryRecords.Count,
+            selected.Count, facilities, selectedByIcao);
+    }
+
+    public static MainlandScopedMappingResult Apply(AirportCatalog catalog, MsfsAirportMappingLedger baseline,
+        byte[] inventoryBytes, byte[] summaryBytes)
+    {
+        Require(MsfsAirportMappingLedgerValidator.Validate(baseline, catalog).Count == 0, "INVALID_BASELINE_LEDGER");
+        var scan = ParseCandidateScan(inventoryBytes, summaryBytes);
+        var inventorySha = scan.InventorySha256;
+        var summarySha = scan.SummarySha256;
+        var facilities = scan.FacilitiesByIcao;
+        var selectedByIcao = scan.InventoryByIcao;
         var references = References.ToDictionary(row => row.Id, StringComparer.Ordinal);
         var catalogById = catalog.AirportRecords.ToDictionary(row => row.Id, StringComparer.Ordinal);
         var occupied = baseline.AirportMappings.Where(row => row.Facility != null)
@@ -319,8 +343,9 @@ public static class MainlandScopedAirportMapping
                         DecisionReason = "Official identity and unique, complete SDK candidate facility agree; world facility coverage not proven.",
                         SourceScanSha256 = Digest(new { inventorySha, summarySha }),
                         FacilityKey = MsfsAirportMappingLedgerValidator.FacilityKey(facility),
-                        InventoryRecordCount = raw.InventoryRecords.Count, FacilityRecordCount = selected.Count,
-                        ScopedIdentityEvidence = provenance
+                        InventoryRecordCount = scan.WorldRecordCount, FacilityRecordCount = scan.CandidateCount,
+                        ScopedIdentityEvidence = provenance,
+                        IdentityKind = MsfsAirportIdentityKinds.OfficialIdentity
                     };
                     evidence = evidence with { EvidenceSha256 = EvidenceDigest(airport.Id, facility, evidence) };
                     entries[^1] = current with
@@ -339,8 +364,55 @@ public static class MainlandScopedAirportMapping
         return new(MsfsAirportMappingLedgerImportValidator.EnsureImportable(catalog, baseline, updated), decisions);
     }
 
-    private static string EvidenceDigest(string id, MsfsAirportFacilityReference facility, MsfsAirportMappingEvidence evidence) =>
+    internal static string EvidenceDigest(string id, MsfsAirportFacilityReference? facility, MsfsAirportMappingEvidence evidence) =>
         Digest(new { id, facility, evidence = evidence with { EvidenceSha256 = "" } });
+
+    // Ledgers written before the official/simulator identity distinction have
+    // no identityKind/simulatorIdentityEvidence fields, so their evidence
+    // digest was computed without them. Accept that legacy digest only for
+    // official-identity (scoped rule) entries; simulator entries must carry
+    // the current digest covering the new fields.
+    internal static bool IsEvidenceDigestValid(string id, MsfsAirportFacilityReference? facility,
+        MsfsAirportMappingEvidence evidence)
+    {
+        if (evidence.EvidenceSha256 == EvidenceDigest(id, facility, evidence)) return true;
+        if (evidence.IdentityKind is not ("" or MsfsAirportIdentityKinds.OfficialIdentity)
+            || evidence.SimulatorIdentityEvidence is not null)
+            return false;
+        var legacy = evidence with
+        {
+            IdentityKind = "", SimulatorIdentityEvidence = null
+        };
+        return evidence.EvidenceSha256 == LegacyEvidenceDigest(id, facility, legacy);
+    }
+
+    private static string LegacyEvidenceDigest(string id, MsfsAirportFacilityReference? facility,
+        MsfsAirportMappingEvidence evidence) =>
+        // Anonymous projection in the pre-distinction property order, so the
+        // serialized bytes match what older ledgers digested.
+        Digest(new
+        {
+            id,
+            facility,
+            evidence = new
+            {
+                evidence.Source,
+                evidence.InventoryStatus,
+                evidence.FacilityStatus,
+                evidence.MatchMethod,
+                evidence.HumanReviewed,
+                evidence.AutoVerified,
+                evidence.SourceScanSha256,
+                evidence.AutoVerificationRule,
+                evidence.AutoVerificationChecks,
+                evidence.DecisionReason,
+                EvidenceSha256 = "",
+                evidence.FacilityKey,
+                evidence.InventoryRecordCount,
+                evidence.FacilityRecordCount,
+                evidence.ScopedIdentityEvidence
+            }
+        });
 
     internal static bool IsValidAudit(MsfsAirportMappingEntry entry, AirportCatalog catalog)
     {
@@ -379,6 +451,6 @@ public static class MainlandScopedAirportMapping
             Longitude = p.InventoryLongitude, ElevationM = p.InventoryElevationM
         };
         return IdentityIssue(reference, airport, facility, inventory) == ""
-            && e.EvidenceSha256 == EvidenceDigest(airport.Id, facility, e);
+            && IsEvidenceDigestValid(airport.Id, facility, e);
     }
 }

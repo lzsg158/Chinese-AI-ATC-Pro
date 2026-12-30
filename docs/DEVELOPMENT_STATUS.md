@@ -1,8 +1,12 @@
-## 2026-12-30 · PC-04 ZBAA 默认地景目视复测通过
+## 2026-12-30 · PC-01 方案 A 模拟器身份核验机制（离线实现，未通过）
 
-- PC-04 首次 SDK ZBAA 设施读取结果 complete：3 跑道、5009 滑行节点、6524 滑行路径、384 机位、106 廊桥记录。用户随后进入 ZBAA 并确认默认地景，三张实机截图可见三条平行跑道、滑行网络、机坪、远机位、廊桥及机场名称标记，完成单机场抽样目视核对。PC-04 在该范围通过。
-- 证据及细节见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。40 条廊桥/机位关联保持未知；未逐个核对全部设施、未独立读取地景包 ID 或本机 summary.md，不声明第三方地景兼容或机场映射全覆盖。仅补录文档，未改源码、机场数据或其他结论，未重跑 CI。
-- 当前电脑验证 **6/22**（PC-19、PC-15、PC-02、PC-22、PC-03、PC-04）。PC-01 仍由 Muse 处理；PC-05 按顺序为下一项，但只有离线地图可先测，完整滑行路线/绿色箭头/HUD 等须继续开发；PC-20 有真实端点与凭据时可独立验证。当前可开始 2 项（PC-01、PC-20）；开发统计 44 模块 17/26/1/0、140 项 71/67/1/1、完整产品验收 0/44、`LIVE_MSFS_VALIDATION=NOT_RUN` 不变。
+- 规则调整（lin 指令）：恢复项目最初方案 A，以 MSFS 2024 游戏内实际机场设施为运行基础、自建空管体系，现实民航官方 ICAO 资料不再是模拟器机场绑定的强制前置条件；停止大规模搜索官方代码表。现有 71 条官方身份核验成果保留，4 条官方轨冲突（ZUGY/ZUUU/ZUTF Region 冲突、ZYCC SDK 旧名）不变。
+- 身份区分：账本证据新增 `identityKind`（`official-identity` / `simulator-facility-identity`）与 `simulatorIdentityEvidence`，账本新增派生计数 `officialIdentityVerifiedCount` / `simulatorIdentityVerifiedCount`；Schema 同步。旧账本（无 identityKind、旧证据摘要）仍可加载校验，计数加载时重算；模拟器条目证据摘要覆盖新字段，篡改 fail-closed。模拟器身份不宣称游戏标识等于官方 ICAO 代码。
+- 新机制 `SimulatorFacilityIdentityMapping`（规则 `simulator-facility-identity-v1`）与官方阶段共用同一严格扫描解析（完整全球清单、候选范围、原始 SHA 绑定、设施结果完整、坐标一致）。绑定条件：精确同名唯一或 41 条固化别名表、Region 等于标识前缀、标识为 Z 开头四字母、无明确国别冲突、设施至少一条跑道、证据摘要绑定。官方参考机场不被模拟器阶段触碰。
+- 离线分类（528 根清单复算，设施完整性/国别以 Windows 重跑为准）：官方轨 75（71 已核验 + 4 冲突）；模拟器可绑定预计 92（精确同名 51，含 ZSOF 合肥新桥；别名 41）；冲突 7（ZBLA/ZULS/ZUCK/ZUXC Region 冲突，ZSYT 莱山/ZPPP 巫家坝/ZSQD 流亭为旧机场设施），逐条保留原始 SDK 数据记 ambiguous；不可用 96（92 无候选 + ZHEC/ZHES/ZSGZ/ZUZY 无 SDK 根），明确记录 unavailable 不虚报覆盖。预计上限已核验 163/270、冲突 11、不可用 96，实际以重跑为准。
+- CLI 新增 `apply-simulator-identities`：先官方阶段再模拟器阶段，一次生成独立账本，不覆盖基线/已有账本。Host 导入校验、当前机场自动识别、目的地解析均只接受 verified 条目，模拟器身份绑定后可被识别/解析，ambiguous/unavailable 永不猜测。覆盖报告分列官方/模拟器核验数。
+- 测试：Core 1568 通过、1 不确定、0 失败；Host.Core 485 通过、0 失败（进程内 MSTest 运行器，沙箱回环限制，CI 以 vstest 全量为准）。新增 5 用例覆盖分类、Region/无跑道冲突、篡改拒绝、旧账本兼容、别名/冲突表唯一性。
+- 边界：本机无原始扫描文件，未生成新账本；账本重跑、Host 实际导入与当前机场识别实机验证待 Windows 侧 DeepSeek 执行。PC-01 未通过，不预填通过；电脑验证 5/22（PC-03 已通过，保留 GPT 记录 `0d1f9c3`），完整验收 0/44，`LIVE_MSFS_VALIDATION=NOT_RUN`。
 
 ## 2026-12-30 · PC-03 第二机模实机验收通过
 

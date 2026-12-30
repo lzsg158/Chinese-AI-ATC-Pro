@@ -7,8 +7,10 @@ namespace ChineseAiAtc.Host.Core;
 
 /// <summary>
 /// Resolves a SimBrief/ICAO destination to a project airport record ID using only
-/// human-verified mapping-ledger entries. Pending, ambiguous or unverified facilities
-/// are never used to guess a record ID.
+/// verified mapping-ledger entries (official identity or plan A simulator
+/// facility identity; the simulator ident is the operational key either way).
+/// Pending, ambiguous, unavailable or unverified facilities are never used to
+/// guess a record ID.
 /// </summary>
 public sealed class HostDestinationAirportResolver
 {

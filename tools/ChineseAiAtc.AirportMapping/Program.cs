@@ -9,6 +9,7 @@ static int Usage()
     Console.Error.WriteLine("用法：");
     Console.Error.WriteLine("  airport-mapping apply --scan <scan.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
     Console.Error.WriteLine("  airport-mapping apply-mainland-identities --inventory <inventory.jsonl> --summary <airport-summary.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
+    Console.Error.WriteLine("  airport-mapping apply-simulator-identities --inventory <inventory.jsonl> --summary <airport-summary.jsonl> --catalog <airport-catalog.json> --ledger <baseline-ledger.json> --output <generated-ledger.json>");
     Console.Error.WriteLine("  airport-mapping report --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <coverage-report.md> [--json-output <coverage-report.json>]");
     Console.Error.WriteLine("  airport-mapping search-facilities --scan <msfs-airport-scan.jsonl> [--query <text>] [--country <name>] [--region <ICAO-region>] [--limit <1-1000>]");
     Console.Error.WriteLine("  airport-mapping review-facility --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --decision <approved|rejected> --reviewer <id> [--selected-facility-key <ICAO|REGION>] [--scan <complete-scan.jsonl>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
@@ -103,6 +104,48 @@ try
         Console.WriteLine($"新增设施身份核验：{applied.Ledger.VerifiedMatchCount - baseline.VerifiedMatchCount}");
         Console.WriteLine($"账本已核验：{applied.Ledger.VerifiedMatchCount}/{applied.Ledger.AirportCount}");
         Console.WriteLine("未证明完整大陆覆盖、全球设施扫描或地景目视核验；未修改原账本。");
+        Console.WriteLine($"输出：{output}");
+        return 0;
+    }
+
+    if (command == "apply-simulator-identities")
+    {
+        // Plan A: official-identity phase first (71 verified preserved),
+        // then simulator-facility identity for the remaining airports.
+        // Conflicts stay ambiguous, missing facilities stay unavailable;
+        // nothing is guessed and the baseline ledger is never overwritten.
+        string[] allowed = ["--inventory", "--summary", "--catalog", "--ledger", "--output"];
+        if (options.Count != allowed.Length || options.Keys.Any(key => !allowed.Contains(key, StringComparer.OrdinalIgnoreCase)))
+            return Usage();
+        var inventory = Path.GetFullPath(Required(options, "--inventory"));
+        var summary = Path.GetFullPath(Required(options, "--summary"));
+        var catalogPath = Path.GetFullPath(Required(options, "--catalog"));
+        var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
+        var output = Path.GetFullPath(Required(options, "--output"));
+        ValidateLedgerForWrite(output, inventory, summary, catalogPath, ledgerPath);
+        if (File.Exists(output))
+            throw new InvalidOperationException("输出账本已存在；为保留证据请使用新文件名。");
+        if (new FileInfo(inventory).Length > 128 * 1024 * 1024 || new FileInfo(summary).Length > 16 * 1024 * 1024)
+            throw new InvalidDataException("输入扫描证据过大。");
+        var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
+        var baseline = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
+        var inventoryBytes = File.ReadAllBytes(inventory);
+        var summaryBytes = File.ReadAllBytes(summary);
+        var official = MainlandScopedAirportMapping.Apply(catalog, baseline, inventoryBytes, summaryBytes);
+        var simulator = SimulatorFacilityIdentityMapping.Apply(catalog, official.Ledger, inventoryBytes, summaryBytes);
+        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+        var content = new UTF8Encoding(false).GetBytes(MsfsAirportMappingLedgerJson.Serialize(simulator.Ledger));
+        using (var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            stream.Write(content);
+        foreach (var decision in official.Decisions)
+            Console.WriteLine($"[official] {decision.AirportRecordId} {decision.Icao}: {decision.Status}");
+        foreach (var decision in simulator.Decisions)
+            Console.WriteLine($"[simulator] {decision.AirportRecordId} {decision.Icao}: {decision.Status}");
+        Console.WriteLine($"官方身份核验：{simulator.Ledger.OfficialIdentityVerifiedCount}");
+        Console.WriteLine($"模拟器设施身份核验：{simulator.Ledger.SimulatorIdentityVerifiedCount}");
+        Console.WriteLine($"账本已核验：{simulator.Ledger.VerifiedMatchCount}/{simulator.Ledger.AirportCount}");
+        Console.WriteLine($"冲突/歧义：{simulator.Ledger.AmbiguousMatchCount}，不可用：{simulator.Ledger.UnavailableMatchCount}，待处理：{simulator.Ledger.PendingMatchCount}");
+        Console.WriteLine("模拟器身份不等于官方 ICAO 身份；未证明地景目视核验；未修改原账本。");
         Console.WriteLine($"输出：{output}");
         return 0;
     }

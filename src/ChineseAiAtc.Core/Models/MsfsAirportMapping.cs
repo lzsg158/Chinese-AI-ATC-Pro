@@ -41,6 +41,19 @@ public static class MsfsAirportMappingVerificationRules
     });
 }
 
+/// <summary>
+/// Identity basis of a verified binding (plan A, 2026-12-30). Official identity
+/// is backed by a curated real-world official source; simulator facility
+/// identity is backed only by MSFS 2024 facility evidence and never claims
+/// the simulator ident is the real-world official ICAO code. Empty means a
+/// legacy entry written before the distinction existed.
+/// </summary>
+public static class MsfsAirportIdentityKinds
+{
+    public const string OfficialIdentity = "official-identity";
+    public const string SimulatorFacilityIdentity = "simulator-facility-identity";
+}
+
 public sealed record MsfsAirportMappingLedger
 {
     public int SchemaVersion { get; init; } = 2;
@@ -57,6 +70,12 @@ public sealed record MsfsAirportMappingLedger
     public int NoExactNameCandidateCount { get; init; }
     public int RejectedCandidateCount { get; init; }
     public int UnavailableMatchCount { get; init; }
+    // Derived identity-kind split of VerifiedMatchCount. Optional in older
+    // ledgers; recalculated on load so pre-plan-A ledgers keep validating.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int OfficialIdentityVerifiedCount { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int SimulatorIdentityVerifiedCount { get; init; }
     public List<MsfsAirportMappingEntry> AirportMappings { get; init; } = [];
 }
 
@@ -143,6 +162,31 @@ public sealed record MsfsAirportMappingEvidence
     public int FacilityRecordCount { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public MsfsScopedIdentityEvidence? ScopedIdentityEvidence { get; init; }
+    // MsfsAirportIdentityKinds value; empty only on legacy entries.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public string IdentityKind { get; init; } = string.Empty;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MsfsSimulatorIdentityEvidence? SimulatorIdentityEvidence { get; init; }
+}
+
+/// <summary>
+/// Simulator-facility identity evidence (plan A). Carries no official source:
+/// the binding rests on the MSFS facility scan alone, bound to the raw scan
+/// hashes and the inventory coordinates of the bound facility.
+/// </summary>
+public sealed record MsfsSimulatorIdentityEvidence
+{
+    public string Scope { get; init; } = string.Empty;
+    public string InventorySha256 { get; init; } = string.Empty;
+    public string SummarySha256 { get; init; } = string.Empty;
+    public string InventoryRegion { get; init; } = string.Empty;
+    public double InventoryLatitude { get; init; }
+    public double InventoryLongitude { get; init; }
+    public double InventoryElevationM { get; init; }
+    // exact-name | curated-alias | conflict-review | no-candidate
+    public string MatchBasis { get; init; } = string.Empty;
+    public string CatalogName { get; init; } = string.Empty;
+    public string FacilityName { get; init; } = string.Empty;
 }
 
 public sealed record MsfsScopedIdentityEvidence

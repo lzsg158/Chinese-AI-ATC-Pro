@@ -9,6 +9,8 @@ public sealed record AirportMappingCoverageReport
     public int LedgerAirportCount { get; init; }
     public int FacilityVerifiedCount { get; init; }
     public int AutoVerifiedCount { get; init; }
+    public int OfficialIdentityVerifiedCount { get; init; }
+    public int SimulatorIdentityVerifiedCount { get; init; }
     public int HumanVerifiedCount { get; init; }
     public int PendingCount { get; init; }
     public int SuggestedCount { get; init; }

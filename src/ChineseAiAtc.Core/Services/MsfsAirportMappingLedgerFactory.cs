@@ -68,6 +68,18 @@ public static class MsfsAirportMappingLedgerJson
         {
             throw new JsonException($"Unsupported MSFS mapping ledger schema version: {version}.");
         }
+        else
+        {
+            // Identity-kind counts are derived; ledgers written before the
+            // official/simulator distinction omit them. Recalculate only
+            // those two counts so legacy ledgers keep validating.
+            var recalculated = MsfsAirportMappingLedgerFactory.Recalculate(ledger);
+            ledger = ledger with
+            {
+                OfficialIdentityVerifiedCount = recalculated.OfficialIdentityVerifiedCount,
+                SimulatorIdentityVerifiedCount = recalculated.SimulatorIdentityVerifiedCount
+            };
+        }
 
         return ledger;
     }
@@ -133,6 +145,12 @@ public static class MsfsAirportMappingLedgerFactory
             NoExactNameCandidateCount = validEntries.Count(entry => entry.MatchStatus == MsfsAirportMappingStatuses.NoExactNameCandidate),
             RejectedCandidateCount = validEntries.Count(entry => entry.MatchStatus == MsfsAirportMappingStatuses.CandidateRejected),
             UnavailableMatchCount = validEntries.Count(entry => entry.MatchStatus == MsfsAirportMappingStatuses.Unavailable),
+            OfficialIdentityVerifiedCount = validEntries.Count(entry =>
+                entry.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
+                && entry.Evidence?.AutoVerificationRule == MainlandScopedAirportMapping.Rule),
+            SimulatorIdentityVerifiedCount = validEntries.Count(entry =>
+                entry.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
+                && entry.Evidence?.IdentityKind == MsfsAirportIdentityKinds.SimulatorFacilityIdentity),
             Status = entries.Count > 0 && validEntries.Count == entries.Count && verified == entries.Count
                 ? "complete"
                 : validEntries.Any(entry => entry.MatchStatus is
@@ -268,6 +286,10 @@ public static class MsfsAirportMappingLedgerValidator
         if (ledger.NoExactNameCandidateCount != recalculated.NoExactNameCandidateCount) issues.Add("NO_EXACT_NAME_COUNT_MISMATCH");
         if (ledger.RejectedCandidateCount != recalculated.RejectedCandidateCount) issues.Add("REJECTED_CANDIDATE_COUNT_MISMATCH");
         if (ledger.UnavailableMatchCount != recalculated.UnavailableMatchCount) issues.Add("UNAVAILABLE_MATCH_COUNT_MISMATCH");
+        if (ledger.OfficialIdentityVerifiedCount != recalculated.OfficialIdentityVerifiedCount)
+            issues.Add("OFFICIAL_IDENTITY_COUNT_MISMATCH");
+        if (ledger.SimulatorIdentityVerifiedCount != recalculated.SimulatorIdentityVerifiedCount)
+            issues.Add("SIMULATOR_IDENTITY_COUNT_MISMATCH");
         if (ledger.Status != recalculated.Status) issues.Add("LEDGER_STATUS_MISMATCH");
 
         return issues;
@@ -319,8 +341,18 @@ public static class MsfsAirportMappingLedgerValidator
         if (evidence.FacilityStatus is not ("complete" or "partial" or "unavailable"))
             issues.Add($"INVALID_EVIDENCE_FACILITY_STATUS:{entry.AirportRecordId}");
         if (evidence.MatchMethod is not ("exact-normalized-name" or "manual-review" or "manual-review-candidate"
-            or MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique or MainlandScopedAirportMapping.Rule))
+            or MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique or MainlandScopedAirportMapping.Rule
+            or SimulatorFacilityIdentityMapping.Rule))
             issues.Add($"INVALID_EVIDENCE_MATCH_METHOD:{entry.AirportRecordId}");
+        if (evidence.IdentityKind is not ("" or MsfsAirportIdentityKinds.OfficialIdentity
+                or MsfsAirportIdentityKinds.SimulatorFacilityIdentity))
+            issues.Add($"INVALID_IDENTITY_KIND:{entry.AirportRecordId}");
+        if (evidence.IdentityKind == MsfsAirportIdentityKinds.SimulatorFacilityIdentity
+            && evidence.ScopedIdentityEvidence is not null)
+            issues.Add($"SIMULATOR_IDENTITY_WITH_OFFICIAL_EVIDENCE:{entry.AirportRecordId}");
+        if (evidence.IdentityKind == MsfsAirportIdentityKinds.OfficialIdentity
+            && evidence.SimulatorIdentityEvidence is not null)
+            issues.Add($"OFFICIAL_IDENTITY_WITH_SIMULATOR_EVIDENCE:{entry.AirportRecordId}");
         if (!string.IsNullOrEmpty(evidence.EvidenceSha256)
             && !MsfsAirportMappingEvidenceDigest.IsValid(evidence.EvidenceSha256))
             issues.Add($"INVALID_EVIDENCE_SHA256:{entry.AirportRecordId}");
@@ -342,6 +374,11 @@ public static class MsfsAirportMappingLedgerValidator
         {
             if (!MainlandScopedAirportMapping.IsValidAudit(entry, catalog))
                 issues.Add($"INVALID_SCOPED_IDENTITY_VERIFICATION_AUDIT:{entry.AirportRecordId}");
+        }
+        else if (evidence.AutoVerified && evidence.AutoVerificationRule == SimulatorFacilityIdentityMapping.Rule)
+        {
+            if (!SimulatorFacilityIdentityMapping.IsValidAudit(entry, catalog))
+                issues.Add($"INVALID_SIMULATOR_IDENTITY_VERIFICATION_AUDIT:{entry.AirportRecordId}");
         }
         else if (evidence.AutoVerified)
         {
@@ -371,6 +408,11 @@ public static class MsfsAirportMappingLedgerValidator
                     != (evidence.AutoVerificationChecks ?? []).Count
                 || string.IsNullOrWhiteSpace(evidence.DecisionReason))
                 issues.Add($"INVALID_AUTOMATIC_VERIFICATION_AUDIT:{entry.AirportRecordId}");
+        }
+        else if (evidence.MatchMethod == SimulatorFacilityIdentityMapping.Rule)
+        {
+            if (!SimulatorFacilityIdentityMapping.IsValidDecisionEvidence(entry, catalog))
+                issues.Add($"INVALID_SIMULATOR_IDENTITY_DECISION_EVIDENCE:{entry.AirportRecordId}");
         }
         else if (!string.IsNullOrEmpty(evidence.AutoVerificationRule)
             || (evidence.AutoVerificationChecks?.Count ?? 0) != 0
@@ -406,7 +448,7 @@ public static class MsfsAirportMappingLedgerValidator
                     && entry.Evidence is
                     {
                         AutoVerified: true,
-                        AutoVerificationRule: MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique or MainlandScopedAirportMapping.Rule
+                        AutoVerificationRule: MsfsAirportMappingVerificationRules.ExactNameChinaCountryIcaoRegionUnique or MainlandScopedAirportMapping.Rule or SimulatorFacilityIdentityMapping.Rule
                     };
                 if (entry.Facility is null || (entry.CandidateFacilities?.Count ?? 0) != 0
                     || entry.FacilityVerificationStatus != MsfsAirportFacilityVerificationStatuses.Verified

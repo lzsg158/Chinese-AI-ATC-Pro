@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "generatedFrom": "data/airport-catalog.json 270 条目录减去 MainlandScopedAirportMapping.References 75 条与 11 条排除冲突机场后的剩余 184 条。2026-12-30 Windows 侧在 main d9850a7 重跑账本确认正式核验 71/270（账本 source-identity-ledger-d9850a7-20261230.json，SHA-256 75F05E6864E3766D24746FE9D620F37E1DC911A597C066B91B0607D5E4ABC486），新增通过 ZBYC/ZBDT/ZBER，冲突 4 条不变，PC-01 未通过。本轮两条线：(1) 50 条精确同名 sdkCandidate 批量查官方 ICAO 来源，未找到公开官方全量表覆盖国内机场，录入 0 条，逐条 officialSourceSearch 注明已查来源；其中 ZWTP/ZLUU 与非官方列表不一致，标记疑似非官方 SDK 代码。(2) 133 条无精确同名用 528 根别名匹配（去后缀互为包含/英文名，唯一无歧义），新登记 41 条 sdk-alias-match，剩余 92 条仍无候选；巴丹吉林→吉林机场为包含假阳性已排除。别名登记仅为 SDK 设施证据，不录入 References。",
+  "generatedFrom": "方案 A（lin 2026-12-30）：以 MSFS 2024 游戏内实际机场设施为运行基础，现实官方 ICAO 资料不再是绑定前置条件，停止搜索官方代码表。71 条官方身份核验保留（75 参考中 4 条冲突 ZUGY/ZUUU/ZUTF/ZYCC 不变）。本登记 184 条按模拟器身份分类：50 条精确同名唯一匹配、41 条别名唯一匹配（已固化为 SimulatorFacilityIdentityMapping.CuratedAliases），92 条候选扫描中无模拟器设施候选、1 条 ZHEC 有官方 ICAO 但游戏无根，后两类记为不可用。另 11 条排除机场逐条审核：ZSOF 合肥新桥精确同名可模拟器绑定；ZBLA/ZULS/ZUCK/ZUXC Region 冲突、ZSYT/ZPPP/ZSQD 旧机场设施冲突，保持冲突不绑定；ZHES/ZSGZ/ZUZY 无 SDK 根记不可用。绑定须 Windows 侧用原始 inventory/summary 重跑 apply-simulator-identities，设施完整性（跑道等）与国别冲突以重跑为准，预计上限官方 71 + 模拟器 92 = 163/270，冲突 11、不可用 96。",
   "counts": {
     "catalogTotal": 270,
     "references": 75,
     "excludedConflicts": 11,
     "total": 184,
-    "officialIcaoNoSdkRoot": 1,
-    "sdkExactNameMatchPendingOfficialIcao": 50,
-    "sdkAliasMatchPendingOfficialIcao": 41,
-    "pendingOfficialIcaoAndSdkName": 92
+    "simulatorBindableExactName": 50,
+    "simulatorBindableCuratedAlias": 41,
+    "unavailableNoSimulatorCandidate": 92,
+    "unavailableOfficialIcaoNoSdkRoot": 1
   },
-  "nextStep": "正式核验 71/270，剩余 199 待处理，PC-01 未通过。50 条精确同名与 41 条别名匹配均需官方 ICAO 身份来源（NAIP 或民航管理部门/机场运营方官方表，公开渠道暂未找到）后才能录入 References；92 条另需 SDK 名称证据；ZHEC 需 SDK 出现根记录。证据齐全前不录入、不凑数。",
+  "nextStep": "Windows 侧拉新 main 后用原始 inventory/summary 运行 apply-simulator-identities 生成独立账本，报告官方/模拟器分类实际通过数、冲突与不可用清单；再做 Host 导入新账本与当前机场自动识别、目的地解析实机验证。PC-01 未通过，不预填通过；电脑验证 5/22（PC-03 已通过）。",
   "candidates": [
     {
       "airportRecordId": "CN-APT-0001",
       "catalogName": "阆中古城机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -26,7 +26,7 @@
     {
       "airportRecordId": "CN-APT-0002",
       "catalogName": "阿里普兰机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -36,7 +36,7 @@
     {
       "airportRecordId": "CN-APT-0003",
       "catalogName": "湘西边城机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -46,7 +46,7 @@
     {
       "airportRecordId": "CN-APT-0004",
       "catalogName": "安阳红旗渠机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -64,7 +64,7 @@
     {
       "airportRecordId": "CN-APT-0005",
       "catalogName": "朔州滋润机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -74,7 +74,7 @@
     {
       "airportRecordId": "CN-APT-0006",
       "catalogName": "邢台褡裢机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -91,7 +91,7 @@
     {
       "airportRecordId": "CN-APT-0007",
       "catalogName": "绥芬河东宁机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -101,7 +101,7 @@
     {
       "airportRecordId": "CN-APT-0008",
       "catalogName": "奇台江布拉克机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -111,7 +111,7 @@
     {
       "airportRecordId": "CN-APT-0009",
       "catalogName": "巴里坤大河机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -121,7 +121,7 @@
     {
       "airportRecordId": "CN-APT-0010",
       "catalogName": "铜仁德江机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -131,7 +131,7 @@
     {
       "airportRecordId": "CN-APT-0011",
       "catalogName": "赣州瑞金机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -141,7 +141,7 @@
     {
       "airportRecordId": "CN-APT-0012",
       "catalogName": "蚌埠滕湖机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -159,7 +159,7 @@
     {
       "airportRecordId": "CN-APT-0013",
       "catalogName": "嘉兴南湖机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -169,7 +169,7 @@
     {
       "airportRecordId": "CN-APT-0014",
       "catalogName": "丽水机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -179,7 +179,7 @@
     {
       "airportRecordId": "CN-APT-0015",
       "catalogName": "亳州机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -189,7 +189,7 @@
     {
       "airportRecordId": "CN-APT-0039",
       "catalogName": "东营胜利机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -206,7 +206,7 @@
     {
       "airportRecordId": "CN-APT-0041",
       "catalogName": "安庆天柱山机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -223,7 +223,7 @@
     {
       "airportRecordId": "CN-APT-0045",
       "catalogName": "和静巴音布鲁克机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -233,7 +233,7 @@
     {
       "airportRecordId": "CN-APT-0054",
       "catalogName": "邯郸机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -250,7 +250,7 @@
     {
       "airportRecordId": "CN-APT-0055",
       "catalogName": "玉树巴塘机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -267,7 +267,7 @@
     {
       "airportRecordId": "CN-APT-0056",
       "catalogName": "中卫沙坡头机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -284,7 +284,7 @@
     {
       "airportRecordId": "CN-APT-0058",
       "catalogName": "榆林榆阳机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -301,7 +301,7 @@
     {
       "airportRecordId": "CN-APT-0061",
       "catalogName": "林芝米林机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -318,7 +318,7 @@
     {
       "airportRecordId": "CN-APT-0064",
       "catalogName": "万州五桥机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -328,7 +328,7 @@
     {
       "airportRecordId": "CN-APT-0069",
       "catalogName": "吉安井冈山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -338,7 +338,7 @@
     {
       "airportRecordId": "CN-APT-0070",
       "catalogName": "连城冠豸山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -348,7 +348,7 @@
     {
       "airportRecordId": "CN-APT-0071",
       "catalogName": "池州九华山机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -366,7 +366,7 @@
     {
       "airportRecordId": "CN-APT-0076",
       "catalogName": "菏泽牡丹机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -376,7 +376,7 @@
     {
       "airportRecordId": "CN-APT-0078",
       "catalogName": "白山长白山机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -394,7 +394,7 @@
     {
       "airportRecordId": "CN-APT-0079",
       "catalogName": "锦州锦州湾机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -412,7 +412,7 @@
     {
       "airportRecordId": "CN-APT-0082",
       "catalogName": "张家口宁远机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -422,7 +422,7 @@
     {
       "airportRecordId": "CN-APT-0083",
       "catalogName": "库尔勒梨城机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -440,7 +440,7 @@
     {
       "airportRecordId": "CN-APT-0085",
       "catalogName": "格尔木机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -457,7 +457,7 @@
     {
       "airportRecordId": "CN-APT-0086",
       "catalogName": "固原六盘山机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -474,7 +474,7 @@
     {
       "airportRecordId": "CN-APT-0087",
       "catalogName": "嘉峪关酒泉机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -484,7 +484,7 @@
     {
       "airportRecordId": "CN-APT-0088",
       "catalogName": "汉中城固机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -501,7 +501,7 @@
     {
       "airportRecordId": "CN-APT-0090",
       "catalogName": "铜仁凤凰机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -511,7 +511,7 @@
     {
       "airportRecordId": "CN-APT-0091",
       "catalogName": "襄阳刘集机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -528,7 +528,7 @@
     {
       "airportRecordId": "CN-APT-0092",
       "catalogName": "绵阳南郊机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -546,7 +546,7 @@
     {
       "airportRecordId": "CN-APT-0094",
       "catalogName": "昌都邦达机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -563,7 +563,7 @@
     {
       "airportRecordId": "CN-APT-0096",
       "catalogName": "黔江武陵山机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -580,7 +580,7 @@
     {
       "airportRecordId": "CN-APT-0097",
       "catalogName": "珠海金湾机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -590,7 +590,7 @@
     {
       "airportRecordId": "CN-APT-0099",
       "catalogName": "衡阳南岳机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -600,7 +600,7 @@
     {
       "airportRecordId": "CN-APT-0100",
       "catalogName": "南阳姜营机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -617,7 +617,7 @@
     {
       "airportRecordId": "CN-APT-0101",
       "catalogName": "景德镇罗家机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -635,7 +635,7 @@
     {
       "airportRecordId": "CN-APT-0103",
       "catalogName": "阜阳机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -653,7 +653,7 @@
     {
       "airportRecordId": "CN-APT-0104",
       "catalogName": "衢州机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -670,7 +670,7 @@
     {
       "airportRecordId": "CN-APT-0106",
       "catalogName": "大庆萨尔图机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -687,7 +687,7 @@
     {
       "airportRecordId": "CN-APT-0107",
       "catalogName": "通化三源浦机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -697,7 +697,7 @@
     {
       "airportRecordId": "CN-APT-0108",
       "catalogName": "长治王村机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -715,7 +715,7 @@
     {
       "airportRecordId": "CN-APT-0110",
       "catalogName": "唐山三女河机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -725,7 +725,7 @@
     {
       "airportRecordId": "CN-APT-0111",
       "catalogName": "阿克苏红旗坡机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -743,7 +743,7 @@
     {
       "airportRecordId": "CN-APT-0112",
       "catalogName": "庆阳机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -760,7 +760,7 @@
     {
       "airportRecordId": "CN-APT-0113",
       "catalogName": "常德桃花源机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -770,7 +770,7 @@
     {
       "airportRecordId": "CN-APT-0114",
       "catalogName": "柳州白莲机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -787,7 +787,7 @@
     {
       "airportRecordId": "CN-APT-0115",
       "catalogName": "宜宾五粮液机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -797,7 +797,7 @@
     {
       "airportRecordId": "CN-APT-0118",
       "catalogName": "毕节飞雄机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -807,7 +807,7 @@
     {
       "airportRecordId": "CN-APT-0119",
       "catalogName": "延安南泥湾机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -817,7 +817,7 @@
     {
       "airportRecordId": "CN-APT-0120",
       "catalogName": "海西德令哈机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -827,7 +827,7 @@
     {
       "airportRecordId": "CN-APT-0121",
       "catalogName": "阿里昆莎机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -844,7 +844,7 @@
     {
       "airportRecordId": "CN-APT-0122",
       "catalogName": "济宁大安机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -854,7 +854,7 @@
     {
       "airportRecordId": "CN-APT-0124",
       "catalogName": "台州路桥机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -864,7 +864,7 @@
     {
       "airportRecordId": "CN-APT-0126",
       "catalogName": "营口兰旗机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -881,7 +881,7 @@
     {
       "airportRecordId": "CN-APT-0127",
       "catalogName": "三明沙县机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -891,7 +891,7 @@
     {
       "airportRecordId": "CN-APT-0128",
       "catalogName": "十堰武当山机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -909,7 +909,7 @@
     {
       "airportRecordId": "CN-APT-0129",
       "catalogName": "三沙永兴机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -927,7 +927,7 @@
     {
       "airportRecordId": "CN-APT-0130",
       "catalogName": "信阳明港机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -937,7 +937,7 @@
     {
       "airportRecordId": "CN-APT-0131",
       "catalogName": "重庆巫山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -947,7 +947,7 @@
     {
       "airportRecordId": "CN-APT-0132",
       "catalogName": "九江庐山机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -964,7 +964,7 @@
     {
       "airportRecordId": "CN-APT-0134",
       "catalogName": "鞍山腾鳌机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -974,7 +974,7 @@
     {
       "airportRecordId": "CN-APT-0135",
       "catalogName": "赤峰玉龙机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -992,7 +992,7 @@
     {
       "airportRecordId": "CN-APT-0136",
       "catalogName": "吕梁大武机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1002,7 +1002,7 @@
     {
       "airportRecordId": "CN-APT-0137",
       "catalogName": "秦皇岛北戴河机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1012,7 +1012,7 @@
     {
       "airportRecordId": "CN-APT-0138",
       "catalogName": "安康富强机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1022,7 +1022,7 @@
     {
       "airportRecordId": "CN-APT-0139",
       "catalogName": "天水麦积山机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1039,7 +1039,7 @@
     {
       "airportRecordId": "CN-APT-0140",
       "catalogName": "兴义万峰林机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1057,7 +1057,7 @@
     {
       "airportRecordId": "CN-APT-0141",
       "catalogName": "南充高坪机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1075,7 +1075,7 @@
     {
       "airportRecordId": "CN-APT-0142",
       "catalogName": "日喀则和平机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1093,7 +1093,7 @@
     {
       "airportRecordId": "CN-APT-0144",
       "catalogName": "百色巴马机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1110,7 +1110,7 @@
     {
       "airportRecordId": "CN-APT-0145",
       "catalogName": "怀化芷江机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1128,7 +1128,7 @@
     {
       "airportRecordId": "CN-APT-0153",
       "catalogName": "果洛玛沁机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1138,7 +1138,7 @@
     {
       "airportRecordId": "CN-APT-0154",
       "catalogName": "白城长安机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1148,7 +1148,7 @@
     {
       "airportRecordId": "CN-APT-0155",
       "catalogName": "重庆仙女山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1158,7 +1158,7 @@
     {
       "airportRecordId": "CN-APT-0156",
       "catalogName": "鸡西兴凯湖机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1175,7 +1175,7 @@
     {
       "airportRecordId": "CN-APT-0157",
       "catalogName": "通辽机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1192,7 +1192,7 @@
     {
       "airportRecordId": "CN-APT-0158",
       "catalogName": "丹东浪头机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1210,7 +1210,7 @@
     {
       "airportRecordId": "CN-APT-0159",
       "catalogName": "伊犁伊宁国际机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1228,7 +1228,7 @@
     {
       "airportRecordId": "CN-APT-0161",
       "catalogName": "金昌金川机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1246,7 +1246,7 @@
     {
       "airportRecordId": "CN-APT-0162",
       "catalogName": "凯里黄平机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1256,7 +1256,7 @@
     {
       "airportRecordId": "CN-APT-0164",
       "catalogName": "大理凤仪机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1274,7 +1274,7 @@
     {
       "airportRecordId": "CN-APT-0165",
       "catalogName": "惠州平潭机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1284,7 +1284,7 @@
     {
       "airportRecordId": "CN-APT-0166",
       "catalogName": "梧州西江机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1294,7 +1294,7 @@
     {
       "airportRecordId": "CN-APT-0167",
       "catalogName": "永州零陵机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1312,7 +1312,7 @@
     {
       "airportRecordId": "CN-APT-0168",
       "catalogName": "神农架红坪机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1322,7 +1322,7 @@
     {
       "airportRecordId": "CN-APT-0173",
       "catalogName": "海西茫崖机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1332,7 +1332,7 @@
     {
       "airportRecordId": "CN-APT-0174",
       "catalogName": "忻州五台山机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1349,7 +1349,7 @@
     {
       "airportRecordId": "CN-APT-0175",
       "catalogName": "承德普宁机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1359,7 +1359,7 @@
     {
       "airportRecordId": "CN-APT-0176",
       "catalogName": "上饶三清山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1369,7 +1369,7 @@
     {
       "airportRecordId": "CN-APT-0177",
       "catalogName": "松原查干湖机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1379,7 +1379,7 @@
     {
       "airportRecordId": "CN-APT-0178",
       "catalogName": "芜湖宣州机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1389,7 +1389,7 @@
     {
       "airportRecordId": "CN-APT-0179",
       "catalogName": "山南隆子机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1399,7 +1399,7 @@
     {
       "airportRecordId": "CN-APT-0180",
       "catalogName": "朝阳机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1416,7 +1416,7 @@
     {
       "airportRecordId": "CN-APT-0181",
       "catalogName": "乌兰浩特义勒力特机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1434,7 +1434,7 @@
     {
       "airportRecordId": "CN-APT-0182",
       "catalogName": "黑河瑷珲机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1444,7 +1444,7 @@
     {
       "airportRecordId": "CN-APT-0183",
       "catalogName": "克拉玛依古海机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1462,7 +1462,7 @@
     {
       "airportRecordId": "CN-APT-0184",
       "catalogName": "张掖甘州机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1479,7 +1479,7 @@
     {
       "airportRecordId": "CN-APT-0185",
       "catalogName": "安顺黄果树机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1496,7 +1496,7 @@
     {
       "airportRecordId": "CN-APT-0186",
       "catalogName": "九寨黄龙机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1513,7 +1513,7 @@
     {
       "airportRecordId": "CN-APT-0187",
       "catalogName": "保山云瑞机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1530,7 +1530,7 @@
     {
       "airportRecordId": "CN-APT-0188",
       "catalogName": "佛山沙堤机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1547,7 +1547,7 @@
     {
       "airportRecordId": "CN-APT-0189",
       "catalogName": "河池金城江机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1557,7 +1557,7 @@
     {
       "airportRecordId": "CN-APT-0190",
       "catalogName": "宜春明月山机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1574,7 +1574,7 @@
     {
       "airportRecordId": "CN-APT-0193",
       "catalogName": "日照山字河机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1584,7 +1584,7 @@
     {
       "airportRecordId": "CN-APT-0194",
       "catalogName": "临汾尧都机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1594,7 +1594,7 @@
     {
       "airportRecordId": "CN-APT-0195",
       "catalogName": "邵阳武冈机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1604,7 +1604,7 @@
     {
       "airportRecordId": "CN-APT-0196",
       "catalogName": "海北祁连机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1614,7 +1614,7 @@
     {
       "airportRecordId": "CN-APT-0197",
       "catalogName": "荆州沙市机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1632,7 +1632,7 @@
     {
       "airportRecordId": "CN-APT-0198",
       "catalogName": "日喀则定日机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1642,7 +1642,7 @@
     {
       "airportRecordId": "CN-APT-0199",
       "catalogName": "长海大长山岛机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1660,7 +1660,7 @@
     {
       "airportRecordId": "CN-APT-0200",
       "catalogName": "锡林浩特机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1677,7 +1677,7 @@
     {
       "airportRecordId": "CN-APT-0201",
       "catalogName": "哈密伊州机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1695,7 +1695,7 @@
     {
       "airportRecordId": "CN-APT-0202",
       "catalogName": "甘南夏河机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1705,7 +1705,7 @@
     {
       "airportRecordId": "CN-APT-0203",
       "catalogName": "六盘水月照机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1715,7 +1715,7 @@
     {
       "airportRecordId": "CN-APT-0204",
       "catalogName": "梅州梅县机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1725,7 +1725,7 @@
     {
       "airportRecordId": "CN-APT-0205",
       "catalogName": "达州金垭机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1735,7 +1735,7 @@
     {
       "airportRecordId": "CN-APT-0206",
       "catalogName": "普洱思茅机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1752,7 +1752,7 @@
     {
       "airportRecordId": "CN-APT-0209",
       "catalogName": "大兴安岭鄂伦春机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1769,7 +1769,7 @@
     {
       "airportRecordId": "CN-APT-0210",
       "catalogName": "岳阳三荷机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1779,7 +1779,7 @@
     {
       "airportRecordId": "CN-APT-0211",
       "catalogName": "玉林福绵机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1789,7 +1789,7 @@
     {
       "airportRecordId": "CN-APT-0212",
       "catalogName": "鄂州花湖国际机场",
-      "status": "official-icao-no-sdk-root",
+      "status": "unavailable-official-icao-no-sdk-root",
       "icao": "ZHEC",
       "sdkName": null,
       "source": "CAAC AIP CHINA AD 1.3 机场索引（公开镜像 PDF：https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/flex013/uploads/navigraph1/original/3X/7/a/7ad4da026dac1bb5e74c0a9463ccc5ed88320d89.pdf）",
@@ -1799,7 +1799,7 @@
     {
       "airportRecordId": "CN-APT-0213",
       "catalogName": "伊春林都机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1809,7 +1809,7 @@
     {
       "airportRecordId": "CN-APT-0215",
       "catalogName": "库车龟兹机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1827,7 +1827,7 @@
     {
       "airportRecordId": "CN-APT-0216",
       "catalogName": "泸州云龙机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1845,7 +1845,7 @@
     {
       "airportRecordId": "CN-APT-0217",
       "catalogName": "迪庆香格里拉机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1863,7 +1863,7 @@
     {
       "airportRecordId": "CN-APT-0218",
       "catalogName": "潍坊机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1880,7 +1880,7 @@
     {
       "airportRecordId": "CN-APT-0220",
       "catalogName": "陇南成县机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1890,7 +1890,7 @@
     {
       "airportRecordId": "CN-APT-0221",
       "catalogName": "遵义茅台机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1900,7 +1900,7 @@
     {
       "airportRecordId": "CN-APT-0222",
       "catalogName": "郴州北湖机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1910,7 +1910,7 @@
     {
       "airportRecordId": "CN-APT-0223",
       "catalogName": "韶关丹霞机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1920,7 +1920,7 @@
     {
       "airportRecordId": "CN-APT-0224",
       "catalogName": "漠河古莲机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1938,7 +1938,7 @@
     {
       "airportRecordId": "CN-APT-0225",
       "catalogName": "乌海机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1955,7 +1955,7 @@
     {
       "airportRecordId": "CN-APT-0226",
       "catalogName": "吐鲁番交河机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1972,7 +1972,7 @@
     {
       "airportRecordId": "CN-APT-0227",
       "catalogName": "黔南荔波机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -1982,7 +1982,7 @@
     {
       "airportRecordId": "CN-APT-0228",
       "catalogName": "攀枝花保安营机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2000,7 +2000,7 @@
     {
       "airportRecordId": "CN-APT-0229",
       "catalogName": "临沧博尚机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2017,7 +2017,7 @@
     {
       "airportRecordId": "CN-APT-0231",
       "catalogName": "抚远东极机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2035,7 +2035,7 @@
     {
       "airportRecordId": "CN-APT-0232",
       "catalogName": "博乐阿拉山口机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2052,7 +2052,7 @@
     {
       "airportRecordId": "CN-APT-0233",
       "catalogName": "黔东南黎平机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2062,7 +2062,7 @@
     {
       "airportRecordId": "CN-APT-0234",
       "catalogName": "广元盘龙机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2080,7 +2080,7 @@
     {
       "airportRecordId": "CN-APT-0235",
       "catalogName": "昭通机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2097,7 +2097,7 @@
     {
       "airportRecordId": "CN-APT-0236",
       "catalogName": "乌兰察布集宁机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2114,7 +2114,7 @@
     {
       "airportRecordId": "CN-APT-0237",
       "catalogName": "巴彦淖尔天吉泰机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2131,7 +2131,7 @@
     {
       "airportRecordId": "CN-APT-0238",
       "catalogName": "布尔津喀纳斯机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2149,7 +2149,7 @@
     {
       "airportRecordId": "CN-APT-0239",
       "catalogName": "稻城亚丁机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2166,7 +2166,7 @@
     {
       "airportRecordId": "CN-APT-0240",
       "catalogName": "文山砚山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2176,7 +2176,7 @@
     {
       "airportRecordId": "CN-APT-0241",
       "catalogName": "建三江湿地机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2186,7 +2186,7 @@
     {
       "airportRecordId": "CN-APT-0243",
       "catalogName": "阿勒泰雪都机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2196,7 +2196,7 @@
     {
       "airportRecordId": "CN-APT-0244",
       "catalogName": "甘孜康定机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2214,7 +2214,7 @@
     {
       "airportRecordId": "CN-APT-0245",
       "catalogName": "沧源佤山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2224,7 +2224,7 @@
     {
       "airportRecordId": "CN-APT-0246",
       "catalogName": "五大连池德都机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2234,7 +2234,7 @@
     {
       "airportRecordId": "CN-APT-0247",
       "catalogName": "阿尔山伊尔施机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2251,7 +2251,7 @@
     {
       "airportRecordId": "CN-APT-0248",
       "catalogName": "阿坝红原机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2261,7 +2261,7 @@
     {
       "airportRecordId": "CN-APT-0249",
       "catalogName": "澜沧景迈机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2271,7 +2271,7 @@
     {
       "airportRecordId": "CN-APT-0250",
       "catalogName": "新源那拉提机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2288,7 +2288,7 @@
     {
       "airportRecordId": "CN-APT-0251",
       "catalogName": "阿拉善左旗巴彦浩特机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2306,7 +2306,7 @@
     {
       "airportRecordId": "CN-APT-0252",
       "catalogName": "宁蒗泸沽湖机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2316,7 +2316,7 @@
     {
       "airportRecordId": "CN-APT-0253",
       "catalogName": "石河子花园机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2334,7 +2334,7 @@
     {
       "airportRecordId": "CN-APT-0254",
       "catalogName": "巴中恩阳机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2344,7 +2344,7 @@
     {
       "airportRecordId": "CN-APT-0255",
       "catalogName": "塔城千泉机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2362,7 +2362,7 @@
     {
       "airportRecordId": "CN-APT-0256",
       "catalogName": "扎兰屯成吉思汗机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2372,7 +2372,7 @@
     {
       "airportRecordId": "CN-APT-0257",
       "catalogName": "甘孜格萨尔机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2382,7 +2382,7 @@
     {
       "airportRecordId": "CN-APT-0258",
       "catalogName": "且末玉都机场",
-      "status": "sdk-alias-match-pending-official-icao",
+      "status": "simulator-bindable-curated-alias",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2400,7 +2400,7 @@
     {
       "airportRecordId": "CN-APT-0259",
       "catalogName": "霍林郭勒霍林河机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2417,7 +2417,7 @@
     {
       "airportRecordId": "CN-APT-0260",
       "catalogName": "额济纳旗桃来机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2427,7 +2427,7 @@
     {
       "airportRecordId": "CN-APT-0261",
       "catalogName": "莎车叶尔羌机场",
-      "status": "sdk-exact-name-match-pending-official-icao",
+      "status": "simulator-bindable-exact-name",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2444,7 +2444,7 @@
     {
       "airportRecordId": "CN-APT-0262",
       "catalogName": "阿拉善右旗巴丹吉林机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2454,7 +2454,7 @@
     {
       "airportRecordId": "CN-APT-0263",
       "catalogName": "富蕴可可托海机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2464,7 +2464,7 @@
     {
       "airportRecordId": "CN-APT-0264",
       "catalogName": "若羌楼兰机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2474,7 +2474,7 @@
     {
       "airportRecordId": "CN-APT-0265",
       "catalogName": "图木舒克唐王城机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2484,7 +2484,7 @@
     {
       "airportRecordId": "CN-APT-0266",
       "catalogName": "于田万方机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2494,7 +2494,7 @@
     {
       "airportRecordId": "CN-APT-0267",
       "catalogName": "昭苏天马机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2504,7 +2504,7 @@
     {
       "airportRecordId": "CN-APT-0268",
       "catalogName": "阿拉尔塔里木机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2514,7 +2514,7 @@
     {
       "airportRecordId": "CN-APT-0269",
       "catalogName": "塔什库尔干红其拉甫机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,
@@ -2524,7 +2524,7 @@
     {
       "airportRecordId": "CN-APT-0270",
       "catalogName": "腾冲驼峰机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "unavailable-no-simulator-candidate",
       "icao": null,
       "sdkName": null,
       "source": null,

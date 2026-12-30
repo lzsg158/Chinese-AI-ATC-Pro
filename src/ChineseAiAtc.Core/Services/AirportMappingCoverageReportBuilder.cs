@@ -42,6 +42,8 @@ public sealed class AirportMappingCoverageReportBuilder
             LedgerAirportCount = ledger.AirportMappings.Count,
             FacilityVerifiedCount = verified.Count,
             AutoVerifiedCount = verified.Count(entry => entry.Evidence?.AutoVerified == true),
+            OfficialIdentityVerifiedCount = ledger.OfficialIdentityVerifiedCount,
+            SimulatorIdentityVerifiedCount = ledger.SimulatorIdentityVerifiedCount,
             HumanVerifiedCount = verified.Count(entry => entry.Evidence?.HumanReviewed == true),
             PendingCount = ledger.AirportMappings.Count(entry => IsPending(entry.MatchStatus)),
             SuggestedCount = ledger.SuggestedMatchCount,
@@ -96,6 +98,8 @@ public sealed class AirportMappingCoverageReportBuilder
         builder.AppendLine("|---|---:|");
         builder.AppendLine($"| 已核验设施身份 | {report.FacilityVerifiedCount}/{report.CatalogueAirportCount} ({FormatPercent(report.FacilityCoveragePercent)}%) |");
         builder.AppendLine($"| 自动核验 | {report.AutoVerifiedCount} |");
+        builder.AppendLine($"| 其中官方身份核验 | {report.OfficialIdentityVerifiedCount} |");
+        builder.AppendLine($"| 其中模拟器设施身份核验（方案 A，非官方 ICAO 身份） | {report.SimulatorIdentityVerifiedCount} |");
         builder.AppendLine($"| 人工核验 | {report.HumanVerifiedCount} |");
         builder.AppendLine($"| 待处理（扫描不完整/名称不可读等） | {report.PendingCount} |");
         builder.AppendLine($"| 唯一候选，待确认 | {report.SuggestedCount} |");

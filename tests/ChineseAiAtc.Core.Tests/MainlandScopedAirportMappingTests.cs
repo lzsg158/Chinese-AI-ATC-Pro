@@ -285,11 +285,11 @@ public sealed class MainlandScopedAirportMappingTests
         Assert.AreEqual(75, counts.GetProperty("references").GetInt32());
         Assert.AreEqual(11, counts.GetProperty("excludedConflicts").GetInt32());
         Assert.AreEqual(184, counts.GetProperty("total").GetInt32());
-        Assert.AreEqual(1, counts.GetProperty("officialIcaoNoSdkRoot").GetInt32());
-        Assert.AreEqual(50, counts.GetProperty("sdkExactNameMatchPendingOfficialIcao").GetInt32());
-        Assert.AreEqual(41, counts.GetProperty("sdkAliasMatchPendingOfficialIcao").GetInt32());
-        Assert.AreEqual(92, counts.GetProperty("pendingOfficialIcaoAndSdkName").GetInt32());
-        StringAssert.Contains(root.GetProperty("nextStep").GetString()!, "71/270");
+        Assert.AreEqual(50, counts.GetProperty("simulatorBindableExactName").GetInt32());
+        Assert.AreEqual(41, counts.GetProperty("simulatorBindableCuratedAlias").GetInt32());
+        Assert.AreEqual(92, counts.GetProperty("unavailableNoSimulatorCandidate").GetInt32());
+        Assert.AreEqual(1, counts.GetProperty("unavailableOfficialIcaoNoSdkRoot").GetInt32());
+        StringAssert.Contains(root.GetProperty("nextStep").GetString()!, "apply-simulator-identities");
 
         var candidates = root.GetProperty("candidates").EnumerateArray().ToList();
         Assert.AreEqual(184, candidates.Count);
@@ -310,16 +310,16 @@ public sealed class MainlandScopedAirportMappingTests
             var sdkCandidate = row.GetProperty("sdkCandidate");
             if (id == "CN-APT-0212") // 鄂州花湖国际机场 ZHEC
             {
-                Assert.AreEqual("official-icao-no-sdk-root", status, id);
+                Assert.AreEqual("unavailable-official-icao-no-sdk-root", status, id);
                 Assert.AreEqual("ZHEC", row.GetProperty("icao").GetString(), id);
                 StringAssert.Contains(row.GetProperty("source").GetString()!,
                     "AIP CHINA AD 1.3");
                 Assert.AreEqual(JsonValueKind.Null, sdkCandidate.ValueKind, id);
             }
-            else if (status == "sdk-exact-name-match-pending-official-icao")
+            else if (status == "simulator-bindable-exact-name")
             {
-                // SDK scan evidence only: official icao/source stay null, the
-                // exact-name root is registered as a candidate, not a reference.
+                // Plan A: bindable by simulator facility identity; official
+                // icao/source stay null, no official identity is claimed.
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("icao").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("source").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
@@ -331,10 +331,10 @@ public sealed class MainlandScopedAirportMappingTests
                 Assert.AreEqual(icao[..2], sdkCandidate.GetProperty("region").GetString(), id);
                 sdkCandidateIcaos.Add(icao);
             }
-            else if (status == "sdk-alias-match-pending-official-icao")
+            else if (status == "simulator-bindable-curated-alias")
             {
-                // Alias-matched SDK root registered as candidate only; official
-                // icao/source stay null until an official identity source is found.
+                // Curated alias binding (SimulatorFacilityIdentityMapping);
+                // official icao/source stay null under plan A.
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("icao").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("source").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
@@ -344,7 +344,7 @@ public sealed class MainlandScopedAirportMappingTests
             }
             else
             {
-                Assert.AreEqual("pending-official-icao-and-sdk-name", status, id);
+                Assert.AreEqual("unavailable-no-simulator-candidate", status, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("icao").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("source").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
