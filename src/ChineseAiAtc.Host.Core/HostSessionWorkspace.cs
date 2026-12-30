@@ -668,8 +668,39 @@ public sealed class HostSessionWorkspace
     {
         RadioHandoffs?.Refresh();
         var summaries = _manager.GetSessionSummaries();
-        Sessions.Clear();
-        foreach (var summary in summaries)
-            Sessions.Add(summary);
+        // Reconcile in place instead of Clear()+Add: clearing the bound
+        // collection drops the UI selection even when the same session is
+        // re-added (flight-plan activation lost the selected aircraft).
+        // Unchanged summaries keep their instance identity; changed ones are
+        // replaced at the same index; order follows the manager.
+        for (var i = Sessions.Count - 1; i >= 0; i--)
+        {
+            if (summaries.All(summary => summary.AircraftKey != Sessions[i].AircraftKey))
+                Sessions.RemoveAt(i);
+        }
+        for (var i = 0; i < summaries.Count; i++)
+        {
+            var summary = summaries[i];
+            var existing = -1;
+            for (var j = 0; j < Sessions.Count; j++)
+            {
+                if (Sessions[j].AircraftKey == summary.AircraftKey)
+                {
+                    existing = j;
+                    break;
+                }
+            }
+            if (existing < 0)
+            {
+                Sessions.Insert(Math.Min(i, Sessions.Count), summary);
+            }
+            else
+            {
+                if (existing != i)
+                    Sessions.Move(existing, i);
+                if (!Sessions[i].Equals(summary))
+                    Sessions[i] = summary;
+            }
+        }
     }
 }

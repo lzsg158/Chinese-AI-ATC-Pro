@@ -99,6 +99,7 @@ public partial class MainWindow : Window
     private bool _isSending;
     private string? _phaseComboAircraftKey;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
+    private HostBridgeConnectionSettingsStore? _bridgeConnectionSettings;
     private AtcStation _bridgeOperatorStation = AtcStation.Ground;
     private BridgeTrafficObservation? _latestTraffic;
     private BridgeTrafficObservation? _lastSeenTraffic;
@@ -398,6 +399,29 @@ public partial class MainWindow : Window
         StationCombo.SelectedIndex = 0;
         BridgeStationCombo.ItemsSource = StationLabels;
         BridgeStationCombo.SelectedIndex = 2;
+        try
+        {
+            _bridgeConnectionSettings = new HostBridgeConnectionSettingsStore(
+                HostBridgeConnectionSettingsStore.DefaultFilePath);
+            _bridgeConnectionSettings.Load();
+            var remembered = _bridgeConnectionSettings.Settings;
+            if (remembered.StationIndex >= 0
+                && remembered.StationIndex < StationLabels.Length)
+                BridgeStationCombo.SelectedIndex = remembered.StationIndex;
+            // Remembered path first; otherwise auto-discover a bundled
+            // Bridge beside the Host so a unified package connects in one
+            // click without manual path entry.
+            BridgePathBox.Text = remembered.BridgePath
+                ?? HostBridgeConnectionSettingsStore.DiscoverBundledBridgePath(
+                    AppContext.BaseDirectory)
+                ?? string.Empty;
+        }
+        catch (Exception error) when (error is IOException
+            or UnauthorizedAccessException or ArgumentException
+            or InvalidOperationException)
+        {
+            _bridgeConnectionSettings = null;
+        }
         TrafficStationCombo.ItemsSource = StationLabels;
         TrafficStationCombo.SelectedIndex = 0;
         PhaseTargetCombo.ItemsSource = PhaseLabels;
@@ -512,7 +536,11 @@ public partial class MainWindow : Window
             CheckFileExists = true
         };
         if (dialog.ShowDialog(this) == true)
+        {
             BridgePathBox.Text = dialog.FileName;
+            _bridgeConnectionSettings?.Save(
+                dialog.FileName, BridgeStationCombo.SelectedIndex);
+        }
     }
 
     private void ConnectBridgeButton_Click(object sender, RoutedEventArgs e)
@@ -570,6 +598,7 @@ public partial class MainWindow : Window
             AppendLog($"项目频率计划未加载，当前机场只能识别名称：{error.Message}");
         }
 
+        _bridgeConnectionSettings?.Save(bridgePath, BridgeStationCombo.SelectedIndex);
         var station = StationValues[BridgeStationCombo.SelectedIndex];
         try
         {
@@ -1289,6 +1318,8 @@ public partial class MainWindow : Window
 
     private void RoutePreviewButton_Click(object sender, RoutedEventArgs e)
     {
+        if (SessionGrid.SelectedItem is null && _workspace.Sessions.Count == 1)
+            SelectSession(_workspace.Sessions[0].AircraftKey);
         var previewSession = SessionGrid.SelectedItem as AtcSessionSummary;
         var window = new RoutePreviewWindow(
             _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory,
@@ -1307,8 +1338,14 @@ public partial class MainWindow : Window
     {
         _unifiedFlightPlans ??= new HostUnifiedFlightPlanWorkspace(_workspace,
             HostManualRouteWorkspace.DefaultDataDirectory);
+        var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
         new UnifiedFlightPlanWindow(_unifiedFlightPlans, SessionGrid.SelectedItem as AtcSessionSummary)
         { Owner = this }.ShowDialog();
+        // Plan activation refreshes summaries; keep the same aircraft
+        // selected so route preview does not report "no plan".
+        RefreshWorkspaceKeepingSelection();
+        if (SessionGrid.SelectedItem is null && selectedKey is not null)
+            SelectSession(selectedKey);
     }
 
     private void SimBriefButton_Click(object sender, RoutedEventArgs e)

@@ -86,6 +86,28 @@ public partial class RoutePreviewWindow : Window
         ShowReleaseResult(result);
     }
 
+    private void ActivateAutomaticButton_Click(object sender, RoutedEventArgs e)
+    {
+        var plan = _activePlanProvider?.Invoke();
+        if (plan is null)
+        {
+            PlanReleaseStatusText.Text = "当前会话没有已确认的飞行计划；请先导入并确认计划。";
+            return;
+        }
+        try
+        {
+            var result = _release.ActivateAutomatic(_flightKey, plan);
+            ShowReleaseResult(result);
+            PlanReleaseStatusText.Text = ReleaseStatusText.Text;
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            PlanReleaseStatusText.Text = $"自动生成材料失败：{error.Message}";
+        }
+    }
+
     private void ActivatePlanButton_Click(object sender, RoutedEventArgs e)
     {
         var plan = _activePlanProvider?.Invoke();

@@ -134,7 +134,7 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="0,4,0,6" TextWrapping="Wrap"
                                    Foreground="#555"
-                                   Text="从当前会话已确认的 SimBrief/离线 OFP 计划形成路线，经确定性校验后发布离线放行状态。机场项目编号、导航版本与席位由操作员提供；导航身份未验证，不驱动 COM 或 MSFS。审核包与 SHA-256 使用“放行 / 改航”页中填写的值。" />
+                                   Text="从当前会话已确认的 SimBrief/离线 OFP 计划形成路线，经确定性校验后发布离线放行状态。普通用户点“一键自动生成并激活”即可：机场编号、席位、区调与审核材料由软件内部自动处理，不需填写调试 JSON。下方手填项仅供调试。导航身份未验证，不驱动 COM 或 MSFS。" />
                         <TextBlock x:Name="ActivePlanText" Grid.Row="1" Grid.ColumnSpan="2"
                                    Margin="0,2,0,6" TextWrapping="Wrap" Foreground="#555" />
                         <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,6,0,0" Text="起飞机场项目编号" />
@@ -147,9 +147,13 @@
                         <TextBox x:Name="PlanDeparturePositionBox" Grid.Row="5" Grid.Column="1" Margin="6,4,8,4" />
                         <TextBlock Grid.Row="6" Grid.Column="0" Margin="0,6,0,0" Text="进近席位编号" />
                         <TextBox x:Name="PlanApproachPositionBox" Grid.Row="6" Grid.Column="1" Margin="6,4,8,4" />
-                        <Button x:Name="ActivatePlanButton" Grid.Row="7" Grid.ColumnSpan="2"
-                                HorizontalAlignment="Left" Margin="0,8,0,4" Padding="14,5"
-                                Content="用当前计划激活放行状态" Click="ActivatePlanButton_Click" />
+                        <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Margin="0,8,0,4"
+                                    Orientation="Horizontal">
+                            <Button x:Name="ActivateAutomaticButton" Padding="14,5"
+                                    Content="一键自动生成并激活" Click="ActivateAutomaticButton_Click" />
+                            <Button x:Name="ActivatePlanButton" Margin="8,0,0,0" Padding="14,5"
+                                    Content="用手填材料激活（调试）" Click="ActivatePlanButton_Click" />
+                        </StackPanel>
                         <TextBlock x:Name="PlanReleaseStatusText" Grid.Row="8" Grid.ColumnSpan="2"
                                    Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#0B5394" />
                     </Grid>

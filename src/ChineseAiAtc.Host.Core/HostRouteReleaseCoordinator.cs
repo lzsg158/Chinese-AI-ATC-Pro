@@ -26,6 +26,42 @@ public sealed class HostRouteReleaseCoordinator
 {
     private readonly object _sync = new();
     private readonly Dictionary<string, RouteReleaseGate> _gates = new(StringComparer.Ordinal);
+    private readonly HostAutomaticRouteMaterialWorkspace? _automaticMaterial;
+
+    public HostRouteReleaseCoordinator(
+        HostAutomaticRouteMaterialWorkspace? automaticMaterial = null)
+    {
+        _automaticMaterial = automaticMaterial;
+    }
+
+    /// <summary>
+    /// One-click path for ordinary users: airport record IDs, terminal seats,
+    /// ACC claims, navigation-version label and catalogue material are all
+    /// derived internally from the accepted plan plus local verified data.
+    /// No debug JSON is requested. Failure keeps the incumbent snapshot.
+    /// </summary>
+    public HostRouteReleaseResult ActivateAutomatic(
+        string flightKey, SimBriefPlanResult? plan)
+    {
+        var key = ValidateKey(flightKey);
+        var workspace = _automaticMaterial ?? HostAutomaticRouteMaterialWorkspace.Load();
+        var material = workspace.Prepare(plan);
+        if (!material.IsReady)
+        {
+            var diagnostics = material.Issues.Select(i => i.Code).Distinct(StringComparer.Ordinal).ToArray();
+            var message = material.Issues.Count == 0
+                ? "自动材料未就绪。"
+                : string.Join(" ", material.Issues.Select(i => i.Reason));
+            return new HostRouteReleaseResult(false,
+                diagnostics.FirstOrDefault() ?? "AUTO_MATERIAL_NOT_READY",
+                message, Gate(key).Active, diagnostics);
+        }
+        return ActivatePlan(key, plan,
+            material.OriginAirportRecordId, material.DestinationAirportRecordId,
+            material.NavigationVersion, material.DeparturePositionId,
+            material.ApproachPositionId,
+            Encoding.UTF8.GetBytes(material.CatalogJson!), material.CatalogSha256);
+    }
 
     public ActiveRouteSnapshot? ActiveRoute(string flightKey) => Gate(flightKey).Active;
 
