@@ -29,17 +29,20 @@ public sealed record HostEnvironmentReportSummary(
     string Message);
 
 /// <summary>
-/// PC-17 auto-linkage: startup update check and installer environment-report
-/// consumption. No feed configured means no network access at all. A feed is
-/// trusted only over HTTPS with matching product/schema, a strictly newer
-/// version, the single setup executable name and a valid SHA-256; anything
-/// else is rejected fail-closed. This never downloads or installs by itself:
-/// installing still requires the user to run the verified setup program, and
-/// real Windows install/update/uninstall remain PC verification.
+/// PC-17 auto-linkage: startup update check against the default GitHub
+/// Releases feed (env var overrides; "none" disables). A feed is trusted
+/// only over HTTPS with matching product/schema, a strictly newer version,
+/// the unified ZIP (or legacy setup exe) name and a valid SHA-256; anything
+/// else is rejected fail-closed. Checking never downloads: applying an
+/// update requires the user's explicit one-click confirmation
+/// (HostUpdateApplier), never silent. Real Windows update/restart remains
+/// PC verification.
 /// </summary>
 public sealed class HostUpdateLinkage
 {
     public const string FeedUrlEnvironmentVariable = "CHINESE_AI_ATC_UPDATE_FEED_URL";
+    public const string DefaultFeedUrl =
+        "https://github.com/lzsg158/Chinese-AI-ATC-Pro/releases/latest/download/update-feed.json";
     private const int MaximumFeedBytes = 64 * 1024;
 
     private readonly string _currentVersion;
@@ -56,8 +59,14 @@ public sealed class HostUpdateLinkage
         _fetch = fetch ?? FetchHttpsAsync;
     }
 
-    public static HostUpdateLinkage FromEnvironment(string currentVersion) =>
-        new(currentVersion, Environment.GetEnvironmentVariable(FeedUrlEnvironmentVariable));
+    public static HostUpdateLinkage FromEnvironment(string currentVersion)
+    {
+        var configured = Environment.GetEnvironmentVariable(FeedUrlEnvironmentVariable);
+        if (string.Equals(configured?.Trim(), "none", StringComparison.OrdinalIgnoreCase))
+            return new(currentVersion, null);
+        return new(currentVersion,
+            string.IsNullOrWhiteSpace(configured) ? DefaultFeedUrl : configured);
+    }
 
     public async Task<HostUpdateCheckResult> CheckAsync(CancellationToken cancellationToken = default)
     {
@@ -100,10 +109,9 @@ public sealed class HostUpdateLinkage
             var sha256 = (Text(root, "sha256") ?? string.Empty).Trim().ToLowerInvariant();
             if (!Uri.TryCreate(url, UriKind.Absolute, out var installer) ||
                 installer.Scheme != Uri.UriSchemeHttps ||
-                !installer.AbsolutePath.EndsWith(
-                    "/" + InstallationConstants.SetupExecutableName, StringComparison.Ordinal))
+                !IsAcceptedPackagePath(installer.AbsolutePath, version))
                 return new(HostUpdateStatus.Rejected,
-                    "更新清单未指向 HTTPS 的唯一安装程序，已拒绝。");
+                    "更新清单未指向 HTTPS 的一体包 ZIP 或唯一安装程序，已拒绝。");
             if (sha256.Length != 64 || sha256.Any(ch => !Uri.IsHexDigit(ch)))
                 return new(HostUpdateStatus.Rejected,
                     "更新清单缺少有效 SHA-256，已拒绝自动更新提示。");
@@ -118,7 +126,7 @@ public sealed class HostUpdateLinkage
                         $"更新清单版本无效：{string.Join("；", issues)}");
             }
             return new(HostUpdateStatus.UpdateAvailable,
-                $"发现新版本 {version}（当前 {_currentVersion}）；下载安装前须核对 SHA-256，软件不会静默安装。",
+                $"发现新版本 {version}（当前 {_currentVersion}）；点一键更新后下载并核对 SHA-256 再替换重启，软件不会静默更新。",
                 version, url, sha256);
         }
         catch (JsonException)
@@ -153,6 +161,13 @@ public sealed class HostUpdateLinkage
             return new(false, false, false, $"安装环境检测报告不可读：{ex.Message}");
         }
     }
+
+    /// Unified package ZIP for exactly this version, or the legacy setup exe.
+    internal static bool IsAcceptedPackagePath(string absolutePath, string version) =>
+        absolutePath.EndsWith(
+            $"/ChineseAiAtcPro-{version}-win-x64.zip", StringComparison.Ordinal) ||
+        absolutePath.EndsWith(
+            "/" + InstallationConstants.SetupExecutableName, StringComparison.Ordinal);
 
     private static string? Text(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String

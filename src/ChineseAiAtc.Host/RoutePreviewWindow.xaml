@@ -6,7 +6,7 @@
         MinHeight="740" MinWidth="1040" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:RouteSegmentKindLabelConverter x:Key="RouteSegmentKindLabel" />

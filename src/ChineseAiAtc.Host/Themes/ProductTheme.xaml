@@ -21,6 +21,7 @@
     <FontFamily x:Key="ProductFontFamily">Microsoft YaHei UI, Segoe UI</FontFamily>
 
     <Style TargetType="Window">
+        <Setter Property="Icon" Value="/Assets/app-icon.ico" />
         <Setter Property="Background" Value="{StaticResource ProductBackgroundBrush}" />
         <Setter Property="Foreground" Value="{StaticResource ProductTextBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource ProductFontFamily}" />

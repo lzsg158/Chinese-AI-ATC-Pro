@@ -8,6 +8,8 @@
     <Nullable>enable</Nullable>
     <AssemblyName>ChineseAiAtc.Host</AssemblyName>
     <RootNamespace>ChineseAiAtc.Host</RootNamespace>
+    <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ChineseAiAtc.Core\ChineseAiAtc.Core.csproj" />
@@ -15,6 +17,8 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets/login-background.png" />
+    <Resource Include="Assets/app-icon.ico" />
+    <Resource Include="Assets/app-icon.png" />
     <Resource Include="Assets/main-background.png" />
     <None Include="../../data/airport-catalog.json" Link="data/airport-catalog.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/msfs-airport-mapping.json" Link="data/msfs-airport-mapping.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

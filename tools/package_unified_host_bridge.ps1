@@ -146,6 +146,7 @@ try {
             '--runtime', 'win-x64',
             '--self-contained', 'true',
             '-p:PublishSingleFile=false',
+            "-p:Version=$Version",
             '-p:PublishTrimmed=false',
             '-p:DebugType=None',
             '-p:DebugSymbols=false',
@@ -295,6 +296,20 @@ Chinese AI ATC Pro - 一体化包 (Windows x64)
     finally {
         $archive.Dispose()
     }
+
+    # Update feed for the in-app one-click updater: publish this file and
+    # the ZIP as assets of GitHub Release tag v$Version; the app checks
+    # releases/latest/download/update-feed.json by default.
+    $feed = [ordered]@{
+        schemaVersion = 1
+        productId = 'ChineseAiAtcPro'
+        version = $Version
+        url = "https://github.com/lzsg158/Chinese-AI-ATC-Pro/releases/download/v$Version/ChineseAiAtcPro-$Version-win-x64.zip"
+        sha256 = Get-Sha256Lower $zipPath
+        notes = "Chinese AI ATC Pro $Version (commit $CommitSha)"
+    }
+    $feed | ConvertTo-Json -Depth 4 |
+        Set-Content -LiteralPath (Join-Path $OutputRoot 'update-feed.json') -Encoding UTF8
 
     $zipInfo = Get-Item -LiteralPath $zipPath
     $report.status = 'success'

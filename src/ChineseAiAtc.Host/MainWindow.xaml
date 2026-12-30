@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterScreen" Background="#08182B"
         FontFamily="Microsoft YaHei UI, Segoe UI"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display">
+        TextOptions.TextFormattingMode="Display" Icon="/Assets/app-icon.ico">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:FlightPhaseLabelConverter x:Key="PhaseLabel" />
