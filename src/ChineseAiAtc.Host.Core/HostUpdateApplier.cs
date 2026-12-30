@@ -170,6 +170,17 @@ public sealed class HostUpdateApplier
             $touched = [System.Collections.Generic.List[object]]::new()
             $oldExited = $false
             $rollbackOk = $true
+            function Get-UpdateFileHash([string]$path) {
+                # Windows PowerShell may not have the Utility module available,
+                # especially on a restricted machine. Use .NET itself.
+                $algorithm = [System.Security.Cryptography.SHA256]::Create()
+                try {
+                    $stream = [IO.File]::OpenRead($path)
+                    try {
+                        [BitConverter]::ToString($algorithm.ComputeHash($stream))
+                    } finally { $stream.Dispose() }
+                } finally { $algorithm.Dispose() }
+            }
             function Assert-PlainPath([string]$path) {
                 # Validate the destination and each component inside the
                 # selected install root. The OS may redirect an ancestor
@@ -230,8 +241,8 @@ public sealed class HostUpdateApplier
                     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($entry.Target)) | Out-Null
                     $touched.Add($entry)
                     [IO.File]::Copy($entry.Source, $entry.Target, $true)
-                    if ((Get-FileHash -LiteralPath $entry.Source).Hash -ne
-                        (Get-FileHash -LiteralPath $entry.Target).Hash) { throw "Copy verification failed: $($entry.Target)" }
+                    if ((Get-UpdateFileHash $entry.Source) -ne
+                        (Get-UpdateFileHash $entry.Target)) { throw "Copy verification failed: $($entry.Target)" }
                 }
                 "$(Get-Date -Format o) update applied" | Add-Content $log
             } catch {

@@ -90,6 +90,8 @@ public sealed class HostUpdateApplierTests
             @"C:\Temp\stage", @"C:\Apps\ATC", 1234);
         StringAssert.Contains(script, "Wait-Process -Id 1234");
         StringAssert.Contains(script, "[IO.File]::Copy");
+        StringAssert.Contains(script, "[System.Security.Cryptography.SHA256]::Create()");
+        Assert.IsFalse(script.Contains("Get-FileHash"));
         Assert.IsFalse(script.Contains("Remove-Item -LiteralPath $install"));
         StringAssert.Contains(script, "ChineseAiAtc.Host.exe");
     }
