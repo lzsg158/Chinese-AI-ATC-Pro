@@ -23,7 +23,7 @@ public sealed class HostPc01BridgeFacilitySourceTests
         var path = UsableBridgePath();
         try
         {
-            var source = new HostPc01BridgeFacilitySource(() => path,
+            var source = new HostPc01BridgeFacilitySource(path,
                 (_, args, _) =>
                 {
                     Assert.AreEqual("--airport-nearby", args[0]);
@@ -37,7 +37,7 @@ public sealed class HostPc01BridgeFacilitySourceTests
             Assert.IsTrue(query.IsComplete);
             Assert.AreEqual("ZBAA", query.Facilities[0].Ident);
 
-            var noPath = new HostPc01BridgeFacilitySource(() => null);
+            var noPath = new HostPc01BridgeFacilitySource(null);
             Assert.IsFalse((await noPath.QueryNearbyAsync(40, 116, 5)).IsComplete);
             Assert.IsFalse((await noPath.QueryByIdentAsync("ZBAA")).IsComplete);
         }
@@ -50,7 +50,7 @@ public sealed class HostPc01BridgeFacilitySourceTests
         var path = UsableBridgePath();
         try
         {
-            var source = new HostPc01BridgeFacilitySource(() => path,
+            var source = new HostPc01BridgeFacilitySource(path,
                 (_, args, _) => Task.FromResult<IReadOnlyList<string>>(
                 [
                     "{\"type\":\"facility\",\"kind\":\"airport\",\"icao\":\"ZBAA\",\"region\":\"ZB\",\"airportName\":\"Beijing Capital\",\"latitude\":40.08,\"longitude\":116.58,\"runways\":3}",
@@ -83,7 +83,7 @@ public sealed class HostPc01BridgeFacilitySourceTests
                 Airports = [new() { Id = "APT", AirportRecordId = "CN-APT-0017", Name = "北京首都国际机场" }]
             };
             var detailCalls = 0;
-            var source = new HostPc01BridgeFacilitySource(() => path, (_, args, _) =>
+            var source = new HostPc01BridgeFacilitySource(path, (_, args, _) =>
             {
                 if (args[0] == "--airport-nearby")
                     return Task.FromResult<IReadOnlyList<string>>(
@@ -119,6 +119,85 @@ public sealed class HostPc01BridgeFacilitySourceTests
             Assert.IsFalse(workspace.Observe(snapshot with { IsOnGround = false, AltitudeFeet = 20000 }, now).IsIdentified);
             Assert.IsFalse(workspace.Observe(snapshot with { Timestamp = now.AddSeconds(61) }, now.AddSeconds(61)).IsIdentified);
             workspace.Reset();
+            Assert.IsFalse(workspace.Observe(snapshot, now).IsIdentified);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [TestMethod]
+    public async Task AsyncNearbyThenDetail_UsesConnectedBridgePathAndPublishesShanghaiWithoutLedger()
+    {
+        var path = UsableBridgePath();
+        try
+        {
+            var catalog = new AirportCatalog
+            {
+                AirportRecords =
+                [
+                    new() { Id = "CN-APT-0074", AirportName = "上海虹桥国际机场",
+                        CityName = "上海", CityMappingStatus = "verified" },
+                    new() { Id = "CN-APT-0044", AirportName = "上海浦东国际机场",
+                        CityName = "上海", CityMappingStatus = "verified" }
+                ]
+            };
+            var plan = new FrequencyPlan
+            {
+                Airports = [new() { Id = "APT", AirportRecordId = "CN-APT-0074" }]
+            };
+            var nearbyReady = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var commands = new List<string>();
+            var source = new HostPc01BridgeFacilitySource(path, async (resolvedPath, args, ct) =>
+            {
+                Assert.AreEqual(path, resolvedPath);
+                commands.Add(args[0]);
+                if (args[0] == "--airport-nearby")
+                {
+                    // Force a genuinely asynchronous continuation, as with a
+                    // native process read. A WPF control is not accessible here.
+                    await nearbyReady.Task.WaitAsync(ct).ConfigureAwait(false);
+                    return
+                    [
+                        """{"type":"connection","status":"connected"}""",
+                        """{"type":"pc01NearbyFacility","protocolVersion":1,"icao":"ZSSS","region":"ZS","lat":31.19666676968,"lon":121.3349997997,"source":"unknown"}""",
+                        """{"type":"pc01NearbyFacility","protocolVersion":1,"icao":"ZXZ47","region":"","lat":31.2065718323,"lon":121.4003401995,"source":"unknown"}""",
+                        """{"type":"pc01NearbyResult","protocolVersion":1,"status":"complete","emitted":2}"""
+                    ];
+                }
+                Assert.AreEqual("--airport-facility", args[0]);
+                Assert.AreEqual("ZSSS", args[1]);
+                await Task.Yield();
+                return
+                [
+                    """{"type":"connection","status":"connected"}""",
+                    """{"type":"facility","kind":"airport","icao":"ZSSS","reportedIcao":"ZSSS","region":"ZS","name64":"虹桥机场","lat":31.19666676968,"lon":121.3349997997,"elevationM":0.113,"runways":2,"taxiPaths":100,"parkingSpots":50}""",
+                    """{"type":"facilityResult","icao":"ZSSS","region":"ZS","status":"complete"}"""
+                ];
+            });
+            var workspace = new HostCurrentAirportWorkspace(catalog, new MsfsAirportMappingLedger(), plan);
+            var linkage = new HostPc01RuntimeLinkage(
+                new Pc01RuntimeAirportIdentification(catalog, source, plan));
+            var now = DateTimeOffset.UtcNow;
+            var snapshot = new AircraftSnapshot
+            {
+                Latitude = 31.197, Longitude = 121.335, AltitudeFeet = 100,
+                IsOnGround = true, Timestamp = now
+            };
+            Assert.IsFalse(workspace.Observe(snapshot, now).IsIdentified);
+            var pending = linkage.IdentifyCurrentThrottledAsync(snapshot.Latitude, snapshot.Longitude, now);
+            Assert.IsFalse(pending.IsCompleted);
+            nearbyReady.SetResult(true);
+            var result = await pending;
+            Assert.IsNotNull(result);
+            Assert.AreEqual("identified", result!.Status, result.Detail);
+            CollectionAssert.AreEqual(new[] { "--airport-nearby", "--airport-facility" }, commands);
+            workspace.ObserveRuntimeResult(result, snapshot.Latitude, snapshot.Longitude, now);
+            var observed = workspace.Observe(snapshot, now);
+            Assert.IsTrue(observed.IsIdentified, observed.Message);
+            Assert.AreEqual("ZSSS", observed.MatchedIcao);
+            Assert.AreEqual("上海虹桥国际机场", observed.AirportName);
+            workspace.Reset();
+            linkage.OnBridgeReconnected();
             Assert.IsFalse(workspace.Observe(snapshot, now).IsIdentified);
         }
         finally { File.Delete(path); }

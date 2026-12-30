@@ -103,6 +103,7 @@ public partial class MainWindow : Window
     private readonly HostOwnshipStripWorkspace _ownshipStrip = new();
     private HostCurrentAirportWorkspace? _currentAirport;
     private HostPc01RuntimeLinkage? _pc01Runtime;
+    private ulong? _pc01Generation;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
@@ -691,7 +692,7 @@ public partial class MainWindow : Window
             _pc01Runtime?.OnBridgeReconnected();
             _pc01Runtime = new HostPc01RuntimeLinkage(
                 new Pc01RuntimeAirportIdentification(catalog,
-                    new HostPc01BridgeFacilitySource(() => BridgePathBox.Text),
+                    new HostPc01BridgeFacilitySource(bridgePath),
                     frequencyPlan, ledger));
             UpdateCurrentAirport(_currentAirport.Current);
             _lastBridgeProcess = null;
@@ -827,7 +828,9 @@ public partial class MainWindow : Window
         var supervisor = _bridgeSupervisor;
         _bridgeSupervisor = null;
         _currentAirport = null;
+        _pc01Generation = null;
         _pc01Runtime?.OnBridgeReconnected();
+        _pc01Runtime = null;
         UpdateCurrentAirport(null);
         _lastBridgeProcess = null;
         _dashboardConnection = DashboardConnectionState.Disconnected;
@@ -875,6 +878,9 @@ public partial class MainWindow : Window
             _speech.CancelAll("Bridge 进程已变化，旧通话与播报已取消。");
             _workspace.RadioHandoffs?.CancelAll("Bridge 进程已变化，旧移交撤销。");
             _lastBridgeProcess = process;
+            _pc01Generation = null;
+            _currentAirport?.Reset();
+            _pc01Runtime?.OnBridgeReconnected();
             _automation.ClearAutoAdmittedSessions();
             _phaseLinkage.Reset();
             FinishRecordLinkage();
@@ -938,6 +944,8 @@ public partial class MainWindow : Window
                 ClearTrafficView();
                 _ownshipStrip.Clear();
                 flightChanged = true;
+                _currentAirport?.Reset();
+                _pc01Runtime?.OnBridgeReconnected();
                 AppendLog("检测到飞行或机型变化，已清理交通会话。");
             }
             _lastFlightSequence = flightSequence;
@@ -2205,8 +2213,8 @@ public partial class MainWindow : Window
         HeaderStationText.Text = selected is null
             ? "未选择"
             : AtcLabels.Station(selected.ActiveStation);
-        HeaderAirportText.Text = HeaderAirportText.ToolTip as string is { } tip
-            ? ExtractAirportShort(tip)
+        HeaderAirportText.Text = _currentAirport?.Current is { IsIdentified: true } airport
+            ? $"{airport.MatchedIcao} {airport.AirportName}"
             : "未识别";
         HeaderRadioText.Text = selected is null
             ? "未调谐"
@@ -2218,17 +2226,6 @@ public partial class MainWindow : Window
         HeaderTakeoverText.Text = selected is null
             ? "未选择"
             : _pilotTakeover.IsTakeoverActive(selected.AircraftKey) ? "已接管" : "未接管";
-    }
-
-    private static string ExtractAirportShort(string text)
-    {
-        var value = text;
-        if (value.StartsWith("当前机场：", StringComparison.Ordinal))
-            value = value["当前机场：".Length..];
-        var cut = value.IndexOfAny(['（', '；', '。']);
-        if (cut > 0)
-            value = value[..cut];
-        return string.IsNullOrWhiteSpace(value) ? "未识别" : value;
     }
 
     private void PilotTakeoverButton_Click(object sender, RoutedEventArgs e)
@@ -2428,7 +2425,7 @@ public partial class MainWindow : Window
         HeaderAirportText.Text = observation is { State: HostCurrentAirportState.Identified }
             ? (string.IsNullOrWhiteSpace(observation.AirportRecordId)
                 ? "已识别"
-                : observation.AirportRecordId!)
+                : $"{observation.MatchedIcao} {observation.AirportName}")
             : "未识别";
         HeaderAirportText.ToolTip = DashboardAirportText.Text;
     }
@@ -2458,19 +2455,17 @@ public partial class MainWindow : Window
                 UpdateCurrentAirport(_currentAirport.Observe(null, now));
             return;
         }
-        if (_currentAirport is not null)
-            UpdateCurrentAirport(_currentAirport.Observe(snapshot, now));
-        if (_pc01Runtime is not null && snapshot.Latitude is { } pcLat
-            && snapshot.Longitude is { } pcLon)
+        if (_pc01Generation != telemetry.Generation)
         {
-            var linkage = _pc01Runtime;
-            _ = linkage.IdentifyCurrentThrottledAsync(pcLat, pcLon, now)
-                .ContinueWith(task =>
-                {
-                    if (task.Result is { } identified)
-                        Dispatcher.Invoke(() => AppendLog(
-                            $"PC-01 运行时识别：{identified.Status} {identified.Detail}"));
-                }, TaskScheduler.Default);
+            _pc01Generation = telemetry.Generation;
+            _currentAirport?.Reset();
+            _pc01Runtime?.OnBridgeReconnected();
+        }
+        if (_currentAirport is { } airportWorkspace)
+        {
+            UpdateCurrentAirport(airportWorkspace.Observe(snapshot, now));
+            if (_pc01Runtime is { } linkage && telemetry.CurrentAgeSeconds is >= 0 and <= 2)
+                _ = ObserveRuntimeAirportAsync(linkage, airportWorkspace, telemetry, snapshot, now);
         }
         _routeTrackRecorder.Append(new FlightParameterSample
         {
@@ -2486,6 +2481,42 @@ public partial class MainWindow : Window
             IsOnGround = snapshot.IsOnGround,
             Source = "msfs-bridge"
         }, now);
+    }
+
+    private async Task ObserveRuntimeAirportAsync(HostPc01RuntimeLinkage linkage,
+        HostCurrentAirportWorkspace airportWorkspace, BridgeTelemetryObservation requested,
+        AircraftSnapshot requestedSnapshot, DateTimeOffset now)
+    {
+        try
+        {
+            if (!BridgeTelemetryIdentity.TryReadFlightSequence(requested.Json, out var flightSequence))
+                return;
+            var result = await linkage.IdentifyCurrentThrottledAsync(
+                requestedSnapshot.Latitude, requestedSnapshot.Longitude, now);
+            if (result is null || !ReferenceEquals(linkage, _pc01Runtime)
+                || !ReferenceEquals(airportWorkspace, _currentAirport)
+                || _bridgeSupervisor?.LatestTelemetry is not { } latest
+                || (_bridgeSupervisor?.CurrentSession as LiveAirportBridgeHost)?.IsConnected != true
+                || latest.ProcessInstance != requested.ProcessInstance
+                || latest.Generation != requested.Generation
+                || latest.CurrentAgeSeconds is not (>= 0 and <= 2)
+                || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var latestFlight)
+                || latestFlight != flightSequence)
+                return;
+            var evaluatedAt = DateTimeOffset.UtcNow;
+            if (!BridgeTelemetrySnapshotParser.TryParse(latest.Json, requestedSnapshot.Callsign,
+                    evaluatedAt, out var current, out _))
+                return;
+            airportWorkspace.ObserveRuntimeResult(result, requestedSnapshot.Latitude,
+                requestedSnapshot.Longitude, evaluatedAt);
+            UpdateCurrentAirport(airportWorkspace.Observe(current, evaluatedAt));
+            AppendLog($"PC-01 运行时识别：{result.Status} {result.Facility?.Ident} {result.Airport?.CatalogName} {result.Detail}");
+        }
+        catch (Exception error)
+        {
+            if (ReferenceEquals(linkage, _pc01Runtime))
+                AppendLog($"PC-01 实时识别失败：{error.Message}");
+        }
     }
 
     private void ExternalTrafficButton_Click(object sender, RoutedEventArgs e)

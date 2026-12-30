@@ -20,13 +20,15 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
         string bridgePath, IReadOnlyList<string> arguments,
         CancellationToken cancellationToken);
 
-    private readonly Func<string?> _bridgePath;
+    // Immutable path resolved by the connection launcher on the UI thread.
+    // Queries can resume on worker threads; never retain a UI-control callback.
+    private readonly string? _bridgePath;
     private readonly BridgeRunner _runner;
 
     public HostPc01BridgeFacilitySource(
-        Func<string?> bridgePath, BridgeRunner? runner = null)
+        string? bridgePath, BridgeRunner? runner = null)
     {
-        _bridgePath = bridgePath ?? throw new ArgumentNullException(nameof(bridgePath));
+        _bridgePath = bridgePath?.Trim();
         _runner = runner ?? RunBridgeProcessAsync;
     }
 
@@ -155,8 +157,7 @@ public sealed class HostPc01BridgeFacilitySource : IPc01BridgeFacilitySource
 
     private string? UsablePath()
     {
-        var path = _bridgePath()?.Trim();
-        return HostBridgeConnectionSettingsStore.IsUsableBridgePath(path) ? path : null;
+        return HostBridgeConnectionSettingsStore.IsUsableBridgePath(_bridgePath) ? _bridgePath : null;
     }
 
     private static async Task<IReadOnlyList<string>> RunBridgeProcessAsync(
