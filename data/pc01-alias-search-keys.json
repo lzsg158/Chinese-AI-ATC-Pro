@@ -1,0 +1,2684 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "data/pc01-remaining-99-register.json（171/270已核验保留，本文件只覆盖剩余99）",
+  "method": "检索键由目录名机械派生：归一化核心、机场/国际机场后缀、城市部/专名部切分候选（切分未逐条核实，status=derived-unverified-split）。派生键不是别名证据，只是扩大扫描的检索面；命中一律待审不绑定。",
+  "counts": {
+    "entries": 99
+  },
+  "entries": [
+    {
+      "airportRecordId": "CN-APT-0001",
+      "catalogName": "阆中古城机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "阆中古城",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "阆中",
+          "properPartCandidate": "古城",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "古城机场",
+        "阆中古城",
+        "阆中古城国际机场",
+        "阆中古城机场",
+        "阆中机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0002",
+      "catalogName": "阿里普兰机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "阿里普兰",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "阿里",
+          "properPartCandidate": "普兰",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "普兰机场",
+        "阿里普兰",
+        "阿里普兰国际机场",
+        "阿里普兰机场",
+        "阿里机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0003",
+      "catalogName": "湘西边城机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "湘西边城",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "湘西",
+          "properPartCandidate": "边城",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "湘西机场",
+        "湘西边城",
+        "湘西边城国际机场",
+        "湘西边城机场",
+        "边城机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0004",
+      "catalogName": "安阳红旗渠机场",
+      "knownSimulatorIdent": "ZHAY",
+      "reasonCategory": "old-site-name-conflict",
+      "normalizedCore": "安阳红旗渠",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "安阳",
+          "properPartCandidate": "红旗渠",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "安阳红",
+          "properPartCandidate": "旗渠",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "安阳机场",
+        "安阳红旗渠",
+        "安阳红旗渠国际机场",
+        "安阳红旗渠机场",
+        "安阳红机场",
+        "旗渠机场",
+        "红旗渠机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0005",
+      "catalogName": "朔州滋润机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "朔州滋润",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "朔州",
+          "properPartCandidate": "滋润",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "朔州机场",
+        "朔州滋润",
+        "朔州滋润国际机场",
+        "朔州滋润机场",
+        "滋润机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0007",
+      "catalogName": "绥芬河东宁机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "绥芬河东宁",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "绥芬",
+          "properPartCandidate": "河东宁",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "绥芬河",
+          "properPartCandidate": "东宁",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "东宁机场",
+        "河东宁机场",
+        "绥芬机场",
+        "绥芬河东宁",
+        "绥芬河东宁国际机场",
+        "绥芬河东宁机场",
+        "绥芬河机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0008",
+      "catalogName": "奇台江布拉克机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "奇台江布拉克",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "奇台",
+          "properPartCandidate": "江布拉克",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "奇台江",
+          "properPartCandidate": "布拉克",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "奇台江布",
+          "properPartCandidate": "拉克",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "奇台机场",
+        "奇台江布拉克",
+        "奇台江布拉克国际机场",
+        "奇台江布拉克机场",
+        "奇台江布机场",
+        "奇台江机场",
+        "布拉克机场",
+        "拉克机场",
+        "江布拉克机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0009",
+      "catalogName": "巴里坤大河机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "巴里坤大河",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "巴里",
+          "properPartCandidate": "坤大河",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "巴里坤",
+          "properPartCandidate": "大河",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "坤大河机场",
+        "大河机场",
+        "巴里坤大河",
+        "巴里坤大河国际机场",
+        "巴里坤大河机场",
+        "巴里坤机场",
+        "巴里机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0010",
+      "catalogName": "铜仁德江机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "铜仁德江",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "铜仁",
+          "properPartCandidate": "德江",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "德江机场",
+        "铜仁德江",
+        "铜仁德江国际机场",
+        "铜仁德江机场",
+        "铜仁机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0011",
+      "catalogName": "赣州瑞金机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "赣州瑞金",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "赣州",
+          "properPartCandidate": "瑞金",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "瑞金机场",
+        "赣州机场",
+        "赣州瑞金",
+        "赣州瑞金国际机场",
+        "赣州瑞金机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0013",
+      "catalogName": "嘉兴南湖机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "嘉兴南湖",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "嘉兴",
+          "properPartCandidate": "南湖",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "南湖机场",
+        "嘉兴南湖",
+        "嘉兴南湖国际机场",
+        "嘉兴南湖机场",
+        "嘉兴机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0014",
+      "catalogName": "丽水机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "丽水",
+      "splitCandidates": [],
+      "searchKeys": [
+        "丽水",
+        "丽水国际机场",
+        "丽水机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0015",
+      "catalogName": "亳州机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "亳州",
+      "splitCandidates": [],
+      "searchKeys": [
+        "亳州",
+        "亳州国际机场",
+        "亳州机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0038",
+      "catalogName": "赣州黄金机场",
+      "knownSimulatorIdent": "ZSGZ",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "normalizedCore": "赣州黄金",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "赣州",
+          "properPartCandidate": "黄金",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "赣州机场",
+        "赣州黄金",
+        "赣州黄金国际机场",
+        "赣州黄金机场",
+        "黄金机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0045",
+      "catalogName": "和静巴音布鲁克机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "和静巴音布鲁克",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "和静",
+          "properPartCandidate": "巴音布鲁克",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "和静巴",
+          "properPartCandidate": "音布鲁克",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "和静巴音",
+          "properPartCandidate": "布鲁克",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "和静巴音布",
+          "properPartCandidate": "鲁克",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "和静巴机场",
+        "和静巴音布机场",
+        "和静巴音布鲁克",
+        "和静巴音布鲁克国际机场",
+        "和静巴音布鲁克机场",
+        "和静巴音机场",
+        "和静机场",
+        "巴音布鲁克机场",
+        "布鲁克机场",
+        "音布鲁克机场",
+        "鲁克机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0059",
+      "catalogName": "遵义新舟机场",
+      "knownSimulatorIdent": "ZUZY",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "normalizedCore": "遵义新舟",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "遵义",
+          "properPartCandidate": "新舟",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "新舟机场",
+        "遵义新舟",
+        "遵义新舟国际机场",
+        "遵义新舟机场",
+        "遵义机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0064",
+      "catalogName": "万州五桥机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "万州五桥",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "万州",
+          "properPartCandidate": "五桥",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "万州五桥",
+        "万州五桥国际机场",
+        "万州五桥机场",
+        "万州机场",
+        "五桥机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0069",
+      "catalogName": "吉安井冈山机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "吉安井冈山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "吉安",
+          "properPartCandidate": "井冈山",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "吉安井",
+          "properPartCandidate": "冈山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "井冈山机场",
+        "冈山机场",
+        "吉安井冈山",
+        "吉安井冈山国际机场",
+        "吉安井冈山机场",
+        "吉安井机场",
+        "吉安机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0070",
+      "catalogName": "连城冠豸山机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "连城冠豸山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "连城",
+          "properPartCandidate": "冠豸山",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "连城冠",
+          "properPartCandidate": "豸山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "冠豸山机场",
+        "豸山机场",
+        "连城冠机场",
+        "连城冠豸山",
+        "连城冠豸山国际机场",
+        "连城冠豸山机场",
+        "连城机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0076",
+      "catalogName": "菏泽牡丹机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "菏泽牡丹",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "菏泽",
+          "properPartCandidate": "牡丹",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "牡丹机场",
+        "菏泽机场",
+        "菏泽牡丹",
+        "菏泽牡丹国际机场",
+        "菏泽牡丹机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0082",
+      "catalogName": "张家口宁远机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "张家口宁远",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "张家",
+          "properPartCandidate": "口宁远",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "张家口",
+          "properPartCandidate": "宁远",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "口宁远机场",
+        "宁远机场",
+        "张家口宁远",
+        "张家口宁远国际机场",
+        "张家口宁远机场",
+        "张家口机场",
+        "张家机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0087",
+      "catalogName": "嘉峪关酒泉机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "嘉峪关酒泉",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "嘉峪",
+          "properPartCandidate": "关酒泉",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "嘉峪关",
+          "properPartCandidate": "酒泉",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "关酒泉机场",
+        "嘉峪关机场",
+        "嘉峪关酒泉",
+        "嘉峪关酒泉国际机场",
+        "嘉峪关酒泉机场",
+        "嘉峪机场",
+        "酒泉机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0090",
+      "catalogName": "铜仁凤凰机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "铜仁凤凰",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "铜仁",
+          "properPartCandidate": "凤凰",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "凤凰机场",
+        "铜仁凤凰",
+        "铜仁凤凰国际机场",
+        "铜仁凤凰机场",
+        "铜仁机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0097",
+      "catalogName": "珠海金湾机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "珠海金湾",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "珠海",
+          "properPartCandidate": "金湾",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "珠海机场",
+        "珠海金湾",
+        "珠海金湾国际机场",
+        "珠海金湾机场",
+        "金湾机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0099",
+      "catalogName": "衡阳南岳机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "衡阳南岳",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "衡阳",
+          "properPartCandidate": "南岳",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "南岳机场",
+        "衡阳南岳",
+        "衡阳南岳国际机场",
+        "衡阳南岳机场",
+        "衡阳机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0107",
+      "catalogName": "通化三源浦机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "通化三源浦",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "通化",
+          "properPartCandidate": "三源浦",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "通化三",
+          "properPartCandidate": "源浦",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "三源浦机场",
+        "源浦机场",
+        "通化三机场",
+        "通化三源浦",
+        "通化三源浦国际机场",
+        "通化三源浦机场",
+        "通化机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0110",
+      "catalogName": "唐山三女河机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "唐山三女河",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "唐山",
+          "properPartCandidate": "三女河",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "唐山三",
+          "properPartCandidate": "女河",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "三女河机场",
+        "唐山三女河",
+        "唐山三女河国际机场",
+        "唐山三女河机场",
+        "唐山三机场",
+        "唐山机场",
+        "女河机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0113",
+      "catalogName": "常德桃花源机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "常德桃花源",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "常德",
+          "properPartCandidate": "桃花源",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "常德桃",
+          "properPartCandidate": "花源",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "常德机场",
+        "常德桃机场",
+        "常德桃花源",
+        "常德桃花源国际机场",
+        "常德桃花源机场",
+        "桃花源机场",
+        "花源机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0115",
+      "catalogName": "宜宾五粮液机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "宜宾五粮液",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "宜宾",
+          "properPartCandidate": "五粮液",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "宜宾五",
+          "properPartCandidate": "粮液",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "五粮液机场",
+        "宜宾五机场",
+        "宜宾五粮液",
+        "宜宾五粮液国际机场",
+        "宜宾五粮液机场",
+        "宜宾机场",
+        "粮液机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0118",
+      "catalogName": "毕节飞雄机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "毕节飞雄",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "毕节",
+          "properPartCandidate": "飞雄",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "毕节机场",
+        "毕节飞雄",
+        "毕节飞雄国际机场",
+        "毕节飞雄机场",
+        "飞雄机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0119",
+      "catalogName": "延安南泥湾机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "延安南泥湾",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "延安",
+          "properPartCandidate": "南泥湾",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "延安南",
+          "properPartCandidate": "泥湾",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "南泥湾机场",
+        "延安南机场",
+        "延安南泥湾",
+        "延安南泥湾国际机场",
+        "延安南泥湾机场",
+        "延安机场",
+        "泥湾机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0120",
+      "catalogName": "海西德令哈机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "海西德令哈",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "海西",
+          "properPartCandidate": "德令哈",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "海西德",
+          "properPartCandidate": "令哈",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "令哈机场",
+        "德令哈机场",
+        "海西德令哈",
+        "海西德令哈国际机场",
+        "海西德令哈机场",
+        "海西德机场",
+        "海西机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0122",
+      "catalogName": "济宁大安机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "济宁大安",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "济宁",
+          "properPartCandidate": "大安",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "大安机场",
+        "济宁大安",
+        "济宁大安国际机场",
+        "济宁大安机场",
+        "济宁机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0124",
+      "catalogName": "台州路桥机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "台州路桥",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "台州",
+          "properPartCandidate": "路桥",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "台州机场",
+        "台州路桥",
+        "台州路桥国际机场",
+        "台州路桥机场",
+        "路桥机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0127",
+      "catalogName": "三明沙县机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "三明沙县",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "三明",
+          "properPartCandidate": "沙县",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "三明机场",
+        "三明沙县",
+        "三明沙县国际机场",
+        "三明沙县机场",
+        "沙县机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0128",
+      "catalogName": "十堰武当山机场",
+      "knownSimulatorIdent": "ZHSY",
+      "reasonCategory": "facility-without-runway",
+      "normalizedCore": "十堰武当山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "十堰",
+          "properPartCandidate": "武当山",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "十堰武",
+          "properPartCandidate": "当山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "十堰机场",
+        "十堰武当山",
+        "十堰武当山国际机场",
+        "十堰武当山机场",
+        "十堰武机场",
+        "当山机场",
+        "武当山机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0130",
+      "catalogName": "信阳明港机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "信阳明港",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "信阳",
+          "properPartCandidate": "明港",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "信阳明港",
+        "信阳明港国际机场",
+        "信阳明港机场",
+        "信阳机场",
+        "明港机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0131",
+      "catalogName": "重庆巫山机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "重庆巫山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "重庆",
+          "properPartCandidate": "巫山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "巫山机场",
+        "重庆巫山",
+        "重庆巫山国际机场",
+        "重庆巫山机场",
+        "重庆机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0134",
+      "catalogName": "鞍山腾鳌机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "鞍山腾鳌",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "鞍山",
+          "properPartCandidate": "腾鳌",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "腾鳌机场",
+        "鞍山机场",
+        "鞍山腾鳌",
+        "鞍山腾鳌国际机场",
+        "鞍山腾鳌机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0136",
+      "catalogName": "吕梁大武机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "吕梁大武",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "吕梁",
+          "properPartCandidate": "大武",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "吕梁大武",
+        "吕梁大武国际机场",
+        "吕梁大武机场",
+        "吕梁机场",
+        "大武机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0137",
+      "catalogName": "秦皇岛北戴河机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "秦皇岛北戴河",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "秦皇",
+          "properPartCandidate": "岛北戴河",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "秦皇岛",
+          "properPartCandidate": "北戴河",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "秦皇岛北",
+          "properPartCandidate": "戴河",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "北戴河机场",
+        "岛北戴河机场",
+        "戴河机场",
+        "秦皇岛北戴河",
+        "秦皇岛北戴河国际机场",
+        "秦皇岛北戴河机场",
+        "秦皇岛北机场",
+        "秦皇岛机场",
+        "秦皇机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0138",
+      "catalogName": "安康富强机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "安康富强",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "安康",
+          "properPartCandidate": "富强",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "安康富强",
+        "安康富强国际机场",
+        "安康富强机场",
+        "安康机场",
+        "富强机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0146",
+      "catalogName": "恩施许家坪国际机场",
+      "knownSimulatorIdent": "ZHES",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "normalizedCore": "恩施许家坪",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "恩施",
+          "properPartCandidate": "许家坪",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "恩施许",
+          "properPartCandidate": "家坪",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "家坪机场",
+        "恩施机场",
+        "恩施许家坪",
+        "恩施许家坪国际机场",
+        "恩施许家坪机场",
+        "恩施许机场",
+        "许家坪机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0153",
+      "catalogName": "果洛玛沁机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "果洛玛沁",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "果洛",
+          "properPartCandidate": "玛沁",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "果洛机场",
+        "果洛玛沁",
+        "果洛玛沁国际机场",
+        "果洛玛沁机场",
+        "玛沁机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0154",
+      "catalogName": "白城长安机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "白城长安",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "白城",
+          "properPartCandidate": "长安",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "白城机场",
+        "白城长安",
+        "白城长安国际机场",
+        "白城长安机场",
+        "长安机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0155",
+      "catalogName": "重庆仙女山机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "重庆仙女山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "重庆",
+          "properPartCandidate": "仙女山",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "重庆仙",
+          "properPartCandidate": "女山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "仙女山机场",
+        "女山机场",
+        "重庆仙女山",
+        "重庆仙女山国际机场",
+        "重庆仙女山机场",
+        "重庆仙机场",
+        "重庆机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0162",
+      "catalogName": "凯里黄平机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "凯里黄平",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "凯里",
+          "properPartCandidate": "黄平",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "凯里机场",
+        "凯里黄平",
+        "凯里黄平国际机场",
+        "凯里黄平机场",
+        "黄平机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0165",
+      "catalogName": "惠州平潭机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "惠州平潭",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "惠州",
+          "properPartCandidate": "平潭",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "平潭机场",
+        "惠州平潭",
+        "惠州平潭国际机场",
+        "惠州平潭机场",
+        "惠州机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0166",
+      "catalogName": "梧州西江机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "梧州西江",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "梧州",
+          "properPartCandidate": "西江",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "梧州机场",
+        "梧州西江",
+        "梧州西江国际机场",
+        "梧州西江机场",
+        "西江机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0168",
+      "catalogName": "神农架红坪机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "神农架红坪",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "神农",
+          "properPartCandidate": "架红坪",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "神农架",
+          "properPartCandidate": "红坪",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "架红坪机场",
+        "神农机场",
+        "神农架机场",
+        "神农架红坪",
+        "神农架红坪国际机场",
+        "神农架红坪机场",
+        "红坪机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0173",
+      "catalogName": "海西茫崖机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "海西茫崖",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "海西",
+          "properPartCandidate": "茫崖",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "海西机场",
+        "海西茫崖",
+        "海西茫崖国际机场",
+        "海西茫崖机场",
+        "茫崖机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0175",
+      "catalogName": "承德普宁机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "承德普宁",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "承德",
+          "properPartCandidate": "普宁",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "承德普宁",
+        "承德普宁国际机场",
+        "承德普宁机场",
+        "承德机场",
+        "普宁机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0176",
+      "catalogName": "上饶三清山机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "上饶三清山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "上饶",
+          "properPartCandidate": "三清山",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "上饶三",
+          "properPartCandidate": "清山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "三清山机场",
+        "上饶三机场",
+        "上饶三清山",
+        "上饶三清山国际机场",
+        "上饶三清山机场",
+        "上饶机场",
+        "清山机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0177",
+      "catalogName": "松原查干湖机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "松原查干湖",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "松原",
+          "properPartCandidate": "查干湖",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "松原查",
+          "properPartCandidate": "干湖",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "干湖机场",
+        "松原机场",
+        "松原查干湖",
+        "松原查干湖国际机场",
+        "松原查干湖机场",
+        "松原查机场",
+        "查干湖机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0178",
+      "catalogName": "芜湖宣州机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "芜湖宣州",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "芜湖",
+          "properPartCandidate": "宣州",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "宣州机场",
+        "芜湖宣州",
+        "芜湖宣州国际机场",
+        "芜湖宣州机场",
+        "芜湖机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0179",
+      "catalogName": "山南隆子机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "山南隆子",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "山南",
+          "properPartCandidate": "隆子",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "山南机场",
+        "山南隆子",
+        "山南隆子国际机场",
+        "山南隆子机场",
+        "隆子机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0182",
+      "catalogName": "黑河瑷珲机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "黑河瑷珲",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "黑河",
+          "properPartCandidate": "瑷珲",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "瑷珲机场",
+        "黑河机场",
+        "黑河瑷珲",
+        "黑河瑷珲国际机场",
+        "黑河瑷珲机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0189",
+      "catalogName": "河池金城江机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "河池金城江",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "河池",
+          "properPartCandidate": "金城江",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "河池金",
+          "properPartCandidate": "城江",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "城江机场",
+        "河池机场",
+        "河池金城江",
+        "河池金城江国际机场",
+        "河池金城江机场",
+        "河池金机场",
+        "金城江机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0193",
+      "catalogName": "日照山字河机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "日照山字河",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "日照",
+          "properPartCandidate": "山字河",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "日照山",
+          "properPartCandidate": "字河",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "字河机场",
+        "山字河机场",
+        "日照山字河",
+        "日照山字河国际机场",
+        "日照山字河机场",
+        "日照山机场",
+        "日照机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0194",
+      "catalogName": "临汾尧都机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "临汾尧都",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "临汾",
+          "properPartCandidate": "尧都",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "临汾尧都",
+        "临汾尧都国际机场",
+        "临汾尧都机场",
+        "临汾机场",
+        "尧都机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0195",
+      "catalogName": "邵阳武冈机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "邵阳武冈",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "邵阳",
+          "properPartCandidate": "武冈",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "武冈机场",
+        "邵阳机场",
+        "邵阳武冈",
+        "邵阳武冈国际机场",
+        "邵阳武冈机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0196",
+      "catalogName": "海北祁连机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "海北祁连",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "海北",
+          "properPartCandidate": "祁连",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "海北机场",
+        "海北祁连",
+        "海北祁连国际机场",
+        "海北祁连机场",
+        "祁连机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0198",
+      "catalogName": "日喀则定日机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "日喀则定日",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "日喀",
+          "properPartCandidate": "则定日",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "日喀则",
+          "properPartCandidate": "定日",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "则定日机场",
+        "定日机场",
+        "日喀则定日",
+        "日喀则定日国际机场",
+        "日喀则定日机场",
+        "日喀则机场",
+        "日喀机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0202",
+      "catalogName": "甘南夏河机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "甘南夏河",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "甘南",
+          "properPartCandidate": "夏河",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "夏河机场",
+        "甘南夏河",
+        "甘南夏河国际机场",
+        "甘南夏河机场",
+        "甘南机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0203",
+      "catalogName": "六盘水月照机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "六盘水月照",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "六盘",
+          "properPartCandidate": "水月照",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "六盘水",
+          "properPartCandidate": "月照",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "六盘机场",
+        "六盘水月照",
+        "六盘水月照国际机场",
+        "六盘水月照机场",
+        "六盘水机场",
+        "月照机场",
+        "水月照机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0204",
+      "catalogName": "梅州梅县机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "梅州梅县",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "梅州",
+          "properPartCandidate": "梅县",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "梅县机场",
+        "梅州机场",
+        "梅州梅县",
+        "梅州梅县国际机场",
+        "梅州梅县机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0205",
+      "catalogName": "达州金垭机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "达州金垭",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "达州",
+          "properPartCandidate": "金垭",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "达州机场",
+        "达州金垭",
+        "达州金垭国际机场",
+        "达州金垭机场",
+        "金垭机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0210",
+      "catalogName": "岳阳三荷机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "岳阳三荷",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "岳阳",
+          "properPartCandidate": "三荷",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "三荷机场",
+        "岳阳三荷",
+        "岳阳三荷国际机场",
+        "岳阳三荷机场",
+        "岳阳机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0211",
+      "catalogName": "玉林福绵机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "玉林福绵",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "玉林",
+          "properPartCandidate": "福绵",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "玉林机场",
+        "玉林福绵",
+        "玉林福绵国际机场",
+        "玉林福绵机场",
+        "福绵机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0212",
+      "catalogName": "鄂州花湖国际机场",
+      "knownSimulatorIdent": "ZHEC",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "normalizedCore": "鄂州花湖",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "鄂州",
+          "properPartCandidate": "花湖",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "花湖机场",
+        "鄂州机场",
+        "鄂州花湖",
+        "鄂州花湖国际机场",
+        "鄂州花湖机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0213",
+      "catalogName": "伊春林都机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "伊春林都",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "伊春",
+          "properPartCandidate": "林都",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "伊春机场",
+        "伊春林都",
+        "伊春林都国际机场",
+        "伊春林都机场",
+        "林都机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0220",
+      "catalogName": "陇南成县机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "陇南成县",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "陇南",
+          "properPartCandidate": "成县",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "成县机场",
+        "陇南成县",
+        "陇南成县国际机场",
+        "陇南成县机场",
+        "陇南机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0221",
+      "catalogName": "遵义茅台机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "遵义茅台",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "遵义",
+          "properPartCandidate": "茅台",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "茅台机场",
+        "遵义机场",
+        "遵义茅台",
+        "遵义茅台国际机场",
+        "遵义茅台机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0222",
+      "catalogName": "郴州北湖机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "郴州北湖",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "郴州",
+          "properPartCandidate": "北湖",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "北湖机场",
+        "郴州北湖",
+        "郴州北湖国际机场",
+        "郴州北湖机场",
+        "郴州机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0223",
+      "catalogName": "韶关丹霞机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "韶关丹霞",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "韶关",
+          "properPartCandidate": "丹霞",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "丹霞机场",
+        "韶关丹霞",
+        "韶关丹霞国际机场",
+        "韶关丹霞机场",
+        "韶关机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0227",
+      "catalogName": "黔南荔波机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "黔南荔波",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "黔南",
+          "properPartCandidate": "荔波",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "荔波机场",
+        "黔南机场",
+        "黔南荔波",
+        "黔南荔波国际机场",
+        "黔南荔波机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0230",
+      "catalogName": "烟台蓬莱国际机场",
+      "knownSimulatorIdent": "ZSYT",
+      "reasonCategory": "old-site-name-conflict",
+      "normalizedCore": "烟台蓬莱",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "烟台",
+          "properPartCandidate": "蓬莱",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "烟台机场",
+        "烟台蓬莱",
+        "烟台蓬莱国际机场",
+        "烟台蓬莱机场",
+        "蓬莱机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0233",
+      "catalogName": "黔东南黎平机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "黔东南黎平",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "黔东",
+          "properPartCandidate": "南黎平",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "黔东南",
+          "properPartCandidate": "黎平",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "南黎平机场",
+        "黎平机场",
+        "黔东南机场",
+        "黔东南黎平",
+        "黔东南黎平国际机场",
+        "黔东南黎平机场",
+        "黔东机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0240",
+      "catalogName": "文山砚山机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "文山砚山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "文山",
+          "properPartCandidate": "砚山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "文山机场",
+        "文山砚山",
+        "文山砚山国际机场",
+        "文山砚山机场",
+        "砚山机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0241",
+      "catalogName": "建三江湿地机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "建三江湿地",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "建三",
+          "properPartCandidate": "江湿地",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "建三江",
+          "properPartCandidate": "湿地",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "建三机场",
+        "建三江机场",
+        "建三江湿地",
+        "建三江湿地国际机场",
+        "建三江湿地机场",
+        "江湿地机场",
+        "湿地机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0243",
+      "catalogName": "阿勒泰雪都机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "阿勒泰雪都",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "阿勒",
+          "properPartCandidate": "泰雪都",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿勒泰",
+          "properPartCandidate": "雪都",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "泰雪都机场",
+        "阿勒机场",
+        "阿勒泰机场",
+        "阿勒泰雪都",
+        "阿勒泰雪都国际机场",
+        "阿勒泰雪都机场",
+        "雪都机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0245",
+      "catalogName": "沧源佤山机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "沧源佤山",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "沧源",
+          "properPartCandidate": "佤山",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "佤山机场",
+        "沧源佤山",
+        "沧源佤山国际机场",
+        "沧源佤山机场",
+        "沧源机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0246",
+      "catalogName": "五大连池德都机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "五大连池德都",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "五大",
+          "properPartCandidate": "连池德都",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "五大连",
+          "properPartCandidate": "池德都",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "五大连池",
+          "properPartCandidate": "德都",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "五大机场",
+        "五大连机场",
+        "五大连池德都",
+        "五大连池德都国际机场",
+        "五大连池德都机场",
+        "五大连池机场",
+        "德都机场",
+        "池德都机场",
+        "连池德都机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0248",
+      "catalogName": "阿坝红原机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "阿坝红原",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "阿坝",
+          "properPartCandidate": "红原",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "红原机场",
+        "阿坝机场",
+        "阿坝红原",
+        "阿坝红原国际机场",
+        "阿坝红原机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0249",
+      "catalogName": "澜沧景迈机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "澜沧景迈",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "澜沧",
+          "properPartCandidate": "景迈",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "景迈机场",
+        "澜沧景迈",
+        "澜沧景迈国际机场",
+        "澜沧景迈机场",
+        "澜沧机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0252",
+      "catalogName": "宁蒗泸沽湖机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "宁蒗泸沽湖",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "宁蒗",
+          "properPartCandidate": "泸沽湖",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "宁蒗泸",
+          "properPartCandidate": "沽湖",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "宁蒗机场",
+        "宁蒗泸机场",
+        "宁蒗泸沽湖",
+        "宁蒗泸沽湖国际机场",
+        "宁蒗泸沽湖机场",
+        "沽湖机场",
+        "泸沽湖机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0254",
+      "catalogName": "巴中恩阳机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "巴中恩阳",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "巴中",
+          "properPartCandidate": "恩阳",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "巴中恩阳",
+        "巴中恩阳国际机场",
+        "巴中恩阳机场",
+        "巴中机场",
+        "恩阳机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0256",
+      "catalogName": "扎兰屯成吉思汗机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "扎兰屯成吉思汗",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "扎兰",
+          "properPartCandidate": "屯成吉思汗",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "扎兰屯",
+          "properPartCandidate": "成吉思汗",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "扎兰屯成",
+          "properPartCandidate": "吉思汗",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "扎兰屯成吉",
+          "properPartCandidate": "思汗",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "吉思汗机场",
+        "屯成吉思汗机场",
+        "思汗机场",
+        "成吉思汗机场",
+        "扎兰屯成吉思汗",
+        "扎兰屯成吉思汗国际机场",
+        "扎兰屯成吉思汗机场",
+        "扎兰屯成吉机场",
+        "扎兰屯成机场",
+        "扎兰屯机场",
+        "扎兰机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0257",
+      "catalogName": "甘孜格萨尔机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "甘孜格萨尔",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "甘孜",
+          "properPartCandidate": "格萨尔",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "甘孜格",
+          "properPartCandidate": "萨尔",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "格萨尔机场",
+        "甘孜机场",
+        "甘孜格机场",
+        "甘孜格萨尔",
+        "甘孜格萨尔国际机场",
+        "甘孜格萨尔机场",
+        "萨尔机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0260",
+      "catalogName": "额济纳旗桃来机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "额济纳旗桃来",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "额济",
+          "properPartCandidate": "纳旗桃来",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "额济纳",
+          "properPartCandidate": "旗桃来",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "额济纳旗",
+          "properPartCandidate": "桃来",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "旗桃来机场",
+        "桃来机场",
+        "纳旗桃来机场",
+        "额济机场",
+        "额济纳旗机场",
+        "额济纳旗桃来",
+        "额济纳旗桃来国际机场",
+        "额济纳旗桃来机场",
+        "额济纳机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0262",
+      "catalogName": "阿拉善右旗巴丹吉林机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "阿拉善右旗巴丹吉林",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "阿拉",
+          "properPartCandidate": "善右旗巴丹吉林",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿拉善",
+          "properPartCandidate": "右旗巴丹吉林",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿拉善右",
+          "properPartCandidate": "旗巴丹吉林",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿拉善右旗",
+          "properPartCandidate": "巴丹吉林",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿拉善右旗巴",
+          "properPartCandidate": "丹吉林",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿拉善右旗巴丹",
+          "properPartCandidate": "吉林",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "丹吉林机场",
+        "右旗巴丹吉林机场",
+        "吉林机场",
+        "善右旗巴丹吉林机场",
+        "巴丹吉林机场",
+        "旗巴丹吉林机场",
+        "阿拉善右旗巴丹吉林",
+        "阿拉善右旗巴丹吉林国际机场",
+        "阿拉善右旗巴丹吉林机场",
+        "阿拉善右旗巴丹机场",
+        "阿拉善右旗巴机场",
+        "阿拉善右旗机场",
+        "阿拉善右机场",
+        "阿拉善机场",
+        "阿拉机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0263",
+      "catalogName": "富蕴可可托海机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "富蕴可可托海",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "富蕴",
+          "properPartCandidate": "可可托海",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "富蕴可",
+          "properPartCandidate": "可托海",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "富蕴可可",
+          "properPartCandidate": "托海",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "可可托海机场",
+        "可托海机场",
+        "富蕴可可托海",
+        "富蕴可可托海国际机场",
+        "富蕴可可托海机场",
+        "富蕴可可机场",
+        "富蕴可机场",
+        "富蕴机场",
+        "托海机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0264",
+      "catalogName": "若羌楼兰机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "若羌楼兰",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "若羌",
+          "properPartCandidate": "楼兰",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "楼兰机场",
+        "若羌机场",
+        "若羌楼兰",
+        "若羌楼兰国际机场",
+        "若羌楼兰机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0265",
+      "catalogName": "图木舒克唐王城机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "图木舒克唐王城",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "图木",
+          "properPartCandidate": "舒克唐王城",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "图木舒",
+          "properPartCandidate": "克唐王城",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "图木舒克",
+          "properPartCandidate": "唐王城",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "图木舒克唐",
+          "properPartCandidate": "王城",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "克唐王城机场",
+        "唐王城机场",
+        "图木机场",
+        "图木舒克唐机场",
+        "图木舒克唐王城",
+        "图木舒克唐王城国际机场",
+        "图木舒克唐王城机场",
+        "图木舒克机场",
+        "图木舒机场",
+        "王城机场",
+        "舒克唐王城机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0266",
+      "catalogName": "于田万方机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "于田万方",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "于田",
+          "properPartCandidate": "万方",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "万方机场",
+        "于田万方",
+        "于田万方国际机场",
+        "于田万方机场",
+        "于田机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0267",
+      "catalogName": "昭苏天马机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "昭苏天马",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "昭苏",
+          "properPartCandidate": "天马",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "天马机场",
+        "昭苏天马",
+        "昭苏天马国际机场",
+        "昭苏天马机场",
+        "昭苏机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0268",
+      "catalogName": "阿拉尔塔里木机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "阿拉尔塔里木",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "阿拉",
+          "properPartCandidate": "尔塔里木",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿拉尔",
+          "properPartCandidate": "塔里木",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "阿拉尔塔",
+          "properPartCandidate": "里木",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "塔里木机场",
+        "尔塔里木机场",
+        "里木机场",
+        "阿拉尔塔机场",
+        "阿拉尔塔里木",
+        "阿拉尔塔里木国际机场",
+        "阿拉尔塔里木机场",
+        "阿拉尔机场",
+        "阿拉机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0269",
+      "catalogName": "塔什库尔干红其拉甫机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "塔什库尔干红其拉甫",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "塔什",
+          "properPartCandidate": "库尔干红其拉甫",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "塔什库",
+          "properPartCandidate": "尔干红其拉甫",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "塔什库尔",
+          "properPartCandidate": "干红其拉甫",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "塔什库尔干",
+          "properPartCandidate": "红其拉甫",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "塔什库尔干红",
+          "properPartCandidate": "其拉甫",
+          "status": "derived-unverified-split"
+        },
+        {
+          "cityPartCandidate": "塔什库尔干红其",
+          "properPartCandidate": "拉甫",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "其拉甫机场",
+        "塔什库尔干机场",
+        "塔什库尔干红其拉甫",
+        "塔什库尔干红其拉甫国际机场",
+        "塔什库尔干红其拉甫机场",
+        "塔什库尔干红其机场",
+        "塔什库尔干红机场",
+        "塔什库尔机场",
+        "塔什库机场",
+        "塔什机场",
+        "尔干红其拉甫机场",
+        "干红其拉甫机场",
+        "库尔干红其拉甫机场",
+        "拉甫机场",
+        "红其拉甫机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    },
+    {
+      "airportRecordId": "CN-APT-0270",
+      "catalogName": "腾冲驼峰机场",
+      "knownSimulatorIdent": null,
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "normalizedCore": "腾冲驼峰",
+      "splitCandidates": [
+        {
+          "cityPartCandidate": "腾冲",
+          "properPartCandidate": "驼峰",
+          "status": "derived-unverified-split"
+        }
+      ],
+      "searchKeys": [
+        "腾冲机场",
+        "腾冲驼峰",
+        "腾冲驼峰国际机场",
+        "腾冲驼峰机场",
+        "驼峰机场"
+      ],
+      "aliasStatus": "no-curated-alias-yet",
+      "promotionRule": "复扫命中任一检索键只记歧义待逐机场审核（唯一性+坐标+跑道>=1+新旧址核对），审核通过才进固化别名表绑定；短名命中永不自动绑定（旧址可同城名）。"
+    }
+  ]
+}

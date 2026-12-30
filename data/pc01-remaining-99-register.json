@@ -1,0 +1,1813 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "DeepSeek PC-01交接报告（main 3762987，2026-12-30）：独立账本171/270已核验（官方71+模拟器100）、歧义3、不可用96、待处理0，账本SHA-256 A2CCC7C625D40C9C50D55DE3904AB68BAD4D9343C7740F82AEB975BDAAF6FD35；Host生产API 171/171当前机场识别与目的地解析、负样例ZHAY/ZHSY/ZSYT/ZZZZ拒绝；地景抽查4审核绑定样本+鄂州花湖不可用样本。原始证据在用户电脑C:\\PC-evidence，未上传仓库。本登记只列剩余99，不重复171成果。",
+  "counts": {
+    "catalogTotal": 270,
+    "verified": 171,
+    "officialIdentityVerified": 71,
+    "simulatorIdentityVerified": 100,
+    "ambiguous": 3,
+    "unavailable": 96,
+    "remaining": 99,
+    "byReasonCategory": {
+      "default-scenery-no-facility-candidate": 92,
+      "old-site-name-conflict": 2,
+      "official-icao-no-sdk-root": 4,
+      "facility-without-runway": 1
+    },
+    "byCaacRegion": {
+      "西南地区": 26,
+      "中南地区": 19,
+      "华北地区": 10,
+      "东北地区": 9,
+      "新疆地区": 11,
+      "华东地区": 15,
+      "西北地区": 9
+    }
+  },
+  "acceptanceStandard": "270/270有效映射并完成实机验收后才允许PC-01打勾；邻近替代绑定、无设施虚拟身份层不计入。",
+  "entries": [
+    {
+      "airportRecordId": "CN-APT-0001",
+      "catalogName": "阆中古城机场",
+      "province": "四川",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0002",
+      "catalogName": "阿里普兰机场",
+      "province": "西藏",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0003",
+      "catalogName": "湘西边城机场",
+      "province": "湖南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0004",
+      "catalogName": "安阳红旗渠机场",
+      "province": "河南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "ambiguous",
+      "reasonCategory": "old-site-name-conflict",
+      "knownSimulatorIdent": "ZHAY",
+      "sdkFacilityName": "安阳机场",
+      "evidence": "设施坐标36.134/114.340为旧安阳殷都机场址，红旗渠机场为不同机场址，禁止冒绑。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "复扫全球清单确认新机场址设施是否存在（别名/新旧名/非Z标识）；如仍缺失，第三方地景须逐机场核对标识唯一、坐标与新址一致、跑道>=1；原创设施包须自有几何、唯一标识、来源明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标与目录机场一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查；旧址设施不得计入。"
+    },
+    {
+      "airportRecordId": "CN-APT-0005",
+      "catalogName": "朔州滋润机场",
+      "province": "山西",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0007",
+      "catalogName": "绥芬河东宁机场",
+      "province": "黑龙江",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0008",
+      "catalogName": "奇台江布拉克机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0009",
+      "catalogName": "巴里坤大河机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0010",
+      "catalogName": "铜仁德江机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0011",
+      "catalogName": "赣州瑞金机场",
+      "province": "江西",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0013",
+      "catalogName": "嘉兴南湖机场",
+      "province": "浙江",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0014",
+      "catalogName": "丽水机场",
+      "province": "浙江",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0015",
+      "catalogName": "亳州机场",
+      "province": "安徽",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0038",
+      "catalogName": "赣州黄金机场",
+      "province": "江西",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "knownSimulatorIdent": "ZSGZ",
+      "sdkFacilityName": null,
+      "evidence": "有官方ICAO ZSGZ，但528大陆候选扫描无SDK根记录，默认地景无此设施。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0045",
+      "catalogName": "和静巴音布鲁克机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0059",
+      "catalogName": "遵义新舟机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "knownSimulatorIdent": "ZUZY",
+      "sdkFacilityName": null,
+      "evidence": "有官方ICAO ZUZY，但528大陆候选扫描无SDK根记录，默认地景无此设施。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0064",
+      "catalogName": "万州五桥机场",
+      "province": "重庆",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0069",
+      "catalogName": "吉安井冈山机场",
+      "province": "江西",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0070",
+      "catalogName": "连城冠豸山机场",
+      "province": "福建",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0076",
+      "catalogName": "菏泽牡丹机场",
+      "province": "山东",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0082",
+      "catalogName": "张家口宁远机场",
+      "province": "河北",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0087",
+      "catalogName": "嘉峪关酒泉机场",
+      "province": "甘肃",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0090",
+      "catalogName": "铜仁凤凰机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0097",
+      "catalogName": "珠海金湾机场",
+      "province": "广东",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0099",
+      "catalogName": "衡阳南岳机场",
+      "province": "湖南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0107",
+      "catalogName": "通化三源浦机场",
+      "province": "吉林",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0110",
+      "catalogName": "唐山三女河机场",
+      "province": "河北",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0113",
+      "catalogName": "常德桃花源机场",
+      "province": "湖南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0115",
+      "catalogName": "宜宾五粮液机场",
+      "province": "四川",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0118",
+      "catalogName": "毕节飞雄机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0119",
+      "catalogName": "延安南泥湾机场",
+      "province": "陕西",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0120",
+      "catalogName": "海西德令哈机场",
+      "province": "青海",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0122",
+      "catalogName": "济宁大安机场",
+      "province": "山东",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0124",
+      "catalogName": "台州路桥机场",
+      "province": "浙江",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0127",
+      "catalogName": "三明沙县机场",
+      "province": "福建",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0128",
+      "catalogName": "十堰武当山机场",
+      "province": "湖北",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "ambiguous",
+      "reasonCategory": "facility-without-runway",
+      "knownSimulatorIdent": "ZHSY",
+      "sdkFacilityName": "Shiyan Civil Aviation",
+      "evidence": "设施在武当山机场址但扫描跑道数为0，设施不完整不能绑定。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "复扫全球清单确认新机场址设施是否存在（别名/新旧名/非Z标识）；如仍缺失，第三方地景须逐机场核对标识唯一、坐标与新址一致、跑道>=1；原创设施包须自有几何、唯一标识、来源明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标与目录机场一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查；旧址设施不得计入。"
+    },
+    {
+      "airportRecordId": "CN-APT-0130",
+      "catalogName": "信阳明港机场",
+      "province": "河南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0131",
+      "catalogName": "重庆巫山机场",
+      "province": "重庆",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0134",
+      "catalogName": "鞍山腾鳌机场",
+      "province": "辽宁",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0136",
+      "catalogName": "吕梁大武机场",
+      "province": "山西",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0137",
+      "catalogName": "秦皇岛北戴河机场",
+      "province": "河北",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0138",
+      "catalogName": "安康富强机场",
+      "province": "陕西",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0146",
+      "catalogName": "恩施许家坪国际机场",
+      "province": "湖北",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "knownSimulatorIdent": "ZHES",
+      "sdkFacilityName": null,
+      "evidence": "有官方ICAO ZHES，但528大陆候选扫描无SDK根记录，默认地景无此设施。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0153",
+      "catalogName": "果洛玛沁机场",
+      "province": "青海",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0154",
+      "catalogName": "白城长安机场",
+      "province": "吉林",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0155",
+      "catalogName": "重庆仙女山机场",
+      "province": "重庆",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0162",
+      "catalogName": "凯里黄平机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0165",
+      "catalogName": "惠州平潭机场",
+      "province": "广东",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0166",
+      "catalogName": "梧州西江机场",
+      "province": "广西",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0168",
+      "catalogName": "神农架红坪机场",
+      "province": "湖北",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0173",
+      "catalogName": "海西茫崖机场",
+      "province": "青海",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0175",
+      "catalogName": "承德普宁机场",
+      "province": "河北",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0176",
+      "catalogName": "上饶三清山机场",
+      "province": "江西",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0177",
+      "catalogName": "松原查干湖机场",
+      "province": "吉林",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0178",
+      "catalogName": "芜湖宣州机场",
+      "province": "安徽",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0179",
+      "catalogName": "山南隆子机场",
+      "province": "西藏",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0182",
+      "catalogName": "黑河瑷珲机场",
+      "province": "黑龙江",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0189",
+      "catalogName": "河池金城江机场",
+      "province": "广西",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0193",
+      "catalogName": "日照山字河机场",
+      "province": "山东",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0194",
+      "catalogName": "临汾尧都机场",
+      "province": "山西",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0195",
+      "catalogName": "邵阳武冈机场",
+      "province": "湖南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0196",
+      "catalogName": "海北祁连机场",
+      "province": "青海",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0198",
+      "catalogName": "日喀则定日机场",
+      "province": "西藏",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0202",
+      "catalogName": "甘南夏河机场",
+      "province": "甘肃",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0203",
+      "catalogName": "六盘水月照机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0204",
+      "catalogName": "梅州梅县机场",
+      "province": "广东",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0205",
+      "catalogName": "达州金垭机场",
+      "province": "四川",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0210",
+      "catalogName": "岳阳三荷机场",
+      "province": "湖南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0211",
+      "catalogName": "玉林福绵机场",
+      "province": "广西",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0212",
+      "catalogName": "鄂州花湖国际机场",
+      "province": "湖北",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "official-icao-no-sdk-root",
+      "knownSimulatorIdent": "ZHEC",
+      "sdkFacilityName": null,
+      "evidence": "有官方ICAO ZHEC，但528大陆候选扫描无SDK根记录，默认地景无此设施。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0213",
+      "catalogName": "伊春林都机场",
+      "province": "黑龙江",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0220",
+      "catalogName": "陇南成县机场",
+      "province": "甘肃",
+      "caacRegion": "西北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0221",
+      "catalogName": "遵义茅台机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0222",
+      "catalogName": "郴州北湖机场",
+      "province": "湖南",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0223",
+      "catalogName": "韶关丹霞机场",
+      "province": "广东",
+      "caacRegion": "中南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0227",
+      "catalogName": "黔南荔波机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0230",
+      "catalogName": "烟台蓬莱国际机场",
+      "province": "山东",
+      "caacRegion": "华东地区",
+      "ledgerStatus": "ambiguous",
+      "reasonCategory": "old-site-name-conflict",
+      "knownSimulatorIdent": "ZSYT",
+      "sdkFacilityName": "莱山机场",
+      "evidence": "设施为莱山旧址，与蓬莱机场不同址，禁止冒绑。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "复扫全球清单确认新机场址设施是否存在（别名/新旧名/非Z标识）；如仍缺失，第三方地景须逐机场核对标识唯一、坐标与新址一致、跑道>=1；原创设施包须自有几何、唯一标识、来源明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标与目录机场一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查；旧址设施不得计入。"
+    },
+    {
+      "airportRecordId": "CN-APT-0233",
+      "catalogName": "黔东南黎平机场",
+      "province": "贵州",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0240",
+      "catalogName": "文山砚山机场",
+      "province": "云南",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0241",
+      "catalogName": "建三江湿地机场",
+      "province": "黑龙江",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0243",
+      "catalogName": "阿勒泰雪都机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0245",
+      "catalogName": "沧源佤山机场",
+      "province": "云南",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0246",
+      "catalogName": "五大连池德都机场",
+      "province": "黑龙江",
+      "caacRegion": "东北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0248",
+      "catalogName": "阿坝红原机场",
+      "province": "四川",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0249",
+      "catalogName": "澜沧景迈机场",
+      "province": "云南",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0252",
+      "catalogName": "宁蒗泸沽湖机场",
+      "province": "云南",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0254",
+      "catalogName": "巴中恩阳机场",
+      "province": "四川",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0256",
+      "catalogName": "扎兰屯成吉思汗机场",
+      "province": "内蒙古",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0257",
+      "catalogName": "甘孜格萨尔机场",
+      "province": "四川",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0260",
+      "catalogName": "额济纳旗桃来机场",
+      "province": "内蒙古",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0262",
+      "catalogName": "阿拉善右旗巴丹吉林机场",
+      "province": "内蒙古",
+      "caacRegion": "华北地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0263",
+      "catalogName": "富蕴可可托海机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0264",
+      "catalogName": "若羌楼兰机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0265",
+      "catalogName": "图木舒克唐王城机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0266",
+      "catalogName": "于田万方机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0267",
+      "catalogName": "昭苏天马机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0268",
+      "catalogName": "阿拉尔塔里木机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0269",
+      "catalogName": "塔什库尔干红其拉甫机场",
+      "province": "新疆",
+      "caacRegion": "新疆地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    },
+    {
+      "airportRecordId": "CN-APT-0270",
+      "catalogName": "腾冲驼峰机场",
+      "province": "云南",
+      "caacRegion": "西南地区",
+      "ledgerStatus": "unavailable",
+      "reasonCategory": "default-scenery-no-facility-candidate",
+      "knownSimulatorIdent": null,
+      "sdkFacilityName": null,
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "resolutionPath": [
+        "expanded-global-inventory-retrieval",
+        "third-party-scenery-compatibility-check",
+        "original-supplemental-facility-package"
+      ],
+      "requiredEvidence": "最新内容全量复扫（全球84271清单扩大检索：别名、新旧名、英文名、归一化名称、非大陆前缀标识、地理范围）确认确实缺失；第三方地景逐机场核对兼容与授权；原创设施包自有几何、唯一标识、来源与合成属性明示，安装后复扫。",
+      "acceptance": "逐机场：标识全球唯一、坐标一致、跑道>=1、账本重跑绑定、Host当前机场识别与目的地解析通过、地景目视抽查。"
+    }
+  ]
+}

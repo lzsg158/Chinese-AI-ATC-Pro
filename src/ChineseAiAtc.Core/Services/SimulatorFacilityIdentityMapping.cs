@@ -151,6 +151,22 @@ public static class SimulatorFacilityIdentityMapping
         new("CN-APT-0169", "青岛胶东国际机场", "ZSQD", "流亭机场", "ZS", "STALE_NAME_AT_CURRENT_SITE")
     ];
 
+    // Expanded-retrieval name normalisation (PC-01 remaining-99 review):
+    // full/half-width folding, whitespace removal and the 国际/机场 suffix
+    // difference only. A normalised-only match is a review candidate, never
+    // a binding: it is recorded ambiguous with the raw facility preserved so
+    // a per-airport review can promote it to the curated alias table.
+    internal static string NormalizeAirportName(string? name)
+    {
+        var folded = (name ?? "").Normalize(System.Text.NormalizationForm.FormKC);
+        var compact = new string(folded.Where(ch => !char.IsWhiteSpace(ch)).ToArray());
+        if (compact.EndsWith("国际机场", StringComparison.Ordinal))
+            compact = compact[..^4];
+        else if (compact.EndsWith("机场", StringComparison.Ordinal))
+            compact = compact[..^2];
+        return compact;
+    }
+
     private static string Sha(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
     private static string Digest(object value) => Sha(JsonSerializer.SerializeToUtf8Bytes(value));
 
@@ -223,6 +239,10 @@ public static class SimulatorFacilityIdentityMapping
         var reviewedBindings = ReviewedBindings.ToDictionary(row => row.Id, StringComparer.Ordinal);
         var facilitiesByName = scan.FacilitiesByIcao.Values
             .GroupBy(row => row.AirportName.Trim(), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
+        var facilitiesByNormalizedName = scan.FacilitiesByIcao.Values
+            .GroupBy(row => NormalizeAirportName(row.AirportName), StringComparer.Ordinal)
+            .Where(group => group.Key.Length > 0)
             .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
         var catalogNameCounts = catalog.AirportRecords
             .GroupBy(row => (row.AirportName ?? "").Trim(), StringComparer.Ordinal)
@@ -303,6 +323,48 @@ public static class SimulatorFacilityIdentityMapping
                     else
                         root = matches[0];
                 }
+                else if (NormalizeAirportName(catalogName) is { Length: > 0 } normalized
+                    && facilitiesByNormalizedName.TryGetValue(normalized, out var candidates))
+                {
+                    // Expanded retrieval found a name-variant candidate
+                    // (e.g. 国际 suffix or width/space difference). Surface
+                    // it for per-airport review; never bind on this basis.
+                    if (candidates.Count != 1)
+                        forcedConflict = "MULTIPLE_NORMALIZED_NAME_CANDIDATES";
+                    else
+                    {
+                        root = candidates[0];
+                        forcedConflict = "NORMALIZED_NAME_CANDIDATE_REQUIRES_REVIEW";
+                    }
+                }
+                else if (NormalizeAirportName(catalogName) is { Length: >= 4 } catalogCore)
+                {
+                    // Short-name alias discovery (PC-01 batch 2): curated
+                    // aliases show the SDK often carries only the city part
+                    // (蚌埠滕湖 -> 蚌埠) or only the proper-name part
+                    // (池州九华山 -> 九华山) of a city+proper catalog name.
+                    // A facility whose normalised name (>=2 chars, shorter
+                    // than the catalog core) is a prefix or suffix of the
+                    // catalog core is surfaced for per-airport review only;
+                    // it is never bound on this basis, because an old-site
+                    // facility can share the city name (安阳红旗渠 vs the
+                    // old 安阳 facility). Multiple candidates stay ambiguous
+                    // with no candidate preserved as a guess.
+                    var shortNameCandidates = facilitiesByNormalizedName
+                        .Where(group => group.Key.Length >= 2
+                            && group.Key.Length < catalogCore.Length
+                            && (catalogCore.StartsWith(group.Key, StringComparison.Ordinal)
+                                || catalogCore.EndsWith(group.Key, StringComparison.Ordinal)))
+                        .SelectMany(group => group.Value)
+                        .ToList();
+                    if (shortNameCandidates.Count > 1)
+                        forcedConflict = "MULTIPLE_SHORT_NAME_CANDIDATES";
+                    else if (shortNameCandidates.Count == 1)
+                    {
+                        root = shortNameCandidates[0];
+                        forcedConflict = "SHORT_NAME_CANDIDATE_REQUIRES_REVIEW";
+                    }
+                }
             }
 
             if (root is null && forcedConflict is null)
@@ -311,7 +373,7 @@ public static class SimulatorFacilityIdentityMapping
                 // record explicitly unavailable, never claim coverage.
                 var unavailableEvidence = Evidence(scan, "no-candidate", catalogName, "",
                     null,
-                    "No simulator facility candidate in the mainland candidate scan; airport recorded unavailable in the simulator, coverage not claimed.",
+                    "No simulator facility candidate in the mainland candidate scan (exact-name, normalized-name and short-name alias retrieval all empty); airport recorded unavailable in the simulator, coverage not claimed.",
                     autoVerified: false, facilityKey: null);
                 unavailableEvidence = unavailableEvidence with
                 {

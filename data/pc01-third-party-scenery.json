@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-30",
+  "compatibilityMethod": [
+    "用户自行从作者页面下载并放入 Community 文件夹（不经项目分发）",
+    "全量复扫 inventory/summary，确认设施标识、名称、坐标、跑道数",
+    "账本重跑：唯一性、坐标一致、跑道>=1 才可审核绑定",
+    "Host 当前机场识别与目的地解析通过 + 地景目视抽查"
+  ],
+  "entries": [
+    {
+      "airportRecordId": "CN-APT-0128",
+      "catalogName": "十堰武当山机场",
+      "compatibility": "2020 包在 2024 是否可用无法确认，须用户自备安装后复扫验证；虚构 ILS 不得当真实导航数据使用。",
+      "ident": "ZHSY",
+      "licenseBoundary": "免费下载不等于再分发授权；未取得作者授权前不打包、不复制其几何/贴图。",
+      "note": "默认地景已有 ZHSY 设施但扫描跑道数 0；第三方包或原创补充包二选一实机验证，lin 已定原创包为样板路线，第三方仅作兼容对照。",
+      "source": "flightsim.to [ZHSY] Shiyan Wudangshan Aiirport（作者 faker，2021-09-09 发布，标注 MSFS2020，含虚构 ILS 31 跑道）",
+      "sourceUrl": "https://fr.flightsim.to/file/20328/zhsy-shiyan-wudangshan-aiirport",
+      "status": "known-third-party-exists-compatibility-unverified"
+    },
+    {
+      "airportRecordId": "CN-APT-0146",
+      "catalogName": "恩施许家坪国际机场",
+      "compatibility": "面向 MSFS 2024 制作（作者声明）；发布后仍须复扫验证设施完整性。",
+      "ident": "ZHES",
+      "licenseBoundary": "免费地景，授权条款以作者页面为准；未核实前不打包再分发。",
+      "note": "ZHES 属有官方 ICAO 无 SDK 根 4 条之一；地景发布前不计入映射。",
+      "source": "IMPES Virtual Airline 免费中国机场地景页：恩施许家坪 ZHES 制作中（in progress），二连浩特 ZBER 已可下载",
+      "sourceUrl": "https://va.imfs.cc/help/msfs-2024-china-scenery?lang=en",
+      "status": "known-third-party-in-progress"
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": "PC-01 剩余99机场第三方地景兼容登记。只登记已核实来源的条目；未登记者状态为 unknown，不得声称存在或不存在第三方地景。第三方包无作者明确授权不得随产品打包再分发；项目只做兼容检测与用户自备安装指引，绑定仍须复扫+账本+Host识别验收。",
+  "unknownCount": 97,
+  "unknownNote": "其余 97 个机场本批未逐一核实第三方地景存续，状态 unknown。逐机场核实方法：按标识在 flightsim.to 中国机场分类（403+ 包）与 Marketplace 检索，登记作者、版本、2024 兼容声明、授权条款后才写入本表；检索不到不等于不存在。"
+}

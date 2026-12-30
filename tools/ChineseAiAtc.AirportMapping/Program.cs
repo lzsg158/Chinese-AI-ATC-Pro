@@ -14,6 +14,8 @@ static int Usage()
     Console.Error.WriteLine("  airport-mapping search-facilities --scan <msfs-airport-scan.jsonl> [--query <text>] [--country <name>] [--region <ICAO-region>] [--limit <1-1000>]");
     Console.Error.WriteLine("  airport-mapping review-facility --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --decision <approved|rejected> --reviewer <id> [--selected-facility-key <ICAO|REGION>] [--scan <complete-scan.jsonl>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
     Console.Error.WriteLine("  airport-mapping review-scene --catalog <airport-catalog.json> --ledger <mapping-ledger.json> --output <reviewed-ledger.json> --airport-id <id> --status <scene-status> --reviewer <id> --evidence-file <path> [--scenery-package-id <id>] [--note <text>] [--reviewed-at <UTC ISO-8601>]");
+    Console.Error.WriteLine("  airport-mapping pc01-classify --ledger <mapping-ledger.json> --output <classification.json>");
+    Console.Error.WriteLine("  airport-mapping pc01-generate-package --spec <facility-spec.json> --output-dir <new-directory>");
     return 64;
 }
 
@@ -404,6 +406,74 @@ try
         Console.WriteLine($"证据 SHA-256：{evidenceSha256}");
         Console.WriteLine($"审核人：{reviewerId}");
         Console.WriteLine($"输出：{outputPath}");
+        return 0;
+    }
+
+    if (command == "pc01-classify")
+    {
+        // Batch classification: valid / missing / conflict / incomplete.
+        // Read-only over the ledger; verified entries are inherited, never
+        // re-verified here.
+        var ledgerPath = Path.GetFullPath(Required(options, "--ledger"));
+        var outputPath = Path.GetFullPath(Required(options, "--output"));
+        ValidateLedgerForWrite(outputPath, ledgerPath);
+        var ledger = MsfsAirportMappingLedgerJson.Deserialize(
+            File.ReadAllText(ledgerPath, Encoding.UTF8));
+        var classification = Pc01FacilityAutomation.Classify(ledger);
+        WriteAtomically(outputPath, System.Text.Json.JsonSerializer.Serialize(new
+        {
+            classification.Total, classification.Valid, classification.Missing,
+            classification.Conflict, classification.Incomplete, classification.Pending,
+            remaining = classification.Total - classification.Valid,
+            entries = classification.Entries.Select(e => new
+            {
+                e.AirportRecordId, e.Category, e.Detail
+            })
+        }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        Console.WriteLine($"有效 {classification.Valid}/{classification.Total}，" +
+            $"缺失 {classification.Missing}，冲突 {classification.Conflict}，" +
+            $"设施不完整 {classification.Incomplete}，待扫描 {classification.Pending}，剩余 {classification.Total - classification.Valid}");
+        Console.WriteLine($"输出：{outputPath}");
+        return 0;
+    }
+
+    if (command == "pc01-generate-package")
+    {
+        // Original supplemental facility package source generation.
+        // Spec JSON fields: airportRecordId, ident, name, latitude,
+        // longitude, elevationM (required, measured/sourced), runway
+        // designators/lengthM/widthM, sourceNote. Invalid specs are
+        // refused (fail-closed); output must be a new directory.
+        var specPath = Path.GetFullPath(Required(options, "--spec"));
+        var outputDir = Path.GetFullPath(Required(options, "--output-dir"));
+        if (Directory.Exists(outputDir) && Directory.EnumerateFileSystemEntries(outputDir).Any())
+            throw new InvalidOperationException("输出目录已存在且非空；为保留证据请使用新目录。");
+        using var document = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(specPath, Encoding.UTF8));
+        var root = document.RootElement;
+        var runway = root.GetProperty("runway");
+        var spec = new Pc01FacilityAutomation.FacilitySpec(
+            root.GetProperty("airportRecordId").GetString() ?? "",
+            root.GetProperty("ident").GetString() ?? "",
+            root.GetProperty("name").GetString() ?? "",
+            root.GetProperty("latitude").GetDouble(),
+            root.GetProperty("longitude").GetDouble(),
+            root.TryGetProperty("elevationM", out var elevation)
+                && elevation.ValueKind == System.Text.Json.JsonValueKind.Number
+                ? elevation.GetDouble() : null,
+            runway.GetProperty("designators").GetString() ?? "",
+            runway.GetProperty("lengthM").GetDouble(),
+            runway.GetProperty("widthM").GetDouble(),
+            root.GetProperty("sourceNote").GetString() ?? "");
+        var files = Pc01FacilityAutomation.GeneratePackageSource(spec);
+        foreach (var (relativePath, content) in files)
+        {
+            var path = Path.Combine(outputDir, relativePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+            Console.WriteLine($"生成：{relativePath}");
+        }
+        Console.WriteLine("这是 SDK 源工程，不是已编译包；须 Windows MSFS SDK 编译后放入 Community，实机验收前不计入有效映射。");
         return 0;
     }
 

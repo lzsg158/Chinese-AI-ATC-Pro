@@ -278,6 +278,193 @@ public sealed class SimulatorFacilityIdentityMappingTests
     }
 
     [TestMethod]
+    public void NormalizedNameCandidate_IsSurfacedForReviewNeverBound()
+    {
+        // Catalog name lacks 国际 while the facility carries it: expanded
+        // retrieval must surface the candidate as ambiguous, not bind it and
+        // not report the airport unavailable.
+        var fixture = Fixture(
+            [("CN-APT-0001", "阆中古城机场"), ("CN-APT-0002", "阿里普兰机场")],
+            [new("ZULA", "ZU", "阆中古城国际机场")]);
+        var result = Apply(fixture);
+        var byId = result.Ledger.AirportMappings.ToDictionary(row => row.AirportRecordId);
+        Assert.AreEqual(0, result.Ledger.VerifiedMatchCount);
+        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, byId["CN-APT-0001"].MatchStatus);
+        Assert.IsNull(byId["CN-APT-0001"].Facility);
+        Assert.AreEqual(1, byId["CN-APT-0001"].CandidateFacilities.Count);
+        Assert.AreEqual("ZULA", byId["CN-APT-0001"].CandidateFacilities[0].Icao);
+        Assert.AreEqual(MsfsAirportMappingStatuses.Unavailable, byId["CN-APT-0002"].MatchStatus);
+        var decisions = result.Decisions.ToDictionary(row => row.AirportRecordId, row => row.Status);
+        Assert.AreEqual("NORMALIZED_NAME_CANDIDATE_REQUIRES_REVIEW", decisions["CN-APT-0001"]);
+        var roundTripped = MsfsAirportMappingLedgerJson.Deserialize(
+            MsfsAirportMappingLedgerJson.Serialize(result.Ledger));
+        Assert.AreEqual(0,
+            MsfsAirportMappingLedgerValidator.Validate(roundTripped, fixture.Catalog).Count);
+    }
+
+    [TestMethod]
+    public void MultipleNormalizedNameCandidates_StayAmbiguousUnbound()
+    {
+        var fixture = Fixture(
+            [("CN-APT-0001", "阆中古城机场")],
+            [new("ZULA", "ZU", "阆中古城国际机场"), new("ZULB", "ZU", "阆中古城 机场")]);
+        var result = Apply(fixture);
+        Assert.AreEqual(0, result.Ledger.VerifiedMatchCount);
+        Assert.AreEqual(1, result.Ledger.AmbiguousMatchCount);
+        Assert.AreEqual("MULTIPLE_NORMALIZED_NAME_CANDIDATES", result.Decisions[0].Status);
+        Assert.IsNull(result.Ledger.AirportMappings[0].Facility);
+    }
+
+    [TestMethod]
+    public void ShortNameCandidate_IsSurfacedForReviewNeverBound()
+    {
+        // SDK carries only the city part (阆中) or only the proper-name part
+        // (普兰) of a city+proper catalog name: surface for review, never
+        // bind (an old-site facility can share the city name).
+        var fixture = Fixture(
+            [("CN-APT-0001", "阆中古城机场"), ("CN-APT-0002", "阿里普兰机场"),
+             ("CN-APT-0003", "湘西边城机场")],
+            [new("ZULA", "ZU", "阆中机场"), new("ZWAL", "ZW", "普兰机场")]);
+        var result = Apply(fixture);
+        var byId = result.Ledger.AirportMappings.ToDictionary(row => row.AirportRecordId);
+        Assert.AreEqual(0, result.Ledger.VerifiedMatchCount);
+        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, byId["CN-APT-0001"].MatchStatus);
+        Assert.AreEqual("ZULA", byId["CN-APT-0001"].CandidateFacilities[0].Icao);
+        Assert.AreEqual(MsfsAirportMappingStatuses.Ambiguous, byId["CN-APT-0002"].MatchStatus);
+        Assert.AreEqual("ZWAL", byId["CN-APT-0002"].CandidateFacilities[0].Icao);
+        Assert.AreEqual(MsfsAirportMappingStatuses.Unavailable, byId["CN-APT-0003"].MatchStatus);
+        var decisions = result.Decisions.ToDictionary(row => row.AirportRecordId, row => row.Status);
+        Assert.AreEqual("SHORT_NAME_CANDIDATE_REQUIRES_REVIEW", decisions["CN-APT-0001"]);
+        Assert.AreEqual("SHORT_NAME_CANDIDATE_REQUIRES_REVIEW", decisions["CN-APT-0002"]);
+        var roundTripped = MsfsAirportMappingLedgerJson.Deserialize(
+            MsfsAirportMappingLedgerJson.Serialize(result.Ledger));
+        Assert.AreEqual(0,
+            MsfsAirportMappingLedgerValidator.Validate(roundTripped, fixture.Catalog).Count);
+    }
+
+    [TestMethod]
+    public void MultipleShortNameCandidates_StayAmbiguousUnbound()
+    {
+        var fixture = Fixture(
+            [("CN-APT-0001", "阆中古城机场")],
+            [new("ZULA", "ZU", "阆中机场"), new("ZULB", "ZU", "古城机场")]);
+        var result = Apply(fixture);
+        Assert.AreEqual(0, result.Ledger.VerifiedMatchCount);
+        Assert.AreEqual(1, result.Ledger.AmbiguousMatchCount);
+        Assert.AreEqual("MULTIPLE_SHORT_NAME_CANDIDATES", result.Decisions[0].Status);
+        Assert.IsNull(result.Ledger.AirportMappings[0].Facility);
+        Assert.AreEqual(0, result.Ledger.AirportMappings[0].CandidateFacilities.Count);
+    }
+
+    [TestMethod]
+    public void Pc01Batch2DataFiles_AreConsistentAndHonest()
+    {
+        JsonElement Load(string name)
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(
+                Path.Combine(AppContext.BaseDirectory, "data", name)));
+            return document.RootElement.Clone();
+        }
+        var register = Load("pc01-remaining-99-register.json");
+        var registerIds = register.GetProperty("entries").EnumerateArray()
+            .Select(row => row.GetProperty("airportRecordId").GetString()!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var aliasKeys = Load("pc01-alias-search-keys.json");
+        var aliasEntries = aliasKeys.GetProperty("entries").EnumerateArray().ToList();
+        Assert.AreEqual(99, aliasEntries.Count);
+        Assert.IsTrue(aliasEntries.All(row =>
+            registerIds.Contains(row.GetProperty("airportRecordId").GetString()!)));
+        Assert.IsTrue(aliasEntries.All(row =>
+            row.GetProperty("searchKeys").GetArrayLength() >= 1
+            && row.GetProperty("aliasStatus").GetString() == "no-curated-alias-yet"));
+        StringAssert.Contains(aliasKeys.GetProperty("method").GetString()!, "不是别名证据");
+
+        var scenery = Load("pc01-third-party-scenery.json");
+        Assert.AreEqual(97, scenery.GetProperty("unknownCount").GetInt32());
+        foreach (var row in scenery.GetProperty("entries").EnumerateArray())
+        {
+            Assert.IsTrue(registerIds.Contains(
+                row.GetProperty("airportRecordId").GetString()!));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(row.GetProperty("sourceUrl").GetString()));
+            StringAssert.Contains(row.GetProperty("licenseBoundary").GetString()!, "不打包");
+        }
+
+        var sample = Load("pc01-zhsy-sample-package.json");
+        Assert.AreEqual("ZHSY",
+            sample.GetProperty("airport").GetProperty("ident").GetString());
+        Assert.AreEqual(2600, sample.GetProperty("referenceData")
+            .GetProperty("runway").GetProperty("lengthM").GetInt32());
+        Assert.AreEqual(JsonValueKind.Null,
+            sample.GetProperty("referenceData").GetProperty("elevationM").ValueKind);
+        StringAssert.Contains(sample.GetProperty("purpose").GetString()!, "不计入");
+    }
+
+    [TestMethod]
+    public void NormalizeAirportName_OnlyFoldsWidthSpaceAndSuffix()
+    {
+        Assert.AreEqual("阆中古城",
+            SimulatorFacilityIdentityMapping.NormalizeAirportName("阆中古城国际机场"));
+        Assert.AreEqual("阆中古城",
+            SimulatorFacilityIdentityMapping.NormalizeAirportName(" 阆中古城 机场 "));
+        Assert.AreEqual("安阳",
+            SimulatorFacilityIdentityMapping.NormalizeAirportName("安阳机场"));
+        Assert.AreNotEqual(
+            SimulatorFacilityIdentityMapping.NormalizeAirportName("安阳红旗渠机场"),
+            SimulatorFacilityIdentityMapping.NormalizeAirportName("安阳机场"));
+        Assert.AreEqual("", SimulatorFacilityIdentityMapping.NormalizeAirportName(null));
+        Assert.AreEqual("", SimulatorFacilityIdentityMapping.NormalizeAirportName("机场"));
+    }
+
+    [TestMethod]
+    public void Remaining99Register_Reconciles171Plus3Plus96Equals270()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "data",
+            "pc01-remaining-99-register.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var root = document.RootElement;
+        var counts = root.GetProperty("counts");
+        Assert.AreEqual(270, counts.GetProperty("catalogTotal").GetInt32());
+        Assert.AreEqual(171, counts.GetProperty("verified").GetInt32());
+        Assert.AreEqual(71, counts.GetProperty("officialIdentityVerified").GetInt32());
+        Assert.AreEqual(100, counts.GetProperty("simulatorIdentityVerified").GetInt32());
+        Assert.AreEqual(3, counts.GetProperty("ambiguous").GetInt32());
+        Assert.AreEqual(96, counts.GetProperty("unavailable").GetInt32());
+        Assert.AreEqual(270, 171 + 3 + 96);
+        var entries = root.GetProperty("entries").EnumerateArray().ToList();
+        Assert.AreEqual(99, entries.Count);
+        var ids = entries.Select(row => row.GetProperty("airportRecordId").GetString()!)
+            .ToList();
+        Assert.AreEqual(99, ids.Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(3, entries.Count(row =>
+            row.GetProperty("ledgerStatus").GetString() == "ambiguous"));
+        Assert.AreEqual(96, entries.Count(row =>
+            row.GetProperty("ledgerStatus").GetString() == "unavailable"));
+        foreach (var row in entries)
+        {
+            Assert.IsFalse(string.IsNullOrWhiteSpace(
+                row.GetProperty("reasonCategory").GetString()));
+            Assert.IsTrue(row.GetProperty("resolutionPath").GetArrayLength() >= 1);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(
+                row.GetProperty("requiredEvidence").GetString()));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(
+                row.GetProperty("acceptance").GetString()));
+        }
+        var byId = entries.ToDictionary(
+            row => row.GetProperty("airportRecordId").GetString()!);
+        Assert.AreEqual("old-site-name-conflict",
+            byId["CN-APT-0004"].GetProperty("reasonCategory").GetString());
+        Assert.AreEqual("facility-without-runway",
+            byId["CN-APT-0128"].GetProperty("reasonCategory").GetString());
+        Assert.AreEqual("old-site-name-conflict",
+            byId["CN-APT-0230"].GetProperty("reasonCategory").GetString());
+        Assert.AreEqual("ZHEC",
+            byId["CN-APT-0212"].GetProperty("knownSimulatorIdent").GetString());
+        StringAssert.Contains(root.GetProperty("generatedFrom").GetString()!,
+            "A2CCC7C625D40C9C50D55DE3904AB68BAD4D9343C7740F82AEB975BDAAF6FD35");
+    }
+
+    [TestMethod]
     public void CuratedTables_AreUniqueAndDisjointFromOfficialReferences()
     {
         var aliases = SimulatorFacilityIdentityMapping.AllCuratedAliases;
