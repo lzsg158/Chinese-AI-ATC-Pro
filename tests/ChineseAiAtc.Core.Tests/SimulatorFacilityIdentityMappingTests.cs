@@ -382,11 +382,18 @@ public sealed class SimulatorFacilityIdentityMappingTests
 
         var scenery = Load("pc01-third-party-scenery.json");
         Assert.AreEqual(97, scenery.GetProperty("unknownCount").GetInt32());
-        foreach (var row in scenery.GetProperty("entries").EnumerateArray())
+        // Full 99-airport coverage: 2 verified sources + 97 explicit unknown
+        // entries (unknown is not a claim that no scenery exists).
+        var sceneryEntries = scenery.GetProperty("entries").EnumerateArray().ToList();
+        Assert.AreEqual(99, sceneryEntries.Count);
+        Assert.AreEqual(97, sceneryEntries.Count(row =>
+            row.GetProperty("status").GetString() == "unknown-not-individually-verified"));
+        foreach (var row in sceneryEntries)
         {
             Assert.IsTrue(registerIds.Contains(
                 row.GetProperty("airportRecordId").GetString()!));
-            Assert.IsFalse(string.IsNullOrWhiteSpace(row.GetProperty("sourceUrl").GetString()));
+            if (row.GetProperty("status").GetString() != "unknown-not-individually-verified")
+                Assert.IsFalse(string.IsNullOrWhiteSpace(row.GetProperty("sourceUrl").GetString()));
             StringAssert.Contains(row.GetProperty("licenseBoundary").GetString()!, "不打包");
         }
 

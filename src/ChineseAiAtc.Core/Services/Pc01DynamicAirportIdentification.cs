@@ -40,6 +40,7 @@ public sealed class Pc01DynamicAirportIdentification
 
     private readonly IReadOnlyList<IdentityEntry> _entries;
     private readonly Dictionary<string, IdentityEntry> _byIdent;
+    private readonly HashSet<string> _duplicateIdents;
 
     public Pc01DynamicAirportIdentification(
         AirportCatalog catalog, MsfsAirportMappingLedger ledger)
@@ -61,10 +62,15 @@ public sealed class Pc01DynamicAirportIdentification
                 verified ? row!.Facility!.Longitude : null,
                 verified);
         }).ToList();
-        _byIdent = _entries.Where(e => e.VerifiedIdent is not null)
+        var identGroups = _entries.Where(e => e.VerifiedIdent is not null)
             .GroupBy(e => e.VerifiedIdent!, StringComparer.OrdinalIgnoreCase)
-            .Where(g => g.Count() == 1)
+            .ToList();
+        _byIdent = identGroups.Where(g => g.Count() == 1)
             .ToDictionary(g => g.Key, g => g.Single(), StringComparer.OrdinalIgnoreCase);
+        // A duplicated verified ident is a data conflict, reported as such
+        // instead of looking like an ordinary unresolved ident.
+        _duplicateIdents = identGroups.Where(g => g.Count() > 1)
+            .Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     public Coverage GetCoverage() => new(
@@ -151,10 +157,39 @@ public sealed class Pc01DynamicAirportIdentification
     {
         if (string.IsNullOrWhiteSpace(ident))
             return new("unresolved", null, null, "Flight-plan ident empty.");
+        if (_duplicateIdents.Contains(ident.Trim()))
+            return new("conflict", null, null,
+                "Ident is bound to multiple verified airports; data conflict, not resolved.");
         return _byIdent.TryGetValue(ident.Trim(), out var entry)
             ? new("identified", entry, null, "Resolved from verified facility identity.")
             : new("unresolved", null, null,
                 "Ident has no verified simulator facility; not resolved by guessing.");
+    }
+
+    /// <summary>
+    /// Resolve a manually entered airport name (catalog name or verified
+    /// facility name, normalised) for flight plans without an ident.
+    /// Unique verified match only; unverified/missing airports and
+    /// ambiguous names stay unresolved/ambiguous, never guessed.
+    /// </summary>
+    public Identification ResolveByName(string? name)
+    {
+        var core = SimulatorFacilityIdentityMapping.NormalizeAirportName(name);
+        if (core.Length == 0)
+            return new("unresolved", null, null, "Airport name empty.");
+        var matches = _entries.Where(e => e.FacilityVerified
+            && (SimulatorFacilityIdentityMapping.NormalizeAirportName(e.CatalogName) == core
+                || SimulatorFacilityIdentityMapping.NormalizeAirportName(e.FacilityName) == core))
+            .ToList();
+        return matches.Count switch
+        {
+            1 => new("identified", matches[0], null,
+                "Resolved from unique verified airport name."),
+            > 1 => new("ambiguous", null, null,
+                "Airport name matches multiple verified airports."),
+            _ => new("unresolved", null, null,
+                "No verified simulator facility for this name; not resolved by guessing.")
+        };
     }
 
     public (Identification Departure, Identification Destination) ResolveFlightPlan(
@@ -202,6 +237,18 @@ public sealed class Pc01OnDemandFacilityCache<TDetail> where TDetail : class
         lock (_gate) _slots.Remove(ident ?? "");
     }
 
+    /// <summary>Drop every cached detail without changing scenery version
+    /// (e.g. Bridge reconnect, where facility data may have changed).</summary>
+    public void InvalidateAll()
+    {
+        lock (_gate) _slots.Clear();
+    }
+
+    public int CachedCount
+    {
+        get { lock (_gate) return _slots.Count; }
+    }
+
     public async Task<(TDetail? Detail, string Status)> GetAsync(
         string ident, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
@@ -224,14 +271,24 @@ public sealed class Pc01OnDemandFacilityCache<TDetail> where TDetail : class
         catch (OperationCanceledException) { throw; }
         catch (Exception)
         {
-            return slot is null ? (null, "load-failed") : (slot.Detail, "stale-load-failed");
+            // Stale data from a previous scenery set is not served at all.
+            return slot is null || slot.SceneryVersion != version
+                ? (null, "load-failed")
+                : (slot.Detail, "stale-load-failed");
         }
         if (loaded is null)
         {
             lock (_gate) _slots.Remove(ident.Trim());
             return (null, "facility-unavailable");
         }
-        lock (_gate) _slots[ident.Trim()] = new(loaded, now, version);
+        lock (_gate)
+        {
+            // Scenery changed while loading: the detail may describe the
+            // old scenery set, so return it labelled and do not cache it.
+            if (_sceneryVersion != version)
+                return (loaded, "loaded-scenery-changed");
+            _slots[ident.Trim()] = new(loaded, now, version);
+        }
         return (loaded, "loaded");
     }
 }

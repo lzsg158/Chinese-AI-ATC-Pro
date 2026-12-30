@@ -99,6 +99,37 @@ public sealed class Pc01DynamicAirportIdentificationTests
     }
 
     [TestMethod]
+    public void ResolveByName_UniqueVerifiedOnly_MissingNeverGuessed()
+    {
+        var id = Fixture();
+        Assert.AreEqual("ZBAA", id.ResolveByName("北京首都机场").Airport!.VerifiedIdent);
+        // Verified facility (stale/third-party) name also resolves.
+        Assert.AreEqual("ZYCC", id.ResolveByName("大房身机场").Airport!.VerifiedIdent);
+        // Missing/unverified airports stay unresolved by name too.
+        Assert.AreEqual("unresolved", id.ResolveByName("鄂州花湖国际机场").Status);
+        Assert.AreEqual("unresolved", id.ResolveByName("十堰武当山机场").Status);
+        Assert.AreEqual("unresolved", id.ResolveByName("").Status);
+        Assert.AreEqual("unresolved", id.ResolveByName(null).Status);
+    }
+
+    [TestMethod]
+    public async Task OnDemandCache_SceneryChangeDuringLoad_NotCached()
+    {
+        Pc01OnDemandFacilityCache<string>? cache = null;
+        cache = new Pc01OnDemandFacilityCache<string>((ident, _) =>
+        {
+            cache!.NotifySceneryChanged("community-v3");
+            return Task.FromResult<string?>($"detail-{ident}");
+        }, TimeSpan.FromMinutes(10));
+        var t0 = DateTimeOffset.UtcNow;
+        var result = await cache.GetAsync("ZBAA", t0);
+        Assert.AreEqual("loaded-scenery-changed", result.Status);
+        Assert.AreEqual(0, cache.CachedCount);
+        cache.InvalidateAll();
+        Assert.AreEqual(0, cache.CachedCount);
+    }
+
+    [TestMethod]
     public async Task OnDemandCache_LoadHitExpirySceneryInvalidationAndStale()
     {
         var loads = 0;
