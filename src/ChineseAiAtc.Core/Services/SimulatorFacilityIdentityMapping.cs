@@ -40,6 +40,17 @@ public static class SimulatorFacilityIdentityMapping
         "facility-has-runway"
     ];
 
+    private static readonly string[] ReviewedChecks =
+    [
+        "complete-global-inventory", "world-inventory-sha256-bound",
+        "exact-candidate-scope", "unique-world-icao", "complete-selected-facility-result",
+        "reported-icao-matches-request", "inventory-root-result-region-key-consistent",
+        "exact-inventory-facility-coordinates", "simulator-facility-identity-only",
+        "per-airport-reviewed-binding", "unique-catalogue-name", "unique-facility-name",
+        "no-explicit-country-conflict", "reviewed-region-preserved-verbatim",
+        "facility-has-runway"
+    ];
+
     internal sealed record CuratedAlias(string Id, string CatalogName, string Icao, string SdkName);
     internal static IReadOnlyList<CuratedAlias> AllCuratedAliases => CuratedAliases;
 
@@ -49,7 +60,6 @@ public static class SimulatorFacilityIdentityMapping
     // simulator-facility identities only; no official source is claimed.
     private static readonly CuratedAlias[] CuratedAliases =
     [
-        new("CN-APT-0004", "安阳红旗渠机场", "ZHAY", "安阳机场"),
         new("CN-APT-0012", "蚌埠滕湖机场", "ZSBB", "蚌埠机场"),
         new("CN-APT-0071", "池州九华山机场", "ZSJH", "九华山机场"),
         new("CN-APT-0078", "白山长白山机场", "ZYBS", "长白山机场"),
@@ -60,7 +70,6 @@ public static class SimulatorFacilityIdentityMapping
         new("CN-APT-0103", "阜阳机场", "ZSFY", "阜阳西关机场"),
         new("CN-APT-0108", "长治王村机场", "ZBCZ", "长治机场"),
         new("CN-APT-0111", "阿克苏红旗坡机场", "ZWAK", "阿克苏机场"),
-        new("CN-APT-0128", "十堰武当山机场", "ZHSY", "Shiyan Civil Aviation"),
         new("CN-APT-0129", "三沙永兴机场", "ZYON", "永兴机场"),
         new("CN-APT-0135", "赤峰玉龙机场", "ZBCF", "赤峰机场"),
         new("CN-APT-0140", "兴义万峰林机场", "ZUYI", "兴义机场"),
@@ -99,26 +108,59 @@ public static class SimulatorFacilityIdentityMapping
     // is preserved as an ambiguous candidate; none of these is force-bound.
     private static readonly ConflictReview[] ConflictReviews =
     [
-        // SDK Region does not equal the ident prefix; identity key conflict.
-        new("CN-APT-0052", "呼伦贝尔海拉尔国际机场", "ZBLA", "东山机场", "REGION_CONFLICT"),
-        new("CN-APT-0031", "拉萨贡嘎国际机场", "ZULS", "贡嘎机场", "REGION_CONFLICT"),
-        new("CN-APT-0032", "重庆江北国际机场", "ZUCK", "江北机场", "REGION_CONFLICT"),
-        new("CN-APT-0163", "西昌青山机场", "ZUXC", "青山机场", "REGION_CONFLICT"),
-        // Simulator facility is the replaced old airport, not the catalog one.
-        new("CN-APT-0230", "烟台蓬莱国际机场", "ZSYT", "莱山机场", "OLD_FACILITY_NAME_CONFLICT"),
-        new("CN-APT-0030", "昆明长水国际机场", "ZPPP", "巫家坝机场", "OLD_FACILITY_NAME_CONFLICT"),
-        new("CN-APT-0169", "青岛胶东国际机场", "ZSQD", "流亭机场", "OLD_FACILITY_NAME_CONFLICT")
+        // Reviewed 2026-12-30 (PC-01 completion review): these facilities are
+        // NOT the catalog airport or are operationally incomplete; never bind.
+        // ZHAY is the old Anyang Yindu airport (36.134,114.340); Hongqiqu
+        // (ZHQQ, opened 2023) is a different site (35.871,114.462).
+        new("CN-APT-0004", "安阳红旗渠机场", "ZHAY", "安阳机场", "OLD_FACILITY_NAME_CONFLICT"),
+        // ZHSY facility exists at the Wudangshan site but the scan reports
+        // zero runways; incomplete facility, cannot bind for ATC operations.
+        new("CN-APT-0128", "十堰武当山机场", "ZHSY", "Shiyan Civil Aviation", "FACILITY_WITHOUT_RUNWAY"),
+        // Laishan is the replaced old Yantai airport site; Penglai is elsewhere.
+        new("CN-APT-0230", "烟台蓬莱国际机场", "ZSYT", "莱山机场", "OLD_FACILITY_NAME_CONFLICT")
+    ];
+
+    internal sealed record ReviewedBinding(string Id, string CatalogName, string Icao,
+        string SdkName, string ExpectedRegion, string ReviewReason);
+    internal static IReadOnlyList<ReviewedBinding> AllReviewedBindings => ReviewedBindings;
+
+    // Per-airport reviewed bindings (PC-01 completion review, 2026-12-30).
+    // Region semantics evidence from the 528-root export: 521/528 roots have
+    // Region equal to the ident prefix; the only exceptions are six ZU idents
+    // with Region ZP (Chengdu x2, Guiyang, Chongqing, Lhasa, Xichang - all
+    // southwest, ZP is the Kunming FIR area) and ZBLA with Region ZY (Hailar,
+    // geographically northeast). Region is therefore a geographic/scenery
+    // region, not an identity key; for these seven reviewed airports the raw
+    // SDK Region is preserved verbatim and binding is simulator identity only.
+    // The three stale-name entries sit at the current airport site (facility
+    // coordinates match the catalog airport, not the replaced old airport):
+    // ZYCC 43.998/125.688 = Longjia, ZPPP 25.105/102.942 = Changshui,
+    // ZSQD 36.362/120.088 = Jiaodong. Official identity is NOT claimed for
+    // any of these; official-track conflicts remain official-track conflicts.
+    private static readonly ReviewedBinding[] ReviewedBindings =
+    [
+        new("CN-APT-0052", "呼伦贝尔海拉尔国际机场", "ZBLA", "东山机场", "ZY", "REGION_REVIEWED_GEOGRAPHIC"),
+        new("CN-APT-0031", "拉萨贡嘎国际机场", "ZULS", "贡嘎机场", "ZP", "REGION_REVIEWED_GEOGRAPHIC"),
+        new("CN-APT-0032", "重庆江北国际机场", "ZUCK", "江北机场", "ZP", "REGION_REVIEWED_GEOGRAPHIC"),
+        new("CN-APT-0163", "西昌青山机场", "ZUXC", "青山机场", "ZP", "REGION_REVIEWED_GEOGRAPHIC"),
+        new("CN-APT-0028", "贵阳龙洞堡国际机场", "ZUGY", "龙洞堡机场", "ZP", "REGION_REVIEWED_GEOGRAPHIC"),
+        new("CN-APT-0029", "成都双流国际机场", "ZUUU", "双流机场", "ZP", "REGION_REVIEWED_GEOGRAPHIC"),
+        new("CN-APT-0075", "成都天府国际机场", "ZUTF", "成都天府国际机场", "ZP", "REGION_REVIEWED_GEOGRAPHIC"),
+        new("CN-APT-0019", "长春龙嘉国际机场", "ZYCC", "大房身机场", "ZY", "STALE_NAME_AT_CURRENT_SITE"),
+        new("CN-APT-0030", "昆明长水国际机场", "ZPPP", "巫家坝机场", "ZP", "STALE_NAME_AT_CURRENT_SITE"),
+        new("CN-APT-0169", "青岛胶东国际机场", "ZSQD", "流亭机场", "ZS", "STALE_NAME_AT_CURRENT_SITE")
     ];
 
     private static string Sha(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
     private static string Digest(object value) => Sha(JsonSerializer.SerializeToUtf8Bytes(value));
 
     private static string FacilityIssue(MsfsAirportFacilityReference facility,
-        MsfsAirportInventoryRecord inventory)
+        MsfsAirportInventoryRecord inventory, ReviewedBinding? reviewed = null)
     {
         if (!Regex.IsMatch(facility.Icao, @"\AZ[A-Z]{3}\z", RegexOptions.CultureInvariant))
             return "SIMULATOR_IDENT_FORMAT_CONFLICT";
-        if (facility.Region != facility.Icao[..2]
+        var expectedRegion = reviewed?.ExpectedRegion ?? facility.Icao[..2];
+        if (facility.Region != expectedRegion
             || (inventory.Region != "" && inventory.Region != facility.Region))
             return "REGION_CONFLICT";
         if (MainlandScopedAirportMapping.HasExplicitCountryConflict(facility.Country, facility.Icao))
@@ -141,7 +183,8 @@ public static class SimulatorFacilityIdentityMapping
             InventoryStatus = "complete", FacilityStatus = "partial",
             MatchMethod = Rule, AutoVerificationRule = autoVerified ? Rule : "",
             AutoVerified = autoVerified,
-            AutoVerificationChecks = autoVerified ? Checks.ToList() : [],
+            AutoVerificationChecks = autoVerified
+                ? (basis == "reviewed-conflict-binding" ? ReviewedChecks : Checks).ToList() : [],
             DecisionReason = decisionReason,
             SourceScanSha256 = Digest(new
             {
@@ -177,6 +220,7 @@ public static class SimulatorFacilityIdentityMapping
         var catalogById = catalog.AirportRecords.ToDictionary(row => row.Id, StringComparer.Ordinal);
         var aliases = CuratedAliases.ToDictionary(row => row.Id, StringComparer.Ordinal);
         var conflicts = ConflictReviews.ToDictionary(row => row.Id, StringComparer.Ordinal);
+        var reviewedBindings = ReviewedBindings.ToDictionary(row => row.Id, StringComparer.Ordinal);
         var facilitiesByName = scan.FacilitiesByIcao.Values
             .GroupBy(row => row.AirportName.Trim(), StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
@@ -191,9 +235,11 @@ public static class SimulatorFacilityIdentityMapping
         foreach (var current in baseline.AirportMappings)
         {
             entries.Add(current);
-            // Official-reference airports belong to the official phase only;
-            // their verified/conflict outcome is never overwritten here.
-            if (MainlandScopedAirportMapping.HasOfficialReference(current.AirportRecordId))
+            // Official-reference airports belong to the official phase, except
+            // the per-airport reviewed bindings: those bind simulator identity
+            // only and never claim or overwrite official identity.
+            if (MainlandScopedAirportMapping.HasOfficialReference(current.AirportRecordId)
+                && !reviewedBindings.ContainsKey(current.AirportRecordId))
                 continue;
             var airport = catalogById[current.AirportRecordId];
             var catalogName = (airport.AirportName ?? "").Trim();
@@ -211,7 +257,19 @@ public static class SimulatorFacilityIdentityMapping
             string basis;
             MsfsAirportFacilityRecord? root = null;
             string? forcedConflict = null;
-            if (aliases.TryGetValue(current.AirportRecordId, out var alias))
+            ReviewedBinding? reviewed = null;
+            if (reviewedBindings.TryGetValue(current.AirportRecordId, out var reviewedBinding))
+            {
+                basis = "reviewed-conflict-binding";
+                reviewed = reviewedBinding;
+                if (reviewedBinding.CatalogName != catalogName)
+                    forcedConflict = "REVIEWED_BINDING_CATALOG_NAME_CONFLICT";
+                else if (!scan.FacilitiesByIcao.TryGetValue(reviewedBinding.Icao, out root))
+                    forcedConflict = "REVIEWED_BINDING_FACILITY_MISSING";
+                else if (root.AirportName != reviewedBinding.SdkName)
+                    forcedConflict = "SDK_NAME_CONFLICT";
+            }
+            else if (aliases.TryGetValue(current.AirportRecordId, out var alias))
             {
                 basis = "curated-alias";
                 if (alias.CatalogName != catalogName)
@@ -275,11 +333,13 @@ public static class SimulatorFacilityIdentityMapping
             var inventory = root is null ? null : scan.InventoryByIcao[root.Icao];
             var issue = forcedConflict
                 ?? (occupied.Contains(facility!.Icao) ? "ICAO_ALREADY_ASSIGNED"
-                    : FacilityIssue(facility, inventory!));
+                    : FacilityIssue(facility, inventory!, reviewed));
             if (issue == "" && facility is not null && inventory is not null)
             {
                 var evidence = Evidence(scan, basis, catalogName, facility.AirportName, inventory,
-                    "Simulator facility identity verified from MSFS facility evidence only (plan A); not an official ICAO identity claim.",
+                    reviewed is null
+                        ? "Simulator facility identity verified from MSFS facility evidence only (plan A); not an official ICAO identity claim."
+                        : $"Per-airport reviewed simulator binding ({reviewed.ReviewReason}); raw SDK Region/name preserved verbatim; not an official ICAO identity claim.",
                     autoVerified: true,
                     facilityKey: MsfsAirportMappingLedgerValidator.FacilityKey(facility));
                 evidence = evidence with
@@ -336,8 +396,10 @@ public static class SimulatorFacilityIdentityMapping
         var e = entry.Evidence;
         var facility = entry.Facility;
         var airport = catalog.AirportRecords.SingleOrDefault(row => row.Id == entry.AirportRecordId);
+        var reviewed = ReviewedBindings.SingleOrDefault(row => row.Id == entry.AirportRecordId);
         if (airport is null
-            || MainlandScopedAirportMapping.HasOfficialReference(entry.AirportRecordId))
+            || (MainlandScopedAirportMapping.HasOfficialReference(entry.AirportRecordId)
+                && reviewed is null))
             return false;
         if (e is null || e.SimulatorIdentityEvidence is not { } p || facility is null
             || entry.MatchStatus != MsfsAirportMappingStatuses.VerifiedMatch || e.HumanReviewed
@@ -358,7 +420,8 @@ public static class SimulatorFacilityIdentityMapping
             {
                 inventorySha = p.InventorySha256, summarySha = p.SummarySha256
             })
-            || !(e.AutoVerificationChecks ?? []).SequenceEqual(Checks)
+            || !(e.AutoVerificationChecks ?? []).SequenceEqual(
+                p.MatchBasis == "reviewed-conflict-binding" ? ReviewedChecks : Checks)
             || string.IsNullOrWhiteSpace(e.DecisionReason))
             return false;
         var nameOk = p.MatchBasis switch
@@ -367,6 +430,10 @@ public static class SimulatorFacilityIdentityMapping
             "curated-alias" => CuratedAliases.Any(row => row.Id == entry.AirportRecordId
                 && row.CatalogName == p.CatalogName && row.Icao == facility.Icao
                 && row.SdkName == facility.AirportName),
+            "reviewed-conflict-binding" => reviewed is not null
+                && reviewed.CatalogName == p.CatalogName && reviewed.Icao == facility.Icao
+                && reviewed.SdkName == facility.AirportName
+                && reviewed.ExpectedRegion == facility.Region,
             _ => false
         };
         if (!nameOk) return false;
@@ -375,7 +442,8 @@ public static class SimulatorFacilityIdentityMapping
             Icao = facility.Icao, Region = p.InventoryRegion, Latitude = p.InventoryLatitude,
             Longitude = p.InventoryLongitude, ElevationM = p.InventoryElevationM
         };
-        return FacilityIssue(facility, inventory) == ""
+        return FacilityIssue(facility, inventory,
+                p.MatchBasis == "reviewed-conflict-binding" ? reviewed : null) == ""
             && e.EvidenceSha256 == MainlandScopedAirportMapping.EvidenceDigest(airport.Id, facility, e);
     }
 
@@ -407,7 +475,7 @@ public static class SimulatorFacilityIdentityMapping
         {
             MsfsAirportMappingStatuses.Unavailable => p.MatchBasis == "no-candidate"
                 && (entry.CandidateFacilities?.Count ?? 0) == 0,
-            MsfsAirportMappingStatuses.Ambiguous => p.MatchBasis is "exact-name" or "curated-alias" or "conflict-review",
+            MsfsAirportMappingStatuses.Ambiguous => p.MatchBasis is "exact-name" or "curated-alias" or "conflict-review" or "reviewed-conflict-binding",
             _ => false
         };
         return basisOk

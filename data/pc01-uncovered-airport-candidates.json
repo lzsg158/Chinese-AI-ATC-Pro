@@ -11,7 +11,7 @@
     "unavailableNoSimulatorCandidate": 92,
     "unavailableOfficialIcaoNoSdkRoot": 1
   },
-  "nextStep": "Windows 侧拉新 main 后用原始 inventory/summary 运行 apply-simulator-identities 生成独立账本，报告官方/模拟器分类实际通过数、冲突与不可用清单；再做 Host 导入新账本与当前机场自动识别、目的地解析实机验证。PC-01 未通过，不预填通过；电脑验证 5/22（PC-03 已通过）。",
+  "nextStep": "PC-01 完成审核（2026-12-30）：13 条冲突/待处理逐条审核，10 条审核绑定（7 条 Region 地理区域保留原值、3 条新机场址旧名称），安阳红旗渠（ZHAY 为旧殷都机场址）、十堰武当山（设施无跑道）、烟台蓬莱（莱山旧址）保持不绑定；别名表由 41 条修正为 39 条（安阳/十堰移入冲突表）。不可用 96 条逐条复核：92 条候选扫描无设施候选、4 条有官方 ICAO 无 SDK 根（ZHEC/ZHES/ZSGZ/ZUZY），528 根中无同名设施，不虚报覆盖。Windows 侧拉新 main 后用原始 inventory/summary 运行 apply-simulator-identities 生成独立账本，预计已核验 171/270（官方 71 + 模拟器 100）、冲突 3、不可用 96；再做 Host 导入、171 机场识别/目的地解析、地景目视抽查与 WPF 界面截图。PC-01 未通过，不预填通过；电脑验证 5/22。",
   "candidates": [
     {
       "airportRecordId": "CN-APT-0001",

@@ -419,7 +419,7 @@
             "inventoryLatitude": { "type": "number", "minimum": -90, "maximum": 90 },
             "inventoryLongitude": { "type": "number", "minimum": -180, "maximum": 180 },
             "inventoryElevationM": { "type": "number" },
-            "matchBasis": { "enum": ["exact-name", "curated-alias", "conflict-review", "no-candidate"] },
+            "matchBasis": { "enum": ["exact-name", "curated-alias", "conflict-review", "reviewed-conflict-binding", "no-candidate"] },
             "catalogName": { "type": "string" },
             "facilityName": { "type": "string" }
           }
