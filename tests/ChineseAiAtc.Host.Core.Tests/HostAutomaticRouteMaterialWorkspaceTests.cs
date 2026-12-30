@@ -83,7 +83,10 @@ public sealed class HostAutomaticRouteMaterialWorkspaceTests
         Assert.AreEqual("OFP-AIRAC-2513-UNVERIFIED", material.NavigationVersion);
         Assert.IsFalse(string.IsNullOrWhiteSpace(material.DeparturePositionId));
         Assert.IsFalse(string.IsNullOrWhiteSpace(material.ApproachPositionId));
-        Assert.AreEqual(5, material.Claims.Count);
+        // PC-07: each enroute leg crosses into the next responsibility
+        // city mid-leg, so 5 navlog legs expand to 9 responsibility legs.
+        Assert.AreEqual(9, material.Claims.Count);
+        Assert.AreEqual(4, material.Handoffs.Count);
         Assert.IsNotNull(material.CatalogJson);
         Assert.AreEqual(64, material.CatalogSha256!.Length);
         StringAssert.Contains(material.Provenance, "非独立外部审核");
@@ -100,7 +103,7 @@ public sealed class HostAutomaticRouteMaterialWorkspaceTests
 
         Assert.IsTrue(result.Accepted, result.Message);
         Assert.IsNotNull(result.Active);
-        Assert.AreEqual(5, result.Active!.Assignments.Count);
+        Assert.AreEqual(9, result.Active!.Assignments.Count);
     }
 
     [TestMethod]
@@ -131,5 +134,70 @@ public sealed class HostAutomaticRouteMaterialWorkspaceTests
 
         Assert.IsFalse(material.IsReady);
         Assert.IsTrue(material.Issues.Any(i => i.Code == "AUTO_ORIGIN_UNRESOLVED"));
+    }
+    // PC-07 entry-level: one direct Changsha -> Beijing leg (~1400 km) with
+    // no intermediate navlog fixes must hand off mid-leg through the cities
+    // it crosses instead of staying with Changsha's sector the whole way.
+    [TestMethod]
+    public void Prepare_LongDirectLeg_HandsOffMidLegAcrossCities()
+    {
+        var (plan, mappings) = Fixture();
+        var workspace = new HostAutomaticRouteMaterialWorkspace(plan, mappings);
+        var direct = new SimBriefPlanResult
+        {
+            Status = SimBriefPlanStatus.Parsed,
+            OriginIcao = "ZGHA",
+            DestinationIcao = "ZBAA",
+            AiracCycle = "2513",
+            Navlog = new[]
+            {
+                new SimBriefNavlogFix { Identifier = "CS", LatitudeDegrees = 28.19, LongitudeDegrees = 112.98 },
+                new SimBriefNavlogFix { Identifier = "BJ", LatitudeDegrees = 40.08, LongitudeDegrees = 116.58 },
+                new SimBriefNavlogFix { Identifier = "BJAPP", LatitudeDegrees = 40.08, LongitudeDegrees = 116.58 }
+            }
+        };
+
+        var material = workspace.Prepare(direct);
+
+        Assert.IsTrue(material.IsReady,
+            string.Join("; ", material.Issues.Select(i => $"{i.Code}: {i.Reason}")));
+        // Wuhan, Zhengzhou, Shijiazhuang and Beijing responsibility areas
+        // are entered mid-leg; each entry is a recorded handoff point.
+        var entered = material.Handoffs.Select(h => h.ToCityId).ToArray();
+        CollectionAssert.AreEqual(
+            new[] { "CN-CITY-0069", "CN-CITY-0083", "CN-CITY-0062", "CN-CITY-0005" },
+            entered);
+        Assert.IsTrue(material.Handoffs.All(h => h.OriginalLegIndex == 0));
+        // Expanded route/claims/catalogue stay mutually consistent.
+        Assert.AreEqual(material.Route!.Legs.Count, material.Claims.Count);
+        Assert.IsTrue(material.Claims.Count > 2);
+        var sectorChain = material.Claims.Select(c => c.PositionId).ToArray();
+        Assert.AreEqual("ACC-CN-CITY-0082", sectorChain[0]);
+        Assert.AreEqual("ACC-CN-CITY-0005", sectorChain[^1]);
+        Assert.IsNotNull(material.SectorCoverageAudit);
+        Assert.IsTrue(material.SectorCoverageAudit!.IsComplete,
+            string.Join("; ", material.SectorCoverageAudit.Issues.Take(5)
+                .Select(i => $"{i.Code}: {i.Message}")));
+
+        // The subdivided catalogue must publish through the production
+        // coordinator entry, not just prepare.
+        var coordinator = new HostRouteReleaseCoordinator(
+            new HostAutomaticRouteMaterialWorkspace(plan, mappings));
+        var result = coordinator.ActivateAutomatic("flight-pc07", direct);
+        Assert.IsTrue(result.Accepted, result.Message);
+        Assert.AreEqual(material.Claims.Count, result.Active!.Assignments.Count);
+    }
+
+    [TestMethod]
+    public void AuditSectorCoverage_RealPlan_TraversesAllCitiesAndAirports()
+    {
+        var (plan, mappings) = Fixture();
+        var report = new HostAutomaticRouteMaterialWorkspace(plan, mappings)
+            .AuditSectorCoverage();
+
+        Assert.AreEqual(plan.Cities.Count, report.CityCount);
+        Assert.AreEqual(plan.Airports.Count, report.AirportCount);
+        Assert.IsTrue(report.IsComplete,
+            string.Join("; ", report.Issues.Take(5).Select(i => $"{i.Code}: {i.Message}")));
     }
 }

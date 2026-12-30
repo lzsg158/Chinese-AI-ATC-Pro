@@ -113,4 +113,13 @@ public partial class CoverageWindow : Window
         FrequencyPlanCoverageStage.Complete => "完整",
         _ => "未知"
     };
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        CoverageCodeColumn.Visibility = visible;
+        CoveragePathColumn.Visibility = visible;
+        CoverageIdColumn.Visibility = visible;
+        CoverageCandidateColumn.Visibility = visible;
+    }
+
 }

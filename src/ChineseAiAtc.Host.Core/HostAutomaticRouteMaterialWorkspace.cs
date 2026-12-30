@@ -31,6 +31,18 @@ public sealed record HostAutomaticRouteMaterial(
 {
     public string Provenance =>
         "project-auto-material-v1（内部自动生成，非独立外部审核；导航身份未验证）";
+
+    /// <summary>PC-07 OFP AIRAC assessment. Non-blocking diagnostics stay in
+    /// <see cref="Issues"/> even when the material is ready, so callers must
+    /// key on <see cref="IsReady"/>, not on an empty issue list.</summary>
+    public HostNavigationCompatibilityAssessment? Navigation { get; init; }
+
+    /// <summary>Mid-leg ACC handoff points inserted by leg subdivision (PC-07).</summary>
+    public IReadOnlyList<AccHandoffPoint> Handoffs { get; init; } =
+        Array.Empty<AccHandoffPoint>();
+
+    /// <summary>Full-plan ACC sector coverage audit at preparation time (PC-07).</summary>
+    public AccSectorCoverageAuditReport? SectorCoverageAudit { get; init; }
 }
 
 public sealed class HostAutomaticRouteMaterialWorkspace
@@ -80,19 +92,26 @@ public sealed class HostAutomaticRouteMaterialWorkspace
         }
     }
 
-    public HostAutomaticRouteMaterial Prepare(SimBriefPlanResult? flightPlan)
+    public HostAutomaticRouteMaterial Prepare(
+        SimBriefPlanResult? flightPlan,
+        IEnumerable<AiracCycleEvidence?>? referenceCycles = null)
     {
         var issues = new List<FormalRouteIssue>();
         void Issue(string code, string reason) =>
             issues.Add(new FormalRouteIssue(code, null, null, reason));
 
-        var navigationVersion = NavigationVersionOf(flightPlan);
+        // PC-07: assess the OFP AIRAC cycle before any material is derived.
+        // A present-but-illegal cycle (or malformed reference evidence)
+        // fail-closes; a missing cycle or a cycle difference is a diagnostic
+        // that keeps the route and stays labelled UNVERIFIED.
+        var navigation = HostNavigationCompatibility.Assess(flightPlan, referenceCycles);
+        var navigationVersion = navigation.NavigationVersion;
         HostAutomaticRouteMaterial Blocked(
             string? origin = null, string? destination = null,
             string? departure = null, string? approach = null, RoutePlan? route = null) =>
             new(false, origin, destination, navigationVersion, departure, approach,
                 route, Array.Empty<FormalRouteSegmentClaim>(), null, null,
-                issues.AsReadOnly());
+                issues.AsReadOnly()) { Navigation = navigation };
 
         if (_plan is null)
         {
@@ -104,6 +123,10 @@ public sealed class HostAutomaticRouteMaterialWorkspace
             Issue("AUTO_PLAN_UNAVAILABLE", "没有已确认的飞行计划，不能自动生成材料。");
             return Blocked();
         }
+
+        issues.AddRange(navigation.Issues);
+        if (navigation.IsBlocking)
+            return Blocked();
 
         var origin = ResolveAirportRecordId(flightPlan.OriginAirportRecordId, flightPlan.OriginIcao);
         var destination = ResolveAirportRecordId(
@@ -137,31 +160,59 @@ public sealed class HostAutomaticRouteMaterialWorkspace
             return Blocked(origin, destination, departure, approach);
         }
 
-        var waypoints = AttributeWaypoints(built.Waypoints, issues);
-        if (waypoints is null)
-            return Blocked(origin, destination, departure, approach, built.Plan);
+        // PC-07: sample long legs along the great circle so a leg crossing
+        // another responsibility city hands off mid-leg instead of staying
+        // with the start city's sector for the whole leg.
+        var subdivision = AccRouteLegSubdivider.Subdivide(
+            built.Plan, built.Waypoints, CityAnchors(), AttributionSource);
+        if (!subdivision.IsReady || subdivision.Route is null)
+        {
+            issues.AddRange(subdivision.Issues);
+            return Blocked(origin, destination, departure, approach, built.Plan)
+                with { SectorCoverageAudit = AuditSectorCoverage() };
+        }
+        var expandedRoute = subdivision.Route;
 
-        var resolution = FlightPlanAccRouteResolver.Resolve(_plan, built.Plan, waypoints);
+        var resolution = FlightPlanAccRouteResolver.Resolve(
+            _plan, expandedRoute, subdivision.Waypoints);
         if (!resolution.IsReady)
         {
             issues.AddRange(resolution.Issues);
-            return Blocked(origin, destination, departure, approach, built.Plan);
+            return Blocked(origin, destination, departure, approach, expandedRoute)
+                with { SectorCoverageAudit = AuditSectorCoverage() };
         }
 
-        var catalogJson = BuildCatalog(built.Plan, resolution.SectorChain, departure, approach);
+        var catalogJson = BuildCatalog(expandedRoute, resolution.SectorChain, departure, approach);
         var sha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(catalogJson)));
         // Self-check through the same strict loader the release gate uses.
         if (ReviewedRouteCatalog.Load(Encoding.UTF8.GetBytes(catalogJson), sha, out var why) is null)
         {
             Issue("AUTO_CATALOG_INVALID", $"自动生成审核材料未通过严格校验：{why}");
-            return Blocked(origin, destination, departure, approach, built.Plan);
+            return Blocked(origin, destination, departure, approach, expandedRoute)
+                with { SectorCoverageAudit = AuditSectorCoverage() };
         }
 
+        // Ready material still carries the navigation diagnostic (missing
+        // FMS/MSFS evidence or a cycle difference) so the release result can
+        // present it truthfully instead of implying verified compatibility.
         return new HostAutomaticRouteMaterial(
             true, origin, destination, navigationVersion, departure, approach,
-            built.Plan, resolution.Claims, catalogJson, sha,
-            Array.Empty<FormalRouteIssue>());
+            expandedRoute, resolution.Claims, catalogJson, sha,
+            issues.AsReadOnly())
+        {
+            Navigation = navigation,
+            Handoffs = subdivision.Handoffs,
+            SectorCoverageAudit = AuditSectorCoverage()
+        };
     }
+
+    /// <summary>
+    /// PC-07 full-plan ACC sector coverage audit over every city and
+    /// airport in the loaded frequency plan. Read-only; reports gaps
+    /// instead of inventing sectors or frequencies.
+    /// </summary>
+    public AccSectorCoverageAuditReport AuditSectorCoverage() =>
+        AccSectorCoverageAuditor.Audit(_plan);
 
     private string? ResolveAirportRecordId(string? explicitRecordId, string? icao)
     {
@@ -200,56 +251,7 @@ public sealed class HostAutomaticRouteMaterialWorkspace
             : null;
     }
 
-    private IReadOnlyList<RouteWaypointClaim>? AttributeWaypoints(
-        IReadOnlyList<RouteWaypointClaim> waypoints,
-        List<FormalRouteIssue> issues)
-    {
-        var anchors = CityAnchors();
-        if (anchors.Count == 0)
-        {
-            issues.Add(new FormalRouteIssue("AUTO_CITY_ANCHORS_UNAVAILABLE", null, null,
-                "已核验机场坐标不足，不能自动划分区调责任城市。"));
-            return null;
-        }
-
-        var result = new List<RouteWaypointClaim>(waypoints.Count);
-        for (var i = 0; i < waypoints.Count; i++)
-        {
-            var waypoint = waypoints[i];
-            if (waypoint.Latitude is null || waypoint.Longitude is null
-                || !IsValidCoordinate(waypoint.Latitude.Value, waypoint.Longitude.Value))
-            {
-                issues.Add(new FormalRouteIssue("AUTO_WAYPOINT_COORDINATE_MISSING", i, null,
-                    $"航路点 '{waypoint.FixId}' 没有合法坐标，不能自动划分区调责任，不猜测。"));
-                return null;
-            }
-            var ranked = anchors
-                .Select(a => (a.CityId, DistanceKm: HaversineKm(
-                    waypoint.Latitude.Value, waypoint.Longitude.Value, a.Latitude, a.Longitude)))
-                .OrderBy(x => x.DistanceKm)
-                .ToArray();
-            if (ranked[0].DistanceKm > MaxWaypointCityDistanceKm)
-            {
-                issues.Add(new FormalRouteIssue("AUTO_WAYPOINT_CITY_UNKNOWN", i, null,
-                    $"航路点 '{waypoint.FixId}' 距最近责任城市 {ranked[0].DistanceKm:0} km，超出自动划分上限，不猜测。"));
-                return null;
-            }
-            if (ranked.Length > 1 && Math.Abs(ranked[1].DistanceKm - ranked[0].DistanceKm) < 1.0)
-            {
-                issues.Add(new FormalRouteIssue("AUTO_WAYPOINT_CITY_AMBIGUOUS", i, null,
-                    $"航路点 '{waypoint.FixId}' 与两个责任城市距离几乎相等，自动划分歧义，不取其一。"));
-                return null;
-            }
-            result.Add(waypoint with
-            {
-                CityId = ranked[0].CityId,
-                AttributionSource = AttributionSource
-            });
-        }
-        return result.AsReadOnly();
-    }
-
-    private IReadOnlyList<(string CityId, double Latitude, double Longitude)> CityAnchors()
+    private IReadOnlyList<CityAccAnchor> CityAnchors()
     {
         var cityByRecordId = _plan!.Airports
             .Where(a => !string.IsNullOrWhiteSpace(a.AirportRecordId)
@@ -265,10 +267,11 @@ public sealed class HostAutomaticRouteMaterialWorkspace
                 && IsValidCoordinate(m.Facility.Latitude, m.Facility.Longitude)
                 && cityByRecordId.ContainsKey(m.AirportRecordId))
             .GroupBy(m => cityByRecordId[m.AirportRecordId], StringComparer.Ordinal)
-            .Select(g => (
-                CityId: g.Key,
-                Latitude: g.Average(m => m.Facility!.Latitude),
-                Longitude: g.Average(m => m.Facility!.Longitude)))
+            .Select(g => new CityAccAnchor(
+                g.Key,
+                g.Average(m => m.Facility!.Latitude),
+                g.Average(m => m.Facility!.Longitude),
+                MaxWaypointCityDistanceKm))
             .ToArray();
     }
 
@@ -310,14 +313,6 @@ public sealed class HostAutomaticRouteMaterialWorkspace
         }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     }
 
-    private static string NavigationVersionOf(SimBriefPlanResult? plan)
-    {
-        var cycle = plan?.AiracCycle?.Trim();
-        return cycle is { Length: > 0 } && cycle.All(c => !char.IsWhiteSpace(c) && !char.IsControl(c))
-            ? $"OFP-AIRAC-{cycle}-UNVERIFIED"
-            : "OFP-NAV-UNVERIFIED";
-    }
-
     private static string? NormalizeIcao(string? value)
     {
         var trimmed = value?.Trim().ToUpperInvariant();
@@ -331,14 +326,4 @@ public sealed class HostAutomaticRouteMaterialWorkspace
         && latitude is >= -90 and <= 90
         && longitude is >= -180 and <= 180;
 
-    private static double HaversineKm(double lat1, double lon1, double lat2, double lon2)
-    {
-        const double earthRadiusKm = 6371.0;
-        var dLat = (lat2 - lat1) * Math.PI / 180.0;
-        var dLon = (lon2 - lon1) * Math.PI / 180.0;
-        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
-            + Math.Cos(lat1 * Math.PI / 180.0) * Math.Cos(lat2 * Math.PI / 180.0)
-            * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-        return 2 * earthRadiusKm * Math.Asin(Math.Sqrt(a));
-    }
 }

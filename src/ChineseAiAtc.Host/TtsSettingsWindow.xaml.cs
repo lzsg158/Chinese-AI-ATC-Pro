@@ -132,4 +132,18 @@ public partial class TtsSettingsWindow : Window
         var status = DoubaoTtsStatusEvaluator.Evaluate(settings, presence.Count > 0 && presence.All(p => p.IsSet));
         ServiceStatusText.Text = "服务状态：" + status.Message;
     }
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        TechnicalRow1.Visibility = visible;
+        TechnicalRow2.Visibility = visible;
+        TechnicalRow3.Visibility = visible;
+        TechnicalRow4.Visibility = visible;
+        TechnicalRow5.Visibility = visible;
+        TechnicalRow6.Visibility = visible;
+        TechnicalRow7.Visibility = visible;
+    }
+
 }

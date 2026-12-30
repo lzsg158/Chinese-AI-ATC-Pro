@@ -223,6 +223,10 @@ public partial class RadioPanelWindow : Window
         IssuesText.Text = view.Issues.Count == 0
             ? "未发现需要处理的问题。"
             : string.Join(Environment.NewLine, view.Issues.Select(issue => "• " + issue));
+        // Key errors stay visible in ordinary mode; only analysis detail is advanced.
+        KeyIssuesText.Text = view.Issues.Count == 0
+            ? "关键错误：无。"
+            : "关键错误：" + string.Join("；", view.Issues);
     }
 
     private void RenderShortcutAnalysis(RadioPanelShortcutAnalysis analysis)
@@ -260,4 +264,12 @@ public partial class RadioPanelWindow : Window
         station?.ToString() ?? "—";
 
     private sealed record AircraftChoice(string Key, string Display);
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ShortcutAnalysisPanel.Visibility = visible;
+    }
+
 }

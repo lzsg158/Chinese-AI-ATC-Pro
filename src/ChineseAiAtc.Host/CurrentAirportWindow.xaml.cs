@@ -39,4 +39,12 @@ public partial class CurrentAirportWindow : Window
         SectorsGrid.ItemsSource = observation.Sectors;
         RoutesGrid.ItemsSource = observation.Routes;
     }
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PositionIdColumn.Visibility = visible;
+        SectorIdColumn.Visibility = visible;
+        RouteIdColumn.Visibility = visible;
+    }
+
 }

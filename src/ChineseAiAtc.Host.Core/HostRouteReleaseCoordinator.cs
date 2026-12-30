@@ -35,32 +35,72 @@ public sealed class HostRouteReleaseCoordinator
     }
 
     /// <summary>
-    /// One-click path for ordinary users: airport record IDs, terminal seats,
-    /// ACC claims, navigation-version label and catalogue material are all
-    /// derived internally from the accepted plan plus local verified data.
-    /// No debug JSON is requested. Failure keeps the incumbent snapshot.
+    /// One-click path for ordinary users: confirmed plan → automatic material
+    /// (including the PC-07 OFP AIRAC assessment) → sector chain → release
+    /// gate. Airport record IDs, terminal seats, ACC claims,
+    /// navigation-version label and catalogue material are all derived
+    /// internally from the accepted plan plus local verified data. No debug
+    /// JSON is requested. Any stage failing keeps the incumbent snapshot and
+    /// reports its reason; this publishes offline release state only and
+    /// never bypasses the clearance/readback or reviewed-catalogue gates.
+    /// Navigation diagnostics (missing FMS/MSFS evidence, cycle difference)
+    /// are carried into the result even on success.
     /// </summary>
     public HostRouteReleaseResult ActivateAutomatic(
-        string flightKey, SimBriefPlanResult? plan)
+        string flightKey, SimBriefPlanResult? plan,
+        IEnumerable<AiracCycleEvidence?>? referenceCycles = null)
     {
         var key = ValidateKey(flightKey);
         var workspace = _automaticMaterial ?? HostAutomaticRouteMaterialWorkspace.Load();
-        var material = workspace.Prepare(plan);
+        var material = workspace.Prepare(plan, referenceCycles);
         if (!material.IsReady)
         {
             var diagnostics = material.Issues.Select(i => i.Code).Distinct(StringComparer.Ordinal).ToArray();
             var message = material.Issues.Count == 0
                 ? "自动材料未就绪。"
                 : string.Join(" ", material.Issues.Select(i => i.Reason));
+            // The headline code is the blocking reason, not a non-blocking
+            // navigation diagnostic that happens to be listed first.
+            var blockingCode = diagnostics.FirstOrDefault(code => code is not
+                ("AUTO_NAV_EVIDENCE_MISSING" or "AUTO_NAV_CYCLE_MISSING"
+                    or "AUTO_NAV_CYCLE_DIFFERS"));
             return new HostRouteReleaseResult(false,
-                diagnostics.FirstOrDefault() ?? "AUTO_MATERIAL_NOT_READY",
+                blockingCode ?? diagnostics.FirstOrDefault() ?? "AUTO_MATERIAL_NOT_READY",
                 message, Gate(key).Active, diagnostics);
         }
-        return ActivatePlan(key, plan,
-            material.OriginAirportRecordId, material.DestinationAirportRecordId,
-            material.NavigationVersion, material.DeparturePositionId,
-            material.ApproachPositionId,
-            Encoding.UTF8.GetBytes(material.CatalogJson!), material.CatalogSha256);
+        // PC-07 sector chain: the automatic catalogue is built for the
+        // subdivided route (mid-leg ACC handoffs inserted), so publish that
+        // exact route instead of rebuilding the unexpanded flight-plan
+        // route, whose route key would not match the catalogue.
+        if (material.Route is null || material.CatalogJson is null)
+        {
+            return new HostRouteReleaseResult(false, "AUTO_MATERIAL_NOT_READY",
+                "自动材料缺少展开航线或目录，未发布。", Gate(key).Active,
+                new[] { "AUTO_MATERIAL_NOT_READY" });
+        }
+        if (!TryLoadCatalog(
+                Encoding.UTF8.GetBytes(material.CatalogJson),
+                material.CatalogSha256, out var catalog, out var catalogError))
+        {
+            return Rejected(CodeOf(catalogError ?? string.Empty),
+                catalogError ?? "审核航线包无效。", key);
+        }
+        var result = FromDecision(
+            Gate(key).Activate(material.Route, catalog), key, "ACTIVE",
+            "已从已确认飞行计划发布离线放行状态；导航身份未验证，不代表 ATC 许可，不驱动 COM 或 MSFS。");
+        var navigationCodes = material.Issues.Select(i => i.Code);
+        var mergedDiagnostics = navigationCodes
+            .Concat(result.Diagnostics)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var navigationSummary = material.Navigation?.Summary;
+        return result with
+        {
+            Diagnostics = mergedDiagnostics,
+            Message = string.IsNullOrWhiteSpace(navigationSummary)
+                ? result.Message
+                : $"{result.Message} {navigationSummary}"
+        };
     }
 
     public ActiveRouteSnapshot? ActiveRoute(string flightKey) => Gate(flightKey).Active;
@@ -134,6 +174,18 @@ public sealed class HostRouteReleaseCoordinator
         string? departurePositionId, string? approachPositionId,
         byte[]? catalogBytes, string? expectedSha256)
     {
+        // PC-07: the advanced plan path must not bypass the OFP cycle check.
+        // A missing cycle stays an UNVERIFIED diagnostic; a present-but-illegal
+        // cycle fail-closes before any route is built or published.
+        var navigation = HostNavigationCompatibility.Assess(plan);
+        if (plan is not null && navigation.IsBlocking)
+        {
+            return new HostRouteReleaseResult(false,
+                navigation.Issues.FirstOrDefault()?.Code ?? "AUTO_NAV_CYCLE_INVALID",
+                navigation.Summary, Gate(key).Active,
+                navigation.Issues.Select(i => i.Code).ToArray());
+        }
+
         var built = SimBriefRoutePlanBuilder.Build(plan, originAirportId, destinationAirportId,
             navigationVersion, departurePositionId, approachPositionId);
         if (!built.IsUsable || !built.IsComplete)

@@ -1,7 +1,7 @@
 <Window x:Class="ChineseAiAtc.Host.AtisPlaybackWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ATIS 播报（离线）" Height="760" Width="1040"
+        Title="ATIS 播报" Height="760" Width="1040"
         MinHeight="560" MinWidth="780" WindowStartupLocation="CenterOwner">
     <Grid Margin="16">
         <Grid.RowDefinitions>
@@ -15,10 +15,17 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
-                   Text="本窗口载入操作员选择的 ATIS 快照 JSON，由离线管理器生成或沿用版次，并把手动/自动播报请求放入共享音频队列。默认播放适配器不执行真实播放，结果会明确标注“未真实播放”；不连接 MSFS、COM、网络或云服务，不补造天气或跑道数据。" />
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="ATIS 播报" Foreground="White" FontSize="22" FontWeight="Bold" />
+            <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0"
+                       Text="自动天气数据与真实播报能力等待主聊天接入；接通前只能查看已有版次并把播报放入队列，结果会明确标注“未真实播放”，不补造天气或跑道数据。" />
+            <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
+                      Content="高级模式（手工快照文件）"
+                      Checked="AdvancedModeCheckBox_Changed"
+                      Unchecked="AdvancedModeCheckBox_Changed" />
+        </StackPanel>
 
-        <Grid Grid.Row="1" Margin="0,10,0,0">
+        <Grid x:Name="SnapshotPanel" Visibility="Collapsed" Grid.Row="1" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -37,7 +44,7 @@
         <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,8,0,0"
                    TextWrapping="Wrap" Foreground="#7FD3FF" />
 
-        <GroupBox Grid.Row="3" Margin="0,10,0,0" Header="当前 ATIS 版次（只读）" Padding="8">
+        <GroupBox Grid.Row="3" Margin="0,10,0,0" Header="当前 ATIS 版次" Padding="8">
             <TextBox x:Name="EditionTextBox" IsReadOnly="True" TextWrapping="Wrap"
                      BorderThickness="0" Background="Transparent"
                      VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
@@ -54,15 +61,15 @@
             <Button x:Name="ManualButton" Margin="16,0,0,0" Padding="12,3"
                     Content="手动播报" Click="ManualButton_Click" />
             <Button x:Name="AutomaticButton" Margin="8,0,0,0" Padding="12,3"
-                    Content="自动播报" Click="AutomaticButton_Click" />
+                    Content="自动播报（等待接入）" Click="AutomaticButton_Click" />
             <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Foreground="#A9C0D8"
-                       Text="离线队列；无播放适配器时不真实播放。" />
+                       Text="真实播放未接通时只进入队列，不会出声。" />
         </StackPanel>
 
         <TextBlock x:Name="ResultText" Grid.Row="5" Margin="0,8,0,0"
                    TextWrapping="Wrap" Foreground="#7FD3FF" />
 
-        <GroupBox Grid.Row="6" Margin="0,10,0,0" Header="播报审计（只读）" Padding="6">
+        <GroupBox Grid.Row="6" Margin="0,10,0,0" Header="播报记录" Padding="6">
             <ListBox x:Name="AuditList" BorderThickness="0" Background="Transparent" />
         </GroupBox>
 

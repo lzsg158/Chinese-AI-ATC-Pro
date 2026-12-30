@@ -107,4 +107,11 @@ public partial class AtisPlaybackWindow : Window
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        SnapshotPanel.Visibility = AdvancedModeCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
 }

@@ -97,4 +97,17 @@ public partial class SpeechSettingsWindow : Window
             : "凭据状态：" + string.Join("；", presence.Select(p =>
                 $"{p.EnvironmentVariable}：{(p.IsSet ? "已设置" : "未设置")}（值不显示）"));
     }
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        TechnicalRow1.Visibility = visible;
+        TechnicalRow2.Visibility = visible;
+        TechnicalRow3.Visibility = visible;
+        TechnicalRow4.Visibility = visible;
+        TechnicalRow5.Visibility = visible;
+        TechnicalRow6.Visibility = visible;
+    }
+
 }

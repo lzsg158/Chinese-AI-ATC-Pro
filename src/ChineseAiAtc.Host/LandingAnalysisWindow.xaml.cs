@@ -166,4 +166,9 @@ public partial class LandingAnalysisWindow : Window
         LandingRuleEvaluationStatus.Missing => "缺测",
         _ => status.ToString()
     };
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        RequestPanel.Visibility = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
 }
