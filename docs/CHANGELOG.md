@@ -1,3 +1,9 @@
+## 2026-12-30 · 云授权通过后首次本机登录失败修复（待 CI / Windows 验证）
+
+- 服务端：查询日志确认认证 HTTP 200、授权 HTTP 403；迁移 `20261230141608_fix_profiles_authenticated_entitlement_read` 恢复仅本人授权只读权限，保留原永久授权，收紧普通角色及注册触发器 RPC 权限。真实数据库角色验证及注册触发器事务测试通过。
+- 客户端：原镜像层误以为不存在的本机账号会返回 AccountNotFound；实际返回 InvalidCredentials。现先创建镜像，确认 AccountExists 才恢复密码，核验会话有效性；云密码与本机格式不一致时使用适配的本机凭据。不改变云授权门，保留原账号 ID，不冲掉历史数据；本机存储写入失败时回滚账号/密码的内存变更。
+- 新增首次登录、重启及密码变更、密码长度差异、失效会话、存储失败重试回归测试；当前环境无 .NET SDK，等待 CI 构建和 Windows 实际登录验收，不提前标记通过。
+
 ## 2026-12-30 · 修 CI #152 飞行计划窗口找不到主题资源（离线，未实机验证）
 
 - 根因：`UnifiedFlightPlanWindow` 根属性与子控件用 `StaticResource Product*`，资源只在 `App.xaml` 合并的 `Themes/ProductTheme.xaml` 里；WPF 回归测试无 `Application` 实例直接构造窗口，主题未加载，`ProductBackgroundBrush` 找不到抛错。生产环境 App 正常加载主题，不受影响。

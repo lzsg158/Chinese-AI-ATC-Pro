@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
 using ChineseAiAtc.Host.Core;
+using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ChineseAiAtc.Host.Core.Tests;
@@ -142,4 +144,133 @@ public sealed class HostSupabaseCloudAuthorizationTests
         Assert.IsTrue(a.Length <= 32);
         Assert.AreNotEqual(a, HostCloudLocalAccountMirror.DeriveLocalUsername("c@d.com"));
     }
+    [TestMethod]
+    public async Task FirstCloudLogin_AuthorizedAccountCreatesAndValidatesLocalSession()
+    {
+        var cloud = Service(AuthThenProfile("""[{"entitlement":"lifetime","entitlement_expires_at":null}]"""));
+        var authorization = await cloud.AuthenticateAsync("a@b.com", "password123", register: false);
+        Assert.IsTrue(authorization.AllowsEntry);
+        var client = new AccountClient(new OfflineAccountService());
+        var username = HostCloudLocalAccountMirror.DeriveLocalUsername("a@b.com");
+        // Reproduce the actual first-run response: not AccountNotFound.
+        var missing = await client.LoginAsync(AccountChannel.Username, username, "password123");
+        Assert.AreEqual(AccountOperationStatus.InvalidCredentials, missing.Status);
+        Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+            client, "a@b.com", "password123"));
+        Assert.AreEqual(username, client.CurrentSession!.Identifier);
+        Assert.AreEqual(AccountOperationStatus.Succeeded, (await client.ValidateSessionAsync()).Status);
+    }
+
+    [TestMethod]
+    public async Task MirrorExistingAccount_PreservesAccountIdAcrossRestartAndCloudPasswordChange()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var path = Path.Combine(folder, "accounts.json");
+            var first = new AccountClient(new OfflineAccountService(accountStorePath: path));
+            Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                first, "a@b.com", "password123"));
+            var id = first.CurrentSession!.AccountId;
+            var restarted = new AccountClient(new OfflineAccountService(accountStorePath: path));
+            Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                restarted, "A@B.com", "password123"));
+            Assert.AreEqual(id, restarted.CurrentSession!.AccountId);
+            Assert.AreEqual(AccountOperationStatus.Succeeded, (await restarted.LogoutAsync()).Status);
+            Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                restarted, "a@b.com", "new-password123"));
+            Assert.AreEqual(id, restarted.CurrentSession!.AccountId);
+            var afterReset = new AccountClient(new OfflineAccountService(accountStorePath: path));
+            Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                afterReset, "a@b.com", "new-password123"));
+            Assert.AreEqual(id, afterReset.CurrentSession!.AccountId);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task MirrorCloudPasswordOutsideLocalLengthLimit_StillCreatesValidSession()
+    {
+        var client = new AccountClient(new OfflineAccountService());
+        Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+            client, "a@b.com", "abc123"));
+        Assert.AreEqual(AccountOperationStatus.Succeeded, (await client.ValidateSessionAsync()).Status);
+        Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+            client, "other@b.com", new string('x', 129)));
+        Assert.AreEqual(HostCloudLocalAccountMirror.DeriveLocalUsername("other@b.com"),
+            client.CurrentSession!.Identifier);
+    }
+
+    [TestMethod]
+    public async Task MirrorInvalidatedCurrentSession_DoesNotReuseInvalidSession()
+    {
+        var service = new OfflineAccountService();
+        var client = new AccountClient(service);
+        Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+            client, "a@b.com", "password123"));
+        var original = client.CurrentSession!;
+        Assert.AreEqual(AccountOperationStatus.Succeeded,
+            (await service.LogoutAsync(original.SessionToken)).Status);
+        Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+            client, "a@b.com", "password123"));
+        Assert.AreEqual(original.AccountId, client.CurrentSession!.AccountId);
+        Assert.AreNotEqual(original.SessionToken, client.CurrentSession.SessionToken);
+    }
+
+    [TestMethod]
+    public async Task MirrorStoreUnavailable_FailsWithoutClaimingSession()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            // A file cannot be the parent directory of the account store.
+            var client = new AccountClient(new OfflineAccountService(
+                accountStorePath: Path.Combine(file, "accounts.json")));
+            Assert.IsFalse(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                client, "a@b.com", "password123"));
+            Assert.IsNull(client.CurrentSession);
+            Assert.IsFalse(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                client, "a@b.com", "password123"));
+            Assert.IsNull(client.CurrentSession);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
+    public async Task MirrorPasswordRecoveryWriteFailure_DoesNotChangeExistingCredentials()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var path = Path.Combine(folder, "accounts.json");
+            var service = new OfflineAccountService(accountStorePath: path);
+            var client = new AccountClient(service);
+            Assert.IsTrue(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                client, "a@b.com", "password123"));
+            var original = client.CurrentSession!;
+            await client.LogoutAsync();
+            // Make the temporary save path unwritable without deleting the old store.
+            Directory.CreateDirectory(path + ".tmp");
+            Assert.IsFalse(await HostCloudLocalAccountMirror.EnsureLocalSessionAsync(
+                client, "a@b.com", "new-password123"));
+            Assert.IsNull(client.CurrentSession);
+            var oldLogin = await client.LoginAsync(AccountChannel.Username,
+                original.Identifier, "password123");
+            Assert.AreEqual(AccountOperationStatus.Succeeded, oldLogin.Status);
+            Assert.AreEqual(original.AccountId, client.CurrentSession!.AccountId);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
 }

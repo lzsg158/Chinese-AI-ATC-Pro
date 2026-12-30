@@ -1,8 +1,14 @@
 # Supabase 云授权（登录 + 付费校验）
 
-状态：客户端已接通（`HostSupabaseCloudAuthorizationService`），**服务器端还差
-下面这段 SQL 没跑**。SQL 跑完之前，登录会在付费校验一步被拒绝（fail-closed，
-不会误放行）。
+状态：2026-12-30 已核对实际项目并应用服务器迁移
+`20261230141608_fix_profiles_authenticated_entitlement_read`。该项目的表和授权记录已存在，
+但 Data API 缺少 authenticated 的 SELECT 权限（登录 HTTP 200、授权查询 HTTP 403）。
+已修正权限并用实际数据库角色验证：本人读取、他人隔离、匿名/写入禁止、注册自动创建 free 记录均通过。
+原账号授权保持不变。下面是新环境的初始化说明，不要在生产环境无故重建表。
+
+随后发现 Windows 首次登录的本机镜像会话错误：离线服务对不存在的用户名返回
+`InvalidCredentials`，镜像层误走密码恢复。修复为先尝试注册，只有明确账号已存在才恢复；
+所有进入主界面的路径必须保留已通过的云授权和有效本机账号会话。
 
 - 项目：`https://fuyfwrzkbjgqgliurhzk.supabase.co`（新加坡，免费计划）
 - 客户端内嵌 anon key（公开 key，靠 RLS 保护数据；**绝不要把 service_role
@@ -29,14 +35,17 @@ create table if not exists public.profiles (
 
 -- 2) 行级安全：登录用户只能读自己那一行，不能改自己的 entitlement
 alter table public.profiles enable row level security;
+revoke all privileges on table public.profiles from PUBLIC, anon, authenticated;
+grant select on table public.profiles to authenticated;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
   on public.profiles for select
   to authenticated
-  using (auth.uid() = id);
+  using ((select auth.uid()) = id);
 -- 故意不建 insert/update/delete 策略：anon/authenticated 都写不了，
--- 只有控制台 SQL / service_role 能改授权，客户端无法给自己开付费。
+-- 本项目经控制台管理员 SQL 修改授权，客户端无法给自己开付费。
+-- 若未来使用服务端支付自动化，另行配置最小必要的服务角色权限。
 
 -- 3) 注册自动建 profile 行
 create or replace function public.handle_new_user()
@@ -56,6 +65,9 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- 注册触发器不应作为 Data API RPC 暴露给普通用户。
+revoke execute on function public.handle_new_user() from PUBLIC, anon, authenticated;
 
 -- 4) 给已注册但没有 profile 的用户补行（重复运行安全）
 insert into public.profiles (id, email)

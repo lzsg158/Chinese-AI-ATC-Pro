@@ -335,35 +335,64 @@ public static class HostCloudLocalAccountMirror
         string? displayName = null,
         CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
+            return false;
+
         var username = DeriveLocalUsername(email);
-        if (client.CurrentSession is not null
-            && string.Equals(client.CurrentSession.Identifier, username, StringComparison.Ordinal))
+        // Cloud providers may accept passwords outside the local reference-store
+        // length policy. Use a separate, policy-compatible local credential in
+        // that case; never reject an otherwise authorized cloud login solely
+        // because the two password policies differ.
+        var localPassword = AccountValidation.IsValidPassword(password)
+            ? password
+            : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                "ChineseAiAtcPro/local-mirror/v1\0" + password)));
+
+        if (MatchesLocalSession()
+            && (await client.ValidateSessionAsync(cancellationToken).ConfigureAwait(false))
+                .Status == AccountOperationStatus.Succeeded)
             return true;
+
         var login = await client.LoginAsync(
-            AccountChannel.Username, username, password, cancellationToken).ConfigureAwait(false);
-        if (login.Status == AccountOperationStatus.Succeeded && client.CurrentSession is not null)
-            return true;
-        if (login.Status == AccountOperationStatus.AccountNotFound)
-        {
-            var register = await client.RegisterAsync(
-                AccountChannel.Username, username, password,
-                string.IsNullOrWhiteSpace(displayName) ? email.Trim() : displayName.Trim(),
-                cancellationToken).ConfigureAwait(false);
-            return register.Status == AccountOperationStatus.Succeeded
-                && client.CurrentSession is not null;
-        }
-        if (login.Status == AccountOperationStatus.InvalidCredentials)
-        {
-            var recover = await client.RecoverAsync(
-                AccountChannel.Username, username, string.Empty, password, cancellationToken)
-                .ConfigureAwait(false);
-            if (recover.Status != AccountOperationStatus.Succeeded)
-                return false;
-            var retry = await client.LoginAsync(
-                AccountChannel.Username, username, password, cancellationToken).ConfigureAwait(false);
-            return retry.Status == AccountOperationStatus.Succeeded
-                && client.CurrentSession is not null;
-        }
-        return false;
+            AccountChannel.Username, username, localPassword, cancellationToken).ConfigureAwait(false);
+        if (login.Status == AccountOperationStatus.Succeeded)
+            return await VerifyCurrentSessionAsync().ConfigureAwait(false);
+
+        // OfflineAccountService intentionally uses InvalidCredentials both for
+        // nonexistent accounts and for incorrect passwords. Do not change that
+        // privacy boundary. Cloud authorization has already succeeded, so try
+        // creating the local mirror before falling back to password recovery.
+        if (login.Status is not (AccountOperationStatus.InvalidCredentials
+            or AccountOperationStatus.AccountNotFound))
+            return false;
+
+        var register = await client.RegisterAsync(
+            AccountChannel.Username, username, localPassword,
+            string.IsNullOrWhiteSpace(displayName) ? email.Trim() : displayName.Trim(),
+            cancellationToken).ConfigureAwait(false);
+        if (register.Status == AccountOperationStatus.Succeeded)
+            return await VerifyCurrentSessionAsync().ConfigureAwait(false);
+
+        // Only an existing account may be recovered, never a missing account
+        // or a failed store write. This retains the existing account ID/data.
+        if (register.Status != AccountOperationStatus.AccountExists)
+            return false;
+
+        var recover = await client.RecoverAsync(
+            AccountChannel.Username, username, string.Empty, localPassword, cancellationToken)
+            .ConfigureAwait(false);
+        if (recover.Status != AccountOperationStatus.Succeeded)
+            return false;
+        var retry = await client.LoginAsync(
+            AccountChannel.Username, username, localPassword, cancellationToken).ConfigureAwait(false);
+        return retry.Status == AccountOperationStatus.Succeeded
+            && await VerifyCurrentSessionAsync().ConfigureAwait(false);
+
+        bool MatchesLocalSession() => client.CurrentSession is { Channel: AccountChannel.Username } session
+            && string.Equals(session.Identifier, username, StringComparison.OrdinalIgnoreCase);
+
+        async Task<bool> VerifyCurrentSessionAsync() => MatchesLocalSession()
+            && (await client.ValidateSessionAsync(cancellationToken).ConfigureAwait(false))
+                .Status == AccountOperationStatus.Succeeded;
     }
 }

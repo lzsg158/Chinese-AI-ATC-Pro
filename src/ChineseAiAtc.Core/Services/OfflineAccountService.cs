@@ -144,7 +144,18 @@ public sealed class OfflineAccountService : IAccountService
                 };
                 _accountsByKey[Key(channel, normalized)] = usernameAccount;
                 _accountsById[usernameAccount.AccountId] = usernameAccount;
-                SaveAccounts();
+                try
+                {
+                    SaveAccounts();
+                }
+                catch
+                {
+                    // A failed local write must not leave a usable in-memory
+                    // account behind for the next login attempt.
+                    _accountsByKey.Remove(Key(channel, normalized));
+                    _accountsById.Remove(usernameAccount.AccountId);
+                    throw;
+                }
                 var session = CreateSession(usernameAccount, usernameNow);
                 return Task.FromResult(new AccountResult
                 {
@@ -278,12 +289,25 @@ public sealed class OfflineAccountService : IAccountService
                     return Task.FromResult(new AccountResult { Status = AccountOperationStatus.AccountNotFound, Message = "账号不存在，无法找回。" });
 
                 var usernameSalt = RandomNumberGenerator.GetBytes(16);
+                var previousSalt = usernameAccount.PasswordSalt;
+                var previousHash = usernameAccount.PasswordHash;
+                var previousVerified = usernameAccount.Verified;
                 usernameAccount.PasswordSalt = usernameSalt;
                 usernameAccount.PasswordHash = HashPassword(newPassword, usernameSalt);
                 usernameAccount.Verified = true;
+                try
+                {
+                    SaveAccounts();
+                }
+                catch
+                {
+                    usernameAccount.PasswordSalt = previousSalt;
+                    usernameAccount.PasswordHash = previousHash;
+                    usernameAccount.Verified = previousVerified;
+                    throw;
+                }
                 foreach (var existing in _sessions.Values.Where(s => s.AccountId == usernameAccount.AccountId))
                     existing.Revoked = true;
-                SaveAccounts();
                 return Task.FromResult(new AccountResult
                 {
                     Status = AccountOperationStatus.Succeeded,
