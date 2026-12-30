@@ -1,3 +1,9 @@
+## 2026-12-30 · PC-03 第二机模实机验收通过
+
+- PC-03：用户实测 MSFS 自带 737 MAX 8，交付 Host `ffcdb12` / Bridge `96eb471`（补本机 SDK SimConnect.dll 后连接）。COM1/2 主备频率与驾驶舱一致；8.33 kHz 118.005 与 25 kHz 上界 136.975 精确回读；飞行中手调 136.975→118.025 明确显示人工确认；Host 主动调谐 118.050 获接受（id 1、代次 1）且驾驶舱/Host 回读一致。结合此前 A321 的读写及拒绝路径实测，PC-03 通过。
+- 证据为用户回传的实机截图；详细记录及截图文件名见 [PC_VERIFICATION.md](PC_VERIFICATION.md)。未独立读取本轮 Windows 环境版本/二进制哈希或本机 summary.md；未修改源码、机场数据或其他任务结论，未重新跑 CI；完整自动移交、全局热键、8.33 写入未验。
+- 当前电脑验证 **5/22**，已通过 PC-19、PC-15、PC-02、PC-22、PC-03；仍可开始 PC-01、PC-04、PC-20。PC-01 由 Muse 继续，下一项 PC-04 场景目视核对；开发统计 44 模块 17/26/1/0、140 项 71/67/1/1、完整产品验收 0/44、`LIVE_MSFS_VALIDATION=NOT_RUN` 保持不变。
+
 ## 2026-12-30 · PC-01 71/270 账本确认、50 条官方来源批量查与 133 条别名匹配（离线，未通过）
 
 - 账本确认：Windows 侧在 main `d9850a7` 用原始 inventory/summary（SHA 未变）重跑 `apply-mainland-identities`，独立账本 `source-identity-ledger-d9850a7-20261230.json`（351,043 字节，SHA-256 `75F05E6864E3766D24746FE9D620F37E1DC911A597C066B91B0607D5E4ABC486`，原始扫描数据未上传仓库）。正式核验 **71/270**（新增通过 ZBYC 运城、ZBDT 大同云冈、ZBER 二连浩特），199 待处理；冲突 4 条不变（REGION_CONFLICT ZUGY/ZUUU/ZUTF、SDK_NAME_CONFLICT ZYCC）；未覆盖内置基线，PC-01 未通过。
