@@ -361,4 +361,11 @@ public partial class HistoryWindow : Window
             or NotSupportedException;
 
     private sealed record SessionOption(string? SessionId, string Display);
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        HistorySessionColumn.Visibility = visible;
+        ReadbackSessionColumn.Visibility = visible;
+    }
+
 }

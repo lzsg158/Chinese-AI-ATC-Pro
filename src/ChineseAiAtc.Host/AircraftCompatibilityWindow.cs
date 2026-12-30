@@ -338,6 +338,12 @@ public sealed class AircraftCompatibilityWindow : Window
             + $"不可用/未确认能力：{string.Join("、", unavailable.DefaultIfEmpty("无"))}\n"
             + $"问题：\n{issues}\n"
             + "说明：这只是本地声明下的兼容性判定，不代表真实机模探测、付费授权取得、修改版核实或实机控制已通过。";
+        var assessment = new HostAircraftCompatibilityWorkspace()
+            .Evaluate(_bridge?.LatestTelemetry, profile);
+        _output.Text += "\n机型族提示：" + assessment.Identification.Message
+            + "\nFMS 来源：" + assessment.FmsSelection.Message
+            + "\n能力矩阵：" + string.Join("；", assessment.Matrix.Select(r =>
+                $"{CapabilityTitle(r.Capability)}={r.EffectiveState}({r.Source})，回退：{r.FallbackAction}"));
     }
 
     private static string CapabilityTitle(AircraftCapability capability) => capability switch

@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using ChineseAiAtc.Host.Core;
@@ -34,24 +33,13 @@ public partial class PushbackWindow : Window
         };
     }
 
-    private async void Timer_Tick(object? sender, EventArgs e)
+    private void Timer_Tick(object? sender, EventArgs e)
     {
+        // PC-21: this window is only a view over the shared workspace; the
+        // main window's Bridge timer drives observation/auto-start so closing
+        // this window never drops auto mode, de-duplication or STOP.
         if (_closed || _busy) return;
-        _busy = true;
-        try
-        {
-            var status = await _workspace.ObserveAndAutoStartAsync();
-            if (!_closed) Render(status);
-        }
-        catch (Exception error) when (error is IOException or InvalidOperationException
-            or ObjectDisposedException or OperationCanceledException or TimeoutException)
-        {
-            if (!_closed) MessageText.Text = $"自动推出轮询未完成：{error.Message}";
-        }
-        finally
-        {
-            _busy = false;
-        }
+        Render(_workspace.Observe());
     }
 
     private void Render(HostPushbackStatus status)

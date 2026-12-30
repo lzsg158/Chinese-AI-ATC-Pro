@@ -16,19 +16,43 @@ public partial class AccountWindow : Window
         Recover
     }
 
-    private readonly AccountClient _client = new(new OfflineAccountService(
-        accountStorePath: Path.Combine(HostSafeExitService.DefaultApplicationDirectory, "offline-accounts.json")));
+    private readonly HostAccountCloudLinkage? _linkage;
+    private readonly bool _allowRememberLogin;
+    private readonly AccountClient _client;
     private AccountMode _mode = AccountMode.Login;
 
-    public AccountWindow()
+    public AccountWindow() : this(null)
     {
+    }
+
+    /// <summary>
+    /// PC-16: when the main window supplies its shared linkage, this window acts
+    /// on the same account session/continuity state (including an auto-restored
+    /// remembered login) instead of a fresh per-window client.
+    /// </summary>
+    /// <param name="allowRememberLogin">
+    /// PC-18 gate: false in internet-cafe/restricted sessions, where the
+    /// remembered login is neither read nor saved.
+    /// </param>
+    public AccountWindow(HostAccountCloudLinkage? linkage, bool allowRememberLogin = true)
+    {
+        _linkage = linkage;
+        _allowRememberLogin = allowRememberLogin;
+        _client = linkage?.Client ?? new AccountClient(new OfflineAccountService(
+            accountStorePath: Path.Combine(HostSafeExitService.DefaultApplicationDirectory, "offline-accounts.json")));
         InitializeComponent();
         var workArea = SystemParameters.WorkArea;
         if (Height > workArea.Height * 0.96)
             Height = Math.Max(MinHeight, workArea.Height * 0.96);
         if (Width > workArea.Width * 0.94)
             Width = Math.Max(MinWidth, workArea.Width * 0.94);
-        LoadRememberedLogin();
+        if (_allowRememberLogin)
+            LoadRememberedLogin();
+        else
+        {
+            RememberCheckBox.IsChecked = false;
+            RememberCheckBox.IsEnabled = false;
+        }
         ApplyMode(AccountMode.Login);
         UpdateSessionText();
         UpdatePasswordPlaceholders();
@@ -160,6 +184,11 @@ public partial class AccountWindow : Window
 
     private bool UpdateRememberedLogin()
     {
+        if (!_allowRememberLogin)
+        {
+            AccountRememberStore.Clear();
+            return true;
+        }
         if (RememberCheckBox.IsChecked == true)
             return AccountRememberStore.TrySave(UsernameBox.Text, PasswordBox.Password);
         AccountRememberStore.Clear();
@@ -197,6 +226,8 @@ public partial class AccountWindow : Window
             ? new SolidColorBrush(Color.FromRgb(0xA8, 0xF0, 0xB4))
             : new SolidColorBrush(Color.FromRgb(0xFF, 0xB4, 0xB4));
         StatusBorder.Visibility = Visibility.Visible;
+        // Keep the shared continuity state at the honest offline boundary.
+        _linkage?.RefreshContinuity();
         UpdatePasswordPlaceholders();
         UpdateSessionText();
     }

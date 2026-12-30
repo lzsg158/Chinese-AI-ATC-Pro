@@ -65,17 +65,23 @@ public partial class MainWindow : Window
     private readonly HostMealServiceWorkspace _mealService;
     private readonly HostTerminalAnnouncementWorkspace _terminalAnnouncements;
     private readonly HostDestinationIntroductionWorkspace _destinationIntroductions;
+    private readonly HostCopilotChecklistWorkspace _checklist;
+    private readonly HostFlightPhaseAnnouncementLinkage _phaseLinkage;
     private readonly HostFlightAutomationCoordinator _automation;
     private readonly HostHistoryWorkspace? _history;
     private readonly HostAudioSettingsWorkspace? _audioSettings;
     private readonly HostCrewEventRecorder? _crewEvents;
     private readonly HostCrewEventSettingsStore? _crewEventSettings;
     private CrewEventRecordingWindow? _crewEventWindow;
-    private DateTimeOffset _lastRecordedStatusAt = DateTimeOffset.MinValue;
-    private string? _lastRecordedStatusFlightId;
+    private readonly HostFlightRecordLinkage? _recordLinkage;
+    private readonly HostAccountCloudLinkage? _accountCloud;
     private readonly GlobalAudioManager _audioManager;
     private readonly HostSpeechWorkspace _speech;
     private readonly HostDialogueWorkspace _dialogue;
+    // PC-21: one shared pushback workspace for the whole run, driven by the
+    // Bridge timer; the pushback window is a non-modal view over it.
+    private readonly HostPushbackLinkage _pushbackLinkage;
+    private PushbackWindow? _pushbackWindow;
     private readonly DispatcherTimer _speechTimer;
     private string? _selectionSessionId;
     private string? _selectedVoiceKey;
@@ -86,14 +92,24 @@ public partial class MainWindow : Window
     private readonly HostRadioPanelWorkspace _radioPanel;
     private HostSafeExitService? _safeExit;
     private bool _internetCafeMode;
+    // PC-18: restricted until the persisted policy is proven readable, so a
+    // safe-exit construction failure never silently allows remembered login.
+    private HostSessionPolicy _sessionPolicy = HostSessionPolicy.Invalid;
+    private HostReleaseAcceptanceLinkage _releaseAcceptance =
+        new(HostSessionPolicy.Invalid);
+    private bool _sessionBegun;
     private bool _loadingInternetCafeMode;
     private readonly RouteMapService _routeMap = new();
     private readonly HostOwnshipStripWorkspace _ownshipStrip = new();
     private HostCurrentAirportWorkspace? _currentAirport;
+    private HostPc01RuntimeLinkage? _pc01Runtime;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
-    private readonly IAiIntentCandidateProvider _demoAiProvider = BuildAiProvider();
+    // PC-20: composed once at startup; invalid real-endpoint configuration
+    // disables the candidate instead of silently falling back to the demo.
+    private readonly HostAiCandidateComposition _aiCandidate =
+        HostAiCandidateCompositionFactory.Create();
     private readonly ObservableCollection<HostTrafficDisplayRow> _trafficTargets = [];
     private readonly DispatcherTimer _bridgeTimer;
     private bool _isSending;
@@ -121,36 +137,6 @@ public partial class MainWindow : Window
         ("advanced", "高级设置", "ToolsGroupAdvanced")
     ];
 
-    private static IAiIntentCandidateProvider BuildAiProvider()
-    {
-        var model = Environment.GetEnvironmentVariable("CHINESE_ATC_AI_MODEL");
-        if (string.IsNullOrWhiteSpace(model))
-            return new DemoAiIntentCandidateProvider();
-        var endpoint = Environment.GetEnvironmentVariable("CHINESE_ATC_AI_ENDPOINT");
-        var settings = new AiProviderSettings
-        {
-            Model = model.Trim(),
-            Endpoint = string.IsNullOrWhiteSpace(endpoint)
-                ? new AiProviderSettings().Endpoint
-                : endpoint.Trim(),
-            ApiKeyEnvironmentVariable =
-                Environment.GetEnvironmentVariable("CHINESE_ATC_AI_API_KEY_VARIABLE")
-                    is { Length: > 0 } keyVariable
-                    ? keyVariable
-                    : "CHINESE_ATC_AI_API_KEY"
-        };
-        if (AiProviderSettingsValidator.Validate(settings).Count > 0)
-            return new DemoAiIntentCandidateProvider();
-        try
-        {
-            return new HttpAiIntentCandidateProvider(settings);
-        }
-        catch (ArgumentException)
-        {
-            return new DemoAiIntentCandidateProvider();
-        }
-    }
-
     public MainWindow() : this(enableLiveBridgeRadioHandoff: false)
     {
     }
@@ -166,6 +152,10 @@ public partial class MainWindow : Window
         Func<string, HostSpeechRadioBinding?>? speechRadioSource = null)
     {
         InitializeComponent();
+        AiCandidateCheckBox.Content = _aiCandidate.CheckboxLabel;
+        AiCandidateCheckBox.IsEnabled = _aiCandidate.IsEnabled;
+        AiCandidateCheckBox.ToolTip = _aiCandidate.SafeStatusText;
+        AiCandidateStatusText.Text = _aiCandidate.SafeStatusText;
         MultiplayerStatusText.Text = BuildMultiplayerStatusText();
 
         string safeExitStartupMessage;
@@ -173,10 +163,17 @@ public partial class MainWindow : Window
         {
             var safeExit = new HostSafeExitService(HostSafeExitService.DefaultApplicationDirectory);
             var recovered = safeExit.RecoverPreviousSession();
-            var cafeMode = safeExit.LoadInternetCafeMode(out var policyMessage);
+            var policy = safeExit.LoadPolicy(out var policyMessage);
+            var cafeMode = policy == HostSessionPolicy.InternetCafe;
             var begun = safeExit.BeginSession(Environment.ProcessId, cafeMode);
             _safeExit = safeExit;
             _internetCafeMode = cafeMode;
+            // PC-18 fail-closed: a failed BeginSession (e.g. another live
+            // instance owns the marker) restricts this session instead of
+            // running on with remembered-login/auto-backup allowed.
+            _sessionBegun = begun.Succeeded;
+            _sessionPolicy = begun.Succeeded ? policy : HostSessionPolicy.Invalid;
+            _releaseAcceptance = new HostReleaseAcceptanceLinkage(_sessionPolicy);
             var messages = new List<string>();
             if (recovered.Message.Length > 0) messages.Add(recovered.Message);
             if (policyMessage.Length > 0) messages.Add(policyMessage);
@@ -190,7 +187,9 @@ public partial class MainWindow : Window
             or NotSupportedException or System.Security.SecurityException)
         {
             _safeExit = null;
-            safeExitStartupMessage = $"安全退出服务不可用，当前会话不会写入安全退出标记：{error.Message}";
+            _sessionPolicy = HostSessionPolicy.Invalid;
+            _releaseAcceptance = new HostReleaseAcceptanceLinkage(_sessionPolicy);
+            safeExitStartupMessage = $"安全退出服务不可用，当前会话按受限模式运行（禁自动/记住登录与自动备份）：{error.Message}";
         }
 
         string historyStartupMessage;
@@ -265,6 +264,21 @@ public partial class MainWindow : Window
         _speech = new HostSpeechWorkspace(_workspace, sharedAudio, speechAdapters, speechRadioSource ?? ReadSpeechRadio);
         _dialogue = new HostDialogueWorkspace(_workspace, _speech);
         _speech.SubmitPilotMessageAsync = (key, message, source) => SubmitMessageAsync(key, false, message, source);
+        _pushbackLinkage = new HostPushbackLinkage(
+            new HostAutoPushbackWorkspace(
+                () => BridgeUserAircraftSessionTracker.AircraftKey,
+                key => _workspace.GetSummary(key),
+                key => _workspace.GetLastCompletedClearanceReadback(key),
+                () => _bridgeSupervisor?.LatestTelemetry,
+                key => _pilotTakeover.IsTakeoverActive(key),
+                key => _speech.BlocksHandoff(key),
+                async (stop, token) =>
+                {
+                    if (_bridgeSupervisor?.CurrentSession is LiveAirportBridgeHost host)
+                        return await host.RequestPushbackAsync(stop, token);
+                    return BridgePushbackResult.Local("not_connected");
+                }),
+            status => AppendLog($"自动推出：{status.State}；{status.Message}"));
         _speech.StatusChanged += OnSpeechStatus;
         _speech.TranscriptNeedsReview += OnTranscriptNeedsReview;
         _speechTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -289,6 +303,38 @@ public partial class MainWindow : Window
         _destinationIntroductions = new HostDestinationIntroductionWorkspace(
             _workspace, sharedAudio,
             destinationAirportRecordResolver: HostDestinationAirportResolver.Load().Resolve);
+        // PC-13: one shared checklist workspace so telemetry-derived phase
+        // changes and the checklist window act on the same state.
+        _checklist = new HostCopilotChecklistWorkspace(audio: sharedAudio);
+        _phaseLinkage = new HostFlightPhaseAnnouncementLinkage(
+            _captainAnnouncements, _cabinAnnouncements, _checklist, _destinationIntroductions,
+            sessionPhase: key => _workspace.GetSummary(key)?.CurrentFlightPhase);
+        // PC-14: fresh Bridge telemetry auto-records the flight, a recorded
+        // touchdown auto-runs landing analysis, and Finish builds the replay
+        // timeline. Manual recordings are never hijacked or ended.
+        _recordLinkage = _crewEvents is null ? null : new HostFlightRecordLinkage(_crewEvents);
+
+        // PC-16: one shared account/continuity/backup linkage for the session.
+        // Remembered login auto-restores once at startup; a finished flight
+        // record auto-backs-up when the operator enabled backup. Cloud/SMS are
+        // not configured, so states stay degraded/unavailable and local ATC is
+        // never gated on them.
+        string accountCloudStartupMessage;
+        try
+        {
+            _accountCloud = new HostAccountCloudLinkage(
+                Path.Combine(HostSafeExitService.DefaultApplicationDirectory, "offline-accounts.json"),
+                HostCloudBackupWorkspace.DefaultFlightsDirectory,
+                HostCloudBackupWorkspace.DefaultDataDirectory);
+            accountCloudStartupMessage = _accountCloud.DescribeStatus();
+        }
+        catch (Exception error) when (error is ArgumentException or IOException
+            or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or System.Security.SecurityException)
+        {
+            _accountCloud = null;
+            accountCloudStartupMessage = $"账号/云备份联动不可用，本地基础管制继续：{error.Message}";
+        }
 
         string radioPanelStartupMessage;
         try
@@ -391,8 +437,16 @@ public partial class MainWindow : Window
             identityStore = null;
         }
 
+        // PC-10: the shared voice-guidance/linkage/takeover instances are
+        // injected so registered guidance contexts auto re-run on complete
+        // telemetry/traffic snapshots through the same coordinators the
+        // takeover button and automation console use.
         _automation = new HostFlightAutomationCoordinator(
-            _workspace, frequencyPlan: frequencyPlan, identityStore: identityStore);
+            _workspace, frequencyPlan: frequencyPlan, identityStore: identityStore,
+            runwayConflict: _automationCoordinators.RunwayConflict,
+            voiceGuidance: _automationCoordinators.VoiceGuidance,
+            autopilotLinkage: _automationCoordinators.Linkage,
+            pilotTakeover: _pilotTakeover);
         if (_crewEvents is not null)
         {
             _workspace.FlightPhaseChanged += OnRecordedFlightPhaseChanged;
@@ -462,6 +516,12 @@ public partial class MainWindow : Window
         AppendLog(coverageStartupMessage);
         AppendLog(radioPanelStartupMessage);
         AppendLog(safeExitStartupMessage);
+        AppendLog(accountCloudStartupMessage);
+        _releaseAcceptance.ObserveContinuity(_accountCloud);
+        AppendLog(_releaseAcceptance.DescribeStatus());
+        AppendLog(_aiCandidate.SafeStatusText);
+        _ = TryAutoRestoreLoginAsync();
+        _ = CheckUpdateAtStartupAsync();
         UpdateSidebarCounts();
         UpdateDashboard();
     }
@@ -623,6 +683,13 @@ public partial class MainWindow : Window
             _bridgeSupervisor = supervisor;
             _currentAirport = new HostCurrentAirportWorkspace(
                 catalog, ledger, frequencyPlan, mappingSource: mappingSource);
+            // PC-01 runtime identification: Bridge on-demand facilities,
+            // no ledger required; reconnect invalidates cached facilities.
+            _pc01Runtime?.OnBridgeReconnected();
+            _pc01Runtime = new HostPc01RuntimeLinkage(
+                new Pc01RuntimeAirportIdentification(catalog,
+                    new HostPc01BridgeFacilitySource(() => BridgePathBox.Text),
+                    frequencyPlan, ledger));
             UpdateCurrentAirport(_currentAirport.Current);
             _lastBridgeProcess = null;
             _lastFlightSequence = null;
@@ -739,6 +806,7 @@ public partial class MainWindow : Window
         ClearSpeechReviewDraft();
         _speech.CancelAll("Bridge 断开，旧通话与播报已取消。");
         _workspace.RadioHandoffs?.CancelAll("Bridge 断开，移交已撤销。");
+        _pushbackLinkage.Revoke("Bridge 已断开，推出自动控制撤销；未盲发 STOP，请人工确认飞机。");
         _captainAnnouncements.Dispose();
         _automation.ClearAutoAdmittedSessions();
         _latestTraffic = null;
@@ -749,6 +817,7 @@ public partial class MainWindow : Window
         var supervisor = _bridgeSupervisor;
         _bridgeSupervisor = null;
         _currentAirport = null;
+        _pc01Runtime?.OnBridgeReconnected();
         UpdateCurrentAirport(null);
         _lastBridgeProcess = null;
         _dashboardConnection = DashboardConnectionState.Disconnected;
@@ -783,7 +852,10 @@ public partial class MainWindow : Window
     {
         var supervisor = _bridgeSupervisor;
         if (supervisor is null)
+        {
+            _pushbackLinkage.Observe();
             return;
+        }
 
         var currentSession = supervisor.CurrentSession;
         var process = currentSession?.ProcessInstance;
@@ -794,6 +866,8 @@ public partial class MainWindow : Window
             _workspace.RadioHandoffs?.CancelAll("Bridge 进程已变化，旧移交撤销。");
             _lastBridgeProcess = process;
             _automation.ClearAutoAdmittedSessions();
+            _phaseLinkage.Reset();
+            FinishRecordLinkage();
             _lastFlightSequence = null;
             ClearTrafficView();
         }
@@ -807,6 +881,7 @@ public partial class MainWindow : Window
                 _speech.CancelAll("Bridge 连接失效，旧语音已取消。");
             }
             _workspace.RadioHandoffs?.CancelAll("Bridge 连接不可用，移交已撤销。");
+            _pushbackLinkage.Observe();
             _automation.ClearAutoAdmittedSessions();
             ClearTrafficView();
             _radioPanel.ClearTelemetry();
@@ -829,6 +904,7 @@ public partial class MainWindow : Window
         var telemetry = supervisor.LatestTelemetry;
         if (telemetry is null)
         {
+            _pushbackLinkage.Observe();
             _radioPanel.ClearTelemetry();
             _currentAirport?.Reset();
             UpdateCurrentAirport(null);
@@ -847,6 +923,8 @@ public partial class MainWindow : Window
             if (_lastFlightSequence is { } previous && previous != flightSequence)
             {
                 _automation.ClearAutoAdmittedSessions();
+                _phaseLinkage.Reset();
+                FinishRecordLinkage();
                 ClearTrafficView();
                 _ownshipStrip.Clear();
                 flightChanged = true;
@@ -861,6 +939,17 @@ public partial class MainWindow : Window
         var previousStation = previousSummary?.ActiveStation ?? AtcStation.Unknown;
         var observed = _automation.ObserveUserTelemetry(
             telemetry, _bridgeOperatorStation);
+        // PC-13: fresh ownship telemetry drives captain/cabin/checklist/
+        // destination linkage after the session phase path above; stale,
+        // paused or incomplete telemetry, takeover or a disabled automatic
+        // announcement switch fail closed inside the linkage.
+        _phaseLinkage.Observe(
+            userKey, telemetry.Json, observed.Callsign,
+            DateTimeOffset.UtcNow,
+            TimeSpan.FromSeconds(telemetry.CurrentAgeSeconds),
+            autoEnabled: _captainAnnouncements.AutoPhaseEnabled
+                && _cabinAnnouncements.AutoPhaseEnabled,
+            takeoverActive: _pilotTakeover.IsTakeoverActive(userKey));
         TryRecordBridgeStatus(telemetry);
         var currentSummary = _workspace.GetSummary(userKey);
         if (observed.SessionChanged)
@@ -890,6 +979,22 @@ public partial class MainWindow : Window
         _dashboardConnection = DashboardConnectionState.Connected;
         _dashboardConnectionDetail = null;
         UpdateDashboard();
+        // PC-21: the shared pushback workspace is driven here every 500 ms,
+        // whether or not the pushback window is open.
+        _ = DrivePushbackAsync();
+    }
+
+    private async Task DrivePushbackAsync()
+    {
+        try
+        {
+            await _pushbackLinkage.TickAsync();
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException
+            or ObjectDisposedException or OperationCanceledException or TimeoutException)
+        {
+            AppendLog($"自动推出轮询未完成：{error.Message}");
+        }
     }
 
     private async void SendByKeyButton_Click(object sender, RoutedEventArgs e)
@@ -926,12 +1031,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        var useAi = AiCandidateCheckBox.IsChecked == true;
+        var useAi = AiCandidateCheckBox.IsChecked == true && _aiCandidate.Provider is not null;
         _isSending = true;
         UpdateSelectedSession();
         AiCandidateStatusText.Text = useAi
-            ? "AI 候选：正在等待离线演示供应商..."
-            : "AI 候选：未启用。";
+            ? $"AI 候选：正在等待供应商响应...（{_aiCandidate.SafeStatusText}）"
+            : _aiCandidate.Mode == HostAiCandidateMode.InvalidConfiguration
+                ? _aiCandidate.SafeStatusText
+                : "AI 候选：未启用。";
 
         var stationsBefore = _workspace.Sessions.ToDictionary(
             summary => summary.SessionId,
@@ -942,7 +1049,8 @@ public partial class MainWindow : Window
         {
             var selection = _selectionSessionId;
             var dialogue = await _dialogue.SendAsync(selectedAircraftKey, message, byCallsign, source,
-                useAi ? _demoAiProvider : null, () => _selectionSessionId == selection);
+                useAi ? _aiCandidate.Provider : null, () => _selectionSessionId == selection,
+                providerTimeout: _aiCandidate.ProviderTimeout);
             result = dialogue.Routing;
             clearance = dialogue.Clearance;
         }
@@ -1097,7 +1205,10 @@ public partial class MainWindow : Window
     {
         if (!useAi)
         {
-            AiCandidateStatusText.Text = "AI 候选：未启用。";
+            AiCandidateStatusText.Text =
+                _aiCandidate.Mode == HostAiCandidateMode.InvalidConfiguration
+                    ? _aiCandidate.SafeStatusText
+                    : "AI 候选：未启用。";
             return;
         }
 
@@ -1175,7 +1286,7 @@ public partial class MainWindow : Window
         }
         MessageInput.IsEnabled = !_isSending;
         SendByCallsignButton.IsEnabled = !_isSending;
-        AiCandidateCheckBox.IsEnabled = !_isSending;
+        AiCandidateCheckBox.IsEnabled = !_isSending && _aiCandidate.IsEnabled;
         PhaseTargetCombo.IsEnabled = false;
         ApplyPhaseButton.IsEnabled = false;
 
@@ -1570,25 +1681,72 @@ public partial class MainWindow : Window
 
     private void PushbackButton_Click(object sender, RoutedEventArgs e)
     {
-        var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
-        var workspace = new HostAutoPushbackWorkspace(
-            () => (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey,
-            key => _workspace.GetSummary(key),
-            key => _workspace.GetLastCompletedClearanceReadback(key),
-            () => _bridgeSupervisor?.LatestTelemetry,
-            key => _pilotTakeover.IsTakeoverActive(key),
-            key => _speech.BlocksHandoff(key),
-            async (stop, token) =>
-            {
-                if (_bridgeSupervisor?.CurrentSession is LiveAirportBridgeHost host)
-                    return await host.RequestPushbackAsync(stop, token);
-                return BridgePushbackResult.Local("not_connected");
-            });
-        new PushbackWindow(workspace, selectedKey) { Owner = this }.ShowDialog();
+        if (_pushbackWindow is not null)
+        {
+            _pushbackWindow.Activate();
+            return;
+        }
+        var window = new PushbackWindow(_pushbackLinkage.Workspace) { Owner = this };
+        _pushbackWindow = window;
+        window.Closed += (_, _) => _pushbackWindow = null;
+        window.Show();
     }
 
     private void AccountButton_Click(object sender, RoutedEventArgs e) =>
-        new AccountWindow { Owner = this }.ShowDialog();
+        new AccountWindow(_accountCloud, _releaseAcceptance.Gate.AllowRememberLogin) { Owner = this }.ShowDialog();
+
+
+    // PC-17: startup auto-linkage for installer environment report and update
+    // check. No feed configured means no network; results only log, never
+    // silently download or install.
+    private async Task CheckUpdateAtStartupAsync()
+    {
+        try
+        {
+            var reportPath = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ChineseAiAtcPro", "installer", "environment-report.json");
+            var environmentReport = HostUpdateLinkage.ReadEnvironmentReport(reportPath);
+            AppendLog(environmentReport.Message);
+            _releaseAcceptance.ObserveEnvironmentReport(environmentReport);
+            var version = System.Reflection.Assembly.GetExecutingAssembly()
+                .GetName().Version?.ToString(3) ?? "0.1.0";
+            var result = await HostUpdateLinkage.FromEnvironment(version).CheckAsync();
+            AppendLog(result.Message);
+            _releaseAcceptance.ObserveUpdateCheck(result);
+            AppendLog(_releaseAcceptance.DescribeStatus());
+        }
+        catch (Exception)
+        {
+            // Update/environment linkage must never block startup or ATC.
+        }
+    }
+
+    private async Task TryAutoRestoreLoginAsync()
+    {
+        if (_accountCloud is null)
+            return;
+        // PC-18: internet-cafe/restricted sessions never restore the
+        // previous user's remembered login (and never even read it).
+        if (!_releaseAcceptance.Gate.AllowAutoLogin)
+        {
+            AppendLog("当前模式禁止自动恢复记住的登录；本地基础管制继续。");
+            return;
+        }
+        try
+        {
+            var remembered = AccountRememberStore.Load();
+            var result = await _accountCloud.TryAutoLoginAsync(
+                remembered?.Username, remembered?.Password);
+            if (result.Attempted)
+                AppendLog(result.Message);
+        }
+        catch (Exception)
+        {
+            // Auto-restore must never block startup or local ATC.
+            AppendLog("记住的登录自动恢复失败，保持未登录；本地基础管制继续。");
+        }
+    }
 
     private void TerminalAnnouncementButton_Click(object sender, RoutedEventArgs e) =>
         new TerminalAnnouncementWindow(_terminalAnnouncements) { Owner = this }.ShowDialog();
@@ -1645,7 +1803,7 @@ public partial class MainWindow : Window
                 DiagnosticsButton_Click(this, new RoutedEventArgs());
                 break;
             case ModulePageAction.Account:
-                new AccountWindow { Owner = this }.ShowDialog();
+                new AccountWindow(_accountCloud, _releaseAcceptance.Gate.AllowRememberLogin) { Owner = this }.ShowDialog();
                 break;
             case ModulePageAction.Pushback:
                 PushbackButton_Click(this, new RoutedEventArgs());
@@ -2154,7 +2312,7 @@ public partial class MainWindow : Window
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)
     {
         var aircraftKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
-        var window = new CopilotChecklistWindow(_workspace, aircraftKey, _crewEvents, _audioManager, _bridgeSupervisor)
+        var window = new CopilotChecklistWindow(_workspace, aircraftKey, _crewEvents, _audioManager, _bridgeSupervisor, workspace: _checklist)
         {
             Owner = this
         };
@@ -2197,7 +2355,7 @@ public partial class MainWindow : Window
 
     private void AtisPlaybackButton_Click(object sender, RoutedEventArgs e)
     {
-        var window = new AtisPlaybackWindow(_audioManager) { Owner = this };
+        var window = new AtisPlaybackWindow(_audioManager, _bridgeSupervisor) { Owner = this };
         window.ShowDialog();
     }
 
@@ -2296,6 +2454,18 @@ public partial class MainWindow : Window
         }
         if (_currentAirport is not null)
             UpdateCurrentAirport(_currentAirport.Observe(snapshot, now));
+        if (_pc01Runtime is not null && snapshot.Latitude is { } pcLat
+            && snapshot.Longitude is { } pcLon)
+        {
+            var linkage = _pc01Runtime;
+            _ = linkage.IdentifyCurrentThrottledAsync(pcLat, pcLon, now)
+                .ContinueWith(task =>
+                {
+                    if (task.Result is { } identified)
+                        Dispatcher.Invoke(() => AppendLog(
+                            $"PC-01 运行时识别：{identified.Status} {identified.Detail}"));
+                }, TaskScheduler.Default);
+        }
         _routeTrackRecorder.Append(new FlightParameterSample
         {
             AircraftKey = BridgeUserAircraftSessionTracker.AircraftKey,
@@ -2378,8 +2548,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            var window = new CloudBackupWindow { Owner = this };
+            var window = new CloudBackupWindow(_accountCloud?.Backup) { Owner = this };
             window.ShowDialog();
+            _accountCloud?.RefreshContinuity();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
                                            or ArgumentException or NotSupportedException
@@ -2425,24 +2596,59 @@ public partial class MainWindow : Window
 
     private void TryRecordBridgeStatus(BridgeTelemetryObservation telemetry)
     {
-        if (_crewEvents is null)
+        if (_recordLinkage is null)
             return;
         const string key = BridgeUserAircraftSessionTracker.AircraftKey;
         var summary = _workspace.GetSummary(key);
-        if (summary is null || !_crewEvents.IsRecordingFlight(summary.SessionId))
+        if (summary is null)
             return;
-        var now = DateTimeOffset.UtcNow;
-        if (string.Equals(_lastRecordedStatusFlightId, summary.SessionId, StringComparison.Ordinal)
-            && now - _lastRecordedStatusAt < TimeSpan.FromSeconds(1))
+        // PC-14 linkage: stale/paused/malformed telemetry is rejected inside
+        // (never recorded as fresh); touchdown auto-analyzes with explicit
+        // missing-measurement annotations.
+        var result = _recordLinkage.Observe(
+            summary.SessionId, summary.Callsign, summary.CurrentFlightPhase,
+            telemetry.Json, DateTimeOffset.UtcNow,
+            TimeSpan.FromSeconds(telemetry.CurrentAgeSeconds),
+            autoEnabled: true);
+        if (result.AutoStarted
+            || result.Status is HostFlightRecordLinkageStatus.TouchdownAnalyzed
+                or HostFlightRecordLinkageStatus.TouchdownEvidenceGap)
+            AppendLog(result.Message);
+    }
+
+    private void FinishRecordLinkage()
+    {
+        if (_recordLinkage is null)
             return;
-        if (!BridgeTelemetrySnapshotParser.TryParse(
-                telemetry.Json, summary.Callsign, now, out var snapshot, out _))
+        var finished = _recordLinkage.Finish();
+        if (finished.FlightId is not null)
+        {
+            AppendLog(finished.Message);
+            _ = TryAutoBackupFlightAsync(finished.FlightId);
+        }
+    }
+
+    private async Task TryAutoBackupFlightAsync(string flightId)
+    {
+        if (_accountCloud is null)
             return;
-        if (_crewEvents.RecordStatusObserved(
-                summary.SessionId, summary.CurrentFlightPhase, snapshot) is null)
+        // PC-18: no backup copy may be left behind in cafe/restricted mode.
+        if (!_releaseAcceptance.Gate.AllowAutoBackup)
+        {
+            AppendLog($"航班 {flightId} 当前模式禁止自动备份，未备份；本地记录保留。");
             return;
-        _lastRecordedStatusFlightId = summary.SessionId;
-        _lastRecordedStatusAt = now;
+        }
+        try
+        {
+            var result = await _accountCloud.TryAutoBackupFlightAsync(flightId);
+            if (result.Attempted)
+                AppendLog(result.Message);
+        }
+        catch (Exception)
+        {
+            // Backup failure must never interrupt local ATC or lose the record.
+            AppendLog($"航班 {flightId} 自动备份失败；本地记录保留，本地基础管制继续。");
+        }
     }
 
     private void TryRecordProcessedMessage(
@@ -2636,11 +2842,31 @@ public partial class MainWindow : Window
             }
         }
 
+        // PC-16: finish any auto recording and give its auto-backup a bounded
+        // chance to complete; failure/timeout never blocks closing or ATC.
+        try
+        {
+            var finished = _recordLinkage?.Finish();
+            if (finished?.FlightId is { } flightId && _accountCloud is not null
+                && _releaseAcceptance.Gate.AllowAutoBackup)
+            {
+                var backup = _accountCloud.TryAutoBackupFlightAsync(flightId);
+                if (!backup.Wait(TimeSpan.FromSeconds(5)))
+                    AppendLog($"航班 {flightId} 自动备份未在关闭前确认完成；本地记录保留。");
+                else if (backup.Result.Attempted)
+                    AppendLog(backup.Result.Message);
+            }
+        }
+        catch (Exception)
+        {
+            // Closing the window must not surface backup failures.
+        }
+
         if (_safeExit is { } safeExit)
         {
             try
             {
-                var result = safeExit.CompleteSession(_internetCafeMode);
+                var result = safeExit.CompleteSession(_sessionPolicy);
                 if (!result.Succeeded)
                     AppendLog(result.Message);
             }
@@ -2680,6 +2906,12 @@ public partial class MainWindow : Window
         }
 
         _internetCafeMode = requested;
+        // A session that never owned the marker stays restricted even if
+        // the operator toggles the persisted policy for the next start.
+        _sessionPolicy = !_sessionBegun
+            ? HostSessionPolicy.Invalid
+            : requested ? HostSessionPolicy.InternetCafe : HostSessionPolicy.Home;
+        _releaseAcceptance.SetPolicy(_sessionPolicy);
         StatusText.Text = saved.Message;
         AppendLog(saved.Message);
         UpdateDashboard();

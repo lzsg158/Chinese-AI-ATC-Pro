@@ -929,8 +929,8 @@
                                                         Content="清空记录" Click="ClearLogButton_Click" />
                                                 <CheckBox x:Name="AiCandidateCheckBox" Margin="12,0,0,0"
                                                           VerticalAlignment="Center" Foreground="#DCE8F5"
-                                                          Content="AI 候选（离线演示）"
-                                                          ToolTip="仅对确定性解析无法识别的通话调用离线演示供应商；不代表真实 AI 服务。" />
+                                                          Content="AI 候选"
+                                                          ToolTip="仅对确定性解析无法识别的通话调用 AI 候选供应商；实际模式见复选框文案与启动日志。" />
                                             </StackPanel>
                                             <WrapPanel Margin="0,8,0,0">
                                                 <TextBlock Text="变更阶段" VerticalAlignment="Center" Foreground="#DCE8F5" />

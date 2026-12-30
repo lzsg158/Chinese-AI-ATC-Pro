@@ -11,10 +11,15 @@ public partial class CloudBackupWindow : Window
 {
     private readonly HostCloudBackupWorkspace _workspace;
 
-    public CloudBackupWindow()
+    public CloudBackupWindow() : this(null)
+    {
+    }
+
+    /// <summary>PC-16: share the main window's backup workspace/settings when supplied.</summary>
+    public CloudBackupWindow(HostCloudBackupWorkspace? workspace)
     {
         InitializeComponent();
-        _workspace = new HostCloudBackupWorkspace(
+        _workspace = workspace ?? new HostCloudBackupWorkspace(
             HostCloudBackupWorkspace.DefaultFlightsDirectory,
             HostCloudBackupWorkspace.DefaultDataDirectory);
         LoadSettings();

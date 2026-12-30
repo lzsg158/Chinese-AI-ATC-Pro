@@ -6,11 +6,11 @@
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="自动推出" Foreground="White" FontSize="22" FontWeight="Bold"/>
-            <TextBlock Text="1. 确认已收到推出许可并正确复诵　2. 勾选允许自动推出　3. 点立即开始推出；随时可停止。" Margin="0,8,0,0"
+            <TextBlock Text="1. 确认已收到推出许可并正确复诵　2. 点立即开始推出（手动，不需勾选自动）　3. 或勾选允许自动推出自动开始；随时可停止。" Margin="0,8,0,0"
                        FontWeight="SemiBold" FontSize="15"/>
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,8"
                        Text="安全条件不满足时不会发送推出指令，原因会直接显示在下方状态卡。指令发出不代表飞机已经移动，真实效果以模拟器画面和回执为准。"/>
-            <CheckBox x:Name="AutoPushbackCheckBox" Content="允许自动推出（本机默认关闭，仅本次窗口有效）"
+            <CheckBox x:Name="AutoPushbackCheckBox" Content="允许自动推出（默认关闭；关窗不取消，仅本次运行有效）"
                       Margin="0,0,0,8" Click="AutoPushbackCheckBox_Click"/>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                 <Button x:Name="StartButton" Content="立即开始推出" Padding="12,4" Click="StartButton_Click"/>

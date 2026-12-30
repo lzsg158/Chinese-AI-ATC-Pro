@@ -20,10 +20,15 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8"
-                   Text="本窗口只读取本地航班记录并支持查询、单航班导出和显式保留策略清理；它不连接 MSFS，也不补写或修改任何记录。导出目标不能位于记录目录内，原始 JSONL 文件不会被改写。" />
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="航班记录" Foreground="White" FontSize="22" FontWeight="Bold" />
+            <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0" Text="按呼号或事件类型查找本地航班记录。文件问题会单独列出；导出和清理都需你明确操作，原始记录不会被改写。" />
+            <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
+                      Content="高级模式（目录、技术编号与导出格式）"
+                      Checked="AdvancedModeCheckBox_Changed" Unchecked="AdvancedModeCheckBox_Changed" />
+        </StackPanel>
 
-        <Grid Grid.Row="1" Margin="0,10,0,0">
+        <Grid x:Name="DirectoryPanel" Visibility="Collapsed" Grid.Row="1" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -45,7 +50,7 @@
                 <ColumnDefinition Width="170" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="航班 ID" VerticalAlignment="Center" />
+            <TextBlock Text="航班编号" VerticalAlignment="Center" />
             <TextBox x:Name="FlightIdFilterBox" Grid.Column="1" Margin="8,0,12,0" />
             <TextBlock Grid.Column="2" Text="呼号" VerticalAlignment="Center" />
             <TextBox x:Name="CallsignFilterBox" Grid.Column="3" Margin="8,0,12,0" />
@@ -66,8 +71,8 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="时间 (UTC)"
                                             Binding="{Binding Event.TimestampUtc, StringFormat='yyyy-MM-dd HH:mm:ss'}" Width="150" />
-                        <DataGridTextColumn Header="序号" Binding="{Binding Event.Sequence}" Width="55" />
-                        <DataGridTextColumn Header="航班 ID" Binding="{Binding Event.FlightId}" Width="140" />
+                        <DataGridTextColumn x:Name="RecordSequenceColumn" Header="序号" Visibility="Collapsed" Binding="{Binding Event.Sequence}" Width="55" />
+                        <DataGridTextColumn x:Name="RecordFlightIdColumn" Header="航班 ID" Visibility="Collapsed" Binding="{Binding Event.FlightId}" Width="140" />
                         <DataGridTextColumn Header="呼号" Binding="{Binding Event.Callsign}" Width="95" />
                         <DataGridTextColumn Header="类型"
                                             Binding="{Binding Event.Type, Converter={StaticResource FlightRecordTypeLabel}}" Width="105" />
@@ -88,7 +93,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="文件" Binding="{Binding FileName}" Width="220" />
                         <DataGridTextColumn Header="行" Binding="{Binding LineNumber}" Width="65" />
-                        <DataGridTextColumn Header="代码" Binding="{Binding Code}" Width="180" />
+                        <DataGridTextColumn x:Name="RecordCodeColumn" Header="代码" Visibility="Collapsed" Binding="{Binding Code}" Width="180" />
                         <DataGridTextColumn Header="问题" Binding="{Binding Message}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
@@ -105,7 +110,7 @@
             <ComboBox x:Name="FlightCombo" Grid.Column="1" Margin="8,0,12,0"
                       DisplayMemberPath="Display" SelectionChanged="FlightCombo_SelectionChanged" />
             <Button x:Name="ExportButton" Grid.Column="2" Padding="12,4"
-                    Content="导出 JSON..." IsEnabled="False" Click="ExportButton_Click" />
+                    Content="导出所选航班..." IsEnabled="False" Click="ExportButton_Click" />
         </Grid>
 
         <Grid Grid.Row="5" Margin="0,8,0,0">

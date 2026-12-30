@@ -298,4 +298,13 @@ public partial class FlightRecordWindow : Window
     private sealed record FlightOption(string FlightId, string Display);
 
     private sealed record FlightRecordRow(FlightRecordEvent Event, string Summary);
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        RecordSequenceColumn.Visibility = visible;
+        RecordFlightIdColumn.Visibility = visible;
+        RecordCodeColumn.Visibility = visible;
+        DirectoryPanel.Visibility = visible;
+    }
+
 }

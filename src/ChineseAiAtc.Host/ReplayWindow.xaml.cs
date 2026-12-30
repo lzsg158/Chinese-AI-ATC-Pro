@@ -437,4 +437,15 @@ public partial class ReplayWindow : Window
     private sealed record EventRow(string Time, long Sequence, string Type, string Phase, string Summary);
 
     private sealed record BreakpointRow(long From, long To, string Before, string After);
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        TrackSequenceColumn.Visibility = visible;
+        LatitudeColumn.Visibility = visible;
+        LongitudeColumn.Visibility = visible;
+        TextSequenceColumn.Visibility = visible;
+        EventSequenceColumn.Visibility = visible;
+        DirectoryPanel.Visibility = visible;
+    }
+
 }

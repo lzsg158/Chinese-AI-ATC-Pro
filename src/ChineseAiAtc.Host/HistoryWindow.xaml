@@ -20,8 +20,13 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8"
-                   Text="查询、复诵记录和导出只读取本地持久化的 ATC 事件；保留清理必须在“保留清理”页显式预览并确认。查询、导出和清理前都会重新校验会话完整性；不完整或损坏的文件不会作为部分历史显示，也不会被删除。" />
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="通话历史" Foreground="White" FontSize="22" FontWeight="Bold" />
+            <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0" Text="按呼号、关键词或席位查找本地通话与复诵。记录损坏或不完整时会明确提示，不会把残缺历史当完整记录；清理前必须先预览确认。" />
+            <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
+                      Content="高级模式（目录、技术编号与导出格式）"
+                      Checked="AdvancedModeCheckBox_Changed" Unchecked="AdvancedModeCheckBox_Changed" />
+        </StackPanel>
 
         <Grid Grid.Row="1" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
@@ -36,7 +41,7 @@
             <Button x:Name="SearchButton" Grid.Column="2" Padding="12,4"
                     Content="查询通话" Click="SearchButton_Click" />
             <Button x:Name="ExportButton" Grid.Column="3" Margin="8,0,0,0" Padding="12,4"
-                    Content="导出所选会话 JSONL" IsEnabled="False" Click="ExportButton_Click" />
+                    Content="导出所选会话" IsEnabled="False" Click="ExportButton_Click" />
         </Grid>
 
         <Grid Grid.Row="2" Margin="0,8,0,0">
@@ -94,7 +99,7 @@
                                             Binding="{Binding PilotMessage}" Width="2*" />
                         <DataGridTextColumn Header="管制回复"
                                             Binding="{Binding ControllerResponse}" Width="2*" />
-                        <DataGridTextColumn Header="会话" Binding="{Binding SessionId}" Width="210" />
+                        <DataGridTextColumn x:Name="HistorySessionColumn" Header="会话编号" Visibility="Collapsed" Binding="{Binding SessionId}" Width="210" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
@@ -114,7 +119,7 @@
                                                 Binding="{Binding Type, Converter={StaticResource EventTypeLabel}}" Width="130" />
                             <DataGridTextColumn Header="呼号" Binding="{Binding Callsign}" Width="90" />
                             <DataGridTextColumn Header="内容" Binding="{Binding Text}" Width="*" />
-                            <DataGridTextColumn Header="会话" Binding="{Binding SessionId}" Width="210" />
+                            <DataGridTextColumn x:Name="ReadbackSessionColumn" Header="会话编号" Visibility="Collapsed" Binding="{Binding SessionId}" Width="210" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

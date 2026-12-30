@@ -6,8 +6,9 @@ namespace ChineseAiAtc.Host.Core;
 /// One voice-guidance update fed to the host entry point (R04.08).
 /// Evaluation time comes from the host clock and the evidence source from
 /// the host trust gate; the caller supplies the R04.05 vector and the UTC
-/// observation time of the state it was built from. No real telemetry
-/// producer feeds this yet; callers must not invent vectors.
+/// observation time of the state it was built from. The PC-10
+/// auto-linkage re-runs host-registered contexts on complete snapshots
+/// through this entry; callers must not invent vectors.
 /// </summary>
 public sealed record HostVoiceRadarGuidanceUpdate
 {

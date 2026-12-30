@@ -51,9 +51,10 @@ public sealed class CopilotChecklistWindow : Window
         HostCrewEventRecorder? crewEvents = null,
         GlobalAudioManager? audio = null,
         LiveAirportBridgeSupervisor? bridge = null,
-        HostChecklistAircraftLinkWorkspace? links = null)
+        HostChecklistAircraftLinkWorkspace? links = null,
+        HostCopilotChecklistWorkspace? workspace = null)
     {
-        _workspace = new HostCopilotChecklistWorkspace(audio: audio);
+        _workspace = workspace ?? new HostCopilotChecklistWorkspace(audio: audio);
         _sessions = sessions;
         _aircraftKey = string.IsNullOrWhiteSpace(aircraftKey) ? null : aircraftKey.Trim();
         _crewEvents = crewEvents;

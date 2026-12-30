@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Threading;
 using ChineseAiAtc.Core.Models;
 using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
@@ -10,12 +11,22 @@ public partial class AtisPlaybackWindow : Window
 {
     private readonly AtisInformationManager _atis = new();
     private readonly HostAtisPlaybackWorkspace _playback;
+    private readonly HostAtisWeatherLinkage _linkage;
+    private readonly LiveAirportBridgeSupervisor? _supervisor;
+    private readonly DispatcherTimer _timer;
 
-    public AtisPlaybackWindow(GlobalAudioManager audio)
+    public AtisPlaybackWindow(GlobalAudioManager audio,
+        LiveAirportBridgeSupervisor? supervisor = null)
     {
         InitializeComponent();
+        _supervisor = supervisor;
+        _linkage = new HostAtisWeatherLinkage(_atis);
         _playback = new HostAtisPlaybackWorkspace(_atis, audio);
-        RefreshEdition("尚未载入 ATIS 快照。");
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _timer.Tick += (_, _) => AutoRefresh();
+        Closed += (_, _) => _timer.Stop();
+        _timer.Start(); AutoRefresh();
+        RefreshEdition("等待机场观测自动联动，或手动载入快照。");
         RefreshAudit();
     }
 
@@ -114,4 +125,15 @@ public partial class AtisPlaybackWindow : Window
             : Visibility.Collapsed;
     }
 
+    private void AutoRefresh()
+    {
+        try {
+            StatusText.Text = _linkage.Refresh(
+                _supervisor?.LatestWeather, _supervisor?.LatestMetar,
+                DateTimeOffset.UtcNow);
+            RefreshEdition();
+        } catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException) {
+            StatusText.Text = "Bridge 已关闭，ATIS 自动联动暂停，不沿用过期情报。";
+        }
+    }
 }
