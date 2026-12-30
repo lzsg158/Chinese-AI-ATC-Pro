@@ -158,6 +158,7 @@ public sealed class HostAirportFacilityGeometryService
         string? terminalStatus = null;
         string? terminalReason = null;
         string? lastBridgeStatus = null;
+        var connected = false;
         var runways = new Dictionary<int, JsonElement>();
         var taxiPoints = new Dictionary<int, JsonElement>();
         var taxiPaths = new Dictionary<int, JsonElement>();
@@ -178,8 +179,18 @@ public sealed class HostAirportFacilityGeometryService
                     return Failed("invalid-bridge-output",
                         "Bridge 设施数据不是 JSON 对象，已拒绝。", wanted);
                 var type = Str(root, "type");
+                if (terminalStatus is not null)
+                    return Failed("invalid-bridge-output", "Bridge 设施结束消息后仍有数据，已拒绝。", wanted);
                 switch (type)
                 {
+                    case "connection":
+                        // Native --airport-facility first emits the SimConnect OPEN acknowledgement.
+                        lastBridgeStatus = Str(root, "status");
+                        if (connected || airport is not null || lastBridgeStatus != "connected")
+                            return Failed("bridge-unavailable",
+                                $"Bridge 连接状态：{lastBridgeStatus ?? "(空)"}，无法加载地图。", wanted);
+                        connected = true;
+                        break;
                     case "status":
                         lastBridgeStatus = Str(root, "status") ?? lastBridgeStatus;
                         break;
@@ -453,6 +464,9 @@ public sealed class HostAirportFacilityGeometryService
                 },
                 features.Count(feature => feature.Layer == layer)))
             .ToArray();
+        if (features.Count == 0)
+            return Failed("facility-geometry-unavailable",
+                $"{wanted} 已识别，但模拟器没有返回可绘制的跑道、滑行道或机位。", wanted);
         var map = new AirportGroundMap(wanted, reference, features, layers, issues);
         var displayName = string.IsNullOrWhiteSpace(airportName) ? wanted : airportName;
         return new HostAirportFacilityGeometryResult(

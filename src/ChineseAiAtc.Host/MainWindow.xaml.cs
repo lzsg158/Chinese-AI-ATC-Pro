@@ -116,6 +116,7 @@ public partial class MainWindow : Window
     private bool _isSending;
     private string? _phaseComboAircraftKey;
     private LiveAirportBridgeSupervisor? _bridgeSupervisor;
+    private string? _activeBridgePath;
     private HostBridgeOneClickConnector? _bridgeOneClick;
     private CancellationTokenSource? _bridgeConnectCts;
     private bool _bridgeConnectInProgress;
@@ -685,6 +686,7 @@ public partial class MainWindow : Window
             var supervisor = new LiveAirportBridgeSupervisor(token =>
                 new LiveAirportBridgeHost(bridgePath, catalog, ledger, currentScene: null, cancellation: token));
             _bridgeSupervisor = supervisor;
+            _activeBridgePath = bridgePath;
             _currentAirport = new HostCurrentAirportWorkspace(
                 catalog, ledger, frequencyPlan, mappingSource: mappingSource);
             // PC-01 runtime identification: Bridge on-demand facilities,
@@ -827,6 +829,7 @@ public partial class MainWindow : Window
         _ownshipStrip.Clear();
         var supervisor = _bridgeSupervisor;
         _bridgeSupervisor = null;
+        _activeBridgePath = null;
         _currentAirport = null;
         _pc01Generation = null;
         _pc01Runtime?.OnBridgeReconnected();
@@ -2369,11 +2372,24 @@ public partial class MainWindow : Window
 
     private void AirportMapButton_Click(object sender, RoutedEventArgs e)
     {
-        var window = new AirportMapWindow(
-            new HostAirportMapWorkspace(),
-            () => _currentAirport?.Current,
-            ownshipProvider: ReadGroundMapTelemetry) { Owner = this };
-        window.ShowDialog();
+        try
+        {
+            // Use the same resolved executable as the live airport recognizer.
+            var window = new AirportMapWindow(
+                new HostAirportMapWorkspace(),
+                () => _currentAirport?.Current,
+                ownshipProvider: ReadGroundMapTelemetry,
+                geometryService: new HostAirportFacilityGeometryService(() => _activeBridgePath))
+                { Owner = this };
+            window.ShowDialog();
+        }
+        catch (Exception error)
+        {
+            System.Diagnostics.Trace.TraceError("Airport map window: {0}", error);
+            AppendLog($"机场地图打开失败（{error.GetType().Name}）：{error.Message}");
+            MessageBox.Show(this, "机场地图打开失败：" + error.Message,
+                "机场地图", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void AirportGroundMapButton_Click(object sender, RoutedEventArgs e)

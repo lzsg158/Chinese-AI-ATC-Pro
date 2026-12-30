@@ -46,6 +46,9 @@ public partial class AirportMapWindow : Window
     private bool _manualMode;
     private bool _loading;
     private bool _suppressLayerEvents;
+    private bool _initialized;
+    private bool _closed;
+    private string? _attemptedIdent;
     private Point? _dragStart;
 
     public AirportMapWindow(
@@ -72,18 +75,38 @@ public partial class AirportMapWindow : Window
         MapCanvas.MouseLeftButtonDown += MapCanvas_MouseLeftButtonDown;
         MapCanvas.MouseMove += MapCanvas_MouseMove;
         MapCanvas.MouseLeftButtonUp += MapCanvas_MouseLeftButtonUp;
-        _overlayTimer.Tick += (_, _) => DrawOverlay();
+        _overlayTimer.Tick += async (_, _) =>
+        {
+            if (_closed || _manualMode) return;
+            try
+            {
+                // The current airport can arrive after the map is opened.
+                // Reload only when its identity changes, not on every tick.
+                if (!_loading && !string.Equals(CurrentIdent(), _attemptedIdent,
+                        StringComparison.OrdinalIgnoreCase))
+                    await LoadAutoAsync();
+                else
+                    DrawOverlay();
+            }
+            catch (Exception error)
+            {
+                ReportMapError(error);
+            }
+        };
         Loaded += async (_, _) =>
         {
+            if (_closed || _overlayTimer.IsEnabled) return;
             _overlayTimer.Start();
             await LoadAutoAsync();
         };
         Closed += (_, _) =>
         {
+            _closed = true;
             _overlayTimer.Stop();
             _windowLifetime.Cancel();
             _windowLifetime.Dispose();
         };
+        _initialized = true;
     }
 
     private async void RetryButton_Click(object sender, RoutedEventArgs e) =>
@@ -96,65 +119,95 @@ public partial class AirportMapWindow : Window
     /// </summary>
     private async Task LoadAutoAsync()
     {
-        if (_loading) return;
+        if (!_initialized || _closed || _loading) return;
+        _loading = true;
         _manualMode = false;
         _manualMap = null;
-        var current = _currentAirportProvider?.Invoke();
-        if (current is not { IsIdentified: true })
-        {
-            ShowEmptyState(
-                "尚未识别当前机场：请先在主窗口连接 Bridge、进入 MSFS 2024 飞行，" +
-                "待当前机场识别后再重试。" +
-                (string.IsNullOrWhiteSpace(current?.Message)
-                    ? string.Empty
-                    : $"（当前状态：{current.Message}）"));
-            return;
-        }
-
-        var ident = current.MatchedIcao?.Trim();
-        if (string.IsNullOrWhiteSpace(ident))
-        {
-            ShowEmptyState(
-                $"当前机场已识别（{current.AirportName ?? current.AirportRecordId ?? "未知"}），" +
-                "但识别结果没有可用的模拟器设施标识，无法自动读取设施几何。");
-            return;
-        }
-
-        _loading = true;
+        _autoResult = null;
+        _groundMap = null;
+        _viewport = null;
+        _dragStart = null;
+        MapCanvas.Children.Clear();
+        DrawOverlay();
         RetryButton.IsEnabled = false;
         EmptyRetryButton.IsEnabled = false;
-        EmptyStatePanel.Visibility = Visibility.Collapsed;
-        StatusText.Text = $"正在从模拟器读取 {ident} 的设施几何（跑道、滑行道、机位）…";
+        var token = _windowLifetime.Token;
         try
         {
-            var result = await _geometryService.LoadAsync(ident, _windowLifetime.Token);
-            if (_windowLifetime.IsCancellationRequested) return;
+            var current = _currentAirportProvider?.Invoke();
+            var ident = IdentOf(current);
+            _attemptedIdent = ident;
+            AirportTitleText.Text = AirportTitle(current);
+            if (ident is null)
+            {
+                ShowEmptyState(current is { IsIdentified: true }
+                    ? "已识别机场，但缺少模拟器设施标识，无法读取设施几何。"
+                    : "等待主窗口自动识别当前机场，识别后将自动加载地图。"
+                        + (string.IsNullOrWhiteSpace(current?.Message) ? "" : $"（{current.Message}）"));
+                return;
+            }
+
+            EmptyStatePanel.Visibility = Visibility.Collapsed;
+            StatusText.Text = $"正在从模拟器读取 {ident} 的设施几何（跑道、滑行道、机位）…";
+            DetailsTextBox.Text = StatusText.Text;
+            var result = await _geometryService.LoadAsync(ident, token);
+            if (token.IsCancellationRequested || _closed) return;
+            // Never publish geometry for an airport that is no longer current.
+            if (!string.Equals(ident, CurrentIdent(), StringComparison.OrdinalIgnoreCase))
+            {
+                ShowEmptyState("当前机场已改变，等待自动重新加载。");
+                return;
+            }
+
             _autoResult = result;
             if (!result.Succeeded || result.Map is null)
             {
-                _groundMap = null;
-                _viewport = null;
                 ShowEmptyState(result.Message);
                 return;
             }
 
             _groundMap = result.Map;
-            _viewport = null;
-            AirportTitleText.Text =
-                $"{result.AirportName ?? result.Ident}（{result.Ident}）";
             StatusText.Text = result.Message;
             DetailsTextBox.Text = BuildAutoDetails(result);
             RedrawAll(fitIfNeeded: true);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // Window closed while loading; nothing to report.
+        }
+        catch (Exception error)
+        {
+            ReportMapError(error);
         }
         finally
         {
             _loading = false;
-            RetryButton.IsEnabled = true;
-            EmptyRetryButton.IsEnabled = true;
+            if (!_closed)
+            {
+                RetryButton.IsEnabled = true;
+                EmptyRetryButton.IsEnabled = true;
+            }
+        }
+    }
+
+    private static string? IdentOf(HostCurrentAirportObservation? current) =>
+        current is { IsIdentified: true } && !string.IsNullOrWhiteSpace(current.MatchedIcao)
+            ? current.MatchedIcao.Trim().ToUpperInvariant() : null;
+
+    private string? CurrentIdent() => IdentOf(_currentAirportProvider?.Invoke());
+
+    private static string AirportTitle(HostCurrentAirportObservation? current) =>
+        IdentOf(current) is { } ident ? $"{ident} {current!.AirportName ?? current.MatchedFacilityName ?? "机场"}"
+            : "机场地图";
+
+    private void ReportMapError(Exception error)
+    {
+        System.Diagnostics.Trace.TraceError("Airport map: {0}", error);
+        if (!_closed)
+        {
+            _manualMode = false;
+            _manualMap = null;
+            ShowEmptyState($"机场地图加载或绘制失败（{error.GetType().Name}）：{error.Message}");
         }
     }
 
@@ -162,13 +215,14 @@ public partial class AirportMapWindow : Window
     {
         _groundMap = null;
         _viewport = null;
-        AirportTitleText.Text = "机场地图";
         StatusText.Text = reason;
         EmptyStateText.Text = reason;
         EmptyStatePanel.Visibility = Visibility.Visible;
         DetailsTextBox.Text = reason;
         MapCanvas.Children.Clear();
-        DrawOverlay();
+        OverlayCanvas.Children.Clear();
+        RouteHudPanel.Visibility = Visibility.Collapsed;
+        OwnshipStatusText.Text = "本机未显示：等待机场设施几何。";
     }
 
     private void FitButton_Click(object sender, RoutedEventArgs e)
@@ -224,7 +278,7 @@ public partial class AirportMapWindow : Window
 
     private void LayerCheckBox_Changed(object sender, RoutedEventArgs e)
     {
-        if (_suppressLayerEvents) return;
+        if (!_initialized || _closed || _suppressLayerEvents) return;
         RedrawAll(fitIfNeeded: false);
     }
 
@@ -239,14 +293,21 @@ public partial class AirportMapWindow : Window
 
     private void RedrawAll(bool fitIfNeeded)
     {
-        if (_manualMode)
+        if (!_initialized || _closed) return;
+        try
         {
-            DrawManualMap();
-            return;
+            if (_manualMode)
+            {
+                DrawManualMap();
+                return;
+            }
+            DrawGroundMap(fitIfNeeded);
+            DrawOverlay();
         }
-
-        DrawGroundMap(fitIfNeeded);
-        DrawOverlay();
+        catch (Exception error)
+        {
+            ReportMapError(error);
+        }
     }
 
     private void DrawGroundMap(bool fitIfNeeded)
