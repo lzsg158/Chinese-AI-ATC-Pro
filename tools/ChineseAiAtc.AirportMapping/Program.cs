@@ -91,7 +91,7 @@ try
         ValidateLedgerForWrite(output, inventory, summary, catalogPath, ledgerPath);
         if (File.Exists(output))
             throw new InvalidOperationException("输出账本已存在；为保留证据请使用新文件名。");
-        if (new FileInfo(inventory).Length > 128 * 1024 * 1024 || new FileInfo(summary).Length > 16 * 1024 * 1024)
+        if (new FileInfo(inventory).Length > 128 * 1024 * 1024 || new FileInfo(summary).Length > 512 * 1024 * 1024)
             throw new InvalidDataException("输入扫描证据过大。");
         var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
         var baseline = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));
@@ -127,7 +127,7 @@ try
         ValidateLedgerForWrite(output, inventory, summary, catalogPath, ledgerPath);
         if (File.Exists(output))
             throw new InvalidOperationException("输出账本已存在；为保留证据请使用新文件名。");
-        if (new FileInfo(inventory).Length > 128 * 1024 * 1024 || new FileInfo(summary).Length > 16 * 1024 * 1024)
+        if (new FileInfo(inventory).Length > 128 * 1024 * 1024 || new FileInfo(summary).Length > 512 * 1024 * 1024)
             throw new InvalidDataException("输入扫描证据过大。");
         var catalog = AirportCatalogJson.Deserialize(File.ReadAllText(catalogPath, Encoding.UTF8));
         var baseline = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(ledgerPath, Encoding.UTF8));

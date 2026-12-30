@@ -18,6 +18,9 @@ public sealed class HostAutoPushbackWorkspaceTests
     private List<string> _commands = [];
     private BridgePushbackResult _result = new(1, 1, true, "submitted");
     private bool _sendThrows;
+    private Func<bool, Task<BridgePushbackResult>>? _sendOverride;
+    private static readonly Guid Process = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private DateTimeOffset _observationAt = Start;
 
     private HostAutoPushbackWorkspace Workspace() => new(
         () => _summary.AircraftKey,
@@ -29,16 +32,19 @@ public sealed class HostAutoPushbackWorkspaceTests
         (stop, _) =>
         {
             _commands.Add(stop ? "STOP" : "START");
+            if (_sendOverride is not null)
+                return _sendOverride(stop);
             return _sendThrows
                 ? Task.FromException<BridgePushbackResult>(new IOException("pipe"))
                 : Task.FromResult(_result);
         },
-        () => _now);
+        () => _now,
+        _ => (_now - _observationAt).TotalSeconds);
 
     private static AtcSessionSummary Summary(FlightPhase phase = FlightPhase.Parked,
         bool pendingReadback = false, bool pendingHandoff = false) => new()
     {
-        AircraftKey = "CCA1234",
+        AircraftKey = BridgeUserAircraftSessionTracker.AircraftKey,
         SessionId = "session-1",
         Callsign = "CCA1234",
         CurrentFlightPhase = phase,
@@ -50,15 +56,20 @@ public sealed class HostAutoPushbackWorkspaceTests
         "session-1", AtcPhraseologyScenario.PushbackInstruction, approval, Start);
 
     private static string TelemetryJson(int generation, bool onGround, double speed, double heading,
-        bool paused = false) =>
-        $$"""{"generation":{{generation}},"onGround":{{(onGround ? "true" : "false")}},"groundSpeedKt":{{speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}},"headingDeg":{{heading.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}},"paused":{{(paused ? "true" : "false")}}}""";
+        bool paused = false, int flightSequence = 1, string? pausedJson = null) =>
+        $$"""{"generation":{{generation}},"flightSequence":{{flightSequence}},"onGround":{{(onGround ? "true" : "false")}},"groundSpeedKt":{{speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}},"headingDeg":{{heading.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}},"paused":{{pausedJson ?? (paused ? "true" : "false")}}}""";
 
-    private void Advance(double seconds, string? json = null)
+    private void Advance(double seconds, string? json = null, ulong generation = 1,
+        Guid? process = null)
     {
         _now = _now.AddSeconds(seconds);
         if (json is not null)
+        {
+            _observationAt = _now;
             _observation = new BridgeTelemetryObservation(
-                Guid.NewGuid(), 1, (ulong)Interlocked.Increment(ref _sequence), json);
+                process ?? Process, generation,
+                (ulong)Interlocked.Increment(ref _sequence), json);
+        }
     }
 
     [TestInitialize]
@@ -66,8 +77,9 @@ public sealed class HostAutoPushbackWorkspaceTests
     {
         _now = Start;
         _sequence = 0;
+        _observationAt = Start;
         _observation = new BridgeTelemetryObservation(
-            Guid.NewGuid(), 1, 1, TelemetryJson(1, true, 0, 10));
+            Process, 1, 1, TelemetryJson(1, true, 0, 10));
         _summary = Summary();
         _readbackToUse = null;
         _takeover = false;
@@ -75,6 +87,7 @@ public sealed class HostAutoPushbackWorkspaceTests
         _commands = [];
         _result = new(1, 1, true, "submitted");
         _sendThrows = false;
+        _sendOverride = null;
     }
 
     [TestMethod]
@@ -209,9 +222,348 @@ public sealed class HostAutoPushbackWorkspaceTests
         var workspace = Workspace();
         workspace.SetAutoEnabled(true);
         workspace.StartAsync().GetAwaiter().GetResult();
-        Advance(1, TelemetryJson(2, true, 0, 10));
+        Advance(1, TelemetryJson(2, true, 0, 10), generation: 2);
         var result = workspace.Observe();
         Assert.AreEqual(HostPushbackState.Failed, result.State);
         Assert.AreEqual(1, _commands.Count);
+    }
+
+    // ---- PC-21: shared instance, manual/auto split, revocation, strict gates ----
+
+    [TestMethod]
+    public async Task ManualStartNeedsNoAutoModeButOtherGatesStillBlock()
+    {
+        _readbackToUse = Readback();
+        _takeover = true;
+        var workspace = Workspace();
+        Assert.IsFalse(workspace.Status.AutoEnabled);
+        Assert.IsFalse(workspace.Status.CanStart);
+        var blocked = await workspace.StartAsync();
+        Assert.AreNotEqual(HostPushbackState.Started, blocked.State);
+        Assert.AreEqual(0, _commands.Count);
+
+        _takeover = false;
+        var ready = workspace.Observe();
+        Assert.IsTrue(ready.CanStart);
+        var started = await workspace.StartAsync();
+        Assert.AreEqual(HostPushbackState.Started, started.State);
+        Assert.IsFalse(started.AutoEnabled);
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task SharedInstanceSameApprovalNeverRestartsAndStopWorksOnce()
+    {
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        await workspace.ObserveAndAutoStartAsync();
+        // Simulated window close/reopen: same shared instance observed again.
+        workspace.Observe();
+        await workspace.ObserveAndAutoStartAsync();
+        await workspace.StartAsync();
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+        Assert.IsTrue(workspace.Status.CanStop);
+
+        var stopped = await workspace.StopAsync();
+        Assert.AreEqual(HostPushbackState.Stopped, stopped.State);
+        await workspace.StopAsync();
+        CollectionAssert.AreEqual(new[] { "START", "STOP" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task TerminalStateReturnsToReadyOnlyForNewApproval()
+    {
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        await workspace.ObserveAndAutoStartAsync();
+        await workspace.StopAsync();
+        var old = workspace.Observe();
+        Assert.AreEqual(HostPushbackState.Stopped, old.State);
+        Assert.IsFalse(old.CanStart);
+        await workspace.ObserveAndAutoStartAsync();
+        Assert.AreEqual(2, _commands.Count);
+
+        _readbackToUse = Readback("approval-2");
+        var ready = workspace.Observe();
+        Assert.AreEqual(HostPushbackState.Ready, ready.State);
+        var started = await workspace.ObserveAndAutoStartAsync();
+        Assert.AreEqual(HostPushbackState.Started, started.State);
+        CollectionAssert.AreEqual(new[] { "START", "STOP", "START" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task GenerationAndTelemetryInterruptNeverReviveOldApproval()
+    {
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        await workspace.ObserveAndAutoStartAsync();
+        await workspace.StopAsync();
+
+        Advance(1, TelemetryJson(2, true, 0, 10), generation: 2);
+        var afterGeneration = workspace.Observe();
+        Assert.AreNotEqual(HostPushbackState.Ready, afterGeneration.State);
+        Assert.IsFalse(afterGeneration.CanStart);
+
+        _observation = null;
+        workspace.Observe();
+        Advance(1, TelemetryJson(1, true, 0, 10));
+        var revived = workspace.Observe();
+        Assert.AreNotEqual(HostPushbackState.Ready, revived.State);
+        Assert.IsFalse(revived.CanStart);
+        await workspace.ObserveAndAutoStartAsync();
+        await workspace.StartAsync();
+        CollectionAssert.AreEqual(new[] { "START", "STOP" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task TakeoverDuringPushbackRevokesWithoutBlindStop()
+    {
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        await workspace.ObserveAndAutoStartAsync();
+        Advance(1, TelemetryJson(1, true, 3.0, 15));
+        Assert.AreEqual(HostPushbackState.Moving, workspace.Observe().State);
+
+        _takeover = true;
+        var revoked = workspace.Observe();
+        Assert.AreEqual(HostPushbackState.Failed, revoked.State);
+        Assert.IsTrue(revoked.CanStop);
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+
+        _takeover = false;
+        var stopped = await workspace.StopAsync();
+        Assert.AreEqual(HostPushbackState.Stopped, stopped.State);
+        await workspace.StopAsync();
+        CollectionAssert.AreEqual(new[] { "START", "STOP" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task DisablingAutoDuringMotionKeepsCompletionDetection()
+    {
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        await workspace.ObserveAndAutoStartAsync();
+        Advance(1, TelemetryJson(1, true, 3.0, 15));
+        Assert.AreEqual(HostPushbackState.Moving, workspace.Observe().State);
+        workspace.SetAutoEnabled(false);
+        Advance(1, TelemetryJson(1, true, 0.1, 15));
+        workspace.Observe();
+        Advance(2, TelemetryJson(1, true, 0.1, 15));
+        workspace.Observe();
+        Advance(1, TelemetryJson(1, true, 0.1, 15));
+        var completed = workspace.Observe();
+        Assert.AreEqual(HostPushbackState.Completed, completed.State);
+        Assert.IsFalse(completed.CanStop);
+    }
+
+    [TestMethod]
+    public async Task StopQueuedDuringStartInFlightRunsOnceAfterAcceptance()
+    {
+        _readbackToUse = Readback();
+        var startCompletion = new TaskCompletionSource<BridgePushbackResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _sendOverride = stop => stop
+            ? Task.FromResult(new BridgePushbackResult(2, 1, true, "submitted"))
+            : startCompletion.Task;
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+
+        var startTask = workspace.StartAsync();
+        Assert.AreEqual(HostPushbackState.Requesting, workspace.Status.State);
+        Assert.IsTrue(workspace.Status.CanStop);
+        var queued = await workspace.StopAsync();
+        Assert.AreEqual(HostPushbackState.Requesting, queued.State);
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+
+        startCompletion.SetResult(new BridgePushbackResult(1, 1, true, "submitted"));
+        var finished = await startTask;
+        Assert.AreEqual(HostPushbackState.Stopped, finished.State);
+        CollectionAssert.AreEqual(new[] { "START", "STOP" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task SendExceptionIsUnknownOutcomeWithStopAndNoRetry()
+    {
+        _readbackToUse = Readback();
+        _sendThrows = true;
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        var failed = await workspace.ObserveAndAutoStartAsync();
+        Assert.AreEqual(HostPushbackState.Failed, failed.State);
+        Assert.IsTrue(failed.CanStop);
+        await workspace.ObserveAndAutoStartAsync();
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+
+        _sendThrows = false;
+        var stopped = await workspace.StopAsync();
+        Assert.AreEqual(HostPushbackState.Stopped, stopped.State);
+        CollectionAssert.AreEqual(new[] { "START", "STOP" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task AckTimeoutIsUnknownOutcomeWithStopAvailable()
+    {
+        _readbackToUse = Readback();
+        _result = new(5, 1, false, "host_ack_timeout");
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        var failed = await workspace.ObserveAndAutoStartAsync();
+        Assert.AreEqual(HostPushbackState.Failed, failed.State);
+        Assert.IsTrue(failed.CanStop);
+        _result = new(6, 1, true, "submitted");
+        var stopped = await workspace.StopAsync();
+        Assert.AreEqual(HostPushbackState.Stopped, stopped.State);
+    }
+
+    [TestMethod]
+    public async Task PreWriteRejectionAutoNeverRetriesButManualCan()
+    {
+        _readbackToUse = Readback();
+        _result = BridgePushbackResult.Local("not_connected");
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        var rejected = await workspace.ObserveAndAutoStartAsync();
+        Assert.AreEqual(HostPushbackState.WaitingForConditions, rejected.State);
+        Assert.IsTrue(rejected.CanStart);
+        await workspace.ObserveAndAutoStartAsync();
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+
+        _result = new(7, 1, true, "submitted");
+        var started = await workspace.StartAsync();
+        Assert.AreEqual(HostPushbackState.Started, started.State);
+        CollectionAssert.AreEqual(new[] { "START", "START" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task BindingChangeDuringAwaitReceiptDoesNotSetStarted()
+    {
+        _readbackToUse = Readback();
+        var startCompletion = new TaskCompletionSource<BridgePushbackResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _sendOverride = _ => startCompletion.Task;
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        var startTask = workspace.StartAsync();
+
+        Advance(1, TelemetryJson(2, true, 0, 10), generation: 2);
+        workspace.Observe();
+        startCompletion.SetResult(new BridgePushbackResult(1, 1, true, "submitted"));
+        var finished = await startTask;
+        Assert.AreEqual(HostPushbackState.Failed, finished.State);
+        Assert.IsFalse(finished.CanStop);
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+    }
+
+    [TestMethod]
+    public async Task ExpiredReadbackBlocksAutoButManualStillWorks()
+    {
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        Advance(121, TelemetryJson(1, true, 0, 10));
+        var expired = workspace.Observe();
+        Assert.AreNotEqual(HostPushbackState.Ready, expired.State);
+        Assert.IsTrue(expired.CanStart);
+        await workspace.ObserveAndAutoStartAsync();
+        Assert.AreEqual(0, _commands.Count);
+        var started = await workspace.StartAsync();
+        Assert.AreEqual(HostPushbackState.Started, started.State);
+    }
+
+    [TestMethod]
+    public void StrictBindingAndTelemetryGatesNeverReady()
+    {
+        // Readback from another session.
+        _readbackToUse = new HostClearanceReadback("session-2",
+            AtcPhraseologyScenario.PushbackInstruction, "approval-1", Start);
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        Assert.AreEqual(HostPushbackState.WaitingForClearance, workspace.Status.State);
+        Assert.IsFalse(workspace.Status.CanStart);
+
+        // Readback verified in the future.
+        _readbackToUse = new HostClearanceReadback("session-1",
+            AtcPhraseologyScenario.PushbackInstruction, "approval-1",
+            Start.AddSeconds(30));
+        var future = workspace.Observe();
+        Assert.AreNotEqual(HostPushbackState.Ready, future.State);
+        Assert.IsFalse(future.CanStart);
+
+        // paused must be an explicit JSON false; null fails closed.
+        _readbackToUse = Readback();
+        Advance(1, TelemetryJson(1, true, 0, 10, pausedJson: "null"));
+        var pausedNull = workspace.Observe();
+        Assert.AreNotEqual(HostPushbackState.Ready, pausedNull.State);
+        Assert.IsFalse(pausedNull.CanStart);
+
+        // paused=true blocks and CanStart reflects the real paused value.
+        Advance(1, TelemetryJson(1, true, 0, 10, paused: true));
+        var paused = workspace.Observe();
+        Assert.AreEqual(HostPushbackState.WaitingForConditions, paused.State);
+        Assert.IsFalse(paused.CanStart);
+
+        // Telemetry older than 2 s (CurrentAgeSeconds) is not fresh.
+        Advance(1, TelemetryJson(1, true, 0, 10));
+        Assert.AreEqual(HostPushbackState.Ready, workspace.Observe().State);
+        Advance(3);
+        var stale = workspace.Observe();
+        Assert.AreNotEqual(HostPushbackState.Ready, stale.State);
+        Assert.IsFalse(stale.CanStart);
+
+        // JSON generation must match the observation generation.
+        Advance(1, TelemetryJson(9, true, 0, 10), generation: 1);
+        var mismatched = workspace.Observe();
+        Assert.AreNotEqual(HostPushbackState.Ready, mismatched.State);
+        Assert.IsFalse(mismatched.CanStart);
+    }
+
+    [TestMethod]
+    public void NonUserAircraftKeyNeverReady()
+    {
+        _summary = Summary() with { AircraftKey = "CCA1234" };
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        Assert.AreNotEqual(HostPushbackState.Ready, workspace.Status.State);
+        Assert.IsFalse(workspace.Status.CanStart);
+    }
+
+    [TestMethod]
+    public async Task HeadingWrapDoesNotFakeMovement()
+    {
+        Advance(0, TelemetryJson(1, true, 0, 359));
+        _readbackToUse = Readback();
+        var workspace = Workspace();
+        workspace.SetAutoEnabled(true);
+        await workspace.ObserveAndAutoStartAsync();
+        Advance(1, TelemetryJson(1, true, 0, 1));
+        Assert.AreEqual(HostPushbackState.Started, workspace.Observe().State);
+        Advance(1, TelemetryJson(1, true, 0, 3));
+        Assert.AreEqual(HostPushbackState.Moving, workspace.Observe().State);
+    }
+
+    [TestMethod]
+    public async Task LinkageTicksOnceReportsTransitionsAndRevokes()
+    {
+        _readbackToUse = Readback();
+        var transitions = new List<HostPushbackState>();
+        var linkage = new HostPushbackLinkage(Workspace(),
+            status => transitions.Add(status.State));
+        linkage.Workspace.SetAutoEnabled(true);
+        var started = await linkage.TickAsync();
+        Assert.AreEqual(HostPushbackState.Started, started.State);
+        await linkage.TickAsync();
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
+        Assert.AreEqual(1, transitions.Count(state => state == HostPushbackState.Started));
+
+        var revoked = linkage.Revoke("Bridge 已断开，推出自动控制撤销。");
+        Assert.AreEqual(HostPushbackState.Failed, revoked.State);
+        Assert.IsTrue(revoked.CanStop);
+        CollectionAssert.AreEqual(new[] { "START" }, _commands);
     }
 }
