@@ -5,10 +5,19 @@
         WindowStartupLocation="CenterOwner" MinWidth="640" MinHeight="480" ResizeMode="CanResizeWithGrip"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <DockPanel Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="自动推出" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="确认推出许可后手动或自动开始推出，随时可停止。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <DockPanel Margin="0">
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="自动推出" Foreground="White" FontSize="22" FontWeight="Bold"/>
             <TextBlock Text="1. 确认已收到推出许可并正确复诵　2. 点立即开始推出（手动，不需勾选自动）　3. 或勾选允许自动推出自动开始；随时可停止。" Margin="0,8,0,0"
                        FontWeight="SemiBold" FontSize="15"/>
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,8"
@@ -16,7 +25,7 @@
             <CheckBox x:Name="AutoPushbackCheckBox" Content="允许自动推出（默认关闭；关窗不取消，仅本次运行有效）"
                       Margin="0,0,0,8" Click="AutoPushbackCheckBox_Click"/>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                <Button x:Name="StartButton" Content="立即开始推出" Padding="12,4" Click="StartButton_Click"/>
+                <Button x:Name="StartButton" Style="{StaticResource ProductPrimaryButton}" Content="立即开始推出" Padding="12,4" Click="StartButton_Click"/>
                 <Button x:Name="StopButton" Content="停止推出" Padding="12,4" Margin="8,0"
                         Click="StopButton_Click"/>
                 <Button x:Name="RefreshButton" Content="刷新" Padding="12,4" Margin="8,0"
@@ -24,7 +33,7 @@
                 <Button x:Name="CloseButton" Content="关闭" Padding="12,4" Margin="8,0"
                         Click="CloseButton_Click"/>
             </StackPanel>
-            <Border CornerRadius="8" Background="#10273D" Padding="10" Margin="0,0,0,8">
+            <Border Style="{StaticResource ProductCard}" Padding="12,10" Margin="0,0,0,8">
                 <StackPanel>
                     <TextBlock x:Name="StateText" FontSize="16" FontWeight="SemiBold"/>
                     <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -37,4 +46,6 @@
                    Text="提醒：这里只显示真实回执和状态，不会伪造移动、结束或成功。"/>
         <ListBox x:Name="HistoryList" Margin="0,8,0,0"/>
     </DockPanel>
+        </Border>
+    </Grid>
 </Window>

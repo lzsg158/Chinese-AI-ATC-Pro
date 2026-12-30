@@ -1,12 +1,22 @@
 <Window x:Class="ChineseAiAtc.Host.SpeechSettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="语音识别" Height="500" Width="660" MinHeight="460" MinWidth="600"
+        Title="语音识别" Height="620" Width="660" MinHeight="540" MinWidth="600"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="语音识别" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="保存离线识别配置；真实云端语音识别尚未接通。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -22,7 +32,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="语音识别" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#FFD9A0" Margin="0,6,0,0"
                        Text="真实云端语音识别尚未接通，当前只能保存和校验离线配置，不会录音或上传语音。密钥不要填在这里。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
@@ -100,5 +109,7 @@
 
         <TextBlock Grid.Row="10" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="环境变量名必须以 DOUBAO_STT_ 开头。设置文件只保存变量名；真实识别适配器尚未接入。" />
+    </Grid>
+        </Border>
     </Grid>
 </Window>

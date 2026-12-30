@@ -5,8 +5,18 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="14">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="功能页" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="集中打开已有的计划、机场、语音与记录等功能入口。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220" />
             <ColumnDefinition Width="12" />
@@ -23,8 +33,8 @@
         <ListBox x:Name="PageList" Grid.Row="1" Grid.Column="0"
                  DisplayMemberPath="Title" SelectionChanged="PageList_SelectionChanged" />
 
-        <Border Grid.Row="1" Grid.Column="2" BorderBrush="#C8D3DE" BorderThickness="1"
-                CornerRadius="4" Padding="14" Background="#10273D">
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource ProductCard}"
+                Margin="0" Padding="14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -47,6 +57,8 @@
                            TextWrapping="Wrap" />
                 <WrapPanel x:Name="ActionPanel" Grid.Row="5" Margin="0,12,0,0" />
             </Grid>
+        </Border>
+    </Grid>
         </Border>
     </Grid>
 </Window>

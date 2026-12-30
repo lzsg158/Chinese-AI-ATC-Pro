@@ -5,8 +5,18 @@
         MinHeight="560" MinWidth="820" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="着陆分析" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="分析已记录的着陆数据；数据不足时会明确标注缺什么。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -16,7 +26,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="着陆分析" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0"
                        Text="分析已记录的着陆数据。数据不足时会明确标注缺什么，不给出未经验证的合格结论；自动读取最近航班尚未接通，当前需在高级模式选择分析文件。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
@@ -36,7 +45,7 @@
                      Padding="4,2" />
             <Button x:Name="BrowseButton" Grid.Column="2" Margin="8,0,0,0" Padding="12,3"
                     Content="选择..." Click="BrowseButton_Click" />
-            <Button x:Name="AnalyzeButton" Grid.Column="3" Margin="8,0,0,0" Padding="12,3"
+            <Button x:Name="AnalyzeButton" Style="{StaticResource ProductPrimaryButton}" Grid.Column="3" Margin="8,0,0,0" Padding="12,3"
                     Content="分析" Click="AnalyzeButton_Click" />
         </Grid>
 
@@ -55,5 +64,7 @@
             <Button x:Name="CloseButton" Padding="14,4" Content="关闭"
                     Click="CloseButton_Click" />
         </StackPanel>
+    </Grid>
+        </Border>
     </Grid>
 </Window>

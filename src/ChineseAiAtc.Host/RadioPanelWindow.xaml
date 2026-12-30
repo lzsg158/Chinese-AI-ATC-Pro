@@ -5,8 +5,18 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="14">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="无线电面板" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="查看电台与联系状态，申请席位交接或手动调谐。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -18,7 +28,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,8">
-            <TextBlock Text="无线电" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0"
                        Text="查看当前电台与联系状态，申请席位交接，或手动调谐活动频率。手动调谐只在你明确点击后经模拟器连接请求执行并重新校验；这里不发送语音、不接管音频。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
@@ -83,7 +92,7 @@
                             </ComboBox>
                             <TextBlock VerticalAlignment="Center" Text="目标频率 (MHz)：" />
                             <TextBox x:Name="TuneTargetBox" Width="110" Margin="4,0,12,0" />
-                            <Button x:Name="TuneButton" Padding="12,4" Content="调谐活动频率"
+                            <Button x:Name="TuneButton" Style="{StaticResource ProductPrimaryButton}" Padding="12,4" Content="调谐活动频率"
                                     Click="TuneButton_Click" />
                         </WrapPanel>
                         <TextBlock x:Name="TuneStatusText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#A9C0D8" />
@@ -107,5 +116,7 @@
 
         <TextBlock x:Name="ShortcutStatusText" Grid.Row="6" Margin="0,8,0,0" TextWrapping="Wrap"
                    Foreground="#A9C0D8" />
+    </Grid>
+        </Border>
     </Grid>
 </Window>

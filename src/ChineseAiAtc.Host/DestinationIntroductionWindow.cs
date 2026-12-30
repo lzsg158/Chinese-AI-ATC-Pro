@@ -33,6 +33,7 @@ public sealed class DestinationIntroductionWindow : Window
         HostDestinationIntroductionWorkspace introductions,
         string aircraftKey)
     {
+        ProductWindowChrome.Apply(this);
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _introductions = introductions ?? throw new ArgumentNullException(nameof(introductions));
         _key = aircraftKey?.Trim() ?? throw new ArgumentNullException(nameof(aircraftKey));

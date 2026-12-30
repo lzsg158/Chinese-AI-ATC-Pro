@@ -30,6 +30,7 @@ public sealed class TerminalAnnouncementWindow : Window
 
     public TerminalAnnouncementWindow(HostTerminalAnnouncementWorkspace workspace)
     {
+        ProductWindowChrome.Apply(this);
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _airport.ItemsSource = workspace.Airports;
         if (workspace.Airports.Count > 0)
@@ -56,7 +57,7 @@ public sealed class TerminalAnnouncementWindow : Window
             {
                 Text = $"机场目录读取失败：{workspace.CatalogError}",
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = System.Windows.Media.Brushes.Firebrick,
+                Foreground = System.Windows.Media.Brushes.LightCoral,
                 Margin = new Thickness(0, 8, 0, 0)
             });
         }

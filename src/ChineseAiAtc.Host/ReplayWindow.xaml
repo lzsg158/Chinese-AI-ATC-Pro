@@ -5,8 +5,18 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="14">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="航班回放" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="载入已记录航班，播放、暂停、定位与变速回放。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -18,7 +28,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="航班回放" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0" Text="选择航班后载入回放，可播放、暂停、定位和变速。回放只移动时钟，不连接模拟器、不发送任何指令；记录缺口会明确标出。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
                       Content="高级模式（目录、技术编号与导出格式）"
@@ -46,7 +55,7 @@
             <TextBlock Text="航班" VerticalAlignment="Center" />
             <ComboBox x:Name="FlightCombo" Grid.Column="1" Margin="8,0,12,0"
                       DisplayMemberPath="Display" SelectionChanged="FlightCombo_SelectionChanged" />
-            <Button x:Name="LoadButton" Grid.Column="2" Padding="12,4"
+            <Button x:Name="LoadButton" Style="{StaticResource ProductPrimaryButton}" Grid.Column="2" Padding="12,4"
                     Content="载入回放" IsEnabled="False" Click="LoadButton_Click" />
         </Grid>
 
@@ -161,5 +170,7 @@
         </TabControl>
 
         <TextBlock x:Name="StatusText" Grid.Row="6" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#A9C0D8" />
+    </Grid>
+        </Border>
     </Grid>
 </Window>

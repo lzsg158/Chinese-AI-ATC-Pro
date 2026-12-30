@@ -36,6 +36,7 @@ public sealed class MealServiceWindow : Window
         HostMealServiceWorkspace workspace,
         string aircraftKey)
     {
+        ProductWindowChrome.Apply(this);
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _key = aircraftKey?.Trim() ?? throw new ArgumentNullException(nameof(aircraftKey));

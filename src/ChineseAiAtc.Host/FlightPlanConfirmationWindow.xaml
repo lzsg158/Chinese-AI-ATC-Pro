@@ -5,8 +5,18 @@
         MinHeight="680" MinWidth="920" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
-    <Grid Margin="16">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="飞行计划确认" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="选择起降机场与计划来源，核对差异后确认。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -54,7 +64,7 @@
                         Content="选择 MSFS 世界导航来源" Click="SelectMsfsButton_Click" />
                 <Button x:Name="ImportPlnButton" Margin="8,0,0,0" Padding="10,4"
                         Content="导入 MSFS .pln 文件..." Click="ImportPlnButton_Click" />
-                <Button x:Name="ConfirmButton" Margin="16,0,0,0" Padding="10,4"
+                <Button x:Name="ConfirmButton" Style="{StaticResource ProductPrimaryButton}" Margin="16,0,0,0" Padding="10,4"
                         Content="确认所选来源" Click="ConfirmButton_Click" />
             </WrapPanel>
             <TextBlock x:Name="SelectionStatusText" Margin="0,8,0,0" TextWrapping="Wrap" Text="尚未选择计划来源：先明确选择起降机场，再选择来源查看差异。"
@@ -147,5 +157,7 @@
 
         <TextBlock x:Name="FooterStatusText" Grid.Row="5" Margin="0,10,0,0"
                    TextWrapping="Wrap" Foreground="#A9C0D8" />
+    </Grid>
+        </Border>
     </Grid>
 </Window>

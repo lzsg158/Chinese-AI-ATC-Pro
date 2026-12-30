@@ -6,13 +6,23 @@
         MinHeight="740" MinWidth="1040" WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:RouteSegmentKindLabelConverter x:Key="RouteSegmentKindLabel" />
         <local:BooleanLabelConverter x:Key="BooleanLabel" />
         <local:JoinedLabelConverter x:Key="JoinedLabel" />
     </Window.Resources>
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="航线与区调" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="确认飞行计划后一键生成航段、负责席位与交接结果。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid Margin="16">
             <Grid.RowDefinitions>
@@ -26,7 +36,6 @@
             </Grid.RowDefinitions>
             <Border Grid.Row="0" Style="{StaticResource ProductCard}">
                 <StackPanel>
-                    <TextBlock Text="航线与区调" Style="{StaticResource ProductSectionTitle}" />
                     <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8"
                                Text="确认飞行计划后点一次即可：机场、席位、区调责任与审核材料由软件自动生成并校验，不需要填写任何技术字段。导航身份未验证时会在结果中明确标注；本页不驱动电台或模拟器。" />
                     <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Foreground="White" Text="1. 当前飞行计划" />
@@ -174,4 +183,6 @@
             </Grid>
         </Grid>
     </ScrollViewer>
+        </Border>
+    </Grid>
 </Window>

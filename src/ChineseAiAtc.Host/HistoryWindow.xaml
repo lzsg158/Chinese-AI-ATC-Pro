@@ -6,14 +6,24 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:SessionEventTypeLabelConverter x:Key="EventTypeLabel" />
         <local:RetentionActionLabelConverter x:Key="RetentionActionLabel" />
         <local:RetentionReasonLabelConverter x:Key="RetentionReasonLabel" />
     </Window.Resources>
-    <Grid Margin="14">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="通话与复诵历史" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="按呼号、关键词或席位查找本地通话与复诵。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -24,7 +34,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="通话历史" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0" Text="按呼号、关键词或席位查找本地通话与复诵。记录损坏或不完整时会明确提示，不会把残缺历史当完整记录；清理前必须先预览确认。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
                       Content="高级模式（目录、技术编号与导出格式）"
@@ -41,7 +50,7 @@
             <TextBlock Text="会话" VerticalAlignment="Center" />
             <ComboBox x:Name="SessionCombo" Grid.Column="1" Margin="8,0,12,0"
                       DisplayMemberPath="Display" SelectionChanged="SessionCombo_SelectionChanged" />
-            <Button x:Name="SearchButton" Grid.Column="2" Padding="12,4"
+            <Button x:Name="SearchButton" Style="{StaticResource ProductPrimaryButton}" Grid.Column="2" Padding="12,4"
                     Content="查询通话" Click="SearchButton_Click" />
             <Button x:Name="ExportButton" Grid.Column="3" Margin="8,0,0,0" Padding="12,4"
                     Content="导出所选会话" IsEnabled="False" Click="ExportButton_Click" />
@@ -175,5 +184,7 @@
 
         <TextBlock x:Name="HistoryStatusText" Grid.Row="5" Margin="0,10,0,0"
                    TextWrapping="Wrap" Foreground="#7FD3FF" Text="准备读取本地历史。" />
+    </Grid>
+        </Border>
     </Grid>
 </Window>

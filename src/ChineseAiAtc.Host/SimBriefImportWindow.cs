@@ -33,6 +33,7 @@ public sealed class SimBriefImportWindow : Window
 
     public SimBriefImportWindow(HostFlightPlanCoordinator coordinator, string aircraftKey)
     {
+        ProductWindowChrome.Apply(this);
         _coordinator = coordinator; _key = aircraftKey;
         Title = "SimBrief 飞行计划预览"; Width = 680; Height = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;

@@ -6,13 +6,23 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ProductBackgroundBrush}"
         Foreground="{StaticResource ProductTextBrush}"
-        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14" Icon="/Assets/app-icon.ico">
     <Window.Resources>
         <local:StationLabelConverter x:Key="StationLabel" />
         <local:FlightPhaseLabelConverter x:Key="PhaseLabel" />
         <local:FlightRecordEventTypeLabelConverter x:Key="FlightRecordTypeLabel" />
     </Window.Resources>
-    <Grid Margin="14">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="航班记录" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="查找、导出与清理本地航班记录。" Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -24,7 +34,6 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="航班记录" Foreground="White" FontSize="22" FontWeight="Bold" />
             <TextBlock TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,6,0,0" Text="按呼号或事件类型查找本地航班记录。文件问题会单独列出；导出和清理都需你明确操作，原始记录不会被改写。" />
             <CheckBox x:Name="AdvancedModeCheckBox" Margin="0,10,0,0"
                       Content="高级模式（目录、技术编号与导出格式）"
@@ -60,7 +69,7 @@
             <TextBlock Grid.Column="4" Text="事件类型" VerticalAlignment="Center" />
             <ComboBox x:Name="TypeFilterCombo" Grid.Column="5" Margin="8,0,12,0"
                       DisplayMemberPath="Label" />
-            <Button x:Name="SearchButton" Grid.Column="6" Padding="12,4"
+            <Button x:Name="SearchButton" Style="{StaticResource ProductPrimaryButton}" Grid.Column="6" Padding="12,4"
                     Content="查询" Click="SearchButton_Click" />
         </Grid>
 
@@ -146,5 +155,7 @@
         </Grid>
 
         <TextBlock x:Name="StatusText" Grid.Row="6" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#A9C0D8" />
+    </Grid>
+        </Border>
     </Grid>
 </Window>

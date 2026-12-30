@@ -30,6 +30,7 @@ public sealed class ReadbackWindow : Window
     public ReadbackWindow(HostSessionWorkspace sessions, string aircraftKey,
         HostSpeechWorkspace speech, Func<string, Task> submitText, string? readbackKey = null)
     {
+        ProductWindowChrome.Apply(this);
         _readback = new(sessions);
         _speech = speech;
         _submitText = submitText;
