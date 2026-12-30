@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedFrom": "data/airport-catalog.json 270 条目录减去 MainlandScopedAirportMapping.References 72 条与 11 条排除冲突机场后的剩余 187 条；交接官方材料（2024 ICAO 表、2021 AOP I-1、2025 示例表、AP30-35 附录）均不覆盖这 187 个，且无 SDK 名称证据，不得猜测 sdkName 或录入 References。外部官方来源仅 CAAC AIP CHINA AD 1.3 机场索引（只覆盖国际机场）命中其中 4 条；其余 183 条不在 AD 1.3（国内机场在 NAIP，无公开官方全量四字代码表；民航局运输机场名录只有名称无代码；GB/T 44379-2024 只有 IATA 三字码）。",
+  "generatedFrom": "data/airport-catalog.json 270 条目录减去 MainlandScopedAirportMapping.References 75 条与 11 条排除冲突机场后的剩余 184 条。2026-12-30 用 Windows 侧导出的 528 个 SDK 候选根（msfs-mainland-528-roots.jsonl，SHA-256 A64769958CF8839929FE20A4C5282CE725ED799B3BFEABE2E85CF4C3A16C2863）批量匹配原 187 条：4 条已有 CAAC AIP CHINA AD 1.3 官方 ICAO 中，ZBDT/ZBER/ZBYC 在 528 根中有唯一根且 Region 与 ICAO 前缀一致，已录入 References（参考表 72→75）；ZHEC 鄂州花湖国际机场在 528 根中无根记录，保留待处理。其余 183 条无官方 ICAO 来源：50 条与 SDK 根 name64 精确同名且唯一、Region 与候选 ICAO 前缀一致，登记 sdkCandidate 但不录入 References——现有规则要求 curated-official-identity-reference，MSFS SDK 扫描是设施证据不是官方身份表，不得冒标官方来源；133 条无精确同名根（别名/旧名/英文名/新机场未建模均未猜测）。目录无坐标字段，未做坐标交叉。",
   "counts": {
     "catalogTotal": 270,
-    "references": 72,
+    "references": 75,
     "excludedConflicts": 11,
-    "total": 187,
-    "officialIcaoPendingSdkName": 4,
-    "pendingOfficialIcaoAndSdkName": 183
+    "total": 184,
+    "officialIcaoNoSdkRoot": 1,
+    "sdkExactNameMatchPendingOfficialIcao": 50,
+    "pendingOfficialIcaoAndSdkName": 133
   },
-  "nextStep": "Windows 侧导出 528 候选根的 icao/name64/region/lat/lon 清单后批量匹配：4 条已有官方 ICAO 的核对 SDK 精确名称与 Region，183 条先取得官方 ICAO 来源再核对 SDK 名称；证据齐全前不录入 MainlandScopedAirportMapping.References。",
+  "nextStep": "Windows 侧拉取含 75 条参考的 main 后用原始 inventory/summary 重跑 apply-mainland-identities 生成独立新账本（当前正式核验 68/270，账本 source-identity-ledger-a5c0a3c-20261230.json SHA-256 3DF5E514770C56FAB409F439E2CBC35D071E0F2BD5126E6751DC454025447EE8；3 条新增录入预计上限 71/270，以重跑为准）。50 条 sdkCandidate 需取得官方 ICAO 身份来源（NAIP 或民航管理部门/机场运营方官方表）后才能录入 References；133 条另需 SDK 别名证据与官方来源；ZHEC 需 SDK 出现根记录。证据齐全前不录入。",
   "candidates": [
     {
       "airportRecordId": "CN-APT-0001",
@@ -18,7 +19,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0002",
@@ -27,7 +29,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0003",
@@ -36,7 +39,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0004",
@@ -45,7 +49,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0005",
@@ -54,16 +59,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0006",
       "catalogName": "邢台褡裢机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBXT",
+        "name": "邢台褡裢机场",
+        "region": "ZB",
+        "latitude": 36.88307091594,
+        "longitude": 114.4293156266
+      }
     },
     {
       "airportRecordId": "CN-APT-0007",
@@ -72,7 +85,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0008",
@@ -81,7 +95,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0009",
@@ -90,7 +105,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0010",
@@ -99,7 +115,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0011",
@@ -108,7 +125,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0012",
@@ -117,7 +135,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0013",
@@ -126,7 +145,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0014",
@@ -135,7 +155,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0015",
@@ -144,25 +165,40 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0039",
       "catalogName": "东营胜利机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZSDY",
+        "name": "东营胜利机场",
+        "region": "ZS",
+        "latitude": 37.50613667071,
+        "longitude": 118.7894582748
+      }
     },
     {
       "airportRecordId": "CN-APT-0041",
       "catalogName": "安庆天柱山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZSAQ",
+        "name": "安庆天柱山机场",
+        "region": "ZS",
+        "latitude": 30.58236312121,
+        "longitude": 117.0504207909
+      }
     },
     {
       "airportRecordId": "CN-APT-0045",
@@ -171,61 +207,88 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
-    },
-    {
-      "airportRecordId": "CN-APT-0053",
-      "catalogName": "运城盐湖国际机场",
-      "status": "official-icao-pending-sdk-name",
-      "icao": "ZBYC",
-      "sdkName": null,
-      "source": "CAAC AIP CHINA AD 1.3 机场索引（公开镜像 PDF：https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/flex013/uploads/navigraph1/original/3X/7/a/7ad4da026dac1bb5e74c0a9463ccc5ed88320d89.pdf）",
-      "edition": "AIP CHINA AD 1.3，2025-9-1 版，EFF2510011600，CAAC 发布"
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0054",
       "catalogName": "邯郸机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBHD",
+        "name": "邯郸机场",
+        "region": "ZB",
+        "latitude": 36.52594920248,
+        "longitude": 114.4254054129
+      }
     },
     {
       "airportRecordId": "CN-APT-0055",
       "catalogName": "玉树巴塘机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLYS",
+        "name": "玉树巴塘机场",
+        "region": "ZL",
+        "latitude": 32.8364751488,
+        "longitude": 97.03631266952
+      }
     },
     {
       "airportRecordId": "CN-APT-0056",
       "catalogName": "中卫沙坡头机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLZW",
+        "name": "中卫沙坡头机场",
+        "region": "ZL",
+        "latitude": 37.5731902197,
+        "longitude": 105.1548305154
+      }
     },
     {
       "airportRecordId": "CN-APT-0058",
       "catalogName": "榆林榆阳机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLYL",
+        "name": "榆林榆阳机场",
+        "region": "ZL",
+        "latitude": 38.36000014096,
+        "longitude": 109.5933334529
+      }
     },
     {
       "airportRecordId": "CN-APT-0061",
       "catalogName": "林芝米林机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZUNZ",
+        "name": "林芝米林机场",
+        "region": "ZU",
+        "latitude": 29.30366121233,
+        "longitude": 94.33514893055
+      }
     },
     {
       "airportRecordId": "CN-APT-0064",
@@ -234,7 +297,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0069",
@@ -243,7 +307,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0070",
@@ -252,7 +317,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0071",
@@ -261,7 +327,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0076",
@@ -270,7 +337,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0078",
@@ -279,7 +347,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0079",
@@ -288,16 +357,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
-    },
-    {
-      "airportRecordId": "CN-APT-0081",
-      "catalogName": "大同云冈国际机场",
-      "status": "official-icao-pending-sdk-name",
-      "icao": "ZBDT",
-      "sdkName": null,
-      "source": "CAAC AIP CHINA AD 1.3 机场索引（公开镜像 PDF：https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/flex013/uploads/navigraph1/original/3X/7/a/7ad4da026dac1bb5e74c0a9463ccc5ed88320d89.pdf）",
-      "edition": "AIP CHINA AD 1.3，2025-9-1 版，EFF2510011600，CAAC 发布"
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0082",
@@ -306,7 +367,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0083",
@@ -315,25 +377,40 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0085",
       "catalogName": "格尔木机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLGM",
+        "name": "格尔木机场",
+        "region": "ZL",
+        "latitude": 36.40002485365,
+        "longitude": 94.78624999523
+      }
     },
     {
       "airportRecordId": "CN-APT-0086",
       "catalogName": "固原六盘山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLGY",
+        "name": "固原六盘山机场",
+        "region": "ZL",
+        "latitude": 36.07911162078,
+        "longitude": 106.2167479098
+      }
     },
     {
       "airportRecordId": "CN-APT-0087",
@@ -342,16 +419,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0088",
       "catalogName": "汉中城固机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLHZ",
+        "name": "汉中城固机场",
+        "region": "ZL",
+        "latitude": 33.13429489732,
+        "longitude": 107.2044888139
+      }
     },
     {
       "airportRecordId": "CN-APT-0090",
@@ -360,16 +445,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0091",
       "catalogName": "襄阳刘集机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZHXF",
+        "name": "襄阳刘集机场",
+        "region": "ZH",
+        "latitude": 32.15051829815,
+        "longitude": 112.290802896
+      }
     },
     {
       "airportRecordId": "CN-APT-0092",
@@ -378,25 +471,40 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0094",
       "catalogName": "昌都邦达机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZUBD",
+        "name": "昌都邦达机场",
+        "region": "ZU",
+        "latitude": 30.5559168756,
+        "longitude": 97.10670366883
+      }
     },
     {
       "airportRecordId": "CN-APT-0096",
       "catalogName": "黔江武陵山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZUQJ",
+        "name": "黔江武陵山机场",
+        "region": "ZU",
+        "latitude": 29.51473664492,
+        "longitude": 108.8319079578
+      }
     },
     {
       "airportRecordId": "CN-APT-0097",
@@ -405,7 +513,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0099",
@@ -414,16 +523,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0100",
       "catalogName": "南阳姜营机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZHNY",
+        "name": "南阳姜营机场",
+        "region": "ZH",
+        "latitude": 32.98268102109,
+        "longitude": 112.6174646616
+      }
     },
     {
       "airportRecordId": "CN-APT-0101",
@@ -432,7 +549,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0103",
@@ -441,25 +559,40 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0104",
       "catalogName": "衢州机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZSJU",
+        "name": "衢州机场",
+        "region": "ZS",
+        "latitude": 28.96656822413,
+        "longitude": 118.8993398845
+      }
     },
     {
       "airportRecordId": "CN-APT-0106",
       "catalogName": "大庆萨尔图机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZYDQ",
+        "name": "大庆萨尔图机场",
+        "region": "ZY",
+        "latitude": 46.75104729831,
+        "longitude": 125.1386234164
+      }
     },
     {
       "airportRecordId": "CN-APT-0107",
@@ -468,7 +601,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0108",
@@ -477,7 +611,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0110",
@@ -486,7 +621,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0111",
@@ -495,16 +631,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0112",
       "catalogName": "庆阳机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLQY",
+        "name": "庆阳机场",
+        "region": "ZL",
+        "latitude": 35.80029599369,
+        "longitude": 107.6018576324
+      }
     },
     {
       "airportRecordId": "CN-APT-0113",
@@ -513,16 +657,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0114",
       "catalogName": "柳州白莲机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZGZH",
+        "name": "柳州白莲机场",
+        "region": "ZG",
+        "latitude": 24.20779902488,
+        "longitude": 109.3915884197
+      }
     },
     {
       "airportRecordId": "CN-APT-0115",
@@ -531,7 +683,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0118",
@@ -540,7 +693,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0119",
@@ -549,7 +703,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0120",
@@ -558,16 +713,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0121",
       "catalogName": "阿里昆莎机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZUAL",
+        "name": "阿里昆莎机场",
+        "region": "ZU",
+        "latitude": 32.09992479533,
+        "longitude": 80.05306452513
+      }
     },
     {
       "airportRecordId": "CN-APT-0122",
@@ -576,7 +739,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0124",
@@ -585,16 +749,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0126",
       "catalogName": "营口兰旗机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZYYK",
+        "name": "营口兰旗机场",
+        "region": "ZY",
+        "latitude": 40.54242242128,
+        "longitude": 122.3585768044
+      }
     },
     {
       "airportRecordId": "CN-APT-0127",
@@ -603,7 +775,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0128",
@@ -612,7 +785,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0129",
@@ -621,7 +795,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0130",
@@ -630,7 +805,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0131",
@@ -639,16 +815,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0132",
       "catalogName": "九江庐山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZSJJ",
+        "name": "九江庐山机场",
+        "region": "ZS",
+        "latitude": 29.47721220553,
+        "longitude": 115.8016160131
+      }
     },
     {
       "airportRecordId": "CN-APT-0134",
@@ -657,7 +841,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0135",
@@ -666,7 +851,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0136",
@@ -675,7 +861,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0137",
@@ -684,7 +871,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0138",
@@ -693,16 +881,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0139",
       "catalogName": "天水麦积山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLTS",
+        "name": "天水麦积山机场",
+        "region": "ZL",
+        "latitude": 34.56010524184,
+        "longitude": 105.8603180945
+      }
     },
     {
       "airportRecordId": "CN-APT-0140",
@@ -711,7 +907,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0141",
@@ -720,7 +917,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0142",
@@ -729,16 +927,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0144",
       "catalogName": "百色巴马机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZGBS",
+        "name": "百色巴马机场",
+        "region": "ZG",
+        "latitude": 23.72002791613,
+        "longitude": 106.960272789
+      }
     },
     {
       "airportRecordId": "CN-APT-0145",
@@ -747,7 +953,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0153",
@@ -756,7 +963,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0154",
@@ -765,7 +973,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0155",
@@ -774,25 +983,40 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0156",
       "catalogName": "鸡西兴凯湖机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZYJX",
+        "name": "鸡西兴凯湖机场",
+        "region": "ZY",
+        "latitude": 45.2930239588,
+        "longitude": 131.1930821836
+      }
     },
     {
       "airportRecordId": "CN-APT-0157",
       "catalogName": "通辽机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBTL",
+        "name": "通辽机场",
+        "region": "ZB",
+        "latitude": 43.55694673955,
+        "longitude": 122.1996375918
+      }
     },
     {
       "airportRecordId": "CN-APT-0158",
@@ -801,7 +1025,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0159",
@@ -810,7 +1035,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0161",
@@ -819,7 +1045,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0162",
@@ -828,7 +1055,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0164",
@@ -837,7 +1065,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0165",
@@ -846,7 +1075,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0166",
@@ -855,7 +1085,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0167",
@@ -864,7 +1095,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0168",
@@ -873,7 +1105,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0173",
@@ -882,16 +1115,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0174",
       "catalogName": "忻州五台山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBXZ",
+        "name": "忻州五台山机场",
+        "region": "ZB",
+        "latitude": 38.59801199287,
+        "longitude": 112.9686194658
+      }
     },
     {
       "airportRecordId": "CN-APT-0175",
@@ -900,7 +1141,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0176",
@@ -909,7 +1151,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0177",
@@ -918,7 +1161,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0178",
@@ -927,7 +1171,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0179",
@@ -936,16 +1181,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0180",
       "catalogName": "朝阳机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZYCY",
+        "name": "朝阳机场",
+        "region": "ZY",
+        "latitude": 41.53829410672,
+        "longitude": 120.4343676567
+      }
     },
     {
       "airportRecordId": "CN-APT-0181",
@@ -954,7 +1207,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0182",
@@ -963,7 +1217,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0183",
@@ -972,52 +1227,88 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0184",
       "catalogName": "张掖甘州机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLZY",
+        "name": "张掖甘州机场",
+        "region": "ZL",
+        "latitude": 38.80715522915,
+        "longitude": 100.663574785
+      }
     },
     {
       "airportRecordId": "CN-APT-0185",
       "catalogName": "安顺黄果树机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZUAS",
+        "name": "安顺黄果树机场",
+        "region": "ZU",
+        "latitude": 26.26058209687,
+        "longitude": 105.8732928336
+      }
     },
     {
       "airportRecordId": "CN-APT-0186",
       "catalogName": "九寨黄龙机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZUJZ",
+        "name": "九寨黄龙机场",
+        "region": "ZU",
+        "latitude": 32.85319000483,
+        "longitude": 103.6821502447
+      }
     },
     {
       "airportRecordId": "CN-APT-0187",
       "catalogName": "保山云瑞机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZPBS",
+        "name": "保山云瑞机场",
+        "region": "ZP",
+        "latitude": 25.05202565342,
+        "longitude": 99.16758880019
+      }
     },
     {
       "airportRecordId": "CN-APT-0188",
       "catalogName": "佛山沙堤机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZLUU",
+        "name": "佛山沙堤机场",
+        "region": "ZL",
+        "latitude": 23.08348238468,
+        "longitude": 113.0711947381
+      }
     },
     {
       "airportRecordId": "CN-APT-0189",
@@ -1026,16 +1317,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0190",
       "catalogName": "宜春明月山机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZSYC",
+        "name": "宜春明月山机场",
+        "region": "ZS",
+        "latitude": 27.80248247087,
+        "longitude": 114.3063278496
+      }
     },
     {
       "airportRecordId": "CN-APT-0193",
@@ -1044,7 +1343,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0194",
@@ -1053,7 +1353,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0195",
@@ -1062,7 +1363,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0196",
@@ -1071,7 +1373,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0197",
@@ -1080,7 +1383,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0198",
@@ -1089,7 +1393,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0199",
@@ -1098,16 +1403,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0200",
       "catalogName": "锡林浩特机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBXH",
+        "name": "锡林浩特机场",
+        "region": "ZB",
+        "latitude": 43.91197398305,
+        "longitude": 115.9603969753
+      }
     },
     {
       "airportRecordId": "CN-APT-0201",
@@ -1116,7 +1429,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0202",
@@ -1125,7 +1439,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0203",
@@ -1134,7 +1449,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0204",
@@ -1143,7 +1459,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0205",
@@ -1152,25 +1469,40 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0206",
       "catalogName": "普洱思茅机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZPSM",
+        "name": "普洱思茅机场",
+        "region": "ZP",
+        "latitude": 22.79367975891,
+        "longitude": 100.9592530131
+      }
     },
     {
       "airportRecordId": "CN-APT-0209",
       "catalogName": "大兴安岭鄂伦春机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZYJD",
+        "name": "大兴安岭鄂伦春机场",
+        "region": "ZY",
+        "latitude": 50.37457555532,
+        "longitude": 124.1183741391
+      }
     },
     {
       "airportRecordId": "CN-APT-0210",
@@ -1179,7 +1511,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0211",
@@ -1188,16 +1521,18 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0212",
       "catalogName": "鄂州花湖国际机场",
-      "status": "official-icao-pending-sdk-name",
+      "status": "official-icao-no-sdk-root",
       "icao": "ZHEC",
       "sdkName": null,
       "source": "CAAC AIP CHINA AD 1.3 机场索引（公开镜像 PDF：https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/flex013/uploads/navigraph1/original/3X/7/a/7ad4da026dac1bb5e74c0a9463ccc5ed88320d89.pdf）",
-      "edition": "AIP CHINA AD 1.3，2025-9-1 版，EFF2510011600，CAAC 发布"
+      "edition": "AIP CHINA AD 1.3，2025-9-1 版，EFF2510011600，CAAC 发布",
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0213",
@@ -1206,7 +1541,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0215",
@@ -1215,7 +1551,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0216",
@@ -1224,7 +1561,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0217",
@@ -1233,16 +1571,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0218",
       "catalogName": "潍坊机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZSWF",
+        "name": "潍坊机场",
+        "region": "ZS",
+        "latitude": 36.64688967168,
+        "longitude": 119.1186802089
+      }
     },
     {
       "airportRecordId": "CN-APT-0220",
@@ -1251,7 +1597,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0221",
@@ -1260,7 +1607,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0222",
@@ -1269,7 +1617,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0223",
@@ -1278,7 +1627,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0224",
@@ -1287,25 +1637,40 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0225",
       "catalogName": "乌海机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBUH",
+        "name": "乌海机场",
+        "region": "ZB",
+        "latitude": 39.79478213936,
+        "longitude": 106.7995923758
+      }
     },
     {
       "airportRecordId": "CN-APT-0226",
       "catalogName": "吐鲁番交河机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZWTP",
+        "name": "吐鲁番交河机场",
+        "region": "ZW",
+        "latitude": 43.03074728698,
+        "longitude": 89.09875810146
+      }
     },
     {
       "airportRecordId": "CN-APT-0227",
@@ -1314,7 +1679,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0228",
@@ -1323,16 +1689,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0229",
       "catalogName": "临沧博尚机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZPLC",
+        "name": "临沧博尚机场",
+        "region": "ZP",
+        "latitude": 23.73900990933,
+        "longitude": 100.0245214999
+      }
     },
     {
       "airportRecordId": "CN-APT-0231",
@@ -1341,16 +1715,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0232",
       "catalogName": "博乐阿拉山口机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZWBL",
+        "name": "博乐阿拉山口机场",
+        "region": "ZW",
+        "latitude": 44.89547196776,
+        "longitude": 82.30010926723
+      }
     },
     {
       "airportRecordId": "CN-APT-0233",
@@ -1359,7 +1741,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0234",
@@ -1368,34 +1751,56 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0235",
       "catalogName": "昭通机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZPZT",
+        "name": "昭通机场",
+        "region": "ZP",
+        "latitude": 27.32785016298,
+        "longitude": 103.7565279007
+      }
     },
     {
       "airportRecordId": "CN-APT-0236",
       "catalogName": "乌兰察布集宁机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBUC",
+        "name": "乌兰察布集宁机场",
+        "region": "ZB",
+        "latitude": 41.13024964929,
+        "longitude": 113.1065498292
+      }
     },
     {
       "airportRecordId": "CN-APT-0237",
       "catalogName": "巴彦淖尔天吉泰机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBYZ",
+        "name": "巴彦淖尔天吉泰机场",
+        "region": "ZB",
+        "latitude": 40.9269291535,
+        "longitude": 107.7394491434
+      }
     },
     {
       "airportRecordId": "CN-APT-0238",
@@ -1404,16 +1809,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0239",
       "catalogName": "稻城亚丁机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZUDC",
+        "name": "稻城亚丁机场",
+        "region": "ZU",
+        "latitude": 29.31683219969,
+        "longitude": 100.0604639947
+      }
     },
     {
       "airportRecordId": "CN-APT-0240",
@@ -1422,7 +1835,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0241",
@@ -1431,16 +1845,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
-    },
-    {
-      "airportRecordId": "CN-APT-0242",
-      "catalogName": "二连浩特赛乌素国际机场",
-      "status": "official-icao-pending-sdk-name",
-      "icao": "ZBER",
-      "sdkName": null,
-      "source": "CAAC AIP CHINA AD 1.3 机场索引（公开镜像 PDF：https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/flex013/uploads/navigraph1/original/3X/7/a/7ad4da026dac1bb5e74c0a9463ccc5ed88320d89.pdf）",
-      "edition": "AIP CHINA AD 1.3，2025-9-1 版，EFF2510011600，CAAC 发布"
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0243",
@@ -1449,7 +1855,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0244",
@@ -1458,7 +1865,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0245",
@@ -1467,7 +1875,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0246",
@@ -1476,16 +1885,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0247",
       "catalogName": "阿尔山伊尔施机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBES",
+        "name": "阿尔山伊尔施机场",
+        "region": "ZB",
+        "latitude": 47.31056950986,
+        "longitude": 119.9118389189
+      }
     },
     {
       "airportRecordId": "CN-APT-0248",
@@ -1494,7 +1911,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0249",
@@ -1503,16 +1921,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0250",
       "catalogName": "新源那拉提机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZWNL",
+        "name": "新源那拉提机场",
+        "region": "ZW",
+        "latitude": 43.43173015863,
+        "longitude": 83.37745204568
+      }
     },
     {
       "airportRecordId": "CN-APT-0251",
@@ -1521,7 +1947,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0252",
@@ -1530,7 +1957,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0253",
@@ -1539,7 +1967,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0254",
@@ -1548,7 +1977,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0255",
@@ -1557,7 +1987,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0256",
@@ -1566,7 +1997,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0257",
@@ -1575,7 +2007,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0258",
@@ -1584,16 +2017,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0259",
       "catalogName": "霍林郭勒霍林河机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZBHZ",
+        "name": "霍林郭勒霍林河机场",
+        "region": "ZB",
+        "latitude": 45.48810269684,
+        "longitude": 119.4032406807
+      }
     },
     {
       "airportRecordId": "CN-APT-0260",
@@ -1602,16 +2043,24 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0261",
       "catalogName": "莎车叶尔羌机场",
-      "status": "pending-official-icao-and-sdk-name",
+      "status": "sdk-exact-name-match-pending-official-icao",
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": {
+        "icao": "ZWSC",
+        "name": "莎车叶尔羌机场",
+        "region": "ZW",
+        "latitude": 38.24505642056,
+        "longitude": 77.05771833658
+      }
     },
     {
       "airportRecordId": "CN-APT-0262",
@@ -1620,7 +2069,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0263",
@@ -1629,7 +2079,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0264",
@@ -1638,7 +2089,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0265",
@@ -1647,7 +2099,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0266",
@@ -1656,7 +2109,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0267",
@@ -1665,7 +2119,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0268",
@@ -1674,7 +2129,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0269",
@@ -1683,7 +2139,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     },
     {
       "airportRecordId": "CN-APT-0270",
@@ -1692,7 +2149,8 @@
       "icao": null,
       "sdkName": null,
       "source": null,
-      "edition": null
+      "edition": null,
+      "sdkCandidate": null
     }
   ]
 }

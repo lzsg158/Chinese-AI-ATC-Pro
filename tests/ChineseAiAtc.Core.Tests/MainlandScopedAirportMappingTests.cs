@@ -189,18 +189,20 @@ public sealed class MainlandScopedAirportMappingTests
         Assert.AreEqual(baseline.AirportMappings[0], next.AirportMappings[0]);
     }
     [TestMethod]
-    public void ReferenceTable_Has72EntriesWithPerAirportSourcesAndExcludesConflicts()
+    public void ReferenceTable_Has75EntriesWithPerAirportSourcesAndExcludesConflicts()
     {
         var references = MainlandScopedAirportMapping.AllReferences;
-        Assert.AreEqual(72, references.Count);
-        Assert.AreEqual(72, references.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count());
-        Assert.AreEqual(72, references.Select(row => row.Icao).Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(75, references.Count);
+        Assert.AreEqual(75, references.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(75, references.Select(row => row.Icao).Distinct(StringComparer.Ordinal).Count());
         Assert.AreEqual(13, references.Count(row => row.Source == MainlandScopedAirportMapping.ReferenceSource
             && row.Edition == MainlandScopedAirportMapping.ReferenceEdition));
         Assert.AreEqual(42, references.Count(row => row.Source == MainlandScopedAirportMapping.ReferenceSource2024
             && row.Edition == MainlandScopedAirportMapping.ReferenceEdition2024));
         Assert.AreEqual(17, references.Count(row => row.Source == MainlandScopedAirportMapping.ReferenceSource2021
             && row.Edition == MainlandScopedAirportMapping.ReferenceEdition2021));
+        Assert.AreEqual(3, references.Count(row => row.Source == MainlandScopedAirportMapping.ReferenceSourceCaacAd13
+            && row.Edition == MainlandScopedAirportMapping.ReferenceEditionCaacAd13));
         Assert.IsTrue(references.All(row => !string.IsNullOrWhiteSpace(row.Source)
             && !string.IsNullOrWhiteSpace(row.Edition)));
         // Conflict / version-mismatch / missing-root airports stay out of the table.
@@ -216,6 +218,8 @@ public sealed class MainlandScopedAirportMappingTests
         MainlandScopedAirportMapping.ReferenceSource2021, MainlandScopedAirportMapping.ReferenceEdition2021)]
     [DataRow("CN-APT-0017", "北京首都国际机场", "ZBAA", "北京首都机场", "ZB",
         MainlandScopedAirportMapping.ReferenceSource, MainlandScopedAirportMapping.ReferenceEdition)]
+    [DataRow("CN-APT-0081", "大同云冈国际机场", "ZBDT", "云冈机场", "ZB",
+        MainlandScopedAirportMapping.ReferenceSourceCaacAd13, MainlandScopedAirportMapping.ReferenceEditionCaacAd13)]
     public void MixedSources_EachAirportVerifiesWithItsOwnSourceAndEdition(
         string id, string catalogName, string icao, string sdkName, string region,
         string expectedSource, string expectedEdition)
@@ -272,61 +276,72 @@ public sealed class MainlandScopedAirportMappingTests
     }
 
     [TestMethod]
-    public void UncoveredCandidates_Have187UniqueEntriesWithOnlyFourOfficialIcao()
+    public void UncoveredCandidates_Have184EntriesAfter528RootMatching()
     {
         var root = LoadUncoveredCandidates();
         Assert.AreEqual(1, root.GetProperty("schemaVersion").GetInt32());
         var counts = root.GetProperty("counts");
         Assert.AreEqual(270, counts.GetProperty("catalogTotal").GetInt32());
-        Assert.AreEqual(72, counts.GetProperty("references").GetInt32());
+        Assert.AreEqual(75, counts.GetProperty("references").GetInt32());
         Assert.AreEqual(11, counts.GetProperty("excludedConflicts").GetInt32());
-        Assert.AreEqual(187, counts.GetProperty("total").GetInt32());
-        Assert.AreEqual(4, counts.GetProperty("officialIcaoPendingSdkName").GetInt32());
-        Assert.AreEqual(183, counts.GetProperty("pendingOfficialIcaoAndSdkName").GetInt32());
-        StringAssert.Contains(root.GetProperty("nextStep").GetString()!, "528");
+        Assert.AreEqual(184, counts.GetProperty("total").GetInt32());
+        Assert.AreEqual(1, counts.GetProperty("officialIcaoNoSdkRoot").GetInt32());
+        Assert.AreEqual(50, counts.GetProperty("sdkExactNameMatchPendingOfficialIcao").GetInt32());
+        Assert.AreEqual(133, counts.GetProperty("pendingOfficialIcaoAndSdkName").GetInt32());
+        StringAssert.Contains(root.GetProperty("nextStep").GetString()!, "68/270");
 
         var candidates = root.GetProperty("candidates").EnumerateArray().ToList();
-        Assert.AreEqual(187, candidates.Count);
+        Assert.AreEqual(184, candidates.Count);
         var ids = candidates.Select(row => row.GetProperty("airportRecordId").GetString()!)
             .ToList();
-        Assert.AreEqual(187, ids.Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(184, ids.Distinct(StringComparer.Ordinal).Count());
+        // ZBDT/ZBER/ZBYC moved into References; only ZHEC keeps an official
+        // ICAO here because the 528-root export has no root for it.
+        foreach (var recorded in new[] { "CN-APT-0081", "CN-APT-0242", "CN-APT-0053" })
+            Assert.IsFalse(ids.Contains(recorded), recorded);
 
-        // Only these four carry an official ICAO (CAAC AIP CHINA AD 1.3,
-        // 2025-9-1 edition, EFF2510011600); no sdkName is guessed for any row.
-        var expectedOfficial = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["CN-APT-0081"] = "ZBDT", // 大同云冈国际机场
-            ["CN-APT-0242"] = "ZBER", // 二连浩特赛乌素国际机场
-            ["CN-APT-0053"] = "ZBYC", // 运城盐湖国际机场
-            ["CN-APT-0212"] = "ZHEC"  // 鄂州花湖国际机场
-        };
+        var sdkCandidateIcaos = new List<string>();
         foreach (var row in candidates)
         {
             var id = row.GetProperty("airportRecordId").GetString()!;
             Assert.AreEqual(JsonValueKind.Null, row.GetProperty("sdkName").ValueKind, id);
-            if (expectedOfficial.TryGetValue(id, out var icao))
+            var status = row.GetProperty("status").GetString();
+            var sdkCandidate = row.GetProperty("sdkCandidate");
+            if (id == "CN-APT-0212") // 鄂州花湖国际机场 ZHEC
             {
-                Assert.AreEqual("official-icao-pending-sdk-name",
-                    row.GetProperty("status").GetString(), id);
-                Assert.AreEqual(icao, row.GetProperty("icao").GetString(), id);
+                Assert.AreEqual("official-icao-no-sdk-root", status, id);
+                Assert.AreEqual("ZHEC", row.GetProperty("icao").GetString(), id);
                 StringAssert.Contains(row.GetProperty("source").GetString()!,
                     "AIP CHINA AD 1.3");
-                Assert.AreEqual("AIP CHINA AD 1.3，2025-9-1 版，EFF2510011600，CAAC 发布",
-                    row.GetProperty("edition").GetString(), id);
+                Assert.AreEqual(JsonValueKind.Null, sdkCandidate.ValueKind, id);
             }
-            else
+            else if (status == "sdk-exact-name-match-pending-official-icao")
             {
-                Assert.AreEqual("pending-official-icao-and-sdk-name",
-                    row.GetProperty("status").GetString(), id);
+                // SDK scan evidence only: official icao/source stay null, the
+                // exact-name root is registered as a candidate, not a reference.
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("icao").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("source").ValueKind, id);
                 Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
+                Assert.AreEqual(row.GetProperty("catalogName").GetString(),
+                    sdkCandidate.GetProperty("name").GetString(), id);
+                var icao = sdkCandidate.GetProperty("icao").GetString()!;
+                Assert.AreEqual(icao[..2], sdkCandidate.GetProperty("region").GetString(), id);
+                sdkCandidateIcaos.Add(icao);
+            }
+            else
+            {
+                Assert.AreEqual("pending-official-icao-and-sdk-name", status, id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("icao").ValueKind, id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("source").ValueKind, id);
+                Assert.AreEqual(JsonValueKind.Null, row.GetProperty("edition").ValueKind, id);
+                Assert.AreEqual(JsonValueKind.Null, sdkCandidate.ValueKind, id);
             }
         }
-        Assert.AreEqual(4, candidates.Count(row =>
-            row.GetProperty("status").GetString() == "official-icao-pending-sdk-name"));
-        Assert.AreEqual(183, candidates.Count(row =>
-            row.GetProperty("status").GetString() == "pending-official-icao-and-sdk-name"));
+        Assert.AreEqual(50, sdkCandidateIcaos.Count);
+        Assert.AreEqual(50, sdkCandidateIcaos.Distinct(StringComparer.Ordinal).Count());
+        var referenceIcaos = MainlandScopedAirportMapping.AllReferences
+            .Select(row => row.Icao).ToHashSet(StringComparer.Ordinal);
+        Assert.IsFalse(sdkCandidateIcaos.Any(referenceIcaos.Contains));
     }
 
     [TestMethod]
@@ -353,12 +368,12 @@ public sealed class MainlandScopedAirportMappingTests
 
         var referenceIds = MainlandScopedAirportMapping.AllReferences
             .Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
-        Assert.AreEqual(72, referenceIds.Count);
+        Assert.AreEqual(75, referenceIds.Count);
         Assert.IsFalse(candidateIds.Overlaps(referenceIds));
 
         // The 11 excluded conflict / version-mismatch / missing-root airports
         // (official-rows-new-exclusions.json) stay out of both lists. The older
-        // ZUUU/ZUTF/ZUGY/ZYCC conflicts are inside the 72 references instead.
+        // ZUUU/ZUTF/ZUGY/ZYCC conflicts are inside the 75 references instead.
         var excludedIds = new[]
         {
             "CN-APT-0146", // ZHES 恩施许家坪国际机场
@@ -377,7 +392,7 @@ public sealed class MainlandScopedAirportMappingTests
         Assert.IsFalse(candidateIds.Overlaps(excludedIds));
         Assert.IsFalse(referenceIds.Overlaps(excludedIds));
 
-        // 72 references + 187 uncovered + 11 excluded = the full 270 catalog.
+        // 75 references + 184 uncovered + 11 excluded = the full 270 catalog.
         var union = new HashSet<string>(referenceIds, StringComparer.Ordinal);
         union.UnionWith(candidateIds);
         union.UnionWith(excludedIds);

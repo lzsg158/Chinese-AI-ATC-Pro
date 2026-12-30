@@ -23,6 +23,10 @@ public static class MainlandScopedAirportMapping
     public const string ReferenceEdition2024 = "ICAO APAC \"Aerodromes to be listed in Asia Pacific Air Navigation Plan\" Updated 25 June 2024 (Appendix A-D to the Report), China rows";
     public const string ReferenceSource2021 = "http://ats.atmb.net.cn/UploadFiles/20210219130921165.pdf";
     public const string ReferenceEdition2021 = "ICAO APAC ANP Volume I, Part II (AOP), Amendment Nos. APAC-I 20/38, 40 and 42 (December 2020), Table AOP I-1 China";
+    // CAAC AIP CHINA AD 1.3 aerodrome index (international aerodromes only),
+    // read from a public mirror of the CAAC-published PDF.
+    public const string ReferenceSourceCaacAd13 = "https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/flex013/uploads/navigraph1/original/3X/7/a/7ad4da026dac1bb5e74c0a9463ccc5ed88320d89.pdf";
+    public const string ReferenceEditionCaacAd13 = "CAAC AIP CHINA AD 1.3 aerodrome index, 2025-9-1 edition, EFF2510011600 (public mirror)";
     // Each reference carries its own official source/edition; legacy entries default
     // to the June 2026 source so previously generated ledgers keep validating.
     internal sealed record Reference(string Id, string Name, string Icao, string SdkName,
@@ -103,7 +107,13 @@ public static class MainlandScopedAirportMapping
         new("CN-APT-0062", "乌鲁木齐天山国际机场", "ZWWW", "地窝堡机场", ReferenceSource2021, ReferenceEdition2021),
         new("CN-APT-0036", "武汉天河国际机场", "ZHHH", "天河机场", ReferenceSource2021, ReferenceEdition2021),
         new("CN-APT-0149", "厦门高崎国际机场", "ZSAM", "高崎机场", ReferenceSource2021, ReferenceEdition2021),
-        new("CN-APT-0027", "西安咸阳国际机场", "ZLXY", "咸阳机场", ReferenceSource2021, ReferenceEdition2021)
+        new("CN-APT-0027", "西安咸阳国际机场", "ZLXY", "咸阳机场", ReferenceSource2021, ReferenceEdition2021),
+        // CAAC AD 1.3 official ICAO; exact SDK root names examined against the
+        // 528-root export (unique root, Region equals ICAO prefix). ZHEC has no
+        // SDK root yet and stays in the uncovered-candidates register.
+        new("CN-APT-0081", "大同云冈国际机场", "ZBDT", "云冈机场", ReferenceSourceCaacAd13, ReferenceEditionCaacAd13),
+        new("CN-APT-0242", "二连浩特赛乌素国际机场", "ZBER", "二连浩特赛乌苏国际机场", ReferenceSourceCaacAd13, ReferenceEditionCaacAd13),
+        new("CN-APT-0053", "运城盐湖国际机场", "ZBYC", "运城关公机场", ReferenceSourceCaacAd13, ReferenceEditionCaacAd13)
     ];
     private static readonly HashSet<string> Prefixes = new(StringComparer.Ordinal)
     { "ZB", "ZG", "ZH", "ZJ", "ZL", "ZP", "ZS", "ZU", "ZW", "ZY" };
