@@ -94,7 +94,7 @@ public sealed class TakeoffPerformanceWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = "提示：V1/VR 只在地面且达到速度时播报，V2 只在离地后播报；正上升率阈值为 300 英尺/分钟；同一尝试内不会重复播报同一项目。没有有效性能数据或未开始起飞尝试时不会生成播报。",
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = Brushes.DimGray
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = Brushes.LightSteelBlue
         });
 
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };

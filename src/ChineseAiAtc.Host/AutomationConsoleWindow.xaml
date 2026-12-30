@@ -15,7 +15,7 @@
             <RowDefinition Height="150" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="本窗口只把操作员提供的 JSON 数据交给现有 Host 自动化协调器做离线联动检查；来源一律按“操作员确认（OperatorConfirmed）”，不冒充真实模拟器/COM 数据。不连接 MSFS，不执行自动驾驶、语音播报或游戏内渲染。" />
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
@@ -32,7 +32,7 @@
                       Content="手动入口（仅适用于支持的动作）" />
         </StackPanel>
 
-        <TextBlock x:Name="HintText" Grid.Row="3" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#555" />
+        <TextBlock x:Name="HintText" Grid.Row="3" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#A9C0D8" />
 
         <DockPanel Grid.Row="4" Margin="0,8,0,0">
             <TextBlock DockPanel.Dock="Top" Text="操作员数据（JSON 载荷；无载荷动作留空即可）：" />

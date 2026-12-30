@@ -29,7 +29,7 @@
                 <Button DockPanel.Dock="Right" Content="刷新会话" Click="RefreshSessions_Click"/>
                 <ComboBox x:Name="SessionCombo" DisplayMemberPath="Label" SelectionChanged="SessionChanged"/>
             </DockPanel>
-            <TextBlock x:Name="SessionStatus" TextWrapping="Wrap" Foreground="#38566F"/>
+            <TextBlock x:Name="SessionStatus" TextWrapping="Wrap" Foreground="#9FB6CE"/>
         </StackPanel>
         <TabControl x:Name="PlanTabs" Grid.Row="1">
             <TabItem Header="SimBrief 读取">
@@ -60,7 +60,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0">
-                        <TextBlock x:Name="CatalogStatus" TextWrapping="Wrap" Foreground="#38566F"/>
+                        <TextBlock x:Name="CatalogStatus" TextWrapping="Wrap" Foreground="#9FB6CE"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>

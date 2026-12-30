@@ -54,7 +54,7 @@ public sealed class CabinAnnouncementWindow : Window
         {
             Text = "离线队列预览：未连接真实语音输出。自动与手动广播都走统一 Global Audio Manager；每段仅在上一段完成后入队。",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = System.Windows.Media.Brushes.DimGray
+            Foreground = System.Windows.Media.Brushes.LightSteelBlue
         });
         panel.Children.Add(_summary);
         panel.Children.Add(_last);

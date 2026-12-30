@@ -21,7 +21,7 @@
                  DisplayMemberPath="Title" SelectionChanged="PageList_SelectionChanged" />
 
         <Border Grid.Row="1" Grid.Column="2" BorderBrush="#C8D3DE" BorderThickness="1"
-                CornerRadius="4" Padding="14" Background="#F7F9FB">
+                CornerRadius="4" Padding="14" Background="#10273D">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -37,9 +37,9 @@
                 <TextBlock x:Name="PageSummaryText" Grid.Row="1" Margin="0,8,0,0"
                            TextWrapping="Wrap" />
                 <TextBlock x:Name="PageAvailabilityText" Grid.Row="2" Margin="0,10,0,0"
-                           TextWrapping="Wrap" Foreground="#0B5394" />
+                           TextWrapping="Wrap" Foreground="#7FD3FF" />
                 <TextBlock x:Name="PageHintText" Grid.Row="3" Margin="0,10,0,0"
-                           TextWrapping="Wrap" Foreground="#555555" />
+                           TextWrapping="Wrap" Foreground="#A9C0D8" />
                 <TextBlock x:Name="PageStatusText" Grid.Row="4" Margin="0,10,0,0"
                            TextWrapping="Wrap" />
                 <WrapPanel x:Name="ActionPanel" Grid.Row="5" Margin="0,12,0,0" />

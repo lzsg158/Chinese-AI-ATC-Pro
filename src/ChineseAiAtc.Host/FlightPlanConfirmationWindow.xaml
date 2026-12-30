@@ -13,13 +13,13 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="本窗口只做离线飞行计划确认：读取调用方传入的 SimBrief 计划与项目频率计划，并可导入操作员选择的本地 MSFS .pln 文件；不联网、不解析 .flt/机模 FMS 文件、不读取机模内部数据、不调用 SimConnect/COM、不改 Host 会话状态，也不会触发无线电、交接或 ATC 动作。导入的 .pln 未验证导航数据库身份与 AIRAC。" />
 
         <WrapPanel Grid.Row="1" Margin="0,10,0,0">
             <TextBlock x:Name="SessionText" Margin="0,3,24,3" FontWeight="SemiBold" />
             <TextBlock x:Name="SimBriefTopText" Margin="0,3,24,3" FontWeight="SemiBold" />
-            <TextBlock x:Name="PlanDataStatusText" Margin="0,3,0,3" Foreground="#0B5394" />
+            <TextBlock x:Name="PlanDataStatusText" Margin="0,3,0,3" Foreground="#7FD3FF" />
         </WrapPanel>
 
         <GroupBox Grid.Row="2" Header="项目机场编号（显式选择，不根据 ICAO 猜测）" Margin="0,10,0,0" Padding="8">
@@ -55,9 +55,9 @@
                         Content="确认所选来源" Click="ConfirmButton_Click" />
             </WrapPanel>
             <TextBlock x:Name="SelectionStatusText" Margin="0,8,0,0" TextWrapping="Wrap"
-                       Foreground="#0B5394" />
+                       Foreground="#7FD3FF" />
             <TextBlock x:Name="PlnImportStatusText" Margin="0,4,0,0" TextWrapping="Wrap"
-                       Foreground="#0B5394" />
+                       Foreground="#7FD3FF" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="4" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
@@ -83,14 +83,14 @@
                     <StackPanel>
                         <WrapPanel>
                             <TextBlock Text="状态：" FontWeight="SemiBold" />
-                            <TextBlock x:Name="StatusValueText" FontWeight="Bold" Foreground="#0B5394" />
+                            <TextBlock x:Name="StatusValueText" FontWeight="Bold" Foreground="#7FD3FF" />
                         </WrapPanel>
                         <TextBlock x:Name="SummaryText" Margin="0,6,0,0" TextWrapping="Wrap" />
                         <TextBlock x:Name="GuidanceText" Margin="0,6,0,0" TextWrapping="Wrap"
-                                   Foreground="#0B5394" />
+                                   Foreground="#7FD3FF" />
                         <TextBlock x:Name="DegradationText" Margin="0,6,0,0" TextWrapping="Wrap"
-                                   Foreground="#8A4B00" />
-                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#555"
+                                   Foreground="#FFD9A0" />
+                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                                    Text="缺失数据不阻断流程；自动化不可确定时使用人工/雷达引导。导航航路点身份尚未经过独立导航数据库验证。" />
                     </StackPanel>
                 </GroupBox>
@@ -129,20 +129,20 @@
                                  TextWrapping="Wrap" AcceptsReturn="True" BorderThickness="0"
                                  Background="Transparent" FontFamily="Consolas" MaxHeight="320"
                                  VerticalScrollBarVisibility="Auto" />
-                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#555"
+                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                                    Text="本窗口显示的 ATC 链路仅为只读说明；不会调谐无线电、不会触发交接或 ATC 会话动作。" />
                     </StackPanel>
                 </GroupBox>
 
-                <Border x:Name="UnconfirmedAtcNotice" Margin="0,10,0,0" Padding="10" Background="#FFF4E5"
+                <Border x:Name="UnconfirmedAtcNotice" Margin="0,10,0,0" Padding="10" Background="#3A2E14"
                         BorderBrush="#E0A040" BorderThickness="1" CornerRadius="4">
-                    <TextBlock TextWrapping="Wrap" Foreground="#7A4B00"
+                    <TextBlock TextWrapping="Wrap" Foreground="#FFD9A0"
                                Text="尚未确认来源：ATC 链路确认后才可用；当前不显示任何可用于正式计划的 ATC 链路。" />
                 </Border>
             </StackPanel>
         </ScrollViewer>
 
         <TextBlock x:Name="FooterStatusText" Grid.Row="5" Margin="0,10,0,0"
-                   TextWrapping="Wrap" Foreground="#555" />
+                   TextWrapping="Wrap" Foreground="#A9C0D8" />
     </Grid>
 </Window>

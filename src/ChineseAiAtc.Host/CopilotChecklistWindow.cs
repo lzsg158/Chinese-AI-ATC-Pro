@@ -27,7 +27,7 @@ public sealed class CopilotChecklistWindow : Window
     private readonly HostChecklistAircraftLinkTracker? _linkTracker;
     private readonly DispatcherTimer? _linkTimer;
     private readonly TextBlock _identityText = new() { Text = "机模身份尚未读取。", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
-    private readonly TextBlock _linkStatus = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0), Foreground = Brushes.DimGray };
+    private readonly TextBlock _linkStatus = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0), Foreground = Brushes.LightSteelBlue };
     private string? _currentAircraftTitle;
     private readonly ComboBox _aircraftClass = new() { SelectedIndex = 0, Margin = new Thickness(0, 2, 0, 0) };
     private readonly ComboBox _phase = new() { SelectedIndex = 0, Margin = new Thickness(0, 2, 0, 0) };
@@ -125,7 +125,7 @@ public sealed class CopilotChecklistWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = "提示：阶段回退会清除该阶段及后续阶段的确认；报告复飞会重置进近和着陆并回到进近阶段；切换机型类别会清空全部确认。切换到进近或着陆且仍有未确认的着陆构型项时，下方会显示提醒。",
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = Brushes.DimGray
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = Brushes.LightSteelBlue
         });
 
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -328,7 +328,7 @@ public sealed class CopilotChecklistWindow : Window
             _reminder.Text = snapshot.LandingConfigurationReminder is null
                 ? "着陆构型提醒：无待确认项。"
                 : snapshot.LandingConfigurationReminder;
-            _reminder.Foreground = snapshot.LandingConfigurationReminder is null ? Brushes.DimGray : Brushes.DarkRed;
+            _reminder.Foreground = snapshot.LandingConfigurationReminder is null ? Brushes.LightSteelBlue : Brushes.LightCoral;
             _items.ItemsSource = snapshot.Items.Select(item =>
                 $"{StatusLabel(item.Status)}{(item.IsCurrent ? "  ← 当前" : string.Empty)}  {item.Definition.Prompt}  → {item.Definition.ExpectedResponse}").ToArray();
             var current = snapshot.Items.FirstOrDefault(item => item.IsCurrent);

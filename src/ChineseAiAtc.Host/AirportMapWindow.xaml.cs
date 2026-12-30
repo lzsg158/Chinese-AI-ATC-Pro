@@ -16,11 +16,31 @@ public partial class AirportMapWindow : Window
     private AirportMapViewResult? _map;
     private bool _suppressLayerEvents;
 
-    public AirportMapWindow(HostAirportMapWorkspace workspace)
+    public AirportMapWindow(
+        HostAirportMapWorkspace workspace,
+        Func<HostCurrentAirportObservation?>? currentAirportProvider = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         InitializeComponent();
         _workspace = workspace;
+        // Automatic load attempt on open, using the existing current-airport
+        // identification. No bundled reliable geometry source exists yet,
+        // so report that honestly instead of drawing a shell map.
+        var current = currentAirportProvider?.Invoke();
+        StatusText.Text = current is { IsIdentified: true }
+            ? $"当前机场已识别：{current.AirportName ?? current.MatchedIcao ?? current.AirportRecordId}。" +
+              "动态机场识别及设施加载等待 PC-01 正式接口，地图未自动加载；可在高级模式中选择手工请求文件。"
+            : "尚未识别当前机场：请先连接 MSFS 2024 并进入飞行。" +
+              "动态机场识别及设施加载等待 PC-01 正式接口，地图未自动加载；可在高级模式中选择手工请求文件。";
+    }
+
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var visible = AdvancedModeCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        RequestPanel.Visibility = visible;
+        EvaluationPanel.Visibility = visible;
     }
 
     private void BrowseButton_Click(object sender, RoutedEventArgs e)

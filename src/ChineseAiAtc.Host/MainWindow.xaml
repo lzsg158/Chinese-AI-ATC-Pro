@@ -336,7 +336,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Border Style="{StaticResource GroupIcon}" Background="#FFFFFF">
-                                        <TextBlock Text="塔" Foreground="#1E88FF" FontSize="15" FontWeight="Bold"
+                                        <TextBlock Text="塔" Foreground="#7FD3FF" FontSize="15" FontWeight="Bold"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="管制台" Foreground="White" FontSize="19"
@@ -361,7 +361,7 @@
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="航线与计划" VerticalAlignment="Center"
                                                Margin="10,0,0,0" FontSize="17" />
-                                    <TextBlock Grid.Column="2" Text="7" Foreground="#8FA7BF" FontSize="14"
+                                    <TextBlock x:Name="SidebarCountFlight" Grid.Column="2" Text="11" Foreground="#8FA7BF" FontSize="14"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="›" Foreground="#8FA7BF" FontSize="18"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -381,7 +381,7 @@
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="通话与广播" VerticalAlignment="Center"
                                                Margin="10,0,0,0" FontSize="17" />
-                                    <TextBlock Grid.Column="2" Text="9" Foreground="#8FA7BF" FontSize="14"
+                                    <TextBlock x:Name="SidebarCountComms" Grid.Column="2" Text="10" Foreground="#8FA7BF" FontSize="14"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="›" Foreground="#8FA7BF" FontSize="18"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -401,7 +401,7 @@
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="飞行工具" VerticalAlignment="Center"
                                                Margin="10,0,0,0" FontSize="17" />
-                                    <TextBlock Grid.Column="2" Text="5" Foreground="#8FA7BF" FontSize="14"
+                                    <TextBlock x:Name="SidebarCountTools" Grid.Column="2" Text="5" Foreground="#8FA7BF" FontSize="14"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="›" Foreground="#8FA7BF" FontSize="18"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -421,7 +421,7 @@
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="记录与分析" VerticalAlignment="Center"
                                                Margin="10,0,0,0" FontSize="17" />
-                                    <TextBlock Grid.Column="2" Text="5" Foreground="#8FA7BF" FontSize="14"
+                                    <TextBlock x:Name="SidebarCountRecords" Grid.Column="2" Text="6" Foreground="#8FA7BF" FontSize="14"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="›" Foreground="#8FA7BF" FontSize="18"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -439,9 +439,9 @@
                                         <TextBlock Text="设" Foreground="White" FontSize="14" FontWeight="Bold"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <TextBlock Grid.Column="1" Text="设置与诊断" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="1" Text="设置" VerticalAlignment="Center"
                                                Margin="10,0,0,0" FontSize="17" />
-                                    <TextBlock Grid.Column="2" Text="7" Foreground="#8FA7BF" FontSize="14"
+                                    <TextBlock x:Name="SidebarCountSettings" Grid.Column="2" Text="3" Foreground="#8FA7BF" FontSize="14"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="›" Foreground="#8FA7BF" FontSize="18"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -469,6 +469,9 @@
                             <TextBlock x:Name="MainConnectStatusText" TextWrapping="Wrap"
                                        Foreground="#A9C0D8" FontSize="12" Margin="0,8,0,0"
                                        Text="未连接。先打开 MSFS 2024 进入飞行，再点一键连接。" />
+                            <TextBlock x:Name="SidebarConnectionDetailText" TextWrapping="Wrap"
+                                       Foreground="#FFD9A0" FontSize="12" Margin="0,8,0,0"
+                                       Visibility="Collapsed" />
                             <Grid Margin="0,14,0,0">
                                 <StackPanel>
                                     <TextBlock Text="网吧模式" Foreground="#EAF3FF" FontSize="14" />
@@ -687,7 +690,7 @@
                                     <StackPanel>
                                         <TextBlock x:Name="ToolsHeaderText" Text="工具" Foreground="White"
                                                    FontSize="24" FontWeight="Bold" />
-                                        <TextBlock Text="离线功能入口与本地会话管理；真实 MSFS/COM/语音仍须电脑验证。"
+                                        <TextBlock x:Name="ToolsSubtitleText" Text="选择一个功能开始。"
                                                    Foreground="#9FB6CE" FontSize="13" Margin="0,4,0,0" />
                                     </StackPanel>
                                     <Button Content="返回管制台" Style="{StaticResource GhostPill}"
@@ -696,21 +699,135 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="#F00B1D2F" CornerRadius="14" Padding="14" Margin="0,0,0,12">
-                                <Grid>
-                                    <TextBlock TextWrapping="Wrap" Foreground="#C9DBEE"
-                                               Text="Host 桌面端：可手动管理离线会话、手动建立 Bridge 交通会话并查看本地通话历史。真实 MSFS 2024、COM、语音与安装环境需要按 PC 验证流程实机确认；本页不代表实机验收。" />
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                                VerticalAlignment="Center" Margin="16,0,0,0">
-                                        <TextBlock Text="通话语言" VerticalAlignment="Center"
-                                                   Foreground="#C9DBEE" />
+                            <Border x:Name="FunctionEntryBorder" Background="#F00B1D2F" CornerRadius="14" Padding="18,16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="功能" Foreground="White" FontSize="20" FontWeight="Bold"
+                                               Margin="0,0,0,10" />
+                                    <WrapPanel x:Name="ToolsGroupFlightPlan">
+                                        <Button Style="{StaticResource ToolButton}" Content="飞行计划..." ToolTip="用 SimBrief 或手动输入填写计划，确认后设为当前计划"
+                                                Click="UnifiedFlightPlanButton_Click" />
+                                        <Button x:Name="ManualRouteButton" Style="{StaticResource ToolButton}"
+                                                Content="手动计划草稿..." ToolTip="本地草稿，尚未激活为当前计划" Click="ManualRouteButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="SimBrief 导入..." ToolTip="旧入口：读取本机 OFP 或 SimBrief 预览"
+                                                Click="SimBriefButton_Click" />
+                                        <Button x:Name="FlightPlanConfirmationButton" Style="{StaticResource ToolButton}"
+                                                Content="飞行计划确认..." ToolTip="核对多来源计划差异，导航身份未验证时明确标注" Click="FlightPlanConfirmationButton_Click" />
+                                        <Button x:Name="RoutePreviewButton" Style="{StaticResource ToolButton}"
+                                                Content="航线预览..." ToolTip="查看航线区调与放行结果；手填技术材料在高级设置" Click="RoutePreviewButton_Click" />
+                                        <Button x:Name="CoverageButton" Style="{StaticResource ToolButton}"
+                                                Content="机场与频率覆盖..." ToolTip="查看频率覆盖与机场映射的真实计数" Click="CoverageButton_Click" />
+                                        <Button x:Name="RouteMapButton" Style="{StaticResource ToolButton}"
+                                                Content="航线地图..." ToolTip="计划航线、实际轨迹与已核实进度" Click="RouteMapButton_Click" />
+                                        <Button x:Name="AirportMapButton" Style="{StaticResource ToolButton}"
+                                                Content="机场地图..." ToolTip="机场设施地图；无可靠数据时明确标注" Click="AirportMapButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}"
+                                                Content="2D 机场地面图..." ToolTip="地面设施图；导入本地几何文件在窗口内完成" Click="AirportGroundMapButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}"
+                                                Content="3D 机场地面图..." ToolTip="地面设施三维视图，无可靠几何时回退 2D" Click="AirportGround3DButton_Click" />
+                                        <Button x:Name="CurrentAirportButton" Style="{StaticResource ToolButton}"
+                                                Content="当前机场..." ToolTip="按已核验映射自动识别当前机场与席位频率" Click="CurrentAirportButton_Click" />
+                                    </WrapPanel>
+                                    <WrapPanel x:Name="ToolsGroupComms" Visibility="Collapsed">
+                                        <Button x:Name="RadioPanelButton" Style="{StaticResource ToolButton}"
+                                                Content="无线电面板..." ToolTip="当前席位、电台频率、移交与快捷键" Click="RadioPanelButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="语音设置..." ToolTip="语音识别配置；真实服务接入状态在窗口内标注"
+                                                Click="SpeechSettingsButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="语音合成..." ToolTip="语音合成配置；真实服务接入状态在窗口内标注"
+                                                Click="TtsSettingsButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="复诵控制..." ToolTip="自动、点击或按键复诵设置"
+                                                Click="ReadbackButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="机长广播..." ToolTip="机长广播，自动或手动播报"
+                                                Click="CaptainAnnouncementButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="客舱广播..." ToolTip="客舱广播，自动或手动播报"
+                                                Click="CabinAnnouncementButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="送餐广播..." ToolTip="送餐广播，巡航阶段可自动开始"
+                                                Click="MealServiceButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="目的地介绍..." ToolTip="进近前播报一次目的地介绍"
+                                                Click="DestinationIntroductionButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="候机楼广播..." ToolTip="开始登机、催促登机与到达广播"
+                                                Click="TerminalAnnouncementButton_Click" />
+                                        <Button x:Name="AtisPlaybackButton" Style="{StaticResource ToolButton}"
+                                                Content="ATIS 播报..." ToolTip="机场情报广播；无真实播放时明确标注" Click="AtisPlaybackButton_Click" />
+                                    </WrapPanel>
+                                    <WrapPanel x:Name="ToolsGroupFlightTools" Visibility="Collapsed">
+                                        <Button Style="{StaticResource ToolButton}" Content="机模兼容..." ToolTip="检查当前机模能力，未知能力自动降级"
+                                                Click="AircraftCompatibilityButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="自动推出..." ToolTip="可选自动推出，默认关闭，需明确启用"
+                                                Click="PushbackButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="检查单..." ToolTip="副驾驶检查单，自动读项不自动确认"
+                                                Click="ChecklistButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="性能播报..." ToolTip="起飞性能播报，数值需飞行员核对"
+                                                Click="TakeoffPerformanceButton_Click" />
+                                        <Button x:Name="WeatherButton" Style="{StaticResource ToolButton}"
+                                                Content="天气面板..." ToolTip="本机环境采样与机场天气观测" Click="WeatherButton_Click" />
+                                    </WrapPanel>
+                                    <WrapPanel x:Name="ToolsGroupRecords" Visibility="Collapsed">
+                                        <Button x:Name="HistoryButton" Style="{StaticResource ToolButton}"
+                                                Content="通话历史..." ToolTip="查询本地通话与复诵记录" IsEnabled="False"
+                                                Click="HistoryButton_Click" />
+                                        <Button x:Name="FlightRecordsButton" Style="{StaticResource ToolButton}"
+                                                Content="航班记录..." ToolTip="本地航班记录查询与导出" Click="FlightRecordsButton_Click" />
+                                        <Button x:Name="CloudBackupButton" Style="{StaticResource ToolButton}"
+                                                Content="云备份目录..." ToolTip="把记录备份到本机或已同步文件夹，不连接云服务" Click="CloudBackupButton_Click" />
+                                        <Button x:Name="CrewEventsButton" Style="{StaticResource ToolButton}"
+                                                Content="飞行事件..." ToolTip="机组与客舱事件记录" Click="CrewEventsButton_Click" />
+                                        <Button x:Name="FlightReplayButton" Style="{StaticResource ToolButton}"
+                                                Content="航班回放..." ToolTip="只读回放本地航班记录" Click="FlightReplayButton_Click" />
+                                        <Button x:Name="LandingAnalysisButton" Style="{StaticResource ToolButton}"
+                                                Content="着陆分析..." ToolTip="分析本地着陆记录，缺测明确标注" Click="LandingAnalysisButton_Click" />
+                                    </WrapPanel>
+                                    <WrapPanel x:Name="ToolsGroupDiagnostics" Visibility="Collapsed">
+                                        <Button Style="{StaticResource ToolButton}" Content="账户..." ToolTip="登录、注册与找回密码；可继续本地基础管制"
+                                                Click="AccountButton_Click" />
+                                        <Button x:Name="AudioSettingsButton" Style="{StaticResource ToolButton}"
+                                                Content="音频设置..." ToolTip="各角色音量、语速与输出通道" IsEnabled="False"
+                                                Click="AudioSettingsButton_Click" />
+                                        <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center" Margin="0,0,10,10">
+                                        <TextBlock Text="通话语言：" VerticalAlignment="Center"
+                                        Foreground="#C9DBEE" />
                                         <ComboBox x:Name="PhraseologyLanguageCombo" Width="110" Margin="8,0,0,0"
-                                                  SelectionChanged="PhraseologyLanguageCombo_SelectionChanged" />
+                                        SelectionChanged="PhraseologyLanguageCombo_SelectionChanged" />
+                                        </StackPanel>
+                                        <Button Style="{StaticResource ToolButton}" Content="高级设置..." ToolTip="连接、会话与技术诊断工具，普通飞行不需要；包含一键诊断、自动化联动控制台、许可审核预览、外部航班、音频队列控制台与功能目录"
+                                                Click="AdvancedSettingsButton_Click" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+<Border x:Name="DashboardPanel" Background="#F00B1D2F" CornerRadius="14" Padding="14" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="当前状态" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="DashboardConnectionText" TextWrapping="Wrap" Text="连接：未连接。" />
+                                    <TextBlock x:Name="DashboardStationText" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="当前席位：未选择会话。" />
+                                    <TextBlock x:Name="DashboardAirportText" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="当前机场：未识别（未连接 Bridge 或无有效遥测）。" />
+                                    <TextBlock x:Name="DashboardExchangeText" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="收发：无活动会话。" />
+                                    <TextBlock x:Name="DashboardRadioText" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="电台：无活动会话。" />
+                                    <TextBlock x:Name="DashboardTakeoverText" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="接管：未选择会话。" />
+                                    <TextBlock x:Name="DashboardIssuesText" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Foreground="#FF9AA8" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button x:Name="PilotTakeoverReleaseButton" Padding="8,3" Content="解除接管"
+                                                ToolTip="飞行员确认解除接管；不会自动重新开启自动驾驶联动或恢复已撤销的语音引导。"
+                                                Click="PilotTakeoverReleaseButton_Click" />
                                     </StackPanel>
-                                </Grid>
+                                </StackPanel>
                             </Border>
 
-                            <GroupBox Header="MSFS 2024 Bridge（实验性本机接入）" Foreground="White"
+                                                        <StackPanel x:Name="AdvancedPanel" Visibility="Collapsed">
+                                <Border Background="#3A2E14" CornerRadius="14" BorderBrush="#E0A040"
+                                        BorderThickness="1" Padding="18,14" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="高级设置" Foreground="White" FontSize="20" FontWeight="Bold" />
+                                        <TextBlock Text="这里集中连接、会话与技术诊断工具。普通飞行不需要修改这些内容；改动前请确认你知道它会影响什么。"
+                                                   Foreground="#FFD9A0" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+<GroupBox Header="模拟器连接（高级）" Foreground="White"
                                       Margin="0,0,0,12" Padding="10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -743,30 +860,7 @@
                                 </Grid>
                             </GroupBox>
 
-                            <Border Background="#F00B1D2F" CornerRadius="14" Padding="14" Margin="0,0,0,12">
-                                <StackPanel>
-                                    <TextBlock x:Name="DashboardConnectionText" TextWrapping="Wrap" Text="连接：未连接。" />
-                                    <TextBlock x:Name="DashboardStationText" TextWrapping="Wrap" Margin="0,2,0,0"
-                                               Text="当前席位：未选择会话。" />
-                                    <TextBlock x:Name="DashboardAirportText" TextWrapping="Wrap" Margin="0,2,0,0"
-                                               Text="当前机场：未识别（未连接 Bridge 或无有效遥测）。" />
-                                    <TextBlock x:Name="DashboardExchangeText" TextWrapping="Wrap" Margin="0,2,0,0"
-                                               Text="收发：无活动会话。" />
-                                    <TextBlock x:Name="DashboardRadioText" TextWrapping="Wrap" Margin="0,2,0,0"
-                                               Text="电台：无活动会话。" />
-                                    <TextBlock x:Name="DashboardTakeoverText" TextWrapping="Wrap" Margin="0,2,0,0"
-                                               Text="接管：未选择会话。" />
-                                    <TextBlock x:Name="DashboardIssuesText" TextWrapping="Wrap" Margin="0,4,0,0"
-                                               Foreground="#FF9AA8" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <Button x:Name="PilotTakeoverReleaseButton" Padding="8,3" Content="解除接管"
-                                                ToolTip="飞行员确认解除接管；不会自动重新开启自动驾驶联动或恢复已撤销的语音引导。"
-                                                Click="PilotTakeoverReleaseButton_Click" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-
-                            <GroupBox Header="新建离线航空器会话" Foreground="White" Padding="10" Margin="0,0,0,12">
+                            <GroupBox Header="新建本地调试会话" Foreground="White" Padding="10" Margin="0,0,0,12">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="100" />
@@ -790,7 +884,7 @@
                                 </Grid>
                             </GroupBox>
 
-                            <GroupBox Header="已注册会话" Foreground="White" Margin="0,0,0,12" Padding="10">
+                            <GroupBox Header="会话调试" Foreground="White" Margin="0,0,0,12" Padding="10">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -858,7 +952,7 @@
                                 </Grid>
                             </GroupBox>
 
-                            <GroupBox Header="Bridge 交通目标（完整/部分快照均明确标注）" Foreground="White"
+                            <GroupBox Header="模拟器交通目标（调试）" Foreground="White"
                                       Margin="0,0,0,12" Padding="10" Height="230">
                                 <Grid>
                                     <Grid.RowDefinitions>
@@ -906,98 +1000,35 @@
                                 </Grid>
                             </GroupBox>
 
-                            <Border Background="#F00B1D2F" CornerRadius="14" Padding="18,16" Margin="0,0,0,12">
+                                                        <Border Background="#F00B1D2F" CornerRadius="14" Padding="18,16" Margin="0,0,0,12">
                                 <StackPanel>
-                                    <TextBlock Text="功能入口" Foreground="White" FontSize="20" FontWeight="Bold"
-                                               Margin="0,0,0,10" />
-                                    <WrapPanel x:Name="ToolsGroupFlightPlan">
-                                        <Button Style="{StaticResource ToolButton}" Content="飞行计划..."
-                                                Click="UnifiedFlightPlanButton_Click" />
-                                        <Button x:Name="ManualRouteButton" Style="{StaticResource ToolButton}"
-                                                Content="手动计划..." Click="ManualRouteButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="SimBrief 导入..."
-                                                Click="SimBriefButton_Click" />
-                                        <Button x:Name="FlightPlanConfirmationButton" Style="{StaticResource ToolButton}"
-                                                Content="飞行计划确认..." Click="FlightPlanConfirmationButton_Click" />
-                                        <Button x:Name="RoutePreviewButton" Style="{StaticResource ToolButton}"
-                                                Content="航线预览..." Click="RoutePreviewButton_Click" />
-                                        <Button x:Name="CoverageButton" Style="{StaticResource ToolButton}"
-                                                Content="覆盖面板..." Click="CoverageButton_Click" />
-                                        <Button x:Name="RouteMapButton" Style="{StaticResource ToolButton}"
-                                                Content="航线地图..." Click="RouteMapButton_Click" />
-                                        <Button x:Name="AirportMapButton" Style="{StaticResource ToolButton}"
-                                                Content="机场地图..." Click="AirportMapButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}"
-                                                Content="2D 机场地面图..." Click="AirportGroundMapButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}"
-                                                Content="3D 机场地面图..." Click="AirportGround3DButton_Click" />
-                                        <Button x:Name="CurrentAirportButton" Style="{StaticResource ToolButton}"
-                                                Content="当前机场..." Click="CurrentAirportButton_Click" />
-                                    </WrapPanel>
-                                    <WrapPanel x:Name="ToolsGroupComms" Visibility="Collapsed">
-                                        <Button x:Name="RadioPanelButton" Style="{StaticResource ToolButton}"
-                                                Content="无线电面板..." Click="RadioPanelButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="语音设置..."
-                                                Click="SpeechSettingsButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="语音合成..."
-                                                Click="TtsSettingsButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="复诵控制..."
-                                                Click="ReadbackButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="机长广播..."
-                                                Click="CaptainAnnouncementButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="客舱广播..."
-                                                Click="CabinAnnouncementButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="送餐广播..."
-                                                Click="MealServiceButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="目的地介绍..."
-                                                Click="DestinationIntroductionButton_Click" />
-                                        <Button x:Name="AtisPlaybackButton" Style="{StaticResource ToolButton}"
-                                                Content="ATIS播报..." Click="AtisPlaybackButton_Click" />
-                                    </WrapPanel>
-                                    <WrapPanel x:Name="ToolsGroupFlightTools" Visibility="Collapsed">
-                                        <Button Style="{StaticResource ToolButton}" Content="机模兼容..."
-                                                Click="AircraftCompatibilityButton_Click" />
-                                        <Button x:Name="AutomationConsoleButton" Style="{StaticResource ToolButton}"
-                                                Content="自动化联动..." Click="AutomationConsoleButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="检查单..."
-                                                Click="ChecklistButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="性能播报..."
-                                                Click="TakeoffPerformanceButton_Click" />
-                                        <Button x:Name="WeatherButton" Style="{StaticResource ToolButton}"
-                                                Content="天气面板..." Click="WeatherButton_Click" />
-                                    </WrapPanel>
-                                    <WrapPanel x:Name="ToolsGroupRecords" Visibility="Collapsed">
-                                        <Button x:Name="FlightRecordsButton" Style="{StaticResource ToolButton}"
-                                                Content="航班记录..." Click="FlightRecordsButton_Click" />
-                                        <Button x:Name="CloudBackupButton" Style="{StaticResource ToolButton}"
-                                                Content="云备份目录..." Click="CloudBackupButton_Click" />
-                                        <Button x:Name="CrewEventsButton" Style="{StaticResource ToolButton}"
-                                                Content="飞行事件..." Click="CrewEventsButton_Click" />
-                                        <Button x:Name="FlightReplayButton" Style="{StaticResource ToolButton}"
-                                                Content="航班回放..." Click="FlightReplayButton_Click" />
-                                        <Button x:Name="LandingAnalysisButton" Style="{StaticResource ToolButton}"
-                                                Content="着陆分析..." Click="LandingAnalysisButton_Click" />
-                                    </WrapPanel>
-                                    <WrapPanel x:Name="ToolsGroupDiagnostics" Visibility="Collapsed">
+                                    <TextBlock Text="诊断工具" Foreground="White" FontSize="20" FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <TextBlock Text="以下工具面向排障与数据核对。未接入真实服务的功能会在窗口内明确标注，不会冒充完成。"
+                                               Foreground="#9FB6CE" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <WrapPanel x:Name="ToolsGroupAdvanced">
                                         <Button x:Name="ModulePagesButton" Style="{StaticResource ToolButton}"
-                                                Content="功能页..." Click="ModulePagesButton_Click" />
-                                        <Button x:Name="HistoryButton" Style="{StaticResource ToolButton}"
-                                                Content="通话历史..." IsEnabled="False"
-                                                Click="HistoryButton_Click" />
-                                        <Button x:Name="AudioSettingsButton" Style="{StaticResource ToolButton}"
-                                                Content="音频设置..." IsEnabled="False"
-                                                Click="AudioSettingsButton_Click" />
-                                        <Button Style="{StaticResource ToolButton}" Content="音频控制台..."
-                                                Click="AudioConsoleButton_Click" />
+                                                Content="功能目录..." ToolTip="全部模块目录与可用状态"
+                                                Click="ModulePagesButton_Click" />
+                                        <Button x:Name="AutomationConsoleButton" Style="{StaticResource ToolButton}"
+                                                Content="自动化联动控制台..." ToolTip="高级诊断：以技术载荷调用自动化协调器"
+                                                Click="AutomationConsoleButton_Click" />
                                         <Button x:Name="ClearanceReviewButton" Style="{StaticResource ToolButton}"
-                                                Content="许可审核..." Click="ClearanceReviewButton_Click" />
+                                                Content="许可审核预览..." ToolTip="高级诊断：只读审核，不发出许可"
+                                                Click="ClearanceReviewButton_Click" />
                                         <Button x:Name="ExternalTrafficButton" Style="{StaticResource ToolButton}"
-                                                Content="外部航班..." Click="ExternalTrafficButton_Click" />
+                                                Content="外部航班（接口预留）..." ToolTip="当前没有外部数据源，只显示未接入状态"
+                                                Click="ExternalTrafficButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="音频队列控制台..."
+                                                ToolTip="高级诊断：验证音频队列与状态，不产生声音"
+                                                Click="AudioConsoleButton_Click" />
                                         <Button x:Name="DiagnosticsButton" Style="{StaticResource ToolButton}"
-                                                Content="一键诊断..." Click="DiagnosticsButton_Click" />
+                                                Content="一键诊断..." ToolTip="导出脱敏系统诊断报告"
+                                                Click="DiagnosticsButton_Click" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

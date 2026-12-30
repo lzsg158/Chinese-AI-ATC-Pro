@@ -14,7 +14,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="本窗口只读取本地航班记录进行回放，不修改或补写记录，不连接 MSFS，也不发送许可、频率、COM 或自动驾驶指令。暂停、定位和变速只移动回放时钟；序列缺口会明确标出。" />
 
         <Grid Grid.Row="1" Margin="0,10,0,0">
@@ -87,7 +87,7 @@
                             <ColumnDefinition Width="2*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border BorderBrush="#C8D0DA" BorderThickness="1" Background="#F7F9FC">
+                        <Border BorderBrush="#2B4A66" BorderThickness="1" Background="#0F2438">
                             <Canvas x:Name="TrackCanvas" Width="760" Height="360" ClipToBounds="True" />
                         </Border>
                         <DataGrid x:Name="TrackGrid" Grid.Column="1" Margin="10,0,0,0"
@@ -152,6 +152,6 @@
             </TabItem>
         </TabControl>
 
-        <TextBlock x:Name="StatusText" Grid.Row="6" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#555" />
+        <TextBlock x:Name="StatusText" Grid.Row="6" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#A9C0D8" />
     </Grid>
 </Window>

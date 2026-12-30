@@ -117,7 +117,8 @@ public partial class MainWindow : Window
         ("comms", "通话与广播", "ToolsGroupComms"),
         ("tools", "飞行工具", "ToolsGroupFlightTools"),
         ("records", "记录与分析", "ToolsGroupRecords"),
-        ("diag", "设置与诊断", "ToolsGroupDiagnostics")
+        ("diag", "设置", "ToolsGroupDiagnostics"),
+        ("advanced", "高级设置", "ToolsGroupAdvanced")
     ];
 
     private static IAiIntentCandidateProvider BuildAiProvider()
@@ -448,8 +449,8 @@ public partial class MainWindow : Window
         _bridgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _bridgeTimer.Tick += BridgeTimer_Tick;
 
-        AppendLog("Host 开发预览已启动；当前未连接 MSFS 2024。");
-        AppendLog("可手动添加离线会话，或通过上方 Bridge 控件读取本机遥测。");
+        AppendLog("Chinese AI ATC Pro 已启动；当前未连接 MSFS 2024。");
+        AppendLog("连接模拟器后将自动建立本机航班；手动调试会话在“设置 → 高级设置”中。");
         AppendLog(historyStartupMessage);
         AppendLog(clearanceStartupMessage);
         AppendLog(handoffStartupMessage);
@@ -461,8 +462,23 @@ public partial class MainWindow : Window
         AppendLog(coverageStartupMessage);
         AppendLog(radioPanelStartupMessage);
         AppendLog(safeExitStartupMessage);
+        UpdateSidebarCounts();
         UpdateDashboard();
     }
+
+    private void UpdateSidebarCounts()
+    {
+        SidebarCountFlight.Text = CountToolButtons("ToolsGroupFlightPlan");
+        SidebarCountComms.Text = CountToolButtons("ToolsGroupComms");
+        SidebarCountTools.Text = CountToolButtons("ToolsGroupFlightTools");
+        SidebarCountRecords.Text = CountToolButtons("ToolsGroupRecords");
+        SidebarCountSettings.Text = CountToolButtons("ToolsGroupDiagnostics");
+    }
+
+    private string CountToolButtons(string panelName) =>
+        FindName(panelName) is Panel panel
+            ? panel.Children.OfType<Button>().Count().ToString()
+            : "0";
 
     private void AddAircraftButton_Click(object sender, RoutedEventArgs e)
     {
@@ -804,8 +820,8 @@ public partial class MainWindow : Window
                 (string.IsNullOrWhiteSpace(failure) ? string.Empty : $" 最近错误：{failure}"));
             _dashboardConnection = DashboardConnectionState.Disconnected;
             _dashboardConnectionDetail = string.IsNullOrWhiteSpace(failure)
-                ? null
-                : $"最近错误：{failure}";
+                ? "正在等待模拟器连接：请确认 MSFS 2024 已启动并进入飞行。"
+                : $"尚未连接模拟器：{failure} 请确认 MSFS 2024 已启动并进入飞行。";
             UpdateDashboard();
             return;
         }
@@ -984,6 +1000,19 @@ public partial class MainWindow : Window
                     if (handoffReadback == ReadbackStatus.Correct && result.AircraftKey is { } handoffKey
                         && _workspace.RadioHandoffs is { } handoffWorkspace)
                     {
+                        // Manual transfer mode: readback alone must not tune.
+                        // Wait for the configured frequency-transfer key (F10).
+                        var snapshot = new HostReadbackWorkspace(_workspace).GetSnapshot(handoffKey);
+                        if (snapshot is { FrequencyTransferMode: FrequencyTransferMode.Manual,
+                                IsHandoffTransferAuthorized: false })
+                        {
+                            StatusText.Text = "移交复诵通过。当前为手动转频，请按转频键 "
+                                + (_radioPanel?.Shortcuts.FrequencyTransferKey ?? "F10")
+                                + " 授权后自动调谐并换席。";
+                            AppendLog(StatusText.Text);
+                        }
+                        else
+                        {
                         var previous = _workspace.GetSummary(handoffKey);
                         StatusText.Text = "移交复诵通过，正在核验备用调谐及激活回执。";
                         _isSending = true;
@@ -995,6 +1024,7 @@ public partial class MainWindow : Window
                         AppendLog(handoff.Describe());
                         if (handoff.Stage == HostHandoffStage.Completed && previous is not null)
                             TryRecordStationChange(handoffKey, previous.SessionId, previous.ActiveStation);
+                        }
                     }
                 }
                 else if (result.Response!.ClearanceReadbackStatus is { } readback)
@@ -1237,6 +1267,19 @@ public partial class MainWindow : Window
     {
         MainConnectStatusText.Text = mainStatus;
         BridgeStatusText.Text = detailStatus ?? mainStatus;
+        // Product UI wiring only: mirror the one-click coordinator's status
+        // into the sidebar failure line so reasons stay on the main console.
+        var isFailure = mainStatus.Contains("失败", StringComparison.Ordinal)
+            || mainStatus.Contains("未找到", StringComparison.Ordinal)
+            || mainStatus.Contains("无效", StringComparison.Ordinal);
+        _dashboardConnectionDetail = isFailure ? mainStatus : _dashboardConnectionDetail;
+        if (SidebarConnectionDetailText is not null)
+        {
+            SidebarConnectionDetailText.Text = isFailure ? mainStatus : string.Empty;
+            SidebarConnectionDetailText.Visibility = isFailure
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
     }
 
     private void BridgeStationCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1544,6 +1587,15 @@ public partial class MainWindow : Window
         new PushbackWindow(workspace, selectedKey) { Owner = this }.ShowDialog();
     }
 
+    private void AccountButton_Click(object sender, RoutedEventArgs e) =>
+        new AccountWindow { Owner = this }.ShowDialog();
+
+    private void TerminalAnnouncementButton_Click(object sender, RoutedEventArgs e) =>
+        new TerminalAnnouncementWindow(_terminalAnnouncements) { Owner = this }.ShowDialog();
+
+    private void AdvancedSettingsButton_Click(object sender, RoutedEventArgs e) =>
+        ShowToolsGroup("advanced");
+
     private void ModulePagesButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new ModulePagesWindow(MainDashboardService.Pages) { Owner = this };
@@ -1649,6 +1701,13 @@ public partial class MainWindow : Window
         _activeToolsGroup = tag;
         ConsolePanel.Visibility = Visibility.Collapsed;
         ToolsPanel.Visibility = Visibility.Visible;
+        var advanced = tag == "advanced";
+        // Ordinary groups show the formal feature catalogue and current
+        // status only. Connection/session/debug controls live exclusively
+        // in the advanced view; no capability is removed.
+        FunctionEntryBorder.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
+        DashboardPanel.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
+        AdvancedPanel.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
         var title = "工具";
         foreach (var (groupTag, groupTitle, panelName) in ToolGroups)
         {
@@ -1667,7 +1726,17 @@ public partial class MainWindow : Window
                 }
             }
         }
-        ToolsHeaderText.Text = "工具 · " + title;
+        ToolsHeaderText.Text = title;
+        ToolsSubtitleText.Text = tag switch
+        {
+            "flight" => "填写并确认飞行计划，查看航线、机场与天气。",
+            "comms" => "无线电、复诵、ATIS 与各类广播。",
+            "tools" => "检查单、推出、性能与机模工具。",
+            "records" => "通话、航班记录、回放与分析都在本机。",
+            "diag" => "账户、音频与通话语言；技术工具在高级设置中。",
+            "advanced" => "连接、会话与技术诊断工具，普通飞行不需要修改。",
+            _ => "选择一个功能开始。"
+        };
     }
 
     private void SidebarSearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -1684,10 +1753,18 @@ public partial class MainWindow : Window
 
         ConsolePanel.Visibility = Visibility.Collapsed;
         ToolsPanel.Visibility = Visibility.Visible;
+        FunctionEntryBorder.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        AdvancedPanel.Visibility = Visibility.Collapsed;
         ToolsHeaderText.Text = "搜索 · " + query;
+        ToolsSubtitleText.Text = "包含高级设置中的诊断工具，入口会标注用途。";
         var matches = 0;
         foreach (var (_, _, panelName) in ToolGroups)
         {
+            // Advanced diagnostics are reached through the 高级设置 entry,
+            // whose tooltip carries their names for search.
+            if (panelName == "ToolsGroupAdvanced")
+                continue;
             if (FindName(panelName) is not Panel panel)
                 continue;
             panel.Visibility = Visibility.Visible;
@@ -1695,7 +1772,8 @@ public partial class MainWindow : Window
             {
                 if (child is not Button button)
                     continue;
-                var text = button.Content?.ToString() ?? string.Empty;
+                var text = (button.Content?.ToString() ?? string.Empty) + " " +
+                    (button.ToolTip?.ToString() ?? string.Empty);
                 var visible = text.Contains(query, StringComparison.OrdinalIgnoreCase);
                 button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
                 if (visible)
@@ -1817,6 +1895,13 @@ public partial class MainWindow : Window
                     _speech.TriggerReadback(selected.AircraftKey, ReadbackTrigger.PushToTalk);
                 return;
             }
+            if (IsShortcut(e.Key, keys.FrequencyTransferKey))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat && SessionGrid.SelectedItem is AtcSessionSummary selected)
+                    _ = AuthorizeManualTransferAsync(selected.AircraftKey);
+                return;
+            }
         }
         base.OnPreviewKeyDown(e);
     }
@@ -1830,6 +1915,42 @@ public partial class MainWindow : Window
             return;
         }
         base.OnPreviewKeyUp(e);
+    }
+
+    /// <summary>Manual frequency-transfer key: authorize the pending handoff
+    /// only after a correct readback, then run the same verified tune/activate
+    /// chain as automatic mode. Failure keeps the original station.</summary>
+    private async Task AuthorizeManualTransferAsync(string aircraftKey)
+    {
+        if (_isSending || _workspace.RadioHandoffs is not { } handoffWorkspace) return;
+        HandoffTransferAuthorizationResult authorization;
+        try
+        {
+            authorization = new HostReadbackWorkspace(_workspace)
+                .AuthorizeManualTransfer(aircraftKey, HandoffTransferTrigger.ManualShortcut);
+        }
+        catch (InvalidOperationException error)
+        {
+            StatusText.Text = error.Message;
+            return;
+        }
+        if (!authorization.IsAuthorized)
+        {
+            StatusText.Text = authorization.Message;
+            AppendLog(authorization.Message);
+            return;
+        }
+        var previous = _workspace.GetSummary(aircraftKey);
+        StatusText.Text = "手动转频已授权，正在核验备用调谐及激活回执。";
+        _isSending = true;
+        UpdateSelectedSession();
+        HostRadioHandoffStatus handoff;
+        try { handoff = await handoffWorkspace.ExecuteAuthorizedAsync(aircraftKey); }
+        finally { _isSending = false; UpdateSelectedSession(); }
+        StatusText.Text = handoff.Describe();
+        AppendLog(handoff.Describe());
+        if (handoff.Stage == HostHandoffStage.Completed && previous is not null)
+            TryRecordStationChange(aircraftKey, previous.SessionId, previous.ActiveStation);
     }
 
     private void ReadbackShortcutButton_Click(object sender, RoutedEventArgs e)
@@ -1846,6 +1967,18 @@ public partial class MainWindow : Window
         if (MessageInputPlaceholder is not null)
             MessageInputPlaceholder.Visibility = MessageInput.Text.Length == 0
                 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowConnectionFailure(string message)
+    {
+        // Connection failures are ordinary-user information: always surface
+        // them on the main console (sidebar + status), never only in
+        // advanced settings.
+        _dashboardConnection = DashboardConnectionState.Disconnected;
+        _dashboardConnectionDetail = message;
+        BridgeStatusText.Text = message;
+        AppendLog(message);
+        UpdateDashboard();
     }
 
     private void UpdateDashboard()
@@ -1891,6 +2024,14 @@ public partial class MainWindow : Window
         };
         HeaderConnectionText.Text = connectionShort;
         SidebarConnectionText.Text = connectionShort;
+        var connectionDetail = _dashboardConnectionDetail;
+        SidebarConnectionDetailText.Text = connectionDetail ?? string.Empty;
+        SidebarConnectionDetailText.Visibility = string.IsNullOrWhiteSpace(connectionDetail)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+        HeaderConnectionText.ToolTip = string.IsNullOrWhiteSpace(connectionDetail)
+            ? null
+            : connectionDetail;
         HeaderStationText.Text = selected is null
             ? "未选择"
             : AtcLabels.Station(selected.ActiveStation);
@@ -2068,7 +2209,9 @@ public partial class MainWindow : Window
 
     private void AirportMapButton_Click(object sender, RoutedEventArgs e)
     {
-        var window = new AirportMapWindow(new HostAirportMapWorkspace()) { Owner = this };
+        var window = new AirportMapWindow(
+            new HostAirportMapWorkspace(),
+            () => _currentAirport?.Current) { Owner = this };
         window.ShowDialog();
     }
 

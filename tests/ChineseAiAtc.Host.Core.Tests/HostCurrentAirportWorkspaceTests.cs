@@ -128,6 +128,22 @@ public sealed class HostCurrentAirportWorkspaceTests
         StringAssert.Contains(observation.Message, "项目频率计划未加载");
     }
 
+    [TestMethod]
+    public void DynamicIdentificationStatusIsReportedVerbatim()
+    {
+        var workspace = new HostCurrentAirportWorkspace(Catalog(), Ledger(Verified("CN-APT-0001", "ZAAA")), Plan());
+        var identified = workspace.Observe(Snapshot(40.01, 116.02), Now);
+        Assert.AreEqual("identified", identified.DynamicIdentificationStatus);
+        StringAssert.Contains(identified.Message, "动态识别状态 identified");
+        var unmatched = workspace.Observe(Snapshot(40.5, 116.0), Now);
+        Assert.AreEqual("facility-unavailable", unmatched.DynamicIdentificationStatus);
+        StringAssert.Contains(unmatched.Message, "设施未加载");
+        var (departure, destination) = workspace.ResolveFlightPlanAirports("ZAAA", "ZZZZ");
+        Assert.AreEqual("identified", departure.Status);
+        Assert.AreEqual("unresolved", destination.Status);
+        Assert.AreEqual(1, workspace.DynamicCoverage.DatabaseCoverage);
+    }
+
     private static AirportCatalog Catalog(
         params (string Id, string Name)[] records) =>
         new()

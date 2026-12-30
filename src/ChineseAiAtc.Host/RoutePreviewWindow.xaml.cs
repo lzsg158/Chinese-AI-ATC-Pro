@@ -27,14 +27,29 @@ public partial class RoutePreviewWindow : Window
         _activePlanProvider = activePlanProvider;
         _workspace.Load();
         PlanStatusText.Text = _workspace.LoadStatus;
-        SummaryText.Text = "尚未解析路线。请选择路线 JSON 和逐段责任席 JSON。";
-        StatusText.Text = "离线预览只读取正式频率计划 0.6.0，不连接 MSFS，不执行转频。";
+        SummaryText.Text = "尚未生成航线区调。确认飞行计划后点“一键自动生成并激活”。";
+        StatusText.Text = "本页只生成并校验航线区调，不连接模拟器，不执行转频。";
         var activePlan = activePlanProvider?.Invoke();
         ActivePlanText.Text = activePlan is null
-            ? "当前会话尚无已确认的飞行计划；请先在 SimBrief 窗口导入并确认计划。"
+            ? "当前会话尚无已确认的飞行计划；请先在“飞行计划”中导入或填写并确认计划。"
             : $"当前计划：{activePlan.Callsign ?? "未提供呼号"} "
                 + $"{activePlan.OriginIcao ?? "?"}→{activePlan.DestinationIcao ?? "?"}；"
                 + $"{activePlan.SourceDisclosure}；导航身份未验证。";
+        RefreshActiveRoute();
+    }
+
+    private void AdvancedModeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var advanced = AdvancedModeCheckBox.IsChecked == true;
+        AdvancedPanel.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
+        var technical = advanced ? Visibility.Visible : Visibility.Collapsed;
+        SegmentPositionIdColumn.Visibility = technical;
+        SegmentRadioColumn.Visibility = technical;
+        SegmentCombinedColumn.Visibility = technical;
+        SegmentCombinedWithColumn.Visibility = technical;
+        HandoffRouteColumn.Visibility = technical;
+        IssueCodeColumn.Visibility = technical;
+        IssuePositionColumn.Visibility = technical;
         RefreshActiveRoute();
     }
 
@@ -120,12 +135,12 @@ public partial class RoutePreviewWindow : Window
         var sha = ReviewShaBox.Text.Trim();
         if (catalogPath.Length == 0)
         {
-            PlanReleaseStatusText.Text = "请先在“放行 / 改航”页选择审核航线包 JSON 文件。";
+            PlanReleaseStatusText.Text = "请先在高级模式中选择审核航线包 JSON 文件。";
             return;
         }
         if (sha.Length == 0)
         {
-            PlanReleaseStatusText.Text = "请先在“放行 / 改航”页输入独立审核记录中的 SHA-256。";
+            PlanReleaseStatusText.Text = "请先在高级模式中输入独立审核记录中的 SHA-256。";
             return;
         }
 
@@ -229,18 +244,48 @@ public partial class RoutePreviewWindow : Window
         var active = _release.ActiveRoute(_flightKey);
         if (active is null)
         {
-            ActiveRouteText.Text =
-                $"当前会话/预览键：{_flightKey}。尚无生效的离线放行状态。";
+            ActiveRouteText.Text = "航线区调尚未激活。";
+            AutomaticResultGrid.ItemsSource = null;
+            ResultSummaryText.Text =
+                "尚未生成航线区调。确认飞行计划后点“一键自动生成并激活”，结果会显示在下方表格。";
             return;
         }
 
-        var assignments = string.Join("、", active.Assignments.Select(a => $"{a.LegIndex}→{a.PositionId}"));
+        var rows = new List<AutomaticRouteRow>();
+        for (var i = 0; i < active.Assignments.Count; i++)
+        {
+            var assignment = active.Assignments[i];
+            var leg = assignment.LegIndex >= 0 && assignment.LegIndex < active.Plan.Legs.Count
+                ? active.Plan.Legs[assignment.LegIndex]
+                : null;
+            var next = i + 1 < active.Assignments.Count
+                ? active.Assignments[i + 1].PositionId
+                : "到达后按进近/塔台指令";
+            rows.Add(new AutomaticRouteRow(
+                $"第 {assignment.LegIndex + 1} 段",
+                leg is null ? "航路待确认" : $"{leg.FromFixId} → {leg.ToFixId}",
+                assignment.PositionId,
+                i + 1 < active.Assignments.Count ? $"交接至 {next}" : next));
+        }
+        AutomaticResultGrid.ItemsSource = rows;
+        ResultSummaryText.Text =
+            $"已生成：{active.Plan.Legs.Count} 个航段、{rows.Count} 个责任席安排。" +
+            "频率与交接细节见“航段与频率”“席位交接”页；有问题时看“问题”页。";
+
         ActiveRouteText.Text =
-            $"当前会话/预览键：{_flightKey}\n" +
-            $"生效版本：{active.Stamp}\n" +
-            $"路线键：{active.RouteKey}\n" +
-            $"审核包 SHA-256：{active.CatalogSha256}\n" +
-            $"航段：{active.Plan.Legs.Count}；责任席：{assignments}";
+            $"航线区调已激活：{active.Plan.Legs.Count} 个航段，" +
+            $"{active.Assignments.Count} 个责任席安排。";
+        if (AdvancedModeCheckBox.IsChecked == true)
+        {
+            var assignments = string.Join("、",
+                active.Assignments.Select(a => $"{a.LegIndex}→{a.PositionId}"));
+            ActiveRouteText.Text +=
+                $"\n当前会话/预览键：{_flightKey}" +
+                $"\n生效版本：{active.Stamp}" +
+                $"\n路线键：{active.RouteKey}" +
+                $"\n审核包 SHA-256：{active.CatalogSha256}" +
+                $"\n责任席：{assignments}";
+        }
     }
 
     private void SelectRouteButton_Click(object sender, RoutedEventArgs e)
@@ -318,6 +363,9 @@ public partial class RoutePreviewWindow : Window
         text.AppendLine($"航段 {result.Segments.Count}，交接 {result.Handoffs.Count}，问题 {result.Issues.Count}。");
         return text.ToString();
     }
+
+    private sealed record AutomaticRouteRow(
+        string LegLabel, string RouteLabel, string PositionLabel, string NextLabel);
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

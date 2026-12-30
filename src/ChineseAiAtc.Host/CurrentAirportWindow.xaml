@@ -14,10 +14,10 @@
         <TextBlock x:Name="AirportHeadlineText" FontSize="20" FontWeight="SemiBold"
                    Text="当前机场：未识别" />
         <TextBlock Grid.Row="1" x:Name="AirportDetailText" Margin="0,6,0,0"
-                   TextWrapping="Wrap" Foreground="#0B5394"
+                   TextWrapping="Wrap" Foreground="#7FD3FF"
                    Text="等待本机遥测。" />
         <TextBlock Grid.Row="2" x:Name="AirportDataCountText" Margin="0,6,0,8"
-                   TextWrapping="Wrap" Foreground="#555555"
+                   TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="席位 0 · 区调 0 · 交接路线 0" />
 
         <TabControl Grid.Row="3">

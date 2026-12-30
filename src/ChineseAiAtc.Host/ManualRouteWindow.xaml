@@ -13,11 +13,11 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="本窗口只编辑窗口内的未解析手动计划草稿：起降机场取自内置机场目录，导航版本由操作员输入，航点保持原文。不读取 .PLN/EFB/SimBrief，不解析导航点，不启动、替换活动飞行计划，不写模拟器或电台。" />
 
         <TextBlock x:Name="CatalogStatusText" Grid.Row="1" Margin="0,10,0,0"
-                   TextWrapping="Wrap" Foreground="#0B5394" />
+                   TextWrapping="Wrap" Foreground="#7FD3FF" />
 
         <GroupBox Grid.Row="2" Header="草稿输入与整版审阅" Margin="0,12,0,0" Padding="8">
             <Grid>
@@ -52,7 +52,7 @@
                          Margin="6,8,0,0" Height="78" AcceptsReturn="True"
                          TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="5" Margin="6,4,0,0"
-                           TextWrapping="Wrap" Foreground="#555"
+                           TextWrapping="Wrap" Foreground="#A9C0D8"
                            Text="按顺序填写 2 至 256 个航点，航路写成独立的 via:航路名 项（位于前一个航点之后、后一个航点之前）；项之间用空格或换行分隔。标签不解析为导航点，重复标签按出现序号保留。" />
 
                 <StackPanel Grid.Row="3" Grid.ColumnSpan="6" Orientation="Horizontal" Margin="0,10,0,0">
@@ -109,7 +109,7 @@
                             IsEnabled="False" Click="MoveWaypointDownButton_Click" />
                 </StackPanel>
                 <TextBlock Grid.Row="2" Grid.ColumnSpan="6" Margin="0,6,0,0" TextWrapping="Wrap"
-                           Foreground="#555"
+                           Foreground="#A9C0D8"
                            Text="位置从 1 开始；“插入航点”放在该位置之前（航点数+1 表示末尾追加）。各操作只在当前草稿上生成候选并填入上方输入框，再在“修改预览”核对；只有点击“确认整版替换”才会改变当前草稿，仍不解析导航数据、不激活计划。" />
             </Grid>
         </GroupBox>
@@ -128,6 +128,6 @@
         </TabControl>
 
         <TextBlock x:Name="StatusText" Grid.Row="5" Margin="0,10,0,0"
-                   TextWrapping="Wrap" Foreground="#555" />
+                   TextWrapping="Wrap" Foreground="#A9C0D8" />
     </Grid>
 </Window>

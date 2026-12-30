@@ -20,7 +20,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="这里只保存豆包流式语音合成的非密钥设置。密钥不会写入设置文件，也不会显示在界面或日志中；请在启动 Host 前通过环境变量提供。当前仅完成离线配置与校验，真实云端合成仍未接通。" />
 
         <Grid Grid.Row="1" Margin="0,14,0,0">
@@ -97,15 +97,15 @@
         </StackPanel>
 
         <TextBlock Grid.Row="9" x:Name="CredentialText" Margin="0,12,0,0"
-                   TextWrapping="Wrap" Foreground="#555" />
+                   TextWrapping="Wrap" Foreground="#A9C0D8" />
 
         <TextBlock Grid.Row="10" x:Name="StatusText" Margin="0,8,0,0"
-                   TextWrapping="Wrap" Foreground="#7A4A00" />
+                   TextWrapping="Wrap" Foreground="#FFD9A0" />
 
-        <TextBlock Grid.Row="11" x:Name="ServiceStatusText" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="11" x:Name="ServiceStatusText" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="服务状态尚未检查；模型、音色与额度不会由本地配置推断为可用。" />
 
-        <TextBlock Grid.Row="12" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="12" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="环境变量名必须以 DOUBAO_TTS_ 开头。设置文件只保存变量名；真实合成适配器尚未接入。" />
     </Grid>
 </Window>

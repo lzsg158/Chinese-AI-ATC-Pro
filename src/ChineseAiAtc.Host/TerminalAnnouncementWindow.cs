@@ -48,7 +48,7 @@ public sealed class TerminalAnnouncementWindow : Window
         {
             Text = "机场来自项目机场目录（按 recordId 使用机场名/城市）。航班号、航空公司、目的地和登机口必须由你填写；缺项时自动退化为不含未确认信息的通用广播，不会编造。",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = System.Windows.Media.Brushes.DimGray
+            Foreground = System.Windows.Media.Brushes.LightSteelBlue
         });
         if (workspace.CatalogError is not null)
         {
@@ -84,7 +84,7 @@ public sealed class TerminalAnnouncementWindow : Window
         {
             Text = "说明：文案为项目原创模板，不代表真实航班、真实机场当前运行或真实广播语音；真实 TTS/音频/候机楼硬件需电脑验证。",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = System.Windows.Media.Brushes.DimGray,
+            Foreground = System.Windows.Media.Brushes.LightSteelBlue,
             Margin = new Thickness(0, 12, 0, 0)
         });
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };

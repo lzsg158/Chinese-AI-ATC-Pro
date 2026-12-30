@@ -15,7 +15,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="本窗口载入操作员选择的 ATIS 快照 JSON，由离线管理器生成或沿用版次，并把手动/自动播报请求放入共享音频队列。默认播放适配器不执行真实播放，结果会明确标注“未真实播放”；不连接 MSFS、COM、网络或云服务，不补造天气或跑道数据。" />
 
         <Grid Grid.Row="1" Margin="0,10,0,0">
@@ -35,7 +35,7 @@
         </Grid>
 
         <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,8,0,0"
-                   TextWrapping="Wrap" Foreground="#0B5394" />
+                   TextWrapping="Wrap" Foreground="#7FD3FF" />
 
         <GroupBox Grid.Row="3" Margin="0,10,0,0" Header="当前 ATIS 版次（只读）" Padding="8">
             <TextBox x:Name="EditionTextBox" IsReadOnly="True" TextWrapping="Wrap"
@@ -55,12 +55,12 @@
                     Content="手动播报" Click="ManualButton_Click" />
             <Button x:Name="AutomaticButton" Margin="8,0,0,0" Padding="12,3"
                     Content="自动播报" Click="AutomaticButton_Click" />
-            <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Foreground="#777"
+            <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Foreground="#A9C0D8"
                        Text="离线队列；无播放适配器时不真实播放。" />
         </StackPanel>
 
         <TextBlock x:Name="ResultText" Grid.Row="5" Margin="0,8,0,0"
-                   TextWrapping="Wrap" Foreground="#0B5394" />
+                   TextWrapping="Wrap" Foreground="#7FD3FF" />
 
         <GroupBox Grid.Row="6" Margin="0,10,0,0" Header="播报审计（只读）" Padding="6">
             <ListBox x:Name="AuditList" BorderThickness="0" Background="Transparent" />

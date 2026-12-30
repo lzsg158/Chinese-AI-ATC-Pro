@@ -1,4 +1,5 @@
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 
 namespace ChineseAiAtc.Host.Core;
 
@@ -74,6 +75,11 @@ public sealed record HostCurrentAirportObservation(
 {
     public bool IsIdentified => State == HostCurrentAirportState.Identified;
 
+    /// <summary>PC-01 dynamic identification status (identified/ambiguous/
+    /// conflict/facility-unavailable/...), reported verbatim; null when no
+    /// position was evaluated. Never upgrades a stricter Host rejection.</summary>
+    public string? DynamicIdentificationStatus { get; init; }
+
     public static HostCurrentAirportObservation Empty(string message, DateTimeOffset evaluatedAtUtc) =>
         new(
             HostCurrentAirportState.NoTelemetry,
@@ -118,6 +124,7 @@ public sealed class HostCurrentAirportWorkspace
     private readonly int _ledgerEntryCount;
     private readonly int _verifiedMatchCount;
     private readonly int _verifiedFacilityCount;
+    private readonly Pc01DynamicAirportIdentification _dynamic;
 
     public HostCurrentAirportObservation Current { get; private set; }
 
@@ -148,6 +155,7 @@ public sealed class HostCurrentAirportWorkspace
         _maxTelemetryAge = age;
         _frequencyPlan = frequencyPlan;
         _ledgerEntryCount = ledger.AirportMappings.Count;
+        _dynamic = new Pc01DynamicAirportIdentification(catalog, ledger);
 
         var records = catalog.AirportRecords
             .Where(record => !string.IsNullOrWhiteSpace(record.Id))
@@ -210,6 +218,16 @@ public sealed class HostCurrentAirportWorkspace
             "尚未收到可解析的本机遥测，无法识别当前机场。", DateTimeOffset.UtcNow);
     }
 
+    /// <summary>PC-01 dynamic coverage counters, reported separately.</summary>
+    public Pc01DynamicAirportIdentification.Coverage DynamicCoverage => _dynamic.GetCoverage();
+
+    /// <summary>Resolve flight-plan departure/destination via PC-01 dynamic
+    /// identification; unresolved/conflict stay as-is, never guessed.</summary>
+    public (Pc01DynamicAirportIdentification.Identification Departure,
+        Pc01DynamicAirportIdentification.Identification Destination)
+        ResolveFlightPlanAirports(string? departureIdent, string? destinationIdent) =>
+        _dynamic.ResolveFlightPlan(departureIdent, destinationIdent);
+
     public void Reset(DateTimeOffset? nowUtc = null)
     {
         Current = HostCurrentAirportObservation.Empty(
@@ -260,14 +278,19 @@ public sealed class HostCurrentAirportWorkspace
                 nowUtc);
         }
 
+        var dynamic = _dynamic.IdentifyCurrent(
+            snapshot.Latitude, snapshot.Longitude,
+            radiusNauticalMiles: _radiusNauticalMiles);
+
         if (_verifiedAirports.Count == 0)
         {
             return Rejected(
                 HostCurrentAirportState.MappingUnavailable,
                 $"映射账本中没有同时通过设施匹配与设施身份验证的机场绑定" +
                 $"（账本 {_ledgerEntryCount} 条，verified-match {_verifiedMatchCount} 条，" +
-                $"设施已验证 {_verifiedFacilityCount} 条）；无法自动识别机场，请先完成 PC-01 扫描与核验。",
-                nowUtc);
+                $"设施已验证 {_verifiedFacilityCount} 条）；动态识别状态 {dynamic.Status}，" +
+                "PC-01 设施未加载，无法自动识别机场。",
+                nowUtc, dynamic.Status);
         }
 
         var candidates = new List<(VerifiedAirport Airport, double Distance)>();
@@ -291,8 +314,9 @@ public sealed class HostCurrentAirportWorkspace
             return Rejected(
                 HostCurrentAirportState.Unmatched,
                 $"当前位置（{snapshot.Latitude:0.####}, {snapshot.Longitude:0.####}）" +
-                $"{_radiusNauticalMiles:0.#} 海里内没有已验证映射的机场；不加载任何机场频率或席位。",
-                nowUtc);
+                $"{_radiusNauticalMiles:0.#} 海里内没有已验证映射的机场；" +
+                $"动态识别状态 {dynamic.Status}，设施未加载，不加载任何机场频率或席位。",
+                nowUtc, dynamic.Status);
         }
 
         candidates.Sort((left, right) =>
@@ -313,8 +337,9 @@ public sealed class HostCurrentAirportWorkspace
                 .Select(candidate => $"{candidate.Airport.Icao} {candidate.Distance:0.0} 海里"));
             return Rejected(
                 HostCurrentAirportState.Ambiguous,
-                $"当前位置同时接近多个已验证机场（{listed}），无法唯一识别；不加载机场数据。",
-                nowUtc);
+                $"当前位置同时接近多个已验证机场（{listed}），无法唯一识别；" +
+                $"动态识别状态 {dynamic.Status}，不加载机场数据。",
+                nowUtc, dynamic.Status);
         }
 
         var matched = nearest.Airport;
@@ -330,6 +355,7 @@ public sealed class HostCurrentAirportWorkspace
             : $"已识别 {matched.Icao}（{matched.CatalogName}，项目机场 {matched.RecordId}，" +
               $"距离 {nearest.Distance:0.0} 海里）。项目频率计划未加载或没有该机场的原创数据；" +
               "不生成席位、区调或交接路线。";
+        message += $" 动态识别状态 {dynamic.Status}；设施详情按需加载，未加载前地图如实显示未加载。";
 
         return new HostCurrentAirportObservation(
             HostCurrentAirportState.Identified,
@@ -343,13 +369,15 @@ public sealed class HostCurrentAirportWorkspace
             message,
             positions,
             sectors,
-            routes);
+            routes)
+        { DynamicIdentificationStatus = dynamic.Status };
     }
 
     private HostCurrentAirportObservation Rejected(
         HostCurrentAirportState state,
         string message,
-        DateTimeOffset nowUtc) =>
+        DateTimeOffset nowUtc,
+        string? dynamicStatus = null) =>
         new(
             state,
             null,
@@ -362,7 +390,8 @@ public sealed class HostCurrentAirportWorkspace
             message,
             Array.Empty<HostCurrentAirportPosition>(),
             Array.Empty<HostCurrentAirportSector>(),
-            Array.Empty<HostCurrentAirportRoute>());
+            Array.Empty<HostCurrentAirportRoute>())
+        { DynamicIdentificationStatus = dynamicStatus };
 
     private bool LoadProjectData(
         string airportRecordId,

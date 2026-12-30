@@ -12,7 +12,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="本窗口分析操作员选择的离线着陆请求 JSON。采样来自请求文件；若 Samples 为空，则按请求中的 FlightId 读取本机航班记录里的空地状态观测。跑道几何、气象与评分规则取自文件本身。不连接 MSFS 或 COM，不读取模拟器当前状态，不补造缺测值；缺跑道几何、缺姿态/构型/气象或规则不足时明确标注，不给出未经验证的合格结论。" />
 
         <Grid Grid.Row="1" Margin="0,10,0,0">
@@ -32,7 +32,7 @@
         </Grid>
 
         <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,8,0,0"
-                   TextWrapping="Wrap" Foreground="#0B5394" />
+                   TextWrapping="Wrap" Foreground="#7FD3FF" />
 
         <GroupBox Grid.Row="3" Margin="0,10,0,0" Header="分析报告（只读）" Padding="8">
             <TextBox x:Name="ReportTextBox" IsReadOnly="True" TextWrapping="Wrap"

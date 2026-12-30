@@ -11,7 +11,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="为管制席位、机组与客舱角色分配本机授权音色及音量、语速、风格。这里只保存本地配置，不验证豆包云端授权，也暂不能播放试听音频。" />
 
         <Grid Grid.Row="1" Margin="0,12,0,0">
@@ -33,7 +33,7 @@
                 <TextBox x:Name="SpeedBox" />
                 <TextBlock Text="风格（可留空，最多 64 字符）" Margin="0,12,0,4" />
                 <TextBox x:Name="StyleBox" />
-                <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" Foreground="#555"
+                <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                            Text="切换条目会保留已填写内容；保存时统一校验。未配置音色的席位不会写入分配表。" />
             </StackPanel>
         </Grid>
@@ -44,6 +44,6 @@
         </StackPanel>
 
         <TextBlock Grid.Row="3" x:Name="StatusText" Margin="0,10,0,0" TextWrapping="Wrap"
-                   Foreground="#7A4A00" />
+                   Foreground="#FFD9A0" />
     </Grid>
 </Window>

@@ -5,7 +5,7 @@
     <DockPanel Margin="12">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="可选云备份只把本机航班记录导出到您指定的本地或已同步文件夹；程序不连接云服务，也不确认云同步成功。"
-                       TextWrapping="Wrap" Foreground="#555555" Margin="0,0,0,8"/>
+                       TextWrapping="Wrap" Foreground="#A9C0D8" Margin="0,0,0,8"/>
             <TextBlock Text="备份目录（例如已由网盘客户端同步的本地文件夹）"/>
             <TextBox x:Name="BackupDirectoryBox" Margin="0,2,0,6"/>
             <StackPanel Orientation="Horizontal">
@@ -27,7 +27,7 @@
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock Text="备份文件列表（来自当前备份目录）" Margin="0,6,0,2"/>
             <ListBox x:Name="BackupsList" Height="120"/>
-            <TextBlock x:Name="StatusText" Text="" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#1F4E79"/>
+            <TextBlock x:Name="StatusText" Text="" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#7FD3FF"/>
         </StackPanel>
         <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
                  HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" Margin="0,8,0,0"/>

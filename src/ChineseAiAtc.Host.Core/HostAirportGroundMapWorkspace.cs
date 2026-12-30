@@ -30,7 +30,7 @@ public sealed class HostAirportGroundMapWorkspace
     private string? _validatedJson;
     private AirportGroundMap? _map;
     private IReadOnlyList<AirportMapIssue> _issues = [];
-    private string _message = "未导入地面图：需要本地带来源的几何 JSON，不提供示例机场几何。";
+    private string _message = "地面图未加载：PC-01 动态识别只确认机场身份，设施几何尚未按需加载；需要本地带来源的几何 JSON，不提供示例机场几何，不显示假地图。";
 
     public HostAirportGroundMapWorkspace(Func<DateTimeOffset>? clock = null,
         Func<BridgeTelemetryObservation, double>? telemetryAge = null)

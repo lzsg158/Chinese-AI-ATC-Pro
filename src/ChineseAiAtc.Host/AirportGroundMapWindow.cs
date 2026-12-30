@@ -24,7 +24,7 @@ public sealed class AirportGroundMapWindow : Window
     private readonly Func<BridgeDiagnosticSnapshot?> _readBridge;
     private readonly AirportGroundMapSurface _surface = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 2) };
-    private readonly TextBlock _ownship = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray };
+    private readonly TextBlock _ownship = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightSteelBlue };
     private readonly TextBox _details = new()
     {
         IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -57,7 +57,7 @@ public sealed class AirportGroundMapWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = "绿色路线与 HUD 为地图窗口离线叠加，非游戏内显示，也不是滑行许可。鼠标滚轮缩放，拖动平移。",
-            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray
+            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightSteelBlue
         });
 
         var toolbar = new WrapPanel { Margin = new(0, 10, 0, 0) };

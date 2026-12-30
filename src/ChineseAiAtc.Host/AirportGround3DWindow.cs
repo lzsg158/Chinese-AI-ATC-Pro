@@ -19,7 +19,7 @@ public sealed class AirportGround3DWindow : Window
     private readonly AirportGroundMapSurface _twoD = new();
     private readonly Grid _views = new() { ClipToBounds = true };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 6, 0, 2) };
-    private readonly TextBlock _ownship = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray };
+    private readonly TextBlock _ownship = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightSteelBlue };
     private readonly TextBox _details = new()
     {
         IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
@@ -58,7 +58,7 @@ public sealed class AirportGround3DWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = "离线可视化：基于同一份已校验 WGS84 地面图，尺寸仅为操作员显示输入；不代表设施实测宽高、机场标高或滑行许可。",
-            Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap
+            Foreground = Brushes.LightSteelBlue, TextWrapping = TextWrapping.Wrap
         });
 
         var commands = new WrapPanel { Margin = new(0, 8, 0, 0) };
@@ -82,7 +82,7 @@ public sealed class AirportGround3DWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = "留空＝未知；前三项采用同层统一显示尺寸（0.05–500 m），厚度（0.05–50 m）仅用于向地图平面下方挤出。多边形沿导入边界，不需要宽度。换图或修改输入会清除旧 3D。",
-            Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap
+            Foreground = Brushes.LightSteelBlue, TextWrapping = TextWrapping.Wrap
         });
 
         _cameraControls.Children.Add(Button("俯视", () => Active3D?.Top()));
@@ -100,7 +100,7 @@ public sealed class AirportGround3DWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = "左键拖动旋转，右键拖动平移，滚轮缩放；可关闭 3D 鼠标操作并使用按钮。",
-            Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap
+            Foreground = Brushes.LightSteelBlue, TextWrapping = TextWrapping.Wrap
         });
 
         var layerBar = new WrapPanel { Margin = new(0, 5, 0, 0) };

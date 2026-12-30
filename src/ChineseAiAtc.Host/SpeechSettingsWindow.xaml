@@ -18,7 +18,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="这里只保存豆包流式语音识别的非密钥设置。密钥不会写入设置文件，也不会显示在界面或日志中；请在启动 Host 前通过环境变量提供。当前仅完成离线配置与校验，真实云端识别仍未接通。" />
 
         <Grid Grid.Row="1" Margin="0,14,0,0">
@@ -83,12 +83,12 @@
                 Content="保存非密钥设置" Click="SaveButton_Click" />
 
         <TextBlock Grid.Row="8" x:Name="CredentialText" Margin="0,12,0,0"
-                   TextWrapping="Wrap" Foreground="#555" />
+                   TextWrapping="Wrap" Foreground="#A9C0D8" />
 
         <TextBlock Grid.Row="9" x:Name="StatusText" Margin="0,8,0,0"
-                   TextWrapping="Wrap" Foreground="#7A4A00" />
+                   TextWrapping="Wrap" Foreground="#FFD9A0" />
 
-        <TextBlock Grid.Row="10" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="10" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="环境变量名必须以 DOUBAO_STT_ 开头。设置文件只保存变量名；真实识别适配器尚未接入。" />
     </Grid>
 </Window>

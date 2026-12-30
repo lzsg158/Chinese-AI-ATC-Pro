@@ -76,7 +76,7 @@
                             <Button x:Name="TuneButton" Padding="12,4" Content="调谐活动频率"
                                     Click="TuneButton_Click" />
                         </WrapPanel>
-                        <TextBlock x:Name="TuneStatusText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#666" />
+                        <TextBlock x:Name="TuneStatusText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#A9C0D8" />
                     </StackPanel>
                 </GroupBox>
                 <GroupBox Header="发送结果与问题" Padding="8" Margin="0,0,0,8">
@@ -92,6 +92,6 @@
         </ScrollViewer>
 
         <TextBlock x:Name="ShortcutStatusText" Grid.Row="6" Margin="0,8,0,0" TextWrapping="Wrap"
-                   Foreground="#666" />
+                   Foreground="#A9C0D8" />
     </Grid>
 </Window>

@@ -61,11 +61,38 @@ public sealed class HostDoubaoSpeechSynthesizer(DoubaoTtsSettings settings) : IH
 {
     public async Task<HostSynthesizedSpeech?> SynthesizeAsync(AudioRequest exactRequest, CancellationToken token)
     {
-        var voice = exactRequest.Synthesis?.VoiceId;
-        if (string.IsNullOrWhiteSpace(voice)) return null;
+        // Allowlist gate runs before any network access: a voice outside
+        // AuthorizedVoiceTypes is rejected here and never reaches the client.
+        var voice = ResolveAuthorizedVoice(settings, exactRequest);
+        if (voice is null) return null;
         var result = await new DoubaoTtsClient().SynthesizePcmAsync(
             settings, voice, exactRequest.Text, cancellationToken: token);
         return result.Completed && result.Pcm.Length > 0 ? new(result.Pcm, 24000) : null;
+    }
+
+    /// <summary>Resolves the voice for one request against the operator
+    /// allowlist (ordinal comparison), without any network access. An explicit
+    /// request VoiceId must itself be allowlisted. When the request carries no
+    /// VoiceId, the VoiceAssignments entry matching the request Role supplies
+    /// the voice, which must also be allowlisted; if role-matching entries
+    /// disagree on the voice (e.g. different controller stations, which the
+    /// request cannot distinguish) the result is null rather than a guess.</summary>
+    public static string? ResolveAuthorizedVoice(DoubaoTtsSettings? settings, AudioRequest? request)
+    {
+        if (settings is null || request is null) return null;
+        var authorized = settings.AuthorizedVoiceTypes ?? Array.Empty<string>();
+
+        var requested = request.Synthesis?.VoiceId;
+        if (!string.IsNullOrWhiteSpace(requested))
+            return authorized.Contains(requested, StringComparer.Ordinal) ? requested : null;
+
+        var assigned = (settings.VoiceAssignments ?? Array.Empty<TtsVoiceAssignment>())
+            .Where(item => item is not null && item.Role == request.Role)
+            .Select(item => item.VoiceType)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (assigned.Length != 1) return null;
+        return authorized.Contains(assigned[0], StringComparer.Ordinal) ? assigned[0] : null;
     }
 }
 

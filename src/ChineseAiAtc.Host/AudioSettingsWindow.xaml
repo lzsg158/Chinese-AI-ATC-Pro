@@ -19,7 +19,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="这里保存 Host 本地的分角色音频配置。语音合成服务尚未接入，因此不能试听或产生真实语音；Voice ID 由用户输入，不验证供应商授权、模型或额度。输出通道仅保存逻辑标识，Host/TTS 的物理输出绑定和供应商授权列表仍未实现；语言分支先按角色配置中文/English Voice ID。" />
 
         <Grid Grid.Row="1" Margin="0,12,0,0">
@@ -90,7 +90,7 @@
             <TextBox x:Name="StyleBox" Grid.Column="1" />
         </Grid>
 
-        <TextBlock Grid.Row="8" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#555"
+        <TextBlock Grid.Row="8" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#A9C0D8"
                    Text="语言 Voice ID 留空时使用默认 Voice ID。输出通道留空表示使用默认通道；不同通道只有在映射到不同物理输出时才可并行。音量和语速仅是本应用的本地输入范围。" />
 
         <Border Grid.Row="9" Margin="0,12,0,0" BorderBrush="#DDD" BorderThickness="1"
@@ -100,7 +100,7 @@
         </Border>
 
         <TextBlock x:Name="SettingsStatusText" Grid.Row="10" Margin="0,12,0,0"
-                   TextWrapping="Wrap" Foreground="#0B5394" Text="准备读取音频设置。" />
+                   TextWrapping="Wrap" Foreground="#7FD3FF" Text="准备读取音频设置。" />
 
         <StackPanel Grid.Row="11" Margin="0,14,0,0" Orientation="Horizontal"
                     HorizontalAlignment="Right">

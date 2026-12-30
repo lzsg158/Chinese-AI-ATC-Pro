@@ -27,7 +27,7 @@ public sealed class CrewEventRecordingWindow : Window
     };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBlock _counts = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
-    private readonly TextBlock _path = new() { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DimGray, Margin = new Thickness(0, 4, 0, 0) };
+    private readonly TextBlock _path = new() { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.LightSteelBlue, Margin = new Thickness(0, 4, 0, 0) };
     private readonly Button _start = new() { Content = "开始记录", Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(12, 5, 12, 5) };
     private readonly Button _stop = new() { Content = "停止记录", Padding = new Thickness(12, 5, 12, 5) };
     private bool _loading;

@@ -51,7 +51,7 @@ public sealed class DestinationIntroductionWindow : Window
                 + "每航班只播一次，更改目的地、复飞或重连都不重置已播标记。"
                 + "本窗口只演示统一音频队列，不连接真实语音输出。",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = System.Windows.Media.Brushes.DimGray
+            Foreground = System.Windows.Media.Brushes.LightSteelBlue
         });
         panel.Children.Add(_summary);
         panel.Children.Add(_script);

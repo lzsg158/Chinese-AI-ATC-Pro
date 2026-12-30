@@ -54,7 +54,7 @@ public sealed class MealServiceWindow : Window
         {
             Text = "离线控制台：仅记录状态并写入统一 Global Audio Manager 队列，不接真实语音、音频输出或模拟器。",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = System.Windows.Media.Brushes.DimGray
+            Foreground = System.Windows.Media.Brushes.LightSteelBlue
         });
         panel.Children.Add(_summary);
 
