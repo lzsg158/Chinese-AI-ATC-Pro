@@ -364,7 +364,10 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
         {
             if (ended || !connected || generation == 0 || commandInput is null)
                 return BridgePushbackResult.Local("not_connected");
-            if (!HasFreshTelemetry() || latest!.CurrentAgeSeconds > 2.0)
+            // PC-21: STOP is exempt from the telemetry-freshness gate so a
+            // pushback that may still be moving can always be stopped while
+            // the same Bridge generation is connected; START stays strict.
+            if (!stop && (!HasFreshTelemetry() || latest!.CurrentAgeSeconds > 2.0))
                 return BridgePushbackResult.Local("stale_telemetry");
             if (nextRadioRequestId > 9007199254740991UL)
                 return BridgePushbackResult.Local("request_id_exhausted");
@@ -384,8 +387,9 @@ public sealed class LiveAirportBridgeHost : ILiveAirportBridgeSession
                 lock (gate)
                 {
                     if (ended || !connected || generation != pending.Generation
-                        || !ReferenceEquals(commandInput, stream) || !HasFreshTelemetry()
-                        || latest!.CurrentAgeSeconds > 2.0)
+                        || !ReferenceEquals(commandInput, stream)
+                        || (!stop && (!HasFreshTelemetry()
+                            || latest!.CurrentAgeSeconds > 2.0)))
                     {
                         pendingPushbacks.Remove(pending.Id);
                         return BridgePushbackResult.Local("control_changed_before_write");

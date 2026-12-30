@@ -84,6 +84,11 @@ try {
     Invoke-Case unreadable '-Resume' 2 'inventory,TSTA'
     Invoke-Case ok '-Resume' 0 'inventory,TSTA'
     Assert-Scan ((Get-FileHash -LiteralPath $output).Hash -ceq $original) 'final merge is not reproducible'
+    Invoke-Case poison '-Reset' 2 'inventory,TSTA,TSTA,TSTB,TSTC'
+    Assert-Scan (-not [IO.File]::Exists($first + '.ok.json')) 'salvaged batch was cached as complete'
+    Assert-Scan (([IO.File]::ReadAllLines($first + '.skipped.txt') -join ',') -ceq 'TSTB|TS') 'skipped airport not recorded'
+    Assert-Scan ([IO.File]::ReadAllText($output).Contains('TSTA')) 'salvaged airport missing from evidence'
+    Assert-Scan (-not [IO.File]::ReadAllText($output).Contains('"icao":"TSTB"')) 'skipped airport fabricated in evidence'
     $repo = Split-Path -Parent $PSScriptRoot
     $tool = Join-Path $repo 'tools/ChineseAiAtc.AirportMapping/ChineseAiAtc.AirportMapping.csproj'
     $catalog = Join-Path $repo 'tests/fixtures/airport-catalog.json'

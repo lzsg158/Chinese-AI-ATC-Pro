@@ -1,0 +1,423 @@
+using System.Text.Json;
+using ChineseAiAtc.Core.Models;
+
+namespace ChineseAiAtc.Core.Services;
+
+/// <summary>
+/// PC-01 runtime dynamic identification (lin architecture correction
+/// 2026-12-30): identification must work for a brand-new user who never
+/// imported a scan ledger. Facilities are read on demand through the
+/// Bridge from the simulator itself (default and third-party scenery
+/// alike), matched reliably against the 270-airport project database
+/// (identity / aliases / known coordinates), associated with the project
+/// frequency plan, and cached with scenery-change invalidation.
+///
+/// The verified ledger is optional enhancement evidence only; it is never
+/// a precondition. The 270-airport coverage counters are reported
+/// separately and never block identification or ATC operation. Missing,
+/// conflicting or unmatched facilities are reported as explicit runtime
+/// states, never invented. The 270/270 acceptance standard is unchanged
+/// and PC-01 is not checked off by this service.
+/// </summary>
+public sealed record Pc01BridgeFacility(
+    string Ident, string? Name, string? Region,
+    double Latitude, double Longitude, double? ElevationM,
+    int? RunwayCount, int? TaxiwayCount, int? StandCount,
+    string Source)
+{
+    /// <summary>Normalise untrusted source labels; unknown stays unknown.</summary>
+    public string NormalizedSource => Source?.Trim().ToLowerInvariant() switch
+    {
+        "default" or "msfs-default" => "default",
+        "third-party" or "thirdparty" or "community" => "third-party",
+        "original-supplement" or "original" => "original-supplement",
+        _ => "unknown"
+    };
+
+    public bool HasUsableRunway => RunwayCount is > 0;
+}
+
+public sealed record Pc01BridgeFacilityQuery(
+    string Status, IReadOnlyList<Pc01BridgeFacility> Facilities,
+    string SceneryVersion, int ProtocolVersion, string Detail)
+{
+    public bool IsComplete => Status == "complete" && ProtocolVersion == Pc01RuntimeAirportIdentification.ProtocolVersion;
+
+    public static Pc01BridgeFacilityQuery Failed(string status, string detail) =>
+        new(status, [], "", Pc01RuntimeAirportIdentification.ProtocolVersion, detail);
+}
+
+/// <summary>
+/// Bridge on-demand facility source. Host wiring (main chat) implements
+/// this over the Bridge process: nearby uses
+/// <c>--airport-nearby &lt;lat&gt; &lt;lon&gt; &lt;radiusNm&gt;</c>
+/// (SimConnect reality-bubble facility list, protocol v1 JSON lines),
+/// by-ident uses the existing <c>--airport-facility &lt;ident&gt;</c> path.
+/// Implementations must fail closed (non-complete status) on timeout,
+/// protocol mismatch or malformed output instead of returning guesses.
+/// </summary>
+public interface IPc01BridgeFacilitySource
+{
+    Task<Pc01BridgeFacilityQuery> QueryNearbyAsync(
+        double latitude, double longitude, double radiusNauticalMiles,
+        CancellationToken cancellationToken = default);
+
+    Task<Pc01BridgeFacilityQuery> QueryByIdentAsync(
+        string ident, CancellationToken cancellationToken = default);
+}
+
+public sealed class Pc01RuntimeAirportIdentification
+{
+    public const int ProtocolVersion = 1;
+    public const double DefaultRadiusNauticalMiles = 5.0;
+    public const double AmbiguityMarginNauticalMiles = 1.0;
+    public static readonly TimeSpan DefaultQueryTimeout = TimeSpan.FromSeconds(15);
+
+    public sealed record ProjectAirport(
+        string AirportRecordId, string CatalogName,
+        IReadOnlyList<string> KnownIdents, IReadOnlyList<string> Names,
+        double? Latitude, double? Longitude, bool LedgerVerified);
+
+    public sealed record RuntimeIdentification(
+        string Status, ProjectAirport? Airport, Pc01BridgeFacility? Facility,
+        FrequencyAirport? Frequencies, double? DistanceNauticalMiles,
+        string Evidence, string Detail);
+
+    /// <summary>Coverage is statistics only; it never gates operation.</summary>
+    public sealed record Coverage(
+        int DatabaseCoverage, int DynamicIdentificationCapability,
+        int LedgerVerifiedFacilityAvailable, int RuntimeObservedAvailable);
+
+    private readonly IReadOnlyList<ProjectAirport> _airports;
+    private readonly Dictionary<string, FrequencyAirport> _frequencies;
+    private readonly IPc01BridgeFacilitySource _bridge;
+    private readonly TimeSpan _queryTimeout;
+    private readonly Pc01OnDemandFacilityCache<Pc01BridgeFacility> _facilityCache;
+
+    public Pc01RuntimeAirportIdentification(
+        AirportCatalog catalog,
+        IPc01BridgeFacilitySource bridge,
+        FrequencyPlan? frequencyPlan = null,
+        MsfsAirportMappingLedger? ledger = null,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? aliasesByRecordId = null,
+        TimeSpan? queryTimeout = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        _bridge = bridge ?? throw new ArgumentNullException(nameof(bridge));
+        _queryTimeout = queryTimeout ?? DefaultQueryTimeout;
+        if (_queryTimeout <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(queryTimeout));
+
+        var frequencyById = (frequencyPlan?.Airports ?? [])
+            .Where(a => !string.IsNullOrWhiteSpace(a.AirportRecordId))
+            .GroupBy(a => a.AirportRecordId!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var ledgerById = (ledger?.AirportMappings ?? [])
+            .GroupBy(row => row.AirportRecordId, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        _airports = catalog.AirportRecords.Select(record =>
+        {
+            var row = ledgerById.GetValueOrDefault(record.Id);
+            var verified = row is { MatchStatus: MsfsAirportMappingStatuses.VerifiedMatch }
+                && row.Facility is not null;
+            var idents = new List<string>();
+            if (!string.IsNullOrWhiteSpace(record.SimulatorAirportIdent))
+                idents.Add(record.SimulatorAirportIdent.Trim().ToUpperInvariant());
+            if (frequencyById.TryGetValue(record.Id, out var frequencyAirport)
+                && !string.IsNullOrWhiteSpace(frequencyAirport.SimAirportIdent))
+                idents.Add(frequencyAirport.SimAirportIdent.Trim().ToUpperInvariant());
+            if (verified && !string.IsNullOrWhiteSpace(row!.Facility!.Icao))
+                idents.Add(row.Facility.Icao.Trim().ToUpperInvariant());
+            var names = new List<string> { (record.AirportName ?? "").Trim() };
+            if (verified && !string.IsNullOrWhiteSpace(row!.Facility!.AirportName))
+                names.Add(row.Facility.AirportName.Trim());
+            if (aliasesByRecordId is not null
+                && aliasesByRecordId.TryGetValue(record.Id, out var aliases))
+                names.AddRange(aliases.Where(a => !string.IsNullOrWhiteSpace(a))
+                    .Select(a => a.Trim()));
+            return new ProjectAirport(
+                record.Id, (record.AirportName ?? "").Trim(),
+                idents.Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                names.Where(n => n.Length > 0)
+                    .Distinct(StringComparer.Ordinal).ToList(),
+                verified ? row!.Facility!.Latitude : null,
+                verified ? row!.Facility!.Longitude : null,
+                verified);
+        }).ToList();
+        _frequencies = frequencyById;
+        _facilityCache = new Pc01OnDemandFacilityCache<Pc01BridgeFacility>(
+            async (ident, ct) =>
+            {
+                var query = await QueryWithTimeout(
+                    token => _bridge.QueryByIdentAsync(ident, token), ct)
+                    .ConfigureAwait(false);
+                return query is { IsComplete: true }
+                    ? query.Facilities.FirstOrDefault(f =>
+                        string.Equals(f.Ident, ident, StringComparison.OrdinalIgnoreCase))
+                    : null;
+            });
+    }
+
+    public Coverage GetCoverage(int runtimeObservedAvailable = 0) => new(
+        _airports.Count,
+        _airports.Count(a => a.Names.Count > 0 || a.KnownIdents.Count > 0),
+        _airports.Count(a => a.LedgerVerified),
+        Math.Max(0, runtimeObservedAvailable));
+
+    public void NotifySceneryChanged(string sceneryVersion) =>
+        _facilityCache.NotifySceneryChanged(sceneryVersion);
+
+    public void InvalidateFacilityCache() => _facilityCache.InvalidateAll();
+
+    /// <summary>
+    /// Identify the current airport at runtime: Bridge nearby facilities +
+    /// aircraft position + project database. Works with no ledger at all.
+    /// </summary>
+    public async Task<RuntimeIdentification> IdentifyCurrentAsync(
+        double latitude, double longitude,
+        double radiusNauticalMiles = DefaultRadiusNauticalMiles,
+        DateTimeOffset? now = null, CancellationToken cancellationToken = default)
+    {
+        if (!ValidPosition(latitude, longitude)
+            || !double.IsFinite(radiusNauticalMiles) || radiusNauticalMiles <= 0)
+            return new("invalid-position", null, null, null, null, "none",
+                "Aircraft coordinates or radius invalid.");
+        var query = await QueryWithTimeout(
+            ct => _bridge.QueryNearbyAsync(latitude, longitude, radiusNauticalMiles, ct),
+            cancellationToken).ConfigureAwait(false);
+        if (!query.IsComplete)
+            return new("bridge-unavailable", null, null, null, null, "none",
+                $"Bridge facility query not complete ({query.Status}): {query.Detail}");
+
+        var ranked = query.Facilities
+            .Where(f => ValidPosition(f.Latitude, f.Longitude)
+                && !string.IsNullOrWhiteSpace(f.Ident))
+            .Select(f => (Facility: f, Distance: Pc01DynamicAirportIdentification.DistanceNm(
+                latitude, longitude, f.Latitude, f.Longitude)))
+            .Where(x => x.Distance <= radiusNauticalMiles)
+            .OrderBy(x => x.Distance)
+            .ToList();
+        if (ranked.Count == 0)
+            return new("facility-unavailable", null, null, null, null, "bridge-nearby",
+                "No simulator facility within radius; airport may be missing in scenery.");
+
+        var matched = ranked
+            .Select(x => (x.Facility, x.Distance, Match: MatchProject(x.Facility)))
+            .ToList();
+        var usable = matched.Where(x => x.Match.Airport is not null).ToList();
+        if (usable.Count == 0)
+        {
+            var nearest = matched[0];
+            return new(nearest.Match.Status, null, nearest.Facility, null,
+                nearest.Distance, "bridge-nearby", nearest.Match.Detail);
+        }
+        var top = usable[0];
+        var rival = usable.Skip(1).FirstOrDefault(x =>
+            x.Match.Airport!.AirportRecordId != top.Match.Airport!.AirportRecordId);
+        if (rival.Match is not null
+            && rival.Distance - top.Distance < AmbiguityMarginNauticalMiles)
+            return new("ambiguous", null, top.Facility, null, top.Distance,
+                "bridge-nearby",
+                "Two project airports match nearby facilities within ambiguity margin; not guessed.");
+        if (top.Facility.RunwayCount is 0)
+            return new("facility-incomplete", top.Match.Airport, top.Facility,
+                FrequenciesFor(top.Match.Airport), top.Distance, top.Match.Evidence,
+                "Simulator facility exists but has no runway; identified as incomplete, not usable for flight.");
+        return new("identified", top.Match.Airport, top.Facility,
+            FrequenciesFor(top.Match.Airport), top.Distance, top.Match.Evidence,
+            $"Identified at runtime from Bridge facility ({top.Facility.NormalizedSource} scenery); no ledger required.");
+    }
+
+    /// <summary>
+    /// Resolve a flight-plan ident at runtime through the Bridge, then
+    /// match the returned facility to the project database by ident/name.
+    /// </summary>
+    public async Task<RuntimeIdentification> ResolveFlightPlanIdentAsync(
+        string? ident, DateTimeOffset? now = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(ident))
+            return new("unresolved", null, null, null, null, "none",
+                "Flight-plan ident empty.");
+        var wanted = ident.Trim().ToUpperInvariant();
+        var (facility, cacheStatus) = await _facilityCache.GetAsync(
+            wanted, now ?? DateTimeOffset.UtcNow, cancellationToken)
+            .ConfigureAwait(false);
+        if (facility is null)
+            return new(cacheStatus == "facility-unavailable"
+                    ? "facility-unavailable" : "bridge-unavailable",
+                null, null, null, null, "bridge-by-ident",
+                "Bridge could not return a complete facility for this ident; not resolved by guessing.");
+        var match = MatchProject(facility);
+        if (match.Airport is null)
+            return new(match.Status, null, facility, null, null,
+                "bridge-by-ident", match.Detail);
+        if (facility.RunwayCount is 0)
+            return new("facility-incomplete", match.Airport, facility,
+                FrequenciesFor(match.Airport), null, match.Evidence,
+                "Simulator facility exists but has no runway.");
+        return new("identified", match.Airport, facility,
+            FrequenciesFor(match.Airport), null, match.Evidence,
+            $"Resolved at runtime from Bridge facility ({facility.NormalizedSource} scenery, cache {cacheStatus}).");
+    }
+
+    private FrequencyAirport? FrequenciesFor(ProjectAirport? airport) =>
+        airport is not null && _frequencies.TryGetValue(airport.AirportRecordId, out var f)
+            ? f : null;
+
+    private sealed record ProjectMatch(
+        ProjectAirport? Airport, string Status, string Evidence, string Detail);
+
+    private ProjectMatch MatchProject(Pc01BridgeFacility facility)
+    {
+        var identMatches = _airports.Where(a => a.KnownIdents.Any(id =>
+            string.Equals(id, facility.Ident.Trim(), StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        var facilityCore = SimulatorFacilityIdentityMapping.NormalizeAirportName(facility.Name);
+        var nameMatches = facilityCore.Length == 0
+            ? []
+            : _airports.Where(a => a.Names.Any(n =>
+                SimulatorFacilityIdentityMapping.NormalizeAirportName(n) == facilityCore))
+                .ToList();
+        if (identMatches.Count > 1 || nameMatches.Count > 1)
+            return new(null, "ambiguous", "bridge-facility",
+                "Facility ident/name matches multiple project airports; not guessed.");
+        var byIdent = identMatches.SingleOrDefault();
+        var byName = nameMatches.SingleOrDefault();
+        if (byIdent is not null && byName is not null
+            && byIdent.AirportRecordId != byName.AirportRecordId)
+            return new(null, "conflict", "bridge-facility",
+                "Facility ident and name point to different project airports (possible old/new site conflict); not bound.");
+        var airport = byIdent ?? byName;
+        if (airport is null)
+            return new(null, "unmatched-facility", "bridge-facility",
+                "Simulator facility exists but does not reliably match any of the 270 project airports.");
+        // Known project coordinates (ledger enhancement) must agree with the
+        // live facility; a far-away same-name facility is a conflict.
+        if (airport.Latitude is { } lat && airport.Longitude is { } lon
+            && Pc01DynamicAirportIdentification.DistanceNm(
+                lat, lon, facility.Latitude, facility.Longitude) > DefaultRadiusNauticalMiles)
+            return new(null, "conflict", "bridge-facility",
+                "Facility position contradicts known project airport position; not bound.");
+        return new(airport, "matched",
+            byIdent is not null && byName is not null ? "ident+name"
+                : byIdent is not null ? "ident" : "name",
+            "Matched project airport from live simulator facility.");
+    }
+
+    private async Task<Pc01BridgeFacilityQuery> QueryWithTimeout(
+        Func<CancellationToken, Task<Pc01BridgeFacilityQuery>> query,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(_queryTimeout);
+        try
+        {
+            return await query(timeout.Token).ConfigureAwait(false)
+                ?? Pc01BridgeFacilityQuery.Failed("bridge-unavailable", "Bridge returned no result.");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Pc01BridgeFacilityQuery.Failed("bridge-timeout",
+                $"Bridge facility query exceeded {_queryTimeout.TotalSeconds:0}s.");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            return Pc01BridgeFacilityQuery.Failed("bridge-unavailable", ex.Message);
+        }
+    }
+
+    private static bool ValidPosition(double lat, double lon) =>
+        double.IsFinite(lat) && double.IsFinite(lon)
+        && lat is >= -90 and <= 90 && lon is >= -180 and <= 180;
+
+    /// <summary>
+    /// Parse Bridge protocol v1 JSON lines
+    /// (<c>pc01NearbyFacility</c> rows + terminal <c>pc01NearbyResult</c>).
+    /// Fail-closed: wrong protocol version, missing terminal row, invalid
+    /// coordinates/counts or malformed JSON make the query non-complete.
+    /// </summary>
+    public static Pc01BridgeFacilityQuery ParseBridgeNearbyLines(IEnumerable<string> lines)
+    {
+        var facilities = new List<Pc01BridgeFacility>();
+        string? terminalStatus = null;
+        var sceneryVersion = "";
+        try
+        {
+            foreach (var line in lines)
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                var type = root.GetProperty("type").GetString();
+                if (root.TryGetProperty("protocolVersion", out var version)
+                    && version.GetInt32() != ProtocolVersion)
+                    return Pc01BridgeFacilityQuery.Failed("protocol-mismatch",
+                        "Bridge facility protocol version mismatch.");
+                switch (type)
+                {
+                    case "pc01NearbyFacility":
+                    {
+                        var ident = root.GetProperty("icao").GetString() ?? "";
+                        var lat = root.GetProperty("lat").GetDouble();
+                        var lon = root.GetProperty("lon").GetDouble();
+                        if (string.IsNullOrWhiteSpace(ident) || !ValidPosition(lat, lon))
+                            return Pc01BridgeFacilityQuery.Failed("invalid-facility-row",
+                                "Bridge facility row has invalid ident or coordinates.");
+                        facilities.Add(new Pc01BridgeFacility(
+                            ident.Trim().ToUpperInvariant(),
+                            OptionalString(root, "name"),
+                            OptionalString(root, "region"),
+                            lat, lon,
+                            OptionalDouble(root, "elevationM"),
+                            OptionalCount(root, "runways"),
+                            OptionalCount(root, "taxiways"),
+                            OptionalCount(root, "stands"),
+                            OptionalString(root, "source") ?? "unknown"));
+                        break;
+                    }
+                    case "pc01NearbyResult":
+                        terminalStatus = root.GetProperty("status").GetString();
+                        sceneryVersion = OptionalString(root, "sceneryVersion") ?? "";
+                        break;
+                    default:
+                        return Pc01BridgeFacilityQuery.Failed("protocol-mismatch",
+                            $"Unexpected Bridge facility message type '{type}'.");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException
+            or KeyNotFoundException or FormatException)
+        {
+            return Pc01BridgeFacilityQuery.Failed("invalid-bridge-output", ex.Message);
+        }
+        return terminalStatus switch
+        {
+            "complete" => new("complete", facilities, sceneryVersion, ProtocolVersion,
+                "Bridge nearby facility query complete."),
+            null => Pc01BridgeFacilityQuery.Failed("incomplete-bridge-output",
+                "Bridge nearby query ended without a terminal result."),
+            _ => Pc01BridgeFacilityQuery.Failed(terminalStatus,
+                "Bridge nearby facility query did not complete.")
+        };
+    }
+
+    private static string? OptionalString(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() : null;
+
+    private static double? OptionalDouble(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+        && value.TryGetDouble(out var number) && double.IsFinite(number)
+            ? number : null;
+
+    private static int? OptionalCount(JsonElement root, string name)
+    {
+        if (!root.TryGetProperty(name, out var value)
+            || value.ValueKind != JsonValueKind.Number
+            || !value.TryGetInt32(out var count) || count < 0)
+            return null;
+        return count;
+    }
+}

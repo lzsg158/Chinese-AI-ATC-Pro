@@ -35,3 +35,33 @@ public sealed record AircraftCompatibilityResult
     public IReadOnlyList<AircraftCompatibilityIssue> Issues { get; init; } = [];
     public string Message { get; init; } = "机模兼容性未判定。";
 }
+
+/// <summary>PC-08: title-based family hint only. A hint never proves category,
+/// licence, or any capability; those still need independent confirmation.</summary>
+public sealed record AircraftFamilyIdentification
+{
+    public string? NormalizedTitle { get; init; }
+    public string? FamilyLabel { get; init; }
+    public AircraftAddonCategory CategoryHint { get; init; } = AircraftAddonCategory.Unknown;
+    public bool IsRecognized => FamilyLabel is not null;
+    public string Message { get; init; } = "机模未识别。";
+}
+
+public enum AircraftCapabilitySource { Unavailable, GenericVerified, AdapterDeclared }
+
+public sealed record AircraftCapabilityMatrixRow(
+    AircraftCapability Capability,
+    AircraftCapabilityState EffectiveState,
+    AircraftCapabilitySource Source,
+    string FallbackAction);
+
+public enum FmsPlanSource { None, AircraftFms, SimBrief, Manual, MsfsWorld }
+
+/// <summary>PC-08 FMS adapter choice. Fallback sources are labelled as such;
+/// selecting one never claims the aircraft FMS was read.</summary>
+public sealed record FmsAdapterSelection
+{
+    public FmsPlanSource Source { get; init; } = FmsPlanSource.None;
+    public bool IsFallback => Source != FmsPlanSource.AircraftFms;
+    public string Message { get; init; } = "无可用飞行计划来源。";
+}

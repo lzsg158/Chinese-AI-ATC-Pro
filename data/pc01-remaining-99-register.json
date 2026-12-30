@@ -234,7 +234,7 @@
       "reasonCategory": "default-scenery-no-facility-candidate",
       "knownSimulatorIdent": null,
       "sdkFacilityName": null,
-      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。 2026-12-30扩大扫描同名命中 RKJY 为韩国丽水机场（34.8422/127.6172），明确拒绝；浙江丽水仍无设施候选。",
       "resolutionPath": [
         "expanded-global-inventory-retrieval",
         "third-party-scenery-compatibility-check",
@@ -394,9 +394,9 @@
       "caacRegion": "华北地区",
       "ledgerStatus": "unavailable",
       "reasonCategory": "default-scenery-no-facility-candidate",
-      "knownSimulatorIdent": null,
-      "sdkFacilityName": null,
-      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "knownSimulatorIdent": "ZZHA",
+      "sdkFacilityName": "张家口宁远机场",
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。 2026-12-30扩大扫描精确同名候选 ZZHA 张家口宁远机场（40.7395/114.9314，跑道12/30长2494m，机位32，设施结果完整）；扫描缺19批，补扫完整后按精确名机制绑定。",
       "resolutionPath": [
         "expanded-global-inventory-retrieval",
         "third-party-scenery-compatibility-check",
@@ -502,9 +502,9 @@
       "caacRegion": "华北地区",
       "ledgerStatus": "unavailable",
       "reasonCategory": "default-scenery-no-facility-candidate",
-      "knownSimulatorIdent": null,
-      "sdkFacilityName": null,
-      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "knownSimulatorIdent": "ZFEE",
+      "sdkFacilityName": "唐山三女河机场",
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。 2026-12-30扩大扫描精确同名候选 ZFEE 唐山三女河机场（39.7177/118.0027，跑道10/28长2700m，机位58，设施结果完整）；扫描缺19批，补扫完整后按精确名机制绑定。",
       "resolutionPath": [
         "expanded-global-inventory-retrieval",
         "third-party-scenery-compatibility-check",
@@ -666,7 +666,7 @@
       "reasonCategory": "facility-without-runway",
       "knownSimulatorIdent": "ZHSY",
       "sdkFacilityName": "Shiyan Civil Aviation",
-      "evidence": "设施在武当山机场址但扫描跑道数为0，设施不完整不能绑定。",
+      "evidence": "设施在武当山机场址但扫描跑道数为0，设施不完整不能绑定。 2026-12-30扩大扫描确认 ZHSY 设施存在、跑道0、滑行/机位0，坐标32.5875/110.9090，模拟器标高307.79m（公开来源325/343m冲突，样板不写死）。",
       "resolutionPath": [
         "expanded-global-inventory-retrieval",
         "third-party-scenery-compatibility-check",
@@ -1134,7 +1134,7 @@
       "reasonCategory": "default-scenery-no-facility-candidate",
       "knownSimulatorIdent": null,
       "sdkFacilityName": null,
-      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。",
+      "evidence": "528大陆候选扫描无同名/别名设施候选，默认地景未确认有此设施；不声称现实机场不存在。 2026-12-30扩大扫描短名候选 ZQIN 海北机场（36.9907/100.8576，跑道18/36长1005m，无滑行/机位）；只待审，核对坐标与机场身份前不绑定。",
       "resolutionPath": [
         "expanded-global-inventory-retrieval",
         "third-party-scenery-compatibility-check",

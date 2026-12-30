@@ -10,5 +10,5 @@ public sealed record AiProviderSettings
     public string Endpoint { get; init; } = "https://api.openai.com/v1/chat/completions";
     public string Model { get; init; } = string.Empty;
     public string ApiKeyEnvironmentVariable { get; init; } = "CHINESE_ATC_AI_API_KEY";
-    public int TimeoutSeconds { get; init; } = 20;
+    public int TimeoutSeconds { get; init; } = 10;
 }

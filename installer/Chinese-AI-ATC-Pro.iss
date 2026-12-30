@@ -45,7 +45,7 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 Name: "launchapp"; Description: "安装完成后启动 Chinese AI ATC Pro"; GroupDescription: "可选任务："
 
 [Run]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\tools\detect-environment.ps1"" -InstallRoot ""{app}"" -ReportDirectory ""{userappdata}\ChineseAiAtcPro\installer"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\tools\detect-environment.ps1"" -InstallRoot ""{app}"" -ReportDirectory ""{localappdata}\ChineseAiAtcPro\installer"""; Flags: runhidden waituntilterminated
 Filename: "{app}\ChineseAiAtc.Host.exe"; Description: "启动 Chinese AI ATC Pro"; Flags: nowait postinstall skipifsilent; Tasks: launchapp
 
 [Code]
@@ -53,8 +53,12 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    if MsgBox('是否同时删除本机的用户配置、航班记录和备份设置？' + #13#10 +
-              '选择“否”会保留这些文件，便于以后重新安装。', mbConfirmation, MB_YESNO) = IDYES then
-      DelTree(ExpandConstant('{userappdata}\ChineseAiAtcPro'), True, True, True);
+    { Silent uninstall retains user data by default; only an interactive
+      explicit Yes deletes %LOCALAPPDATA%\ChineseAiAtcPro (the Host data
+      directory). }
+    if not UninstallSilent then
+      if MsgBox('是否同时删除本机的用户配置、航班记录和备份设置？' + #13#10 +
+                '选择“否”会保留这些文件，便于以后重新安装。', mbConfirmation, MB_YESNO) = IDYES then
+        DelTree(ExpandConstant('{localappdata}\ChineseAiAtcPro'), True, True, True);
   end;
 end;

@@ -13,7 +13,9 @@
 #include <atomic>
 #include <cstddef>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <fstream>
@@ -125,6 +127,11 @@ struct Runtime {
     LiveFacility liveFacility;
     bool facilityPending{};
     bool inventoryMode{};
+    // PC-01 runtime nearby query: reality-bubble facility list filtered by
+    // radius, protocol v1 JSON lines. No nationwide scan, no ledger needed.
+    bool nearbyMode{};
+    double nearbyLat{}, nearbyLon{}, nearbyRadiusNm{5};
+    unsigned nearbyEmitted{};
     bool facilityOnlyMode{};
     bool facilityOnlyTerminal{};
     bool facilityOnlyComplete{};
@@ -150,6 +157,7 @@ struct Runtime {
     HANDLE commandPipe{};
     std::array<bool, 2> radioMapped{};
     bool pushbackMapped{};
+    std::optional<double> pushbackGroundSpeedKt{};
     std::uint64_t newestPushbackId{};
     bool pushbackActive{};
     std::optional<Clock::time_point> pushbackPendingUntil{};
@@ -257,10 +265,33 @@ struct Runtime {
         if (facilityOnlyMode && facilityOnlyTerminal) stopping = true;
     }
 
+    static double distanceNm(double lat1, double lon1, double lat2, double lon2) {
+        constexpr double earthRadiusNm = 3440.065;
+        const double dLat = (lat2 - lat1) * std::numbers::pi / 180.0;
+        const double dLon = (lon2 - lon1) * std::numbers::pi / 180.0;
+        const double a = std::sin(dLat / 2) * std::sin(dLat / 2)
+            + std::cos(lat1 * std::numbers::pi / 180.0)
+                * std::cos(lat2 * std::numbers::pi / 180.0)
+                * std::sin(dLon / 2) * std::sin(dLon / 2);
+        return 2 * earthRadiusNm * std::asin(std::min(1.0, std::sqrt(a)));
+    }
+
     void inventoryEnd(const char* reason) {
         if (inventoryTerminal) return;
         inventoryTerminal = true;
         const bool done = inventory.complete();
+        if (nearbyMode) {
+            std::ostringstream json;
+            json << "{\"type\":\"pc01NearbyResult\",\"protocolVersion\":1,\"status\":";
+            quoted(json, done ? "complete" : inventory.validRows() ? "partial" : "unavailable");
+            json << ",\"reason\":";
+            quoted(json, done ? "all_sdk_packets_received" : reason);
+            json << ",\"emitted\":" << nearbyEmitted
+                 << ",\"validRows\":" << inventory.validRows()
+                 << ",\"invalidRows\":" << inventory.invalidRows() << '}';
+            line(json.str());
+            return;
+        }
         std::ostringstream json;
         json << "{\"type\":\"airportInventoryResult\",\"status\":";
         quoted(json, done ? "complete" : inventory.validRows() ? "partial" : "unavailable");
@@ -338,6 +369,28 @@ struct Runtime {
                 && std::abs(row->altitude) < 20000;
             inventory.row(usable);
             if (!usable) continue;
+            if (nearbyMode) {
+                const double distance = distanceNm(
+                    nearbyLat, nearbyLon, row->latitude, row->longitude);
+                if (distance > nearbyRadiusNm) continue;
+                ++nearbyEmitted;
+                std::ostringstream json;
+                json << std::setprecision(13)
+                     << "{\"type\":\"pc01NearbyFacility\",\"protocolVersion\":1,\"icao\":";
+                quoted(json, ident);
+                json << ",\"region\":";
+                quoted(json, region);
+                // The facility list carries no name/runway detail; name and
+                // counts come from the by-ident facility read. Source is
+                // honestly unknown here (default vs third-party is not
+                // distinguishable from the list alone).
+                json << ",\"lat\":" << row->latitude << ",\"lon\":" << row->longitude
+                     << ",\"elevationM\":" << row->altitude
+                     << ",\"distanceNm\":" << distance
+                     << ",\"source\":\"unknown\"}";
+                line(json.str());
+                continue;
+            }
             std::ostringstream json;
             json << std::setprecision(13) << "{\"type\":\"airportInventory\",\"source\":\"MSFS2024_SIMCONNECT\",\"icao\":";
             quoted(json, ident);
@@ -519,17 +572,28 @@ struct Runtime {
             pushbackResult(request.id, request.generation, false, "sim_not_running");
             return;
         }
-        if (radioState.paused != false) {
-            pushbackResult(request.id, request.generation, false, "paused_or_unknown");
-            return;
-        }
-        if (radioState.on_ground != true) {
-            pushbackResult(request.id, request.generation, false, "not_on_ground");
-            return;
-        }
-        if (!radio::Guard::recent(radioState.telemetry_at, now)) {
-            pushbackResult(request.id, request.generation, false, "stale_telemetry");
-            return;
+        // PC-21: STOP stays available while paused, off-ground, moving or on
+        // stale telemetry so an active pushback can always be stopped; it is
+        // still bound by id monotonicity, generation, active and mapped above
+        // and below. START keeps every guard and adds the speed gate.
+        if (request.action == pushback::Action::Start) {
+            if (radioState.paused != false) {
+                pushbackResult(request.id, request.generation, false, "paused_or_unknown");
+                return;
+            }
+            if (radioState.on_ground != true) {
+                pushbackResult(request.id, request.generation, false, "not_on_ground");
+                return;
+            }
+            if (!radio::Guard::recent(radioState.telemetry_at, now)) {
+                pushbackResult(request.id, request.generation, false, "stale_telemetry");
+                return;
+            }
+            if (!pushbackGroundSpeedKt || !std::isfinite(*pushbackGroundSpeedKt)
+                || *pushbackGroundSpeedKt > 2.0) {
+                pushbackResult(request.id, request.generation, false, "moving_or_unknown");
+                return;
+            }
         }
         if (request.action == pushback::Action::Start) {
             if (pushbackActive || (pushbackPendingUntil && now < *pushbackPendingUntil)) {
@@ -669,6 +733,7 @@ struct Runtime {
             weather.reset();
             radioState.telemetry_at.reset();
             radioState.on_ground.reset();
+            pushbackGroundSpeedKt.reset();
             return;
         }
         if (haveTitle && model != title) {
@@ -688,10 +753,10 @@ struct Runtime {
         radioState.generation = generation;
         radioState.telemetry_at = now;
         radioState.on_ground = radio::sdk_bool(a[6]);
-        if (radioState.on_ground != true || a[4] > 5.0) {
-            pushbackActive = false;
-            pushbackPendingUntil.reset();
-        }
+        pushbackGroundSpeedKt = a[4];
+        // PC-21: speed > 5 kt or leaving the ground no longer silently clears
+        // pushbackActive; only an explicit STOP (or a generation/flight reset)
+        // ends it, so STOP remains possible instead of toggling a fresh start.
         const double t = std::chrono::duration<double>(now - started).count();
         const auto track = tracks.observe({a[0], a[1]}, t, a[4], simRate.value_or(0.0), paused.value_or(true));
         std::ostringstream json;
@@ -1417,8 +1482,13 @@ struct Runtime {
             return 1;
         }
         if (inventoryMode) {
-            const auto h = SimConnect_RequestAllFacilities(sim, SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT,
-                                                            inventoryRequest);
+            // Nearby runtime query uses the reality-bubble list (EX1);
+            // the nationwide scan keeps the all-facilities request.
+            const auto h = nearbyMode
+                ? SimConnect_RequestFacilitiesList_EX1(
+                      sim, SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT, inventoryRequest)
+                : SimConnect_RequestAllFacilities(sim, SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT,
+                                                  inventoryRequest);
             if (FAILED(h)) {
                 status("inventory_request_failed", h);
                 inventoryEnd("sdk_request_failed");
@@ -1555,6 +1625,27 @@ int main(int argc, char** argv) {
     SetConsoleCtrlHandler(consoleControl, TRUE);
     Runtime runtime;
     if (argc == 2 && std::string_view(argv[1]) == "--airport-inventory") {
+        runtime.inventoryMode = true;
+        return runtime.run();
+    }
+    if (argc == 5 && std::string_view(argv[1]) == "--airport-nearby") {
+        char* end{};
+        runtime.nearbyLat = std::strtod(argv[2], &end);
+        const bool latOk = end != argv[2] && *end == '\0';
+        runtime.nearbyLon = std::strtod(argv[3], &end);
+        const bool lonOk = end != argv[3] && *end == '\0';
+        runtime.nearbyRadiusNm = std::strtod(argv[4], &end);
+        const bool radiusOk = end != argv[4] && *end == '\0';
+        if (!latOk || !lonOk || !radiusOk
+            || !std::isfinite(runtime.nearbyLat) || !std::isfinite(runtime.nearbyLon)
+            || !std::isfinite(runtime.nearbyRadiusNm)
+            || runtime.nearbyLat < -90 || runtime.nearbyLat > 90
+            || runtime.nearbyLon < -180 || runtime.nearbyLon > 180
+            || runtime.nearbyRadiusNm <= 0 || runtime.nearbyRadiusNm > 200) {
+            status("invalid_nearby_query");
+            return 64;
+        }
+        runtime.nearbyMode = true;
         runtime.inventoryMode = true;
         return runtime.run();
     }

@@ -84,3 +84,45 @@ DeepSeek 交接报告（main `3762987`）确认：独立账本实际 **171/270 �
 - 动态识别补强：手动飞行计划按机场名解析 `ResolveByName`（目录名/已核验设施名归一化唯一匹配，缺失机场按名同样不猜）；重复已核验标识报 `conflict` 而非普通未解析；按需缓存地景变更竞态处理（加载中地景变更的结果明示 `loaded-scenery-changed` 且不入缓存、旧地景 stale 数据不再 serving）、`InvalidateAll`（Bridge 重连用）与 `CachedCount`。**Host 接入接口契约**（供主聊天接一键连接、芝芝接界面状态）：连接后以飞机坐标+模拟器标识/名称提示调 `IdentifyCurrent`，状态 `identified` 才显示当前机场，其余状态原样展示原因不猜测；飞行计划起降调 `ResolveFlightPlan`/`ResolveByName`；设施详情经 `Pc01OnDemandFacilityCache.GetAsync` 按需加载，Community 地景增删/更新时调 `NotifySceneryChanged(版本串)`，Bridge 重连调 `InvalidateAll`，`stale-load-failed` 须在界面明示为旧数据。
 - 测试：PC-01 相关 26/26 通过（新增扫描分类、批量生成、按名解析、缓存竞态 4 条）；构建 0 错误。vstest 本机回环仍被沙箱拦截，CI 以 vstest 为准。
 - 给 lin 的一次批量实机步骤不变：关 Slew/旧 Host/Bridge、新版 Host 连接截图 ZBAA；内容更新最新后全量复扫发回 inventory/summary（扩大范围扫描）；游戏选 ZHSY 截图确认跑道与标高。复扫数据回来后离线批量分类+候选审核，不逐机场手动。
+
+## 一键扫描工具与扩大候选范围 v2（2026-12-30）
+
+- lin 无法被远程操作电脑，现有扫描链路封装为一键工具 `tools/Pc01OneClickScan`：双击运行，自动检测 MSFS 2024 进程、自动查找 Bridge（同目录、`C:\ATC-PC03\Bridge`、用户目录限深搜索）、中文进度、批量扫描、生成账本与分类清单、证据（inventory/summary/分类/地景盘点/日志/哈希清单）自动打包 ZIP 到桌面；失败给人话原因，成功失败都打包。不要求输入命令、选路径或逐机场操作。Bridge 为原生程序未随包分发，工具自动查找电脑上已有 Bridge。
+- 扩大候选检索（与旧扫描的差异）：旧扫描仅大陆十个 ICAO 前缀（ZB/ZG/ZH/ZJ/ZL/ZP/ZS/ZU/ZW/ZY）528 候选；新范围 `china-expanded-candidates-v2` 为全部 Z 字头 ident/region + 全国地理范围（纬度 15–55、经度 70–140）内全部设施，改名/别名/非标准编号设施浮现待审；全球重复 ident 的行排除不绑定而非整批失败。扫描脚本 `sdk/scan-airports.ps1 -ExpandedCandidates` 与 Core 解析 `MainlandScopedAirportMapping.ExpandedCandidate` 规则一致，旧 v1 证据仍可解析；扩大扫描同时开启地景包盘点。绑定标准不变：候选浮现不等于绑定，仍须身份证据逐条审核。
+- 交付包 `PC01一键扫描工具-20261230.zip`（win-x64 自包含，无需装运行时）：双击 bat + 一键扫描 exe + airport-mapping.exe + 扫描脚本 + 目录/基线数据 + 中文说明。Linux 侧已验证 publish 成功、包结构与脚本逻辑；Windows 实机未验，如实标注，待 lin 双击运行发回桌面 ZIP 后批量分类。
+- 新增有效映射 **0**，剩余 **99**；三项计数不变（270/171/171），PC-01 部分完成不打勾。
+
+## 扩大扫描证据分析（2026-12-30 lin 实机一键扫描）
+
+- 证据包 SHA-256 `7be6b488eaa9257f0da73035c96d1bd1eb9d0a12c456a1592b6e36916655512b`（原始数据不入仓库，只登记摘要）。世界清单 84271 条完整；扩大候选 10986（旧大陆候选 528）；设施批次 91/110 完成、9086 个候选设施结果完整，19 批失败隔离（75–82、84–86、88、89、91、93–95、99、107），缺 1900 个候选设施结果，其中日本 RJ 1677、韩国 RK 96、Z 字头仅 57。
+- 分类清单当时未生成，原因链：汇总 131 MB 超过工具 64 MB 输入上限；且汇总内嵌清单/连接/子设施记录，解析器原先拒绝。本批修复：汇总上限 512 MB（仍 fail-closed）、解析器校验并跳过内嵌清单（须与独立 inventory 逐行一致）/连接/子设施记录、扩大范围 scope 纳入证据审计。修复后用真实证据复跑，解析到达完整性检查并以 `CANDIDATE_SCOPE_INCOMPLETE` 拒绝（缺 1900），不完整扫描不绑定。
+- 候选审核（9086 个已扫设施内）：精确同名新候选 2 条——张家口宁远机场 `ZZHA`（40.7395/114.9314，跑道 12/30、2494 m，机位 32）、唐山三女河机场 `ZFEE`（39.7177/118.0027，跑道 10/28、2700 m，机位 58），均为非标准 ident、设施完整，待补扫完整后按精确名机制绑定。丽水机场同名命中 `RKJY` 为韩国丽水（127.62°E），明确拒绝。海北祁连短名候选 `ZQIN` 海北机场（跑道仅 1005 m、无滑行/机位），只待审不绑定。其余 92 个无设施候选机场在已扫范围内无精确/归一化同名设施；4 个官方 ICAO 无 SDK 根（ZHEC/ZHES/ZSGZ/ZUZY）本次仍无根。
+- 十堰 ZHSY 本次扫描确认：设施存在、跑道 0、滑行/机位 0，坐标 32.5875/110.9090，模拟器标高 307.79 m（与公开来源 325/343 m 均不一致，样板规格仍不写死；制作以模拟器设施标高/地形实测为准并明示来源）。样板下一步：补扫完整后生成源工程，Windows SDK 编译、Community 安装、复扫+账本+Host 验收。
+- 地景包盘点为空（0 包目录）：本机无第三方机场包被发现，第三方兼容无新增证据。
+- 一键工具 v2：自动查找上次 scan 目录只补失败 19 批（-Resume 复用已完成批次）、证据瘦身（去掉批次 tmp 重复流）并自动拆分 <20 MB 的 .part 文件。lin 只需双击、发回 .part 文件。
+- 新增有效映射 **0**（完整扫描前不绑定），剩余 **99**；三项计数不变（270/171/171），PC-01 部分完成不打勾，电脑验证 6/22 不变。
+
+## 一键扫描工具打包缺陷修复 v3（2026-12-30 lin 换机实测）
+
+- 缺陷：v1/v2 工具包未附带 Bridge，lin 换机后被迫手动下载 CI 产物；Bridge 又缺官方 `SimConnect.dll`，被迫手动装 SDK 找文件。违反「只双击」目标。
+- 许可边界（仓库既有证据）：`tools/package_unified_host_bridge.ps1` 明示 SimConnect.dll 分发许可未确认、永不随包；`sdk/IMPORT-NOTES.md` 明示不下载/打包/再分发 SDK 文件。故 DLL 不随包，改为运行时自动查找。
+- 修复：①打包脚本 `tools/package_pc01_oneclick_scan.ps1` 将 CI 构建的 `ChineseAiAtcBridge.exe` 随包分发，并校验包内无 SimConnect.dll；②CI windows job 在原生 Bridge 构建后自动产出完整工具包 artifact `pc01-one-click-scan-v3`（-RequireBridge，缺 Bridge 即失败）；③工具运行时自动查找本机 SDK 的 SimConnect.dll（环境变量 MSFS2024_SDK/MSFS_SDK、`C:\MSFS 2024 SDK\SimConnect SDK\lib` 等及限深搜索），与 Bridge 一起暂存到工作目录 bridge-runtime 加载，用户不手动复制；暂存运行时不进证据 ZIP（防 DLL 再分发）；④找不到 SDK 时中文人话引导装一次 SDK 后再双击。
+- 本地 v3 包 `PC01一键扫描工具-20261230-v3.zip`（58 MB，SHA-256 4b872ff9…6cc5）：Linux 本机无 Bridge exe，未附带 Bridge（包内说明已标注），含新版自动查找逻辑；lin 已下载的 Bridge 放进工具文件夹即可双击（SDK 装好后自动加载 DLL）。完整包待本批推送后 CI artifact 产出。Windows 实机未验，如实标注。
+- 新增有效映射 **0**，剩余 **99**；三项计数不变（270/171/171），PC-01 部分完成不打勾，电脑验证 6/22 不变。
+
+## 失败批次拆小补扫 v4（2026-12-30 第二次扫描同批失败）
+
+- lin 换机重扫，批次 75–82 等与首次同一批失败，疑似特定机场使 Bridge 崩溃，整批隔离丢 100 个结果。
+- 修复 `sdk/scan-airports.ps1`：批次重试仍失败后自动二分拆小补扫（递归至单个），成功结果保留进证据，单个仍失败的机场记入 `.skipped.txt` 跳过清单与 `.error.json`（skippedKeys），不虚构结果；该批次不标记完成、不缓存，范围完整性仍 fail-closed，待干净复扫。
+- 测试新增 poison 场景（单个机场使 Bridge 崩溃）：拆小后其余机场保留、崩溃机场跳过记录、不进证据、批次不缓存。本机无 pwsh，脚本测试待 CI Windows 运行，如实标注。
+- v4 以小更新包交付（仅更新 `sdk/scan-airports.ps1`，8 KB），lin 覆盖工具文件夹内同名脚本后双击原 bat，不用重下 58 MB 大包。
+- 第二次扫描证据（SHA-256 9747b844…4cb）分析待 lin 同意处理后进行；新增有效映射 0，剩余 99，三项计数 270/171/171 不变，PC-01 部分完成不打勾。
+
+## 运行时动态识别架构纠正（2026-12-30 lin 16:03 指令）
+
+- 纠正：旧 `Pc01DynamicAirportIdentification` 只识别已核验账本机场，静态账本实际仍是前置条件，不符合真正动态识别。保留其兼容接口，正常运行改走新 `Pc01RuntimeAirportIdentification`。
+- 运行时识别：通过 Bridge 按需读取 MSFS 设施——新增 Bridge `--airport-nearby <lat> <lon> <radiusNm>`（SimConnect 现实气泡设施清单 EX1，协议 v1 JSON 行 `pc01NearbyFacility`/`pc01NearbyResult`，半径过滤，来源如实 unknown，清单无名称/跑道细节不虚构）；按 ident 设施详情复用既有 `--airport-facility`。Core `IPc01BridgeFacilitySource` 为 Host 接入接口，协议解析 fail-closed（版本不符/无终结行/坐标非法整批拒绝），查询 15 秒超时。
+- 无账本可工作：270 项目机场数据库（目录名/别名/已知 ident，含频率计划 SimAirportIdent）+ Bridge 实时设施可靠匹配（ident/归一化名唯一、ident 与名冲突拒绝、已知坐标矛盾拒绝、双机场歧义不猜），自动关联频率计划；已核验账本只作增强证据（已知 ident/名/坐标），全新用户未导入任何扫描账本也能识别游戏中实际存在且可可靠匹配的机场。设施详情经按需缓存（TTL、地景变更失效、stale 明示）。
+- 解耦：270 覆盖率单独统计（数据库 270 / 动态识别能力 270（均可按名/ident 匹配）/ 账本核验可用 171 / 运行时观测单独计），不阻塞识别与管制；缺失/设施不完整（如十堰无跑道）/冲突/未匹配为明确运行时状态，不虚构。270/270 验收标准不降，PC-01 部分完成不打勾，新增有效映射 0、剩余 99 不变（覆盖率验收仍待实机与缺失机场处理）。
+- 接口协调（点名）：主聊天 Host 需实现 `IPc01BridgeFacilitySource`（调 Bridge nearby/by-ident 并用 `ParseBridgeNearbyLines` 解析）、连接后以飞机坐标调 `IdentifyCurrentAsync`、飞行计划调 `ResolveFlightPlanIdentAsync`、地景增删调 `NotifySceneryChanged`、Bridge 重连调 `InvalidateFacilityCache`；芝芝界面原样展示运行时状态（identified/facility-incomplete/facility-unavailable/conflict/ambiguous/unmatched-facility/bridge-unavailable），覆盖率计数单独展示不阻塞。未改 Host/UI 范围。
+- 测试：新增运行时识别 5 条（无账本新用户识别+频率关联、第三方地景、缺失/不完整/冲突/Bridge 失败不猜、飞行计划解析+缓存失效、协议解析 fail-closed）；PC-01 相关进程内运行器 20/20。Bridge C++ 本机无 Windows SDK 未编译，待 CI Windows 验证，如实标注。

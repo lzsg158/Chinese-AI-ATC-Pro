@@ -124,6 +124,8 @@ var first = File.ReadLines(manifest).First().Split('|')[0];
 File.AppendAllText(log, first + "\n");
 var initial = first == "TSTA";
 var transient = initial && scenario == "retry" && File.ReadLines(log).Count(line => line == first) == 1;
+if (scenario == "poison" && File.ReadLines(manifest).Any(line => line.StartsWith("TSTB|")))
+    return 4; // one airport crashes the bridge, even alone
 foreach (var line in File.ReadLines(manifest))
 {
     var icao = line.Split('|')[0];

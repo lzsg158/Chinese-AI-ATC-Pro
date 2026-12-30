@@ -8,19 +8,22 @@ param(
     [switch]$Reset,
     [switch]$SkipLedgerImport,
     [switch]$MainlandCandidates,
+    [switch]$ExpandedCandidates,
     [switch]$NoAutoBuild,
     [string]$SdkRoot = $env:MSFS2024_SDK,
     [string]$DotNetPath = 'dotnet'
 )
 
 $ErrorActionPreference = 'Stop'
-$scanScope = if ($MainlandCandidates) { 'mainland-icao-prefix-candidates-v1' } else { 'world' }
-if ($MainlandCandidates) {
+if ($MainlandCandidates -and $ExpandedCandidates) { throw 'MainlandCandidates 与 ExpandedCandidates 不能同时使用。' }
+$scanScope = if ($ExpandedCandidates) { 'china-expanded-candidates-v2' } elseif ($MainlandCandidates) { 'mainland-icao-prefix-candidates-v1' } else { 'world' }
+$candidateScope = $MainlandCandidates -or $ExpandedCandidates
+if ($candidateScope) {
     # A candidate scan has deliberately incomplete world facility coverage.
     # Never offer it to the existing full-world mapping ledger importer.
     $SkipLedgerImport = $true
     if (-not $PSBoundParameters.ContainsKey('OutputPath')) {
-        $OutputPath = Join-Path $PSScriptRoot 'out\msfs-airport-mainland-candidates.jsonl'
+        $OutputPath = Join-Path $PSScriptRoot $(if ($ExpandedCandidates) { 'out\msfs-airport-expanded-candidates.jsonl' } else { 'out\msfs-airport-mainland-candidates.jsonl' })
     }
 }
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -114,12 +117,52 @@ function Get-InventoryState {
 
 function Get-ScanRequestRows {
     param([object[]]$Rows)
+    if ($ExpandedCandidates) {
+        $selected = @(Get-ExpandedCandidateRows $Rows)
+        if ($selected.Count -eq 0) { throw '没有符合扩大候选范围的机场；不会生成空的成功扫描。' }
+        return $selected
+    }
     if ($MainlandCandidates) {
         $selected = @(Get-MainlandCandidateRows $Rows)
         if ($selected.Count -eq 0) { throw '没有符合大陆候选前缀的机场；不会生成空的成功扫描。' }
         return $selected
     }
     return $Rows
+}
+
+function Invoke-BatchSalvage {
+    # A failed batch may contain one airport that crashes the Bridge.
+    # Split recursively (halves down to singles), keep every salvaged
+    # result, and record singles that still fail as skipped. Never
+    # fabricate a result for a skipped airport.
+    param([object[]]$RequestsForSalvage, [string]$TagPrefix)
+    $lines = New-Object System.Collections.Generic.List[string]
+    $skipped = New-Object System.Collections.Generic.List[string]
+    $manifestPath = Join-Path $WorkDirectory ($TagPrefix + '.txt')
+    Write-JsonLines -Path $manifestPath -Lines @($RequestsForSalvage | ForEach-Object { $_.Key })
+    try {
+        $run = Invoke-CapturedProcess -FilePath $BridgePath -Arguments @('--airport-facility-batch', $manifestPath) -Tag $TagPrefix
+    } catch {
+        $run = [pscustomobject]@{ Lines = @(); ExitCode = -1; StdErr = $_.Exception.Message }
+    }
+    if (Test-BatchComplete -Lines $run.Lines -ExitCode $run.ExitCode -ExpectedRequests $RequestsForSalvage) {
+        foreach ($line in $run.Lines) { $lines.Add($line) }
+        return [pscustomobject]@{ Lines = [string[]]$lines.ToArray(); Skipped = [string[]]@() }
+    }
+    if ($RequestsForSalvage.Count -le 1) {
+        foreach ($request in $RequestsForSalvage) { $skipped.Add($request.Key) }
+        return [pscustomobject]@{ Lines = [string[]]@(); Skipped = [string[]]$skipped.ToArray() }
+    }
+    $mid = [int][Math]::Floor($RequestsForSalvage.Count / 2)
+    $left = @($RequestsForSalvage[0..($mid - 1)])
+    $right = @($RequestsForSalvage[$mid..($RequestsForSalvage.Count - 1)])
+    foreach ($part in @(
+        (Invoke-BatchSalvage -RequestsForSalvage $left -TagPrefix ($TagPrefix + 'a')),
+        (Invoke-BatchSalvage -RequestsForSalvage $right -TagPrefix ($TagPrefix + 'b')))) {
+        foreach ($line in $part.Lines) { $lines.Add($line) }
+        foreach ($key in $part.Skipped) { $skipped.Add($key) }
+    }
+    return [pscustomobject]@{ Lines = [string[]]$lines.ToArray(); Skipped = [string[]]$skipped.ToArray() }
 }
 
 function Get-NormalizedKey {
@@ -184,7 +227,7 @@ if ($Resume) {
             throw 'Invalid inventory.'
         }
         $selectedRows = @(Get-ScanRequestRows $inventoryState.Rows)
-        if ($MainlandCandidates -and $selectedRows.Count -ne $snapshot.requestRecordCount) { throw 'Invalid candidate count.' }
+        if ($candidateScope -and $selectedRows.Count -ne $snapshot.requestRecordCount) { throw 'Invalid candidate count.' }
         if ($snapshot.fingerprint -cne (Get-InventoryFingerprint $selectedRows)) { throw 'Invalid inventory fingerprint.' }
     } catch {
         throw "无法验证旧扫描快照。请保留原始证据并用 -Reset 重新扫描。$($_.Exception.Message)"
@@ -234,6 +277,10 @@ if ($MainlandCandidates) {
     Write-Host "大陆候选：$($inventoryRows.Count) / 世界清单 $($inventoryState.Rows.Count) 条。仅筛选实际 ICAO/Region 前缀，非国别或覆盖证明。"
     Write-Host '仅扫描候选机场的设施；账本自动导入与地景包盘点关闭。'
 }
+if ($ExpandedCandidates) {
+    Write-Host "扩大候选：$($inventoryRows.Count) / 世界清单 $($inventoryState.Rows.Count) 条。全部 Z 字头加全国地理范围，非国别或覆盖证明。"
+    Write-Host '仅扫描候选机场的设施；账本自动导入关闭，地景包盘点开启。'
+}
 foreach ($row in $inventoryRows) {
     $requests.Add([pscustomobject]@{
         Icao = ([string]$row.icao).Trim().ToUpperInvariant()
@@ -246,7 +293,7 @@ $completedBatches = New-Object System.Collections.Generic.List[int]
 $batchCount = [int][Math]::Ceiling($requests.Count / [double]$BatchSize)
 $digests = [ordered]@{}
 $digests[$InventoryPath] = $snapshot.inventorySha256
-if ($MainlandCandidates) {
+if ($candidateScope) {
     $scopePath = Join-Path $WorkDirectory 'candidate-scope.jsonl'
     Write-ScanState $scopePath ([ordered]@{
         type = 'airportInventoryScope'
@@ -315,13 +362,26 @@ for ($batchIndex = 0; $batchIndex -lt $batchCount; $batchIndex++) {
             Write-Host ("[{0}/{1}] 完成：{2} 个机场。" -f ($batchIndex + 1), $batchCount, $count)
         } else {
             Write-JsonLines -Path ($fragmentPath + '.failed') -Lines @($lastRun.Lines)
+            # Salvage: split the failed batch down to singles so one
+            # crashing airport no longer discards the whole batch.
+            # Salvaged lines join the evidence; skipped singles are
+            # recorded and the batch stays incomplete (not cached,
+            # scope remains unproven) until a clean rescan.
+            $salvage = Invoke-BatchSalvage -RequestsForSalvage $batchRequests -TagPrefix ('batch-{0:D5}-salvage' -f $batchIndex)
+            if ($salvage.Lines.Count -gt 0) {
+                Write-JsonLines -Path $fragmentPath -Lines $salvage.Lines
+                $digests[$fragmentPath] = Get-ScanHash $fragmentPath
+            }
+            Write-JsonLines -Path ($fragmentPath + '.skipped.txt') -Lines @($salvage.Skipped)
             Write-ScanState ($fragmentPath + '.error.json') ([ordered]@{
                 scanId = $snapshot.scanId
                 exitCode = $lastRun.ExitCode
                 attempts = $RetryCount + 1
                 stderr = $lastRun.StdErr
+                salvagedLineCount = $salvage.Lines.Count
+                skippedKeys = @($salvage.Skipped)
             })
-            Write-Warning "批次 $($batchIndex + 1) 失败，已隔离该批次。使用 -Resume 重试。"
+            Write-Warning "批次 $($batchIndex + 1) 失败，已拆小补扫：跳过 $($salvage.Skipped.Count) 个机场，其余结果保留。跳过清单见 $($fragmentPath).skipped.txt。"
         }
         Write-ScanCheckpoint $snapshot $completedBatches $requests.Count $batchCount
 }
@@ -364,6 +424,7 @@ Write-Host ''
 Write-Host '机场扫描汇总'
 Write-Host "  世界清单记录：$($inventoryState.Rows.Count)"
 if ($MainlandCandidates) { Write-Host '  范围：大陆候选设施（未证明完整大陆覆盖，未更新账本）' }
+if ($ExpandedCandidates) { Write-Host '  范围：扩大候选设施（全部Z字头+全国地理范围，未证明完整覆盖，未更新账本）' }
 Write-Host "  唯一 ICAO+Region 请求：$($requests.Count)"
 Write-Host "  完整批次：$completeBatchCount / $batchCount"
 Write-Host "  JSONL 证据：$OutputPath"

@@ -17,6 +17,13 @@ public static class MainlandScopedAirportMapping
 {
     public const string Rule = "source-identity-scoped-facility-v1";
     public const string Scope = "mainland-icao-prefix-candidates-v1";
+    // Expanded candidate scope v2 (PC-01 one-click rescan): every Z-prefixed
+    // ident/region (not only the ten mainland prefixes) plus every facility
+    // inside the China geographic bounding box regardless of ident prefix, so
+    // renamed, aliased and non-standard-ident facilities surface for review
+    // instead of being silently missed. Candidate selection only; binding
+    // still requires the same identity evidence as v1.
+    public const string ExpandedScope = "china-expanded-candidates-v2";
     public const string ReferenceSource = "https://www.icao.int/sites/default/files/APAC/APAC-ANP/APAC-ANP-Volume-I_Updated_June-2026.pdf";
     public const string ReferenceEdition = "ICAO APAC ANP Volume I, June 2026, AOP I-1 China";
     public const string ReferenceSource2024 = "https://www.icao.int/sites/default/files/APAC/Meetings/2025/2025%20Workshop%20on%20Transposition%20of%20Annex%2014%20SARPs/1-Report/Appendix-A-D-to-the-Report.pdf";
@@ -157,6 +164,11 @@ public static class MainlandScopedAirportMapping
     private static bool Candidate(MsfsAirportInventoryRecord row) =>
         (row.Icao.Length >= 2 && Prefixes.Contains(row.Icao[..2])) || Prefixes.Contains(row.Region);
 
+    internal static bool ExpandedCandidate(MsfsAirportInventoryRecord row) =>
+        row.Icao.StartsWith('Z') || row.Region.StartsWith('Z')
+        || (row.Latitude is >= 15 and <= 55 && row.Longitude is >= 70 and <= 140
+            && double.IsFinite(row.Latitude) && double.IsFinite(row.Longitude));
+
     private static string IdentityIssue(Reference reference, AirportCatalogRecord airport,
         MsfsAirportFacilityReference facility, MsfsAirportInventoryRecord inventory)
     {
@@ -180,6 +192,7 @@ public static class MainlandScopedAirportMapping
     }
 
     internal sealed record CandidateScan(
+        string Scope,
         string InventorySha256, string SummarySha256, int WorldRecordCount, int CandidateCount,
         IReadOnlyDictionary<string, MsfsAirportFacilityRecord> FacilitiesByIcao,
         IReadOnlyDictionary<string, MsfsAirportInventoryRecord> InventoryByIcao);
@@ -190,7 +203,10 @@ public static class MainlandScopedAirportMapping
     internal static CandidateScan ParseCandidateScan(byte[] inventoryBytes, byte[] summaryBytes)
     {
         var inventoryText = Decode(inventoryBytes, 128 * 1024 * 1024);
-        var summaryText = Decode(summaryBytes, 16 * 1024 * 1024);
+        // Expanded-scope summaries carry ~11k candidate facilities and
+        // exceed the old 64 MB cap (2026-12-30 evidence: 131 MB); the cap
+        // stays fail-closed but sized for the expanded scope.
+        var summaryText = Decode(summaryBytes, 512 * 1024 * 1024);
         var inventorySha = Sha(inventoryBytes);
         var summarySha = Sha(summaryBytes);
         var importer = new MsfsAirportFacilityJsonlImporter();
@@ -234,14 +250,35 @@ public static class MainlandScopedAirportMapping
             && raw.InventoryRecords.Select(row => (row.PacketIndex, row.RowIndex)).Distinct().Count() == raw.InventoryRecords.Count,
             "WORLD_PACKET_ROW_CONFLICT");
 
-        var selected = raw.InventoryRecords.Where(Candidate).ToList();
+        var declaredScope = "";
+        foreach (var line in Lines(summaryText))
+        {
+            using var doc = JsonDocument.Parse(line);
+            if (Str(doc.RootElement, "type") == "airportInventoryScope")
+            {
+                Require(declaredScope.Length == 0, "SUMMARY_SCOPE_DUPLICATED");
+                declaredScope = Str(doc.RootElement, "scope");
+            }
+        }
+        Require(declaredScope is Scope or ExpandedScope, "SUMMARY_SCOPE_UNKNOWN");
         var allByIcao = raw.InventoryRecords.ToLookup(row => row.Icao, StringComparer.Ordinal);
+        // Expanded scope may surface foreign facilities inside the bounding
+        // box whose ident is duplicated worldwide; those rows are excluded
+        // from selection (never bound) instead of failing the whole scan.
+        // The scanner script applies the identical rule.
+        var selected = raw.InventoryRecords
+            .Where(row => declaredScope == ExpandedScope ? ExpandedCandidate(row) : Candidate(row))
+            .Where(row => declaredScope != ExpandedScope || allByIcao[row.Icao].Count() == 1)
+            .ToList();
         Require(selected.Count > 0 && selected.All(row => allByIcao[row.Icao].Count() == 1), "CANDIDATE_ICAO_NOT_GLOBALLY_UNIQUE");
         var roots = new HashSet<string>(StringComparer.Ordinal);
         var results = new HashSet<string>(StringComparer.Ordinal);
         var selectedByIcao = selected.ToDictionary(row => row.Icao, StringComparer.Ordinal);
         var summaryTerminal = false;
         var scopeSeen = false;
+        var summaryInventoryRows = 0;
+        var inventoryByPacketRow = raw.InventoryRecords
+            .ToDictionary(row => (row.PacketIndex, row.RowIndex));
         var combined = new StringBuilder(inventoryText).AppendLine();
         foreach (var line in Lines(summaryText))
         {
@@ -250,12 +287,30 @@ public static class MainlandScopedAirportMapping
             UniqueProperties(item);
             switch (Str(item, "type"))
             {
+                case "connection":
+                    // Expanded one-click summaries embed the inventory stream
+                    // and one connection record per Bridge batch. Validate
+                    // and skip; never re-import them as facility evidence.
+                    Require(Str(item, "status") == "connected", "INVALID_CONNECTION");
+                    continue;
+                case "airportInventory":
+                    Require(!summaryTerminal
+                        && inventoryByPacketRow.TryGetValue(
+                            (Int(item, "packetIndex"), Int(item, "rowIndex")), out var invRow)
+                        && invRow.Icao == Str(item, "icao")
+                        && invRow.Region == Str(item, "region")
+                        && invRow.Latitude == item.GetProperty("lat").GetDouble()
+                        && invRow.Longitude == item.GetProperty("lon").GetDouble()
+                        && invRow.ElevationM == item.GetProperty("elevationM").GetDouble(),
+                        "SUMMARY_INVENTORY_MISMATCH");
+                    summaryInventoryRows++;
+                    continue;
                 case "airportInventoryResult":
                     Require(!summaryTerminal && line == terminal, "SUMMARY_WORLD_TERMINAL_MISMATCH");
                     summaryTerminal = true;
                     continue;
                 case "airportInventoryScope":
-                    Require(!scopeSeen && Str(item, "scope") == Scope
+                    Require(!scopeSeen && Str(item, "scope") == declaredScope
                         && Str(item, "worldInventorySha256").Equals(inventorySha, StringComparison.OrdinalIgnoreCase)
                         && Int(item, "worldInventoryRecordCount") == raw.InventoryRecords.Count
                         && Int(item, "candidateRequestCount") == selected.Count
@@ -266,13 +321,25 @@ public static class MainlandScopedAirportMapping
                 case "facility":
                 case "facilityResult":
                     var icao = Str(item, "icao");
+                    if (Str(item, "type") == "facility" && Str(item, "kind") != "airport")
+                    {
+                        // Child facility rows (runway/taxi/parking/...) carry
+                        // no region; the parent ident must be a selected
+                        // candidate. Root counts carry the totals, so skip
+                        // re-import.
+                        Require(selectedByIcao.ContainsKey(icao)
+                            && Str(item, "kind") is "runway" or "taxiPoint" or "taxiPath"
+                            or "taxiName" or "parking" or "start" or "approach" or "jetway",
+                            "UNKNOWN_FACILITY_KIND");
+                        continue;
+                    }
                     var region = Str(item, "region");
                     Require(Code(region, @"\A[A-Z0-9]{2}\z")
                         && selectedByIcao.TryGetValue(icao, out var row)
                         && (row.Region == "" || row.Region == region), "CANDIDATE_REGION_OR_IDENTITY_CONFLICT");
                     var key = icao + "|" + region;
                     if (Str(item, "type") == "facility")
-                        Require(Str(item, "kind") == "airport" && Str(item, "reportedIcao") == icao
+                        Require(Str(item, "reportedIcao") == icao
                             && roots.Add(key), "INVALID_OR_DUPLICATE_CANDIDATE_ROOT");
                     else
                         Require(Str(item, "status") == "complete" && results.Add(key), "INCOMPLETE_OR_DUPLICATE_CANDIDATE_RESULT");
@@ -281,14 +348,16 @@ public static class MainlandScopedAirportMapping
             }
             combined.AppendLine(line);
         }
-        Require(summaryTerminal && scopeSeen && roots.Count == selected.Count && roots.SetEquals(results),
+        Require(summaryTerminal && scopeSeen
+            && (summaryInventoryRows == 0 || summaryInventoryRows == raw.InventoryRecords.Count)
+            && roots.Count == selected.Count && roots.SetEquals(results),
             "CANDIDATE_SCOPE_INCOMPLETE");
         var import = importer.Import(combined.ToString());
         Require(import.Issues.SequenceEqual(new[] { "SCOPED_CANDIDATE_SCAN_NOT_GLOBAL" })
             && !import.HasCompleteFacilityScan && import.FacilityRecords.Count == selected.Count,
             "INVALID_SCOPED_FACILITY_EVIDENCE");
         var facilities = import.FacilityRecords.ToDictionary(row => row.Icao, StringComparer.Ordinal);
-        return new CandidateScan(inventorySha, summarySha, raw.InventoryRecords.Count,
+        return new CandidateScan(declaredScope, inventorySha, summarySha, raw.InventoryRecords.Count,
             selected.Count, facilities, selectedByIcao);
     }
 
@@ -331,7 +400,7 @@ public static class MainlandScopedAirportMapping
                     var provenance = new MsfsScopedIdentityEvidence
                     {
                         ReferenceSource = reference.Source, ReferenceEdition = reference.Edition,
-                        Scope = Scope, InventorySha256 = inventorySha, SummarySha256 = summarySha,
+                        Scope = scan.Scope, InventorySha256 = inventorySha, SummarySha256 = summarySha,
                         InventoryRegion = inventory.Region, InventoryLatitude = inventory.Latitude,
                         InventoryLongitude = inventory.Longitude, InventoryElevationM = inventory.ElevationM
                     };
@@ -437,7 +506,7 @@ public static class MainlandScopedAirportMapping
             || string.IsNullOrWhiteSpace(p.ReferenceSource)
             || string.IsNullOrWhiteSpace(p.ReferenceEdition)
             || p.ReferenceSource != reference.Source || p.ReferenceEdition != reference.Edition
-            || p.Scope != Scope
+            || p.Scope is not (Scope or ExpandedScope)
             || !double.IsFinite(p.InventoryLatitude) || !double.IsFinite(p.InventoryLongitude)
             || !double.IsFinite(p.InventoryElevationM)
             || !MsfsAirportMappingEvidenceDigest.IsValid(p.InventorySha256)

@@ -190,3 +190,23 @@ function Merge-ScanEvidence {
         Publish-ScanFile $tmp $Destination
     } finally { [IO.File]::Delete($tmp) }
 }
+
+# Expanded candidate selection v2 (PC-01 one-click rescan). Mirrors
+# MainlandScopedAirportMapping.ExpandedCandidate exactly: every Z-prefixed
+# ident/region plus every facility inside the China bounding box regardless
+# of prefix; rows whose ident is duplicated worldwide are excluded (never
+# bound) instead of failing the whole scan. Candidate selection only.
+function Get-ExpandedCandidateRows {
+    param([object[]]$Rows)
+    $counts = @{}
+    foreach ($row in $Rows) {
+        $icao = ([string]$row.icao).Trim().ToUpperInvariant()
+        if ($counts.ContainsKey($icao)) { $counts[$icao]++ } else { $counts[$icao] = 1 }
+    }
+    foreach ($row in $Rows) {
+        $icao = ([string]$row.icao).Trim().ToUpperInvariant()
+        $region = ([string]$row.region).Trim().ToUpperInvariant()
+        $inBox = (Test-ScanLocation $row) -and $row.lat -ge 15 -and $row.lat -le 55 -and $row.lon -ge 70 -and $row.lon -le 140
+        if (($icao.StartsWith('Z') -or $region.StartsWith('Z') -or $inBox) -and $counts[$icao] -eq 1) { $row }
+    }
+}

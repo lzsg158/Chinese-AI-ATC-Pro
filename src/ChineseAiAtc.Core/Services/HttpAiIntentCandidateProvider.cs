@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using ChineseAiAtc.Core.Models;
 
@@ -53,6 +54,8 @@ public sealed class HttpAiIntentCandidateProvider : IAiIntentCandidateProvider
         if (string.IsNullOrWhiteSpace(apiKey))
             return null;
 
+        // Relaxed escaping keeps Chinese phraseology as UTF-8 instead of
+        // \uXXXX sequences; this body goes to an API, never into HTML.
         var requestBody = JsonSerializer.Serialize(new
         {
             model = _settings.Model.Trim(),
@@ -60,9 +63,9 @@ public sealed class HttpAiIntentCandidateProvider : IAiIntentCandidateProvider
             messages = new[]
             {
                 new { role = "system", content = BuildSystemPrompt() },
-                new { role = "user", content = message }
+                new { role = "user", content = BuildUserContent(context, message) }
             }
-        });
+        }, new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
         using var request = new HttpRequestMessage(HttpMethod.Post, _settings.Endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
@@ -113,12 +116,39 @@ public sealed class HttpAiIntentCandidateProvider : IAiIntentCandidateProvider
         }
     }
 
-    private static string BuildSystemPrompt() =>
-        "You are an aviation phraseology intent classifier. Return ONLY a JSON object with fields: "
-        + "callsign, intent, altitudeFeet, speedKnots, headingDegrees, runway, route, confidence. "
-        + "intent must be one of: " + string.Join(", ", Enum.GetNames<AtcIntent>())
-        + ". Omit fields not stated by the pilot. Never invent a clearance. "
-        + "Confidence must be 0..1.";
+    private static string BuildSystemPrompt()
+    {
+        // Unknown is deliberately not offered: the parser rejects it, so the
+        // model must either name a real intent or the reply is discarded.
+        var intents = string.Join(", ",
+            Enum.GetNames<AtcIntent>().Where(name => name != nameof(AtcIntent.Unknown)));
+        return
+            "You are an aviation phraseology intent classifier for Chinese and English pilot "
+            + "transmissions. 你是中文/英文飞行员通话意图分类器，飞行员可能用中文口语表达意图"
+            + "（例如“把飞机挪一下”表示申请滑行 RequestTaxi），请按中文语义理解，不要只看英文关键词。"
+            + "Return ONLY one strict JSON object, no markdown fences, no explanation. "
+            + "只返回一个严格 JSON 对象，不要 Markdown 代码围栏，不要解释。"
+            + " Fields: intent (required), confidence (required, number 0..1), and optionally "
+            + "altitudeFeet, speedKnots, headingDegrees, runway, route. "
+            + "intent must be exactly one of these enum names: " + intents + ". "
+            + "intent 必须是上述枚举名之一，不得返回 Unknown 或数字。"
+            + " Do NOT include a callsign field; omit the callsign entirely. 不要返回呼号字段，省略呼号。"
+            + " Include a numeric field only when the pilot explicitly stated that value; "
+            + "数值字段仅在飞行员明说时才填写，绝不推测或编造高度、速度、航向、跑道或航路。"
+            + " Never invent a clearance. If no listed intent fits, still return the closest "
+            + "listed intent with low confidence.";
+    }
+
+    private static string BuildUserContent(AiIntentCandidateContext context, string message)
+    {
+        // Language/station/phase help disambiguate colloquial Chinese; the
+        // callsign is intentionally never sent to the endpoint.
+        var language = context.Language == AtcPhraseologyLanguage.English ? "English" : "中文";
+        return $"语言/language: {language}\n"
+            + $"席位/station: {context.ActiveStation}\n"
+            + $"阶段/phase: {context.CurrentFlightPhase}\n"
+            + $"飞行员通话/pilot message: {message}";
+    }
 
     private static bool TryGetContent(JsonElement root, out string? content)
     {
@@ -156,31 +186,48 @@ public sealed class HttpAiIntentCandidateProvider : IAiIntentCandidateProvider
             });
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return null;
-            if (!TryGetString(root, "intent", out var intentText) ||
+
+            // Strict typing (PC-20): a field present with the wrong JSON type
+            // rejects the whole candidate instead of being silently dropped,
+            // intent must be an enum name (never a number or numeric string),
+            // and confidence is required.
+            if (!root.TryGetProperty("intent", out var intentProp) ||
+                intentProp.ValueKind != JsonValueKind.String)
+                return null;
+            var intentText = intentProp.GetString();
+            if (string.IsNullOrWhiteSpace(intentText) ||
+                !Enum.GetNames<AtcIntent>().Contains(intentText, StringComparer.OrdinalIgnoreCase) ||
                 !Enum.TryParse<AtcIntent>(intentText, true, out var intent) ||
-                !Enum.IsDefined(intent) || intent == AtcIntent.Unknown)
+                intent == AtcIntent.Unknown)
                 return null;
 
-            var confidence = TryGetDouble(root, "confidence") ?? 0;
-            if (double.IsNaN(confidence) || confidence < 0 || confidence > 1) return null;
-            var altitude = TryGetInt(root, "altitudeFeet");
-            var speed = TryGetInt(root, "speedKnots");
-            var heading = TryGetInt(root, "headingDegrees");
+            if (!TryGetStrictDouble(root, "confidence", required: true, out var confidence) ||
+                confidence is null || double.IsNaN(confidence.Value) ||
+                confidence.Value < 0 || confidence.Value > 1)
+                return null;
+            if (!TryGetStrictInt(root, "altitudeFeet", out var altitude) ||
+                !TryGetStrictInt(root, "speedKnots", out var speed) ||
+                !TryGetStrictInt(root, "headingDegrees", out var heading))
+                return null;
             if (altitude is < -2000 or > 70000 || speed is < 0 or > 1000 || heading is < 0 or > 360)
                 return null;
-            var runway = TryGetString(root, "runway", out var r) ? r : null;
-            var route = TryGetString(root, "route", out var rt) ? rt : null;
-            if (runway is { Length: > 6 } || route is { Length: > 128 }) return null;
+            if (!TryGetStrictString(root, "callsign", out var callsign) ||
+                !TryGetStrictString(root, "runway", out var runway) ||
+                !TryGetStrictString(root, "route", out var route))
+                return null;
+            if (runway is { Length: > 6 } || route is { Length: > 128 } ||
+                callsign is { Length: > 32 })
+                return null;
             return new AiIntentCandidate
             {
-                Callsign = TryGetString(root, "callsign", out var c) ? c : null,
+                Callsign = callsign,
                 Intent = intent,
                 AltitudeFeet = altitude,
                 SpeedKnots = speed,
                 HeadingDegrees = heading,
                 Runway = runway,
                 Route = route,
-                Confidence = confidence
+                Confidence = confidence.Value
             };
         }
         catch (JsonException)
@@ -189,27 +236,38 @@ public sealed class HttpAiIntentCandidateProvider : IAiIntentCandidateProvider
         }
     }
 
-    private static bool TryGetString(JsonElement root, string name, out string? value)
+    /// <summary>Absent or JSON null means "not stated"; any other non-string
+    /// type rejects the whole candidate.</summary>
+    private static bool TryGetStrictString(JsonElement root, string name, out string? value)
     {
         value = null;
         if (!root.TryGetProperty(name, out var prop) || prop.ValueKind == JsonValueKind.Null)
-            return false;
+            return true;
         if (prop.ValueKind != JsonValueKind.String) return false;
         value = prop.GetString();
         return true;
     }
 
-    private static int? TryGetInt(JsonElement root, string name)
+    private static bool TryGetStrictInt(JsonElement root, string name, out int? value)
     {
+        value = null;
         if (!root.TryGetProperty(name, out var prop) || prop.ValueKind == JsonValueKind.Null)
-            return null;
-        return prop.TryGetInt32(out var value) ? value : null;
+            return true;
+        if (prop.ValueKind != JsonValueKind.Number || !prop.TryGetInt32(out var parsed))
+            return false;
+        value = parsed;
+        return true;
     }
 
-    private static double? TryGetDouble(JsonElement root, string name)
+    private static bool TryGetStrictDouble(
+        JsonElement root, string name, bool required, out double? value)
     {
+        value = null;
         if (!root.TryGetProperty(name, out var prop) || prop.ValueKind == JsonValueKind.Null)
-            return null;
-        return prop.TryGetDouble(out var value) ? value : null;
+            return !required;
+        if (prop.ValueKind != JsonValueKind.Number || !prop.TryGetDouble(out var parsed))
+            return false;
+        value = parsed;
+        return true;
     }
 }
