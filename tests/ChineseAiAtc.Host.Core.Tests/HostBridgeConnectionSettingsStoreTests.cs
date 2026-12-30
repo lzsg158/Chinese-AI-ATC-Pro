@@ -85,6 +85,32 @@ public sealed class HostBridgeConnectionSettingsStoreTests
     }
 
     [TestMethod]
+    public void NewUnifiedPackageUsesItsOwnBridgeUnlessCustomWasExplicitlySelected()
+    {
+        var old = MakeBridge("old");
+        var newPackage = Path.Combine(_dir, "new");
+        var bundled = MakeBridge(Path.Combine("new", "bridge"));
+        var file = Path.Combine(_dir, "bridge-connection.json");
+        var store = new HostBridgeConnectionSettingsStore(file);
+        Assert.IsTrue(store.Save(old, 2));
+        store.Load();
+        Assert.AreEqual(bundled,
+            HostBridgeConnectionSettingsStore.SelectStartupBridgePath(newPackage, store.Settings));
+        Assert.IsTrue(store.Save(old, 2, explicitCustomBridge: true));
+        store.Load();
+        Assert.AreEqual(old,
+            HostBridgeConnectionSettingsStore.SelectStartupBridgePath(newPackage, store.Settings));
+        File.Delete(old);
+        store.Load();
+        Assert.AreEqual(bundled,
+            HostBridgeConnectionSettingsStore.SelectStartupBridgePath(newPackage, store.Settings));
+        Assert.IsTrue(store.Save(bundled, 2));
+        store.Load();
+        Assert.AreEqual(bundled,
+            HostBridgeConnectionSettingsStore.SelectStartupBridgePath(Path.Combine(_dir, "unbundled"), store.Settings));
+    }
+
+    [TestMethod]
     public void DiscoverBundledBridge_FindsBesideHostAndSubfolderOnly()
     {
         Assert.IsNull(HostBridgeConnectionSettingsStore.DiscoverBundledBridgePath(_dir));

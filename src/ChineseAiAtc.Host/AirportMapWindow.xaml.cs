@@ -338,21 +338,22 @@ public partial class AirportMapWindow : Window
             {
                 var closed = feature.FeatureId.StartsWith(
                     "taxipath-closed-", StringComparison.Ordinal);
-                var widthMeters = _autoResult is not null
-                    && _autoResult.FeatureWidthsMeters.TryGetValue(
-                        feature.FeatureId, out var declared)
-                    ? declared : 15;
+                double declared = 0;
+                var hasWidth = _autoResult?.FeatureWidthsMeters.TryGetValue(
+                    feature.FeatureId, out declared) == true;
+                // Unknown width is a fixed-pixel centreline, not a 15 m road.
+                var stroke = hasWidth ? Math.Clamp(declared * scale, 1, 16) : 1.5;
                 var line = new Polyline
                 {
                     Points = new PointCollection(feature.Points.Select(Screen)),
                     Stroke = closed
                         ? new SolidColorBrush(Color.FromRgb(0x8A, 0x5A, 0x5A))
                         : new SolidColorBrush(Color.FromRgb(0xC9, 0xA2, 0x27)),
-                    StrokeThickness = Math.Clamp(widthMeters * scale, 1, 16),
+                    StrokeThickness = stroke,
                     StrokeLineJoin = PenLineJoin.Round,
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round,
-                    ToolTip = feature.Name
+                    ToolTip = hasWidth ? feature.Name : feature.Name + "（宽度未知，仅中心线）"
                 };
                 if (closed)
                     line.StrokeDashArray = new DoubleCollection { 4, 3 };
@@ -404,18 +405,18 @@ public partial class AirportMapWindow : Window
                                  && f.Points.Count == 1))
         {
             var centre = Screen(feature.Points[0]);
-            var diameterMeters = _autoResult is not null
-                && _autoResult.FeatureWidthsMeters.TryGetValue(
-                    feature.FeatureId, out var declared)
-                ? declared : 30;
-            var diameter = Math.Clamp(diameterMeters * scale, 3, 22);
+            double declared = 0;
+            var hasDiameter = _autoResult?.FeatureWidthsMeters.TryGetValue(
+                feature.FeatureId, out declared) == true;
+            // A point without radius is a fixed-size symbol, not a stand of assumed size.
+            var diameter = hasDiameter ? Math.Clamp(declared * scale, 3, 22) : 6;
             var marker = new Ellipse
             {
                 Width = diameter, Height = diameter,
-                Fill = new SolidColorBrush(Color.FromArgb(0xCC, 0x2E, 0x7D, 0x6B)),
+                Fill = hasDiameter ? new SolidColorBrush(Color.FromArgb(0xCC, 0x2E, 0x7D, 0x6B)) : Brushes.Transparent,
                 Stroke = new SolidColorBrush(Color.FromRgb(0x7F, 0xD3, 0xB0)),
                 StrokeThickness = 1,
-                ToolTip = feature.Name
+                ToolTip = hasDiameter ? feature.Name : feature.Name + "（尺寸未知，仅点位）"
             };
             Canvas.SetLeft(marker, centre.X - diameter / 2);
             Canvas.SetTop(marker, centre.Y - diameter / 2);
@@ -619,6 +620,7 @@ public partial class AirportMapWindow : Window
         text.AppendLine(result.Message);
         text.AppendLine($"数据来源：{HostAirportFacilityGeometryService.GeometrySource}；" +
                         "坐标系为机场参考点切平面（东/北，米），上方为北。");
+        text.AppendLine("设施宽度或机位尺寸缺失时只绘制固定像素中心线/点位符号，不代表设施的实际尺寸。");
         text.AppendLine("图层：");
         foreach (var layer in map.Layers)
             text.AppendLine($"  - {LayerName(layer.Layer)}：导入 {layer.ImportedCount}，" +
@@ -807,6 +809,7 @@ public partial class AirportMapWindow : Window
         text.AppendLine($"状态：{map.Status}；要素总数 {all.Count}，其中可绘制 {plottable.Count}。");
         text.AppendLine("坐标系：东向/北向（mm）；上方为北；仅离线查看，不是滑行许可。");
         text.AppendLine();
+        text.AppendLine("设施宽度或机位尺寸缺失时只绘制固定像素中心线/点位符号，不代表设施的实际尺寸。");
         text.AppendLine("图层：");
         foreach (var layer in map.Layers)
         {

@@ -80,8 +80,8 @@ public sealed class HostAirportFacilityGeometryService
 
     /// <summary>
     /// Bridge path resolution that needs no MainWindow wiring: the path
-    /// remembered by the connection settings, else a bundled Bridge beside
-    /// the Host. Returns null when neither is usable; never guesses.
+    /// selected for this distribution, unless a valid custom Bridge was
+    /// explicitly selected. Returns null when neither is usable; never guesses.
     /// </summary>
     public static string? ResolveDefaultBridgePath()
     {
@@ -90,8 +90,8 @@ public sealed class HostAirportFacilityGeometryService
             var store = new HostBridgeConnectionSettingsStore(
                 HostBridgeConnectionSettingsStore.DefaultFilePath);
             store.Load();
-            if (HostBridgeConnectionSettingsStore.IsUsableBridgePath(store.Settings.BridgePath))
-                return store.Settings.BridgePath!.Trim();
+            return HostBridgeConnectionSettingsStore.SelectStartupBridgePath(
+                AppContext.BaseDirectory, store.Settings);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or ArgumentException or InvalidOperationException or NotSupportedException)

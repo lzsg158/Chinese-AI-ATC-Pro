@@ -4,6 +4,8 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using Polygon = System.Windows.Shapes.Polygon;
+using Polyline = System.Windows.Shapes.Polyline;
+using Ellipse = System.Windows.Shapes.Ellipse;
 using ChineseAiAtc.Host;
 using ChineseAiAtc.Host.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -39,8 +41,12 @@ public sealed class AirportMapWindowTests
                             ? ["""{"type":"connection","status":"open_failed"}"""]
                             : [
                                 """{"type":"connection","status":"connected"}""",
-                                """{"type":"facility","kind":"airport","icao":"TST1","reportedIcao":"TST1","name64":"Test","lat":30,"lon":110,"runways":1,"taxiPoints":0,"taxiPaths":0,"parkingSpots":0,"taxiNames":0}""",
+                                """{"type":"facility","kind":"airport","icao":"TST1","reportedIcao":"TST1","name64":"Test","lat":30,"lon":110,"runways":1,"taxiPoints":2,"taxiPaths":1,"parkingSpots":1,"taxiNames":0}""",
                                 """{"type":"facility","kind":"runway","icao":"TST1","index":0,"lat":30,"lon":110,"headingDeg":90,"lengthM":1000,"widthM":30,"primaryNumber":9,"secondaryNumber":27}""",
+                                """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":0,"pointType":1,"biasXM":0,"biasZM":100}""",
+                                """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":1,"pointType":1,"biasXM":100,"biasZM":100}""",
+                                """{"type":"facility","kind":"taxiPath","icao":"TST1","index":0,"pathType":1,"start":0,"end":1}""",
+                                """{"type":"facility","kind":"parking","icao":"TST1","index":0,"name":10,"number":1,"biasXM":100,"biasZM":200}""",
                                 """{"type":"facilityResult","icao":"TST1","status":"complete"}"""
                             ]);
                     });
@@ -62,6 +68,13 @@ public sealed class AirportMapWindowTests
                     StringAssert.Contains(Control<TextBlock>(window, "StatusText").Text, "已自动加载");
                     var canvas = Control<Canvas>(window, "MapCanvas");
                     Assert.IsTrue(canvas.Children.OfType<Polygon>().Any(), "Runway must be drawn.");
+                    var taxi = canvas.Children.OfType<Polyline>().Single(shape =>
+                        shape.ToolTip?.ToString()?.Contains("宽度未知") == true);
+                    Assert.AreEqual(1.5d, taxi.StrokeThickness);
+                    var stand = canvas.Children.OfType<Ellipse>().Single(shape =>
+                        shape.ToolTip?.ToString()?.Contains("尺寸未知") == true);
+                    Assert.AreEqual(6d, stand.Width);
+                    Assert.AreEqual(6d, stand.Height);
                     var runway = Control<CheckBox>(window, "RunwayLayerCheckBox");
                     runway.IsChecked = false;
                     Assert.IsFalse(canvas.Children.OfType<Polygon>().Any());

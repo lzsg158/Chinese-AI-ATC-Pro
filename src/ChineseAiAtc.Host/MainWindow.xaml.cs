@@ -122,6 +122,9 @@ public partial class MainWindow : Window
     private bool _bridgeConnectInProgress;
     private HostBridgeConnectionSettingsStore? _bridgeConnectionSettings;
     private AtcStation? _bridgeOperatorStation;
+    private bool _customBridgePath;
+    private string? _configuredBridgePath;
+    private bool _restoringBridgeSettings;
     private BridgeTrafficObservation? _latestTraffic;
     private BridgeTrafficObservation? _lastSeenTraffic;
     private Guid? _lastBridgeProcess;
@@ -467,18 +470,17 @@ public partial class MainWindow : Window
         {
             _bridgeConnectionSettings = new HostBridgeConnectionSettingsStore(
                 HostBridgeConnectionSettingsStore.DefaultFilePath);
+            _restoringBridgeSettings = true;
             _bridgeConnectionSettings.Load();
             var remembered = _bridgeConnectionSettings.Settings;
             if (remembered.StationIndex >= 0
                 && remembered.StationIndex <= HostBridgeConnectionSettings.AutomaticStationIndex)
                 BridgeStationCombo.SelectedIndex = remembered.StationIndex;
-            // Remembered path first; otherwise auto-discover a bundled
-            // Bridge beside the Host so a unified package connects in one
-            // click without manual path entry.
-            BridgePathBox.Text = remembered.BridgePath
-                ?? HostBridgeConnectionSettingsStore.DiscoverBundledBridgePath(
-                    AppContext.BaseDirectory)
-                ?? string.Empty;
+            _configuredBridgePath = HostBridgeConnectionSettingsStore.SelectStartupBridgePath(
+                AppContext.BaseDirectory, remembered);
+            _customBridgePath = remembered.ExplicitCustomBridge
+                && HostBridgeConnectionSettingsStore.IsUsableBridgePath(remembered.BridgePath);
+            BridgePathBox.Text = _configuredBridgePath ?? string.Empty;
         }
         catch (Exception error) when (error is IOException
             or UnauthorizedAccessException or ArgumentException
@@ -486,6 +488,7 @@ public partial class MainWindow : Window
         {
             _bridgeConnectionSettings = null;
         }
+        finally { _restoringBridgeSettings = false; }
         TrafficStationCombo.ItemsSource = StationLabels;
         TrafficStationCombo.SelectedIndex = 0;
         PhaseTargetCombo.ItemsSource = PhaseLabels;
@@ -627,9 +630,11 @@ public partial class MainWindow : Window
         };
         if (dialog.ShowDialog(this) == true)
         {
+            _customBridgePath = true;
+            _configuredBridgePath = dialog.FileName;
             BridgePathBox.Text = dialog.FileName;
             _bridgeConnectionSettings?.Save(
-                dialog.FileName, BridgeStationCombo.SelectedIndex);
+                dialog.FileName, BridgeStationCombo.SelectedIndex, explicitCustomBridge: true);
         }
     }
 
@@ -732,6 +737,8 @@ public partial class MainWindow : Window
         _bridgeConnectCts = new CancellationTokenSource();
 
         var preferredPath = BridgePathBox.Text.Trim();
+        if (!string.Equals(preferredPath, _configuredBridgePath ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+            _customBridgePath = preferredPath.Length > 0;
         HostBridgeOneClickResult result;
         _bridgeConnectInProgress = true;
         try
@@ -757,7 +764,8 @@ public partial class MainWindow : Window
             if (result.BridgePath is not null)
             {
                 BridgePathBox.Text = result.BridgePath;
-                _bridgeConnectionSettings?.Save(result.BridgePath, stationIndex);
+                _configuredBridgePath = result.BridgePath;
+                _bridgeConnectionSettings?.Save(result.BridgePath, stationIndex, _customBridgePath);
             }
             SetBridgeStatus("已连接 MSFS 2024，可以开始飞行。",
                 "Bridge 已连接（SimConnect 连接已确认）。");
@@ -1449,12 +1457,14 @@ public partial class MainWindow : Window
     private void BridgeStationCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         // Auto-save configuration; the player never has to press save.
-        if (_bridgeConnectionSettings is null
+        if (_restoringBridgeSettings || _bridgeConnectionSettings is null
             || BridgeStationCombo.SelectedIndex < 0
             || BridgeStationCombo.SelectedIndex > HostBridgeConnectionSettings.AutomaticStationIndex)
             return;
-        _bridgeConnectionSettings.Save(
-            BridgePathBox.Text.Trim(), BridgeStationCombo.SelectedIndex);
+        var path = BridgePathBox.Text.Trim();
+        if (!string.Equals(path, _configuredBridgePath ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+            _customBridgePath = path.Length > 0;
+        _bridgeConnectionSettings.Save(path, BridgeStationCombo.SelectedIndex, _customBridgePath);
     }
 
     private void RefreshTrafficView(BridgeTrafficObservation? traffic)

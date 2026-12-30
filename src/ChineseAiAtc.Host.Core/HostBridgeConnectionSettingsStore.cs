@@ -11,6 +11,7 @@ namespace ChineseAiAtc.Host.Core;
 public sealed record HostBridgeConnectionSettings
 {
     public string? BridgePath { get; init; }
+    public bool ExplicitCustomBridge { get; init; }
     public const int AutomaticStationIndex = 7;
     public int StationIndex { get; init; } = AutomaticStationIndex;
     // Legacy index 2 was the hard-coded product default, indistinguishable
@@ -85,6 +86,21 @@ public sealed class HostBridgeConnectionSettingsStore
         return null;
     }
 
+    /// <summary>
+    /// A unified distribution should pair its Host with its own Bridge.
+    /// A legacy remembered path can point at another extracted version.
+    /// Only an explicit custom selection wins over the packaged executable.
+    /// </summary>
+    public static string? SelectStartupBridgePath(string hostBaseDirectory,
+        HostBridgeConnectionSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var remembered = IsUsableBridgePath(settings.BridgePath) ? settings.BridgePath!.Trim() : null;
+        if (settings.ExplicitCustomBridge && remembered is not null)
+            return remembered;
+        return DiscoverBundledBridgePath(hostBaseDirectory) ?? remembered;
+    }
+
     public void Load()
     {
         Settings = new HostBridgeConnectionSettings();
@@ -127,13 +143,14 @@ public sealed class HostBridgeConnectionSettingsStore
         }
     }
 
-    public bool Save(string? bridgePath, int stationIndex)
+    public bool Save(string? bridgePath, int stationIndex, bool explicitCustomBridge = false)
     {
         if (stationIndex < 0 || stationIndex > HostBridgeConnectionSettings.AutomaticStationIndex)
             return false;
         var settings = new HostBridgeConnectionSettings
         {
             BridgePath = IsUsableBridgePath(bridgePath) ? bridgePath!.Trim() : null,
+            ExplicitCustomBridge = explicitCustomBridge && IsUsableBridgePath(bridgePath),
             StationIndex = stationIndex,
             StationSelectionVersion = 1
         };
