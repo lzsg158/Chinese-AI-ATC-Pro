@@ -165,9 +165,9 @@ public sealed class ReadbackCorrectionBuilder
 
         return mismatch.Field switch
         {
-            ReadbackField.Callsign or ReadbackField.ClearanceType or ReadbackField.HoldShortPoint =>
+            ReadbackField.Callsign or ReadbackField.ClearanceType or ReadbackField.HoldShortPoint or ReadbackField.Destination or ReadbackField.Squawk =>
                 !string.Equals(Normalize(expected), Normalize(mismatch.Actual), StringComparison.OrdinalIgnoreCase),
-            ReadbackField.TaxiRoute =>
+            ReadbackField.TaxiRoute or ReadbackField.DepartureRoute =>
                 ClearanceReadbackFields.NormalizeRoute(expected) != ClearanceReadbackFields.NormalizeRoute(mismatch.Actual),
             ReadbackField.Runway =>
                 IsValidRunwayToken(expected)
@@ -224,6 +224,9 @@ public sealed class ReadbackCorrectionBuilder
             ReadbackField.ClearanceType => "许可类型",
             ReadbackField.TaxiRoute => "滑行道",
             ReadbackField.HoldShortPoint => "等待点",
+            ReadbackField.Destination => "目的地",
+            ReadbackField.DepartureRoute => "航路",
+            ReadbackField.Squawk => "应答机编码",
             _ => throw new ArgumentOutOfRangeException(nameof(mismatch))
         };
 
@@ -242,7 +245,7 @@ public sealed class ReadbackCorrectionBuilder
                 ? $"呼号未复诵，正确呼号为{expectedText}"
                 : $"未复诵{fieldName}，应为{expectedText}";
 
-        var actualText = mismatch.Actual is null || mismatch.Field is ReadbackField.ClearanceType or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint
+        var actualText = mismatch.Actual is null || mismatch.Field is ReadbackField.ClearanceType or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint or ReadbackField.Destination or ReadbackField.DepartureRoute or ReadbackField.Squawk
             ? string.Empty
             : mismatch.Field switch
             {
@@ -270,6 +273,9 @@ public sealed class ReadbackCorrectionBuilder
             ReadbackField.ClearanceType => "clearance type",
             ReadbackField.TaxiRoute => "taxi route",
             ReadbackField.HoldShortPoint => "hold-short point",
+            ReadbackField.Destination => "destination",
+            ReadbackField.DepartureRoute => "departure route",
+            ReadbackField.Squawk => "squawk",
             _ => throw new ArgumentOutOfRangeException(nameof(mismatch))
         };
 
@@ -288,7 +294,7 @@ public sealed class ReadbackCorrectionBuilder
                 ? $"callsign not read back, expect {expectedText}"
                 : $"{fieldName} not read back, expect {expectedText}";
 
-        var actualText = mismatch.Actual is null || mismatch.Field is ReadbackField.ClearanceType or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint
+        var actualText = mismatch.Actual is null || mismatch.Field is ReadbackField.ClearanceType or ReadbackField.TaxiRoute or ReadbackField.HoldShortPoint or ReadbackField.Destination or ReadbackField.DepartureRoute or ReadbackField.Squawk
             ? string.Empty
             : mismatch.Field switch
             {
@@ -327,6 +333,9 @@ public sealed class ReadbackCorrectionBuilder
             ReadbackField.ClearanceType => ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) ?? string.Empty,
             ReadbackField.TaxiRoute => instruction.TaxiRoute ?? string.Empty,
             ReadbackField.HoldShortPoint => instruction.HoldShortPoint ?? string.Empty,
+            ReadbackField.Destination => instruction.Destination ?? string.Empty,
+            ReadbackField.DepartureRoute => instruction.DepartureRoute ?? string.Empty,
+            ReadbackField.Squawk => instruction.Squawk ?? string.Empty,
             _ => string.Empty
         };
 

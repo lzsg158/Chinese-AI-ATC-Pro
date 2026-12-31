@@ -96,6 +96,7 @@ public static class AtcLabels
     public static string Intent(AtcIntent intent) => intent switch
     {
         AtcIntent.CheckIn => "首次联系",
+        AtcIntent.RequestDepartureClearance => "申请放行",
         AtcIntent.RequestPushback => "申请推出",
         AtcIntent.RequestTaxi => "申请滑行",
         AtcIntent.ReadyForDeparture => "准备起飞",

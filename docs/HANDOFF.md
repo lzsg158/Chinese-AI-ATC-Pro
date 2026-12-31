@@ -5179,3 +5179,8 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 根因：v4 失败批次拆小补扫改变失败场景调用序列与证据构成，`sdk/scan-airports.tests.ps1` 旧期望未更新（exit-error/truncated/mismatch/unreadable/poison），且 poison 不完整证据被误作完整导入前提；另空 stdout 时 `Lines` 被展开为 null 导致 WriteAllLines 崩溃。
 - 修复：测试期望按拆小补扫正确行为更新并新增 skipped/ salvaged 断言，导入前补完整扫描；`Invoke-CapturedProcess` 强制 string[]、`Write-JsonLines` 空行守卫。未删/跳过任何测试。
 - 本地 pwsh 7.4.6 实跑 `sdk/scan-airports.tests.ps1` 全过（23 场景），`sdk/airport-scan-state.tests.ps1` 通过。待主聊天代推触发 CI，确认新版 Host/Bridge 产物。
+
+### 2026-12-31 — IFR 放行链继续交接
+
+已补：正常通话意图 → Host 当前会话与计划核对 → 可信独立资料/电台审核 → 确定性授权 → 四项许可复诵。
+现有桌面组合仍缺独立放行资料生产源（可配置的 HostDepartureClearanceObservation 契约默认不信任任何来源），以及其航路导航核验能力、真实模拟器 COM/语音验证。下一步优先建立项目模拟器专用可信放行资料，明确来源及分配策略，不能以巡航高度或手工/AI 话术代替初始放行高度和应答机。当前正向回归只使用独立注入的测试样本，不代表实机成功。仅 main；未改变原验收完成标记。

@@ -11,6 +11,9 @@ public sealed record ReadbackInstruction
     // Set only by the authorized-clearance commit path; preview instructions stay legacy.
     public string? ClearanceApprovalId { get; init; }
     public AtcPhraseologyScenario? ClearanceScenario { get; init; }
+    public string? Destination { get; init; }
+    public string? DepartureRoute { get; init; }
+    public string? Squawk { get; init; }
     public string? TaxiRoute { get; init; }
     public string? HoldShortPoint { get; init; }
     public string? Runway { get; init; }

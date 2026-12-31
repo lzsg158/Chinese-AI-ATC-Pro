@@ -24,6 +24,7 @@ public sealed class HostOperationalClearanceHostSource
     private readonly Func<BridgeMetarObservation?>? _metar;
     private readonly Func<BridgeRadioTelemetry?>? _radio;
     private readonly Func<string, HostClearanceGroundObservation?>? _ground;
+    private readonly Func<string, HostDepartureClearanceObservation?>? _departureClearance;
     private readonly Func<string, LiveAirportFacilityReceiver?>? _facilityReceiver;
     private readonly Func<string, LiveAirportEvidence?>? _facilityEvidence;
     private readonly HostWeatherWorkspace _weatherWorkspace = new();
@@ -46,7 +47,8 @@ public sealed class HostOperationalClearanceHostSource
         Func<string, LiveAirportFacilityReceiver?>? facilityReceiver = null,
         Func<string, LiveAirportEvidence?>? facilityEvidence = null,
         Func<DateTimeOffset>? utcNow = null,
-        Func<HostClearanceSessionSnapshot, bool>? sessionAllowed = null)
+        Func<HostClearanceSessionSnapshot, bool>? sessionAllowed = null,
+        Func<string, HostDepartureClearanceObservation?>? departureClearance = null)
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -60,6 +62,7 @@ public sealed class HostOperationalClearanceHostSource
         _metar = metar;
         _radio = radio;
         _ground = ground;
+        _departureClearance = departureClearance;
         _facilityReceiver = facilityReceiver;
         _facilityEvidence = facilityEvidence;
         _utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
@@ -102,6 +105,7 @@ public sealed class HostOperationalClearanceHostSource
                 AirspacePlan = _airspacePlan,
                 FrequencyPlan = _frequencyPlan,
                 Ground = _ground?.Invoke(sessionId),
+                DepartureClearance = _departureClearance?.Invoke(sessionId),
                 Weather = weatherSnapshot,
                 Telemetry = Invoke(_telemetry),
                 Traffic = Invoke(_traffic),

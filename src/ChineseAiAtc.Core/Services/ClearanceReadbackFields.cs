@@ -3,11 +3,12 @@ using ChineseAiAtc.Core.Models;
 
 namespace ChineseAiAtc.Core.Services;
 
-/// <summary>Protected fields for the four currently supported, text-only clearances.</summary>
+/// <summary>Protected fields for authorized, text-only clearances.</summary>
 internal static class ClearanceReadbackFields
 {
     public static string? TypeName(AtcPhraseologyScenario? scenario) => scenario switch
     {
+        AtcPhraseologyScenario.ClearanceInstruction => "放行",
         AtcPhraseologyScenario.PushbackInstruction => "推出",
         AtcPhraseologyScenario.TaxiInstruction => "滑行",
         AtcPhraseologyScenario.TakeoffInstruction => "起飞",
@@ -24,6 +25,8 @@ internal static class ClearanceReadbackFields
         {
             Callsign = result.Callsign, ClearanceApprovalId = approvalId,
             ClearanceScenario = result.Scenario, Runway = values.Runway,
+            Destination = values.Destination, DepartureRoute = values.RouteOrDepartureProcedure,
+            Squawk = values.Squawk,
             TaxiRoute = values.TaxiRoute, HoldShortPoint = values.HoldShortPoint,
             AltitudeFeet = values.AssignedAltitudeFeet ?? values.InitialAltitudeFeet,
             HeadingDegrees = values.AssignedHeadingDegrees, SpeedKnots = values.AssignedSpeedKnots
@@ -33,8 +36,15 @@ internal static class ClearanceReadbackFields
     public static bool IsValid(ReadbackInstruction instruction) =>
         AtcPhraseologyApprovalAudit.IsValidApprovalId(instruction.ClearanceApprovalId)
         && TypeName(instruction.ClearanceScenario) is not null
+        && (instruction.ClearanceScenario == AtcPhraseologyScenario.ClearanceInstruction
+            || (instruction.Destination is null && instruction.DepartureRoute is null && instruction.Squawk is null))
         && (instruction.ClearanceScenario switch
         {
+            AtcPhraseologyScenario.ClearanceInstruction => instruction.Runway is null
+                && instruction.TaxiRoute is null && instruction.HoldShortPoint is null
+                && instruction.HeadingDegrees is null && instruction.SpeedKnots is null
+                && new DepartureClearanceValues(1, instruction.Destination ?? "",
+                    instruction.DepartureRoute ?? "", instruction.AltitudeFeet ?? 0, instruction.Squawk ?? "").IsValid,
             AtcPhraseologyScenario.PushbackInstruction => instruction.Runway is null
                 && instruction.TaxiRoute is null && instruction.HoldShortPoint is null,
             AtcPhraseologyScenario.TaxiInstruction => !string.IsNullOrWhiteSpace(instruction.Runway)
@@ -48,16 +58,25 @@ internal static class ClearanceReadbackFields
 
     // Only explicit positive readback clauses count. A request, denial, or a
     // substring embedded in unrelated text is never an acknowledgement.
-    public static (string? Type, string? Route, string? Hold) Parse(string? message)
+    public static (string? Type, string? Route, string? Hold, string? Destination, string? DepartureRoute, string? Squawk) Parse(string? message)
     {
         var types = new List<string>();
         var routes = new List<string>();
         var holds = new List<string>();
+        var destinations = new List<string>();
+        var departureRoutes = new List<string>();
+        var squawks = new List<string>();
         var conflicting = false;
         foreach (var raw in Regex.Split(message ?? "", "[，,。；;!?！？\\r\\n]+"))
         {
             var clause = raw.Trim();
             if (clause.Length == 0) continue;
+            var destination = Regex.Match(clause, @"^目的地\s*[:：]?\s*(?<value>[A-Z0-9]{4})$", RegexOptions.IgnoreCase);
+            if (destination.Success) { destinations.Add(destination.Groups["value"].Value.ToUpperInvariant()); continue; }
+            var departure = Regex.Match(clause, @"^(?:经由|航路)\s*[:：]?\s*(?<value>[A-Z0-9 /.-]{1,256})$", RegexOptions.IgnoreCase);
+            if (departure.Success) { departureRoutes.Add(departure.Groups["value"].Value.Trim()); continue; }
+            var squawk = Regex.Match(clause, @"^应答机\s*[:：]?\s*(?<value>[0-9]{4})$");
+            if (squawk.Success) { squawks.Add(squawk.Groups["value"].Value); continue; }
             var taxi = Regex.Match(clause, @"^沿(?<route>.+?)滑行至(?<hold>.+?)等待$");
             if (taxi.Success)
             {
@@ -72,6 +91,7 @@ internal static class ClearanceReadbackFields
             if (hold.Success) { holds.Add(hold.Groups["value"].Value.Trim()); continue; }
             var type = clause switch
             {
+                "放行" or "放行许可" => "放行",
                 "推出" or "可以推出" or "推出许可" => "推出",
                 "滑行" or "可以滑行" or "滑行许可" => "滑行",
                 "起飞" or "可以起飞" or "起飞许可" => "起飞",
@@ -80,10 +100,11 @@ internal static class ClearanceReadbackFields
             };
             if (type is not null) types.Add(type);
             else if (clause != "推出后等待滑行指令"
-                && new[] { "推出", "滑行", "起飞", "着陆", "落地", "取消", "拒绝", "不能", "不可以" }.Any(clause.Contains))
+                && new[] { "放行", "推出", "滑行", "起飞", "着陆", "落地", "目的地", "航路", "经由", "应答机", "取消", "拒绝", "不能", "不可以" }.Any(clause.Contains))
                 conflicting = true;
         }
-        return (conflicting ? "不明确或冲突" : Unique(types), Unique(routes), Unique(holds));
+        return (conflicting ? "不明确或冲突" : Unique(types), Unique(routes), Unique(holds),
+            Unique(destinations), Unique(departureRoutes), Unique(squawks));
     }
 
     internal static string NormalizeRoute(string value) =>

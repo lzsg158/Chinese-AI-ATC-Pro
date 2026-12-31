@@ -204,6 +204,19 @@ public sealed class AtcIntentParser
         // Conflicting action requests are not silently resolved by priority:
         // they enter the untrusted/clarification path with Unknown intent.
         var actions = new List<(AtcIntent Intent, double Confidence)>();
+        if (ContainsAny(text, "申请放行", "请求放行", "申请IFR放行", "请求IFR放行",
+            "申请仪表飞行放行", "申请航路放行", "请求航路放行",
+            "request ifr clearance", "request clearance", "ifr clearance request"))
+        {
+            if (ContainsAny(text, "不申请", "不请求", "取消放行", "不要放行", "no clearance", "cancel clearance",
+                "not requesting", "do not request", "don't request"))
+            {
+                confidence = 0.10;
+                untrusted = true;
+                return AtcIntent.Unknown;
+            }
+            actions.Add((AtcIntent.RequestDepartureClearance, 0.96));
+        }
         if (ContainsAny(text, "复飞", "go around", "go-around"))
             actions.Add((AtcIntent.GoAround, 0.98));
         if (ContainsAny(
@@ -296,6 +309,13 @@ public sealed class AtcIntentParser
             var airline = AirlineCallsignCatalog
                 .FindByRadioCallsign(match.Groups["airline"].Value)?.ChineseName;
             candidates.Add((NormalizeCallsign(match.Groups["callsign"].Value), airline));
+        }
+
+        foreach (Match match in Regex.Matches(text, @"(?<![A-Z0-9])N[1-9][0-9]{0,4}[A-Z]{0,2}(?![A-Z0-9])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+        {
+            if (match.Value.Length <= 6)
+                candidates.Add((match.Value.ToUpperInvariant(), null));
         }
 
         foreach (Match match in LatinCallsignRegex.Matches(text))

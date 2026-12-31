@@ -996,6 +996,7 @@ public sealed class AtcPhraseologyTemplateService
         return atcRequest.Intent switch
         {
             AtcIntent.CheckIn => AtcPhraseologyScenario.CheckIn,
+            AtcIntent.RequestDepartureClearance => AtcPhraseologyScenario.ClearanceRequest,
             AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackRequest,
             AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiRequest,
             AtcIntent.ReadyForDeparture => AtcPhraseologyScenario.ReadyForDeparture,

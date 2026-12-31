@@ -144,6 +144,9 @@ internal sealed class ReadbackDispatchCoordinator
         {
             if (ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) is { } type)
                 parts.Add(type);
+            if (instruction.Destination is { } destination) parts.Add("目的地" + destination);
+            if (instruction.DepartureRoute is { } departure) parts.Add("经由" + departure);
+            if (instruction.Squawk is { } squawk) parts.Add("应答机" + squawk);
             if (instruction.TaxiRoute is { } route) parts.Add("滑行道" + route);
             if (instruction.HoldShortPoint is { } hold) parts.Add("等待点" + hold);
         }

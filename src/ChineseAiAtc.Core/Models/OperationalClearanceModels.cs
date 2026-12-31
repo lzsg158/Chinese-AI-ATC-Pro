@@ -71,7 +71,8 @@ public enum ClearanceValidationFailure
     WeatherNotWithinLimits,
     TrafficSeparationNotConfirmed,
     // Appended last so existing numeric values do not shift.
-    EvidenceNotTrusted
+    EvidenceNotTrusted,
+    DepartureClearanceMismatch
 }
 
 /// <summary>One independent operational evidence value carried by a snapshot.</summary>
@@ -85,7 +86,8 @@ public enum OperationalEvidenceField
     RunwayCrossingStatus,
     RunwayOccupancy,
     WeatherStatus,
-    TrafficStatus
+    TrafficStatus,
+    DepartureClearance
 }
 
 /// <summary>Explicit trust decision made by the trusted host, never by the AI.</summary>
@@ -108,6 +110,23 @@ public sealed record OperationalEvidenceProvenance(
 /// <summary>
 /// An AI/controller-generated candidate only. It is not an issued clearance.
 /// </summary>
+public sealed record DepartureClearanceValues(
+    long PlanVersion, string Destination, string Route, int InitialAltitudeFeet, string Squawk)
+{
+    public bool IsValid => PlanVersion > 0
+        && Destination is { Length: 4 }
+        && Destination.All(c => c is >= 'A' and <= 'Z' or >= '0' and <= '9')
+        && Route is { Length: >= 1 and <= 256 } && Route == Route.Trim()
+        && Route.All(c => c is >= 'A' and <= 'Z' or >= '0' and <= '9' or ' ' or '/' or '-' or '.')
+        && InitialAltitudeFeet is > 0 and <= 100000
+        && Squawk is { Length: 4 } && Squawk.All(c => c is >= '0' and <= '7')
+        && Squawk is not ("7500" or "7600" or "7700");
+
+    public bool Matches(AtcPhraseologyClearanceContext fields) =>
+        IsValid && Destination == fields.Destination && Route == fields.RouteOrDepartureProcedure
+        && InitialAltitudeFeet == fields.InitialAltitudeFeet && Squawk == fields.Squawk;
+}
+
 public sealed record OperationalClearanceProposal
 {
     public string ProposalId { get; init; } = Guid.NewGuid().ToString("N");
@@ -118,6 +137,7 @@ public sealed record OperationalClearanceProposal
     public AtcStation RequestedByStation { get; init; } = AtcStation.Unknown;
     public string? Runway { get; init; }
     public string? GroundRouteId { get; init; }
+    public DepartureClearanceValues? DepartureClearance { get; init; }
 }
 
 /// <summary>
@@ -146,6 +166,7 @@ public sealed record OperationalClearanceEvidenceSnapshot
     public bool ActiveRadioVerified { get; init; }
     public string? Runway { get; init; }
     public string? GroundRouteId { get; init; }
+    public DepartureClearanceValues? DepartureClearance { get; init; }
     public GroundAreaSafetyStatus StandAreaStatus { get; init; }
     public GroundRouteValidationStatus GroundRouteStatus { get; init; }
     public RunwayCrossingAuthorizationStatus RunwayCrossingStatus { get; init; }

@@ -585,6 +585,12 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
 
         return evidence.ActiveRadioVerified && (proposal.Intent switch
         {
+            AtcIntent.RequestDepartureClearance => approval.Scenario == AtcPhraseologyScenario.ClearanceInstruction
+                && proposal.DepartureClearance is { IsValid: true } departure
+                && proposal.DepartureClearance == evidence.DepartureClearance
+                && approval.ActivePlanVersion == departure.PlanVersion
+                && evidence.ActiveStation == AtcStation.ClearanceDelivery
+                && evidence.CurrentFlightPhase == FlightPhase.Parked,
             AtcIntent.RequestPushback => approval.Scenario == AtcPhraseologyScenario.PushbackInstruction
                 && groundRouteMatches && evidence.StandAreaStatus == GroundAreaSafetyStatus.Clear,
             AtcIntent.RequestTaxi => approval.Scenario == AtcPhraseologyScenario.TaxiInstruction
@@ -644,7 +650,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && Enum.IsDefined(proposal.Intent)
         && Enum.IsDefined(proposal.RequestedByStation)
         && IsBounded(proposal.Runway, 16)
-        && IsBounded(proposal.GroundRouteId, 64);
+        && IsBounded(proposal.GroundRouteId, 64)
+        && (proposal.DepartureClearance is null || proposal.DepartureClearance.IsValid);
 
     private static bool IsValidAuditValidation(ClearanceValidationResult? validation)
     {
@@ -693,7 +700,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && Enum.IsDefined(evidence.WeatherStatus)
         && Enum.IsDefined(evidence.TrafficStatus)
         && IsBounded(evidence.Runway, 16)
-        && IsBounded(evidence.GroundRouteId, 64);
+        && IsBounded(evidence.GroundRouteId, 64)
+        && (evidence.DepartureClearance is null || evidence.DepartureClearance.IsValid);
 
     private static bool IsBounded(string? value, int maximumLength) =>
         value is null || value.Length <= maximumLength;

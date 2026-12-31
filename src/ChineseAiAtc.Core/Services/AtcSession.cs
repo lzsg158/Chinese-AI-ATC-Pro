@@ -1112,6 +1112,7 @@ public sealed class AtcSession
         cancellationToken.ThrowIfCancellationRequested();
         var scenario = proposal.Intent switch
         {
+            AtcIntent.RequestDepartureClearance => AtcPhraseologyScenario.ClearanceInstruction,
             AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackInstruction,
             AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiInstruction,
             AtcIntent.RequestTakeoff => AtcPhraseologyScenario.TakeoffInstruction,
@@ -1150,7 +1151,17 @@ public sealed class AtcSession
         lock (_consumedPhraseologyProposals)
             if (_consumedPhraseologyProposals.Contains(proposal.ProposalId)) return Denied();
 
-        if (scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction)
+        if (scenario == AtcPhraseologyScenario.ClearanceInstruction)
+        {
+            if (plan is null || proposal.DepartureClearance is not { IsValid: true } departure
+                || departure.PlanVersion != plan.PreviewVersion
+                || !string.Equals(departure.Destination, plan.Plan.DestinationIcao, StringComparison.Ordinal)
+                || !departure.Matches(fields)
+                || request.RouteResolution is null || !plan.RouteSyntaxValid
+                || !string.Equals(departure.Route, string.Join(" ", plan.Plan.RouteTokens), StringComparison.Ordinal))
+                return Denied();
+        }
+        else if (scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction)
         {
             if (!string.Equals(fields.Runway?.Trim(), proposal.Runway?.Trim(), StringComparison.OrdinalIgnoreCase))
                 return Denied();
@@ -1170,6 +1181,7 @@ public sealed class AtcSession
                 ? resolved.DestinationAirportId : resolved.OriginAirportId;
             var kind = resolved.Segments[index].UnitKind;
             if (!string.Equals(endpoint, airportId, StringComparison.OrdinalIgnoreCase)
+                || (state.ActiveStation == AtcStation.ClearanceDelivery && kind != AtcAirspaceUnitKind.ClearanceDelivery)
                 || (state.ActiveStation == AtcStation.Tower && kind != AtcAirspaceUnitKind.Tower)
                 || (state.ActiveStation == AtcStation.Ground && kind != AtcAirspaceUnitKind.Ground)
                 || state.ActiveStation == AtcStation.Apron)
@@ -1190,6 +1202,10 @@ public sealed class AtcSession
             Status = ClearanceValidationStatus.ValidatedForControllerReview,
             Scenario = scenario,
             ValidationFailures = Array.Empty<ClearanceValidationFailure>(),
+            Destination = scenario == AtcPhraseologyScenario.ClearanceInstruction ? fields.Destination : null,
+            RouteOrDepartureProcedure = scenario == AtcPhraseologyScenario.ClearanceInstruction ? fields.RouteOrDepartureProcedure : null,
+            InitialAltitudeFeet = scenario == AtcPhraseologyScenario.ClearanceInstruction ? fields.InitialAltitudeFeet : null,
+            Squawk = scenario == AtcPhraseologyScenario.ClearanceInstruction ? fields.Squawk : null,
             GroundRouteId = fields.GroundRouteId,
             Stand = scenario == AtcPhraseologyScenario.PushbackInstruction ? fields.Stand : null,
             TaxiRoute = scenario == AtcPhraseologyScenario.TaxiInstruction ? fields.TaxiRoute : null,

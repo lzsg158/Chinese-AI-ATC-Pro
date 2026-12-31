@@ -61,7 +61,11 @@ public enum HostClearanceAttemptStatus
     AlreadyAttempted,
     CandidateUnavailable,
     Rejected,
-    Generated
+    Generated,
+    WrongClearanceStation,
+    WrongClearancePhase,
+    FlightPlanRequired,
+    DepartureClearanceDataUnavailable
 }
 
 /// <summary>Text generation only. A generated result is not a playback or device receipt.</summary>
@@ -76,6 +80,10 @@ public sealed record HostClearanceAttempt(
         HostClearanceAttemptStatus.SessionChanged => "会话状态已变化或存在待处理指令，未签发新许可。",
         HostClearanceAttemptStatus.AlreadyAttempted => "该申请已处理，未重复签发许可。",
         HostClearanceAttemptStatus.CandidateUnavailable => "缺少可信许可证据，未签发许可。",
+        HostClearanceAttemptStatus.WrongClearanceStation => "当前不是放行席，请联系放行席后再申请仪表飞行放行。",
+        HostClearanceAttemptStatus.WrongClearancePhase => "只在停机阶段受理本次离场放行申请。",
+        HostClearanceAttemptStatus.FlightPlanRequired => "请先在飞行计划中导入或填写计划并确认，再申请放行。",
+        HostClearanceAttemptStatus.DepartureClearanceDataUnavailable => "放行申请已识别，但可信航路、初始高度、应答机编码或电台验证数据不足，未签发许可。",
         HostClearanceAttemptStatus.Rejected => "许可审核或授权未通过，未签发许可。",
         _ => ""
     };

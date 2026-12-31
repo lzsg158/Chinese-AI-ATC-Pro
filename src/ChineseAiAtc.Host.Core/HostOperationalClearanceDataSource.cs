@@ -41,8 +41,14 @@ public sealed record HostClearanceGroundObservation
 /// Explicit trust and limits for the production clearance data source. Defaults
 /// trust nothing, so a partially composed host cannot accidentally use bridge data.
 /// </summary>
+public sealed record HostDepartureClearanceObservation(
+    string Source, string SessionId, string AirportRecordId, DateTimeOffset ObservedAtUtc,
+    DepartureClearanceValues Values);
+
 public sealed record HostOperationalClearancePolicy
 {
+    public bool TrustDepartureClearanceSource { get; init; }
+    public string? TrustedDepartureClearanceSource { get; init; }
     public bool TrustGroundSource { get; init; }
     public string? TrustedGroundSource { get; init; }
     public bool TrustRadioObservation { get; init; }
@@ -72,6 +78,11 @@ public sealed record HostOperationalClearancePolicy
             if (!PositiveOrNull(MinimumVisibilityMeters, 100_000)
                 || !PositiveOrNull(MaximumWindSpeedKnots, 300)
                 || !PositiveOrNull(MaximumGustKnots, 300))
+                return false;
+
+            if (TrustDepartureClearanceSource
+                && (string.IsNullOrWhiteSpace(TrustedDepartureClearanceSource)
+                    || TrustedDepartureClearanceSource.Length > 128))
                 return false;
 
             if (TrustGroundSource
@@ -115,6 +126,7 @@ public sealed record HostOperationalClearanceInputs
     public AtcAirspacePlan? AirspacePlan { get; init; }
     public FrequencyPlan? FrequencyPlan { get; init; }
     public HostClearanceGroundObservation? Ground { get; init; }
+    public HostDepartureClearanceObservation? DepartureClearance { get; init; }
     public HostWeatherSnapshot? Weather { get; init; }
     public BridgeTelemetryObservation? Telemetry { get; init; }
     public BridgeTrafficObservation? Traffic { get; init; }
@@ -261,6 +273,9 @@ public sealed class HostOperationalClearanceDataSource
                 out var airportId))
             return false;
 
+        if (intent == AtcIntent.RequestDepartureClearance)
+            return TryCaptureDeparture(context, inputs, session!, plan!, resolution!, segmentIndex, airportId, now, out state);
+
         if (!TryCaptureGround(context, intent, inputs, session!, airportId, now, out var ground)
             || ground is null)
             return false;
@@ -339,6 +354,53 @@ public sealed class HostOperationalClearanceDataSource
         return true;
     }
 
+    private bool TryCaptureDeparture(
+        HostClearanceInstructionContext context, HostOperationalClearanceInputs inputs,
+        HostClearanceSessionSnapshot session, ActiveFlightPlan plan,
+        RealAtcRouteResolution resolution, int segmentIndex, string airportId,
+        DateTimeOffset now, out CapturedState state)
+    {
+        state = null!;
+        // An accepted plan is not an independent clearance. Only an explicitly
+        // trusted controller data source may supply initial altitude and squawk.
+        var observation = inputs.DepartureClearance;
+        if (!_policy.TrustDepartureClearanceSource || observation is null
+            || !string.Equals(observation.Source, _policy.TrustedDepartureClearanceSource, StringComparison.Ordinal)
+            || observation.SessionId != session.SessionId || observation.AirportRecordId != airportId
+            || !IsFresh(observation.ObservedAtUtc, now, _policy.MaximumInputAge)
+            || observation.Values is not { IsValid: true } values
+            || values.PlanVersion != plan.PreviewVersion || !plan.RouteSyntaxValid
+            || values.Destination != plan.Plan.DestinationIcao
+            || values.Route != string.Join(" ", plan.Plan.RouteTokens)
+            || !TryCaptureRadio(context, context.Intent, inputs, session, airportId,
+                inputs.CurrentAirport!, now, out var frequency, out var radioObservedAt))
+            return false;
+
+        var fields = new AtcPhraseologyClearanceContext
+        {
+            Scenario = AtcPhraseologyScenario.ClearanceInstruction,
+            Destination = values.Destination, RouteOrDepartureProcedure = values.Route,
+            InitialAltitudeFeet = values.InitialAltitudeFeet, Squawk = values.Squawk
+        };
+        var evidence = new OperationalClearanceEvidenceSnapshot
+        {
+            SessionId = session.SessionId, Callsign = session.Callsign, AirportId = airportId,
+            ObservedAtUtc = now, ActiveStation = session.ActiveStation,
+            CurrentFlightPhase = session.CurrentFlightPhase, ActiveRadioVerified = true,
+            DepartureClearance = values,
+            Provenance = new Dictionary<OperationalEvidenceField, OperationalEvidenceProvenance>
+            {
+                [OperationalEvidenceField.ActiveRadio] = new("BridgeRadioTelemetry", radioObservedAt,
+                    OperationalEvidenceTrust.Trusted, $"activeFrequencyMHz={frequency:0.###}"),
+                [OperationalEvidenceField.DepartureClearance] = new(observation.Source, observation.ObservedAtUtc,
+                    OperationalEvidenceTrust.Trusted)
+            }
+        };
+        state = new CapturedState(new HostClearanceInstructionCandidate(context, airportId, fields,
+            resolution, segmentIndex), evidence);
+        return true;
+    }
+
     private static bool TryCaptureSession(
         HostClearanceInstructionContext context,
         HostClearanceSessionSnapshot? session,
@@ -409,7 +471,7 @@ public sealed class HostOperationalClearanceDataSource
             || inputs.FrequencyPlan is null)
             return false;
 
-        var departure = intent is AtcIntent.RequestPushback
+        var departure = intent is AtcIntent.RequestDepartureClearance or AtcIntent.RequestPushback
             or AtcIntent.RequestTaxi or AtcIntent.RequestTakeoff;
         var endpointId = departure ? originId : destinationId;
         var endpointIcao = departure ? plan.Plan.OriginIcao : plan.Plan.DestinationIcao;
@@ -427,11 +489,14 @@ public sealed class HostOperationalClearanceDataSource
 
         var kind = intent switch
         {
+            AtcIntent.RequestDepartureClearance => AtcAirspaceUnitKind.ClearanceDelivery,
             AtcIntent.RequestPushback or AtcIntent.RequestTaxi => AtcAirspaceUnitKind.Ground,
             AtcIntent.RequestTakeoff or AtcIntent.RequestLanding => AtcAirspaceUnitKind.Tower,
             _ => AtcAirspaceUnitKind.Administration
         };
 
+        if (context.Station == AtcStation.ClearanceDelivery && kind != AtcAirspaceUnitKind.ClearanceDelivery)
+            return false;
         if (context.Station == AtcStation.Tower && kind != AtcAirspaceUnitKind.Tower)
             return false;
         if (context.Station == AtcStation.Ground && kind != AtcAirspaceUnitKind.Ground)
@@ -539,6 +604,7 @@ public sealed class HostOperationalClearanceDataSource
 
         var station = context.Station switch
         {
+            AtcStation.ClearanceDelivery => "放行",
             AtcStation.Ground => "地面",
             AtcStation.Apron => "机坪",
             AtcStation.Tower => "塔台",
@@ -725,10 +791,11 @@ public sealed class HostOperationalClearanceDataSource
 
     private static bool IsSupportedIntent(AtcIntent intent) => intent is
         AtcIntent.RequestPushback or AtcIntent.RequestTaxi
-        or AtcIntent.RequestTakeoff or AtcIntent.RequestLanding;
+        or AtcIntent.RequestTakeoff or AtcIntent.RequestLanding or AtcIntent.RequestDepartureClearance;
 
     private static bool IsStationAllowed(AtcIntent intent, AtcStation station) => intent switch
     {
+        AtcIntent.RequestDepartureClearance => station == AtcStation.ClearanceDelivery,
         AtcIntent.RequestPushback => station is AtcStation.Ground or AtcStation.Apron,
         AtcIntent.RequestTaxi => station == AtcStation.Ground,
         AtcIntent.RequestTakeoff or AtcIntent.RequestLanding => station == AtcStation.Tower,
@@ -737,6 +804,7 @@ public sealed class HostOperationalClearanceDataSource
 
     private static bool IsFlightPhaseAllowed(AtcIntent intent, FlightPhase phase) => intent switch
     {
+        AtcIntent.RequestDepartureClearance => phase == FlightPhase.Parked,
         AtcIntent.RequestPushback => phase == FlightPhase.Parked,
         AtcIntent.RequestTaxi => phase is FlightPhase.Parked or FlightPhase.Pushback,
         AtcIntent.RequestTakeoff => phase == FlightPhase.Taxi,
@@ -746,6 +814,7 @@ public sealed class HostOperationalClearanceDataSource
 
     private static AtcPhraseologyScenario ScenarioFor(AtcIntent intent) => intent switch
     {
+        AtcIntent.RequestDepartureClearance => AtcPhraseologyScenario.ClearanceInstruction,
         AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackInstruction,
         AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiInstruction,
         AtcIntent.RequestTakeoff => AtcPhraseologyScenario.TakeoffInstruction,

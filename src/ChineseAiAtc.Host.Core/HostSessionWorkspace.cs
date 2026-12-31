@@ -554,6 +554,7 @@ public sealed class HostSessionWorkspace
 
         var scenario = response.RecognizedIntent switch
         {
+            AtcIntent.RequestDepartureClearance => AtcPhraseologyScenario.ClearanceInstruction,
             AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackInstruction,
             AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiInstruction,
             AtcIntent.RequestTakeoff => AtcPhraseologyScenario.TakeoffInstruction,
@@ -580,9 +581,21 @@ public sealed class HostSessionWorkspace
         // Re-parse the actual recorded call; do not use AI output as a clearance request.
         var parsed = _recognizedFieldParser.Parse(raw, session.Aircraft);
         if (parsed.Intent != response.RecognizedIntent || parsed.UntrustedFields.Count != 0
-            || response.Station != session.ActiveStation
             || !string.Equals(response.Callsign, session.Aircraft.Callsign,
                 StringComparison.OrdinalIgnoreCase))
+            return new(HostClearanceAttemptStatus.NotApplicable);
+
+        if (scenario == AtcPhraseologyScenario.ClearanceInstruction)
+        {
+            if (session.ActiveStation != AtcStation.ClearanceDelivery)
+                return new(HostClearanceAttemptStatus.WrongClearanceStation);
+            if (session.CurrentFlightPhase != FlightPhase.Parked)
+                return new(HostClearanceAttemptStatus.WrongClearancePhase);
+            if (session.ActiveFlightPlan is null)
+                return new(HostClearanceAttemptStatus.FlightPlanRequired);
+        }
+
+        if (response.Station != session.ActiveStation)
             return new(HostClearanceAttemptStatus.NotApplicable);
 
         if (_clearanceRuntime is not { } runtime)
@@ -627,14 +640,20 @@ public sealed class HostSessionWorkspace
         if (candidate is null || !ReferenceEquals(candidate.Context, context)
             || candidate.Fields is not { } fields || fields.Scenario != scenario
             || string.IsNullOrWhiteSpace(candidate.AirportId))
-            return new(HostClearanceAttemptStatus.CandidateUnavailable);
+            return new(scenario == AtcPhraseologyScenario.ClearanceInstruction
+                ? HostClearanceAttemptStatus.DepartureClearanceDataUnavailable : HostClearanceAttemptStatus.CandidateUnavailable);
 
         var proposal = new OperationalClearanceProposal
         {
             SessionId = context.SessionId, Callsign = context.Callsign,
             AirportId = candidate.AirportId, Intent = context.Intent,
             RequestedByStation = context.Station,
-            Runway = fields.Runway, GroundRouteId = fields.GroundRouteId
+            Runway = fields.Runway, GroundRouteId = fields.GroundRouteId,
+            DepartureClearance = scenario == AtcPhraseologyScenario.ClearanceInstruction
+                && context.ActivePlanVersion is long version && fields.Destination is { } destination
+                && fields.RouteOrDepartureProcedure is { } route && fields.InitialAltitudeFeet is int altitude
+                && fields.Squawk is { } code
+                ? new DepartureClearanceValues(version, destination, route, altitude, code) : null
         };
         if (runtime.Instructions is HostOperationalClearanceDataSource productionSource)
             productionSource.BindCandidate(proposal, candidate);

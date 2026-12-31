@@ -98,6 +98,7 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
 
         var scenario = proposal.Intent switch
         {
+            AtcIntent.RequestDepartureClearance => AtcPhraseologyScenario.ClearanceInstruction,
             AtcIntent.RequestPushback => AtcPhraseologyScenario.PushbackInstruction,
             AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiInstruction,
             AtcIntent.RequestTakeoff => AtcPhraseologyScenario.TakeoffInstruction,
@@ -115,6 +116,14 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
             || pilot.Station != context.ActiveStation
             || !string.Equals(pilot.Callsign, context.Callsign, StringComparison.OrdinalIgnoreCase)
             || pilot.UntrustedFields is { Count: > 0 })
+            return null;
+
+        if (scenario == AtcPhraseologyScenario.ClearanceInstruction
+            && (proposal.DepartureClearance is not { IsValid: true } departure
+                || evidence.DepartureClearance != departure
+                || request.ActivePlanVersion != departure.PlanVersion
+                || !evidence.ActiveRadioVerified
+                || !new OperationalClearanceGate(null).IsEvidenceFresh(evidence, now, proposal.Intent)))
             return null;
 
         if (!ValidCandidateFields(proposal, clearance, scenario))
@@ -186,10 +195,9 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
         AtcPhraseologyScenario scenario)
     {
         // No unrelated clearance fields may ride along with this scenario.
-        if (clearance.Destination is not null
-            || clearance.RouteOrDepartureProcedure is not null
-            || clearance.InitialAltitudeFeet.HasValue
-            || clearance.Squawk is not null
+        if ((scenario != AtcPhraseologyScenario.ClearanceInstruction
+                && (clearance.Destination is not null || clearance.RouteOrDepartureProcedure is not null
+                    || clearance.InitialAltitudeFeet.HasValue || clearance.Squawk is not null))
             || clearance.AssignedAltitudeFeet.HasValue
             || clearance.AltitudeInstruction != AtcPhraseologyAltitudeInstruction.None
             || clearance.AssignedHeadingDegrees.HasValue
@@ -201,6 +209,14 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
 
         switch (scenario)
         {
+            case AtcPhraseologyScenario.ClearanceInstruction:
+                return proposal.DepartureClearance is { IsValid: true } departure
+                    && departure.Matches(clearance)
+                    && proposal.Runway is null && proposal.GroundRouteId is null
+                    && clearance.Runway is null && clearance.GroundRouteId is null
+                    && clearance.Stand is null && clearance.TaxiRoute is null && clearance.HoldShortPoint is null
+                    && clearance.WindDirectionDegrees is null && clearance.WindSpeedKnots is null;
+
             case AtcPhraseologyScenario.PushbackInstruction:
                 return HasText(clearance.GroundRouteId)
                     && IsValidRouteId(clearance.GroundRouteId)
@@ -249,7 +265,7 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
         string airportId)
     {
         if (phraseology.RouteResolution is null)
-            return phraseology.CurrentSegmentIndex is null;
+            return scenario != AtcPhraseologyScenario.ClearanceInstruction && phraseology.CurrentSegmentIndex is null;
 
         var resolution = phraseology.RouteResolution;
         if (!RealAtcRouteResolver.IsVerifiedForBroadcast(resolution)
@@ -259,6 +275,10 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
             || index >= resolution.Segments.Count)
             return false;
 
+        if (scenario == AtcPhraseologyScenario.ClearanceInstruction
+            && (resolution.Segments[index].UnitKind != AtcAirspaceUnitKind.ClearanceDelivery
+                || resolution.Segments.Take(index).Any(segment => segment.UnitKind == AtcAirspaceUnitKind.ClearanceDelivery)))
+            return false;
         var endpoint = scenario == AtcPhraseologyScenario.LandingInstruction
             ? resolution.DestinationAirportId
             : resolution.OriginAirportId;
@@ -268,6 +288,7 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
     private static bool IsStationAllowed(AtcIntent intent, AtcStation station) =>
         intent switch
         {
+            AtcIntent.RequestDepartureClearance => station == AtcStation.ClearanceDelivery,
             AtcIntent.RequestPushback => station is AtcStation.Ground or AtcStation.Apron,
             AtcIntent.RequestTaxi => station == AtcStation.Ground,
             AtcIntent.RequestTakeoff or AtcIntent.RequestLanding => station == AtcStation.Tower,
@@ -277,6 +298,7 @@ public sealed class DeterministicAtcPhraseologyClearanceAuthority
     private static bool IsFlightPhaseAllowed(AtcIntent intent, FlightPhase phase) =>
         intent switch
         {
+            AtcIntent.RequestDepartureClearance => phase == FlightPhase.Parked,
             AtcIntent.RequestPushback => phase == FlightPhase.Parked,
             AtcIntent.RequestTaxi => phase is FlightPhase.Parked or FlightPhase.Pushback,
             AtcIntent.RequestTakeoff => phase == FlightPhase.Taxi,

@@ -37,12 +37,15 @@ public sealed class HostProductionClearanceDialogueTests
             var activation = Workspace.ActivateFlightPlan("user", new FlightPlanActivationRequest
             {
                 PreviewVersion = 1, PilotConfirmed = true, Callsign = "CCA1234",
-                Plan = inputs.Session!.ActiveFlightPlan!.Plan
+                Plan = inputs.Session!.ActiveFlightPlan!.Plan with
+                {
+                    RouteAnalysis = new SimBriefRouteParseResult { IsSyntaxValid = true }
+                }
             });
             Assert.IsTrue(activation.IsAccepted, activation.Message);
         }
 
-        public void Attach()
+        public void Attach(bool trustDeparture = false, bool staleDeparture = false)
         {
             var setup = HostOperationalClearanceDataSourceTests.Inputs(
                 Workspace.GetSummary("user")!.SessionId, "CCA1234");
@@ -56,7 +59,11 @@ public sealed class HostProductionClearanceDialogueTests
                 {
                     ["ZBAA"] = "CN-APT-0017", ["ZSSS"] = "CN-APT-0074"
                 },
-                currentAirport: () => setup.CurrentAirport,
+                currentAirport: () => setup.CurrentAirport! with
+                {
+                    Positions = [.. setup.CurrentAirport!.Positions,
+                        new HostCurrentAirportPosition("POS-CN-APT-0017-DEL", "放行", "放行", 119.975m, 25, true, true, [], [])]
+                },
                 telemetry: () => HostOperationalClearanceDataSourceTests.UserTelemetry(process),
                 traffic: () =>
                 {
@@ -92,9 +99,18 @@ public sealed class HostProductionClearanceDialogueTests
                 },
                 facilityReceiver: _ => facility,
                 facilityEvidence: _ => facilitySession.Evidence,
-                utcNow: () => Clock);
+                utcNow: () => Clock,
+                departureClearance: id => trustDeparture
+                    ? new HostDepartureClearanceObservation("test-controller", id, "CN-APT-0017",
+                        staleDeparture ? Now.AddMinutes(-1) : Now.AddSeconds(-1),
+                        new DepartureClearanceValues(1, "ZSSS", "TEST", 3000, "0123"))
+                    : null);
             Assert.IsTrue(HostOperationalClearanceComposition.Attach(Workspace, source,
-                HostOperationalClearanceDataSourceTests.RunwayPolicy(), () => Clock));
+                HostOperationalClearanceDataSourceTests.RunwayPolicy() with
+                {
+                    TrustDepartureClearanceSource = trustDeparture,
+                    TrustedDepartureClearanceSource = trustDeparture ? "test-controller" : null
+                }, () => Clock));
             Assert.IsFalse(HostOperationalClearanceComposition.Attach(Workspace, source,
                 HostOperationalClearanceDataSourceTests.RunwayPolicy(), () => Clock));
         }
@@ -220,6 +236,45 @@ public sealed class HostProductionClearanceDialogueTests
             Assert.IsTrue(Speech.BeginPtt("user"), Speech.Status.Message);
             return await Speech.EndPttAsync();
         }
+    }
+
+    [TestMethod]
+    public async Task DepartureClearance_TextEntryUsesIndependentEvidenceAndFullReadback()
+    {
+        var d = new Dialogue();
+        d.Admit(FlightPhase.Parked, AtcStation.ClearanceDelivery);
+        d.Attach(trustDeparture: true);
+        await d.Grant("申请放行", AtcPhraseologyScenario.ClearanceInstruction, "目的地ZSSS");
+        Assert.AreEqual("0123", d.Snapshot.PendingInstruction!.Squawk);
+        await d.Readback("放行，目的地ZSSS，经由TEST，初始高度3000英尺，应答机0124", ReadbackStatus.Incorrect);
+        await d.Readback("放行，目的地ZSSS，经由TEST，初始高度3000英尺，应答机0123", ReadbackStatus.Correct);
+    }
+
+    [TestMethod]
+    public async Task DepartureClearance_MissingOrStaleControllerDataNeverIssuesPermission()
+    {
+        foreach (var stale in new[] { false, true })
+        {
+            var d = new Dialogue();
+            d.Admit(FlightPhase.Parked, AtcStation.ClearanceDelivery);
+            d.Attach(trustDeparture: stale, staleDeparture: stale);
+            var result = await d.Request("申请放行");
+            Assert.AreEqual(HostClearanceAttemptStatus.DepartureClearanceDataUnavailable, result.Status);
+            Assert.IsFalse(d.Workspace.GetSummary("user")!.HasPendingReadback);
+        }
+    }
+
+    [TestMethod]
+    public async Task DepartureClearance_IdentifiesWrongStationAndMissingPlan()
+    {
+        var d = new Dialogue();
+        d.Admit(FlightPhase.Parked, AtcStation.Ground);
+        d.Attach();
+        Assert.AreEqual(HostClearanceAttemptStatus.WrongClearanceStation, (await d.Request("申请放行")).Status);
+        var noPlan = new Dialogue();
+        Assert.IsTrue(noPlan.Workspace.AddAircraftWithInitialState("user", "CCA1234",
+            FlightPhase.Parked, AtcStation.ClearanceDelivery).IsRegistered);
+        Assert.AreEqual(HostClearanceAttemptStatus.FlightPlanRequired, (await noPlan.Request("申请放行")).Status);
     }
 
     [TestMethod]

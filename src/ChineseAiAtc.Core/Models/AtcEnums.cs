@@ -31,7 +31,8 @@ public enum AtcIntent
     RequestLanding,
     GoAround,
     // Appended last so existing numeric values do not shift.
-    ReportHeading
+    ReportHeading,
+    RequestDepartureClearance
 }
 
 public enum AtcParsedField
@@ -79,7 +80,10 @@ public enum ReadbackField
     TaxiRoute,
     HoldShortPoint,
     NextController,
-    NextFrequency
+    NextFrequency,
+    Destination,
+    DepartureRoute,
+    Squawk
 }
 
 public enum FlightPhaseTransitionStatus

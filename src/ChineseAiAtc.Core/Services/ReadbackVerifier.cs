@@ -25,7 +25,20 @@ public sealed class ReadbackVerifier
             };
         }
 
-        var parsed = _parser.Parse(pilotReadback ?? string.Empty);
+        // A route can contain tokens that look like airline callsigns. Protect
+        // the explicit route clause separately; never use it to infer identity.
+        var parseText = pilotReadback ?? string.Empty;
+        if (instruction.ClearanceScenario == AtcPhraseologyScenario.ClearanceInstruction)
+            parseText = string.Join("，", System.Text.RegularExpressions.Regex.Split(parseText, "[，,。；;!?！？\\r\\n]+")
+                .Where(clause => !System.Text.RegularExpressions.Regex.IsMatch(clause.Trim(),
+                    @"^(?:目的地|经由|航路|应答机)")));
+        var parsed = _parser.Parse(parseText);
+        var departureAltitudeConflict = instruction.ClearanceScenario == AtcPhraseologyScenario.ClearanceInstruction
+            && System.Text.RegularExpressions.Regex.Split(parseText, "[，,。；;!?！？\\r\\n]+")
+                .Where(clause => clause.Contains("高度", StringComparison.Ordinal))
+                .Any(clause => !System.Text.RegularExpressions.Regex.IsMatch(clause.Trim(),
+                    @"^(?:初始高度|保持高度)\s*[０-９0-9零〇洞一幺二两三四五六七八九十百千万]+\s*(?:英尺|尺|米|公尺|ft|feet)$",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase));
         var mismatches = new List<ReadbackMismatch>();
 
         CompareCallsign(instruction.Callsign, parsed.Callsign, mismatches);
@@ -47,11 +60,20 @@ public sealed class ReadbackVerifier
             var fields = ClearanceReadbackFields.Parse(pilotReadback);
             CompareText(ReadbackField.ClearanceType,
                 ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) ?? "未知许可",
-                parsed.UntrustedFields.Count > 0
+                parsed.UntrustedFields.Count > 0 || departureAltitudeConflict
                 || (instruction.Runway is null && parsed.ReportedRunway is not null)
                 || (instruction.TaxiRoute is null && fields.Route is not null)
                 || (instruction.HoldShortPoint is null && fields.Hold is not null)
+                || (instruction.Destination is null && fields.Destination is not null)
+                || (instruction.DepartureRoute is null && fields.DepartureRoute is not null)
+                || (instruction.Squawk is null && fields.Squawk is not null)
                 ? "不明确或冲突" : fields.Type, mismatches);
+            if (instruction.Destination is not null)
+                CompareText(ReadbackField.Destination, instruction.Destination, fields.Destination, mismatches);
+            if (instruction.DepartureRoute is not null)
+                CompareText(ReadbackField.DepartureRoute, instruction.DepartureRoute, fields.DepartureRoute, mismatches);
+            if (instruction.Squawk is not null)
+                CompareText(ReadbackField.Squawk, instruction.Squawk, fields.Squawk, mismatches);
             if (instruction.TaxiRoute is not null)
                 CompareText(ReadbackField.TaxiRoute, instruction.TaxiRoute, fields.Route, mismatches);
             if (instruction.HoldShortPoint is not null)
@@ -103,8 +125,8 @@ public sealed class ReadbackVerifier
             return;
         }
 
-        var left = field == ReadbackField.TaxiRoute ? ClearanceReadbackFields.NormalizeRoute(expected) : NormalizeToken(expected);
-        var right = field == ReadbackField.TaxiRoute ? ClearanceReadbackFields.NormalizeRoute(actual) : NormalizeToken(actual);
+        var left = field is ReadbackField.TaxiRoute or ReadbackField.DepartureRoute ? ClearanceReadbackFields.NormalizeRoute(expected) : NormalizeToken(expected);
+        var right = field is ReadbackField.TaxiRoute or ReadbackField.DepartureRoute ? ClearanceReadbackFields.NormalizeRoute(actual) : NormalizeToken(actual);
         if (!string.Equals(left, right, StringComparison.OrdinalIgnoreCase))
             mismatches.Add(new ReadbackMismatch(field, expected, actual, false));
     }

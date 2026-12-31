@@ -56,6 +56,11 @@ public sealed class AtcResponseEngine
                 false,
                 null),
 
+            AtcIntent.RequestDepartureClearance => (
+                $"{callsign}，收到仪表飞行放行申请，请保持等待，正在核对已确认的飞行计划及放行数据。",
+                true,
+                "申请已记录，尚未签发放行许可。"),
+
             AtcIntent.RequestPushback => (
                 $"{callsign}，收到推出开车申请。请确认已按机组检查单完成推出前检查，并确认周围区域安全；当前仅记录申请，尚未授权推出或开车。",
                 true,
@@ -153,6 +158,11 @@ public sealed class AtcResponseEngine
                 BuildEnglishCheckIn(request, spokenCallsign, stationName),
                 false,
                 (string?)null),
+
+            AtcIntent.RequestDepartureClearance => (
+                $"{spokenCallsign}, IFR clearance request received. Stand by while the confirmed flight plan and clearance data are checked.",
+                true,
+                "Request received; no clearance has been issued."),
 
             AtcIntent.RequestPushback => (
                 $"{spokenCallsign}, pushback request received. Confirm the pre-pushback checks and that the surrounding area is clear; this records the request only and does not authorize pushback or engine start.",
