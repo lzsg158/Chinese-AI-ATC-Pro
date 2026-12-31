@@ -427,7 +427,7 @@ public sealed class HostSpeechWorkspace
             AudioPriority.ControllerRoutine, null);
     }
 
-    internal void PublishAutomaticLanding(string key, ActiveFlightPlan plan, HostClearanceAttempt clearance)
+    internal void PublishAutomaticClearance(string key, ActiveFlightPlan plan, HostClearanceAttempt clearance)
     {
         if (clearance is not { Status: HostClearanceAttemptStatus.Generated, Phraseology: { } authorized }
             || !authorized.SafetyNote.IsClearanceAuthorized || authorized.ClearanceApprovalId is not { } approval

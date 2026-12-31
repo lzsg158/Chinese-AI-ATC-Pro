@@ -128,6 +128,8 @@ public sealed class AtcSession
         if (!Enum.IsDefined(language))
             throw new ArgumentOutOfRangeException(nameof(language));
 
+        if (PhraseologyLanguage != language && PendingReadbackInstruction?.ClearanceScenario == AtcPhraseologyScenario.CenterInstruction)
+            CancelAuthorizedReadback("通话语言已变化，旧下降许可待复诵已取消。");
         PhraseologyLanguage = language;
         _readbackDispatchCoordinator.SetLanguage(language);
     }
@@ -197,6 +199,8 @@ public sealed class AtcSession
         };
         CancelAuthorizedReadback("飞行计划已变化，旧许可待复诵已取消。");
         _activeFlightPlan = active;
+        if (LastCompletedClearanceReadbackScenario == AtcPhraseologyScenario.CenterInstruction)
+            LastCompletedClearanceReadbackScenario = null;
         var details = new List<string>
         {
             $"已激活飞行计划 #{request.PreviewVersion}（{plan.OriginIcao ?? plan.OriginAirportRecordId} → {plan.DestinationIcao ?? plan.DestinationAirportRecordId}）。",
@@ -1117,6 +1121,7 @@ public sealed class AtcSession
             AtcIntent.RequestTaxi => AtcPhraseologyScenario.TaxiInstruction,
             AtcIntent.RequestTakeoff => AtcPhraseologyScenario.TakeoffInstruction,
             AtcIntent.RequestLanding => AtcPhraseologyScenario.LandingInstruction,
+            AtcIntent.ControllerDescent => AtcPhraseologyScenario.CenterInstruction,
             _ => AtcPhraseologyScenario.Unknown
         };
         var identityRevision = _phraseologyIdentityRevision;
@@ -1161,6 +1166,16 @@ public sealed class AtcSession
                 || !string.Equals(departure.Route, string.Join(" ", plan.Plan.RouteTokens), StringComparison.Ordinal))
                 return Denied();
         }
+        else if (scenario == AtcPhraseologyScenario.CenterInstruction)
+        {
+            if (!bindPendingReadback || language != AtcPhraseologyLanguage.Chinese
+                || plan is null || !plan.RouteSyntaxValid
+                || proposal.DescentClearance is not { IsValid: true } descent
+                || descent.PlanVersion != plan.PreviewVersion || !descent.Matches(fields)
+                || !descent.MatchesRoute(request.RouteResolution, request.CurrentSegmentIndex)
+                || state.ActiveStation != AtcStation.Center || state.CurrentFlightPhase != FlightPhase.Cruise)
+                return Denied();
+        }
         else if (scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction)
         {
             if (!string.Equals(fields.Runway?.Trim(), proposal.Runway?.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -1177,7 +1192,7 @@ public sealed class AtcSession
             if (!RealAtcRouteResolver.IsVerifiedForBroadcast(resolved)
                 || request.CurrentSegmentIndex is not int index || index < 0 || index >= resolved.Segments.Count)
                 return Denied();
-            var endpoint = scenario == AtcPhraseologyScenario.LandingInstruction
+            var endpoint = scenario is AtcPhraseologyScenario.LandingInstruction or AtcPhraseologyScenario.CenterInstruction
                 ? resolved.DestinationAirportId : resolved.OriginAirportId;
             var kind = resolved.Segments[index].UnitKind;
             if (!string.Equals(endpoint, airportId, StringComparison.OrdinalIgnoreCase)
@@ -1192,7 +1207,7 @@ public sealed class AtcSession
                 .Where(i => resolved.Segments[i].UnitKind == kind);
             var expected = scenario == AtcPhraseologyScenario.LandingInstruction
                 ? matching.Last() : matching.First();
-            if (index != expected) return Denied();
+            if (scenario != AtcPhraseologyScenario.CenterInstruction && index != expected) return Denied();
         }
 
         // Copy only fields relevant to this scenario; a pushback approval never
@@ -1206,11 +1221,14 @@ public sealed class AtcSession
             RouteOrDepartureProcedure = scenario == AtcPhraseologyScenario.ClearanceInstruction ? fields.RouteOrDepartureProcedure : null,
             InitialAltitudeFeet = scenario == AtcPhraseologyScenario.ClearanceInstruction ? fields.InitialAltitudeFeet : null,
             Squawk = scenario == AtcPhraseologyScenario.ClearanceInstruction ? fields.Squawk : null,
-            GroundRouteId = fields.GroundRouteId,
+            AssignedAltitudeFeet = scenario == AtcPhraseologyScenario.CenterInstruction ? fields.AssignedAltitudeFeet : null,
+            AltitudeInstruction = scenario == AtcPhraseologyScenario.CenterInstruction
+                ? fields.AltitudeInstruction : AtcPhraseologyAltitudeInstruction.None,
+            GroundRouteId = scenario == AtcPhraseologyScenario.CenterInstruction ? null : fields.GroundRouteId,
             Stand = scenario == AtcPhraseologyScenario.PushbackInstruction ? fields.Stand : null,
             TaxiRoute = scenario == AtcPhraseologyScenario.TaxiInstruction ? fields.TaxiRoute : null,
             HoldShortPoint = scenario == AtcPhraseologyScenario.TaxiInstruction ? fields.HoldShortPoint : null,
-            Runway = scenario == AtcPhraseologyScenario.PushbackInstruction ? null : fields.Runway,
+            Runway = scenario is AtcPhraseologyScenario.PushbackInstruction or AtcPhraseologyScenario.CenterInstruction ? null : fields.Runway,
             WindDirectionDegrees = scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction
                 ? fields.WindDirectionDegrees : null,
             WindSpeedKnots = scenario is AtcPhraseologyScenario.TakeoffInstruction or AtcPhraseologyScenario.LandingInstruction

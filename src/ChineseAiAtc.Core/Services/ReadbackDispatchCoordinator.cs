@@ -142,7 +142,8 @@ internal sealed class ReadbackDispatchCoordinator
         var parts = new List<string> { instruction.Callsign.Trim() };
         if (instruction.ClearanceApprovalId is not null)
         {
-            if (ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) is { } type)
+            if (instruction.ClearanceScenario != AtcPhraseologyScenario.CenterInstruction
+                && ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) is { } type)
                 parts.Add(type);
             if (instruction.Destination is { } destination) parts.Add("目的地" + destination);
             if (instruction.DepartureRoute is { } departure) parts.Add("经由" + departure);
@@ -157,7 +158,7 @@ internal sealed class ReadbackDispatchCoordinator
         if (instruction.AltitudeFeet is not null)
             parts.Add(english
                 ? $"maintain {instruction.AltitudeFeet.Value.ToString("0", CultureInfo.InvariantCulture)} feet"
-                : $"保持高度{instruction.AltitudeFeet.Value.ToString("0", CultureInfo.InvariantCulture)}英尺");
+                : $"{(instruction.ClearanceScenario == AtcPhraseologyScenario.CenterInstruction ? "下降至" : "保持高度")}{instruction.AltitudeFeet.Value.ToString("0", CultureInfo.InvariantCulture)}英尺");
 
         if (instruction.HeadingDegrees is not null)
             parts.Add(english

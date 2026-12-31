@@ -72,7 +72,9 @@ public enum ClearanceValidationFailure
     TrafficSeparationNotConfirmed,
     // Appended last so existing numeric values do not shift.
     EvidenceNotTrusted,
-    DepartureClearanceMismatch
+    DepartureClearanceMismatch,
+    DescentClearanceMismatch,
+    DescentAltitudeNotSafe
 }
 
 /// <summary>One independent operational evidence value carried by a snapshot.</summary>
@@ -87,7 +89,8 @@ public enum OperationalEvidenceField
     RunwayOccupancy,
     WeatherStatus,
     TrafficStatus,
-    DepartureClearance
+    DepartureClearance,
+    DescentClearance
 }
 
 /// <summary>Explicit trust decision made by the trusted host, never by the AI.</summary>
@@ -127,6 +130,35 @@ public sealed record DepartureClearanceValues(
         && InitialAltitudeFeet == fields.InitialAltitudeFeet && Squawk == fields.Squawk;
 }
 
+/// <summary>Exact controller-origin descent assignment for one active route segment.</summary>
+public sealed record DescentClearanceValues(long PlanVersion, string RouteId, int SegmentIndex, int TargetAltitudeFeet)
+{
+    public bool IsValid => PlanVersion > 0 && RouteId is { Length: >= 1 and <= 128 }
+        && !RouteId.Any(char.IsControl) && SegmentIndex >= 0
+        && TargetAltitudeFeet is > 0 and <= 100000;
+
+    public bool Matches(AtcPhraseologyClearanceContext fields) => IsValid
+        && fields.AssignedAltitudeFeet == TargetAltitudeFeet
+        && fields.AltitudeInstruction == AtcPhraseologyAltitudeInstruction.Descend;
+
+    public bool MatchesRoute(RealAtcRouteResolution? route, int? index) =>
+        route is not null && route.RouteId == RouteId && index == SegmentIndex
+        && SegmentIndex < route.Segments.Count
+        && route.Segments[SegmentIndex].UnitKind == AtcAirspaceUnitKind.AreaControl;
+}
+
+/// <summary>Independent route/terrain/procedure safety floor and measured altitude.
+/// A planning estimate alone cannot populate this evidence.</summary>
+public sealed record DescentSafetyEvidence(DescentClearanceValues Values,
+    double CurrentAltitudeFeet, int MinimumSafeAltitudeFeet)
+{
+    public bool IsValid => Values is { IsValid: true }
+        && double.IsFinite(CurrentAltitudeFeet) && CurrentAltitudeFeet is > 0 and <= 100000
+        && MinimumSafeAltitudeFeet is > 0 and <= 100000;
+    public bool IsSafe => IsValid && Values.TargetAltitudeFeet >= MinimumSafeAltitudeFeet
+        && Values.TargetAltitudeFeet < CurrentAltitudeFeet;
+}
+
 public sealed record OperationalClearanceProposal
 {
     public string ProposalId { get; init; } = Guid.NewGuid().ToString("N");
@@ -138,6 +170,7 @@ public sealed record OperationalClearanceProposal
     public string? Runway { get; init; }
     public string? GroundRouteId { get; init; }
     public DepartureClearanceValues? DepartureClearance { get; init; }
+    public DescentClearanceValues? DescentClearance { get; init; }
 }
 
 /// <summary>
@@ -167,6 +200,7 @@ public sealed record OperationalClearanceEvidenceSnapshot
     public string? Runway { get; init; }
     public string? GroundRouteId { get; init; }
     public DepartureClearanceValues? DepartureClearance { get; init; }
+    public DescentSafetyEvidence? DescentSafety { get; init; }
     public GroundAreaSafetyStatus StandAreaStatus { get; init; }
     public GroundRouteValidationStatus GroundRouteStatus { get; init; }
     public RunwayCrossingAuthorizationStatus RunwayCrossingStatus { get; init; }

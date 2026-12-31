@@ -598,6 +598,12 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
                     (RunwayCrossingAuthorizationStatus.NotRequired or RunwayCrossingAuthorizationStatus.Authorized),
             AtcIntent.RequestTakeoff => approval.Scenario == AtcPhraseologyScenario.TakeoffInstruction && runwayMatches,
             AtcIntent.RequestLanding => approval.Scenario == AtcPhraseologyScenario.LandingInstruction && runwayMatches,
+            AtcIntent.ControllerDescent => approval.Scenario == AtcPhraseologyScenario.CenterInstruction
+                && proposal.DescentClearance is { IsValid: true } descent
+                && evidence.DescentSafety is { IsSafe: true } safety && safety.Values == descent
+                && approval.ActivePlanVersion == descent.PlanVersion
+                && evidence.ActiveStation == AtcStation.Center && evidence.CurrentFlightPhase == FlightPhase.Cruise
+                && evidence.TrafficStatus == TrafficSeparationStatus.Satisfied,
             _ => false
         });
     }
@@ -651,7 +657,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && Enum.IsDefined(proposal.RequestedByStation)
         && IsBounded(proposal.Runway, 16)
         && IsBounded(proposal.GroundRouteId, 64)
-        && (proposal.DepartureClearance is null || proposal.DepartureClearance.IsValid);
+        && (proposal.DepartureClearance is null || proposal.DepartureClearance.IsValid)
+        && (proposal.DescentClearance is null || proposal.DescentClearance.IsValid);
 
     private static bool IsValidAuditValidation(ClearanceValidationResult? validation)
     {
@@ -701,7 +708,8 @@ public sealed class AtcSessionEventJournalFileStore : IAtcSessionEventJournalSin
         && Enum.IsDefined(evidence.TrafficStatus)
         && IsBounded(evidence.Runway, 16)
         && IsBounded(evidence.GroundRouteId, 64)
-        && (evidence.DepartureClearance is null || evidence.DepartureClearance.IsValid);
+        && (evidence.DepartureClearance is null || evidence.DepartureClearance.IsValid)
+        && (evidence.DescentSafety is null || evidence.DescentSafety.IsValid);
 
     private static bool IsBounded(string? value, int maximumLength) =>
         value is null || value.Length <= maximumLength;

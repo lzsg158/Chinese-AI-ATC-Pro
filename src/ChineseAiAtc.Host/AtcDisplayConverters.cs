@@ -97,6 +97,7 @@ public static class AtcLabels
     {
         AtcIntent.CheckIn => "首次联系",
         AtcIntent.RequestDepartureClearance => "申请放行",
+        AtcIntent.ControllerDescent => "主动下降许可",
         AtcIntent.RequestPushback => "申请推出",
         AtcIntent.RequestTaxi => "申请滑行",
         AtcIntent.ReadyForDeparture => "准备起飞",

@@ -69,6 +69,19 @@ public sealed class FlightTodAdvisoryTests
     }
 
     [TestMethod]
+    public void DescentReviewWindowUsesSignedDistanceAndRejectsOffRouteOrWrongPhase()
+    {
+        var plan = Standard();
+        Assert.IsFalse(FlightTodAdvisoryService.IsAtDescentWindow(plan, At(1.92), FlightPhase.Cruise));
+        Assert.IsTrue(FlightTodAdvisoryService.IsAtDescentWindow(plan, At(1.98), FlightPhase.Cruise));
+        Assert.IsTrue(FlightTodAdvisoryService.IsAtDescentWindow(plan, At(2), FlightPhase.Cruise));
+        Assert.IsTrue(FlightTodAdvisoryService.IsAtDescentWindow(plan, At(2.05), FlightPhase.Cruise));
+        Assert.IsFalse(FlightTodAdvisoryService.IsAtDescentWindow(plan, At(2.2), FlightPhase.Cruise));
+        Assert.IsFalse(FlightTodAdvisoryService.IsAtDescentWindow(plan, At(1.98, .2), FlightPhase.Cruise));
+        Assert.IsFalse(FlightTodAdvisoryService.IsAtDescentWindow(plan, At(1.98), FlightPhase.Descent));
+    }
+
+    [TestMethod]
     public void CalculatedMarkersAreNotRouteIdentityClaims()
     {
         var plan = Standard().Plan with { Navlog = [Fix("AAA", 0, 0), Fix("TOC", 0, 1),

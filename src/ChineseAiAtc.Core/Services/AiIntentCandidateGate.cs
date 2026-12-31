@@ -43,7 +43,7 @@ public static class AiIntentCandidateGate
         var validConfidence = double.IsFinite(confidence) && confidence is >= 0 and <= 1;
         var proposedConfidence = validConfidence ? confidence : (double?)null;
 
-        var validIntent = Enum.IsDefined(candidate.Intent) && candidate.Intent != AtcIntent.Unknown;
+        var validIntent = Enum.IsDefined(candidate.Intent) && candidate.Intent is not (AtcIntent.Unknown or AtcIntent.ControllerDescent);
         var proposedIntent = validIntent ? candidate.Intent : AtcIntent.Unknown;
         if (!validIntent)
         {

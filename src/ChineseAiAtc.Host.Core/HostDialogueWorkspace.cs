@@ -51,12 +51,25 @@ public sealed class HostDialogueWorkspace(HostSessionWorkspace sessions, HostSpe
         try
         {
             var result=await sessions.GenerateAutomaticLandingAsync(key,plan,runway,stillCurrent,token);
-            speech?.PublishAutomaticLanding(key,plan,result);
+            speech?.PublishAutomaticClearance(key,plan,result);
             return result;
         }
         finally { busy=false; }
     }
 
+    public async Task<HostClearanceAttempt> TryAutomaticDescentAsync(string key, ActiveFlightPlan plan,
+        Func<bool> stillCurrent, CancellationToken token = default)
+    {
+        if (busy || speech?.BlocksHandoff(key) == true) return new(HostClearanceAttemptStatus.NotApplicable);
+        busy = true;
+        try
+        {
+            var result = await sessions.GenerateAutomaticDescentAsync(key, plan, stillCurrent, token);
+            speech?.PublishAutomaticClearance(key, plan, result);
+            return result;
+        }
+        finally { busy = false; }
+    }
 }
 
 /// <summary>Explicit opt-in only; no configuration file, credential or implicit

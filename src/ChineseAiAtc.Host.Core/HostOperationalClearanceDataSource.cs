@@ -45,8 +45,17 @@ public sealed record HostDepartureClearanceObservation(
     string Source, string SessionId, string AirportRecordId, DateTimeOffset ObservedAtUtc,
     DepartureClearanceValues Values);
 
+/// <summary>Independent controller source must verify the descent corridor, including
+/// terrain, applicable procedure constraints and traffic through the proposed altitude
+/// change. A clear current-level projection or the OFP TOD alone is insufficient.</summary>
+public sealed record HostDescentClearanceObservation(string Source, string SessionId,
+    Guid ProcessInstance, ulong Generation, ulong FlightSequence, DateTimeOffset ObservedAtUtc,
+    DescentClearanceValues Values, int MinimumSafeAltitudeFeet, TrafficSeparationStatus TrafficStatus);
+
 public sealed record HostOperationalClearancePolicy
 {
+    public bool TrustDescentClearanceSource { get; init; }
+    public string? TrustedDescentClearanceSource { get; init; }
     public bool TrustDepartureClearanceSource { get; init; }
     public string? TrustedDepartureClearanceSource { get; init; }
     public bool TrustGroundSource { get; init; }
@@ -78,6 +87,11 @@ public sealed record HostOperationalClearancePolicy
             if (!PositiveOrNull(MinimumVisibilityMeters, 100_000)
                 || !PositiveOrNull(MaximumWindSpeedKnots, 300)
                 || !PositiveOrNull(MaximumGustKnots, 300))
+                return false;
+
+            if (TrustDescentClearanceSource
+                && (string.IsNullOrWhiteSpace(TrustedDescentClearanceSource)
+                    || TrustedDescentClearanceSource.Length > 128))
                 return false;
 
             if (TrustDepartureClearanceSource
@@ -127,6 +141,7 @@ public sealed record HostOperationalClearanceInputs
     public FrequencyPlan? FrequencyPlan { get; init; }
     public HostClearanceGroundObservation? Ground { get; init; }
     public HostDepartureClearanceObservation? DepartureClearance { get; init; }
+    public HostDescentClearanceObservation? DescentClearance { get; init; }
     public HostWeatherSnapshot? Weather { get; init; }
     public BridgeTelemetryObservation? Telemetry { get; init; }
     public BridgeTrafficObservation? Traffic { get; init; }
@@ -269,6 +284,9 @@ public sealed class HostOperationalClearanceDataSource
         if (allowMissingAircraftKey)
             context = context with { AircraftKey = session!.AircraftKey, ActivePlanVersion = session.ActivePlanVersion };
 
+        if (intent == AtcIntent.ControllerDescent)
+            return TryCaptureDescent(context, inputs, session!, plan!, now, out state);
+
         if (!TryCaptureRoute(context, intent, inputs, plan!, out var resolution, out var segmentIndex,
                 out var airportId))
             return false;
@@ -351,6 +369,77 @@ public sealed class HostOperationalClearanceDataSource
         var candidate = new HostClearanceInstructionCandidate(
             context, airportId, fields, resolution, segmentIndex);
         state = new CapturedState(candidate, evidence);
+        return true;
+    }
+
+    private bool TryCaptureDescent(HostClearanceInstructionContext context,
+        HostOperationalClearanceInputs inputs, HostClearanceSessionSnapshot session,
+        ActiveFlightPlan plan, DateTimeOffset now, out CapturedState state)
+    {
+        state = null!;
+        var observation = inputs.DescentClearance;
+        var telemetry = inputs.Telemetry;
+        var radio = inputs.Radio;
+        if (!_policy.TrustDescentClearanceSource || !_policy.TrustRadioObservation
+            || observation is null || observation.Source != _policy.TrustedDescentClearanceSource
+            || observation.SessionId != session.SessionId
+            || !IsFresh(observation.ObservedAtUtc, now, _policy.MaximumInputAge)
+            || observation.Values is not { IsValid: true } values
+            || values.PlanVersion != plan.PreviewVersion || !plan.RouteSyntaxValid
+            || telemetry is null || telemetry.ProcessInstance == Guid.Empty
+            || telemetry.ProcessInstance != observation.ProcessInstance || telemetry.Generation != observation.Generation
+            || !(telemetry.CurrentAgeSeconds >= 0 && telemetry.CurrentAgeSeconds <= _policy.MaximumInputAge.TotalSeconds)
+            || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flight)
+            || flight != observation.FlightSequence
+            || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var liveCallsign)
+            || !BridgeTelemetryIdentity.CallsignsMatch(liveCallsign, session.Callsign)
+            || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, session.Callsign, now, out var ownship, out _)
+            || ownship.IsOnGround
+            || !FlightTodAdvisoryService.IsAtDescentWindow(plan, ownship, session.CurrentFlightPhase)
+            || inputs.AirspacePlan is null || inputs.FrequencyPlan is null
+            || string.IsNullOrWhiteSpace(inputs.OriginAirportRecordId)
+            || string.IsNullOrWhiteSpace(inputs.DestinationAirportRecordId)
+            || radio is null || !radio.HasRadioData || radio.Issues.Count != 0
+            || radio.TransmitRadio is not (RadioUnit.COM1 or RadioUnit.COM2)
+            || !IsFresh(radio.ObservedAt, now, _policy.MaximumRadioAge))
+            return false;
+
+        var resolution = RealAtcRouteResolver.Resolve(inputs.AirspacePlan,
+            inputs.OriginAirportRecordId, inputs.DestinationAirportRecordId, inputs.FrequencyPlan);
+        if (!resolution.IsAvailable
+            || !values.MatchesRoute(resolution, values.SegmentIndex)) return false;
+        var segment = resolution.Segments[values.SegmentIndex];
+        var active = radio.TransmitRadio == RadioUnit.COM1 ? radio.Com1 : radio.Com2;
+        if (!active.IsAvailable || active.ActiveFrequencyMHz != segment.FrequencyMHz
+            || !IsFresh(active.ObservedAt, now, _policy.MaximumRadioAge)) return false;
+
+        var safety = new DescentSafetyEvidence(values, ownship.AltitudeFeet, observation.MinimumSafeAltitudeFeet);
+        if (!safety.IsValid || !Enum.IsDefined(observation.TrafficStatus)) return false;
+        var airportId = resolution.DestinationAirportId;
+        var fields = new AtcPhraseologyClearanceContext
+        {
+            Scenario = AtcPhraseologyScenario.CenterInstruction,
+            AssignedAltitudeFeet = values.TargetAltitudeFeet,
+            AltitudeInstruction = AtcPhraseologyAltitudeInstruction.Descend
+        };
+        var evidence = new OperationalClearanceEvidenceSnapshot
+        {
+            SessionId = session.SessionId, Callsign = session.Callsign,
+            AirportId = airportId, ObservedAtUtc = now,
+            ActiveStation = session.ActiveStation, CurrentFlightPhase = session.CurrentFlightPhase,
+            ActiveRadioVerified = true, DescentSafety = safety, TrafficStatus = observation.TrafficStatus,
+            Provenance = new Dictionary<OperationalEvidenceField, OperationalEvidenceProvenance>
+            {
+                [OperationalEvidenceField.ActiveRadio] = new("BridgeRadioTelemetry", active.ObservedAt,
+                    OperationalEvidenceTrust.Trusted, $"activeFrequencyMHz={segment.FrequencyMHz:0.###}"),
+                [OperationalEvidenceField.DescentClearance] = new(observation.Source, observation.ObservedAtUtc,
+                    OperationalEvidenceTrust.Trusted),
+                [OperationalEvidenceField.TrafficStatus] = new(observation.Source, observation.ObservedAtUtc,
+                    OperationalEvidenceTrust.Trusted, "descent corridor traffic assessment")
+            }
+        };
+        state = new CapturedState(new HostClearanceInstructionCandidate(context, airportId, fields,
+            resolution, values.SegmentIndex), evidence);
         return true;
     }
 
@@ -791,11 +880,13 @@ public sealed class HostOperationalClearanceDataSource
 
     private static bool IsSupportedIntent(AtcIntent intent) => intent is
         AtcIntent.RequestPushback or AtcIntent.RequestTaxi
-        or AtcIntent.RequestTakeoff or AtcIntent.RequestLanding or AtcIntent.RequestDepartureClearance;
+        or AtcIntent.RequestTakeoff or AtcIntent.RequestLanding or AtcIntent.RequestDepartureClearance
+        or AtcIntent.ControllerDescent;
 
     private static bool IsStationAllowed(AtcIntent intent, AtcStation station) => intent switch
     {
         AtcIntent.RequestDepartureClearance => station == AtcStation.ClearanceDelivery,
+        AtcIntent.ControllerDescent => station == AtcStation.Center,
         AtcIntent.RequestPushback => station is AtcStation.Ground or AtcStation.Apron,
         AtcIntent.RequestTaxi => station == AtcStation.Ground,
         AtcIntent.RequestTakeoff or AtcIntent.RequestLanding => station == AtcStation.Tower,
@@ -805,6 +896,7 @@ public sealed class HostOperationalClearanceDataSource
     private static bool IsFlightPhaseAllowed(AtcIntent intent, FlightPhase phase) => intent switch
     {
         AtcIntent.RequestDepartureClearance => phase == FlightPhase.Parked,
+        AtcIntent.ControllerDescent => phase == FlightPhase.Cruise,
         AtcIntent.RequestPushback => phase == FlightPhase.Parked,
         AtcIntent.RequestTaxi => phase is FlightPhase.Parked or FlightPhase.Pushback,
         AtcIntent.RequestTakeoff => phase == FlightPhase.Taxi,

@@ -13,6 +13,7 @@ internal static class ClearanceReadbackFields
         AtcPhraseologyScenario.TaxiInstruction => "滑行",
         AtcPhraseologyScenario.TakeoffInstruction => "起飞",
         AtcPhraseologyScenario.LandingInstruction => "着陆",
+        AtcPhraseologyScenario.CenterInstruction => "下降",
         _ => null
     };
 
@@ -45,6 +46,10 @@ internal static class ClearanceReadbackFields
                 && instruction.HeadingDegrees is null && instruction.SpeedKnots is null
                 && new DepartureClearanceValues(1, instruction.Destination ?? "",
                     instruction.DepartureRoute ?? "", instruction.AltitudeFeet ?? 0, instruction.Squawk ?? "").IsValid,
+            AtcPhraseologyScenario.CenterInstruction => instruction.Runway is null
+                && instruction.TaxiRoute is null && instruction.HoldShortPoint is null
+                && instruction.AltitudeFeet is > 0 and <= 100000
+                && instruction.HeadingDegrees is null && instruction.SpeedKnots is null,
             AtcPhraseologyScenario.PushbackInstruction => instruction.Runway is null
                 && instruction.TaxiRoute is null && instruction.HoldShortPoint is null,
             AtcPhraseologyScenario.TaxiInstruction => !string.IsNullOrWhiteSpace(instruction.Runway)
@@ -89,6 +94,9 @@ internal static class ClearanceReadbackFields
             if (route.Success) { routes.Add(route.Groups["value"].Value.Trim()); continue; }
             var hold = Regex.Match(clause, @"^等待点\s*(?<value>.+)$");
             if (hold.Success) { holds.Add(hold.Groups["value"].Value.Trim()); continue; }
+            // A descent readback must explicitly repeat the direction and height.
+            if (Regex.IsMatch(clause, @"^下降(?:至|到)(?:高度)?\s*[０-９0-9零〇洞一幺二两三四五六七八九十百千万]+\s*(?:英尺|尺|米|公尺|ft|feet)$", RegexOptions.IgnoreCase))
+            { types.Add("下降"); continue; }
             var type = clause switch
             {
                 "放行" or "放行许可" => "放行",
@@ -100,7 +108,7 @@ internal static class ClearanceReadbackFields
             };
             if (type is not null) types.Add(type);
             else if (clause != "推出后等待滑行指令"
-                && new[] { "放行", "推出", "滑行", "起飞", "着陆", "落地", "目的地", "航路", "经由", "应答机", "取消", "拒绝", "不能", "不可以" }.Any(clause.Contains))
+                && new[] { "放行", "推出", "滑行", "起飞", "着陆", "落地", "目的地", "航路", "经由", "应答机", "取消", "拒绝", "不能", "不可以", "下降", "上升", "爬升" }.Any(clause.Contains))
                 conflicting = true;
         }
         return (conflicting ? "不明确或冲突" : Unique(types), Unique(routes), Unique(holds),

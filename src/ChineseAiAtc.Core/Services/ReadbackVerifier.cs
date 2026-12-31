@@ -39,6 +39,12 @@ public sealed class ReadbackVerifier
                 .Any(clause => !System.Text.RegularExpressions.Regex.IsMatch(clause.Trim(),
                     @"^(?:初始高度|保持高度)\s*[０-９0-9零〇洞一幺二两三四五六七八九十百千万]+\s*(?:英尺|尺|米|公尺|ft|feet)$",
                     System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        var descentDirectionConflict = instruction.ClearanceScenario == AtcPhraseologyScenario.CenterInstruction
+            && System.Text.RegularExpressions.Regex.Split(parseText, "[，,。；;!?！？\\r\\n]+")
+                .Any(clause => clause.Contains("保持") || clause.Contains("上升")
+                    || clause.Contains("爬升") || clause.Contains("报告高度")
+                    || clause.Contains("飞行高度层") || clause.Contains("MAINTAIN", StringComparison.OrdinalIgnoreCase)
+                    || clause.Contains("CLIMB", StringComparison.OrdinalIgnoreCase));
         var mismatches = new List<ReadbackMismatch>();
 
         CompareCallsign(instruction.Callsign, parsed.Callsign, mismatches);
@@ -60,7 +66,9 @@ public sealed class ReadbackVerifier
             var fields = ClearanceReadbackFields.Parse(pilotReadback);
             CompareText(ReadbackField.ClearanceType,
                 ClearanceReadbackFields.TypeName(instruction.ClearanceScenario) ?? "未知许可",
-                parsed.UntrustedFields.Count > 0 || departureAltitudeConflict
+                parsed.UntrustedFields.Count > 0 || departureAltitudeConflict || descentDirectionConflict
+                || (instruction.ClearanceScenario == AtcPhraseologyScenario.CenterInstruction
+                    && (parsed.ReportedHeadingDegrees is not null || parsed.ReportedSpeedKnots is not null))
                 || (instruction.Runway is null && parsed.ReportedRunway is not null)
                 || (instruction.TaxiRoute is null && fields.Route is not null)
                 || (instruction.HoldShortPoint is null && fields.Hold is not null)

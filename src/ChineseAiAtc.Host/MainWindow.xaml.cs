@@ -107,6 +107,11 @@ public partial class MainWindow : Window
     private ulong? _pc01Generation;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostTodAdvisoryTracker _todAdvisories = new();
+    private (Guid Process, ulong Flight, string Session, ActiveFlightPlan Plan)? _automaticDescent;
+    private bool _automaticDescentInFlight;
+    private bool _automaticDescentIssued;
+    private DateTimeOffset _nextAutomaticDescentUtc;
+    private HostClearanceAttemptStatus? _lastAutomaticDescentStatus;
     private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan)? _navigationCheck;
     private bool _navigationCheckInFlight;
     private DateTimeOffset _nextNavigationCheckUtc;
@@ -1305,8 +1310,9 @@ public partial class MainWindow : Window
         var now = DateTimeOffset.UtcNow;
         return session.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
             && IsCurrentBridgeOwnship(session.Callsign)
-            && airport is { IsIdentified: true }
-            && airport.EvaluatedAtUtc <= now && now - airport.EvaluatedAtUtc <= TimeSpan.FromSeconds(5);
+            && ((session.ActiveStation == AtcStation.Center && session.CurrentFlightPhase == FlightPhase.Cruise)
+                || (airport is { IsIdentified: true }
+                    && airport.EvaluatedAtUtc <= now && now - airport.EvaluatedAtUtc <= TimeSpan.FromSeconds(5)));
     }
 
     private BridgeRadioTelemetry? ReadClearanceRadioObservation()
@@ -2657,6 +2663,7 @@ public partial class MainWindow : Window
             _speech.PublishDescentAdvisory(summary.AircraftKey, plan, advisory);
         }
 
+        ObserveAutomaticDescent(telemetry, summary, plan, flight, snapshot);
         ObserveAutomaticLanding(telemetry,summary,plan,flight,snapshot);
         var context = (telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
         if (_navigationCheckInFlight || _activeBridgePath is not { } path) return;
@@ -2705,6 +2712,71 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) { /* stale/cancelled query is not navigation evidence */ }
         finally { _navigationCheckInFlight = false; }
+    }
+
+    private void ObserveAutomaticDescent(BridgeTelemetryObservation telemetry, AtcSessionSummary summary,
+        ActiveFlightPlan plan, ulong flight, AircraftSnapshot snapshot)
+    {
+        if (_automaticDescentInFlight) return;
+        if (_automaticDescent is not { } previous || previous.Process != telemetry.ProcessInstance
+            || previous.Flight != flight || previous.Session != summary.SessionId
+            || !ReferenceEquals(previous.Plan, plan))
+        {
+            _automaticDescent = (telemetry.ProcessInstance, flight, summary.SessionId, plan);
+            _automaticDescentIssued = false;
+            _nextAutomaticDescentUtc = default;
+            _lastAutomaticDescentStatus = null;
+        }
+        if (_automaticDescentIssued || _isSending || DateTimeOffset.UtcNow < _nextAutomaticDescentUtc
+            || summary.ActiveStation != AtcStation.Center || summary.CurrentFlightPhase != FlightPhase.Cruise
+            || summary.HasPendingReadback || summary.PendingHandoffStation is not null
+            || _pilotTakeover.IsTakeoverActive(summary.AircraftKey) || _speech.BlocksHandoff(summary.AircraftKey)
+            || !FlightTodAdvisoryService.IsAtDescentWindow(plan, snapshot, summary.CurrentFlightPhase)) return;
+        _automaticDescentInFlight = true;
+        _nextAutomaticDescentUtc = DateTimeOffset.UtcNow.AddSeconds(10);
+        _ = IssueAutomaticDescentAsync(telemetry, summary, plan, flight);
+    }
+
+    private async Task IssueAutomaticDescentAsync(BridgeTelemetryObservation original,
+        AtcSessionSummary summary, ActiveFlightPlan plan, ulong flight)
+    {
+        bool CurrentTod()
+        {
+            var latest = _bridgeSupervisor?.LatestTelemetry;
+            return !_closing && latest is { CurrentAgeSeconds: >= 0 and <= 2 }
+                && latest.ProcessInstance == original.ProcessInstance && latest.Generation == original.Generation
+                && BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var seq) && seq == flight
+                && IsCurrentBridgeOwnship(summary.Callsign)
+                && _workspace.GetSummary(summary.AircraftKey) is { } current && current.SessionId == summary.SessionId
+                && current.ActiveStation == AtcStation.Center && current.CurrentFlightPhase == FlightPhase.Cruise
+                && ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)
+                && !_pilotTakeover.IsTakeoverActive(summary.AircraftKey)
+                && BridgeTelemetrySnapshotParser.TryParse(latest.Json, summary.Callsign, DateTimeOffset.UtcNow,
+                    out var own, out _)
+                && FlightTodAdvisoryService.IsAtDescentWindow(plan, own, current.CurrentFlightPhase);
+        }
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var result = await _dialogue.TryAutomaticDescentAsync(summary.AircraftKey, plan, CurrentTod, timeout.Token);
+            if (result is { Status: HostClearanceAttemptStatus.Generated, Phraseology: { } authorized })
+            {
+                _automaticDescentIssued = true;
+                AppendLog("管制（主动下降许可）：" + authorized.Text);
+                UpdateSelectedSession();
+                UpdateDashboard();
+            }
+            else if (CurrentTod() && result.Status != HostClearanceAttemptStatus.NotApplicable
+                && _lastAutomaticDescentStatus != result.Status)
+            {
+                _lastAutomaticDescentStatus = result.Status;
+                AppendLog("主动下降审核：" + result.Message
+                    + " 下降需要已核实的航段、目标高度、地形/程序限制及下降通道交通证据。");
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error) { AppendLog("主动下降审核不可用：" + error.Message); }
+        finally { _automaticDescentInFlight = false; }
     }
 
     private void ObserveAutomaticLanding(BridgeTelemetryObservation telemetry, AtcSessionSummary summary,

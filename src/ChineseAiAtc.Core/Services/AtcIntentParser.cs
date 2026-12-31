@@ -17,7 +17,7 @@ public sealed class AtcIntentParser
         + EnglishNumberWord + @"(?:[ -]" + EnglishNumberWord + @"){0,5})";
 
     private static readonly Regex AltitudeRegex = new(
-        @"(?:报告高度|保持高度|高度|海拔|REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE)\s*(?<value>" + NumberToken + @")\s*(?<unit>公尺|米|英尺|尺|feet|ft)?",
+        @"(?:下降至(?:高度)?|下降到(?:高度)?|报告高度|保持高度|高度|海拔|REPORT\s+ALTITUDE|MAINTAIN(?:\s+ALTITUDE)?|ALTITUDE)\s*(?<value>" + NumberToken + @")\s*(?<unit>公尺|米|英尺|尺|feet|ft)?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex FlightLevelRegex = new(

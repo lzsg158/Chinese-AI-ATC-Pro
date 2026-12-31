@@ -32,7 +32,9 @@ public enum AtcIntent
     GoAround,
     // Appended last so existing numeric values do not shift.
     ReportHeading,
-    RequestDepartureClearance
+    RequestDepartureClearance,
+    // Controller-origin only; never recognized from pilot text or AI.
+    ControllerDescent
 }
 
 public enum AtcParsedField

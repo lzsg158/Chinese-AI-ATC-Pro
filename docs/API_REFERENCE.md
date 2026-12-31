@@ -1732,3 +1732,7 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 
 `LocalTcAirportFacilityCache.RunAsync(bridgePath, arguments, cancellationToken)` 实现现有 BridgeRunner 委托；仅缓存通过身份与几何解析的机场明细，附近列表实时查询。
 `Invalidate()` 隔离飞行/连接代次；`HostCurrentAirportObservation.CanLoadFacilityMap` 表示可显示物理机场，`IsIdentified` 仍要求项目身份绑定，不能用前者授权管制。
+
+#### 管制主动下降（ControllerDescent）
+
+`HostDialogueWorkspace.TryAutomaticDescentAsync` 由已绑定的本机实时 TOD 窗口触发。可信 Host 可显式注册 `HostDescentClearanceObservation`；候选目标必须绑定计划版本、已验证区调航段、Bridge process/generation/flight、现行发送电台及新鲜下降通道安全证据。Core 审核与独立授权分别复核 `DescentClearanceValues`、`DescentSafetyEvidence`、交通状态；仅允许巡航区调中文下降，不提供任何设备写入。默认桌面未注册该安全证据生产者，缺证拒绝；不是可对外宣称实机完成的功能。

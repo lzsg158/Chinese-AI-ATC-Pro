@@ -23,6 +23,23 @@ public static class FlightTodAdvisoryService
     public static FlightTodAdvisory? Estimate(ActiveFlightPlan? active, AircraftSnapshot aircraft,
         FlightPhase phase)
     {
+        if (DistanceToTod(active, aircraft, phase) is not double remaining || remaining <= 0 || remaining > 200) return null;
+        var minutes = (int)Math.Ceiling(remaining / aircraft.GroundSpeedKnots * 60);
+        return minutes is >= 1 and <= 5 ? new(remaining, minutes) : null;
+    }
+
+    /// <summary>Signed route distance, rather than straight-line airport distance.
+    /// The trigger is only a request to evaluate operational evidence.</summary>
+    public static bool IsAtDescentWindow(ActiveFlightPlan? active, AircraftSnapshot aircraft, FlightPhase phase)
+    {
+        if (DistanceToTod(active, aircraft, phase) is not double remaining) return false;
+        var seconds = remaining / aircraft.GroundSpeedKnots * 3600;
+        // Review at most 30 seconds before and 60 seconds after the planned TOD.
+        return seconds is >= -60 and <= 30;
+    }
+
+    private static double? DistanceToTod(ActiveFlightPlan? active, AircraftSnapshot aircraft, FlightPhase phase)
+    {
         if (active is null || !active.Plan.IsAccepted || !active.RouteSyntaxValid
             || phase != FlightPhase.Cruise || aircraft.IsOnGround
             || !double.IsFinite(aircraft.GroundSpeedKnots)
@@ -86,10 +103,7 @@ public static class FlightTodAdvisoryService
         // Do not choose between crossing/repeated route segments based on proximity alone.
         if (nearest.HeadingError > 90 || candidates.Any(c =>
             c.Cross <= nearest.Cross + 0.5 && Math.Abs(c.Along - nearest.Along) > 5)) return null;
-        var remaining = todDistance - nearest.Along;
-        if (remaining <= 0 || remaining > 200) return null;
-        var minutes = (int)Math.Ceiling(remaining / aircraft.GroundSpeedKnots * 60);
-        return minutes is >= 1 and <= 5 ? new(remaining, minutes) : null;
+        return todDistance - nearest.Along;
     }
 
     private static bool Valid(double lat, double lon) => double.IsFinite(lat) && double.IsFinite(lon)

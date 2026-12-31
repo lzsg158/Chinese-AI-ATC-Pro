@@ -78,7 +78,8 @@ public sealed class OperationalClearanceGate
                 or AtcIntent.RequestTaxi
                 or AtcIntent.RequestTakeoff
                 or AtcIntent.RequestLanding
-                or AtcIntent.RequestDepartureClearance))
+                or AtcIntent.RequestDepartureClearance
+                or AtcIntent.ControllerDescent))
             failures.Add(ClearanceValidationFailure.UnsupportedIntent);
 
         if (proposal.SessionId != context.SessionId
@@ -194,6 +195,16 @@ public sealed class OperationalClearanceGate
                     failures.Add(ClearanceValidationFailure.DepartureClearanceMismatch);
                 break;
 
+            case AtcIntent.ControllerDescent:
+                if (proposal.DescentClearance is not { IsValid: true } descent
+                    || evidence.DescentSafety?.Values != descent)
+                    failures.Add(ClearanceValidationFailure.DescentClearanceMismatch);
+                if (evidence.DescentSafety is not { IsSafe: true })
+                    failures.Add(ClearanceValidationFailure.DescentAltitudeNotSafe);
+                if (evidence.TrafficStatus != TrafficSeparationStatus.Satisfied)
+                    failures.Add(ClearanceValidationFailure.TrafficSeparationNotConfirmed);
+                break;
+
             case AtcIntent.RequestPushback:
                 if (evidence.StandAreaStatus != GroundAreaSafetyStatus.Clear)
                     failures.Add(ClearanceValidationFailure.StandAreaNotClear);
@@ -293,6 +304,12 @@ public sealed class OperationalClearanceGate
             OperationalEvidenceField.ActiveRadio,
             OperationalEvidenceField.DepartureClearance
         ],
+        AtcIntent.ControllerDescent =>
+        [
+            OperationalEvidenceField.ActiveRadio,
+            OperationalEvidenceField.DescentClearance,
+            OperationalEvidenceField.TrafficStatus
+        ],
         AtcIntent.RequestPushback =>
         [
             OperationalEvidenceField.ActiveRadio,
@@ -337,6 +354,7 @@ public sealed class OperationalClearanceGate
         && IsBounded(evidence.Runway, 16)
         && IsBounded(evidence.GroundRouteId, 64)
         && (evidence.DepartureClearance is null || evidence.DepartureClearance.IsValid)
+        && (evidence.DescentSafety is null || evidence.DescentSafety.IsValid)
         && IsStructurallyValidProvenance(evidence.Provenance);
 
     private static bool IsStructurallyValidProvenance(
@@ -374,7 +392,10 @@ public sealed class OperationalClearanceGate
             || IsValidRouteId(proposal.GroundRouteId))
         && (proposal.Intent == AtcIntent.RequestDepartureClearance
             ? proposal.DepartureClearance is { IsValid: true } && proposal.Runway is null && proposal.GroundRouteId is null
-            : proposal.DepartureClearance is null);
+            : proposal.DepartureClearance is null)
+        && (proposal.Intent == AtcIntent.ControllerDescent
+            ? proposal.DescentClearance is { IsValid: true } && proposal.Runway is null && proposal.GroundRouteId is null
+            : proposal.DescentClearance is null);
 
     private static bool IsValidContext(OperationalClearanceContext context) =>
         IsGuidN(context.SessionId)
@@ -389,6 +410,7 @@ public sealed class OperationalClearanceGate
         intent switch
         {
             AtcIntent.RequestDepartureClearance => station == AtcStation.ClearanceDelivery,
+            AtcIntent.ControllerDescent => station == AtcStation.Center,
             AtcIntent.RequestPushback => station is AtcStation.Ground or AtcStation.Apron,
             AtcIntent.RequestTaxi => station == AtcStation.Ground,
             AtcIntent.RequestTakeoff or AtcIntent.RequestLanding => station == AtcStation.Tower,
@@ -399,6 +421,7 @@ public sealed class OperationalClearanceGate
         intent switch
         {
             AtcIntent.RequestDepartureClearance => phase == FlightPhase.Parked,
+            AtcIntent.ControllerDescent => phase == FlightPhase.Cruise,
             AtcIntent.RequestPushback => phase == FlightPhase.Parked,
             AtcIntent.RequestTaxi => phase is FlightPhase.Parked or FlightPhase.Pushback,
             AtcIntent.RequestTakeoff => phase == FlightPhase.Taxi,

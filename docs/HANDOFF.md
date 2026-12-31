@@ -5204,3 +5204,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ### 2026-12-31 · 管制主动着陆入口（待 CI、待实机）
 - WilcoATC `GGTNT/WilcoATC` 固定提交 b793f1359b7b87a244b876ecd538b1bb382b57e3 的 final cone 算法适配到 Core；读取游戏跑道起始点和中心点，跑道允许降落且未关闭才启用最后进近判定。
 - MainWindow 当前飞行/计划/会话绑定的鲜活遥测 → HostDialogueWorkspace.TryAutomaticLandingAsync → HostSessionWorkspace.GenerateAutomaticLandingAsync → 独立原有 OperationalClearanceGate → 许可与待复诵 → 原有语音队列；不生成虚假的飞行员语音或通话记录。未取得独立跑道/天气/交通/电台证据时不会签发。仍缺生产证据与 FMS/语音实机闭环；主动下降授权未完成，保留 TOD 五/一分钟预告。
+
+### 2026-12-31 · 主动下降许可审批与复诵（代码与自动化测试，实机未验）
+
+- MainWindow 鲜活本机遥测 → OFP TOD 航迹投影 → HostDialogueWorkspace.TryAutomaticDescentAsync → HostSessionWorkspace.GenerateAutomaticDescentAsync → 独立候选、OperationalClearanceGate、确定性授权 → 待复诵及统一语音队列。不伪造飞行员申请/播报/自动驾驶指令。
+- TOD 仅触发审核，按地速换算前30秒至后60秒，跨同次飞行重连去重；拒绝后10秒内不重复尝试。5分钟/1分钟预告仍然只是预告。
+- ControllerDescent 仅限中文区调巡航，关联当前会话、已确认计划版本、经项目频率计划验证的区调航段、发送电台、目标高度；独立下降通道地形/程序最低安全高度及交通预测必须同一飞行、来源可信且新鲜；不得以当前高度的线性交通预测或 OFP 计划高度冒充。
+- HostOperationalClearanceHostSource、HostOperationalClearanceComposition 支持显式注册 HostDescentClearanceObservation 可信生产者。目前桌面默认仍未具备沿下降通道地形/程序/交通独立证明生产者，因此默认只触发审核并明确报告缺证，**不签发真实 MSFS 主动下降许可**。后续接入自动生产者，不要求用户扫描/手填。
+- 复诵必须包含准确下降方向与目标高度；错误、否定、保持、上升、额外航向/速度等拒绝；自动复诵生成同一明确下降语句。无实机语音/COM/飞机控制验收，不增加 PC 通过计数。
