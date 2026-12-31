@@ -6,6 +6,7 @@
 #include "simconnect_loader.hpp"
 #include "wire.hpp"
 #include "inventory.hpp"
+#include "navigation_query.hpp"
 #include "live_facility.hpp"
 #include "radio_protocol.hpp"
 #include "pushback_protocol.hpp"
@@ -390,6 +391,97 @@ template<class T> std::string sdkRegion(const T& row) {
     if constexpr (requires { row.region; }) return Reader(std::as_bytes(std::span(row.region))).ascii(sizeof row.region);
     else if constexpr (requires { row.Region; }) return Reader(std::as_bytes(std::span(row.Region))).ascii(sizeof row.Region);
     else return {};
+}
+
+// Separate SDK connection and definition: procedure packets never enter the
+// live telemetry or airport-map state machines. The Host validates the tree.
+int queryNavigation(const std::string& ident) {
+    struct Connection {
+        HANDLE handle{};
+        ~Connection() { if (handle) SimConnect_Close(handle); }
+    } connection;
+    constexpr DWORD definition = 0x1800, request = 0x1801;
+    auto fail = [&](const char* code) { status(code); return 3; };
+    if (FAILED(SimConnect_Open(&connection.handle, "Chinese AI ATC Pro Navigation",
+        nullptr, 0, nullptr, 0))) return fail("navigation_open_failed");
+    for (const auto* field : navigation_definition())
+        if (FAILED(SimConnect_AddToFacilityDefinition(connection.handle, definition, field)))
+            return fail("navigation_definition_failed");
+    if (FAILED(SimConnect_RequestFacilityData(connection.handle, definition, request, ident.c_str(), "")))
+        return fail("navigation_request_failed");
+    const auto deadline = Clock::now() + airportTimeout;
+    bool opened = false;
+    std::size_t rows = 0;
+    while (!stopping && Clock::now() < deadline) {
+        SIMCONNECT_RECV* p{};
+        DWORD size{};
+        if (FAILED(SimConnect_GetNextDispatch(connection.handle, &p, &size)) || !p) {
+            Sleep(5);
+            continue;
+        }
+        if (size < sizeof(SIMCONNECT_RECV) || p->dwSize > size) return fail("navigation_bad_packet");
+        if (p->dwID == SIMCONNECT_RECV_ID_OPEN) {
+            opened = true;
+            status("connected");
+        } else if (p->dwID == SIMCONNECT_RECV_ID_EXCEPTION || p->dwID == SIMCONNECT_RECV_ID_QUIT) {
+            return fail("navigation_sdk_error");
+        } else if (p->dwID == SIMCONNECT_RECV_ID_FACILITY_DATA_END) {
+            if (p->dwSize < sizeof(SIMCONNECT_RECV_FACILITY_DATA_END)) return fail("navigation_bad_end");
+            if (static_cast<SIMCONNECT_RECV_FACILITY_DATA_END*>(p)->RequestId != request) continue;
+            if (!opened || rows == 0) return fail("navigation_missing_rows");
+            std::ostringstream json;
+            json << "{\"type\":\"navigationResult\",\"icao\":";
+            quoted(json, ident);
+            json << ",\"status\":\"complete\"}";
+            line(json.str());
+            return 0;
+        } else if (p->dwID == SIMCONNECT_RECV_ID_FACILITY_DATA) {
+            if (p->dwSize < sizeof(SIMCONNECT_RECV_FACILITY_DATA)) return fail("navigation_bad_row");
+            const auto& m = *static_cast<SIMCONNECT_RECV_FACILITY_DATA*>(p);
+            if (m.UserRequestId != request) continue;
+            if (!opened || ++rows > 100000) return fail("navigation_row_limit");
+            const auto* start = reinterpret_cast<const std::byte*>(p);
+            const auto* data = reinterpret_cast<const std::byte*>(&m.Data);
+            const auto offset = static_cast<std::size_t>(data - start);
+            if (offset > p->dwSize) return fail("navigation_bad_payload");
+            Reader r(std::span<const std::byte>(data, p->dwSize - offset));
+            std::ostringstream json;
+            json << std::setprecision(15) << "{\"type\":\"navigation\",\"icao\":";
+            quoted(json, ident);
+            json << ",\"id\":" << m.UniqueRequestId << ",\"parent\":" << m.ParentUniqueRequestId
+                << ",\"index\":" << m.ItemIndex << ",\"listSize\":" << m.ListSize
+                << ",\"listItem\":" << (m.IsListItem ? "true" : "false");
+            auto kind = [&](const char* v) { json << ",\"kind\":"; quoted(json, v); };
+            auto integer = [&](const char* key) { json << ",\"" << key << "\":" << r.next<std::int32_t>(); };
+            auto real = [&](const char* key) { json << ",\"" << key << "\":" << r.next<double>(); };
+            auto str = [&](const char* key) {
+                auto value = r.ascii(8);
+                while (!value.empty() && value.back() == ' ') value.pop_back();
+                json << ",\"" << key << "\":";
+                quoted(json, value);
+            };
+            switch (m.Type) {
+            case SIMCONNECT_FACILITY_DATA_AIRPORT:
+                kind("airport"); str("reportedIcao"); str("region"); integer("departures"); integer("arrivals"); break;
+            case SIMCONNECT_FACILITY_DATA_DEPARTURE:
+            case SIMCONNECT_FACILITY_DATA_ARRIVAL:
+                kind(m.Type == SIMCONNECT_FACILITY_DATA_DEPARTURE ? "sid" : "star");
+                str("name"); integer("runways"); integer("transitions"); integer("legs"); break;
+            case SIMCONNECT_FACILITY_DATA_RUNWAY_TRANSITION:
+                kind("runway"); integer("number"); integer("designator"); integer("legs"); break;
+            case SIMCONNECT_FACILITY_DATA_ENROUTE_TRANSITION:
+                kind("transition"); str("name"); integer("legs"); break;
+            case SIMCONNECT_FACILITY_DATA_APPROACH_LEG:
+                kind("leg"); integer("legType"); str("fix"); str("region"); integer("fixType");
+                real("lat"); real("lon"); break;
+            default: return fail("navigation_unexpected_row");
+            }
+            if (!r.ok) return fail("navigation_bad_payload");
+            json << '}';
+            line(json.str());
+        }
+    }
+    return fail("navigation_timeout");
 }
 
 struct Runtime {
@@ -1902,6 +1994,14 @@ int main(int argc, char** argv) {
         // the user is never asked to find or copy a DLL manually.
         status("simconnect_runtime_missing");
         return 3;
+    }
+    if (argc == 3 && std::string_view(argv[1]) == "--airport-navigation") {
+        std::string ident = argv[2];
+        if (!normalizeIdent(ident, 3, 8)) {
+            status("invalid_airport_identifier");
+            return 64;
+        }
+        return queryNavigation(ident);
     }
     Runtime runtime;
     if (argc == 2 && std::string_view(argv[1]) == "--airport-inventory") {

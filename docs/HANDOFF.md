@@ -5196,3 +5196,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 公共入口：SimBriefLatestPlanProvider → OFP 计划字段/Navlog → ActiveFlightPlan → MainWindow.ObserveFlightPlanNavigation → HostTodAdvisoryTracker/FlightTodAdvisoryService → 文字日志及 HostSpeechWorkspace.PublishDescentAdvisory；仅计划性提示、不生成许可、不模拟飞行员请求。
 - 同入口调用 HostLiveAirportNavigationReader（LocalTcAirportFacilityCache.RunAsync，现有 --airport-facility），按真实回包机场身份、跑道和进近行数/索引检查，输出起降跑道匹配和进近摘要。结果与原连接进程/代次/飞行/会话/计划绑定；失败重试，旧结果丢弃。
 - 下一步：native 导航设施查询（WPT/VOR/NDB 与 ICAO+region+坐标）、SID/STAR/approach 航段及分级匹配，机模导航版本来源，独立 controller-origin 的下降、着陆许可审批与实际 TTS/COM 验收。不要删除仍用于诊断的历史工具，不建立分支，不降低验证标准。
+
+### 2026-12-31 · 导航兼容第二批（待 CI 和 MSFS 实测）
+- LocalTC 名称截短/修订号/跑道匹配移植至 Core；Host 通过原生 Bridge 按计划查询两个机场的 SID/STAR 实际公共段及过渡段，检查完整父子树，然后比较 OFP 标识与坐标顺序。名称或修订号候选不等于 FMS 兼容；不自动修改计划或签发许可。详细来源及许可证见 THIRD_PARTY_NOTICES.md。
+- 未完成：全程航路点独立设施核验、完整程序约束/进近兼容、机模 AIRAC 读取和管制主动下降/着陆许可；首批下降预告仍为预告而非许可。

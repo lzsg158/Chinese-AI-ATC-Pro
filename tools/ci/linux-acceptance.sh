@@ -145,6 +145,8 @@ timeout 30s /tmp/atc-live-facility-test
 
 echo "--- Compile and test portable SDK protocols"
 set -euo pipefail
+g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/navigation_query_test.cpp -o /tmp/atc-navigation-query-test
+/tmp/atc-navigation-query-test
 g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/wire_test.cpp -o /tmp/atc-wire-test
 /tmp/atc-wire-test
 g++ -std=c++20 -Wall -Wextra -Werror -pedantic -fsanitize=undefined sdk/inventory_test.cpp -o /tmp/atc-inventory-test

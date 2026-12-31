@@ -13,3 +13,7 @@ Chinese AI ATC Pro 的项目程序采用 **GNU Affero General Public License v3.
 - 2026-12-31 modifications/port: `src/localtc/sim_bridge/facilities.py` (`plausible_ident`), `src/localtc/sim_bridge/simconnect_source.py` (nearby ranking and on-demand duplicate request handling), `src/localtc/airports/__init__.py` (`AirportCache`), `src/localtc/app.py` (cache publication). Adapted to `LocalTcAirportCandidates.cs` and `LocalTcAirportFacilityCache.cs`; the cache is bounded, session-only and validated against the existing C# native Bridge protocol, not a disk import or prebuilt airport list. The project retains original frequency plans and UI. No upstream map images, scenery, real frequency lists, audio assets, or model weights are incorporated.
 
 Other investigated projects (StormATC, OpenFrequency, WilcoATC, BlueSky) are not incorporated in this batch.
+
+### LocalTC terminal procedures (2026-12-31)
+- Same pinned LocalTC revision as above, `src/localtc/atc_core/procedures.py`: adapted `_same_sid`, `_revision` and runway matching to C# in `LocalTcProcedureCompatibility.cs`.
+- Candidate matching is intentionally stricter: no ambiguous automatic selection or silent substitution of the OFP; coordinate/order comparison and SDK tree validation are new project code. All data are queried from the installed simulator at runtime.

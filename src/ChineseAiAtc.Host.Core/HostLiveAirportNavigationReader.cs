@@ -35,11 +35,38 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
         var departure = await ReadAsync(bridgePath, plan.OriginIcao, token).ConfigureAwait(false);
         var arrival = await ReadAsync(bridgePath, plan.DestinationIcao, token).ConfigureAwait(false);
         var message = $"导航兼容：OFP AIRAC {plan.AiracCycle ?? "未知"}；MSFS/FMS 导航周期未取得，"
-            + $"航路点/SID/STAR/完整进近尚未核验。起飞 {plan.OriginIcao ?? "未知"}："
+            + $"航路点全程及完整进近尚未核验。起飞 {plan.OriginIcao ?? "未知"}："
             + departure.Describe(plan.PlannedDepartureRunway, false)
             + $" 目的地 {plan.DestinationIcao ?? "未知"}：" + arrival.Describe(plan.PlannedArrivalRunway, true);
-        return new(message, (IsIdent(plan.OriginIcao) && !departure.Available)
-            || (IsIdent(plan.DestinationIcao) && !arrival.Available));
+        var retry = (IsIdent(plan.OriginIcao) && !departure.Available)
+            || (IsIdent(plan.DestinationIcao) && !arrival.Available);
+        foreach (var (ident, name, runway, isArrival) in new[]
+        {
+            (plan.OriginIcao, plan.Sid, plan.PlannedDepartureRunway, false),
+            (plan.DestinationIcao, plan.Star, plan.PlannedArrivalRunway, true)
+        })
+        {
+            if (!IsIdent(ident) || string.IsNullOrWhiteSpace(name)) continue;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(25));
+            HostLiveProcedureResult? procedures = null;
+            try
+            {
+                procedures = HostLiveProcedureReader.Parse(await runner(bridgePath,
+                    ["--airport-navigation", ident!], timeout.Token).ConfigureAwait(false), ident!);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+            catch (Exception) { /* isolated facility failure; never fabricate procedure data */ }
+            if (procedures is not { Available: true })
+            {
+                retry = true;
+                message += $" {ident}：{procedures?.Message ?? "游戏程序查询不可用。"}";
+                continue;
+            }
+            message += " " + LocalTcProcedureCompatibility.Compare(name, runway, isArrival,
+                isArrival ? procedures.Arrivals : procedures.Departures, plan.Navlog).Message;
+        }
+        return new(message, retry);
     }
 
     private async Task<HostLiveAirportNavigationResult> ReadAsync(string path, string? ident,
