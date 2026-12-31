@@ -2682,7 +2682,7 @@ public partial class MainWindow : Window
         _navigationCheckInFlight = true;
         try
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(110));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(190));
             var reader = new HostLiveAirportNavigationReader(_airportFacilityCache.RunAsync);
             var result = await reader.CheckAsync(path, plan.Plan, timeout.Token);
             // Only show the result for precisely the same flight, plan and live connection.

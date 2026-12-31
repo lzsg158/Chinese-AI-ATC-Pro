@@ -25,11 +25,11 @@ public sealed record HostLiveAirportNavigationResult(bool Available, IReadOnlyLi
     }
 }
 
-/// <summary>Only two on-demand queries for the active OFP; reuses the validated
-/// session cache, never scans all airports and never uses a mapping ledger.</summary>
+/// <summary>On-demand queries only for the active OFP; never scans all facilities or uses a mapping ledger.</summary>
 public sealed record HostLivePlanNavigationResult(string Message, bool RetryNeeded)
 {
     public SimulatorFinalRunway? FinalRunway { get; init; }
+    public LiveRouteFixReport? RouteFixes { get; init; }
 }
 
 public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource.BridgeRunner runner)
@@ -39,7 +39,7 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
         var departure = await ReadAsync(bridgePath, plan.OriginIcao, token).ConfigureAwait(false);
         var arrival = await ReadAsync(bridgePath, plan.DestinationIcao, token).ConfigureAwait(false);
         var message = $"导航兼容：OFP AIRAC {plan.AiracCycle ?? "未知"}；MSFS/FMS 导航周期未取得，"
-            + $"航路点全程及完整进近尚未核验。起飞 {plan.OriginIcao ?? "未知"}："
+            + $"完整进近尚未核验。起飞 {plan.OriginIcao ?? "未知"}："
             + departure.Describe(plan.PlannedDepartureRunway, false)
             + $" 目的地 {plan.DestinationIcao ?? "未知"}：" + arrival.Describe(plan.PlannedArrivalRunway, true);
         var retry = (IsIdent(plan.OriginIcao) && !departure.Available)
@@ -70,8 +70,11 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
             message += " " + LocalTcProcedureCompatibility.Compare(name, runway, isArrival,
                 isArrival ? procedures.Arrivals : procedures.Departures, plan.Navlog).Message;
         }
+        var fixes = await new HostLiveRouteFixReader(runner).CheckAsync(bridgePath,plan,token).ConfigureAwait(false);
+        message += " " + fixes.Message;
+        retry |= fixes.RetryNeeded;
         var finals = arrival.FinalRunways.Where(r => r.Runway == plan.PlannedArrivalRunway).ToArray();
-        return new(message, retry) { FinalRunway = finals.Length == 1 ? finals[0] : null };
+        return new(message, retry) { FinalRunway = finals.Length == 1 ? finals[0] : null, RouteFixes = fixes };
     }
 
     private async Task<HostLiveAirportNavigationResult> ReadAsync(string path, string? ident,

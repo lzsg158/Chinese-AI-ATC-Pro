@@ -437,3 +437,9 @@ AOP I-1 中国机场名称与 ICAO 标识；所有设施、坐标及几何计数
 
 ### 按需读取终端程序
 `--airport-navigation <ICAO>` 在独立 SimConnect 会话中读取该机场 SID、STAR、跑道过渡、航路过渡及公共段；输出 `navigation`（含 SDK 父子 ID、列表索引和数量）和 `navigationResult`。Host 只接受已完整结束且父子树通过校验的结果；读取中断不发布程序证据。不扫描全库，不改飞行计划，不控制 FMS。真实 SDK/游戏兼容仍须 Windows 构建及游戏验收。
+
+### 按需比对全程 OFP 航路点（2026-12-31）
+
+`--navigation-fixes W:ABCDE V:ABC N:ABC` 查询本次计划中独立航路点/VOR/NDB；每批最多 128 个标识，独立 SimConnect 会话。输出逐点 `routeFix` 与完整终止 `routeFixResult`，重名时按 SDK 候选类型及坐标比对。Host 只接受唯一且距离不超过 1 NM 的候选；缺失、重名、坐标冲突、未完成和无有效类型/坐标均明确报告，不自动修改 OFP，也不扫描数据库。每次最多查询 512 个独立标识，TOC、TOD 及机场节点不计入航路点。此项验证的是游戏设施数据，不是具体机模 FMS、航路连通性、完整进近或 AIRAC 周期一致性。
+
+产品入口：MainWindow 的飞行计划导航检查 → HostLiveAirportNavigationReader → HostLiveRouteFixReader → 独立 Bridge 查询。在原有机场/跑道、SID/STAR 检查基础上追加状态。Host.Core 新增 3 条回归用例；Windows SDK 编译和真实 MSFS 尚须核验。自动下降许可、真实跑道占用/着陆许可证据不在本提交完成范围。

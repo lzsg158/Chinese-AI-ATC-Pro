@@ -484,6 +484,186 @@ int queryNavigation(const std::string& ident) {
     return fail("navigation_timeout");
 }
 
+// Bounded per-OFP batch. SDK ambiguity lists supply typed ICAO/region/coordinates;
+// a matching name alone is never treated as a verified route fix.
+template<class T> DWORD minimalRequest(const T& m) {
+    if constexpr (requires { m.RequestID; }) return m.RequestID;
+    else if constexpr (requires { m.RequestId; }) return m.RequestId;
+    else return m.dwRequestID;
+}
+template<class T> DWORD minimalCount(const T& m) {
+    if constexpr (requires { m.ArraySize; }) return m.ArraySize;
+    else return m.dwArraySize;
+}
+template<class T> DWORD minimalPage(const T& m) {
+    if constexpr (requires { m.EntryNumber; }) return m.EntryNumber;
+    else return m.dwEntryNumber;
+}
+template<class T> DWORD minimalPages(const T& m) {
+    if constexpr (requires { m.OutOf; }) return m.OutOf;
+    else return m.dwOutOf;
+}
+template<class T> auto minimalRows(const T& m) {
+    if constexpr (requires { m.rgData[0]; }) return &m.rgData[0];
+    else return &m.Data[0];
+}
+template<class T> std::string shortField(const T& field) {
+    Reader reader(std::as_bytes(std::span(field)));
+    auto str = reader.ascii(sizeof field);
+    while (!str.empty() && str.back() == ' ') str.pop_back();
+    return str;
+}
+
+int queryNavigationFixes(int argc, char** argv) {
+    struct Candidate { std::string region; Pos position; };
+    struct Query {
+        char kind{};
+        std::string ident;
+        std::vector<Candidate> candidates;
+        std::unordered_set<DWORD> pages;
+        DWORD totalPages{};
+        bool minimal{}, ended{}, bad{};
+    };
+    if (argc < 3 || argc > 130) { status("invalid_fix_batch"); return 64; }
+    std::vector<Query> queries;
+    for (int i=2; i<argc; ++i) {
+        std::string arg=argv[i];
+        if (arg.size()<3 || arg[1]!=':' || (arg[0]!='W' && arg[0]!='V' && arg[0]!='N')) {
+            status("invalid_fix_batch"); return 64;
+        }
+        Query query;
+        query.kind=arg[0]; query.ident=arg.substr(2);
+        if (!normalizeIdent(query.ident,1,5) || std::any_of(queries.begin(),queries.end(),[&](const auto& q) {
+            return q.kind==query.kind && q.ident==query.ident;
+        })) { status("invalid_fix_batch"); return 64; }
+        queries.push_back(std::move(query));
+    }
+    struct Connection {
+        HANDLE handle{};
+        ~Connection() { if(handle) SimConnect_Close(handle); }
+    } connection;
+    auto fail=[](const char* code) { status(code); return 3; };
+    if (FAILED(SimConnect_Open(&connection.handle,"Chinese AI ATC Pro Route Fixes",nullptr,0,nullptr,0)))
+        return fail("fix_open_failed");
+    constexpr DWORD first=0x2400, waypoint=0x2300, vor=0x2301, ndb=0x2302;
+    auto define=[&](DWORD id, std::initializer_list<const char*> fields) {
+        for (auto field:fields) if (FAILED(SimConnect_AddToFacilityDefinition(connection.handle,id,field))) return false;
+        return true;
+    };
+    if (!define(waypoint,{"OPEN WAYPOINT","LATITUDE","LONGITUDE","ICAO","REGION","CLOSE WAYPOINT"})
+        || !define(vor,{"OPEN VOR","VOR_LATITUDE","VOR_LONGITUDE","IS_NAV","CLOSE VOR"})
+        || !define(ndb,{"OPEN NDB","LATITUDE","LONGITUDE","CLOSE NDB"}))
+        return fail("fix_definition_failed");
+    const auto deadline=Clock::now()+airportTimeout;
+    bool opened=false;
+    while (!stopping && Clock::now()<deadline) {
+        SIMCONNECT_RECV* p{}; DWORD size{};
+        if (FAILED(SimConnect_GetNextDispatch(connection.handle,&p,&size)) || !p) { Sleep(5); continue; }
+        if (size<sizeof(SIMCONNECT_RECV) || p->dwSize>size || p->dwSize<sizeof(SIMCONNECT_RECV))
+            return fail("fix_bad_packet");
+        if (p->dwID==SIMCONNECT_RECV_ID_OPEN) {
+            if (opened) return fail("fix_duplicate_open");
+            opened=true;
+            status("connected");
+            for(std::size_t i=0;i<queries.size();++i) {
+                auto& q=queries[i];
+                const auto definition=q.kind=='W'?waypoint:q.kind=='V'?vor:ndb;
+                if(FAILED(SimConnect_RequestFacilityData(connection.handle,definition,first+static_cast<DWORD>(i),
+                    q.ident.c_str(),""))) q.bad=q.ended=true;
+            }
+        } else if(p->dwID==SIMCONNECT_RECV_ID_QUIT) return fail("fix_disconnected");
+        else if(p->dwID==SIMCONNECT_RECV_ID_EXCEPTION) {
+            // Missing identifiers may raise asynchronous SDK exceptions. Do not
+            // infer missing/complete; any request without terminal proof times out.
+            if(!opened) return fail("fix_sdk_error");
+        } else if(p->dwID==SIMCONNECT_RECV_ID_FACILITY_DATA) {
+            if(p->dwSize<sizeof(SIMCONNECT_RECV_FACILITY_DATA)) return fail("fix_bad_data");
+            const auto& m=*static_cast<SIMCONNECT_RECV_FACILITY_DATA*>(p);
+            if(m.UserRequestId<first || m.UserRequestId-first>=queries.size()) return fail("fix_wrong_request");
+            auto& q=queries[m.UserRequestId-first];
+            const auto expected=q.kind=='W'?SIMCONNECT_FACILITY_DATA_WAYPOINT:
+                q.kind=='V'?SIMCONNECT_FACILITY_DATA_VOR:SIMCONNECT_FACILITY_DATA_NDB;
+            if(q.ended || q.minimal || m.Type!=expected || m.ParentUniqueRequestId!=0 || m.IsListItem
+                || !q.candidates.empty()) { q.bad=true; continue; }
+            const auto* data=reinterpret_cast<const std::byte*>(&m.Data);
+            const auto offset=static_cast<std::size_t>(data-reinterpret_cast<const std::byte*>(p));
+            if (offset>p->dwSize) { q.bad=true; continue; }
+            Reader r(std::span<const std::byte>(data,p->dwSize-offset));
+            Pos pos{r.next<double>(),r.next<double>()};
+            std::string region;
+            if (q.kind=='W') {
+                auto ident=r.ascii(8); region=r.ascii(8);
+                if(!normalizeIdent(ident,1,5) || ident!=q.ident || !normalizeIdent(region,0,2)) r.ok=false;
+            } else if (q.kind=='V' && r.next<std::int32_t>()!=1) r.ok=false;
+            if(!r.ok || !valid(pos)) q.bad=true;
+            else q.candidates.push_back({region,pos});
+        } else if(p->dwID==SIMCONNECT_RECV_ID_FACILITY_DATA_END) {
+            if(p->dwSize<sizeof(SIMCONNECT_RECV_FACILITY_DATA_END)) return fail("fix_bad_end");
+            const auto req=static_cast<SIMCONNECT_RECV_FACILITY_DATA_END*>(p)->RequestId;
+            if(req<first || req-first>=queries.size()) return fail("fix_wrong_end");
+            auto& q=queries[req-first];
+            if(q.ended && !q.minimal) q.bad=true;
+            // Minimal list pages, not DATA_END, are its completeness proof.
+            if(!q.minimal) q.ended=true;
+        } else if(p->dwID==SIMCONNECT_RECV_ID_FACILITY_MINIMAL_LIST) {
+            // SDK releases use slightly different member capitalization.
+            if(p->dwSize<sizeof(SIMCONNECT_RECV_FACILITY_MINIMAL_LIST)) return fail("fix_bad_list_header");
+            const auto& m=*static_cast<SIMCONNECT_RECV_FACILITY_MINIMAL_LIST*>(p);
+            const auto* rows=minimalRows(m);
+            const auto offset=static_cast<std::size_t>(reinterpret_cast<const std::byte*>(rows)
+                -reinterpret_cast<const std::byte*>(p));
+            if(offset>p->dwSize) return fail("fix_bad_list");
+            const auto req=minimalRequest(m), count=minimalCount(m), page=minimalPage(m), total=minimalPages(m);
+            if(req<first || req-first>=queries.size()) return fail("fix_wrong_list");
+            auto& q=queries[req-first];
+            if(q.ended || (!q.minimal && !q.candidates.empty()) || total==0 || total>128
+                || page>=total || count>512 || count>(p->dwSize-offset)/sizeof(*rows)
+                || (q.totalPages && q.totalPages!=total) || !q.pages.insert(page).second) {
+                q.bad=true; q.ended=true; continue;
+            }
+            q.minimal=true; q.totalPages=total;
+            for(DWORD j=0;j<count;++j) {
+                const auto& row=rows[j];
+                auto ident=shortField(row.icao.Ident);
+                auto region=shortField(row.icao.Region);
+                if(!normalizeIdent(ident,1,5) || ident!=q.ident || !normalizeIdent(region,0,2)) {
+                    q.bad=true; continue;
+                }
+                if(row.icao.Type!=q.kind) continue;
+                Pos pos{row.lla.Latitude,row.lla.Longitude};
+                if(!valid(pos) || q.candidates.size()>=512) { q.bad=true; continue; }
+                q.candidates.push_back({region,pos});
+            }
+            if(q.pages.size()==q.totalPages) q.ended=true;
+        }
+        if(opened && std::all_of(queries.begin(),queries.end(),[](const auto& q){return q.ended;})) break;
+    }
+    if(!opened) return fail("fix_open_timeout");
+    for(const auto& q:queries) {
+        std::ostringstream json;
+        json<<std::setprecision(15)<<"{\"type\":\"routeFix\",\"ident\":";
+        quoted(json,q.ident);
+        json<<",\"kind\":";
+        quoted(json,std::string(1,q.kind));
+        json<<",\"status\":";
+        // Empty successful response means only no typed candidate was returned.
+        quoted(json,q.bad||!q.ended?"unavailable":"complete");
+        json<<",\"candidates\":[";
+        bool comma=false;
+        if(!q.bad && q.ended) for(const auto& c:q.candidates) {
+            if(comma) json<<',';
+            comma=true;
+            json<<"{\"region\":";
+            quoted(json,c.region);
+            json<<",\"lat\":"<<c.position.lat<<",\"lon\":"<<c.position.lon<<'}';
+        }
+        json<<"]}";
+        line(json.str());
+    }
+    line("{\"type\":\"routeFixResult\",\"status\":\"complete\"}");
+    return 0;
+}
+
 struct Runtime {
     HANDLE sim{};
     std::string icao;
@@ -2003,6 +2183,8 @@ int main(int argc, char** argv) {
         }
         return queryNavigation(ident);
     }
+    if (argc >= 3 && std::string_view(argv[1]) == "--navigation-fixes")
+        return queryNavigationFixes(argc, argv);
     Runtime runtime;
     if (argc == 2 && std::string_view(argv[1]) == "--airport-inventory") {
         runtime.inventoryMode = true;
