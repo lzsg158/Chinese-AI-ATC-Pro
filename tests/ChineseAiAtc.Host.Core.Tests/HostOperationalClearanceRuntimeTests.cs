@@ -146,7 +146,8 @@ public sealed class HostOperationalClearanceRuntimeTests
     {
         var source=new InstructionSource(Candidate);
         var authority=new Authority();
-        var workspace=new HostSessionWorkspace(clearanceRuntime:Runtime(source,authority));
+        var manager=new AtcSessionManager();
+        var workspace=new HostSessionWorkspace(manager,clearanceRuntime:Runtime(source,authority));
         Assert.IsTrue(workspace.AddAircraftWithInitialState("user","CCA1234",FlightPhase.Approach,AtcStation.Tower).IsRegistered);
         var activation=workspace.ActivateFlightPlan("user",new FlightPlanActivationRequest
         {
@@ -165,7 +166,7 @@ public sealed class HostOperationalClearanceRuntimeTests
         Assert.AreEqual(HostClearanceAttemptStatus.Generated,result.Status);
         Assert.AreEqual(1,authority.Calls);
         Assert.IsTrue(workspace.GetSummary("user")!.HasPendingReadback);
-        Assert.IsTrue(workspace.TryGetSession("user",out var session));
+        Assert.IsTrue(manager.TryGetSession("user",out var session));
         Assert.IsFalse(session!.EventJournal.Any(e=>e.Type==AtcSessionEventType.PilotMessageReceived));
         var repeat=await dialogue.TryAutomaticLandingAsync("user",plan,runway,()=>true);
         Assert.AreNotEqual(HostClearanceAttemptStatus.Generated,repeat.Status);
