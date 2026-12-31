@@ -62,4 +62,21 @@ public sealed class HostRadioHandoffCompositionTests
         Assert.AreEqual(HostHandoffStage.Unavailable, status.Stage);
         StringAssert.Contains(status.Message, "不可用");
     }
+    [TestMethod]
+    public void ExplicitLiveIdentityCompositionDoesNotRequireLedger()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "atc-live-handoff-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            foreach (var file in new[] {"airport-catalog.json", "frequency-plan.json", "real-atc-airspace.json"})
+                File.Copy(Path.Combine(Data, file), Path.Combine(dir, file));
+            Assert.IsTrue(HostRadioHandoffComposition.TryCreate(new HostSessionWorkspace(), dir,
+                new SilentTransport(), null, null, out var production, out var message,
+                new HostLivePlanAirportIdentity()), message);
+            Assert.IsNotNull(production);
+            Assert.AreEqual(HostHandoffStage.Unavailable, production!.Workspace.GetStatus(null).Stage);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }

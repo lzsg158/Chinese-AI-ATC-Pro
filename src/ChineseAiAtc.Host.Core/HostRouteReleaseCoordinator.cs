@@ -27,11 +27,14 @@ public sealed class HostRouteReleaseCoordinator
     private readonly object _sync = new();
     private readonly Dictionary<string, RouteReleaseGate> _gates = new(StringComparer.Ordinal);
     private readonly HostAutomaticRouteMaterialWorkspace? _automaticMaterial;
+    private readonly HostLivePlanAirportIdentity? _liveAirportIdentity;
 
     public HostRouteReleaseCoordinator(
-        HostAutomaticRouteMaterialWorkspace? automaticMaterial = null)
+        HostAutomaticRouteMaterialWorkspace? automaticMaterial = null,
+        HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         _automaticMaterial = automaticMaterial;
+        _liveAirportIdentity = liveAirportIdentity;
     }
 
     /// <summary>
@@ -52,7 +55,13 @@ public sealed class HostRouteReleaseCoordinator
     {
         var key = ValidateKey(flightKey);
         var workspace = _automaticMaterial ?? HostAutomaticRouteMaterialWorkspace.Load();
-        var material = workspace.Prepare(plan, referenceCycles);
+        var pair = plan is null ? null : _liveAirportIdentity?.Get(key, plan);
+        // Explicit project-only manual input remains an OFFLINE route material
+        // workflow, not proof of a simulator airport or operational clearance.
+        var projectOnlyManual = plan is { Source: SimBriefPlanSource.ManualInput,
+            OriginIcao: null, DestinationIcao: null, OriginAirportRecordId: not null, DestinationAirportRecordId: not null };
+        var material = workspace.Prepare(plan, referenceCycles, pair,
+            _liveAirportIdentity is not null && !projectOnlyManual);
         if (!material.IsReady)
         {
             var diagnostics = material.Issues.Select(i => i.Code).Distinct(StringComparer.Ordinal).ToArray();

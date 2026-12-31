@@ -124,6 +124,31 @@ public sealed class HostProductionRadioSourceTests
         Assert.IsNull(source.Observe(snapshot));
     }
 
+    [TestMethod]
+    public void LiveRouteSourceUsesWholePairNotConflictingLegacyMapping()
+    {
+        var (sessions, snapshot, airspace, frequency, route) = Fixture();
+        var control = new HostHandoffControl(true, 1, 1);
+        var authority = new HostControllerAvailabilityAuthority(airspace, frequency, () => control);
+        var latest = Telemetry(route, valid: true);
+        var identity = new HostLivePlanAirportIdentity();
+        var source = new HostRadioHandoffRouteSource(sessions, Catalog(),
+            new Dictionary<string, string> { ["ZBAA"] = "CN-APT-0074", ["ZSSS"] = "CN-APT-0017" },
+            airspace, frequency, authority, () => latest, () => control, new Clock(), identity);
+        Assert.IsNull(source.Observe(snapshot));
+        static Pc01RuntimeAirportIdentification.RuntimeIdentification Observed(string icao, string recordId) =>
+            new("identified", new(recordId, "测试机场", [icao], ["测试机场"], null, null, false),
+                new(icao, "测试机场", "ZZ", 0, 0, 0, 1, 0, 0, "unknown"), null, null, "ident", "synthetic test only");
+        var request = identity.TryBegin(latest.ProcessInstance, latest.Generation, 1, snapshot.SessionId,
+            snapshot.ActiveFlightPlan!, Now)!;
+        Assert.IsTrue(identity.Complete(request, Observed("ZBAA", "CN-APT-0017"), Observed("ZSSS", "CN-APT-0074")));
+        var observation = source.Observe(snapshot);
+        Assert.IsNotNull(observation);
+        Assert.AreEqual(route.RouteId, observation!.RouteId);
+        identity.Invalidate();
+        Assert.IsNull(source.Observe(snapshot));
+    }
+
     private static AirportCatalog Catalog() => AirportCatalogJson.Deserialize(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "airport-catalog.json")));
 

@@ -33,37 +33,45 @@ public static class HostOperationalClearanceComposition
         Func<string, HostDescentClearanceObservation?>? descentClearance = null,
         string? trustedDescentSource = null,
         TrafficSeparationPolicy? descentTrafficPolicy = null,
-        HostReviewedDescentCorridorSource? reviewedDescentCorridors = null)
+        HostReviewedDescentCorridorSource? reviewedDescentCorridors = null,
+        HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         try
         {
             string Read(string name) => File.ReadAllText(Path.Combine(dataDirectory, name));
             var catalog = AirportCatalogJson.Deserialize(Read("airport-catalog.json"));
-            var ledger = MsfsAirportMappingLedgerJson.Deserialize(Read("msfs-airport-mapping.json"));
             var frequency = FrequencyPlanJson.Deserialize(Read("frequency-plan.json"));
             var airspace = RealAtcAirspaceJson.Deserialize(Read("real-atc-airspace.json"));
             if (!new AirportCatalogValidator().Validate(catalog).IsValid
-                || MsfsAirportMappingLedgerValidator.Validate(ledger, catalog).Count != 0
                 || !new FrequencyPlanValidator().Validate(frequency).IsValid
                 || !RealAtcAirspaceValidator.Validate(airspace, frequency).IsValid)
                 throw new InvalidDataException("许可运行时数据校验失败。");
 
-            var active = HostAirportMappingLedgerStore.LoadActive(catalog, ledger, out _, userLedgerPath);
-            if (MsfsAirportMappingLedgerValidator.Validate(active, catalog).Count != 0)
-                throw new InvalidDataException("许可运行时映射校验失败。");
-            var ids = active.AirportMappings
-                .Where(entry => entry.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
-                    && entry.FacilityVerificationStatus == MsfsAirportFacilityVerificationStatuses.Verified
-                    && entry.Facility is not null)
-                .GroupBy(entry => entry.Facility!.Icao, StringComparer.OrdinalIgnoreCase)
-                .Where(group => group.Count() == 1)
-                .ToDictionary(group => group.Key, group => group.Single().AirportRecordId,
-                    StringComparer.OrdinalIgnoreCase);
+            IReadOnlyDictionary<string,string>? ids = null;
+            // Explicit legacy/diagnostic composition only. Desktop live mode
+            // never reads or falls back to a historical airport ledger.
+            if (liveAirportIdentity is null)
+            {
+                var ledger = MsfsAirportMappingLedgerJson.Deserialize(Read("msfs-airport-mapping.json"));
+                if (MsfsAirportMappingLedgerValidator.Validate(ledger, catalog).Count != 0)
+                    throw new InvalidDataException("许可运行时映射校验失败。");
+                var active = HostAirportMappingLedgerStore.LoadActive(catalog, ledger, out _, userLedgerPath);
+                if (MsfsAirportMappingLedgerValidator.Validate(active, catalog).Count != 0)
+                    throw new InvalidDataException("许可运行时映射校验失败。");
+                ids = active.AirportMappings
+                    .Where(entry => entry.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
+                        && entry.FacilityVerificationStatus == MsfsAirportFacilityVerificationStatuses.Verified
+                        && entry.Facility is not null)
+                    .GroupBy(entry => entry.Facility!.Icao, StringComparer.OrdinalIgnoreCase)
+                    .Where(group => group.Count() == 1)
+                    .ToDictionary(group => group.Key, group => group.Single().AirportRecordId,
+                        StringComparer.OrdinalIgnoreCase);
+            }
 
             var source = new HostOperationalClearanceHostSource(workspace, catalog, airspace, frequency,
                 ids, currentAirport, telemetry, traffic, weather, metar, radio,
                 sessionAllowed: sessionAllowed, descentClearance: descentClearance,
-                reviewedDescentCorridors: reviewedDescentCorridors);
+                reviewedDescentCorridors: reviewedDescentCorridors, liveAirportIdentity: liveAirportIdentity);
             // No trusted ground/facility producer or explicit weather/traffic limits yet.
             // Read-only feeds are captured but unknown evidence must not authorize anything.
             if (!Attach(workspace, source, new HostOperationalClearancePolicy

@@ -300,10 +300,6 @@ public sealed class HostCurrentAirportWorkspace
                 nowUtc);
         }
 
-        var dynamic = _dynamic.IdentifyCurrent(
-            snapshot.Latitude, snapshot.Longitude,
-            radiusNauticalMiles: _radiusNauticalMiles);
-
         if (_runtime is { } live
             && nowUtc >= live.ReceivedAt && nowUtc - live.ReceivedAt <= RuntimeMaxAge
             && DistanceNauticalMiles(snapshot.Latitude, snapshot.Longitude,
@@ -361,6 +357,10 @@ public sealed class HostCurrentAirportWorkspace
         if (_runtimeOnly)
             return Rejected(HostCurrentAirportState.Unmatched,
                 "正在自动查询模拟器附近机场，无需扫描或导入映射账本。", nowUtc, "waiting-for-live-facility");
+
+        var dynamic = _dynamic.IdentifyCurrent(
+            snapshot.Latitude, snapshot.Longitude,
+            radiusNauticalMiles: _radiusNauticalMiles);
 
         if (_verifiedAirports.Count == 0)
         {

@@ -15,6 +15,7 @@ public sealed class HostDestinationIntroductionWorkspace : IDisposable
     private readonly object _entryGate = new();
     private readonly Func<DateTimeOffset> _clock;
     private readonly Func<string?, string?>? _destinationAirportRecordResolver;
+    private readonly HostLivePlanAirportIdentity? _liveAirportIdentity;
     private bool _disposed;
 
     public HostDestinationIntroductionWorkspace(
@@ -22,13 +23,15 @@ public sealed class HostDestinationIntroductionWorkspace : IDisposable
         GlobalAudioManager? audio = null,
         DestinationIntroductionLibrary? library = null,
         Func<DateTimeOffset>? clock = null,
-        Func<string?, string?>? destinationAirportRecordResolver = null)
+        Func<string?, string?>? destinationAirportRecordResolver = null,
+        HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         Audio = audio ?? new GlobalAudioManager();
         Library = library ?? HostDestinationIntroductionDefaults.LoadLibrary();
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _destinationAirportRecordResolver = destinationAirportRecordResolver;
+        _liveAirportIdentity = liveAirportIdentity;
         _sessions.FlightPhaseChanged += OnFlightPhaseChanged;
         _sessions.FlightPlanChanged += OnFlightPlanChanged;
     }
@@ -52,11 +55,7 @@ public sealed class HostDestinationIntroductionWorkspace : IDisposable
             if (summary is null)
                 return null;
             var service = ServiceFor(summary);
-            var result = service.Sync(
-                summary.CurrentFlightPhase,
-                summary.ActiveFlightPlanDestination,
-                _sessions.PhraseologyLanguage,
-                _destinationAirportRecordResolver?.Invoke(summary.ActiveFlightPlanDestination));
+            var result = SyncDestination(service, summary);
             LastError = null;
             return result;
         }
@@ -94,11 +93,7 @@ public sealed class HostDestinationIntroductionWorkspace : IDisposable
         try
         {
             var service = ServiceFor(summary);
-            service.Sync(
-                summary.CurrentFlightPhase,
-                summary.ActiveFlightPlanDestination,
-                _sessions.PhraseologyLanguage,
-                _destinationAirportRecordResolver?.Invoke(summary.ActiveFlightPlanDestination));
+            SyncDestination(service, summary);
             LastError = null;
             return new HostDestinationIntroductionSnapshot
             {
@@ -162,6 +157,21 @@ public sealed class HostDestinationIntroductionWorkspace : IDisposable
         }
     }
 
+    private DestinationIntroductionResult SyncDestination(DestinationIntroductionService service, AtcSessionSummary summary)
+    {
+        var recordId = ResolveDestination(summary);
+        var icao = _liveAirportIdentity is null || recordId is not null ? summary.ActiveFlightPlanDestination : null;
+        return service.Sync(summary.CurrentFlightPhase, icao, _sessions.PhraseologyLanguage, recordId);
+    }
+
+    private string? ResolveDestination(AtcSessionSummary summary)
+    {
+        if (_liveAirportIdentity is null)
+            return _destinationAirportRecordResolver?.Invoke(summary.ActiveFlightPlanDestination);
+        return _sessions.GetActiveFlightPlan(summary.AircraftKey) is { } plan
+            ? _liveAirportIdentity.Get(summary.SessionId, plan)?.Destination.RecordId : null;
+    }
+
     private void OnFlightPhaseChanged(string aircraftKey, FlightPhase phase) => SyncSafely(aircraftKey);
 
     private void OnFlightPlanChanged(string aircraftKey, string? destinationIcao) => SyncSafely(aircraftKey);
@@ -176,11 +186,7 @@ public sealed class HostDestinationIntroductionWorkspace : IDisposable
             if (summary is null)
                 return;
             var service = ServiceFor(summary);
-            service.Sync(
-                summary.CurrentFlightPhase,
-                summary.ActiveFlightPlanDestination,
-                _sessions.PhraseologyLanguage,
-                _destinationAirportRecordResolver?.Invoke(summary.ActiveFlightPlanDestination));
+            SyncDestination(service, summary);
             LastError = null;
         }
         catch (Exception ex)

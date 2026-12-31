@@ -68,6 +68,7 @@ public sealed class HostRadioHandoffWorkspace
     private readonly AtcAirspacePlan? airspace;
     private readonly FrequencyPlan? frequency;
     private readonly IReadOnlyDictionary<string, string>? mapping;
+    private readonly HostLivePlanAirportIdentity? liveAirportIdentity;
     private readonly string unavailable;
     private RadioWriteCoordinatorV2? writes;
     private HostHandoffControl? control;
@@ -84,10 +85,12 @@ public sealed class HostRadioHandoffWorkspace
         Func<HostHandoffControl?>? controlSource = null,
         Func<HostClearanceSessionSnapshot, HostHandoffRouteObservation?>? routeSource = null,
         Func<HandoffOperationContext, IReadOnlyList<HostHandoffAvailabilityInput>>? availabilitySource = null,
-        TimeProvider? clock = null, IReadOnlyDictionary<string, string>? reviewedMapping = null)
+        TimeProvider? clock = null, IReadOnlyDictionary<string, string>? reviewedMapping = null,
+        HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         this.sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         radio = controller;
+        this.liveAirportIdentity = liveAirportIdentity;
         this.controlSource = controlSource;
         this.routeSource = routeSource;
         this.availabilitySource = availabilitySource;
@@ -98,25 +101,31 @@ public sealed class HostRadioHandoffWorkspace
         {
             string Read(string name) => File.ReadAllText(Path.Combine(dataDirectory, name));
             var airports = AirportCatalogJson.Deserialize(Read("airport-catalog.json"));
-            var ledger = MsfsAirportMappingLedgerJson.Deserialize(Read("msfs-airport-mapping.json"));
             var freq = FrequencyPlanJson.Deserialize(Read("frequency-plan.json"));
             var chain = RealAtcAirspaceJson.Deserialize(Read("real-atc-airspace.json"));
             if (!new AirportCatalogValidator().Validate(airports).IsValid
-                || MsfsAirportMappingLedgerValidator.Validate(ledger, airports).Count != 0
                 || !new FrequencyPlanValidator().Validate(freq).IsValid
                 || !RealAtcAirspaceValidator.Validate(chain, freq).IsValid)
                 throw new InvalidDataException("机场/映射/频率/空域数据无效。");
-            var active = HostAirportMappingLedgerStore.LoadActive(airports, ledger, out _);
-            if (MsfsAirportMappingLedgerValidator.Validate(active, airports).Count != 0)
-                throw new InvalidDataException("当前映射无效。");
-            mapping = reviewedMapping is not null
-                ? new Dictionary<string, string>(reviewedMapping, StringComparer.OrdinalIgnoreCase)
-                : active.AirportMappings.Where(e => e.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
-                    && e.FacilityVerificationStatus == MsfsAirportFacilityVerificationStatuses.Verified
-                    && e.Facility is not null)
-                    .GroupBy(e => e.Facility!.Icao, StringComparer.OrdinalIgnoreCase)
-                    .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single().AirportRecordId,
-                        StringComparer.OrdinalIgnoreCase);
+            if (liveAirportIdentity is not null)
+                mapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            else
+            {
+                var ledger = MsfsAirportMappingLedgerJson.Deserialize(Read("msfs-airport-mapping.json"));
+                if (MsfsAirportMappingLedgerValidator.Validate(ledger, airports).Count != 0)
+                    throw new InvalidDataException("机场映射无效。");
+                var active = HostAirportMappingLedgerStore.LoadActive(airports, ledger, out _);
+                if (MsfsAirportMappingLedgerValidator.Validate(active, airports).Count != 0)
+                    throw new InvalidDataException("当前映射无效。");
+                mapping = reviewedMapping is not null
+                    ? new Dictionary<string, string>(reviewedMapping, StringComparer.OrdinalIgnoreCase)
+                    : active.AirportMappings.Where(e => e.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
+                        && e.FacilityVerificationStatus == MsfsAirportFacilityVerificationStatuses.Verified
+                        && e.Facility is not null)
+                        .GroupBy(e => e.Facility!.Icao, StringComparer.OrdinalIgnoreCase)
+                        .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single().AirportRecordId,
+                            StringComparer.OrdinalIgnoreCase);
+            }
             catalog = airports;
             frequency = freq;
             airspace = chain;
@@ -207,8 +216,21 @@ public sealed class HostRadioHandoffWorkspace
                 if (icao is null || !mapping!.TryGetValue(icao, out var id)) return null;
                 return catalog!.AirportRecords.Count(record => record.Id == id) == 1 ? id : null;
             }
-            var chain = RealAtcRouteResolver.Resolve(airspace, Airport(active.Plan.OriginIcao),
-                Airport(active.Plan.DestinationIcao), frequency);
+            string? originId, destinationId;
+            if (liveAirportIdentity is not null)
+            {
+                if (liveAirportIdentity.Get(current.SessionId, active) is not { } pair) return false;
+                originId = pair.Origin.RecordId;
+                destinationId = pair.Destination.RecordId;
+                if (catalog!.AirportRecords.Count(r => r.Id == originId) != 1
+                    || catalog.AirportRecords.Count(r => r.Id == destinationId) != 1) return false;
+            }
+            else
+            {
+                originId = Airport(active.Plan.OriginIcao);
+                destinationId = Airport(active.Plan.DestinationIcao);
+            }
+            var chain = RealAtcRouteResolver.Resolve(airspace, originId, destinationId, frequency);
             if (!chain.IsAvailable || chain.RouteId != input.RouteId
                 || input.SegmentIndex < 0 || input.SegmentIndex >= chain.Segments.Count
                 || chain.Segments[input.SegmentIndex].SegmentId != input.SourceSegmentId

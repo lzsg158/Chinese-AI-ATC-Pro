@@ -14,6 +14,7 @@ public sealed class HostOperationalClearanceHostSource
 {
     private readonly HostSessionWorkspace _workspace;
     private readonly AirportCatalog _catalog;
+    private readonly HostLivePlanAirportIdentity? _liveAirportIdentity;
     private readonly IReadOnlyDictionary<string, string>? _airportRecordIdsByIcao;
     private readonly AtcAirspacePlan? _airspacePlan;
     private readonly FrequencyPlan? _frequencyPlan;
@@ -52,10 +53,12 @@ public sealed class HostOperationalClearanceHostSource
         Func<HostClearanceSessionSnapshot, bool>? sessionAllowed = null,
         Func<string, HostDepartureClearanceObservation?>? departureClearance = null,
         Func<string, HostDescentClearanceObservation?>? descentClearance = null,
-        HostReviewedDescentCorridorSource? reviewedDescentCorridors = null)
+        HostReviewedDescentCorridorSource? reviewedDescentCorridors = null,
+        HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _liveAirportIdentity = liveAirportIdentity;
         _airspacePlan = airspacePlan;
         _frequencyPlan = frequencyPlan;
         _airportRecordIdsByIcao = airportRecordIdsByIcao;
@@ -91,10 +94,19 @@ public sealed class HostOperationalClearanceHostSource
             if (session is null || plan is null || (_sessionAllowed is not null && !_sessionAllowed(session)))
                 return null;
 
-            if (!TryResolveAirport(plan.OriginIcao, out var originId)
-                || !TryResolveAirport(plan.DestinationIcao, out var destinationId)
-                || string.Equals(originId, destinationId, StringComparison.Ordinal))
-                return null;
+            string originId, destinationId;
+            if (_liveAirportIdentity is not null)
+            {
+                if (_liveAirportIdentity.Get(session.SessionId, session.ActiveFlightPlan!) is not { } pair)
+                    return null;
+                originId = pair.Origin.RecordId;
+                destinationId = pair.Destination.RecordId;
+                if (_catalog.AirportRecords.Count(r => r.Id == originId) != 1
+                    || _catalog.AirportRecords.Count(r => r.Id == destinationId) != 1) return null;
+            }
+            else if (!TryResolveAirport(plan.OriginIcao, out originId)
+                || !TryResolveAirport(plan.DestinationIcao, out destinationId)) return null;
+            if (string.Equals(originId, destinationId, StringComparison.Ordinal)) return null;
 
             var now = _utcNow();
             if (now == default || now.Offset != TimeSpan.Zero)

@@ -94,7 +94,8 @@ public sealed class HostAutomaticRouteMaterialWorkspace
 
     public HostAutomaticRouteMaterial Prepare(
         SimBriefPlanResult? flightPlan,
-        IEnumerable<AiracCycleEvidence?>? referenceCycles = null)
+        IEnumerable<AiracCycleEvidence?>? referenceCycles = null,
+        HostLivePlanAirportPair? liveAirports = null, bool requireLiveAirportIdentity = false)
     {
         var issues = new List<FormalRouteIssue>();
         void Issue(string code, string reason) =>
@@ -128,9 +129,33 @@ public sealed class HostAutomaticRouteMaterialWorkspace
         if (navigation.IsBlocking)
             return Blocked();
 
-        var origin = ResolveAirportRecordId(flightPlan.OriginAirportRecordId, flightPlan.OriginIcao);
-        var destination = ResolveAirportRecordId(
-            flightPlan.DestinationAirportRecordId, flightPlan.DestinationIcao);
+        // A live endpoint is distinct from independently reviewed city anchors.
+        // Do not use the two observed points to invent sector geometry.
+        var origin = requireLiveAirportIdentity
+            ? liveAirports?.Origin.RecordId
+            : ResolveAirportRecordId(flightPlan.OriginAirportRecordId, flightPlan.OriginIcao);
+        var destination = requireLiveAirportIdentity
+            ? liveAirports?.Destination.RecordId
+            : ResolveAirportRecordId(flightPlan.DestinationAirportRecordId, flightPlan.DestinationIcao);
+        if (requireLiveAirportIdentity && (liveAirports is null
+            || !string.Equals(liveAirports.Origin.Icao, flightPlan.OriginIcao, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(liveAirports.Destination.Icao, flightPlan.DestinationIcao, StringComparison.OrdinalIgnoreCase)
+            || origin == destination))
+        {
+            Issue("AUTO_LIVE_AIRPORT_IDENTITY_UNAVAILABLE", "当前飞行计划尚无完整实时机场身份；不回退历史映射。");
+            return Blocked();
+        }
+        if (requireLiveAirportIdentity && liveAirports is { } observed
+            && _mappings.Any(m => m.MatchStatus == MsfsAirportMappingStatuses.VerifiedMatch
+                && m.FacilityVerificationStatus == MsfsAirportFacilityVerificationStatuses.Verified
+                && m.Facility is not null && new[] { observed.Origin, observed.Destination }.Any(b =>
+                    string.Equals(m.Facility.Icao, b.Icao, StringComparison.OrdinalIgnoreCase)
+                    && m.AirportRecordId != b.RecordId)))
+        {
+            Issue("AUTO_REVIEWED_ANCHOR_IDENTITY_CONFLICT",
+                "历史已审核地理锚点与当前实时机场身份冲突；不混用两套身份，请核对锚点。");
+            return Blocked(origin, destination);
+        }
         if (origin is null)
             Issue("AUTO_ORIGIN_UNRESOLVED",
                 $"起飞机场 '{flightPlan.OriginIcao ?? "?"}' 在已核验映射中找不到唯一项目编号，不猜测。");

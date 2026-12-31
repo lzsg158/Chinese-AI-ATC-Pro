@@ -13,6 +13,7 @@ public sealed class HostRadioHandoffRouteSource
     private readonly HostSessionWorkspace sessions;
     private readonly AirportCatalog catalog;
     private readonly IReadOnlyDictionary<string, string> mapping;
+    private readonly HostLivePlanAirportIdentity? liveAirportIdentity;
     private readonly AtcAirspacePlan airspace;
     private readonly FrequencyPlan frequency;
     private readonly HostControllerAvailabilityAuthority availability;
@@ -25,11 +26,13 @@ public sealed class HostRadioHandoffRouteSource
         IReadOnlyDictionary<string, string> mapping, AtcAirspacePlan airspace, FrequencyPlan frequency,
         HostControllerAvailabilityAuthority availability,
         Func<BridgeTelemetryObservation?> telemetrySource,
-        Func<HostHandoffControl?> controlSource, TimeProvider? clock = null)
+        Func<HostHandoffControl?> controlSource, TimeProvider? clock = null,
+        HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         this.sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         this.mapping = mapping ?? throw new ArgumentNullException(nameof(mapping));
+        this.liveAirportIdentity = liveAirportIdentity;
         this.airspace = airspace ?? throw new ArgumentNullException(nameof(airspace));
         this.frequency = frequency ?? throw new ArgumentNullException(nameof(frequency));
         this.availability = availability ?? throw new ArgumentNullException(nameof(availability));
@@ -60,10 +63,18 @@ public sealed class HostRadioHandoffRouteSource
             if (control is not { Connected: true })
                 return null;
 
-            if (!TryResolveAirport(plan.Plan.OriginIcao, out var originId)
-                || !TryResolveAirport(plan.Plan.DestinationIcao, out var destinationId)
-                || originId == destinationId)
-                return null;
+            string originId, destinationId;
+            if (liveAirportIdentity is not null)
+            {
+                if (liveAirportIdentity.Get(session.SessionId, plan) is not { } pair) return null;
+                originId = pair.Origin.RecordId;
+                destinationId = pair.Destination.RecordId;
+                if (catalog.AirportRecords.Count(r => r.Id == originId) != 1
+                    || catalog.AirportRecords.Count(r => r.Id == destinationId) != 1) return null;
+            }
+            else if (!TryResolveAirport(plan.Plan.OriginIcao, out originId)
+                || !TryResolveAirport(plan.Plan.DestinationIcao, out destinationId)) return null;
+            if (originId == destinationId) return null;
 
             var route = RealAtcRouteResolver.Resolve(airspace, originId, destinationId, frequency);
             if (!route.IsAvailable || string.IsNullOrWhiteSpace(route.RouteId)

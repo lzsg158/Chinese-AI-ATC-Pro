@@ -104,6 +104,7 @@ public partial class MainWindow : Window
     private HostCurrentAirportWorkspace? _currentAirport;
     private HostPc01RuntimeLinkage? _pc01Runtime;
     private readonly LocalTcAirportFacilityCache _airportFacilityCache = new();
+    private readonly HostLivePlanAirportIdentity _liveAirportIdentity;
     private ulong? _pc01Generation;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostTodAdvisoryTracker _todAdvisories = new();
@@ -126,7 +127,7 @@ public partial class MainWindow : Window
     private bool _automaticLandingIssued;
     private DateTimeOffset _nextAutomaticLandingUtc;
     private readonly HostCoverageWorkspace? _coverage;
-    private readonly HostRouteReleaseCoordinator _routeRelease = new();
+    private readonly HostRouteReleaseCoordinator _routeRelease;
     // PC-20: composed once at startup; invalid real-endpoint configuration
     // disables the candidate instead of silently falling back to the demo.
     private readonly HostAiCandidateComposition _aiCandidate =
@@ -180,6 +181,10 @@ public partial class MainWindow : Window
         HostReviewedDescentCorridorSource? reviewedDescentCorridors = null,
         TrafficSeparationPolicy? descentTrafficPolicy = null)
     {
+        _liveAirportIdentity = new HostLivePlanAirportIdentity(() =>
+            (_bridgeSupervisor?.CurrentSession as LiveAirportBridgeHost)?.IsConnected == true
+                ? _bridgeSupervisor?.LatestTelemetry : null);
+        _routeRelease = new HostRouteReleaseCoordinator(liveAirportIdentity: _liveAirportIdentity);
         InitializeComponent();
         AiCandidateCheckBox.Content = _aiCandidate.CheckboxLabel;
         AiCandidateCheckBox.IsEnabled = _aiCandidate.IsEnabled;
@@ -331,7 +336,7 @@ public partial class MainWindow : Window
         _terminalAnnouncements = new HostTerminalAnnouncementWorkspace(sharedAudio);
         _destinationIntroductions = new HostDestinationIntroductionWorkspace(
             _workspace, sharedAudio,
-            destinationAirportRecordResolver: HostDestinationAirportResolver.Load().Resolve);
+            liveAirportIdentity: _liveAirportIdentity);
         // PC-13: one shared checklist workspace so telemetry-derived phase
         // changes and the checklist window act on the same state.
         _checklist = new HostCopilotChecklistWorkspace(audio: sharedAudio);
@@ -393,7 +398,7 @@ public partial class MainWindow : Window
             radio: ReadClearanceRadioObservation,
             sessionAllowed: IsClearanceOwnshipSession,
             reviewedDescentCorridors: reviewedDescentCorridors,
-            descentTrafficPolicy: descentTrafficPolicy);
+            descentTrafficPolicy: descentTrafficPolicy, liveAirportIdentity: _liveAirportIdentity);
 
         // Default startup installs only the fail-closed workspace. A caller can
         // explicitly opt into the live Bridge V2 controller composition; data,
@@ -404,21 +409,21 @@ public partial class MainWindow : Window
         if (enableLiveBridgeRadioHandoff)
         {
             if (HostRadioHandoffComposition.TryCreateFromLiveBridge(_workspace, handoffDataDirectory,
-                () => _bridgeSupervisor?.CurrentSession as LiveAirportBridgeHost, null,
-                out var handoffProduction, out var compositionMessage))
+                () => _bridgeSupervisor?.CurrentSession as LiveAirportBridgeHost, null, null,
+                out var handoffProduction, out var compositionMessage, _liveAirportIdentity))
             {
                 handoffs = handoffProduction!.Workspace;
                 handoffStartupMessage = compositionMessage;
             }
             else
             {
-                handoffs = new HostRadioHandoffWorkspace(_workspace, handoffDataDirectory);
+                handoffs = new HostRadioHandoffWorkspace(_workspace, handoffDataDirectory, liveAirportIdentity: _liveAirportIdentity);
                 handoffStartupMessage = $"{handoffs.GetStatus(null).Message} {compositionMessage}";
             }
         }
         else
         {
-            handoffs = new HostRadioHandoffWorkspace(_workspace, handoffDataDirectory);
+            handoffs = new HostRadioHandoffWorkspace(_workspace, handoffDataDirectory, liveAirportIdentity: _liveAirportIdentity);
             handoffStartupMessage = handoffs.GetStatus(null).Message;
         }
 
@@ -725,6 +730,7 @@ public partial class MainWindow : Window
             // PC-01 runtime identification: Bridge on-demand facilities,
             // no ledger required; reconnect invalidates cached facilities.
             _airportFacilityCache.Invalidate();
+            _liveAirportIdentity.Invalidate();
             _pc01Runtime?.OnBridgeReconnected();
             _pc01Runtime = new HostPc01RuntimeLinkage(
                 new Pc01RuntimeAirportIdentification(catalog,
@@ -870,6 +876,7 @@ public partial class MainWindow : Window
         _currentAirport = null;
         _pc01Generation = null;
         _airportFacilityCache.Invalidate();
+        _liveAirportIdentity.Invalidate();
         _pc01Runtime?.OnBridgeReconnected();
         _pc01Runtime = null;
         UpdateCurrentAirport(null);
@@ -941,6 +948,7 @@ public partial class MainWindow : Window
             _pc01Generation = null;
             _currentAirport?.Reset();
             _airportFacilityCache.Invalidate();
+            _liveAirportIdentity.Invalidate();
             _pc01Runtime?.OnBridgeReconnected();
             _automation.ClearAutoAdmittedSessions();
             _phaseLinkage.Reset();
@@ -952,6 +960,7 @@ public partial class MainWindow : Window
         var isConnected = (currentSession as LiveAirportBridgeHost)?.IsConnected == true;
         if (!isConnected)
         {
+            _liveAirportIdentity.Invalidate();
             if (!_speech.IsOfflineSimulation && (_speech.IsCapturing || _speech.IsRecognizing || _speech.IsDevicePlaying))
             {
                 ClearSpeechReviewDraft();
@@ -981,6 +990,7 @@ public partial class MainWindow : Window
         var telemetry = supervisor.LatestTelemetry;
         if (telemetry is null || telemetry.CurrentAgeSeconds is not (>= 0 and <= 2))
         {
+            _liveAirportIdentity.Invalidate();
             ClearSpeechReviewDraft();
             if (_speech.IsCapturing || _speech.IsRecognizing || _speech.IsDevicePlaying)
                 _speech.CancelAll("Bridge 遥测已失效，旧通话已取消。");
@@ -1013,6 +1023,7 @@ public partial class MainWindow : Window
                 flightChanged = true;
                 _currentAirport?.Reset();
                 _airportFacilityCache.Invalidate();
+                _liveAirportIdentity.Invalidate();
                 _pc01Runtime?.OnBridgeReconnected();
                 AppendLog("检测到飞行或机型变化，已清理交通会话。");
             }
@@ -1743,10 +1754,10 @@ public partial class MainWindow : Window
     private void UnifiedFlightPlanButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("飞行计划", () =>
     {
         _unifiedFlightPlans ??= new HostUnifiedFlightPlanWorkspace(_workspace,
-            HostManualRouteWorkspace.DefaultDataDirectory);
+            HostManualRouteWorkspace.DefaultDataDirectory, liveAirportIdentity: _liveAirportIdentity);
         var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
         var context = new UnifiedFlightPlanContext(
-            () => new HostFlightPlanCoordinator(_workspace),
+            () => new HostFlightPlanCoordinator(_workspace, liveAirportIdentity: _liveAirportIdentity),
             key => _workspace.GetActiveFlightPlan(key ?? string.Empty)?.Plan,
             LoadFrequencyPlanForConfirmation(),
             _coverage?.DataDirectory ?? HostCoverageWorkspace.DefaultDataDirectory);
@@ -1768,7 +1779,7 @@ public partial class MainWindow : Window
             return;
         }
         var window = new AircraftCompatibilityWindow(
-            new HostFlightPlanCoordinator(_workspace), selected.AircraftKey, _bridgeSupervisor)
+            new HostFlightPlanCoordinator(_workspace, liveAirportIdentity: _liveAirportIdentity), selected.AircraftKey, _bridgeSupervisor)
         {
             Owner = this
         };
@@ -2626,6 +2637,7 @@ public partial class MainWindow : Window
             _pc01Generation = telemetry.Generation;
             _currentAirport?.Reset();
             _airportFacilityCache.Invalidate();
+            _liveAirportIdentity.Invalidate();
             _pc01Runtime?.OnBridgeReconnected();
         }
         if (_currentAirport is { } airportWorkspace)
@@ -2658,7 +2670,15 @@ public partial class MainWindow : Window
             || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flight)
             || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, summary.Callsign,
                 DateTimeOffset.UtcNow, out var snapshot, out _)
-            || _workspace.GetActiveFlightPlan(summary.AircraftKey) is not { } plan) return;
+            || _workspace.GetActiveFlightPlan(summary.AircraftKey) is not { } plan)
+        {
+            _liveAirportIdentity.Invalidate();
+            return;
+        }
+
+        if (_pc01Runtime is { } linkage && _liveAirportIdentity.TryBegin(telemetry.ProcessInstance,
+            telemetry.Generation, flight, summary.SessionId, plan, DateTimeOffset.UtcNow) is { } identityRequest)
+            _ = ResolveLivePlanAirportsAsync(linkage, summary, identityRequest);
 
         if (!_pilotTakeover.IsTakeoverActive(summary.AircraftKey)
             && !summary.HasPendingReadback && summary.PendingHandoffStation is null
@@ -2690,6 +2710,36 @@ public partial class MainWindow : Window
         _navigationCheck = context;
         _nextNavigationCheckUtc = DateTimeOffset.UtcNow.AddMinutes(1);
         _ = CheckPlanRunwaysAsync(path, summary, plan, telemetry, flight);
+    }
+
+    private async Task ResolveLivePlanAirportsAsync(HostPc01RuntimeLinkage linkage,
+        AtcSessionSummary summary, HostLivePlanAirportIdentity.Request request)
+    {
+        Pc01RuntimeAirportIdentification.RuntimeIdentification? origin = null, destination = null;
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+            origin = await linkage.ResolveFlightPlanIdentAsync(request.Plan.Plan.OriginIcao, timeout.Token);
+            destination = await linkage.ResolveFlightPlanIdentAsync(request.Plan.Plan.DestinationIcao, timeout.Token);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception) { /* a failed query supplies no identity */ }
+        var current = _workspace.GetSummary(summary.AircraftKey);
+        if (_closing || !ReferenceEquals(linkage, _pc01Runtime) || current?.SessionId != request.SessionId
+            || !IsCurrentBridgeOwnship(summary.Callsign)
+            || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), request.Plan))
+        {
+            // Only this outstanding request may be completed; never erase a newer one.
+            _liveAirportIdentity.Complete(request, null, null);
+            return;
+        }
+        if (_liveAirportIdentity.Complete(request, origin, destination)
+            && _liveAirportIdentity.Get(request.SessionId, request.Plan) is { } pair)
+        {
+            AppendLog($"实时计划机场：{pair.Origin.Icao} → {pair.Destination.Icao} 已统一绑定项目身份；"
+                + "仅为模拟器设施身份，许可和航路仍独立审核。");
+            _destinationIntroductions.Sync(summary.AircraftKey);
+        }
     }
 
     private async Task CheckPlanRunwaysAsync(string path, AtcSessionSummary summary,

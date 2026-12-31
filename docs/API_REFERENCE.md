@@ -1749,3 +1749,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `HostLiveDescentTerrainReader.PlanPoints/ReadAsync`：基于已激活且唯一 TOD 的 OFP 几何，严格完整批次返回 `HostDescentTerrainResult`，含计划 SHA-256、点坐标及米 AMSL 高程；最高观测海拔仅用于日志。MainWindow 按当前本机/TOD 触发并在结果返回时重核连接、飞行及计划。
 - `--terrain-samples`：独立 SimConnect 连接通过 `ChineseAiAtc.Terrain.Request.v1` 发单包，等关联的 `ChineseAiAtc.Terrain.Result.v1`，8 秒超时。传输 `ATCTERRAIN1|<32 lowercase hex>|lat,lon;...`，回包值以逗号分隔；成功输出 connected + terrainSamples JSONL。可用性不影响现有 Bridge 功能。
 - 游戏端模块依赖官方 JS_LISTENER_PROFILE_CUT 与 CommBus，见 `panel/TERRAIN-INTEGRATION.md`；当前 ZIP 仅附集成源码，未安装游戏仪表。点样本不能替代独立走廊复核，也不构成自动下降许可。
+
+### 2027-01-01 · 实时计划机场身份统一
+
+- `HostLivePlanAirportIdentity.TryBegin/Complete/Get/Invalidate`：以本机连接、飞行、会话与 exact plan reference 为作用域，接受 PC-01 实际设施的完整起降对。不发布半成品，不回退历史映射；读取时再核当前遥测。无 ICAO 保持不可用。
+- `HostOperationalClearanceComposition.TryAttachFromData`、`HostRadioHandoffComposition.TryCreate/TryCreateFromLiveBridge` 可接入同一个身份实例；主窗口已注入。旧无此参数的离线/测试组合保持其独立账本模式。V2 独立路线核对仍执行，所有其他安全/复诵/电台门保留。
+- `HostRouteReleaseCoordinator.ActivateAutomatic` 在实时计划路径取同一机场对；已审核地理锚点仍用于离线 ACC 分段，与实时端点冲突会拒绝。手动目录项目号仅允许原离线材料入口，不证明游戏设施。

@@ -26,11 +26,12 @@ public sealed class HostUnifiedFlightPlanWorkspace
     private long _fetchGeneration;
 
     public HostUnifiedFlightPlanWorkspace(HostSessionWorkspace sessions, string dataDirectory,
-        SimBriefLatestPlanProvider? provider = null, Func<DateTimeOffset>? clock = null)
+        SimBriefLatestPlanProvider? provider = null, Func<DateTimeOffset>? clock = null,
+        HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         _sessions = sessions;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
-        _coordinator = new HostFlightPlanCoordinator(sessions, _clock);
+        _coordinator = new HostFlightPlanCoordinator(sessions, _clock, liveAirportIdentity);
         _airports = new HostManualRouteWorkspace(dataDirectory);
         _airports.Load();
         _provider = provider ?? new SimBriefLatestPlanProvider();

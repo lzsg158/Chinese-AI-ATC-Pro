@@ -41,6 +41,7 @@ public sealed class HostFlightPlanCoordinator
 {
     private const int MaxAuditEvents = 512;
     private readonly HostSessionWorkspace _workspace;
+    private readonly HostLivePlanAirportIdentity? _liveAirportIdentity;
     private readonly SimBriefPlanParser _parser = new();
     private readonly AiracCompatibilityEvaluator _airac = new();
     private readonly AircraftCompatibilityEvaluator _aircraft = new();
@@ -48,10 +49,11 @@ public sealed class HostFlightPlanCoordinator
     private readonly List<HostFlightPlanAuditEvent> _audit = [];
 
     public HostFlightPlanCoordinator(HostSessionWorkspace workspace,
-        Func<DateTimeOffset>? clock = null)
+        Func<DateTimeOffset>? clock = null, HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         _workspace = workspace;
+        _liveAirportIdentity = liveAirportIdentity;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
     }
 
@@ -193,21 +195,34 @@ public sealed class HostFlightPlanCoordinator
             return new() { AircraftKey = key, SessionId = sessionId, Message = message };
         }
 
-        AirportCatalog? catalog = null;
-        MsfsAirportMappingLedger? ledger = null;
-        try
+        SimBriefAirportMatches matches;
+        if (_liveAirportIdentity is not null)
         {
-            var path = dataDirectory ?? HostManualRouteWorkspace.DefaultDataDirectory;
-            catalog = AirportCatalogJson.Deserialize(File.ReadAllText(Path.Combine(path, "airport-catalog.json")));
-            ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(Path.Combine(path, "msfs-airport-mapping.json")));
+            // A draft is never treated as a current simulator plan. Preview
+            // shows unverified identity until the pilot activates it and the
+            // live whole-pair query completes.
+            SimBriefAirportMatch Pending(string? icao) => new(icao, null,
+                "待激活后由当前模拟器设施核实；不读取历史映射。");
+            matches = new(Pending(plan.OriginIcao), Pending(plan.DestinationIcao), Pending(plan.AlternateIcao));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
-            or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        else
         {
-            catalog = null; ledger = null;
-        }
+            AirportCatalog? catalog = null;
+            MsfsAirportMappingLedger? ledger = null;
+            try
+            {
+                var path = dataDirectory ?? HostManualRouteWorkspace.DefaultDataDirectory;
+                catalog = AirportCatalogJson.Deserialize(File.ReadAllText(Path.Combine(path, "airport-catalog.json")));
+                ledger = MsfsAirportMappingLedgerJson.Deserialize(File.ReadAllText(Path.Combine(path, "msfs-airport-mapping.json")));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+                or ArgumentException or NotSupportedException or System.Security.SecurityException)
+            {
+                catalog = null; ledger = null;
+            }
 
-        var matches = SimBriefAirportMatcher.Match(plan, catalog, ledger);
+            matches = SimBriefAirportMatcher.Match(plan, catalog, ledger);
+        }
         var routeText = plan.RouteAnalysis is { } route
             ? route.IsSyntaxValid
                 ? $" 航路语法解析为 {route.Legs.Count} 段；导航身份未验证。"
@@ -217,7 +232,8 @@ public sealed class HostFlightPlanCoordinator
             ? " 起降机场使用目录项目编号；模拟器 ICAO 映射未验证。"
             : matches.HasRequiredMatches
                 ? " 起降机场身份已匹配。"
-                : " 起降机场尚未全部匹配。";
+                : _liveAirportIdentity is not null ? " 起降机场将在激活并连接游戏后实时核实。"
+                    : " 起降机场尚未全部匹配。";
         var previewVersion = NextPreviewSequence(key);
         var messageText = plan.Message + routeText + matchText
             + $" 预览版本 #{previewVersion}，仅保留预览，计划未激活。";

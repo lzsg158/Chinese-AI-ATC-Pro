@@ -200,4 +200,28 @@ public sealed class HostAutomaticRouteMaterialWorkspaceTests
         Assert.IsTrue(report.IsComplete,
             string.Join("; ", report.Issues.Take(5).Select(i => $"{i.Code}: {i.Message}")));
     }
+    [TestMethod]
+    public void LiveEndpointModeNeverFallsBackToLedgerAndKeepsReviewedCityAnchors()
+    {
+        var (plan, mappings) = Fixture();
+        var workspace = new HostAutomaticRouteMaterialWorkspace(plan, mappings);
+        var requested = FlightPlan();
+        var missing = workspace.Prepare(requested, requireLiveAirportIdentity: true);
+        Assert.IsFalse(missing.IsReady);
+        Assert.IsTrue(missing.Issues.Any(i => i.Code == "AUTO_LIVE_AIRPORT_IDENTITY_UNAVAILABLE"));
+        var pair = new HostLivePlanAirportPair(new("ZGHA", "CN-APT-0035", 28.19, 112.98),
+            new("ZBAA", "CN-APT-0017", 40.08, 116.58));
+        var live = workspace.Prepare(requested, liveAirports: pair, requireLiveAirportIdentity: true);
+        Assert.IsTrue(live.IsReady, string.Join("; ", live.Issues.Select(i => i.Reason)));
+        Assert.AreEqual(9, live.Claims.Count);
+        var noAnchors = new HostAutomaticRouteMaterialWorkspace(plan, []).Prepare(requested,
+            liveAirports: pair, requireLiveAirportIdentity: true);
+        Assert.IsFalse(noAnchors.IsReady);
+        var conflict = workspace.Prepare(requested, liveAirports: pair with
+        {
+            Origin = pair.Origin with { RecordId = "CN-APT-0074" }
+        }, requireLiveAirportIdentity: true);
+        Assert.IsFalse(conflict.IsReady);
+        Assert.IsTrue(conflict.Issues.Any(i => i.Code == "AUTO_REVIEWED_ANCHOR_IDENTITY_CONFLICT"));
+    }
 }
