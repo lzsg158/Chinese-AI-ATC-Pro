@@ -427,6 +427,18 @@ public sealed class HostSpeechWorkspace
             AudioPriority.ControllerRoutine, null);
     }
 
+    internal void PublishAutomaticLanding(string key, ActiveFlightPlan plan, HostClearanceAttempt clearance)
+    {
+        if (clearance is not { Status: HostClearanceAttemptStatus.Generated, Phraseology: { } authorized }
+            || !authorized.SafetyNote.IsClearanceAuthorized || authorized.ClearanceApprovalId is not { } approval
+            || Capture(key) is not { } context || !ReferenceEquals(context.Plan,plan)
+            || !Current(context) || context.Instruction is not { } instruction
+            || instruction.ClearanceApprovalId!=approval) return;
+        var publication=new Publication(context,instruction.Id,authorized.Text,null);
+        publications[key]=publication;
+        Enqueue(context,publication.Text,AudioPriority.High,publication);
+    }
+
     internal void PublishHandoff(string key, HostRadioHandoffStatus result)
     {
         if (result is not { Stage: HostHandoffStage.AwaitingReadback, Request: { } request,

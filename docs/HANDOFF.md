@@ -5200,3 +5200,7 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 ### 2026-12-31 · 导航兼容第二批（待 CI 和 MSFS 实测）
 - LocalTC 名称截短/修订号/跑道匹配移植至 Core；Host 通过原生 Bridge 按计划查询两个机场的 SID/STAR 实际公共段及过渡段，检查完整父子树，然后比较 OFP 标识与坐标顺序。名称或修订号候选不等于 FMS 兼容；不自动修改计划或签发许可。详细来源及许可证见 THIRD_PARTY_NOTICES.md。
 - 未完成：全程航路点独立设施核验、完整程序约束/进近兼容、机模 AIRAC 读取和管制主动下降/着陆许可；首批下降预告仍为预告而非许可。
+
+### 2026-12-31 · 管制主动着陆入口（待 CI、待实机）
+- WilcoATC `GGTNT/WilcoATC` 固定提交 b793f1359b7b87a244b876ecd538b1bb382b57e3 的 final cone 算法适配到 Core；读取游戏跑道起始点和中心点，跑道允许降落且未关闭才启用最后进近判定。
+- MainWindow 当前飞行/计划/会话绑定的鲜活遥测 → HostDialogueWorkspace.TryAutomaticLandingAsync → HostSessionWorkspace.GenerateAutomaticLandingAsync → 独立原有 OperationalClearanceGate → 许可与待复诵 → 原有语音队列；不生成虚假的飞行员语音或通话记录。未取得独立跑道/天气/交通/电台证据时不会签发。仍缺生产证据与 FMS/语音实机闭环；主动下降授权未完成，保留 TOD 五/一分钟预告。

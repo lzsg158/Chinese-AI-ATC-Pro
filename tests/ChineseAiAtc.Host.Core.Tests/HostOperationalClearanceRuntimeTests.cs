@@ -142,6 +142,37 @@ public sealed class HostOperationalClearanceRuntimeTests
     }
 
     [TestMethod]
+    public async Task AutomaticLandingUsesAuthorityWithoutFabricatingPilotMessage()
+    {
+        var source=new InstructionSource(Candidate);
+        var authority=new Authority();
+        var workspace=new HostSessionWorkspace(clearanceRuntime:Runtime(source,authority));
+        Assert.IsTrue(workspace.AddAircraftWithInitialState("user","CCA1234",FlightPhase.Approach,AtcStation.Tower).IsRegistered);
+        var activation=workspace.ActivateFlightPlan("user",new FlightPlanActivationRequest
+        {
+            PreviewVersion=1,PilotConfirmed=true,Callsign="CCA1234",
+            Plan=new SimBriefPlanResult { Status=SimBriefPlanStatus.Parsed,Callsign="CCA1234",
+                OriginIcao="ZSPD",DestinationIcao="ZSSS",PlannedArrivalRunway="36" }
+        });
+        Assert.IsTrue(activation.IsAccepted);
+        var plan=activation.ActivePlan!;
+        var runway=new SimulatorFinalRunway("ZSSS","36",30,120,30.01,120);
+        var dialogue=new HostDialogueWorkspace(workspace);
+        var stale=await dialogue.TryAutomaticLandingAsync("user",plan,runway,()=>false);
+        Assert.AreNotEqual(HostClearanceAttemptStatus.Generated,stale.Status);
+        Assert.AreEqual(0,source.Calls);
+        var result=await dialogue.TryAutomaticLandingAsync("user",plan,runway,()=>true);
+        Assert.AreEqual(HostClearanceAttemptStatus.Generated,result.Status);
+        Assert.AreEqual(1,authority.Calls);
+        Assert.IsTrue(workspace.GetSummary("user")!.HasPendingReadback);
+        Assert.IsTrue(workspace.TryGetSession("user",out var session));
+        Assert.IsFalse(session!.EventJournal.Any(e=>e.Type==AtcSessionEventType.PilotMessageReceived));
+        var repeat=await dialogue.TryAutomaticLandingAsync("user",plan,runway,()=>true);
+        Assert.AreNotEqual(HostClearanceAttemptStatus.Generated,repeat.Status);
+        Assert.AreEqual(1,authority.Calls);
+    }
+
+    [TestMethod]
     public async Task CandidateContextCopyCannotBecomeCurrentInstruction()
     {
         var source = new InstructionSource(context => Candidate(context with { }));

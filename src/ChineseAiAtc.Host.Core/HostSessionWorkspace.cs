@@ -683,6 +683,66 @@ public sealed class HostSessionWorkspace
         }
     }
 
+    /// <summary>Controller-origin landing proposal, not a fabricated pilot call.
+    /// The actual final runway is observed from the simulator and must agree
+    /// with the independent instruction/evidence source before authorization.</summary>
+    internal async Task<HostClearanceAttempt> GenerateAutomaticLandingAsync(string key,
+        ActiveFlightPlan plan, SimulatorFinalRunway runway, Func<bool> finalStillCurrent,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!_manager.TryGetSession(key,out var session) || session is null
+            || _clearanceRuntime is not { } runtime)
+            return new(HostClearanceAttemptStatus.RuntimeUnavailable);
+        bool SameContext() => finalStillCurrent() && ReferenceEquals(runtime,_clearanceRuntime)
+            && _manager.TryGetSession(key,out var current) && ReferenceEquals(current,session)
+            && ReferenceEquals(session.ActiveFlightPlan,plan)
+            && session.ActiveStation==AtcStation.Tower && session.CurrentFlightPhase==FlightPhase.Approach
+            && session.PhraseologyLanguage==AtcPhraseologyLanguage.Chinese
+            && session.PendingHandoffId is null
+            && !HasPendingCandidateMessage
+            && session.LastCompletedClearanceReadbackScenario!=AtcPhraseologyScenario.LandingInstruction
+            && plan.Plan.DestinationIcao==runway.Airport && plan.Plan.PlannedArrivalRunway==runway.Runway;
+        bool Current() => SameContext() && session.PendingReadbackInstruction is null
+            && session.ActiveReadbackPlaybackId is null;
+        if (!Current()) return new(HostClearanceAttemptStatus.NotApplicable);
+        var context = new HostClearanceInstructionContext(key,session.SessionId,session.Aircraft.Callsign,
+            AtcStation.Tower,FlightPhase.Approach,plan.PreviewVersion,AtcIntent.RequestLanding);
+        HostClearanceInstructionCandidate? candidate;
+        try { candidate=runtime.Instructions.GetCandidate(context); }
+        catch (Exception) { token.ThrowIfCancellationRequested(); return new(HostClearanceAttemptStatus.CandidateUnavailable); }
+        if (!Current() || candidate is null || !ReferenceEquals(candidate.Context,context)
+            || candidate.Fields is not { Scenario: AtcPhraseologyScenario.LandingInstruction } fields
+            || fields.Runway!=runway.Runway || string.IsNullOrWhiteSpace(candidate.AirportId))
+            return new(HostClearanceAttemptStatus.CandidateUnavailable);
+        var proposal=new OperationalClearanceProposal
+        {
+            SessionId=context.SessionId,Callsign=context.Callsign,AirportId=candidate.AirportId,
+            Intent=AtcIntent.RequestLanding,RequestedByStation=AtcStation.Tower,
+            Runway=fields.Runway,GroundRouteId=fields.GroundRouteId
+        };
+        if (runtime.Instructions is HostOperationalClearanceDataSource productionSource)
+            productionSource.BindCandidate(proposal,candidate);
+        // AtcRequest here is the formatter's existing clearance-category
+        // contract, with no pilot text/history/event. Review is controller-origin.
+        var request=new AtcPhraseologyTemplateRequest
+        {
+            Request=new AtcRequest { Callsign=context.Callsign,Station=AtcStation.Tower,Intent=AtcIntent.RequestLanding },
+            Scenario=AtcPhraseologyScenario.LandingInstruction,ClearanceContext=fields,
+            RouteResolution=candidate.RouteResolution,CurrentSegmentIndex=candidate.CurrentSegmentIndex
+        };
+        try
+        {
+            var result=await session.GenerateApprovedPhraseologyAsync(request,proposal,candidate.AirportId,
+                token,Current,bindPendingReadback:true);
+            return SameContext() && result.SafetyNote.IsClearanceAuthorized
+                && result.ClearanceApprovalId is { } approval
+                && session.PendingReadbackInstruction?.ClearanceApprovalId==approval
+                ? new(HostClearanceAttemptStatus.Generated,result) : new(HostClearanceAttemptStatus.Rejected);
+        }
+        finally { Refresh(); }
+    }
+
     public void Refresh()
     {
         RadioHandoffs?.Refresh();

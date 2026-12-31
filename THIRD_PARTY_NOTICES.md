@@ -17,3 +17,8 @@ Other investigated projects (StormATC, OpenFrequency, WilcoATC, BlueSky) are not
 ### LocalTC terminal procedures (2026-12-31)
 - Same pinned LocalTC revision as above, `src/localtc/atc_core/procedures.py`: adapted `_same_sid`, `_revision` and runway matching to C# in `LocalTcProcedureCompatibility.cs`.
 - Candidate matching is intentionally stricter: no ambiguous automatic selection or silent substitution of the OFP; coordinate/order comparison and SDK tree validation are new project code. All data are queried from the installed simulator at runtime.
+
+## WilcoATC — final approach geometry adaptation
+- Upstream: https://github.com/GGTNT/WilcoATC (source reference: `wilcoatc/atc/final.py` at `b793f1359b7b87a244b876ecd538b1bb382b57e3`).
+- Copyright: WilcoATC authors and contributors. AGPL-3.0, see LICENSE.
+- Adapted in `WilcoFinalApproach.cs`: reciprocal-bearing approach cone, course alignment, distance; simulator runway start/center and fresh ownship heading are the inputs. The existing independent operational clearance gate, not upstream geometry, decides authorization.

@@ -33,6 +33,24 @@ public sealed class HostLiveNavigationAdvisoryTests
     }
 
     [TestMethod]
+    public void FinalGeometryRequiresOpenLandingEndAndMatchingUniqueStart()
+    {
+        string[] rows =
+        [
+            """{"type":"connection","status":"connected"}""",
+            """{"type":"facility","kind":"airport","icao":"TEST","reportedIcao":"TEST","lat":10,"lon":20,"region":"ZZ","runways":1,"approaches":0,"starts":1}""",
+            """{"type":"facility","kind":"runway","icao":"TEST","index":0,"primaryNumber":9,"primaryDesignator":0,"secondaryNumber":27,"secondaryDesignator":0,"primaryClosed":0,"primaryLanding":1,"secondaryClosed":1,"secondaryLanding":0,"lat":10,"lon":20}""",
+            """{"type":"facility","kind":"start","icao":"TEST","index":0,"number":9,"designator":0,"startType":1,"lat":10,"lon":19.99}""",
+            """{"type":"facilityResult","icao":"TEST","region":"ZZ","status":"complete"}"""
+        ];
+        var parsed=HostLiveAirportNavigationReader.Parse(rows,"TEST");
+        Assert.IsTrue(parsed.Available);
+        Assert.AreEqual("09",parsed.FinalRunways.Single().Runway);
+        rows[2]=rows[2].Replace("\"primaryLanding\":1","\"primaryLanding\":0");
+        Assert.AreEqual(0,HostLiveAirportNavigationReader.Parse(rows,"TEST").FinalRunways.Count);
+    }
+
+    [TestMethod]
     public async Task QueriesOnlyPlannedAirportsAndDisclosesUnknownFmsCycle()
     {
         var requested = new List<string>();

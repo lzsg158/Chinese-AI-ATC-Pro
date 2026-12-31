@@ -111,6 +111,11 @@ public partial class MainWindow : Window
     private bool _navigationCheckInFlight;
     private DateTimeOffset _nextNavigationCheckUtc;
     private string? _lastNavigationCheckMessage;
+    private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan,
+        SimulatorFinalRunway Runway)? _automaticFinal;
+    private bool _automaticLandingInFlight;
+    private bool _automaticLandingIssued;
+    private DateTimeOffset _nextAutomaticLandingUtc;
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
     // PC-20: composed once at startup; invalid real-endpoint configuration
@@ -2652,13 +2657,20 @@ public partial class MainWindow : Window
             _speech.PublishDescentAdvisory(summary.AircraftKey, plan, advisory);
         }
 
+        ObserveAutomaticLanding(telemetry,summary,plan,flight,snapshot);
         var context = (telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
         if (_navigationCheckInFlight || _activeBridgePath is not { } path) return;
         var sameCheck = _navigationCheck is { } previous && previous.Process == context.ProcessInstance
             && previous.Generation == context.Generation && previous.Flight == flight
             && previous.Session == summary.SessionId && ReferenceEquals(previous.Plan, plan);
         if (sameCheck && DateTimeOffset.UtcNow < _nextNavigationCheckUtc) return;
-        if (!sameCheck) _lastNavigationCheckMessage = null;
+        if (!sameCheck)
+        {
+            _lastNavigationCheckMessage = null;
+            _automaticFinal = null;
+            _automaticLandingIssued = false;
+            _nextAutomaticLandingUtc = default;
+        }
         _navigationCheck = context;
         _nextNavigationCheckUtc = DateTimeOffset.UtcNow.AddMinutes(1);
         _ = CheckPlanRunwaysAsync(path, summary, plan, telemetry, flight);
@@ -2683,6 +2695,8 @@ public partial class MainWindow : Window
                 || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)) return;
             _nextNavigationCheckUtc = result.RetryNeeded
                 ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.MaxValue;
+            _automaticFinal = result.FinalRunway is { } runway
+                ? (telemetry.ProcessInstance,telemetry.Generation,flight,summary.SessionId,plan,runway) : null;
             if (!string.Equals(_lastNavigationCheckMessage, result.Message, StringComparison.Ordinal))
             {
                 _lastNavigationCheckMessage = result.Message;
@@ -2691,6 +2705,58 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) { /* stale/cancelled query is not navigation evidence */ }
         finally { _navigationCheckInFlight = false; }
+    }
+
+    private void ObserveAutomaticLanding(BridgeTelemetryObservation telemetry, AtcSessionSummary summary,
+        ActiveFlightPlan plan, ulong flight, AircraftSnapshot snapshot)
+    {
+        if (_automaticLandingInFlight || _automaticLandingIssued || _isSending
+            || DateTimeOffset.UtcNow < _nextAutomaticLandingUtc || _automaticFinal is not { } final
+            || final.Process!=telemetry.ProcessInstance || final.Generation!=telemetry.Generation
+            || final.Flight!=flight || final.Session!=summary.SessionId || !ReferenceEquals(final.Plan,plan)
+            || summary.ActiveStation!=AtcStation.Tower || summary.CurrentFlightPhase!=FlightPhase.Approach
+            || summary.HasPendingReadback || summary.PendingHandoffStation is not null
+            || _pilotTakeover.IsTakeoverActive(summary.AircraftKey) || _speech.BlocksHandoff(summary.AircraftKey)
+            || !WilcoFinalApproach.IsOnFinal(final.Runway,snapshot)) return;
+        _automaticLandingInFlight=true;
+        _nextAutomaticLandingUtc=DateTimeOffset.UtcNow.AddSeconds(15);
+        _=IssueAutomaticLandingAsync(telemetry,summary,plan,flight,final.Runway);
+    }
+
+    private async Task IssueAutomaticLandingAsync(BridgeTelemetryObservation original,
+        AtcSessionSummary summary,ActiveFlightPlan plan,ulong flight,SimulatorFinalRunway runway)
+    {
+        bool CurrentFinal()
+        {
+            var latest=_bridgeSupervisor?.LatestTelemetry;
+            return !_closing && latest is { CurrentAgeSeconds: >=0 and <=2 }
+                && latest.ProcessInstance==original.ProcessInstance && latest.Generation==original.Generation
+                && BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json,out var seq) && seq==flight
+                && IsCurrentBridgeOwnship(summary.Callsign)
+                && _workspace.GetSummary(summary.AircraftKey) is { } current && current.SessionId==summary.SessionId
+                && ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey),plan)
+                && _automaticFinal is { } bound && ReferenceEquals(bound.Runway,runway)
+                && !_pilotTakeover.IsTakeoverActive(summary.AircraftKey)
+                && BridgeTelemetrySnapshotParser.TryParse(latest.Json,summary.Callsign,DateTimeOffset.UtcNow,
+                    out var own,out _) && WilcoFinalApproach.IsOnFinal(runway,own);
+        }
+        try
+        {
+            using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var result=await _dialogue.TryAutomaticLandingAsync(summary.AircraftKey,plan,runway,CurrentFinal,timeout.Token);
+            if (result is { Status: HostClearanceAttemptStatus.Generated, Phraseology: { } authorized })
+            {
+                if (_automaticFinal is { } same && ReferenceEquals(same.Plan,plan)
+                    && same.Flight==flight && same.Process==original.ProcessInstance)
+                    _automaticLandingIssued=true;
+                AppendLog("管制（主动着陆许可）："+authorized.Text);
+                UpdateSelectedSession();
+                UpdateDashboard();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error) { AppendLog("主动着陆审核不可用："+error.Message); }
+        finally { _automaticLandingInFlight=false; }
     }
 
     private void CompleteAutomaticInitialStation(BridgeTelemetryObservation telemetry,

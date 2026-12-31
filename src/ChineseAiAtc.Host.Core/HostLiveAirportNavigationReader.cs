@@ -9,6 +9,7 @@ namespace ChineseAiAtc.Host.Core;
 public sealed record HostLiveAirportNavigationResult(bool Available, IReadOnlyList<string> Runways,
     IReadOnlyList<string> ApproachRunways, string Message)
 {
+    public IReadOnlyList<SimulatorFinalRunway> FinalRunways { get; init; } = [];
     public string Describe(string? planned, bool arrival)
     {
         if (!Available) return Message;
@@ -26,7 +27,10 @@ public sealed record HostLiveAirportNavigationResult(bool Available, IReadOnlyLi
 
 /// <summary>Only two on-demand queries for the active OFP; reuses the validated
 /// session cache, never scans all airports and never uses a mapping ledger.</summary>
-public sealed record HostLivePlanNavigationResult(string Message, bool RetryNeeded);
+public sealed record HostLivePlanNavigationResult(string Message, bool RetryNeeded)
+{
+    public SimulatorFinalRunway? FinalRunway { get; init; }
+}
 
 public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource.BridgeRunner runner)
 {
@@ -66,7 +70,8 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
             message += " " + LocalTcProcedureCompatibility.Compare(name, runway, isArrival,
                 isArrival ? procedures.Arrivals : procedures.Departures, plan.Navlog).Message;
         }
-        return new(message, retry);
+        var finals = arrival.FinalRunways.Where(r => r.Runway == plan.PlannedArrivalRunway).ToArray();
+        return new(message, retry) { FinalRunway = finals.Length == 1 ? finals[0] : null };
     }
 
     private async Task<HostLiveAirportNavigationResult> ReadAsync(string path, string? ident,
@@ -99,6 +104,10 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
         var runways = new HashSet<string>(StringComparer.Ordinal);
         var approaches = new HashSet<string>(StringComparer.Ordinal);
         var connected = false;
+        var starts = new List<(string Name,double Lat,double Lon)>();
+        var runwayCenters = new List<(string Name,double Lat,double Lon)>();
+        int? expectedStarts = null;
+        var startRows = new HashSet<int>();
         try
         {
             foreach (var line in lines)
@@ -116,11 +125,24 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
                     case "airport":
                         expectedRunways = Num(row, "runways");
                         expectedApproaches = Num(row, "approaches");
+                        expectedStarts = Num(row, "starts");
                         break;
                     case "runway":
                         if (Num(row, "index") is not int r || r < 0 || !runwayRows.Add(r)
                             || !AddRunway(row, "primary", runways) || !AddRunway(row, "secondary", runways))
                             return Failed("游戏跑道设施行不完整或冲突。");
+                        if (Coordinates(row) is { } center)
+                            foreach (var prefix in new[] { "primary", "secondary" })
+                                if (Num(row,prefix+"Closed")==0 && Num(row,prefix+"Landing")==1
+                                    && EndName(Num(row,prefix+"Number"),Num(row,prefix+"Designator")) is { } end)
+                                    runwayCenters.Add((end,center.Lat,center.Lon));
+                        break;
+                    case "start":
+                        if (Num(row,"index") is not int index || index<0 || !startRows.Add(index))
+                            return Failed("游戏跑道起始点行冲突。");
+                        if (Num(row,"startType")==1 && Coordinates(row) is { } start
+                            && EndName(Num(row,"number"),Num(row,"designator")) is { } name)
+                            starts.Add((name,start.Lat,start.Lon));
                         break;
                     case "approach":
                         if (Num(row, "index") is not int a || a < 0 || !approachRows.Add(a)
@@ -139,8 +161,25 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
             || runwayRows.Any(i => i >= expectedRunways.Value)
             || approachRows.Any(i => i >= expectedApproaches.Value))
             return Failed("游戏跑道或进近设施数量不完整。");
+        SimulatorFinalRunway[] finals = [];
+        if (expectedStarts is >= 0 and <= 20000 && startRows.Count == expectedStarts
+            && startRows.All(i => i < expectedStarts.Value))
+            finals = runwayCenters.Where(c => runwayCenters.Count(x=>x.Name==c.Name)==1)
+                .SelectMany(c => starts.Where(x=>x.Name==c.Name && starts.Count(y=>y.Name==c.Name)==1)
+                    .Select(x=>new SimulatorFinalRunway(ident,c.Name,x.Lat,x.Lon,c.Lat,c.Lon))).ToArray();
         return new(true, runways.OrderBy(x => x).ToArray(),
-            approaches.OrderBy(x => x).ToArray(), "游戏机场设施读取完成。");
+            approaches.OrderBy(x => x).ToArray(), "游戏机场设施读取完成。") { FinalRunways = finals };
+    }
+
+    private static string? EndName(int? number,int? designator) =>
+        number is >=1 and <=36 && designator is >=0 and <=3
+            ? number.Value.ToString("00",CultureInfo.InvariantCulture)+(designator switch { 1=>"L",2=>"R",3=>"C",_=>"" }) : null;
+    private static (double Lat,double Lon)? Coordinates(JsonElement row)
+    {
+        if (!row.TryGetProperty("lat",out var a)||a.ValueKind!=JsonValueKind.Number||!a.TryGetDouble(out var lat)
+            || !row.TryGetProperty("lon",out var b)||b.ValueKind!=JsonValueKind.Number||!b.TryGetDouble(out var lon)
+            || !double.IsFinite(lat)||!double.IsFinite(lon)||Math.Abs(lat)>90||Math.Abs(lon)>180) return null;
+        return (lat,lon);
     }
 
     private static bool IsIdent(string? ident) => ident is { Length: >= 3 and <= 5 }
