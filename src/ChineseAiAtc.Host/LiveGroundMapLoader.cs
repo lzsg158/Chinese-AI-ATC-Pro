@@ -12,6 +12,7 @@ internal sealed class LiveGroundMapLoader(
 {
     private CancellationTokenSource? request;
     private string? attempted;
+    private DateTimeOffset retryAfter = DateTimeOffset.MaxValue;
     private bool manualMode;
     private bool disposed;
 
@@ -25,7 +26,7 @@ internal sealed class LiveGroundMapLoader(
     private string? CurrentIdent()
     {
         var current = currentAirport();
-        return current is { IsIdentified: true } && !string.IsNullOrWhiteSpace(current.MatchedIcao)
+        return current is { CanLoadFacilityMap: true } && !string.IsNullOrWhiteSpace(current.MatchedIcao)
             ? current.MatchedIcao.Trim().ToUpperInvariant() : null;
     }
 
@@ -40,8 +41,10 @@ internal sealed class LiveGroundMapLoader(
             HostFeatureDiagnostics.Record("地面图机场识别", error);
             return;
         }
-        if (!force && string.Equals(attempted, ident, StringComparison.OrdinalIgnoreCase)) return;
+        if (!force && string.Equals(attempted, ident, StringComparison.OrdinalIgnoreCase)
+            && (request is not null || ident is null || DateTimeOffset.UtcNow < retryAfter)) return;
         attempted = ident;
+        retryAfter = DateTimeOffset.MaxValue;
         request?.Cancel();
         var cancellation = new CancellationTokenSource();
         request = cancellation;
@@ -54,15 +57,21 @@ internal sealed class LiveGroundMapLoader(
             if (!disposed && !manualMode && !cancellation.IsCancellationRequested
                 && ReferenceEquals(request, cancellation)
                 && string.Equals(CurrentIdent(), ident, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!result.Succeeded) retryAfter = DateTimeOffset.UtcNow.AddSeconds(15);
                 publish(result);
+            }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error)
         {
             if (!disposed && !manualMode && ReferenceEquals(request, cancellation))
+            {
+                retryAfter = DateTimeOffset.UtcNow.AddSeconds(15);
                 try { publish(HostAirportFacilityGeometryResult.Failed("map-error",
                     $"读取机场设施失败：{error.GetType().Name}（请重新加载）。", ident)); }
                 catch (Exception displayError) { HostFeatureDiagnostics.Record("地面图错误显示", displayError); }
+            }
             HostFeatureDiagnostics.Record("地面图设施加载", error);
         }
         finally

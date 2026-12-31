@@ -49,6 +49,7 @@ public partial class AirportMapWindow : Window
     private bool _initialized;
     private bool _closed;
     private string? _attemptedIdent;
+    private DateTimeOffset _retryAfter = DateTimeOffset.MaxValue;
     private Point? _dragStart;
 
     public AirportMapWindow(
@@ -81,9 +82,11 @@ public partial class AirportMapWindow : Window
             try
             {
                 // The current airport can arrive after the map is opened.
-                // Reload only when its identity changes, not on every tick.
-                if (!_loading && !string.Equals(CurrentIdent(), _attemptedIdent,
-                        StringComparison.OrdinalIgnoreCase))
+                // Reload on identity change or after the bounded retry interval for a failed query.
+                var currentIdent = CurrentIdent();
+                if (!_loading && (!string.Equals(currentIdent, _attemptedIdent,
+                        StringComparison.OrdinalIgnoreCase)
+                    || (currentIdent is not null && DateTimeOffset.UtcNow >= _retryAfter)))
                     await LoadAutoAsync();
                 else
                     DrawOverlay();
@@ -121,6 +124,7 @@ public partial class AirportMapWindow : Window
     {
         if (!_initialized || _closed || _loading) return;
         _loading = true;
+        _retryAfter = DateTimeOffset.MaxValue;
         _manualMode = false;
         _manualMap = null;
         _autoResult = null;
@@ -140,7 +144,7 @@ public partial class AirportMapWindow : Window
             AirportTitleText.Text = AirportTitle(current);
             if (ident is null)
             {
-                ShowEmptyState(current is { IsIdentified: true }
+                ShowEmptyState(current is { CanLoadFacilityMap: true }
                     ? "已识别机场，但缺少模拟器设施标识，无法读取设施几何。"
                     : "等待主窗口自动识别当前机场，识别后将自动加载地图。"
                         + (string.IsNullOrWhiteSpace(current?.Message) ? "" : $"（{current.Message}）"));
@@ -162,6 +166,7 @@ public partial class AirportMapWindow : Window
             _autoResult = result;
             if (!result.Succeeded || result.Map is null)
             {
+                _retryAfter = DateTimeOffset.UtcNow.AddSeconds(15);
                 ShowEmptyState(result.Message);
                 return;
             }
@@ -177,6 +182,7 @@ public partial class AirportMapWindow : Window
         }
         catch (Exception error)
         {
+            _retryAfter = DateTimeOffset.UtcNow.AddSeconds(15);
             ReportMapError(error);
         }
         finally
@@ -191,7 +197,7 @@ public partial class AirportMapWindow : Window
     }
 
     private static string? IdentOf(HostCurrentAirportObservation? current) =>
-        current is { IsIdentified: true } && !string.IsNullOrWhiteSpace(current.MatchedIcao)
+        current is { CanLoadFacilityMap: true } && !string.IsNullOrWhiteSpace(current.MatchedIcao)
             ? current.MatchedIcao.Trim().ToUpperInvariant() : null;
 
     private string? CurrentIdent() => IdentOf(_currentAirportProvider?.Invoke());

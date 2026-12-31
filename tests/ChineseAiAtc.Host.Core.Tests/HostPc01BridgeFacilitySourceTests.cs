@@ -18,6 +18,33 @@ public sealed class HostPc01BridgeFacilitySourceTests
     }
 
     [TestMethod]
+    public void RuntimeOnlyWorkspace_DisplaysUniqueSimulatorAirportWithoutGrantingAtc()
+    {
+        var workspace = new HostCurrentAirportWorkspace(new AirportCatalog(), new MsfsAirportMappingLedger(),
+            runtimeOnly: true);
+        var now = DateTimeOffset.UtcNow;
+        var aircraft = new AircraftSnapshot { Latitude = 30, Longitude = 110, AltitudeFeet = 200,
+            IsOnGround = true, Timestamp = now };
+        var waiting = workspace.Observe(aircraft, now);
+        Assert.IsFalse(waiting.CanLoadFacilityMap);
+        StringAssert.Contains(waiting.Message, "无需扫描");
+        var facility = new Pc01BridgeFacility("ZAAA", "测试机场", "ZA", 30, 110, 50, 1, 2, 1, "unknown");
+        var result = new Pc01RuntimeAirportIdentification.RuntimeIdentification("unmatched-facility", null,
+            facility, null, 0, "bridge-nearby", "display-only") { SimulatorFacilityConfirmed = true };
+        workspace.ObserveRuntimeResult(result, 30, 110, now);
+        var displayed = workspace.Observe(aircraft, now);
+        Assert.AreEqual(HostCurrentAirportState.FacilityIdentified, displayed.State);
+        Assert.IsTrue(displayed.CanLoadFacilityMap);
+        Assert.IsFalse(displayed.IsIdentified);
+        Assert.AreEqual("ZAAA", displayed.MatchedIcao);
+        Assert.IsNull(displayed.AirportRecordId);
+        Assert.AreEqual(0, displayed.Positions.Count);
+        Assert.IsFalse(workspace.Observe(aircraft with { IsOnGround = false, AltitudeFeet = 20000 }, now).CanLoadFacilityMap);
+        workspace.Reset(now);
+        Assert.IsFalse(workspace.Observe(aircraft, now).CanLoadFacilityMap);
+    }
+
+    [TestMethod]
     public async Task Nearby_ParsesProtocolLines_AndFailsClosedWithoutPath()
     {
         var path = UsableBridgePath();

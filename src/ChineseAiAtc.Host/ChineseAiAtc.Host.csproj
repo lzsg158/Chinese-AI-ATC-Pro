@@ -20,6 +20,8 @@
     <Resource Include="Assets/app-icon.ico" />
     <Resource Include="Assets/app-icon.png" />
     <Resource Include="Assets/main-background.png" />
+    <None Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/airport-catalog.json" Link="data/airport-catalog.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/msfs-airport-mapping.json" Link="data/msfs-airport-mapping.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/real-atc-airspace.json" Link="data/real-atc-airspace.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -1726,3 +1726,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 ### 大陆候选扫描独立身份核验（PC-01 后续）
 
 `MainlandScopedAirportMapping.Apply(catalog, baseline, inventoryBytes, summaryBytes)` 验证原始完整全球清单、包行唯一性、候选范围和原始 SHA-256 绑定、设施根/结束记录完整且对应、实际 ICAO/Region/坐标一致，再按固定的 ICAO 官方身份来源与明确 SDK 名称核验。新规则 `source-identity-scoped-facility-v1` 保留 `facilityStatus=partial`、`humanReviewed=false`；`scopedIdentityEvidence` 持有来源、范围、原始文件 SHA-256 和原始 Region/坐标，账本校验重新计算证据摘要。原全球自动规则仍要求全量设施完整；不改原数据、不替代视觉地景核验。不接受任意用户提供的身份来源作为自动核验授权。CLI `apply-mainland-identities` 见 SDK README。
+
+
+### 2026-12-31 · 实时机场设施共用入口
+
+`LocalTcAirportFacilityCache.RunAsync(bridgePath, arguments, cancellationToken)` 实现现有 BridgeRunner 委托；仅缓存通过身份与几何解析的机场明细，附近列表实时查询。
+`Invalidate()` 隔离飞行/连接代次；`HostCurrentAirportObservation.CanLoadFacilityMap` 表示可显示物理机场，`IsIdentified` 仍要求项目身份绑定，不能用前者授权管制。

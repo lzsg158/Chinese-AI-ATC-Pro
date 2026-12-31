@@ -103,6 +103,7 @@ public partial class MainWindow : Window
     private readonly HostOwnshipStripWorkspace _ownshipStrip = new();
     private HostCurrentAirportWorkspace? _currentAirport;
     private HostPc01RuntimeLinkage? _pc01Runtime;
+    private readonly LocalTcAirportFacilityCache _airportFacilityCache = new();
     private ulong? _pc01Generation;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostCoverageWorkspace? _coverage;
@@ -655,18 +656,15 @@ public partial class MainWindow : Window
         }
 
         AirportCatalog catalog;
-        MsfsAirportMappingLedger ledger;
-        var mappingSource = "内置映射账本（仓库基线）";
+        // Live facilities are authoritative for the simulator airport. The historical
+        // ledger remains in the diagnostic tools, but is not read by normal connection.
+        var ledger = new MsfsAirportMappingLedger();
+        const string mappingSource = "实时模拟器设施（无需映射账本）";
         var dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
         try
         {
             catalog = AirportCatalogJson.Deserialize(
                 File.ReadAllText(Path.Combine(dataDirectory, "airport-catalog.json")));
-            var bundledLedger = MsfsAirportMappingLedgerJson.Deserialize(
-                File.ReadAllText(Path.Combine(dataDirectory, "msfs-airport-mapping.json")));
-            ledger = HostAirportMappingLedgerStore.LoadActive(catalog, bundledLedger, out mappingSource);
-            if (!mappingSource.StartsWith("内置", StringComparison.Ordinal))
-                AppendLog("当前机场识别映射来源：" + mappingSource);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or JsonException or ArgumentException)
@@ -700,14 +698,15 @@ public partial class MainWindow : Window
             _bridgeSupervisor = supervisor;
             _activeBridgePath = bridgePath;
             _currentAirport = new HostCurrentAirportWorkspace(
-                catalog, ledger, frequencyPlan, mappingSource: mappingSource);
+                catalog, ledger, frequencyPlan, mappingSource: mappingSource, runtimeOnly: true);
             // PC-01 runtime identification: Bridge on-demand facilities,
             // no ledger required; reconnect invalidates cached facilities.
+            _airportFacilityCache.Invalidate();
             _pc01Runtime?.OnBridgeReconnected();
             _pc01Runtime = new HostPc01RuntimeLinkage(
                 new Pc01RuntimeAirportIdentification(catalog,
-                    new HostPc01BridgeFacilitySource(bridgePath),
-                    frequencyPlan, ledger));
+                    new HostPc01BridgeFacilitySource(bridgePath, _airportFacilityCache.RunAsync),
+                    frequencyPlan));
             UpdateCurrentAirport(_currentAirport.Current);
             _lastBridgeProcess = null;
             _lastFlightSequence = null;
@@ -847,6 +846,7 @@ public partial class MainWindow : Window
         _activeBridgePath = null;
         _currentAirport = null;
         _pc01Generation = null;
+        _airportFacilityCache.Invalidate();
         _pc01Runtime?.OnBridgeReconnected();
         _pc01Runtime = null;
         UpdateCurrentAirport(null);
@@ -917,6 +917,7 @@ public partial class MainWindow : Window
             _lastBridgeProcess = process;
             _pc01Generation = null;
             _currentAirport?.Reset();
+            _airportFacilityCache.Invalidate();
             _pc01Runtime?.OnBridgeReconnected();
             _automation.ClearAutoAdmittedSessions();
             _phaseLinkage.Reset();
@@ -988,6 +989,7 @@ public partial class MainWindow : Window
                 _ownshipStrip.Clear();
                 flightChanged = true;
                 _currentAirport?.Reset();
+                _airportFacilityCache.Invalidate();
                 _pc01Runtime?.OnBridgeReconnected();
                 AppendLog("检测到飞行或机型变化，已清理交通会话。");
             }
@@ -2435,6 +2437,17 @@ public partial class MainWindow : Window
         window.ShowDialog();
     });
 
+    private void OpenSourceNoticeButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("开源许可", () =>
+    {
+        var sourceFile = Path.Combine(AppContext.BaseDirectory, "SOURCE.txt");
+        var source = File.Exists(sourceFile) ? File.ReadAllText(sourceFile)
+            : "项目源码：https://github.com/lzsg158/Chinese-AI-ATC-Pro";
+        MessageBox.Show(this, "Chinese AI ATC Pro — AGPL-3.0-or-later。仅供飞行模拟使用，不作担保。\n"
+            + "接收者享有许可证规定的使用、修改及再分发权利。\n"
+            + "完整许可与第三方来源：软件目录 LICENSE、THIRD_PARTY_NOTICES.md。\n\n" + source,
+            "开源许可与源码", MessageBoxButton.OK, MessageBoxImage.Information);
+    });
+
     private void AirportMapButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("机场地图", () =>
     {
         try
@@ -2444,7 +2457,7 @@ public partial class MainWindow : Window
                 new HostAirportMapWorkspace(),
                 () => _currentAirport?.Current,
                 ownshipProvider: ReadGroundMapTelemetry,
-                geometryService: new HostAirportFacilityGeometryService(() => _activeBridgePath))
+                geometryService: new HostAirportFacilityGeometryService(() => _activeBridgePath, _airportFacilityCache.RunAsync))
                 { Owner = this };
             window.ShowDialog();
         }
@@ -2460,7 +2473,7 @@ public partial class MainWindow : Window
     private void AirportGroundMapButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("2D 机场地面图", () =>
     {
         var window = new AirportGroundMapWindow(new HostAirportGroundMapWorkspace(), ReadGroundMapTelemetry,
-            () => _currentAirport?.Current, new HostAirportFacilityGeometryService(() => _activeBridgePath))
+            () => _currentAirport?.Current, new HostAirportFacilityGeometryService(() => _activeBridgePath, _airportFacilityCache.RunAsync))
         { Owner = this };
         window.ShowDialog();
     });
@@ -2468,7 +2481,7 @@ public partial class MainWindow : Window
     private void AirportGround3DButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("3D 机场地面图", () =>
     {
         var window = new AirportGround3DWindow(new HostAirportGround3DWorkspace(), ReadGroundMapTelemetry,
-            () => _currentAirport?.Current, new HostAirportFacilityGeometryService(() => _activeBridgePath))
+            () => _currentAirport?.Current, new HostAirportFacilityGeometryService(() => _activeBridgePath, _airportFacilityCache.RunAsync))
         { Owner = this };
         window.ShowDialog();
     });
@@ -2505,10 +2518,8 @@ public partial class MainWindow : Window
             ? "当前机场：未识别（未连接 Bridge 或无有效遥测）。"
             : "当前机场：" + observation.Message;
         DashboardAirportText.ToolTip = DashboardAirportText.Text;
-        HeaderAirportText.Text = observation is { State: HostCurrentAirportState.Identified }
-            ? (string.IsNullOrWhiteSpace(observation.AirportRecordId)
-                ? "已识别"
-                : $"{observation.MatchedIcao} {observation.AirportName}")
+        HeaderAirportText.Text = observation is { CanLoadFacilityMap: true }
+            ? $"{observation.MatchedIcao} {observation.AirportName}"
             : "未识别";
         HeaderAirportText.ToolTip = DashboardAirportText.Text;
     }
@@ -2542,6 +2553,7 @@ public partial class MainWindow : Window
         {
             _pc01Generation = telemetry.Generation;
             _currentAirport?.Reset();
+            _airportFacilityCache.Invalidate();
             _pc01Runtime?.OnBridgeReconnected();
         }
         if (_currentAirport is { } airportWorkspace)

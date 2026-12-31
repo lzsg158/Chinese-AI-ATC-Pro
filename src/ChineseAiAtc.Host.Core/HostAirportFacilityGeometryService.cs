@@ -557,7 +557,7 @@ public sealed class HostAirportFacilityGeometryService
         }
     }
 
-    private static async Task<IReadOnlyList<string>> RunBridgeProcessAsync(
+    internal static async Task<IReadOnlyList<string>> RunBridgeProcessAsync(
         string bridgePath, IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
     {

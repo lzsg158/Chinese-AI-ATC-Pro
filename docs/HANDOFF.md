@@ -5184,3 +5184,9 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 
 已补：正常通话意图 → Host 当前会话与计划核对 → 可信独立资料/电台审核 → 确定性授权 → 四项许可复诵。
 现有桌面组合仍缺独立放行资料生产源（可配置的 HostDepartureClearanceObservation 契约默认不信任任何来源），以及其航路导航核验能力、真实模拟器 COM/语音验证。下一步优先建立项目模拟器专用可信放行资料，明确来源及分配策略，不能以巡航高度或手工/AI 话术代替初始放行高度和应答机。当前正向回归只使用独立注入的测试样本，不代表实机成功。仅 main；未改变原验收完成标记。
+
+## 2026-12-31 · 开源协作移植第一批（本次 CI 待验）
+
+- 用户明确选择 A：允许在遵守 AGPL 的前提下移植开源代码。本批只使用 LocalTC 固定提交 `217479b62e18241f15a4b31107f39654c029a858` 的机场候选筛选/缓存设计移植，完整许可、版权来源、修改记录及发行对应源码链接已进入项目。其他项目仍仅作为候选，不宣称已移植。
+- PC-01/R01.10 与 PC-04/05 关联：`MainWindow` 连接时不再读取映射账本；`LocalTcAirportCandidates` → `Pc01RuntimeAirportIdentification` → `HostCurrentAirportWorkspace` → `CanLoadFacilityMap`；`LocalTcAirportFacilityCache.RunAsync` 同时注入 `HostPc01BridgeFacilitySource` 和 3 个 `HostAirportFacilityGeometryService`。物理识别不等于 ATC 身份绑定；只有项目独立匹配通过才可用原创席位。缓存按连接/飞行失效，地图失败 15 秒重试。
+- 没有删除历史映射/扫描诊断工具、没有修改 native SDK/COM、没有替换付费账户权限逻辑。仍使用原 native Bridge 按需旁路查询；后续考虑真正的单 SimConnect 连接异步设施总线。无真实 Windows/MSFS 运行，新增 C# 测试等 CI；旧版 0.1.165 保留，正式发布只在 CI 全过后。下一批：管制台手动申请按钮、基于 StormATC MIT 的业务复用评估与端到端流程回归。

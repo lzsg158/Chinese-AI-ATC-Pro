@@ -1,5 +1,7 @@
 # Chinese AI ATC Pro
 
+**开源许可：AGPL-3.0-or-later。** 本项目程序及移植部分按 [LICENSE](LICENSE) 发布，第三方来源及修改记录见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。发布包的 `SOURCE.txt` 指向对应提交的完整项目源码。仅供飞行模拟使用，不作担保。
+
 中文 AI 空中交通管制插件，目标平台为 **Microsoft Flight Simulator 2024（MSFS 2024）**。
 
 > 当前仓库是从零建立的开发原型。当前代码实现确定性中文通话解析与保守型回复规则；它还不是可连接 MSFS 2024 的完整插件。

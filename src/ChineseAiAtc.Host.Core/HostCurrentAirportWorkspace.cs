@@ -17,7 +17,8 @@ public enum HostCurrentAirportState
     MappingUnavailable,
     Unmatched,
     Ambiguous,
-    Identified
+    Identified,
+    FacilityIdentified
 }
 
 public sealed record HostCurrentAirportPosition(
@@ -74,6 +75,9 @@ public sealed record HostCurrentAirportObservation(
     IReadOnlyList<HostCurrentAirportRoute> Routes)
 {
     public bool IsIdentified => State == HostCurrentAirportState.Identified;
+    // Display-only geometry must not bypass any existing ATC/permission checks.
+    public bool CanLoadFacilityMap => State is HostCurrentAirportState.Identified
+        or HostCurrentAirportState.FacilityIdentified;
 
     /// <summary>PC-01 dynamic identification status (identified/ambiguous/
     /// conflict/facility-unavailable/...), reported verbatim; null when no
@@ -113,6 +117,7 @@ public sealed class HostCurrentAirportWorkspace
         double Longitude,
         double ElevationFeet);
 
+    private readonly bool _runtimeOnly;
     private readonly double _radiusNauticalMiles;
     private readonly TimeSpan _maxTelemetryAge;
     private readonly List<VerifiedAirport> _verifiedAirports = [];
@@ -140,7 +145,7 @@ public sealed class HostCurrentAirportWorkspace
         FrequencyPlan? frequencyPlan = null,
         double radiusNauticalMiles = DefaultRadiusNauticalMiles,
         TimeSpan? maxTelemetryAge = null,
-        string? mappingSource = null)
+        string? mappingSource = null, bool runtimeOnly = false)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(ledger);
@@ -155,6 +160,7 @@ public sealed class HostCurrentAirportWorkspace
             throw new ArgumentOutOfRangeException(nameof(maxTelemetryAge),
                 "Telemetry age limit must be positive.");
 
+        _runtimeOnly = runtimeOnly;
         _radiusNauticalMiles = radiusNauticalMiles;
         _maxTelemetryAge = age;
         _frequencyPlan = frequencyPlan;
@@ -328,16 +334,33 @@ public sealed class HostCurrentAirportWorkspace
                     livePositions, liveSectors, liveRoutes)
                     { DynamicIdentificationStatus = result.Status };
             }
+            if (result.Status == "unmatched-facility" && result.SimulatorFacilityConfirmed
+                && result.Airport is null && result.Facility is { RunwayCount: > 0, ElevationM: { } displayElevation } physical
+                && double.IsFinite(displayElevation)
+                && DistanceNauticalMiles(snapshot.Latitude, snapshot.Longitude, physical.Latitude, physical.Longitude) <= _radiusNauticalMiles
+                && (snapshot.IsOnGround || snapshot.AltitudeFeet <=
+                    displayElevation * 3.280839895013123 + DefaultMaxAltitudeAboveAirportFeet))
+            {
+                return new HostCurrentAirportObservation(HostCurrentAirportState.FacilityIdentified,
+                    null, physical.Name ?? physical.Ident, physical.Ident, physical.Region, physical.Name,
+                    DistanceNauticalMiles(snapshot.Latitude, snapshot.Longitude, physical.Latitude, physical.Longitude),
+                    nowUtc, $"已识别模拟器机场 {physical.Ident}（{physical.Name}）；可加载地图，暂无对应项目管制席位。",
+                    [], [], []) { DynamicIdentificationStatus = result.Status };
+            }
             if (result.Status is "ambiguous" or "conflict")
                 return Rejected(HostCurrentAirportState.Ambiguous,
                     "实时机场设施存在身份冲突或歧义，不加载机场数据。", nowUtc, result.Status);
             if (result.Status == "facility-incomplete")
                 return Rejected(HostCurrentAirportState.Unmatched,
                     "实时机场设施不完整，不加载机场数据。", nowUtc, result.Status);
-            if (_verifiedAirports.Count == 0)
+            if (_runtimeOnly || _verifiedAirports.Count == 0)
                 return Rejected(HostCurrentAirportState.Unmatched,
-                    "当前机场尚未识别，正在等待有效实时设施。", nowUtc, result.Status);
+                    $"当前机场尚未识别，实时设施状态：{result.Status}。", nowUtc, result.Status);
         }
+
+        if (_runtimeOnly)
+            return Rejected(HostCurrentAirportState.Unmatched,
+                "正在自动查询模拟器附近机场，无需扫描或导入映射账本。", nowUtc, "waiting-for-live-facility");
 
         if (_verifiedAirports.Count == 0)
         {

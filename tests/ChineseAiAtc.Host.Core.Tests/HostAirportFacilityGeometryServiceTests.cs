@@ -23,6 +23,80 @@ public sealed class HostAirportFacilityGeometryServiceTests
     ];
 
     [TestMethod]
+    public async Task SharedFacilityCache_IdentityAndThreeMapsUseOneNativeRequest()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "ChineseAiAtcBridge.exe");
+        File.WriteAllText(path, "fixture");
+        try
+        {
+            var calls = 0;
+            var now = DateTimeOffset.UtcNow;
+            var cache = new LocalTcAirportFacilityCache((_, args, _) =>
+            {
+                Assert.AreEqual("--airport-facility", args[0]);
+                calls++;
+                return Task.FromResult<IReadOnlyList<string>>(NativeRows);
+            }, () => now);
+            var identity = new HostPc01BridgeFacilitySource(path, cache.RunAsync);
+            Assert.IsTrue((await identity.QueryByIdentAsync("TST1")).IsComplete);
+            for (var i = 0; i < 3; i++)
+            {
+                var mapService = new HostAirportFacilityGeometryService(() => path, cache.RunAsync);
+                var map = await mapService.LoadAsync("TST1");
+                Assert.IsTrue(map.Succeeded, map.Message);
+                Assert.IsNotNull(map.Map);
+            }
+            Assert.AreEqual(1, calls, "recognition + maps must reuse the same complete native response");
+            now = now.AddMinutes(3);
+            Assert.IsTrue((await identity.QueryByIdentAsync("TST1")).IsComplete);
+            Assert.AreEqual(2, calls);
+            cache.Invalidate();
+            Assert.IsTrue((await identity.QueryByIdentAsync("TST1")).IsComplete);
+            Assert.AreEqual(3, calls);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [TestMethod]
+    public async Task IncompleteFacility_IsNotCached_AndFollowingQueryRecovers()
+    {
+        var calls = 0;
+        var cache = new LocalTcAirportFacilityCache((_, _, _) =>
+            Task.FromResult<IReadOnlyList<string>>(++calls == 1
+                ? NativeRows.Where(x => !x.Contains("\"kind\":\"parking\"")).ToArray() : NativeRows));
+        var first = await cache.RunAsync("bridge", ["--airport-facility", "TST1"], default);
+        Assert.IsFalse(Parse(first).Succeeded);
+        var second = await cache.RunAsync("bridge", ["--airport-facility", "TST1"], default);
+        Assert.IsTrue(Parse(second).Succeeded);
+        Assert.IsTrue(Parse(await cache.RunAsync("bridge", ["--airport-facility", "TST1"], default)).Succeeded);
+        Assert.AreEqual(2, calls);
+    }
+
+    [TestMethod]
+    public async Task ConcurrentRequestsShareResponse_AndGenerationChangeRejectsOldData()
+    {
+        var calls = 0;
+        var release = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cache = new LocalTcAirportFacilityCache((_, _, _) => { calls++; return release.Task; });
+        var first = cache.RunAsync("bridge", ["--airport-facility", "TST1"], default);
+        var second = cache.RunAsync("bridge", ["--airport-facility", "TST1"], default);
+        Assert.AreEqual(1, calls);
+        release.SetResult(NativeRows);
+        await Task.WhenAll(first, second);
+        Assert.AreEqual(1, calls);
+        cache.Invalidate();
+        release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var old = cache.RunAsync("bridge", ["--airport-facility", "TST1"], default);
+        cache.Invalidate();
+        release.SetResult(NativeRows);
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(async () => { await old; });
+        Assert.IsTrue(Parse(await cache.RunAsync("bridge", ["--airport-facility", "TST1"], default)).Succeeded);
+        Assert.AreEqual(3, calls);
+    }
+
+    [TestMethod]
     public void NativeConnectionAndFacilityRowsRenderAllAvailableLayers()
     {
         var result = Parse(NativeRows);

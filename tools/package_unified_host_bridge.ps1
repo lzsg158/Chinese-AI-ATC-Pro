@@ -68,8 +68,8 @@ $report = [ordered]@{
     error = $null
 }
 
-# Same required-file contract as HostUnifiedPackageManifestBuilder in
-# src/ChineseAiAtc.Host.Core (relative paths use forward slashes).
+# Base required-file contract from HostUnifiedPackageManifestBuilder, plus
+# AGPL source and license notices for new packages (relative paths use forward slashes).
 $requiredRelativePaths = @(
     'ChineseAiAtc.Host.exe',
     'ChineseAiAtc.Host.dll',
@@ -79,7 +79,10 @@ $requiredRelativePaths = @(
     'data/airport-catalog.json',
     'data/msfs-airport-mapping.json',
     'data/real-atc-airspace.json',
-    'data/frequency-plan.json'
+    'data/frequency-plan.json',
+    'LICENSE',
+    'THIRD_PARTY_NOTICES.md',
+    'SOURCE.txt'
 )
 $forbiddenFileNames = @('SimConnect.dll', 'SimConnect_internal.dll', 'SimConnect.msi')
 
@@ -186,6 +189,12 @@ try {
     New-Item -ItemType Directory -Path $bridgeDir -Force | Out-Null
     Copy-Item -LiteralPath $BridgePath -Destination (Join-Path $bridgeDir 'ChineseAiAtcBridge.exe') -Force
 
+    # Provide the AGPL corresponding source at the exact commit of this package.
+    Set-Content -LiteralPath (Join-Path $packageDir 'SOURCE.txt') -Encoding UTF8 -Value @(
+        'Chinese AI ATC Pro — AGPL-3.0-or-later; no warranty. See LICENSE, THIRD_PARTY_NOTICES.md.'
+        "Corresponding source and build scripts: https://github.com/lzsg158/Chinese-AI-ATC-Pro/tree/$CommitSha"
+        "Source archive: https://github.com/lzsg158/Chinese-AI-ATC-Pro/archive/$CommitSha.zip"
+    )
     $readme = @'
 Chinese AI ATC Pro - 一体化包 (Windows x64)
 
@@ -207,6 +216,7 @@ Chinese AI ATC Pro - 一体化包 (Windows x64)
   可用于核对包是否完整、是否被改动。
 
 说明
+- 本项目程序采用 AGPL-3.0-or-later。许可证与源码地址见 LICENSE、THIRD_PARTY_NOTICES.md、SOURCE.txt。
 - 打包成功不等于实机验证通过；真实 MSFS 连接须在 Windows 上实测。
 '@
     Set-Content -LiteralPath (Join-Path $packageDir 'README-运行说明.txt') -Value $readme -Encoding UTF8

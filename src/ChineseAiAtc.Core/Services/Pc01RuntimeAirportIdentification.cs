@@ -81,7 +81,12 @@ public sealed class Pc01RuntimeAirportIdentification
     public sealed record RuntimeIdentification(
         string Status, ProjectAirport? Airport, Pc01BridgeFacility? Facility,
         FrequencyAirport? Frequencies, double? DistanceNauticalMiles,
-        string Evidence, string Detail);
+        string Evidence, string Detail)
+    {
+        /// <summary>A unique simulator runway facility, independently of a project ATC binding.
+        /// This authorizes display of geometry only, never a station or clearance.</summary>
+        public bool SimulatorFacilityConfirmed { get; init; }
+    }
 
     /// <summary>Coverage is statistics only; it never gates operation.</summary>
     public sealed record Coverage(
@@ -199,14 +204,8 @@ public sealed class Pc01RuntimeAirportIdentification
             return new("bridge-unavailable", null, null, null, null, "none",
                 $"Bridge facility query not complete ({query.Status}): {query.Detail}");
 
-        var nearby = query.Facilities
-            .Where(f => ValidPosition(f.Latitude, f.Longitude)
-                && !string.IsNullOrWhiteSpace(f.Ident))
-            .Select(f => (Facility: f, Distance: Pc01DynamicAirportIdentification.DistanceNm(
-                latitude, longitude, f.Latitude, f.Longitude)))
-            .Where(x => x.Distance <= radiusNauticalMiles)
-            .OrderBy(x => x.Distance)
-            .ToList();
+        var nearby = LocalTcAirportCandidates.ByDistance(query.Facilities, latitude, longitude,
+            radiusNauticalMiles).ToList();
         if (nearby.Count == 0)
             return new("facility-unavailable", null, null, null, null, "bridge-nearby",
                 "No simulator facility within radius; airport may be missing in scenery.");
@@ -291,9 +290,20 @@ public sealed class Pc01RuntimeAirportIdentification
             if (matched.Count == 0)
                 return new("facility-unavailable", null, null, null, null,
                     "bridge-nearby", "No confirmed facility within radius.");
-            var nearest = matched[0];
+            // LocalTC chooses the nearest runway-equipped airport, not the nearest helipad.
+            // Retain the project mismatch status, but make a unique actual simulator airport
+            // available for display when there is no conflicting/ambiguous candidate.
+            var nearest = matched.FirstOrDefault(x => x.Facility.HasUsableRunway);
+            if (nearest.Match is null) nearest = matched[0];
+            var physicalConfirmed = nearest.Match.Status == "unmatched-facility"
+                && nearest.Facility.HasUsableRunway && nearest.Facility.ElevationM is { } elevation
+                && double.IsFinite(elevation) && !string.IsNullOrWhiteSpace(nearest.Facility.Name)
+                && !matched.Any(x => !ReferenceEquals(x.Facility, nearest.Facility)
+                    && (x.Facility.HasUsableRunway || x.Match.Status is "conflict" or "ambiguous")
+                    && x.Distance <= nearest.Distance + AmbiguityMarginNauticalMiles);
             return new(nearest.Match.Status, null, nearest.Facility, null,
-                nearest.Distance, "bridge-nearby", nearest.Match.Detail);
+                nearest.Distance, "bridge-nearby", nearest.Match.Detail)
+                { SimulatorFacilityConfirmed = physicalConfirmed };
         }
         var top = usable[0];
         // Failed candidates' list coordinates are approximate. Account for
@@ -325,7 +335,8 @@ public sealed class Pc01RuntimeAirportIdentification
         return new("identified", top.Match.Airport, top.Facility,
             FrequenciesFor(top.Match.Airport), top.Distance, top.Match.Evidence,
             $"Identified at runtime from Bridge facility ({top.Facility.NormalizedSource} scenery); no ledger required. "
-            + $"Skipped {skipped} out-of-scope nearby facilities.");
+            + $"Skipped {skipped} out-of-scope nearby facilities.")
+            { SimulatorFacilityConfirmed = true };
     }
 
     /// <summary>

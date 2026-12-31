@@ -89,6 +89,24 @@ public sealed class Pc01RuntimeAirportIdentificationTests
     }
 
     [TestMethod]
+    public async Task ActualSimulatorAirportWithoutProjectBinding_IsDisplayOnly()
+    {
+        var (service, bridge) = Fixture();
+        var actual = Facility("ZAAA", "模拟器新增机场", 30, 110, 2);
+        bridge.Nearby = Complete(actual, Facility("ZXXX", "无跑道设施", 30, 110, 0),
+            Facility("J@", "invalid", 30, 110));
+        var result = await service.IdentifyCurrentAsync(30, 110);
+        Assert.AreEqual("unmatched-facility", result.Status);
+        Assert.IsTrue(result.SimulatorFacilityConfirmed);
+        Assert.AreEqual("ZAAA", result.Facility!.Ident);
+        Assert.IsNull(result.Airport);
+        Assert.IsNull(result.Frequencies);
+        bridge.Nearby = Complete(actual, Facility("ZBBB", "另一个机场", 30.001, 110));
+        var ambiguous = await service.IdentifyCurrentAsync(30, 110);
+        Assert.IsFalse(ambiguous.SimulatorFacilityConfirmed);
+    }
+
+    [TestMethod]
     public async Task NewUserNoLedger_IdentifiesFromBridgeFacilityAndAssociatesFrequencies()
     {
         var (service, bridge) = Fixture(withLedger: false);

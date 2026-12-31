@@ -947,3 +947,7 @@ METAR 链路分为三层：
 `telemetry_stale` 本身不立即触发进程重启：Bridge 仍可能在同一 SimConnect 会话恢复有效采样，Host 继续按单调时钟使旧样本失效。进程退出或启动失败才由 supervisor 触发进程级重启。取消 supervisor 时停止重试并只清理自己拥有的 Bridge 子进程，不关闭 MSFS。
 
 该服务的单元测试只证明进程监督状态机、退避重试、取消及旧数据隔离；它不替代真实 Windows/MSFS 2024 的 SimConnect 断线恢复测试，也不证明 Coherent METAR provider 或 CommBus 实际收发。桌面 Host 尚需在正式集成时提供会话工厂及最新场景审核状态。
+
+### 2026-12-31 · 实时机场设施共享（LocalTC 移植）
+
+`MainWindow` 创建会话级 `LocalTcAirportFacilityCache` → `HostPc01BridgeFacilitySource` 的附近/详情查询 → `LocalTcAirportCandidates` / `Pc01RuntimeAirportIdentification` → `HostCurrentAirportWorkspace`；三个地图入口使用同一个 `RunAsync` 缓存回包，按其原有严格解析器投影几何。`CanLoadFacilityMap` 是显示能力，`IsIdentified` 仍代表项目管制绑定。Cache 双重解析成功才保存，失败可重试，保留原 Bridge 独立设施查询机制（不是单连接重构）。PC-01 的历史扫描/账本仅用于独立核验。

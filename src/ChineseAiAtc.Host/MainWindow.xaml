@@ -785,6 +785,8 @@
                                         </StackPanel>
                                         <Button Style="{StaticResource ToolButton}" Content="高级设置..." ToolTip="连接、会话与技术诊断工具，普通飞行不需要；包含一键诊断、自动化联动控制台、许可审核预览、外部航班、音频队列控制台与功能目录"
                                                 Click="AdvancedSettingsButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="开源许可与源码..."
+                                                Click="OpenSourceNoticeButton_Click" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>

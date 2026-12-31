@@ -2132,3 +2132,7 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 ## 2026-12-30 · PC-11 ATIS 天气自动联动（离线）
 
 - 新增 HostAtisWeatherLinkage：Bridge 机场 METAR 可用观测自动发布 ATIS 版次，内容变化才换版，缺失/过期/未验证/异地不发布不沿用；ATIS 窗口 5 秒自动刷新接 Bridge，手动快照保留高级模式。新增 2 测试（新版次/未变化/修订、缺失不发布）；WPF 构建 0 警告 0 错误；反射运行器 Host.Core 540 通过、19 失败为运行器未执行 TestInitialize 的既有环境伪失败，CI vstest 为准。真实天气/TTS/实机待 PC-11，6/22 保留，PC-11 仍部分。
+
+### 2026-12-31 · 开源机场设施移植回归（待 CI）
+
+新增 `ActualSimulatorAirportWithoutProjectBinding_IsDisplayOnly`、`RuntimeOnlyWorkspace_DisplaysUniqueSimulatorAirportWithoutGrantingAtc`、`SharedFacilityCache_IdentityAndThreeMapsUseOneNativeRequest`、`IncompleteFacility_IsNotCached_AndFollowingQueryRecovers`、`ConcurrentRequestsShareResponse_AndGenerationChangeRejectsOldData`。覆盖实际身份无项目绑定、歧义拒绝、管制授权隔离、三地图共用成功回包、TTL/代次失效和失败重新查询。当前执行环境未安装 .NET SDK；C# 测试及 WPF 构建以 GitHub Acceptance CI 为准。真实游戏设施、地图和 SDK 运行不是这些测试的通过结论。
