@@ -1736,3 +1736,10 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 #### 管制主动下降（ControllerDescent）
 
 `HostDialogueWorkspace.TryAutomaticDescentAsync` 由已绑定的本机实时 TOD 窗口触发。可信 Host 可显式注册 `HostDescentClearanceObservation`；候选目标必须绑定计划版本、已验证区调航段、Bridge process/generation/flight、现行发送电台及新鲜下降通道安全证据。Core 审核与独立授权分别复核 `DescentClearanceValues`、`DescentSafetyEvidence`、交通状态；仅允许巡航区调中文下降，不提供任何设备写入。默认桌面未注册该安全证据生产者，缺证拒绝；不是可对外宣称实机完成的功能。
+
+#### 主动下降：独立通道证据与交通高度包络（2027-01-01）
+
+- `TrafficSeparationEvaluator.EvaluateDescentEnvelope(telemetry, traffic, policy, targetAltitudeFeet)` 独立对完整 SimConnect 交通快照中的本机与每一目标比较：在配置的预测时域内检查目标轨迹是否同时进入水平冲突区和当前高度至目标高度的整个高度带（含配置的垂直余量），不沿用当前垂直速度来判断下降安全。正常 1 倍速、明确未暂停、同进程/代次、完整且新鲜的样本及足够覆盖半径都是必要条件。未知不转换为满足，冲突拒绝；此模型不证明预测时域外或第三方交通覆盖。
+- `HostDescentClearanceObservation` 不再接受调用方自报交通状态；独立通道生产者只提供目标和已审核地形/程序安全底限，可提供 `EvidenceDetail`。Host 用实时包络结果及其原样本接收时间形成交通审计证据。
+- `HostReviewedDescentCorridorSource` 接收由独立审核者显式注册的通道记录。记录必须与完整计划指纹 `ComputePlanSha256`、原项目路线/区调段 ID、审核时间窗口和地理进入范围精确匹配；两份地形/程序证据引用须明确且不同，不能用同名记录重复授权。进入范围最大 5 NM，与现有 TOD 投影最大偏差保持一致，仅是保守模拟器门限。重复、过期、无匹配、计划变化或低于审核底限均不得生成观察。
+- `HostOperationalClearanceHostSource` 同一次捕获使用同一遥测样本；`TryAttachFromData` 与 MainWindow 可显式传入已审核通道生产者和独立的 `TrafficSeparationPolicy`。旧委托与新生产者不得同时配置。默认发行构造仍没有独立审核记录及已批准交通参数，故保持主动下降缺证拒绝；不是自动生成地形或程序证明的功能。无设备写入。

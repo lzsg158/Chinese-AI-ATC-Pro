@@ -38,7 +38,7 @@ public sealed class TrafficSeparationEvaluatorTests
         var trackJson = track.HasValue
             ? JsonSerializer.Serialize(track.Value)
             : "null";
-        var json = $$"""{"type":"telemetry","source":"MSFS2024_SIMCONNECT","seq":{{sequence}},"generation":{{generation}},"elapsedSeconds":{{elapsed}},"lat":{{latitude}},"lon":{{longitude}},"altitudeFt":{{altitude}},"groundSpeedKt":{{speed}},"verticalFpm":{{verticalSpeed}},"onGround":{{onGround.ToString().ToLowerInvariant()}},"trackDeg":{{trackJson}}}""";
+        var json = $$"""{"type":"telemetry","source":"MSFS2024_SIMCONNECT","seq":{{sequence}},"generation":{{generation}},"elapsedSeconds":{{elapsed}},"lat":{{latitude}},"lon":{{longitude}},"altitudeFt":{{altitude}},"groundSpeedKt":{{speed}},"verticalFpm":{{verticalSpeed}},"onGround":{{onGround.ToString().ToLowerInvariant()}},"trackDeg":{{trackJson}},"paused":false,"simRate":1}""";
         return new BridgeTelemetryObservation(process, generation, sequence, json);
     }
 
@@ -85,6 +85,70 @@ public sealed class TrafficSeparationEvaluatorTests
             invalidCount, duplicateCount, complete, complete, false, false,
             complete ? "complete" : "incomplete",
             targets, receivedAt ?? Stopwatch.GetTimestamp());
+    }
+
+    [TestMethod]
+    public void DescentChecksTrafficAtIntermediateAltitudesNotJustCurrentOrTarget()
+    {
+        var process = Guid.NewGuid();
+        var own = User(process, altitude: 33000);
+        var traffic = Snapshot(process, [Target(altitude: 29000)]);
+        Assert.AreEqual(TrafficProjectionStatus.NoConflictWithinProjection,
+            Evaluator.Evaluate(own, traffic, Policy).Status);
+        var evaluated = Evaluator.EvaluateDescentEnvelope(own, traffic, Policy, 26000);
+        Assert.AreEqual(TrafficProjectionStatus.ConflictPredicted, evaluated.Status);
+        Assert.AreEqual(1, evaluated.ComparedPairCount);
+        Assert.AreEqual(1, evaluated.Conflicts.Count);
+    }
+
+    [TestMethod]
+    public void DescentChecksMovingTargetEnteringVerticalBand()
+    {
+        var process = Guid.NewGuid();
+        var own = User(process, altitude: 33000);
+        var intoBand = Snapshot(process, [Target(altitude: 24000, verticalSpeed: 3000)]);
+        Assert.AreEqual(TrafficProjectionStatus.ConflictPredicted,
+            Evaluator.EvaluateDescentEnvelope(own, intoBand, Policy, 26000).Status);
+        var below = Snapshot(process, [Target(altitude: 24000)]);
+        Assert.AreEqual(TrafficProjectionStatus.NoConflictWithinProjection,
+            Evaluator.EvaluateDescentEnvelope(own, below, Policy, 26000).Status);
+    }
+
+    [TestMethod]
+    public void DescentDoesNotTreatMissingStaleOrUnboundTrafficAsClear()
+    {
+        var process = Guid.NewGuid();
+        var own = User(process, altitude: 33000);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown,
+            Evaluator.EvaluateDescentEnvelope(own, Snapshot(process, complete: false), Policy, 26000).Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown,
+            Evaluator.EvaluateDescentEnvelope(own, Snapshot(process, radius: 5000), Policy, 26000).Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown,
+            Evaluator.EvaluateDescentEnvelope(own, Snapshot(Guid.NewGuid()), Policy, 26000).Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown,
+            Evaluator.EvaluateDescentEnvelope(own, Snapshot(process, receivedAt: Stopwatch.GetTimestamp()
+                - 10 * Stopwatch.Frequency), Policy, 26000).Status);
+        Assert.AreEqual(TrafficProjectionStatus.Unknown,
+            Evaluator.EvaluateDescentEnvelope(own, Snapshot(process, radius: double.NaN), Policy, 26000).Status);
+        Assert.AreEqual(TrafficSeparationEvaluationReason.DescentTargetInvalid,
+            Evaluator.EvaluateDescentEnvelope(own, Snapshot(process), Policy, 34000).Reason);
+        Assert.AreEqual(TrafficProjectionStatus.NoConflictWithinProjection,
+            Evaluator.EvaluateDescentEnvelope(own, Snapshot(process), Policy, 26000).Status);
+    }
+
+    [TestMethod]
+    public void DescentRequiresKnownUnpausedNormalSimulationRate()
+    {
+        var process = Guid.NewGuid();
+        var own = User(process, altitude: 33000);
+        foreach (var json in new[] { own.Json.Replace("\"paused\":false", "\"paused\":true"),
+            own.Json.Replace("\"paused\":false", "\"paused\":null"),
+            own.Json.Replace("\"simRate\":1", "\"simRate\":4"),
+            own.Json.Replace("\"simRate\":1", "\"simRate\":null") })
+        {
+            Assert.AreEqual(TrafficProjectionStatus.Unknown,
+                Evaluator.EvaluateDescentEnvelope(own with { Json = json }, Snapshot(process), Policy, 26000).Status);
+        }
     }
 
     [TestMethod]

@@ -5212,3 +5212,10 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - ControllerDescent 仅限中文区调巡航，关联当前会话、已确认计划版本、经项目频率计划验证的区调航段、发送电台、目标高度；独立下降通道地形/程序最低安全高度及交通预测必须同一飞行、来源可信且新鲜；不得以当前高度的线性交通预测或 OFP 计划高度冒充。
 - HostOperationalClearanceHostSource、HostOperationalClearanceComposition 支持显式注册 HostDescentClearanceObservation 可信生产者。目前桌面默认仍未具备沿下降通道地形/程序/交通独立证明生产者，因此默认只触发审核并明确报告缺证，**不签发真实 MSFS 主动下降许可**。后续接入自动生产者，不要求用户扫描/手填。
 - 复诵必须包含准确下降方向与目标高度；错误、否定、保持、上升、额外航向/速度等拒绝；自动复诵生成同一明确下降语句。无实机语音/COM/飞机控制验收，不增加 PC 通过计数。
+
+### 2027-01-01 · 下降许可接续与下一步（待 CI）
+
+- 远程基线 `e39672c`；恢复原未推送本地提交 `181aff8` 及其 5 个未提交文件，独立副本工作，不覆盖原工作区。后续仅 main，lin 已授权推送与 CI 全部通过后发布。
+- 调用链：MainWindow 显式注册经独立审核通道来源、交通策略 → HostOperationalClearanceComposition → HostOperationalClearanceHostSource（同次捕获计划、区调、遥测）→ HostReviewedDescentCorridorSource → HostOperationalClearanceDataSource 独立下降交通包络 → 原 OperationalClearanceGate / 确定性授权 / 中文下降复诵。日常默认未注册来源，不会签发无证下降。
+- 审核记录需来自独立地形通道、适用程序约束的实有审核证据，不从 OFP、自机所在点地形或静态示例推断。在本批中只建立来源适配及匹配规则，不包含真实审核记录或全域地形服务；交通预测也仅覆盖当前真实 SimConnect 枚举和显式配置时域。5 NM 为进入范围保守上限，与 TOD 投影匹配，不是现实管制标准。
+- 本地无 dotnet；Python 回归 6+11 通过、diff 检查通过；C# 全量以 CI 为准。后续必须落实可分发/可审核的地形与程序通道数据生产者、审核交通策略、自主重评及真实 MSFS 下滑与播报验证。不得修改实机通过计数。

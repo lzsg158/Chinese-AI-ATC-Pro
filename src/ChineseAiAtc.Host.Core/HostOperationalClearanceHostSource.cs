@@ -26,6 +26,7 @@ public sealed class HostOperationalClearanceHostSource
     private readonly Func<string, HostClearanceGroundObservation?>? _ground;
     private readonly Func<string, HostDepartureClearanceObservation?>? _departureClearance;
     private readonly Func<string, HostDescentClearanceObservation?>? _descentClearance;
+    private readonly HostReviewedDescentCorridorSource? _reviewedDescentCorridors;
     private readonly Func<string, LiveAirportFacilityReceiver?>? _facilityReceiver;
     private readonly Func<string, LiveAirportEvidence?>? _facilityEvidence;
     private readonly HostWeatherWorkspace _weatherWorkspace = new();
@@ -50,7 +51,8 @@ public sealed class HostOperationalClearanceHostSource
         Func<DateTimeOffset>? utcNow = null,
         Func<HostClearanceSessionSnapshot, bool>? sessionAllowed = null,
         Func<string, HostDepartureClearanceObservation?>? departureClearance = null,
-        Func<string, HostDescentClearanceObservation?>? descentClearance = null)
+        Func<string, HostDescentClearanceObservation?>? descentClearance = null,
+        HostReviewedDescentCorridorSource? reviewedDescentCorridors = null)
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -65,7 +67,10 @@ public sealed class HostOperationalClearanceHostSource
         _radio = radio;
         _ground = ground;
         _departureClearance = departureClearance;
+        if (descentClearance is not null && reviewedDescentCorridors is not null)
+            throw new ArgumentException("Only one trusted descent source may be registered.");
         _descentClearance = descentClearance;
+        _reviewedDescentCorridors = reviewedDescentCorridors;
         _facilityReceiver = facilityReceiver;
         _facilityEvidence = facilityEvidence;
         _utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
@@ -99,6 +104,13 @@ public sealed class HostOperationalClearanceHostSource
                 Invoke(_weather), Invoke(_metar), now, source: HostWeatherWorkspace.DefaultSource);
             var receiver = _facilityReceiver?.Invoke(sessionId);
             var evidence = _facilityEvidence?.Invoke(sessionId);
+            var telemetry = Invoke(_telemetry);
+            var descent = _descentClearance?.Invoke(sessionId);
+            if (_reviewedDescentCorridors is not null && _airspacePlan is not null && _frequencyPlan is not null)
+            {
+                var route = RealAtcRouteResolver.Resolve(_airspacePlan, originId, destinationId, _frequencyPlan);
+                descent = _reviewedDescentCorridors.Capture(session, telemetry, route, now);
+            }
             return new HostOperationalClearanceInputs
             {
                 Session = session,
@@ -109,9 +121,9 @@ public sealed class HostOperationalClearanceHostSource
                 FrequencyPlan = _frequencyPlan,
                 Ground = _ground?.Invoke(sessionId),
                 DepartureClearance = _departureClearance?.Invoke(sessionId),
-                DescentClearance = _descentClearance?.Invoke(sessionId),
+                DescentClearance = descent,
                 Weather = weatherSnapshot,
-                Telemetry = Invoke(_telemetry),
+                Telemetry = telemetry,
                 Traffic = Invoke(_traffic),
                 FacilityReceiver = receiver,
                 FacilityEvidence = evidence,

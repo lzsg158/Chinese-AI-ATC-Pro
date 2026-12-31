@@ -57,7 +57,8 @@ public enum TrafficSeparationEvaluationReason
     TelemetryInvalid,
     SampleTimeMisaligned,
     AircraftTrackUnavailable,
-    TargetSampleInvalid
+    TargetSampleInvalid,
+    DescentTargetInvalid
 }
 
 public sealed record TrafficConflictPair(
@@ -123,7 +124,21 @@ public sealed class TrafficSeparationEvaluator
     public TrafficSeparationAssessment Evaluate(
         BridgeTelemetryObservation? userTelemetry,
         BridgeTrafficObservation? traffic,
-        TrafficSeparationPolicy policy)
+        TrafficSeparationPolicy policy) =>
+        EvaluateCore(userTelemetry, traffic, policy, null);
+
+    /// <summary>Simulation-only projection of the whole proposed altitude band,
+    /// not the aircraft's present vertical rate. Uses the native complete traffic
+    /// observations and the same freshness/coverage checks as the ordinary model.
+    /// The horizontal track is still linear; this is not a real-world standard.</summary>
+    public TrafficSeparationAssessment EvaluateDescentEnvelope(
+        BridgeTelemetryObservation? userTelemetry, BridgeTrafficObservation? traffic,
+        TrafficSeparationPolicy policy, int targetAltitudeFeet) =>
+        EvaluateCore(userTelemetry, traffic, policy, targetAltitudeFeet);
+
+    private TrafficSeparationAssessment EvaluateCore(
+        BridgeTelemetryObservation? userTelemetry, BridgeTrafficObservation? traffic,
+        TrafficSeparationPolicy policy, int? descentTargetFeet)
     {
         ArgumentNullException.ThrowIfNull(policy);
         if (!policy.IsValid)
@@ -137,7 +152,8 @@ public sealed class TrafficSeparationEvaluator
             || traffic.CurrentAgeSeconds > policy.MaximumSnapshotAgeSeconds)
             return Unknown(TrafficSeparationEvaluationReason.TrafficSnapshotStale);
 
-        if (traffic.ProcessInstance != userTelemetry.ProcessInstance
+        if (userTelemetry.ProcessInstance == Guid.Empty || userTelemetry.Generation == 0
+            || userTelemetry.Sequence == 0 || traffic.ProcessInstance != userTelemetry.ProcessInstance
             || traffic.Generation != userTelemetry.Generation
             || userTelemetry.Sequence < traffic.BaseTelemetrySequence
             || userTelemetry.Sequence - traffic.BaseTelemetrySequence > 10)
@@ -167,6 +183,7 @@ public sealed class TrafficSeparationEvaluator
             || requestToAssessmentSeconds < 0
             || requestToAssessmentSeconds > policy.MaximumAlignmentSeconds + policy.MaximumSnapshotAgeSeconds
             || traffic.ObservedElapsedSeconds - traffic.RequestElapsedSeconds > policy.MaximumAlignmentSeconds
+            || !double.IsFinite(traffic.RadiusMeters)
             || traffic.RadiusMeters < Math.Max(
                 policy.RequiredCoverageRadiusMeters, coverageRequiredForHorizon)
             || traffic.RequestElapsedSeconds < 0
@@ -175,7 +192,8 @@ public sealed class TrafficSeparationEvaluator
             || !double.IsFinite(traffic.ObservedElapsedSeconds))
             return Unknown(TrafficSeparationEvaluationReason.TrafficSnapshotIncomplete);
 
-        if (!TryReadUserAircraft(userTelemetry, policy.MovingTrackMinimumGroundSpeedKnots, out var user))
+        if (!TryReadUserAircraft(userTelemetry, policy.MovingTrackMinimumGroundSpeedKnots, out var user,
+                requireNormalSimulation: descentTargetFeet.HasValue))
             return Unknown(TrafficSeparationEvaluationReason.TelemetryInvalid);
 
         if (Math.Abs(traffic.ObservedElapsedSeconds - user.SampleElapsedSeconds)
@@ -249,14 +267,33 @@ public sealed class TrafficSeparationEvaluator
 
         var conflicts = new List<TrafficConflictPair>();
         var comparedPairs = 0;
-        for (var first = 0; first < projected.Length; first++)
+        if (descentTargetFeet is int targetFeet)
         {
-            for (var second = first + 1; second < projected.Length; second++)
+            var own = projected[0];
+            if (own.OnGround || targetFeet <= 0 || targetFeet >= user.AltitudeFeet
+                || targetFeet >= own.AltitudeFeet || !double.IsFinite(own.AltitudeFeet))
+                return Unknown(TrafficSeparationEvaluationReason.DescentTargetInvalid);
+            // Check every height in the entire descent interval. Do not assume
+            // the pilot starts descending now or follows a chosen vertical rate.
+            var top = Math.Max(user.AltitudeFeet, own.AltitudeFeet);
+            for (var i = 1; i < projected.Length; i++)
             {
                 comparedPairs++;
-                var conflict = FindConflict(projected[first], projected[second], policy);
-                if (conflict is not null)
-                    conflicts.Add(conflict);
+                var conflict = FindDescentConflict(own, projected[i], targetFeet, top, policy);
+                if (conflict is not null) conflicts.Add(conflict);
+            }
+        }
+        else
+        {
+            for (var first = 0; first < projected.Length; first++)
+            {
+                for (var second = first + 1; second < projected.Length; second++)
+                {
+                    comparedPairs++;
+                    var conflict = FindConflict(projected[first], projected[second], policy);
+                    if (conflict is not null)
+                        conflicts.Add(conflict);
+                }
             }
         }
 
@@ -274,7 +311,7 @@ public sealed class TrafficSeparationEvaluator
     private static bool TryReadUserAircraft(
         BridgeTelemetryObservation observation,
         double movingTrackMinimumKnots,
-        out Aircraft aircraft)
+        out Aircraft aircraft, bool requireNormalSimulation = false)
     {
         aircraft = null!;
         try
@@ -294,6 +331,12 @@ public sealed class TrafficSeparationEvaluator
                 || !TryBoolean(root, "onGround", out var onGround))
                 return false;
 
+            // Bridge and target elapsed times are wall-clock based. At a
+            // paused or accelerated/unknown simulation rate the descent model
+            // must not interpret these seconds as aircraft trajectory seconds.
+            if (requireNormalSimulation && (!TryBoolean(root, "paused", out var paused) || paused
+                || !TryDouble(root, "simRate", out var simRate) || Math.Abs(simRate - 1.0) > 1e-6))
+                return false;
             var hasTrack = TryNullableDouble(root, "trackDeg", out var track);
             if (!hasTrack && speed > movingTrackMinimumKnots)
                 return false;
@@ -441,6 +484,35 @@ public sealed class TrafficSeparationEvaluator
             verticalAtClosest,
             timeToClosest,
             timeToConflict);
+    }
+
+    private static TrafficConflictPair? FindDescentConflict(ProjectedAircraft own,
+        ProjectedAircraft other, double bottomFeet, double topFeet, TrafficSeparationPolicy policy)
+    {
+        var east = other.EastMeters - own.EastMeters;
+        var north = other.NorthMeters - own.NorthMeters;
+        var ve = other.EastVelocityMetersPerSecond - own.EastVelocityMetersPerSecond;
+        var vn = other.NorthVelocityMetersPerSecond - own.NorthVelocityMetersPerSecond;
+        var horizontal = HorizontalConflictInterval(east, north, ve, vn,
+            policy.AirborneMinimumHorizontalMeters, policy.PredictionHorizonSeconds);
+        if (horizontal is null) return null;
+        var mid = (bottomFeet + topFeet) / 2;
+        // Intersection of a moving target with the entire ownship altitude band
+        // expanded by the configured simulation separation minimum.
+        var vertical = VerticalConflictInterval(other.AltitudeFeet - mid,
+            other.VerticalVelocityFeetPerSecond, (topFeet - bottomFeet) / 2 + policy.AirborneMinimumVerticalFeet,
+            policy.PredictionHorizonSeconds);
+        if (vertical is null) return null;
+        var firstConflict = Math.Max(horizontal.Value.Start, vertical.Value.Start);
+        if (firstConflict > Math.Min(horizontal.Value.End, vertical.Value.End)) return null;
+        var relativeSpeedSq = Square(ve) + Square(vn);
+        var closest = relativeSpeedSq < Epsilon ? 0 : Math.Clamp(-(east * ve + north * vn) / relativeSpeedSq,
+            0, policy.PredictionHorizonSeconds);
+        var otherHeight = other.AltitudeFeet + other.VerticalVelocityFeetPerSecond * closest;
+        var bandDistance = Math.Max(0, Math.Max(bottomFeet - otherHeight, otherHeight - topFeet));
+        return new TrafficConflictPair(own.Identifier, other.Identifier, false,
+            Math.Sqrt(Square(east + ve * closest) + Square(north + vn * closest)),
+            bandDistance, closest, firstConflict);
     }
 
     private static Interval? HorizontalConflictInterval(

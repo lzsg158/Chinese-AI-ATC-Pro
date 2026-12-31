@@ -46,16 +46,20 @@ public sealed record HostDepartureClearanceObservation(
     DepartureClearanceValues Values);
 
 /// <summary>Independent controller source must verify the descent corridor, including
-/// terrain, applicable procedure constraints and traffic through the proposed altitude
-/// change. A clear current-level projection or the OFP TOD alone is insufficient.</summary>
+/// terrain and applicable procedure constraints. The production source independently
+/// evaluates native traffic through the proposed altitude band; OFP TOD alone is insufficient.</summary>
 public sealed record HostDescentClearanceObservation(string Source, string SessionId,
     Guid ProcessInstance, ulong Generation, ulong FlightSequence, DateTimeOffset ObservedAtUtc,
-    DescentClearanceValues Values, int MinimumSafeAltitudeFeet, TrafficSeparationStatus TrafficStatus);
+    DescentClearanceValues Values, int MinimumSafeAltitudeFeet)
+{
+    public string? EvidenceDetail { get; init; }
+}
 
 public sealed record HostOperationalClearancePolicy
 {
     public bool TrustDescentClearanceSource { get; init; }
     public string? TrustedDescentClearanceSource { get; init; }
+    public TrafficSeparationPolicy? DescentTrafficSeparation { get; init; }
     public bool TrustDepartureClearanceSource { get; init; }
     public string? TrustedDepartureClearanceSource { get; init; }
     public bool TrustGroundSource { get; init; }
@@ -89,9 +93,12 @@ public sealed record HostOperationalClearancePolicy
                 || !PositiveOrNull(MaximumGustKnots, 300))
                 return false;
 
+            if (DescentTrafficSeparation is { IsValid: false }) return false;
+
             if (TrustDescentClearanceSource
                 && (string.IsNullOrWhiteSpace(TrustedDescentClearanceSource)
-                    || TrustedDescentClearanceSource.Length > 128))
+                    || TrustedDescentClearanceSource.Length > 128
+                    || DescentTrafficSeparation is not { IsValid: true }))
                 return false;
 
             if (TrustDepartureClearanceSource
@@ -414,7 +421,26 @@ public sealed class HostOperationalClearanceDataSource
             || !IsFresh(active.ObservedAt, now, _policy.MaximumRadioAge)) return false;
 
         var safety = new DescentSafetyEvidence(values, ownship.AltitudeFeet, observation.MinimumSafeAltitudeFeet);
-        if (!safety.IsValid || !Enum.IsDefined(observation.TrafficStatus)) return false;
+        if (!safety.IsValid || _policy.DescentTrafficSeparation is not { } trafficPolicy
+            || inputs.Traffic is not { } liveTraffic) return false;
+        var traffic = new TrafficSeparationEvaluator().EvaluateDescentEnvelope(
+            telemetry, liveTraffic, trafficPolicy, values.TargetAltitudeFeet);
+        var trafficStatus = traffic.Status switch
+        {
+            TrafficProjectionStatus.NoConflictWithinProjection when traffic.Conflicts.Count == 0 &&
+                traffic.Reason == TrafficSeparationEvaluationReason.NoConflictWithinConfiguredModel
+                => TrafficSeparationStatus.Satisfied,
+            TrafficProjectionStatus.ConflictPredicted when traffic.Conflicts.Count > 0
+                => TrafficSeparationStatus.Conflict,
+            _ => TrafficSeparationStatus.Unknown
+        };
+        if (trafficStatus == TrafficSeparationStatus.Unknown) return false;
+        // The original traffic sample receipt time is carried into the audit;
+        // rereading a cached snapshot cannot make it look fresh.
+        var trafficAge = liveTraffic.CurrentAgeSeconds;
+        if (!double.IsFinite(trafficAge) || trafficAge < 0 || trafficAge > _policy.MaximumInputAge.TotalSeconds)
+            return false;
+        var trafficObservedAt = now - TimeSpan.FromSeconds(trafficAge);
         var airportId = resolution.DestinationAirportId;
         var fields = new AtcPhraseologyClearanceContext
         {
@@ -427,15 +453,16 @@ public sealed class HostOperationalClearanceDataSource
             SessionId = session.SessionId, Callsign = session.Callsign,
             AirportId = airportId, ObservedAtUtc = now,
             ActiveStation = session.ActiveStation, CurrentFlightPhase = session.CurrentFlightPhase,
-            ActiveRadioVerified = true, DescentSafety = safety, TrafficStatus = observation.TrafficStatus,
+            ActiveRadioVerified = true, DescentSafety = safety, TrafficStatus = trafficStatus,
             Provenance = new Dictionary<OperationalEvidenceField, OperationalEvidenceProvenance>
             {
                 [OperationalEvidenceField.ActiveRadio] = new("BridgeRadioTelemetry", active.ObservedAt,
                     OperationalEvidenceTrust.Trusted, $"activeFrequencyMHz={segment.FrequencyMHz:0.###}"),
                 [OperationalEvidenceField.DescentClearance] = new(observation.Source, observation.ObservedAtUtc,
-                    OperationalEvidenceTrust.Trusted),
-                [OperationalEvidenceField.TrafficStatus] = new(observation.Source, observation.ObservedAtUtc,
-                    OperationalEvidenceTrust.Trusted, "descent corridor traffic assessment")
+                    OperationalEvidenceTrust.Trusted, observation.EvidenceDetail),
+                [OperationalEvidenceField.TrafficStatus] = new("TrafficSeparationEvaluator.DescentEnvelope",
+                    trafficObservedAt, OperationalEvidenceTrust.Trusted,
+                    $"native traffic; pairs={traffic.ComparedPairCount}; conflicts={traffic.Conflicts.Count}")
             }
         };
         state = new CapturedState(new HostClearanceInstructionCandidate(context, airportId, fields,

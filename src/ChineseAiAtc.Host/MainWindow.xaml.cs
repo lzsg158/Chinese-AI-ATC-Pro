@@ -172,7 +172,9 @@ public partial class MainWindow : Window
     public MainWindow(bool enableLiveBridgeRadioHandoff, HostSpeechAdapters? speechAdapters = null,
         Func<string, HostSpeechRadioBinding?>? speechRadioSource = null,
         HostAccountCloudLinkage? preauthenticatedAccountCloud = null,
-        string? speechCompositionMessage = null)
+        string? speechCompositionMessage = null,
+        HostReviewedDescentCorridorSource? reviewedDescentCorridors = null,
+        TrafficSeparationPolicy? descentTrafficPolicy = null)
     {
         InitializeComponent();
         AiCandidateCheckBox.Content = _aiCandidate.CheckboxLabel;
@@ -385,7 +387,9 @@ public partial class MainWindow : Window
             weather: () => _bridgeSupervisor?.LatestWeather,
             metar: () => _bridgeSupervisor?.LatestMetar,
             radio: ReadClearanceRadioObservation,
-            sessionAllowed: IsClearanceOwnshipSession);
+            sessionAllowed: IsClearanceOwnshipSession,
+            reviewedDescentCorridors: reviewedDescentCorridors,
+            descentTrafficPolicy: descentTrafficPolicy);
 
         // Default startup installs only the fail-closed workspace. A caller can
         // explicitly opt into the live Bridge V2 controller composition; data,

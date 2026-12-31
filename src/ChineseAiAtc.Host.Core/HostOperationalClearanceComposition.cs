@@ -31,7 +31,9 @@ public static class HostOperationalClearanceComposition
         Func<HostClearanceSessionSnapshot, bool>? sessionAllowed = null,
         string? userLedgerPath = null,
         Func<string, HostDescentClearanceObservation?>? descentClearance = null,
-        string? trustedDescentSource = null)
+        string? trustedDescentSource = null,
+        TrafficSeparationPolicy? descentTrafficPolicy = null,
+        HostReviewedDescentCorridorSource? reviewedDescentCorridors = null)
     {
         try
         {
@@ -60,18 +62,25 @@ public static class HostOperationalClearanceComposition
 
             var source = new HostOperationalClearanceHostSource(workspace, catalog, airspace, frequency,
                 ids, currentAirport, telemetry, traffic, weather, metar, radio,
-                sessionAllowed: sessionAllowed, descentClearance: descentClearance);
+                sessionAllowed: sessionAllowed, descentClearance: descentClearance,
+                reviewedDescentCorridors: reviewedDescentCorridors);
             // No trusted ground/facility producer or explicit weather/traffic limits yet.
             // Read-only feeds are captured but unknown evidence must not authorize anything.
             if (!Attach(workspace, source, new HostOperationalClearancePolicy
                 {
                     TrustRadioObservation = radio is not null && sessionAllowed is not null,
-                    TrustDescentClearanceSource = descentClearance is not null && sessionAllowed is not null
-                        && !string.IsNullOrWhiteSpace(trustedDescentSource),
-                    TrustedDescentClearanceSource = trustedDescentSource
+                    TrustDescentClearanceSource = sessionAllowed is not null
+                        && (reviewedDescentCorridors is not null || (descentClearance is not null
+                            && !string.IsNullOrWhiteSpace(trustedDescentSource))),
+                    TrustedDescentClearanceSource = reviewedDescentCorridors is not null
+                        ? HostReviewedDescentCorridorSource.SourceName : trustedDescentSource,
+                    DescentTrafficSeparation = descentTrafficPolicy
                 }))
                 throw new InvalidOperationException("许可运行时未能挂载。");
-            message = "生产许可运行时已组合；缺失的地面、设施等证据保持未知。";
+            message = "生产许可运行时已组合；缺失的地面、设施等证据保持未知。"
+                + (reviewedDescentCorridors is null && descentClearance is null
+                    ? " 未配置独立下降通道来源，主动下降许可保持关闭。"
+                    : " 主动下降仍须通过实时交通和独立授权审核。");
             return true;
         }
         catch (Exception error)

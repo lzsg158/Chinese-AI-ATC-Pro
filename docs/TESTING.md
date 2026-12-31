@@ -2145,3 +2145,9 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 ### 2026-12-31 · 导航兼容第一批回归（新增，CI 待执行）
 
 FlightTodAdvisoryTests：五分钟/一分钟、偏航/逆向/已过/非巡航、缺失重复交叉 TOD、跨日界线、计算点不作为真实航点；HostLiveNavigationAdvisoryTests：真实 Bridge 协议样本跑道/进近回包完整性、仅查询起降机场、未知 FMS 明示、重复播报与待复诵抑制；SimBriefNavlogParserTests 扩展可选字段与跑道归一化。当前环境仅执行 Python 发布校验 6/6 与 Bridge 报告校验 11/11，C# 和 Windows 构建以 CI 为准；模拟器、FMS、实际语音仍待实机。
+
+### 2027-01-01 · 下降许可可信通道与实时交通回归
+
+- Core `TrafficSeparationEvaluatorTests`：中间高度目标、进入高度带的移动目标、无冲突、缺失/不完整/过期/跨进程、覆盖不足/非法半径、非法目标高度、暂停/未知/非正常模拟速度。
+- Host `HostAutomaticDescentTests`：已审核通道来源正例经真实 HostSource 捕获、当前计划与区调航段绑定、通道过期/重复/位置不匹配/程序改变、低于最低安全高度、Bridge 交通缺失/冲突/跨代次、错误电台、独立审批和精确下降复诵。
+- 本地环境无 dotnet，未执行 C# 测试/构建；`python3 tests/test_verify_update_release.py` 6/6，`python3 tests/test_review_bridge_report.py` 11/11，`git diff --check` 通过。正式验收以 main 对应提交的 Linux/Windows CI 结果为准；Windows/MSFS 实机、真实审核通道数据不在本批验收。
