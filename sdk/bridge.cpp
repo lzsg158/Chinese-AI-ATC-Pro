@@ -12,6 +12,7 @@
 #include "pushback_protocol.hpp"
 #include "weather.hpp"
 #include "coherent_metar.hpp"
+#include "terrain_query.hpp"
 #include "traffic.hpp"
 #include <atomic>
 #include <cstddef>
@@ -65,6 +66,7 @@ struct Api {
     decltype(&::SimConnect_TransmitClientEvent) SimConnect_TransmitClientEvent{};
     decltype(&::SimConnect_SubscribeToSystemEvent) SimConnect_SubscribeToSystemEvent{};
     decltype(&::SimConnect_SubscribeToCommBusEvent) SimConnect_SubscribeToCommBusEvent{};
+    decltype(&::SimConnect_CallCommBusEvent) SimConnect_CallCommBusEvent{};
 };
 
 inline Api api;
@@ -256,6 +258,9 @@ inline bool tryLoad(const std::string& candidate) {
     resolve("SimConnect_TransmitClientEvent", resolved.SimConnect_TransmitClientEvent);
     resolve("SimConnect_SubscribeToSystemEvent", resolved.SimConnect_SubscribeToSystemEvent);
     resolve("SimConnect_SubscribeToCommBusEvent", resolved.SimConnect_SubscribeToCommBusEvent);
+    // Optional: terrain query must not disable existing simulator functions.
+    resolved.SimConnect_CallCommBusEvent = reinterpret_cast<decltype(resolved.SimConnect_CallCommBusEvent)>(
+        GetProcAddress(loaded, "SimConnect_CallCommBusEvent"));
     if (!complete) {
         FreeLibrary(loaded);
         return false;
@@ -526,6 +531,70 @@ template<class T> std::string shortField(const T& field) {
     auto str = reader.ascii(sizeof field);
     while (!str.empty() && str.back() == ' ') str.pop_back();
     return str;
+}
+
+// Isolated short-lived read-only connection: no telemetry/control side effects.
+int queryTerrainSamples(int argc, char** argv) {
+    auto fail = [](const char* code) { status(code); return 3; };
+    if (argc < 4 || argc > 3 + static_cast<int>(terrain_query::maximum_points))
+        return fail("terrain_invalid_request");
+    const std::string_view id = argv[2];
+    std::vector<std::string_view> points;
+    for (int i = 3; i < argc; ++i) points.emplace_back(argv[i]);
+    const auto request = terrain_query::request(id, points);
+    if (!request) return fail("terrain_invalid_request");
+    if (!simconnect_runtime::api.SimConnect_CallCommBusEvent) return fail("terrain_commbus_unavailable");
+    struct Connection {
+        HANDLE handle{};
+        ~Connection() { if (handle) SimConnect_Close(handle); }
+    } connection;
+    if (FAILED(SimConnect_Open(&connection.handle, "Chinese AI ATC Pro Terrain", nullptr, 0, nullptr, 0)))
+        return fail("terrain_open_failed");
+    constexpr DWORD eventId = 0x2500;
+    const auto deadline = Clock::now() + 8s;
+    bool sent = false;
+    while (!stopping && Clock::now() < deadline) {
+        SIMCONNECT_RECV* p{}; DWORD size{};
+        if (FAILED(SimConnect_GetNextDispatch(connection.handle, &p, &size)) || !p) {
+            Sleep(5); continue;
+        }
+        if (size < sizeof(SIMCONNECT_RECV) || p->dwSize > size || p->dwSize < sizeof(SIMCONNECT_RECV))
+            return fail("terrain_bad_packet");
+        if (p->dwID == SIMCONNECT_RECV_ID_QUIT || p->dwID == SIMCONNECT_RECV_ID_EXCEPTION)
+            return fail("terrain_connection_failed");
+        if (p->dwID == SIMCONNECT_RECV_ID_OPEN) {
+            if (sent) return fail("terrain_duplicate_open");
+            if (FAILED(SimConnect_SubscribeToCommBusEvent(connection.handle, eventId, terrain_query::result_event))
+                || FAILED(simconnect_runtime::api.SimConnect_CallCommBusEvent(connection.handle,
+                    terrain_query::request_event, SIMCONNECT_COMM_BUS_BROADCAST_TO_JS,
+                    static_cast<DWORD>(request->size() + 1), request->c_str())))
+                return fail("terrain_request_failed");
+            sent = true;
+            status("connected");
+        } else if (sent && p->dwID == SIMCONNECT_RECV_ID_COMM_BUS) {
+            constexpr auto offset = offsetof(SIMCONNECT_RECV_COMM_BUS, rgData);
+            if (p->dwSize <= offset) continue;
+            const auto* event = reinterpret_cast<const SIMCONNECT_RECV_COMM_BUS*>(p);
+            if (event->uEventID != eventId) continue;
+            const auto payload = coherent_metar::bounded_single_packet_payload(event->dwEntryNumber,
+                event->dwOutOf, std::string_view(reinterpret_cast<const char*>(p), p->dwSize), offset);
+            if (!payload) continue;
+            const auto result = terrain_query::response(*payload, id, points.size());
+            if (!result) continue;
+            std::ostringstream json;
+            json << "{\"type\":\"terrainSamples\",\"source\":\"MSFS2024_COHERENT_PROFILE_CUT\",\"requestId\":";
+            quoted(json, id);
+            json << ",\"unit\":\"metersAMSL\",\"elevations\":[" << std::setprecision(17);
+            for (std::size_t i = 0; i < result->size(); ++i) {
+                if (i) json << ',';
+                json << (*result)[i];
+            }
+            json << "]}";
+            line(json.str());
+            return 0;
+        }
+    }
+    return fail("terrain_timeout");
 }
 
 int queryNavigationFixes(int argc, char** argv) {
@@ -2198,6 +2267,8 @@ int main(int argc, char** argv) {
         }
         return queryNavigation(ident, std::string_view(argv[1]) == "--airport-navigation");
     }
+    if (argc >= 2 && std::string_view(argv[1]) == "--terrain-samples")
+        return queryTerrainSamples(argc, argv);
     if (argc >= 3 && std::string_view(argv[1]) == "--navigation-fixes")
         return queryNavigationFixes(argc, argv);
     Runtime runtime;

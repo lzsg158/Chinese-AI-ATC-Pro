@@ -449,3 +449,7 @@ AOP I-1 中国机场名称与 ICAO 标识；所有设施、坐标及几何计数
 `--airport-navigation <ICAO>` 增读每个程序航段的 APPROACH_ALT_DESC、ALTITUDE1/2、APPROACH_SPEED_DESC、SPEED_LIMIT（SDK 高度原始单位 m、速度 KIAS）。按完整父子树传输，未知浮点值输出 null。旧运行时拒绝新增字段时，Host 在同一有界请求时限内尝试 `--airport-navigation-basic`，保存原来水平路径检查，未知限制不当作无限制。SimBrief OFP 读取 altitude_feet 与 ind_airspeed（不使用地速或真空速代替 IAS）。唯一程序、跑道、过渡组合及唯一顺序绑定时才逐段比对，重名/重复点/额外受限航段、非定点终止航段和缺失值保留未核验。
 
 容差仅用于数值舍入（高度 1 ft、IAS 0.5 kt）；范围取 SDK 返回两边界的较小/较大值。主窗口通过原有 HostLiveAirportNavigationReader 导航兼容检查显示符合、冲突、不限、未核验及具体差异，返回结构化 DepartureProcedure/ArrivalProcedure 结果。此处对比的是规划值与模拟器设施限制，不从 OFP 推断发布限制、不代表机载 FMS 或实机程序已核验、不自动改计划、不签发下降或着陆许可。新增 Core 6 条、Host.Core 3 条回归；本地 C++ 查询定义测试通过，完整 CI 和游戏实机验证另计。
+
+### MSFS 2024 terrain observations
+
+`--terrain-samples <request-id> <lat,lon> ...` (1–20 points) uses a dedicated, read-only connection and a registered simulator-side adapter; see [integration notes](../panel/TERRAIN-INTEGRATION.md). A valid result is ordered metres AMSL; absence, invalid data and timeout are failures, not zero terrain. The optional CallCommBusEvent runtime export does not affect existing commands. No terrain safety/clearance authorization is inferred.

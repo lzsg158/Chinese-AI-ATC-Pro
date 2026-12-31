@@ -114,6 +114,10 @@ public partial class MainWindow : Window
     private HostClearanceAttemptStatus? _lastAutomaticDescentStatus;
     private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan)? _navigationCheck;
     private bool _navigationCheckInFlight;
+    private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan)? _terrainCheck;
+    private bool _terrainCheckInFlight;
+    private DateTimeOffset _nextTerrainCheckUtc;
+    private string? _lastTerrainMessage;
     private DateTimeOffset _nextNavigationCheckUtc;
     private string? _lastNavigationCheckMessage;
     private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan,
@@ -2667,6 +2671,7 @@ public partial class MainWindow : Window
             _speech.PublishDescentAdvisory(summary.AircraftKey, plan, advisory);
         }
 
+        ObserveDescentTerrain(telemetry, summary, plan, flight, snapshot);
         ObserveAutomaticDescent(telemetry, summary, plan, flight, snapshot);
         ObserveAutomaticLanding(telemetry,summary,plan,flight,snapshot);
         var context = (telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
@@ -2716,6 +2721,50 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) { /* stale/cancelled query is not navigation evidence */ }
         finally { _navigationCheckInFlight = false; }
+    }
+
+    private void ObserveDescentTerrain(BridgeTelemetryObservation telemetry, AtcSessionSummary summary,
+        ActiveFlightPlan plan, ulong flight, AircraftSnapshot snapshot)
+    {
+        if (_terrainCheckInFlight || _activeBridgePath is not { } path
+            || summary.ActiveStation != AtcStation.Center
+            || (FlightTodAdvisoryService.Estimate(plan, snapshot, summary.CurrentFlightPhase) is null
+                && !FlightTodAdvisoryService.IsAtDescentWindow(plan, snapshot, summary.CurrentFlightPhase))) return;
+        var same = _terrainCheck is { } previous && previous.Process == telemetry.ProcessInstance
+            && previous.Generation == telemetry.Generation && previous.Flight == flight
+            && previous.Session == summary.SessionId && ReferenceEquals(previous.Plan, plan);
+        if (same && DateTimeOffset.UtcNow < _nextTerrainCheckUtc) return;
+        if (!same) _lastTerrainMessage = null;
+        _terrainCheck = (telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
+        _nextTerrainCheckUtc = DateTimeOffset.UtcNow.AddMinutes(1);
+        _terrainCheckInFlight = true;
+        _ = CheckDescentTerrainAsync(path, telemetry, summary, plan, flight);
+    }
+
+    private async Task CheckDescentTerrainAsync(string path, BridgeTelemetryObservation original,
+        AtcSessionSummary summary, ActiveFlightPlan plan, ulong flight)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var reader = new HostLiveDescentTerrainReader(_airportFacilityCache.RunAsync);
+            var result = await reader.ReadAsync(path, plan, timeout.Token);
+            var latest = _bridgeSupervisor?.LatestTelemetry;
+            if (_closing || latest is null || latest.ProcessInstance != original.ProcessInstance
+                || latest.Generation != original.Generation
+                || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var sequence)
+                || sequence != flight || !IsCurrentBridgeOwnship(summary.Callsign)
+                || _workspace.GetSummary(summary.AircraftKey)?.SessionId != summary.SessionId
+                || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)) return;
+            if (result.Available) _nextTerrainCheckUtc = DateTimeOffset.MaxValue;
+            if (!string.Equals(_lastTerrainMessage, result.Message, StringComparison.Ordinal))
+            {
+                _lastTerrainMessage = result.Message;
+                AppendLog(result.Message);
+            }
+        }
+        catch (OperationCanceledException) { /* incomplete query is never clearance evidence */ }
+        finally { _terrainCheckInFlight = false; }
     }
 
     private void ObserveAutomaticDescent(BridgeTelemetryObservation telemetry, AtcSessionSummary summary,

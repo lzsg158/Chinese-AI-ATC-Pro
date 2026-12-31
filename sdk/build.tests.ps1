@@ -7,6 +7,8 @@ $requiredTokens = @(
     'SIMCONNECT_RECV_COMM_BUS',
     'SIMCONNECT_RECV_LIST_TEMPLATE',
     'SimConnect_SubscribeToCommBusEvent',
+    'SimConnect_CallCommBusEvent',
+    'SIMCONNECT_COMM_BUS_BROADCAST_TO_JS',
     'SIMCONNECT_STRINGV',
     'dwEntryNumber',
     'dwOutOf',

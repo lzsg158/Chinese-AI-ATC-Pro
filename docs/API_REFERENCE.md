@@ -1743,3 +1743,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `HostDescentClearanceObservation` 不再接受调用方自报交通状态；独立通道生产者只提供目标和已审核地形/程序安全底限，可提供 `EvidenceDetail`。Host 用实时包络结果及其原样本接收时间形成交通审计证据。
 - `HostReviewedDescentCorridorSource` 接收由独立审核者显式注册的通道记录。记录必须与完整计划指纹 `ComputePlanSha256`、原项目路线/区调段 ID、审核时间窗口和地理进入范围精确匹配；两份地形/程序证据引用须明确且不同，不能用同名记录重复授权。进入范围最大 5 NM，与现有 TOD 投影最大偏差保持一致，仅是保守模拟器门限。重复、过期、无匹配、计划变化或低于审核底限均不得生成观察。
 - `HostOperationalClearanceHostSource` 同一次捕获使用同一遥测样本；`TryAttachFromData` 与 MainWindow 可显式传入已审核通道生产者和独立的 `TrafficSeparationPolicy`。旧委托与新生产者不得同时配置。默认发行构造仍没有独立审核记录及已批准交通参数，故保持主动下降缺证拒绝；不是自动生成地形或程序证明的功能。无设备写入。
+
+#### MSFS 地形离散取样（2027-01-01）
+
+- `HostLiveDescentTerrainReader.PlanPoints/ReadAsync`：基于已激活且唯一 TOD 的 OFP 几何，严格完整批次返回 `HostDescentTerrainResult`，含计划 SHA-256、点坐标及米 AMSL 高程；最高观测海拔仅用于日志。MainWindow 按当前本机/TOD 触发并在结果返回时重核连接、飞行及计划。
+- `--terrain-samples`：独立 SimConnect 连接通过 `ChineseAiAtc.Terrain.Request.v1` 发单包，等关联的 `ChineseAiAtc.Terrain.Result.v1`，8 秒超时。传输 `ATCTERRAIN1|<32 lowercase hex>|lat,lon;...`，回包值以逗号分隔；成功输出 connected + terrainSamples JSONL。可用性不影响现有 Bridge 功能。
+- 游戏端模块依赖官方 JS_LISTENER_PROFILE_CUT 与 CommBus，见 `panel/TERRAIN-INTEGRATION.md`；当前 ZIP 仅附集成源码，未安装游戏仪表。点样本不能替代独立走廊复核，也不构成自动下降许可。

@@ -1,3 +1,10 @@
+## 2027-01-01 · MSFS 地形取样与下降诊断（未进行实机验收）
+
+- 依据 MSFS 2024 官方 Profile Cut / CommBus SDK，新增 `--terrain-samples` 独立只读 Bridge 查询、游戏端 JavaScript 适配器及 Host 严格批次解析器。每批 1–20 点，按请求 ID、来源、单位、结果数量绑定；超时、缺项、重复、错误单位或断连拒绝整批，任何失败不生成默认海拔。
+- MainWindow 从当前本机、已激活飞行计划和 TOD 预告/窗口进入取样：沿 OFP 计划下降点前 5 至后 25 NM 每 5 NM 取中心/左右各 5 NM 的点，共 21 点；按当前进程、连接代次、飞行序号、会话和计划重新核对后，仅显示最高观测海拔；游戏程序高度/速度比对继续使用已有唯一程序路径报告。
+- 采样是开发侧选择的诊断窗口，不是连续地形/障碍物证明，也不是已审查程序或下降安全高度。无独立通道审查与获批交通间隔政策时，默认主动下降许可继续拒绝。未修改机场/频率数据或飞机控制。
+- 一体化包包含 panel 集成源码与说明，不是已安装可运行的 Community 包。后续须完成游戏仪表部署与 MSFS 2024 实测，验证响应单位/顺序、断线和地景兼容，并确认连续地形、障碍及程序证据方案。PC 验收计数不变。CI 待实际运行确认。
+
 ## 2026-12-30 · PC-21 可选自动推出离线落地（共享实例联动，未实机验证）
 
 - 共享实例+主窗口驱动：此前每次打开模态推出窗口都新建 `HostAutoPushbackWorkspace`，关窗即丢自动模式/去重/停止能力，同一许可重开可重复 START，推出中接管不可达也不撤销。现在 `MainWindow` 构造期建唯一共享工作区（key 固定 `BridgeUserAircraftSessionTracker.AircraftKey`）并经薄封装 `HostPushbackLinkage`（重入守卫、状态/文案跃迁回调记日志、`Revoke`）由现有 500ms Bridge timer 驱动 `ObserveAndAutoStartAsync`；断连/未连接/无遥测分支也 `Observe`/`Revoke` 撤销。`PushbackButton` 只把同一实例交给非模态单实例复用的 `PushbackWindow`（窗口定时器只观察渲染），XAML 仅文案最小改（手动不需勾选自动、关窗不取消）。未改全局 UI 布局，未碰 PC-01，未改 PUSHBACK 协议。
