@@ -2136,3 +2136,8 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 ### 2026-12-31 · 开源机场设施移植回归（待 CI）
 
 新增 `ActualSimulatorAirportWithoutProjectBinding_IsDisplayOnly`、`RuntimeOnlyWorkspace_DisplaysUniqueSimulatorAirportWithoutGrantingAtc`、`SharedFacilityCache_IdentityAndThreeMapsUseOneNativeRequest`、`IncompleteFacility_IsNotCached_AndFollowingQueryRecovers`、`ConcurrentRequestsShareResponse_AndGenerationChangeRejectsOldData`。覆盖实际身份无项目绑定、歧义拒绝、管制授权隔离、三地图共用成功回包、TTL/代次失效和失败重新查询。当前执行环境未安装 .NET SDK；C# 测试及 WPF 构建以 GitHub Acceptance CI 为准。真实游戏设施、地图和 SDK 运行不是这些测试的通过结论。
+
+
+### 2026-12-31 · 快捷申请回归
+
+新增八种意图解析用例、未支持意图拒绝、独立呼号/注册号识别、缺少许可运行时的本机请求路由测试；待 CI 编译/回归，实际 Windows 点击操作未验证。

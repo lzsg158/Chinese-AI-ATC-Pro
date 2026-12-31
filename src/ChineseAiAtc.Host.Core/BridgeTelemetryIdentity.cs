@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ChineseAiAtc.Core.Services;
 
 namespace ChineseAiAtc.Host.Core;
 
@@ -37,6 +38,24 @@ public static class BridgeTelemetryIdentity
             return false;
         }
     }
+    /// <summary>Match the same aircraft identity, including simulator registrations
+    /// (e.g. N7378B), without claiming that they are airline aliases. Never accept
+    /// two different registrations or missing/unknown callsigns.</summary>
+    public static bool CallsignsMatch(string? observed, string? session)
+    {
+        if (AirlineCallsignCatalog.TryNormalizeCallsign(observed, out var actual)
+            && AirlineCallsignCatalog.TryNormalizeCallsign(session, out var expected))
+            return string.Equals(actual, expected, StringComparison.Ordinal);
+        static bool IsRegistration(string? value) => value is { Length: >= 2 and <= 16 }
+            && value.All(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9')
+            && value.Any(c => c is >= '0' and <= '9')
+            && value.Any(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z');
+        observed = observed?.Trim();
+        session = session?.Trim();
+        return IsRegistration(observed) && IsRegistration(session)
+            && string.Equals(observed, session, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// Reads the Bridge flight identity sequence. The field is required for simulator-backed
     /// session tracking; a missing, zero or malformed value is rejected.

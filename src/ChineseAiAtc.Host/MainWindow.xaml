@@ -604,6 +604,7 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
                                     <Grid>
@@ -629,7 +630,29 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <Border Grid.Row="1" Height="54" CornerRadius="27" Background="#081526"
+                                    <StackPanel x:Name="QuickRequestsPanel" Grid.Row="1" Margin="0,12,0,0">
+                                        <TextBlock Text="快捷申请" Foreground="#A9C0D8" FontSize="13" FontWeight="SemiBold" Margin="3,0,0,5" />
+                                        <UniformGrid Columns="4" Rows="2">
+                                            <Button Style="{StaticResource ToolButton}" Content="联系管制" Tag="CheckIn"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                            <Button Style="{StaticResource ToolButton}" Content="申请放行" Tag="RequestDepartureClearance"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                            <Button Style="{StaticResource ToolButton}" Content="申请推出" Tag="RequestPushback"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                            <Button Style="{StaticResource ToolButton}" Content="申请滑行" Tag="RequestTaxi"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                            <Button Style="{StaticResource ToolButton}" Content="准备起飞" Tag="ReadyForDeparture"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                            <Button Style="{StaticResource ToolButton}" Content="申请起飞" Tag="RequestTakeoff"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                            <Button Style="{StaticResource ToolButton}" Content="申请着陆" Tag="RequestLanding"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                            <Button Style="{StaticResource ToolButton}" Content="报告复飞" Tag="GoAround"
+                                                    Margin="3" MinHeight="34" Click="QuickAtcRequestButton_Click" />
+                                        </UniformGrid>
+                                    </StackPanel>
+
+                                    <Border Grid.Row="2" Height="54" CornerRadius="27" Background="#081526"
                                             BorderBrush="#22374E" BorderThickness="1" Padding="6,0,7,0"
                                             Margin="0,18,0,0">
                                         <Grid>

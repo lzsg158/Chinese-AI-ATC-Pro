@@ -1082,6 +1082,47 @@ public partial class MainWindow : Window
         await SubmitMessageAsync(null, byCallsign: true);
     }
 
+    private async void QuickAtcRequestButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isSending || _closing || sender is not Button { Tag: string tag }
+            || !Enum.TryParse<AtcIntent>(tag, out var intent)
+            || HostQuickAtcRequests.Message(intent) is not { } message)
+            return;
+        const string key = BridgeUserAircraftSessionTracker.AircraftKey;
+        var session = _workspace.GetSummary(key);
+        if (session is null || !IsCurrentBridgeOwnship(session.Callsign))
+        {
+            StatusText.Text = "请先连接模拟器，等待本机身份与实时遥测就绪。";
+            AppendLog(StatusText.Text);
+            return;
+        }
+        if (session.ActiveStation == AtcStation.Unknown)
+        {
+            StatusText.Text = "当前管制席位尚未就绪，请等待机场识别或检查电台。";
+            AppendLog(StatusText.Text);
+            return;
+        }
+        if (session.HasPendingReadback || session.PendingHandoffStation is not null)
+        {
+            StatusText.Text = "仍有待复诵或移交通话，请先完成当前通话。";
+            AppendLog(StatusText.Text);
+            return;
+        }
+        try
+        {
+            SelectSession(key);
+            // Use the typed, currently owned session key, not a guessed callsign
+            // or the arbitrary aircraft selected in the developer session grid.
+            await SubmitMessageAsync(key, byCallsign: false, recognizedMessage: message);
+        }
+        catch (Exception error)
+        {
+            StatusText.Text = "快捷申请处理失败，当前许可未确认。";
+            AppendLog(StatusText.Text);
+            HostFeatureDiagnostics.Record("快捷申请", error);
+        }
+    }
+
     private async Task SubmitMessageAsync(string? selectedAircraftKey, bool byCallsign,
         string? recognizedMessage = null, HostPilotMessageSource source = HostPilotMessageSource.Text)
     {
@@ -1234,20 +1275,24 @@ public partial class MainWindow : Window
         SelectSession(result.AircraftKey ?? selectedAircraftKey);
     }
 
-    private bool IsClearanceOwnshipSession(HostClearanceSessionSnapshot session)
+    private bool IsCurrentBridgeOwnship(string sessionCallsign)
     {
         var telemetry = _bridgeSupervisor?.LatestTelemetry;
-        var airport = _currentAirport?.Current;
-        var now = DateTimeOffset.UtcNow;
-        return session.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
+        return (_bridgeSupervisor?.CurrentSession as LiveAirportBridgeHost)?.IsConnected == true
             && telemetry is not null && telemetry.ProcessInstance == _lastBridgeProcess
             && telemetry.CurrentAgeSeconds is >= 0 and <= 2
             && BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var sequence)
             && sequence == _lastFlightSequence
             && BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
-            && AirlineCallsignCatalog.TryNormalizeCallsign(callsign, out var actual)
-            && AirlineCallsignCatalog.TryNormalizeCallsign(session.Callsign, out var expected)
-            && actual == expected
+            && BridgeTelemetryIdentity.CallsignsMatch(callsign, sessionCallsign);
+    }
+
+    private bool IsClearanceOwnshipSession(HostClearanceSessionSnapshot session)
+    {
+        var airport = _currentAirport?.Current;
+        var now = DateTimeOffset.UtcNow;
+        return session.AircraftKey == BridgeUserAircraftSessionTracker.AircraftKey
+            && IsCurrentBridgeOwnship(session.Callsign)
             && airport is { IsIdentified: true }
             && airport.EvaluatedAtUtc <= now && now - airport.EvaluatedAtUtc <= TimeSpan.FromSeconds(5);
     }
@@ -1347,6 +1392,7 @@ public partial class MainWindow : Window
             PttKeyText.Text = "快捷键 " + _radioPanel.Shortcuts.PttKey;
             ReadbackShortcutButton.Content = "复诵 " + _radioPanel.Shortcuts.ReadbackKey;
         }
+        QuickRequestsPanel.IsEnabled = !_isSending;
         MessageInput.IsEnabled = !_isSending;
         SendByCallsignButton.IsEnabled = !_isSending;
         AiCandidateCheckBox.IsEnabled = !_isSending && _aiCandidate.IsEnabled;
