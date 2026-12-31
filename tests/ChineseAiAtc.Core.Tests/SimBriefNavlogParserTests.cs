@@ -24,7 +24,7 @@ public sealed class SimBriefNavlogParserTests
               <fix>
                 <ident>BEKVI</ident><name>BEKVI</name><type>wpt</type>
                 <pos_lat>50.073356</pos_lat><pos_long>14.722358</pos_long>
-                <via_airway>DCT</via_airway><altitude_feet>32000</altitude_feet><stage>CRZ</stage>
+                <via_airway>DCT</via_airway><altitude_feet>32000</altitude_feet><ind_airspeed>285</ind_airspeed><true_airspeed>460</true_airspeed><stage>CRZ</stage>
                 <time_total>45</time_total><is_sid_star>0</is_sid_star>
               </fix>
               <fix>
@@ -44,12 +44,14 @@ public sealed class SimBriefNavlogParserTests
         Assert.AreEqual(14.722358, first.LongitudeDegrees!.Value, 0.000001);
         Assert.AreEqual("DCT", first.ViaAirway);
         Assert.AreEqual(32000d, first.PlannedAltitudeFeet!.Value);
+        Assert.AreEqual(285d, first.PlannedIndicatedAirspeedKnots!.Value);
         Assert.AreEqual("CRZ", first.Stage);
         Assert.AreEqual("45", first.PlannedElapsedTimeRaw);
         Assert.AreEqual(false, first.IsProcedure);
         var second = result.Fixes[1];
         Assert.IsNull(second.LatitudeDegrees);
         Assert.IsNull(second.LongitudeDegrees);
+        Assert.IsNull(second.PlannedIndicatedAirspeedKnots);
         Assert.IsTrue(result.Issues.Any(i => i.Code == "SIMBRIEF_NAVLOG_FIX_COORDINATE_MISSING"));
         Assert.IsTrue(result.Issues.Any(i => i.Code == "SIMBRIEF_NAVLOG_FIX_IDENT_MISSING"));
     }

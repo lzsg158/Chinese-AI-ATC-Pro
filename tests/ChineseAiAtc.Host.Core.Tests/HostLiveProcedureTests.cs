@@ -71,6 +71,68 @@ public sealed class HostLiveProcedureTests
         StringAssert.Contains(result.Message, "3/3");
     }
 
+    private static string[] RowsWithLimits()
+    {
+        var rows=Rows();
+        rows[4]=rows[4][..^1]+",\"altitudeDescriptor\":2,\"altitude1M\":2438.4,\"altitude2M\":null,\"speedDescriptor\":3,\"speedLimitKias\":250}";
+        rows[5]=rows[5][..^1]+",\"altitudeDescriptor\":4,\"altitude1M\":1524,\"altitude2M\":2133.6,\"speedDescriptor\":1,\"speedLimitKias\":210}";
+        rows[7]=rows[7][..^1]+",\"altitudeDescriptor\":0,\"altitude1M\":null,\"altitude2M\":null,\"speedDescriptor\":0,\"speedLimitKias\":0}";
+        return rows;
+    }
+
+    [TestMethod]
+    public async Task ActivePlanCarriesNativeRestrictionResultsThroughProductNavigationReader()
+    {
+        var reader=new HostLiveAirportNavigationReader((_,args,_)=>Task.FromResult<IReadOnlyList<string>>(
+            args[0]=="--airport-navigation"?RowsWithLimits():[]));
+        var result=await reader.CheckAsync("bridge",new SimBriefPlanResult
+        {
+            OriginIcao="TEST",Sid="ABCDE1A",PlannedDepartureRunway="09L",
+            Navlog=[Fix("FIXA",20) with { PlannedAltitudeFeet=7500,PlannedIndicatedAirspeedKnots=260 },
+                Fix("FIXB",21) with { PlannedAltitudeFeet=6000,PlannedIndicatedAirspeedKnots=210 },Fix("FIXC",22)]
+        },CancellationToken.None);
+        var limits=result.DepartureProcedure!.Constraints;
+        Assert.IsTrue(limits.UniquePath);
+        Assert.AreEqual(2,limits.Checks.Count(c=>c.Status==ProcedureConstraintStatus.Conflict));
+        Assert.AreEqual(2,limits.Checks.Count(c=>c.Status==ProcedureConstraintStatus.Within));
+        Assert.AreEqual(2,limits.Checks.Count(c=>c.Status==ProcedureConstraintStatus.NotRestricted));
+        StringAssert.Contains(result.Message,"FIXA");
+        StringAssert.Contains(result.Message,"高度：符合 1，冲突 1");
+    }
+
+    [TestMethod]
+    public async Task OlderRuntimeFallsBackToHorizontalWithoutPretendingRestrictionsAreKnown()
+    {
+        var calls=new List<string>();
+        var reader=new HostLiveAirportNavigationReader((_,args,_)=>{
+            calls.Add(args[0]);
+            return Task.FromResult<IReadOnlyList<string>>(args[0]=="--airport-navigation-basic"?Rows():[]);
+        });
+        var result=await reader.CheckAsync("bridge",new SimBriefPlanResult
+        {
+            OriginIcao="TEST",Sid="ABCDE1A",PlannedDepartureRunway="09L",
+            Navlog=[Fix("FIXA",20),Fix("FIXB",21),Fix("FIXC",22)]
+        },CancellationToken.None);
+        CollectionAssert.AreEqual(new[]{"--airport-facility","--airport-navigation","--airport-navigation-basic"},calls);
+        Assert.IsTrue(result.DepartureProcedure!.Constraints.UniquePath);
+        Assert.AreEqual(6,result.DepartureProcedure.Constraints.Checks.Count(c=>c.Status==ProcedureConstraintStatus.Unverified));
+        Assert.IsFalse(result.DepartureProcedure.Constraints.AllCompared);
+        StringAssert.Contains(result.Message,"3/3");
+    }
+
+    [TestMethod]
+    public void MalformedRestrictionNeverBecomesUnrestrictedAndDuplicateFieldsAreRejected()
+    {
+        var rows=RowsWithLimits();
+        rows[4]=rows[4].Replace("2438.4","null").Replace("\"speedDescriptor\":3","\"speedDescriptor\":99");
+        var parsed=HostLiveProcedureReader.Parse(rows,"TEST");
+        Assert.IsTrue(parsed.Available);
+        Assert.IsNull(parsed.Departures.Single().Runways.Single().Legs.Single().AltitudeLimit);
+        Assert.IsNull(parsed.Departures.Single().Runways.Single().Legs.Single().SpeedLimit);
+        rows[4]=rows[4][..^1]+",\"altitudeDescriptor\":0}";
+        Assert.IsFalse(HostLiveProcedureReader.Parse(rows,"TEST").Available);
+    }
+
     private static SimBriefNavlogFix Fix(string ident,double lon) =>
         new() { Identifier=ident, LatitudeDegrees=10, LongitudeDegrees=lon, IsProcedure=true, ViaAirway="ABCDE1A" };
 }

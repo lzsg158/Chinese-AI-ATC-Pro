@@ -7,13 +7,20 @@ using ChineseAiAtc.Core.Models;
 namespace ChineseAiAtc.Core.Services;
 
 public sealed record SimulatorProcedureLeg(string Fix, string Region, int FixType,
-    int LegType, double Latitude, double Longitude);
+    int LegType, double Latitude, double Longitude)
+{
+    public ProcedureLimit? AltitudeLimit { get; init; }
+    public ProcedureLimit? SpeedLimit { get; init; }
+}
 public sealed record SimulatorProcedureTransition(string Name, IReadOnlyList<SimulatorProcedureLeg> Legs);
 public sealed record SimulatorTerminalProcedure(string Name,
     IReadOnlyList<SimulatorProcedureTransition> Runways,
     IReadOnlyList<SimulatorProcedureTransition> Enroute,
     IReadOnlyList<SimulatorProcedureLeg> Common);
-public sealed record ProcedureComparison(string Message, IReadOnlyList<string> Candidates);
+public sealed record ProcedureComparison(string Message, IReadOnlyList<string> Candidates)
+{
+    public ProcedureConstraintReport Constraints { get; init; } = ProcedureConstraintReport.Unavailable;
+}
 
 public static class LocalTcProcedureCompatibility
 {
@@ -95,6 +102,7 @@ public static class LocalTcProcedureCompatibility
             return new($"{label} {planned} 游戏程序 {procedure.Name} 过渡组合过多；不自动替换。", names);
 
         int completePaths = 0, best = 0;
+        SimulatorProcedureLeg[]? uniquePath = null;
         foreach (var r in runwayPaths)
         foreach (var e in enroutePaths)
         {
@@ -103,20 +111,63 @@ public static class LocalTcProcedureCompatibility
             foreach (var leg in path)
             {
                 if (matched == ofp.Length) break;
-                var fix = ofp[matched];
-                if (leg.Fix.Length == 0 || !string.Equals(leg.Fix, fix.Identifier, StringComparison.OrdinalIgnoreCase)
-                    || fix.LatitudeDegrees is not double lat || fix.LongitudeDegrees is not double lon
-                    || !double.IsFinite(lat) || !double.IsFinite(lon)
-                    || Math.Abs(lat) > 90 || Math.Abs(lon) > 180
-                    || DistanceNm(lat, lon, leg.Latitude, leg.Longitude) > 1) continue;
-                matched++;
+                if (Matches(leg, ofp[matched])) matched++;
             }
             best = Math.Max(best, matched);
-            if (ofp.Length > 0 && matched == ofp.Length) completePaths++;
+            if (ofp.Length > 0 && matched == ofp.Length)
+            {
+                completePaths++;
+                uniquePath = completePaths == 1 ? path.ToArray() : null;
+            }
         }
+        var constraints = ProcedureConstraintReport.Unavailable;
+        if (completePaths == 1 && uniquePath is not null && !string.IsNullOrWhiteSpace(runway)
+            && UniqueAlignment(uniquePath, ofp) is { } indices)
+            constraints = SimulatorProcedureConstraintComparer.Compare(uniquePath, ofp, indices);
         var nameStatus = exact.Length == 1 ? "同名" : "旧/新版本或截短名称候选";
         return new($"{label} {planned} → 游戏 {procedure.Name}（{nameStatus}）；"
             + $"程序航点坐标顺序匹配 {best}/{ofp.Length}，符合的过渡组合 {completePaths}；"
-            + "未确认机载 FMS，保留原计划，不自动签发程序许可。", names);
+            + constraints.Message + " 未确认机载 FMS，保留原计划，不自动签发程序许可。", names)
+            { Constraints = constraints };
+    }
+
+    private static bool Matches(SimulatorProcedureLeg leg, SimBriefNavlogFix fix)
+    {
+        if (string.IsNullOrWhiteSpace(leg.Fix) || !string.Equals(leg.Fix, fix.Identifier, StringComparison.OrdinalIgnoreCase)
+            || fix.LatitudeDegrees is not double lat || fix.LongitudeDegrees is not double lon
+            || !double.IsFinite(lat) || !double.IsFinite(lon)
+            || !double.IsFinite(leg.Latitude) || !double.IsFinite(leg.Longitude)
+            || Math.Abs(lat)>90 || Math.Abs(lon)>180 || Math.Abs(leg.Latitude)>90 || Math.Abs(leg.Longitude)>180)
+            return false;
+        var expectedType = fix.PointType?.Trim().ToUpperInvariant() switch
+        {
+            "WPT" or "WAYPOINT" or "FIX" or "INT" or "INTERSECTION" => 'W',
+            "VOR" or "VORDME" or "VOR/DME" => 'V',
+            "NDB" => 'N',
+            "APT" or "AIRPORT" => 'A',
+            _ => '\0'
+        };
+        return (expectedType == '\0' || leg.FixType==expectedType)
+            && DistanceNm(lat,lon,leg.Latitude,leg.Longitude)<=1;
+    }
+
+    // The earliest and latest possible ordered embedding must agree. A fix
+    // repeated on a procedure can otherwise bind its plan value to the wrong leg.
+    private static int[]? UniqueAlignment(IReadOnlyList<SimulatorProcedureLeg> path,
+        IReadOnlyList<SimBriefNavlogFix> fixes)
+    {
+        var first = new int[fixes.Count];
+        int next=0;
+        for (int i=0; i<path.Count && next<fixes.Count; i++)
+            if (Matches(path[i],fixes[next])) first[next++]=i;
+        if (next!=fixes.Count) return null;
+        next=fixes.Count-1;
+        for (int i=path.Count-1; i>=0 && next>=0; i--)
+            if (Matches(path[i],fixes[next]))
+            {
+                if (first[next]!=i) return null;
+                next--;
+            }
+        return next == -1 ? first : null;
     }
 }

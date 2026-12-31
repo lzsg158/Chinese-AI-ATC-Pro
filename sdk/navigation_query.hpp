@@ -3,11 +3,15 @@
 #include <vector>
 
 namespace yunji::sim {
-inline std::vector<const char*> navigation_definition() {
+inline std::vector<const char*> navigation_definition(bool includeConstraints = true) {
     std::vector<const char*> fields{"OPEN AIRPORT", "ICAO", "REGION", "N_DEPARTURES", "N_ARRIVALS"};
     auto leg = [&] {
         fields.insert(fields.end(), {"OPEN APPROACH_LEG", "TYPE", "FIX_ICAO", "FIX_REGION",
-            "FIX_TYPE", "FIX_LATITUDE", "FIX_LONGITUDE", "CLOSE APPROACH_LEG"});
+            "FIX_TYPE", "FIX_LATITUDE", "FIX_LONGITUDE"});
+        if (includeConstraints)
+            fields.insert(fields.end(), {"APPROACH_ALT_DESC", "ALTITUDE1", "ALTITUDE2",
+                "APPROACH_SPEED_DESC", "SPEED_LIMIT"});
+        fields.push_back("CLOSE APPROACH_LEG");
     };
     auto procedure = [&](const char* open, const char* close) {
         fields.insert(fields.end(), {open, "NAME", "N_RUNWAY_TRANSITIONS",

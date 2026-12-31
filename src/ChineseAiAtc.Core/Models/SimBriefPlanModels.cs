@@ -43,6 +43,8 @@ public sealed record SimBriefNavlogFix
     public double? LongitudeDegrees { get; init; }
     public string? ViaAirway { get; init; }
     public double? PlannedAltitudeFeet { get; init; }
+    // OFP planning value only; neither a published speed limit nor a measured airspeed.
+    public double? PlannedIndicatedAirspeedKnots { get; init; }
     public string? PlannedElapsedTimeRaw { get; init; }
     public string? Stage { get; init; }
     public bool? IsProcedure { get; init; }

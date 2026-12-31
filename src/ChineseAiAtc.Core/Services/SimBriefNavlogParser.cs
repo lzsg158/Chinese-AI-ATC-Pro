@@ -57,6 +57,7 @@ public static class SimBriefNavlogParser
                 LongitudeDegrees = longitude,
                 ViaAirway = Read(element, "via_airway"),
                 PlannedAltitudeFeet = OptionalNumber(element, "altitude_feet", -2000, 100000),
+                PlannedIndicatedAirspeedKnots = OptionalNumber(element, "ind_airspeed", 1, 1500),
                 PlannedElapsedTimeRaw = Read(element, "time_total"),
                 Stage = Read(element, "stage"),
                 IsProcedure = Read(element, "is_sid_star") switch

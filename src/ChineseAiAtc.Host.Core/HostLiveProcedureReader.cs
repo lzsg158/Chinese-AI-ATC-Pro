@@ -25,7 +25,8 @@ public static class HostLiveProcedureReader
                 if (string.IsNullOrWhiteSpace(line)) continue;
                 using var document = JsonDocument.Parse(line);
                 var j = document.RootElement;
-                if (ended) return Failed();
+                if (ended || j.ValueKind != JsonValueKind.Object
+                    || j.EnumerateObject().GroupBy(p=>p.Name,StringComparer.Ordinal).Any(g=>g.Count()>1)) return Failed();
                 switch (S(j, "type"))
                 {
                     case "connection":
@@ -64,7 +65,13 @@ public static class HostLiveProcedureReader
                 if (!double.IsFinite(lat) || !double.IsFinite(lon) || Math.Abs(lat) > 90 || Math.Abs(lon) > 180)
                     throw new FormatException();
                 return new SimulatorProcedureLeg(S(r.Json,"fix"), S(r.Json,"region"), N(r.Json,"fixType"),
-                    N(r.Json,"legType"), lat, lon);
+                    N(r.Json,"legType"), lat, lon)
+                {
+                    AltitudeLimit = ProcedureLimit.FromSdk(OptionalInt(r.Json,"altitudeDescriptor"),
+                        OptionalNumber(r.Json,"altitude1M"), OptionalNumber(r.Json,"altitude2M"), true),
+                    SpeedLimit = ProcedureLimit.FromSdk(OptionalInt(r.Json,"speedDescriptor"),
+                        OptionalNumber(r.Json,"speedLimitKias"), null, false)
+                };
             }).ToArray();
             SimulatorTerminalProcedure Make(Row row) => new(S(row.Json,"name"),
                 Group(row,"runway","runways").Select(r => new SimulatorProcedureTransition(
@@ -85,6 +92,12 @@ public static class HostLiveProcedureReader
         return number.ToString("00", CultureInfo.InvariantCulture) + (designator switch
         { 0 => "", 1 => "L", 2 => "R", 3 => "C", 4 => "W", 5 => "A", 6 => "B", _ => "?" });
     }
+    private static int? OptionalInt(JsonElement j, string key) =>
+        j.TryGetProperty(key,out var value) && value.ValueKind==JsonValueKind.Number
+        && value.TryGetInt32(out var n) ? n : null;
+    private static double? OptionalNumber(JsonElement j,string key) =>
+        j.TryGetProperty(key,out var value) && value.ValueKind==JsonValueKind.Number
+        && value.TryGetDouble(out var n) && double.IsFinite(n) ? n : null;
     private static string S(JsonElement j, string key) => j.GetProperty(key).GetString() ?? throw new FormatException();
     private static int N(JsonElement j, string key) => j.GetProperty(key).GetInt32();
     private static HostLiveProcedureResult Failed() => new(false, [], [], "游戏 SID/STAR 响应缺失、冲突或不完整；未核验任何程序。");

@@ -395,7 +395,7 @@ template<class T> std::string sdkRegion(const T& row) {
 
 // Separate SDK connection and definition: procedure packets never enter the
 // live telemetry or airport-map state machines. The Host validates the tree.
-int queryNavigation(const std::string& ident) {
+int queryNavigation(const std::string& ident, bool includeConstraints) {
     struct Connection {
         HANDLE handle{};
         ~Connection() { if (handle) SimConnect_Close(handle); }
@@ -404,7 +404,7 @@ int queryNavigation(const std::string& ident) {
     auto fail = [&](const char* code) { status(code); return 3; };
     if (FAILED(SimConnect_Open(&connection.handle, "Chinese AI ATC Pro Navigation",
         nullptr, 0, nullptr, 0))) return fail("navigation_open_failed");
-    for (const auto* field : navigation_definition())
+    for (const auto* field : navigation_definition(includeConstraints))
         if (FAILED(SimConnect_AddToFacilityDefinition(connection.handle, definition, field)))
             return fail("navigation_definition_failed");
     if (FAILED(SimConnect_RequestFacilityData(connection.handle, definition, request, ident.c_str(), "")))
@@ -471,9 +471,23 @@ int queryNavigation(const std::string& ident) {
                 kind("runway"); integer("number"); integer("designator"); integer("legs"); break;
             case SIMCONNECT_FACILITY_DATA_ENROUTE_TRANSITION:
                 kind("transition"); str("name"); integer("legs"); break;
-            case SIMCONNECT_FACILITY_DATA_APPROACH_LEG:
+            case SIMCONNECT_FACILITY_DATA_APPROACH_LEG: {
                 kind("leg"); integer("legType"); str("fix"); str("region"); integer("fixType");
-                real("lat"); real("lon"); break;
+                real("lat"); real("lon");
+                // SDK fields are INT32 descriptors and FLOAT32 values (metres/KIAS).
+                // An inactive/unsupported value may be non-finite; preserve unknown
+                // as null, not zero. Reader still rejects truncated payloads.
+                auto optionalFloat = [&](const char* key) {
+                    const auto value = std::bit_cast<float>(r.next<std::uint32_t>());
+                    json << ",\"" << key << "\":";
+                    if (std::isfinite(value)) json << value; else json << "null";
+                };
+                if (includeConstraints) {
+                    integer("altitudeDescriptor"); optionalFloat("altitude1M"); optionalFloat("altitude2M");
+                    integer("speedDescriptor"); optionalFloat("speedLimitKias");
+                }
+                break;
+            }
             default: return fail("navigation_unexpected_row");
             }
             if (!r.ok) return fail("navigation_bad_payload");
@@ -2175,13 +2189,14 @@ int main(int argc, char** argv) {
         status("simconnect_runtime_missing");
         return 3;
     }
-    if (argc == 3 && std::string_view(argv[1]) == "--airport-navigation") {
+    if (argc == 3 && (std::string_view(argv[1]) == "--airport-navigation"
+        || std::string_view(argv[1]) == "--airport-navigation-basic")) {
         std::string ident = argv[2];
         if (!normalizeIdent(ident, 3, 8)) {
             status("invalid_airport_identifier");
             return 64;
         }
-        return queryNavigation(ident);
+        return queryNavigation(ident, std::string_view(argv[1]) == "--airport-navigation");
     }
     if (argc >= 3 && std::string_view(argv[1]) == "--navigation-fixes")
         return queryNavigationFixes(argc, argv);

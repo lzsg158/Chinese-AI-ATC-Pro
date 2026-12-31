@@ -443,3 +443,9 @@ AOP I-1 中国机场名称与 ICAO 标识；所有设施、坐标及几何计数
 `--navigation-fixes W:ABCDE V:ABC N:ABC` 查询本次计划中独立航路点/VOR/NDB；每批最多 128 个标识，独立 SimConnect 会话。输出逐点 `routeFix` 与完整终止 `routeFixResult`，重名时按 SDK 候选类型及坐标比对。Host 只接受唯一且距离不超过 1 NM 的候选；缺失、重名、坐标冲突、未完成和无有效类型/坐标均明确报告，不自动修改 OFP，也不扫描数据库。每次最多查询 512 个独立标识，TOC、TOD 及机场节点不计入航路点。此项验证的是游戏设施数据，不是具体机模 FMS、航路连通性、完整进近或 AIRAC 周期一致性。
 
 产品入口：MainWindow 的飞行计划导航检查 → HostLiveAirportNavigationReader → HostLiveRouteFixReader → 独立 Bridge 查询。在原有机场/跑道、SID/STAR 检查基础上追加状态。Host.Core 新增 3 条回归用例；Windows SDK 编译和真实 MSFS 尚须核验。自动下降许可、真实跑道占用/着陆许可证据不在本提交完成范围。
+
+### SID/STAR 高度与速度限制兼容（2026-12-31）
+
+`--airport-navigation <ICAO>` 增读每个程序航段的 APPROACH_ALT_DESC、ALTITUDE1/2、APPROACH_SPEED_DESC、SPEED_LIMIT（SDK 高度原始单位 m、速度 KIAS）。按完整父子树传输，未知浮点值输出 null。旧运行时拒绝新增字段时，Host 在同一有界请求时限内尝试 `--airport-navigation-basic`，保存原来水平路径检查，未知限制不当作无限制。SimBrief OFP 读取 altitude_feet 与 ind_airspeed（不使用地速或真空速代替 IAS）。唯一程序、跑道、过渡组合及唯一顺序绑定时才逐段比对，重名/重复点/额外受限航段、非定点终止航段和缺失值保留未核验。
+
+容差仅用于数值舍入（高度 1 ft、IAS 0.5 kt）；范围取 SDK 返回两边界的较小/较大值。主窗口通过原有 HostLiveAirportNavigationReader 导航兼容检查显示符合、冲突、不限、未核验及具体差异，返回结构化 DepartureProcedure/ArrivalProcedure 结果。此处对比的是规划值与模拟器设施限制，不从 OFP 推断发布限制、不代表机载 FMS 或实机程序已核验、不自动改计划、不签发下降或着陆许可。新增 Core 6 条、Host.Core 3 条回归；本地 C++ 查询定义测试通过，完整 CI 和游戏实机验证另计。

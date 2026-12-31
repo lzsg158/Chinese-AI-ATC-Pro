@@ -30,6 +30,8 @@ public sealed record HostLivePlanNavigationResult(string Message, bool RetryNeed
 {
     public SimulatorFinalRunway? FinalRunway { get; init; }
     public LiveRouteFixReport? RouteFixes { get; init; }
+    public ProcedureComparison? DepartureProcedure { get; init; }
+    public ProcedureComparison? ArrivalProcedure { get; init; }
 }
 
 public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource.BridgeRunner runner)
@@ -44,6 +46,7 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
             + $" 目的地 {plan.DestinationIcao ?? "未知"}：" + arrival.Describe(plan.PlannedArrivalRunway, true);
         var retry = (IsIdent(plan.OriginIcao) && !departure.Available)
             || (IsIdent(plan.DestinationIcao) && !arrival.Available);
+        ProcedureComparison? departureProcedure = null, arrivalProcedure = null;
         foreach (var (ident, name, runway, isArrival) in new[]
         {
             (plan.OriginIcao, plan.Sid, plan.PlannedDepartureRunway, false),
@@ -54,27 +57,40 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(25));
             HostLiveProcedureResult? procedures = null;
-            try
+            // Older game runtimes can reject optional SDK restriction fields.
+            // Retry the original horizontal-only request within the same time budget.
+            // Its absent constraint fields remain unknown; never infer unrestricted.
+            foreach (var command in new[] { "--airport-navigation", "--airport-navigation-basic" })
             {
-                procedures = HostLiveProcedureReader.Parse(await runner(bridgePath,
-                    ["--airport-navigation", ident!], timeout.Token).ConfigureAwait(false), ident!);
+                if (timeout.IsCancellationRequested) break;
+                try
+                {
+                    procedures = HostLiveProcedureReader.Parse(await runner(bridgePath,
+                        [command, ident!], timeout.Token).ConfigureAwait(false), ident!);
+                    if (procedures.Available) break;
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                catch (Exception) { /* isolated failure; basic query may still work */ }
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-            catch (Exception) { /* isolated facility failure; never fabricate procedure data */ }
+            token.ThrowIfCancellationRequested();
             if (procedures is not { Available: true })
             {
                 retry = true;
                 message += $" {ident}：{procedures?.Message ?? "游戏程序查询不可用。"}";
                 continue;
             }
-            message += " " + LocalTcProcedureCompatibility.Compare(name, runway, isArrival,
-                isArrival ? procedures.Arrivals : procedures.Departures, plan.Navlog).Message;
+            var comparison = LocalTcProcedureCompatibility.Compare(name, runway, isArrival,
+                isArrival ? procedures.Arrivals : procedures.Departures, plan.Navlog);
+            if (isArrival) arrivalProcedure = comparison;
+            else departureProcedure = comparison;
+            message += " " + comparison.Message;
         }
         var fixes = await new HostLiveRouteFixReader(runner).CheckAsync(bridgePath,plan,token).ConfigureAwait(false);
         message += " " + fixes.Message;
         retry |= fixes.RetryNeeded;
         var finals = arrival.FinalRunways.Where(r => r.Runway == plan.PlannedArrivalRunway).ToArray();
-        return new(message, retry) { FinalRunway = finals.Length == 1 ? finals[0] : null, RouteFixes = fixes };
+        return new(message, retry) { FinalRunway = finals.Length == 1 ? finals[0] : null, RouteFixes = fixes,
+            DepartureProcedure = departureProcedure, ArrivalProcedure = arrivalProcedure };
     }
 
     private async Task<HostLiveAirportNavigationResult> ReadAsync(string path, string? ident,
