@@ -2141,3 +2141,7 @@ The native command wrapper now returns distinct exit codes: 11 for Visual Studio
 ### 2026-12-31 · 快捷申请回归
 
 新增八种意图解析用例、未支持意图拒绝、独立呼号/注册号识别、缺少许可运行时的本机请求路由测试；待 CI 编译/回归，实际 Windows 点击操作未验证。
+
+### 2026-12-31 · 导航兼容第一批回归（新增，CI 待执行）
+
+FlightTodAdvisoryTests：五分钟/一分钟、偏航/逆向/已过/非巡航、缺失重复交叉 TOD、跨日界线、计算点不作为真实航点；HostLiveNavigationAdvisoryTests：真实 Bridge 协议样本跑道/进近回包完整性、仅查询起降机场、未知 FMS 明示、重复播报与待复诵抑制；SimBriefNavlogParserTests 扩展可选字段与跑道归一化。当前环境仅执行 Python 发布校验 6/6 与 Bridge 报告校验 11/11，C# 和 Windows 构建以 CI 为准；模拟器、FMS、实际语音仍待实机。

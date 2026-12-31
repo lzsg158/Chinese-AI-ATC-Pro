@@ -55,7 +55,14 @@ public static class SimBriefNavlogParser
                 PointType = Read(element, "type"),
                 LatitudeDegrees = latitude,
                 LongitudeDegrees = longitude,
-                ViaAirway = Read(element, "via_airway")
+                ViaAirway = Read(element, "via_airway"),
+                PlannedAltitudeFeet = OptionalNumber(element, "altitude_feet", -2000, 100000),
+                PlannedElapsedTimeRaw = Read(element, "time_total"),
+                Stage = Read(element, "stage"),
+                IsProcedure = Read(element, "is_sid_star") switch
+                {
+                    "1" => true, "0" => false, _ => null
+                }
             });
         }
 
@@ -82,6 +89,10 @@ public static class SimBriefNavlogParser
         }
         return value;
     }
+
+    private static double? OptionalNumber(XElement element, string field, double min, double max) =>
+        double.TryParse(Read(element, field), NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
+            && double.IsFinite(n) && n >= min && n <= max ? n : null;
 
     private static string? Read(XElement element, string field)
     {

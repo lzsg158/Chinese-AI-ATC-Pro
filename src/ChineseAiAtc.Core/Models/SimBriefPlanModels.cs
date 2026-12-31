@@ -42,6 +42,13 @@ public sealed record SimBriefNavlogFix
     public double? LatitudeDegrees { get; init; }
     public double? LongitudeDegrees { get; init; }
     public string? ViaAirway { get; init; }
+    public double? PlannedAltitudeFeet { get; init; }
+    public string? PlannedElapsedTimeRaw { get; init; }
+    public string? Stage { get; init; }
+    public bool? IsProcedure { get; init; }
+    // OFP TOC/TOD are calculated points, not AIRAC facility identifiers.
+    public bool IsPlanningMarker => string.Equals(Identifier, "TOC", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Identifier, "TOD", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Navlog parsing never claims that fixes or coordinates were verified.</summary>
@@ -82,6 +89,8 @@ public sealed record SimBriefPlanResult
     public string? AiracCycle { get; init; }
     /// <summary>OFP navlog entries only; missing or invalid entries are reported, never inferred.</summary>
     public IReadOnlyList<SimBriefNavlogFix> Navlog { get; init; } = [];
+    public string? PlannedDepartureRunway { get; init; }
+    public string? PlannedArrivalRunway { get; init; }
     /// <summary>True only for an accepted response retrieved by the production HTTP provider; not a product/live acceptance flag.</summary>
     public bool ActuallyFetchedFromSimBrief { get; init; }
     public string SourceDisclosure => ActuallyFetchedFromSimBrief

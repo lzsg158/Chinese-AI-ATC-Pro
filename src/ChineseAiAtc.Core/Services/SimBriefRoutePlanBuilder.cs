@@ -115,7 +115,10 @@ public static class SimBriefRoutePlanBuilder
             return Failed();
         }
 
-        var navlog = plan.Navlog ?? [];
+        // Calculated OFP markers remain in the displayed navlog/TOD estimate,
+        // but must not become navigation facility identity claims.
+        IReadOnlyList<SimBriefNavlogFix> navlog = (plan.Navlog ?? [])
+            .Where(fix => fix is null || !fix.IsPlanningMarker).ToArray();
         var routeLegs = plan.RouteAnalysis?.Legs ?? [];
         if (navlog.Count == 0 && routeLegs.Count == 0)
         {

@@ -135,7 +135,7 @@ public sealed class SimBriefLatestPlanProvider
             ["fetch"] = ["status"], ["params"] = ["airac"],
             ["general"] = ["route", "initial_altitude", "sid_ident", "star_ident"],
             ["atc"] = ["callsign"], ["aircraft"] = ["icaocode", "icao_code"],
-            ["origin"] = ["icao_code"], ["destination"] = ["icao_code"],
+            ["origin"] = ["icao_code", "plan_rwy"], ["destination"] = ["icao_code", "plan_rwy"],
             ["alternate"] = ["icao_code"], ["navlog"] = []
         };
         foreach (var (section, fields) in known)
@@ -151,7 +151,7 @@ public sealed class SimBriefLatestPlanProvider
             && !string.Equals(firstCode.Value.Trim(), secondCode.Value.Trim(), StringComparison.Ordinal))
             return Failure("SIMBRIEF_OFP_DUPLICATE", "OFP 机型字段存在冲突，未采用不明确的计划。");
         foreach (var fix in root.Element("navlog")?.Elements("fix") ?? [])
-            if (new[] { "ident", "name", "type", "pos_lat", "pos_long", "via_airway" }
+            if (new[] { "ident", "name", "type", "pos_lat", "pos_long", "via_airway", "altitude_feet", "time_total", "stage", "is_sid_star" }
                 .Any(field => fix.Elements(field).Take(2).Count() > 1))
                 return Failure("SIMBRIEF_OFP_DUPLICATE", "OFP 航路点包含重复字段，未采用不明确的计划。");
         var plan = ParseDocumentCore(doc, SimBriefPlanParser.ParsePayload);
@@ -183,6 +183,11 @@ public sealed class SimBriefLatestPlanProvider
         var parsed = parse(payload);
         if (!parsed.IsAccepted) return parsed;
         var navlog = SimBriefNavlogParser.Parse(root?.Element("navlog"));
+        parsed = parsed with
+        {
+            PlannedDepartureRunway = NormalizeRunway(Read("origin", "plan_rwy")),
+            PlannedArrivalRunway = NormalizeRunway(Read("destination", "plan_rwy"))
+        };
         if (navlog.Issues.Count == 0) return parsed with { Navlog = navlog.Fixes };
         var issues = parsed.Issues.Concat(navlog.Issues).ToList();
         return parsed with
@@ -193,6 +198,18 @@ public sealed class SimBriefLatestPlanProvider
             Navlog = navlog.Fixes,
             Issues = issues
         };
+    }
+
+    public static string? NormalizeRunway(string? value)
+    {
+        var raw = value?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(raw)) return null;
+        var suffix = raw[^1] is 'L' or 'C' or 'R' ? raw[^1].ToString() : "";
+        var digits = raw[..(raw.Length - suffix.Length)];
+        if (digits.Length is < 1 or > 2 || digits.Any(c => c is < '0' or > '9')
+            || !int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            || number is < 1 or > 36) return null;
+        return number.ToString("00", CultureInfo.InvariantCulture) + suffix;
     }
 
     private static SimBriefPlanResult Failure(string code, string message) => new()

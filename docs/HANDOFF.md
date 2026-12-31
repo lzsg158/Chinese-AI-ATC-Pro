@@ -5190,3 +5190,9 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 用户明确选择 A：允许在遵守 AGPL 的前提下移植开源代码。本批只使用 LocalTC 固定提交 `217479b62e18241f15a4b31107f39654c029a858` 的机场候选筛选/缓存设计移植，完整许可、版权来源、修改记录及发行对应源码链接已进入项目。其他项目仍仅作为候选，不宣称已移植。
 - PC-01/R01.10 与 PC-04/05 关联：`MainWindow` 连接时不再读取映射账本；`LocalTcAirportCandidates` → `Pc01RuntimeAirportIdentification` → `HostCurrentAirportWorkspace` → `CanLoadFacilityMap`；`LocalTcAirportFacilityCache.RunAsync` 同时注入 `HostPc01BridgeFacilitySource` 和 3 个 `HostAirportFacilityGeometryService`。物理识别不等于 ATC 身份绑定；只有项目独立匹配通过才可用原创席位。缓存按连接/飞行失效，地图失败 15 秒重试。
 - 没有删除历史映射/扫描诊断工具、没有修改 native SDK/COM、没有替换付费账户权限逻辑。仍使用原 native Bridge 按需旁路查询；后续考虑真正的单 SimConnect 连接异步设施总线。无真实 Windows/MSFS 运行，新增 C# 测试等 CI；旧版 0.1.165 保留，正式发布只在 CI 全过后。下一批：管制台手动申请按钮、基于 StormATC MIT 的业务复用评估与端到端流程回归。
+
+### 2026-12-31 · 导航兼容第一批交接（待 CI）
+
+- 公共入口：SimBriefLatestPlanProvider → OFP 计划字段/Navlog → ActiveFlightPlan → MainWindow.ObserveFlightPlanNavigation → HostTodAdvisoryTracker/FlightTodAdvisoryService → 文字日志及 HostSpeechWorkspace.PublishDescentAdvisory；仅计划性提示、不生成许可、不模拟飞行员请求。
+- 同入口调用 HostLiveAirportNavigationReader（LocalTcAirportFacilityCache.RunAsync，现有 --airport-facility），按真实回包机场身份、跑道和进近行数/索引检查，输出起降跑道匹配和进近摘要。结果与原连接进程/代次/飞行/会话/计划绑定；失败重试，旧结果丢弃。
+- 下一步：native 导航设施查询（WPT/VOR/NDB 与 ICAO+region+坐标）、SID/STAR/approach 航段及分级匹配，机模导航版本来源，独立 controller-origin 的下降、着陆许可审批与实际 TTS/COM 验收。不要删除仍用于诊断的历史工具，不建立分支，不降低验证标准。

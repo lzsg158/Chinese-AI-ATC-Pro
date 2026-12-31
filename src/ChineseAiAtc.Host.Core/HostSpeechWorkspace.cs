@@ -413,6 +413,20 @@ public sealed class HostSpeechWorkspace
             Enqueue(context, response.Text, AudioPriority.ControllerRoutine, null);
     }
 
+    /// <summary>Controller-initiated planning advisory only; never creates a
+    /// clearance, a pending readback or a synthetic pilot message.</summary>
+    public bool PublishDescentAdvisory(string key, ActiveFlightPlan plan, FlightTodAdvisory advisory)
+    {
+        if (Capture(key) is not { } context || !ReferenceEquals(context.Plan, plan)
+            || context.Phase != FlightPhase.Cruise
+            || context.Station is not (AtcStation.Center or AtcStation.Approach)
+            || context.Instruction is not null || context.HandoffId is not null
+            || BlocksHandoff(key) || advisory.Minutes is < 1 or > 5
+            || !Current(context)) return false;
+        return Enqueue(context, context.Callsign + "，" + advisory.Text(context.Language),
+            AudioPriority.ControllerRoutine, null);
+    }
+
     internal void PublishHandoff(string key, HostRadioHandoffStatus result)
     {
         if (result is not { Stage: HostHandoffStage.AwaitingReadback, Request: { } request,

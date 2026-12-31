@@ -106,6 +106,11 @@ public partial class MainWindow : Window
     private readonly LocalTcAirportFacilityCache _airportFacilityCache = new();
     private ulong? _pc01Generation;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
+    private readonly HostTodAdvisoryTracker _todAdvisories = new();
+    private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan)? _navigationCheck;
+    private bool _navigationCheckInFlight;
+    private DateTimeOffset _nextNavigationCheckUtc;
+    private string? _lastNavigationCheckMessage;
     private readonly HostCoverageWorkspace? _coverage;
     private readonly HostRouteReleaseCoordinator _routeRelease = new();
     // PC-20: composed once at startup; invalid real-endpoint configuration
@@ -1021,6 +1026,8 @@ public partial class MainWindow : Window
             telemetry,
             observed.Callsign ?? currentSummary?.Callsign,
             currentSummary is null ? null : AtcLabels.Phase(currentSummary.CurrentFlightPhase)));
+        TryOptionalTelemetryAction("下降预告与导航兼容", () =>
+            ObserveFlightPlanNavigation(telemetry, currentSummary));
         TryRecordStationChange(userKey, previousSessionId, previousStation);
         if (observed.SessionChanged && observed.Callsign is not null)
         {
@@ -2624,6 +2631,66 @@ public partial class MainWindow : Window
             IsOnGround = snapshot.IsOnGround,
             Source = "msfs-bridge"
         }, now);
+    }
+
+    private void ObserveFlightPlanNavigation(BridgeTelemetryObservation telemetry, AtcSessionSummary? summary)
+    {
+        if (summary is null || !IsCurrentBridgeOwnship(summary.Callsign)
+            || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flight)
+            || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, summary.Callsign,
+                DateTimeOffset.UtcNow, out var snapshot, out _)
+            || _workspace.GetActiveFlightPlan(summary.AircraftKey) is not { } plan) return;
+
+        if (!_pilotTakeover.IsTakeoverActive(summary.AircraftKey)
+            && !summary.HasPendingReadback && summary.PendingHandoffStation is null
+            && !_speech.BlocksHandoff(summary.AircraftKey)
+            && _todAdvisories.Observe(telemetry.ProcessInstance, telemetry.Generation, flight,
+                summary, plan, snapshot) is { } advisory)
+        {
+            var message = advisory.Text(summary.PhraseologyLanguage);
+            AppendLog($"管制（下降预告）：{summary.Callsign}，{message}");
+            _speech.PublishDescentAdvisory(summary.AircraftKey, plan, advisory);
+        }
+
+        var context = (telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
+        if (_navigationCheckInFlight || _activeBridgePath is not { } path) return;
+        var sameCheck = _navigationCheck is { } previous && previous.Process == context.ProcessInstance
+            && previous.Generation == context.Generation && previous.Flight == flight
+            && previous.Session == summary.SessionId && ReferenceEquals(previous.Plan, plan);
+        if (sameCheck && DateTimeOffset.UtcNow < _nextNavigationCheckUtc) return;
+        if (!sameCheck) _lastNavigationCheckMessage = null;
+        _navigationCheck = context;
+        _nextNavigationCheckUtc = DateTimeOffset.UtcNow.AddMinutes(1);
+        _ = CheckPlanRunwaysAsync(path, summary, plan, telemetry, flight);
+    }
+
+    private async Task CheckPlanRunwaysAsync(string path, AtcSessionSummary summary,
+        ActiveFlightPlan plan, BridgeTelemetryObservation telemetry, ulong flight)
+    {
+        _navigationCheckInFlight = true;
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(55));
+            var reader = new HostLiveAirportNavigationReader(_airportFacilityCache.RunAsync);
+            var result = await reader.CheckAsync(path, plan.Plan, timeout.Token);
+            // Only show the result for precisely the same flight, plan and live connection.
+            var latest = _bridgeSupervisor?.LatestTelemetry;
+            if (_closing || latest is null || latest.ProcessInstance != telemetry.ProcessInstance
+                || latest.Generation != telemetry.Generation
+                || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var currentFlight)
+                || currentFlight != flight || !IsCurrentBridgeOwnship(summary.Callsign)
+                || _workspace.GetSummary(summary.AircraftKey)?.SessionId != summary.SessionId
+                || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)) return;
+            _nextNavigationCheckUtc = result.RetryNeeded
+                ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.MaxValue;
+            if (!string.Equals(_lastNavigationCheckMessage, result.Message, StringComparison.Ordinal))
+            {
+                _lastNavigationCheckMessage = result.Message;
+                AppendLog(result.Message);
+            }
+        }
+        catch (OperationCanceledException) { /* stale/cancelled query is not navigation evidence */ }
+        finally { _navigationCheckInFlight = false; }
     }
 
     private void CompleteAutomaticInitialStation(BridgeTelemetryObservation telemetry,
