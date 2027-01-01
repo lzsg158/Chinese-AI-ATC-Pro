@@ -1768,3 +1768,9 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 
 - `panel/efb-terrain-lifecycle.mjs` 的 `createEfbTerrainLifecycle`：`activate(view)` / `deactivate(view)` / `dispose()` / `status()`，单仪表上下文使用单例；与原 Profile Cut / CommBus 协议兼容，不改 Bridge 数据协议。详见 `panel/TERRAIN-INTEGRATION.md`。
 - `HostLiveDescentTerrainReader.ProbeAsync(path, HostTerrainPoint, token)` 使用同一严格批次响应解析，返回布尔值而非安全高度；生产入口为 MainWindow.ObserveFlightPlanNavigation → ObserveDescentTerrain → CheckDescentTerrainAsync。探针不作为信任证据；TOD 窗口仍调用 ReadAsync 获取独立诊断结果。
+
+### 独立地形 EFB 本机构建与下降程序审核材料
+
+- `panel/build-efb-terrain.mjs prepare|build <SDK目录> <全新工作目录> [--steam]`；`verify <包目录>` / `install <包目录> <Community目录>`；`build-install <SDK目录> <全新工作目录> <Community目录> [--steam]` 一步构建安装。复用本机 SDK 样板、原有生命周期适配器；不修改原有 SDK、飞机及其他 EFB，未知样板版本拒绝。当前版本不分发 SDK 编译产物。
+- `ProcedureComparison.ReviewPath` 为唯一匹配的完整游戏程序路径（名称、跑道、进离场、航段与 OFP 对齐索引）；没有唯一过渡/坐标/顺序即不返回。不能说明机载 FMS 或程序安全。
+- `HostDescentProcedureReviewMaterial.TryCreate(active, queriedPlan, result)`：严格绑定确切活动 OFP、目的地、跑道、STAR、唯一游戏路径与每航段高度限制报告。返回可供独立审查的材料及未知/冲突计数，不是审查结论或许可来源。真实主入口 `MainWindow.CheckPlanRunwaysAsync` 先核对当前航班/连接/计划再展示摘要；旧导航数据的未知限制保持未知。

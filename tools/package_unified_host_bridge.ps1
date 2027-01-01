@@ -79,6 +79,9 @@ $requiredRelativePaths = @(
     'panel/coherent-terrain-profile-adapter.mjs',
     'panel/efb-terrain-lifecycle.mjs',
     'panel/efb-terrain-lifecycle.d.mts',
+    'panel/build-efb-terrain.mjs',
+    'panel/efb-terrain-app.tsx.in',
+    'panel/ChineseAiAtcTerrain.svg',
     'panel/TERRAIN-INTEGRATION.md',
     'data/airport-catalog.json',
     'data/msfs-airport-mapping.json',
@@ -194,7 +197,7 @@ try {
     Copy-Item -LiteralPath $BridgePath -Destination (Join-Path $bridgeDir 'ChineseAiAtcBridge.exe') -Force
     $panelDir = Join-Path $packageDir 'panel'
     New-Item -ItemType Directory -Path $panelDir -Force | Out-Null
-    foreach ($name in @('coherent-terrain-profile-adapter.mjs', 'efb-terrain-lifecycle.mjs', 'efb-terrain-lifecycle.d.mts', 'TERRAIN-INTEGRATION.md')) {
+    foreach ($name in @('coherent-terrain-profile-adapter.mjs', 'efb-terrain-lifecycle.mjs', 'efb-terrain-lifecycle.d.mts', 'build-efb-terrain.mjs', 'efb-terrain-app.tsx.in', 'ChineseAiAtcTerrain.svg', 'TERRAIN-INTEGRATION.md')) {
         $source = Join-Path $repoRoot "panel\$name"
         Require-File $source 'Terrain instrument integration source'
         Copy-Item -LiteralPath $source -Destination (Join-Path $panelDir $name) -Force
@@ -230,7 +233,7 @@ Chinese AI ATC Pro - 一体化包 (Windows x64)
 说明
 - 本项目程序采用 AGPL-3.0-or-later。许可证与源码地址见 LICENSE、THIRD_PARTY_NOTICES.md、SOURCE.txt。
 - 打包成功不等于实机验证通过；真实 MSFS 连接须在 Windows 上实测。
-- panel 子目录是地形查询的游戏端集成源码，不是可安装的 Community 插件；默认不会被游戏加载。
+- panel 子目录附独立地形 EFB 源码及本机 SDK 构建/安装工具，按 TERRAIN-INTEGRATION.md 在 Windows 构建；本 ZIP 不含预编译 Community 插件，默认不会被游戏加载。
 '@
     Set-Content -LiteralPath (Join-Path $packageDir 'README-运行说明.txt') -Value $readme -Encoding UTF8
     Set-Content -LiteralPath (Join-Path $packageDir 'VERSION.txt') -Encoding UTF8 -Value @(

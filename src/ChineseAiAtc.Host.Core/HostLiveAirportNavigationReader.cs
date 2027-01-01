@@ -32,6 +32,7 @@ public sealed record HostLivePlanNavigationResult(string Message, bool RetryNeed
     public LiveRouteFixReport? RouteFixes { get; init; }
     public ProcedureComparison? DepartureProcedure { get; init; }
     public ProcedureComparison? ArrivalProcedure { get; init; }
+    public string? ObservedArrivalAirport { get; init; }
 }
 
 public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource.BridgeRunner runner)
@@ -47,6 +48,7 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
         var retry = (IsIdent(plan.OriginIcao) && !departure.Available)
             || (IsIdent(plan.DestinationIcao) && !arrival.Available);
         ProcedureComparison? departureProcedure = null, arrivalProcedure = null;
+        string? observedArrivalAirport = null;
         foreach (var (ident, name, runway, isArrival) in new[]
         {
             (plan.OriginIcao, plan.Sid, plan.PlannedDepartureRunway, false),
@@ -81,7 +83,7 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
             }
             var comparison = LocalTcProcedureCompatibility.Compare(name, runway, isArrival,
                 isArrival ? procedures.Arrivals : procedures.Departures, plan.Navlog);
-            if (isArrival) arrivalProcedure = comparison;
+            if (isArrival) { arrivalProcedure = comparison; observedArrivalAirport = ident; }
             else departureProcedure = comparison;
             message += " " + comparison.Message;
         }
@@ -90,7 +92,8 @@ public sealed class HostLiveAirportNavigationReader(HostPc01BridgeFacilitySource
         retry |= fixes.RetryNeeded;
         var finals = arrival.FinalRunways.Where(r => r.Runway == plan.PlannedArrivalRunway).ToArray();
         return new(message, retry) { FinalRunway = finals.Length == 1 ? finals[0] : null, RouteFixes = fixes,
-            DepartureProcedure = departureProcedure, ArrivalProcedure = arrivalProcedure };
+            DepartureProcedure = departureProcedure, ArrivalProcedure = arrivalProcedure,
+            ObservedArrivalAirport = observedArrivalAirport };
     }
 
     private async Task<HostLiveAirportNavigationResult> ReadAsync(string path, string? ident,

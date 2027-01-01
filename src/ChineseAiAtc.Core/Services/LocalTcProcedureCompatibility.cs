@@ -17,8 +17,14 @@ public sealed record SimulatorTerminalProcedure(string Name,
     IReadOnlyList<SimulatorProcedureTransition> Runways,
     IReadOnlyList<SimulatorProcedureTransition> Enroute,
     IReadOnlyList<SimulatorProcedureLeg> Common);
+/// <summary>Unique observed simulator procedure path for independent review,
+/// not an approved route or a terrain/obstacle safety altitude.</summary>
+public sealed record SimulatorProcedureReviewPath(string PlannedName, string GameName, string Runway,
+    bool IsArrival, IReadOnlyList<SimulatorProcedureLeg> Legs, IReadOnlyList<int> MatchedLegIndices);
+
 public sealed record ProcedureComparison(string Message, IReadOnlyList<string> Candidates)
 {
+    public SimulatorProcedureReviewPath? ReviewPath { get; init; }
     public ProcedureConstraintReport Constraints { get; init; } = ProcedureConstraintReport.Unavailable;
 }
 
@@ -121,14 +127,23 @@ public static class LocalTcProcedureCompatibility
             }
         }
         var constraints = ProcedureConstraintReport.Unavailable;
+        SimulatorProcedureReviewPath? reviewPath = null;
         if (completePaths == 1 && uniquePath is not null && !string.IsNullOrWhiteSpace(runway)
             && UniqueAlignment(uniquePath, ofp) is { } indices)
+        {
             constraints = SimulatorProcedureConstraintComparer.Compare(uniquePath, ofp, indices);
+            // The unmatched legs must also carry valid geometry if retained as review material.
+            if (constraints.UniquePath && uniquePath.All(leg =>
+                double.IsFinite(leg.Latitude) && Math.Abs(leg.Latitude) <= 90
+                && double.IsFinite(leg.Longitude) && Math.Abs(leg.Longitude) <= 180))
+                reviewPath = new(planned, procedure.Name, runway, arrival,
+                    Array.AsReadOnly(uniquePath), Array.AsReadOnly(indices));
+        }
         var nameStatus = exact.Length == 1 ? "同名" : "旧/新版本或截短名称候选";
         return new($"{label} {planned} → 游戏 {procedure.Name}（{nameStatus}）；"
             + $"程序航点坐标顺序匹配 {best}/{ofp.Length}，符合的过渡组合 {completePaths}；"
             + constraints.Message + " 未确认机载 FMS，保留原计划，不自动签发程序许可。", names)
-            { Constraints = constraints };
+            { Constraints = constraints, ReviewPath = reviewPath };
     }
 
     private static bool Matches(SimulatorProcedureLeg leg, SimBriefNavlogFix fix)

@@ -1,4 +1,4 @@
-# MSFS 2024 terrain profile adapter (integration source, not an installed panel)
+# MSFS 2024 terrain profile adapter and independent EFB build workflow
 
 The simulator's official [Profile Cut listener](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/javascript/coherent-listeners/js_listener_profile_cut/) retrieves terrain elevations at geographical coordinates, in metres above mean sea level. The official [CommBus](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/javascript/communication-api/) transmits the request and result. There are no bundled scenery, real-world charts, frequencies, obstacle datasets or proprietary SDK binaries.
 
@@ -83,3 +83,58 @@ advisory/window it switches to the full 21-point diagnostic even if the previous
 probe cooldown has not elapsed. Results are only logged for the current fresh
 flight/plan/connection and cruise phase. Neither probe nor profile is fed into
 the descent approval source.
+
+## 独立 EFB 应用：本机 SDK 构建与安装
+
+本轮新增原创中文应用 `efb-terrain-app.tsx.in` 与
+`build-efb-terrain.mjs`。它为安装了 **MSFS 2024 SDK** 的 Windows 电脑
+提供自动化工作流，而不是直接修改原厂飞机、原厂 EFB 或 SDK 样板。
+Node.js 18.12+、npm、SDK 官方 EFB 样板、SDK Package Tool 及可用游戏安装
+是构建前提。没有 SDK 时只能运行离线单元测试，不能生成经 SDK 编译的成品。
+
+在一体化包的 `panel` 目录打开 PowerShell（路径改成你的实际 SDK 和新工作目录）：
+
+```powershell
+node .\build-efb-terrain.mjs build "C:\MSFS 2024 SDK" "C:\ATC-Terrain-EFB-Build"
+```
+
+脚本会复制本机官方 SDK EFB 样板到**全新**工作目录；仅在复制品中
+改成唯一应用标识 `ChineseAiAtcTerrainApp` 和包名
+`chinese-ai-atc-terrain-efb`，用原创界面及生命周期模块替换样板主应用，
+保留样板的独立注册入口及本机 SDK API 依赖。自动执行 npm 依赖安装、开启
+类型检查的 SDK npm build，并通过官方 `fspackagetool.exe` 构建 Copy 资产组。
+SDK 样板布局或 API 导入/注册、输出不兼容时会失败并保留诊断，不猜测
+SDK 版本，不绕过类型检查。若两种游戏商店版本都装了且要使用 Steam，可
+在 build 命令末尾加 `--steam`。
+
+成功时命令输出 `verified-files-not-simulator-tested` 与包路径。关闭
+MSFS 后，使用第二条命令安装到实际 MSFS 2024 Community（或 Community2024）
+目录，务必使用你本机游戏实际配置的路径：
+
+```powershell
+node .\build-efb-terrain.mjs install "C:\ATC-Terrain-EFB-Build\Packages\chinese-ai-atc-terrain-efb" "D:\MSFS2024\Community"
+```
+
+如已确认实际 Community 路径并关闭游戏，也可以一条命令完成构建和安装：
+
+```powershell
+node .\build-efb-terrain.mjs build-install "C:\MSFS 2024 SDK" "C:\ATC-Terrain-EFB-Build" "D:\MSFS2024\Community"
+```
+
+EFB 独立包版本为 0.1.0，与 Host 的 CI 递增版本分别维护。脚本可用 `prepare <SDK目录> <新工作目录>` 只准备项目，或者
+`verify <生成包目录>` 单独核对清单。安装前校验包身份、文件命名空间、
+layout 完整性和长度、入口地形协议及图标；复制回读 SHA-256，不覆盖
+旧同名包，不写 Official、原厂 EFB 或飞机目录。安装已有同名包时先退出游戏，
+由用户自行保留/移走旧的独立地形包后重试，脚本不会删除旧包。
+SDK Play/Build 则仍需本机安装环境；此处没有运行真实 SDK 及模拟器。
+
+启动游戏进入航班，打开 EFB 的 **Chinese AI ATC 地形** 应用并保持可见。
+应用显示监听器注册状态；Host 实际收到地形点才表示查询成功。先用巡航
+预检确认游戏数据，再核对 TOD 21 点诊断。关闭/暂停视图后应停止应答。
+找不到应用、SDK 接口不可用、返回值缺失或实机结果异常都不能算验证成功。
+当前 CI 仅覆盖生成器的合成 SDK 结构、源码契约、发布文件打包及安装校验，
+不是 SDK EFB 工程编译或游戏 Community 实测。
+
+官方依据：[SDK EFB 模板](https://docs.flightsimulator.com/msfs2024/retail/samples-tutorials/samples/efb/efb-template-sample/)、
+[SDK EFB API](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/electronic-flight-bag-api/)、
+[Package Tool](https://docs.flightsimulator.com/msfs2024/retail/sdk-tools/package-tool/package-tool/)。

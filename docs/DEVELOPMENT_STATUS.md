@@ -1,3 +1,9 @@
+## 2027-01-01 · 独立 EFB 应用本机构建与下降程序审核材料（待 CI / MSFS 验收）
+
+- 新增原创中文 EFB App/AppView 源码、图标、`build-efb-terrain.mjs`（prepare/build/verify/install）。复用官方本机 MSFS 2024 SDK EFB 样板的注册入口、npm 构建和 Copy 包工程，独立命名 `ChineseAiAtcTerrainApp` / `chinese-ai-atc-terrain-efb`，在新工作目录复制 SDK 样板而非修改原文件；支持 SDK Package Tool 构建。校验 layout 文件长度、命名空间、应用协议与图标，安装复制回读 SHA256，拒绝覆盖同名插件或原厂文件。样板结构/入口不兼容时明确失败。统一包仅附原创源码与本机构建工具，不含 SDK 样板、SDK 二进制或预编译 EFB 成品；真实 SDK 构建、游戏加载和响应须在 Windows 实测。
+- 复用原有唯一游戏 STAR 航点/过渡匹配，保留完整选定路径坐标、实际程序名称、原始 SDK 归一化限制及唯一 OFP 绑定索引；Host 新增 `HostDescentProcedureReviewMaterial`，要求确切活动计划对象及 SHA256、当前游戏目的地、跑道、单一程序路径及每航段完整高度比对记录。版本不同、未知限制和冲突保留为审核材料，主窗口仅在实时同航班、计划、会话及新鲜遥测条件下显示总结，不注册可信走廊、不签发许可。未改变许可、复诵、COM、交通与独立连续地形/障碍物审核门。
+- 本轮未新移植第三方 ATC 代码、未删除原业务代码或写入机场、频率、真实程序数据，PC 验收统计不变。新增 6 条 Node 合成 SDK 与包校验回归、1 条 Host.Core 游戏 STAR 审核材料回归；双平台 CI 以实际结果为准。
+
 ## 2027-01-01 · 下降地形 EFB 生命周期和巡航预检（待 CI / MSFS 验收）
 
 - 依据 MSFS 2024 官方 EFB AppView 生命周期与 CommBus 文档，新增独立 EFB 集成 hook（含 TypeScript 声明）：首次打开/恢复启动，暂停/关闭停止应答，重新打开复用单次 SDK 注册、拒绝迟到查询及过期视图；缺失 SDK 或部分注册失败不伪造数据、不重试重复注册。统一包附源码和 SDK 模板对接步骤，未宣称 SDK 应用已编译或已安装。未修改原飞机/仪表。

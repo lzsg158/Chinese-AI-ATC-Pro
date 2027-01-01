@@ -133,6 +133,51 @@ public sealed class HostLiveProcedureTests
         Assert.IsFalse(HostLiveProcedureReader.Parse(rows,"TEST").Available);
     }
 
+    [TestMethod]
+    public async Task ArrivalReviewMaterialRetainsObservedGeometryAndRestrictionsWithoutApproval()
+    {
+        var rows = RowsWithLimits();
+        rows[1] = rows[1].Replace("\"departures\":1,\"arrivals\":0", "\"departures\":0,\"arrivals\":1");
+        rows[2] = rows[2].Replace("\"kind\":\"sid\"", "\"kind\":\"star\"");
+        var plan = new SimBriefPlanResult
+        {
+            Status = SimBriefPlanStatus.Parsed, DestinationIcao = "TEST",
+            Star = "ABCDE1A", PlannedArrivalRunway = "09L",
+            Navlog = [new() { Identifier = "TOD", LatitudeDegrees = 10, LongitudeDegrees = 23 },
+                Fix("FIXC",22), Fix("FIXB",21) with { PlannedAltitudeFeet = 6000 },
+                Fix("FIXA",20) with { PlannedAltitudeFeet = 7500 }]
+        };
+        var active = new ActiveFlightPlan { PreviewVersion = 1, RouteSyntaxValid = true, Plan = plan };
+        var reader = new HostLiveAirportNavigationReader((_,args,_) =>
+            Task.FromResult<IReadOnlyList<string>>(args[0] == "--airport-navigation" ? rows : []));
+        var result = await reader.CheckAsync("bridge",plan,CancellationToken.None);
+        var material = HostDescentProcedureReviewMaterial.TryCreate(active,plan,result);
+        Assert.IsNotNull(material);
+        Assert.AreEqual(HostReviewedDescentCorridorSource.ComputePlanSha256(active),material.PlanSha256);
+        Assert.AreEqual("TEST",material.DestinationIcao);
+        CollectionAssert.AreEqual(new[]{"FIXC","FIXB","FIXA"},material.Path.Legs.Select(l=>l.Fix).ToArray());
+        CollectionAssert.AreEqual(new[]{0,1,2},material.Path.MatchedLegIndices.ToArray());
+        Assert.AreEqual(1,material.ConflictingAltitudeCount);
+        Assert.AreEqual(0,material.UnknownAltitudeCount);
+        Assert.IsFalse(material.ExactProcedureName);
+        StringAssert.Contains(material.Message,"不代表地形");
+        Assert.IsNull(HostDescentProcedureReviewMaterial.TryCreate(active,plan with {},result));
+        Assert.IsNull(HostDescentProcedureReviewMaterial.TryCreate(active,plan,result with { ObservedArrivalAirport = "OTHR" }));
+        Assert.IsNull(HostDescentProcedureReviewMaterial.TryCreate(active,plan,result with
+        {
+            ArrivalProcedure = result.ArrivalProcedure! with { ReviewPath = null }
+        }));
+        var missingRows = Rows();
+        missingRows[1] = rows[1];
+        missingRows[2] = rows[2];
+        var basic = await new HostLiveAirportNavigationReader((_,args,_) =>
+            Task.FromResult<IReadOnlyList<string>>(args[0]=="--airport-navigation-basic"?missingRows:[]))
+            .CheckAsync("bridge",plan,CancellationToken.None);
+        var missing = HostDescentProcedureReviewMaterial.TryCreate(active,plan,basic);
+        Assert.IsNotNull(missing);
+        Assert.AreEqual(3,missing.UnknownAltitudeCount);
+    }
+
     private static SimBriefNavlogFix Fix(string ident,double lon) =>
         new() { Identifier=ident, LatitudeDegrees=10, LongitudeDegrees=lon, IsProcedure=true, ViaAirway="ABCDE1A" };
 }

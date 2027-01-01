@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Original application source. Import module names are resolved from the
+// locally installed MSFS SDK EFB template by build-efb-terrain.mjs.
+import { App, AppView } from @@EFB_MODULE@@;
+import type { TVNode } from @@EFB_TYPES_MODULE@@;
+import { FSComponent, Subject } from @@AVIONICS_MODULE@@;
+import type { VNode } from @@AVIONICS_TYPES_MODULE@@;
+import { createEfbTerrainLifecycle } from "./efb-terrain-lifecycle.mjs";
+import type { TerrainLifecycleStatus } from "./efb-terrain-lifecycle.mjs";
+
+const terrain = createEfbTerrainLifecycle();
+const messages: Record<TerrainLifecycleStatus, string> = {
+    idle: "等待打开地形应用",
+    starting: "正在连接模拟器地形服务…",
+    listening: "地形查询监听已注册（等待 Host 实际查询）",
+    paused: "应用已暂停，停止地形应答",
+    unavailable: "地形服务不可用，请重新加载游戏应用",
+    disposed: "地形服务已关闭"
+};
+
+class ChineseAiAtcTerrainView extends AppView {
+    private readonly statusText = Subject.create(messages.idle);
+    private terrainVisible = false;
+
+    private start(): void {
+        this.terrainVisible = true;
+        const result = terrain.activate(this);
+        this.statusText.set(messages[terrain.status()]);
+        void result.then(status => {
+            if (this.terrainVisible) this.statusText.set(messages[status]);
+        });
+    }
+
+    public onOpen(): void {
+        super.onOpen();
+        this.start();
+    }
+
+    public onResume(): void {
+        super.onResume();
+        this.start();
+    }
+
+    public onPause(): void {
+        this.terrainVisible = false;
+        terrain.deactivate(this);
+        this.statusText.set(messages.paused);
+        super.onPause();
+    }
+
+    public onClose(): void {
+        this.terrainVisible = false;
+        terrain.deactivate(this);
+        this.statusText.set(messages.paused);
+        super.onClose();
+    }
+
+    public render(): VNode {
+        return <div style="background:#172634;color:#f4f7fa;height:100%;padding:28px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;">
+            <div style="font-size:30px;font-weight:600;">Chinese AI ATC Pro</div>
+            <div style="font-size:22px;">模拟器地形连接</div>
+            <div style="background:#243d50;border-left:4px solid #69c6a9;padding:18px;font-size:20px;">{this.statusText}</div>
+            <div style="font-size:17px;color:#d1e0eb;">飞行中保持本应用打开。连接 Host 后由 Host 自动执行只读地形点查询。</div>
+            <div style="font-size:16px;color:#d1e0eb;">监听注册不代表游戏数据已收到。请在 Host 日志查看实际查询结果。仅用于模拟飞行，不生成下降许可或操纵飞机。</div>
+        </div>;
+    }
+}
+
+@@APP_EXPORT@@class ChineseAiAtcTerrainApp extends App {
+    public get name(): string { return "Chinese AI ATC 地形"; }
+    public get internalName(): string { return "ChineseAiAtcTerrainApp"; }
+    public get icon(): string {
+        return "coui://html_ui/efb_ui/efb_apps/ChineseAiAtcTerrainApp/Assets/ChineseAiAtcTerrain.svg";
+    }
+
+    public render(): TVNode<ChineseAiAtcTerrainView> {
+        return <ChineseAiAtcTerrainView bus={this.bus} efbSettingsManager={this.efbSettingsManager} />;
+    }
+}

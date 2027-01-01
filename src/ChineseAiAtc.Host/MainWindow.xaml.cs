@@ -2803,10 +2803,15 @@ public partial class MainWindow : Window
                 ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.MaxValue;
             _automaticFinal = result.FinalRunway is { } runway
                 ? (telemetry.ProcessInstance,telemetry.Generation,flight,summary.SessionId,plan,runway) : null;
-            if (!string.Equals(_lastNavigationCheckMessage, result.Message, StringComparison.Ordinal))
+            // Use the existing real navigation result, only as independent
+            // review input; never register a descent corridor from it.
+            var reviewMaterial = latest.CurrentAgeSeconds is >= 0 and <= 2
+                ? HostDescentProcedureReviewMaterial.TryCreate(plan, navigationPlan, result) : null;
+            var navigationMessage = result.Message + (reviewMaterial is null ? "" : " " + reviewMaterial.Message);
+            if (!string.Equals(_lastNavigationCheckMessage, navigationMessage, StringComparison.Ordinal))
             {
-                _lastNavigationCheckMessage = result.Message;
-                AppendLog(result.Message);
+                _lastNavigationCheckMessage = navigationMessage;
+                AppendLog(navigationMessage);
             }
         }
         catch (OperationCanceledException) { /* stale/cancelled query is not navigation evidence */ }
