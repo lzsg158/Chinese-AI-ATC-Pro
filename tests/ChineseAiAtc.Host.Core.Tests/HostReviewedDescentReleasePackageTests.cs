@@ -16,14 +16,24 @@ public sealed class HostReviewedDescentReleasePackageTests
     private static readonly HostReviewedDescentCorridor Corridor = new(new string('A', 64),
         "test-route", 0, "test-segment", 30000, 29000, 0, 0, 2, "fixture-terrain",
         "fixture-procedure", Now, Now.AddDays(1));
-    private static readonly JsonSerializerOptions Options = new()
+    // Serialize the fixture with exact field names: the option drops computed
+    // properties such as TrafficSeparationPolicy.IsValid, while the root object
+    // is assembled explicitly so its own read-only properties are kept.
+    private static readonly JsonSerializerOptions PartOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         IgnoreReadOnlyProperties = true
     };
 
     private static string Pack(params HostReviewedDescentCorridor[] rows) =>
-        JsonSerializer.Serialize(new { schemaVersion = 1, reviewId = "test-review", policy = Policy, corridors = rows }, Options);
+        new System.Text.Json.Nodes.JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["reviewId"] = "test-review",
+            ["policy"] = JsonSerializer.SerializeToNode(Policy, PartOptions),
+            ["corridors"] = JsonSerializer.SerializeToNode(rows, PartOptions)
+        }.ToJsonString();
+
     private static HostReviewedDescentReleasePackage Parse(string json) =>
         HostReviewedDescentReleasePackage.Parse(Encoding.UTF8.GetBytes(json));
 
