@@ -35,6 +35,8 @@ public sealed class AirportGroundMapWindow : Window
     private readonly ComboBox _previewStand = new() { Width = 180, DisplayMemberPath = nameof(LocalTcTaxiPreviewNode.Label), Margin = new(0, 0, 8, 0) };
     private readonly ComboBox _previewHold = new() { Width = 180, DisplayMemberPath = nameof(LocalTcTaxiPreviewNode.Label), Margin = new(0, 0, 8, 0) };
     private readonly Button _previewPlan;
+    private readonly Button _autoPlan;
+    private bool _settingAutoChoice;
     private readonly TextBlock _previewStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Khaki };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly LiveGroundMapLoader? _live;
@@ -102,8 +104,11 @@ public sealed class AirportGroundMapWindow : Window
         _previewPlan = MakeButton("自动规划", PlanPreview);
         _previewPlan.IsEnabled = false;
         previewBar.Children.Add(_previewPlan);
-        _previewStand.SelectionChanged += (_, _) => ClearPreview();
-        _previewHold.SelectionChanged += (_, _) => ClearPreview();
+        _autoPlan = MakeButton("自动选择跑道候选", PlanAutomaticPreview);
+        _autoPlan.IsEnabled = false;
+        previewBar.Children.Add(_autoPlan);
+        _previewStand.SelectionChanged += (_, _) => { if (!_settingAutoChoice) ClearPreview(); };
+        _previewHold.SelectionChanged += (_, _) => { if (!_settingAutoChoice) ClearPreview(); };
         header.Children.Add(previewBar);
         header.Children.Add(_previewStatus);
         header.Children.Add(_status);
@@ -248,6 +253,8 @@ public sealed class AirportGroundMapWindow : Window
     {
         _workspace.ClearTaxiPreview();
         _surface.SetTaxiPreview(null);
+        _surface.SetTaxiMarks([]);
+        _autoPlan.IsEnabled = false;
         _previewPlan.IsEnabled = _previewStand.SelectedItem is LocalTcTaxiPreviewNode
             && _previewHold.SelectedItem is LocalTcTaxiPreviewNode;
         _previewStatus.Text = "候选路线仅供规划参考；未核实单向限制、飞机尺寸、交通及许可。";
@@ -269,6 +276,32 @@ public sealed class AirportGroundMapWindow : Window
             .Where((n, i) => i == 0 || n != (string.IsNullOrWhiteSpace(route.Names[i - 1]) ? "未命名路段" : route.Names[i - 1]));
         _previewStatus.Text = $"候选路线 {route.LengthMeters:0} 米：{string.Join(" → ", names)}。"
             + "黄色虚线不是滑行许可，方向、飞机尺寸、交通未审核。";
+    }
+
+    private void PlanAutomaticPreview()
+    {
+        ClearPreview();
+        if (_previewStand.SelectedItem is not LocalTcTaxiPreviewNode stand) return;
+        var result = _workspace.PlanAutomaticTaxiPreview(stand.Id, _readBridge(), _readAirport?.Invoke());
+        if (result is null)
+        {
+            _previewStatus.Text = "没有唯一可核对的地面候选，或本机不在该机位；请保留手动规划。";
+            return;
+        }
+        // Preserve the exact route computed by the automatic ranking; the
+        // programmatic selection must not clear that route via SelectionChanged.
+        _settingAutoChoice = true;
+        try
+        {
+            _previewHold.SelectedItem = _workspace.GetState().TaxiPreview?.Holds
+                .SingleOrDefault(h => h.Id == result.Candidate.Hold);
+        }
+        finally { _settingAutoChoice = false; }
+        _previewPlan.IsEnabled = _previewHold.SelectedItem is LocalTcTaxiPreviewNode;
+        _surface.SetTaxiPreview(result.Route);
+        _previewStatus.Text = $"地图候选：跑道 {result.Candidate.RunwayEnd}（场景长度 {result.Candidate.RunwayLengthMeters:0} 米）"
+            + $"，至等待点 {result.Route.LengthMeters:0} 米；仅按场景开放标记与路线几何排序。"
+            + " 未核查风、性能、活动跑道、交通和许可，不能当作起飞跑道指令。";
     }
 
     private void ReportError(Exception error)
@@ -307,6 +340,10 @@ public sealed class AirportGroundMapWindow : Window
             StormTaxiSurfaceKind.Ambiguous => "地面位置候选有歧义，暂不自动选机位或滑行道。",
             _ => "地面位置未确认"
         };
+        _surface.SetTaxiMarks(state.GuidanceMarks);
+        _autoPlan.IsEnabled = state.RunwayHoldCandidateCount is >= 1 and <= 32
+            && _previewStand.SelectedItem is LocalTcTaxiPreviewNode selected
+            && surface.Kind == StormTaxiSurfaceKind.Stand && surface.StandIndex == selected.Id.Index;
         var progress = state.Progress;
         var progressText = progress.Kind switch
         {
@@ -379,6 +416,7 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
     private AirportGroundPoint? _ownship;
     private TaxiRouteOverlay? _taxiOverlay;
     private LocalTcTaxiRoutePreview? _taxiPreview;
+    private IReadOnlyList<LocalTcTaxiMark> _taxiMarks = [];
     private AirportGroundViewport _view = new(0, 0, 1);
     private bool _autoFit = true;
     private bool _showOwnship = true;
@@ -399,6 +437,7 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
         // A new map may use a different origin; never keep a stale overlay.
         _taxiOverlay = null;
         _taxiPreview = null;
+        _taxiMarks = [];
         Fit();
     }
 
@@ -417,6 +456,13 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
     public void SetTaxiPreview(LocalTcTaxiRoutePreview? preview)
     {
         _taxiPreview = _map is not null && preview?.Airport == _map.AirportRecordId ? preview : null;
+        _taxiMarks = [];
+        InvalidateVisual();
+    }
+
+    public void SetTaxiMarks(IReadOnlyList<LocalTcTaxiMark> marks)
+    {
+        _taxiMarks = _taxiPreview is not null ? marks : [];
         InvalidateVisual();
     }
 
@@ -541,6 +587,25 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
             for (var i = 1; i < preview.Points.Count; i++)
                 dc.DrawLine(pen, Screen(preview.Points[i - 1]), Screen(preview.Points[i]));
             dc.DrawEllipse(null, new Pen(Brushes.Gold, 2), Screen(preview.Points[^1]), 7, 7);
+            foreach (var mark in _taxiMarks)
+            {
+                var center = Screen(mark.Position);
+                if (!IsVisiblePoint(center)) continue;
+                var heading = mark.HeadingDegrees * Math.PI / 180;
+                // Screen north is up. Fixed-size glyphs are map-only previews;
+                // no arrow/stop sign is placed inside the simulator.
+                var dx = Math.Sin(heading); var dy = -Math.Cos(heading);
+                if (mark.Kind == LocalTcTaxiMarkKind.HoldBar)
+                    dc.DrawLine(new Pen(Brushes.Gold, 4), new(center.X - dy * 8, center.Y + dx * 8),
+                        new(center.X + dy * 8, center.Y - dx * 8));
+                else
+                {
+                    var penArrow = new Pen(Brushes.Gold, 2);
+                    var tip = new Point(center.X + dx * 4, center.Y + dy * 4);
+                    dc.DrawLine(penArrow, new(center.X - dx * 3 - dy * 4, center.Y - dy * 3 + dx * 4), tip);
+                    dc.DrawLine(penArrow, new(center.X - dx * 3 + dy * 4, center.Y - dy * 3 - dx * 4), tip);
+                }
+            }
         }
         if (overlay is not null)
             DrawTaxiOverlay(dc, overlay);

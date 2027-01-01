@@ -1,3 +1,7 @@
+## 2027-01-01 · 自动滑行候选及标记
+
+- HostAirportFacilityGeometryResult.RunwayHoldCandidates 为显式 START/跑道开放/连接索引验证的几何候选。HostAirportGroundMapWorkspace.PlanAutomaticTaxiPreview(stand,bridge,airport) 要求同航班实际机位。LocalTcAutomaticTaxiAdvisor.Pick 返回候选与现有路径；Marks(route,progress) 返回固定距离/方向地图标记，HostAirportGroundMapState.GuidanceMarks 只在新鲜同航班地面进度有效时发布。
+
 ## 2027-01-01 · 2D 地面位置/候选进度（仅地图显示）
 
 - `StormTaxiSurfaceAdvisor.Locate(AirportGroundMap, AirportGroundPoint)` → `StormTaxiSurfacePosition`（Unknown/Ambiguous/Stand/Taxiway/ClosedTaxiway/Runway）；`Analyze(LocalTcTaxiRoutePreview, AirportGroundPoint)` → `StormTaxiRouteProgress`（Unknown/Ambiguous/OffRoute/OnRoute、剩余、下一转弯及等待点接近提示）。

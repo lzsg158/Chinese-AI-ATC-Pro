@@ -69,3 +69,8 @@ The sample aerodrome, airspace, and flight-plan data distributed with StormATC
 is fictional and is not derived from any aeronautical source. StormATC bundles
 no real navigation data.
 ```
+
+### LocalTC automatic departure preview and map guide marks (2027-01-01)
+
+- Same AGPL-3.0-or-later revision `4524c4493dd02745eb5ec9721b21d8f532bb8af5`: [runway_use.py](https://github.com/duckiest428/LocalTC/blob/4524c4493dd02745eb5ec9721b21d8f532bb8af5/src/localtc/atc_core/atis/runway_use.py) (blob `0b5ed8ba35b0f348001f0fb7cee40ca892486834`), `pick/cost`; [taxi_guide.py](https://github.com/duckiest428/LocalTC/blob/4524c4493dd02745eb5ec9721b21d8f532bb8af5/src/localtc/atc_core/airport/taxi_guide.py) (blob `4a4a9b2e16c1a89be0070b2fd920c120389ffbb6`), `point_at/marks`.
+- Adapted into `LocalTcAutomaticTaxiAdvisor.cs`. Distance-first ranking uses the connected candidate route and actual runway start, not upstream's assumed wake-category minima, fallback, traffic balancing or ATIS rules. Fixed route marks use 12 m spacing, 25 m first arrow and 320 m look-ahead. Stop bar is the existing exact hold node; no generated hold line, rejoin path, upstream models or in-simulator object spawning. All graphics are project-owned Host preview, not operational guidance.

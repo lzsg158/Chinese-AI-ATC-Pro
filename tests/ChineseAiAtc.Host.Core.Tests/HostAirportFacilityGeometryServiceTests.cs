@@ -213,6 +213,72 @@ public sealed class HostAirportFacilityGeometryServiceTests
         Assert.IsNull(closed.TaxiPreview);
     }
 
+
+    [TestMethod]
+    public void AutomaticRunwayHoldRequiresExplicitStartFlagsAndRunwayPathTopology()
+    {
+        // Synthetic facility only. 09 start at x=-490 m, 27 at +490 m.
+        string[] rows =
+        [
+            NativeRows[0],
+            """{"type":"facility","kind":"airport","icao":"TST1","reportedIcao":"TST1","lat":0,"lon":0,"closed":0,"runways":1,"taxiPoints":4,"taxiPaths":4,"parkingSpots":1,"taxiNames":1,"starts":2}""",
+            """{"type":"facility","kind":"runway","icao":"TST1","index":0,"lat":0,"lon":0,"headingDeg":90,"lengthM":1000,"widthM":30,"primaryNumber":9,"primaryDesignator":0,"secondaryNumber":27,"secondaryDesignator":0,"primaryClosed":0,"secondaryClosed":0,"primaryTakeoff":1,"secondaryTakeoff":1}""",
+            """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":0,"pointType":1,"biasXM":-490,"biasZM":200}""",
+            """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":1,"pointType":2,"biasXM":-490,"biasZM":100}""",
+            """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":2,"pointType":1,"biasXM":-490,"biasZM":0}""",
+            """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":3,"pointType":1,"biasXM":490,"biasZM":0}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":0,"pathType":3,"start":0,"end":0,"nameIndex":0}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":1,"pathType":1,"start":0,"end":1,"nameIndex":0}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":2,"pathType":1,"start":1,"end":2,"nameIndex":0}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":3,"pathType":2,"start":2,"end":3,"runwayNumber":9,"runwayDesignator":0}""",
+            """{"type":"facility","kind":"parking","icao":"TST1","index":0,"name":10,"number":1,"biasXM":-490,"biasZM":300,"radiusM":15}""",
+            NativeRows[7],
+            """{"type":"facility","kind":"start","icao":"TST1","index":0,"startType":1,"number":9,"designator":0,"lat":0,"lon":-0.00440}""",
+            """{"type":"facility","kind":"start","icao":"TST1","index":1,"startType":1,"number":27,"designator":0,"lat":0,"lon":0.00440}""",
+            NativeRows[^1]
+        ];
+        var good = Parse(rows);
+        Assert.IsTrue(good.Succeeded, good.Message);
+        Assert.IsNotNull(good.TaxiPreview);
+        var candidate = good.RunwayHoldCandidates.Single();
+        Assert.AreEqual("09",candidate.RunwayEnd);
+        Assert.AreEqual(new TaxiNodeId(TaxiNodeKind.Point,1),candidate.Hold);
+        Assert.IsNotNull(LocalTcAutomaticTaxiAdvisor.Pick(good.TaxiPreview,new(TaxiNodeKind.Stand,0),good.RunwayHoldCandidates));
+        var now = DateTimeOffset.UtcNow;
+        var age = 0.5;
+        var process = Guid.NewGuid();
+        var airport = new HostCurrentAirportObservation(HostCurrentAirportState.FacilityIdentified,
+            null,"Synthetic","TST1",null,null,0,now,"Synthetic",[],[],[]);
+        const string telemetry = """{"type":"telemetry","source":"MSFS2024_SIMCONNECT","generation":1,"seq":2,"flightSequence":1,"paused":false,"onGround":true,"lat":0.002713,"lon":-0.00440}""";
+        var bridge = new BridgeDiagnosticSnapshot(process,true,new(process,1,2,telemetry),null,null,null);
+        var workspace = new HostAirportGroundMapWorkspace(()=>now,_=>age);
+        Assert.IsTrue(workspace.LoadLiveGeometry(good,GroundMapLiveKey.Read(bridge,airport)).Succeeded);
+        Assert.AreEqual(1,workspace.GetState(bridge,airport).RunwayHoldCandidateCount);
+        var automatic = workspace.PlanAutomaticTaxiPreview(new(TaxiNodeKind.Stand,0),bridge,airport);
+        Assert.IsNotNull(automatic);
+        Assert.IsTrue(workspace.GetState(bridge,airport).GuidanceMarks.Any(m=>m.Kind==LocalTcTaxiMarkKind.Arrow));
+        age = 3;
+        Assert.AreEqual(0,workspace.GetState(bridge,airport).GuidanceMarks.Count);
+        Assert.IsNull(workspace.PlanAutomaticTaxiPreview(new(TaxiNodeKind.Stand,0),bridge,airport));
+        age = 0.5;
+        workspace.LoadLiveGeometry(good); // no same-flight binding
+        Assert.IsNull(workspace.PlanAutomaticTaxiPreview(new(TaxiNodeKind.Stand,0),bridge,airport));
+        // Closing the nearest actual runway end must not choose its far reciprocal.
+        var closed = Parse(rows.Select(x => x.Replace("\"primaryClosed\":0","\"primaryClosed\":1")));
+        Assert.IsTrue(closed.Succeeded);
+        Assert.AreEqual(0,closed.RunwayHoldCandidates.Count);
+        var missing = Parse(rows.Where((_,i)=>i!=14));
+        Assert.IsTrue(missing.Succeeded);
+        Assert.AreEqual(0,missing.RunwayHoldCandidates.Count);
+        var unknownPath = Parse(rows.Select(x=>x.Replace("\"runwayNumber\":9","\"runwayNumber\":0")));
+        Assert.IsTrue(unknownPath.Succeeded);
+        Assert.AreEqual(0,unknownPath.RunwayHoldCandidates.Count);
+        // A nearby hold without the explicit connecting path is not a match.
+        var disconnected = Parse(rows.Select((x,i)=>i==9?x.Replace("\"pathType\":1","\"pathType\":5"):x));
+        Assert.IsTrue(disconnected.Succeeded);
+        Assert.AreEqual(0,disconnected.RunwayHoldCandidates.Count);
+    }
+
     private static HostAirportFacilityGeometryResult Parse(IEnumerable<string> rows) =>
         HostAirportFacilityGeometryService.ParseFacilityLines(rows, "TST1", DateTimeOffset.UtcNow);
 }

@@ -37,6 +37,8 @@ public sealed record HostAirportGroundMapState(
     public LocalTcTaxiPreviewGraph? TaxiPreview { get; init; }
     public StormTaxiSurfacePosition Surface { get; init; } = StormTaxiSurfacePosition.Unknown;
     public StormTaxiRouteProgress Progress { get; init; } = StormTaxiRouteProgress.Unknown;
+    public IReadOnlyList<LocalTcTaxiMark> GuidanceMarks { get; init; } = [];
+    public int RunwayHoldCandidateCount { get; init; }
 }
 
 public sealed record HostAirportGroundMapOperation(bool Succeeded, string Message);
@@ -52,6 +54,7 @@ public sealed class HostAirportGroundMapWorkspace
     private string? _validatedJson;
     private AirportGroundMap? _map;
     private LocalTcTaxiPreviewGraph? _taxiPreview;
+    private IReadOnlyList<LocalTcRunwayHoldCandidate> _runwayHolds = [];
     private GroundMapLiveKey? _liveKey;
     private LocalTcTaxiRoutePreview? _selectedPreview;
     private IReadOnlyList<AirportMapIssue> _issues = [];
@@ -85,6 +88,7 @@ public sealed class HostAirportGroundMapWorkspace
         {
             _map = null;
             _taxiPreview = null;
+            _runwayHolds = [];
             _liveKey = null;
             _selectedPreview = null;
             _validatedJson = null;
@@ -96,6 +100,7 @@ public sealed class HostAirportGroundMapWorkspace
         var map = result.Map!;
         _map = map;
         _taxiPreview = null;
+        _runwayHolds = [];
         _liveKey = null;
         _selectedPreview = null;
         var validated = json!;
@@ -117,6 +122,7 @@ public sealed class HostAirportGroundMapWorkspace
             return Reject("LIVE_GEOMETRY_UNAVAILABLE", result.Message);
         _map = map;
         _taxiPreview = result.TaxiPreview is { } preview && preview.Airport == map.AirportRecordId ? preview : null;
+        _runwayHolds = _taxiPreview is not null ? result.RunwayHoldCandidates : [];
         _liveKey = key is not null && key.Icao == map.AirportRecordId ? key : null;
         _selectedPreview = null;
         _validatedJson = null;
@@ -172,6 +178,7 @@ public sealed class HostAirportGroundMapWorkspace
         var ownship = GetOwnship(bridge);
         var surface = StormTaxiSurfacePosition.Unknown;
         var progress = StormTaxiRouteProgress.Unknown;
+        IReadOnlyList<LocalTcTaxiMark> marks = [];
         var now = _clock();
         if (_map is { } map && _liveKey is not null && _liveKey == GroundMapLiveKey.Read(bridge, currentAirport)
             && currentAirport is { } airport && now >= airport.EvaluatedAtUtc
@@ -181,17 +188,33 @@ public sealed class HostAirportGroundMapWorkspace
             surface = StormTaxiSurfaceAdvisor.Locate(map, point);
             if (_selectedPreview is { } preview
                 && surface.Kind is not (StormTaxiSurfaceKind.Runway or StormTaxiSurfaceKind.ClosedTaxiway or StormTaxiSurfaceKind.Ambiguous))
+            {
                 progress = StormTaxiSurfaceAdvisor.Analyze(preview, point);
+                marks = LocalTcAutomaticTaxiAdvisor.Marks(preview, progress);
+            }
         }
         return new(_map, _message, _issues, ownship)
         {
             CanSave = _validatedJson is not null, TaxiPreview = _taxiPreview,
-            Surface = surface, Progress = progress
+            Surface = surface, Progress = progress, GuidanceMarks = marks,
+            RunwayHoldCandidateCount = surface.Kind == StormTaxiSurfaceKind.Stand ? _runwayHolds.Count : 0
         };
     }
 
     public LocalTcTaxiRoutePreview? PlanTaxiPreview(TaxiNodeId origin, TaxiNodeId destination) =>
         _selectedPreview = _taxiPreview?.Plan(origin, destination);
+
+    public LocalTcAutomaticTaxiPlan? PlanAutomaticTaxiPreview(TaxiNodeId stand,
+        BridgeDiagnosticSnapshot? bridge, HostCurrentAirportObservation? airport)
+    {
+        _selectedPreview = null;
+        var state = GetState(bridge, airport);
+        if (stand.Kind != TaxiNodeKind.Stand || state.Surface.Kind != StormTaxiSurfaceKind.Stand
+            || state.Surface.StandIndex != stand.Index || _taxiPreview is not { } graph) return null;
+        var result = LocalTcAutomaticTaxiAdvisor.Pick(graph, stand, _runwayHolds);
+        _selectedPreview = result?.Route;
+        return result;
+    }
 
     public void ClearTaxiPreview() => _selectedPreview = null;
 
@@ -259,6 +282,7 @@ public sealed class HostAirportGroundMapWorkspace
     {
         _map = null;
         _taxiPreview = null;
+        _runwayHolds = [];
         _liveKey = null;
         _selectedPreview = null;
         _validatedJson = null;

@@ -1,3 +1,7 @@
+## 2027-01-01 · 开源移植第六、七批
+
+- 一键跑道/等待点几何候选及实时滑行箭头接入现有 2D 地图。先查 [开源移植总报告](OPEN_SOURCE_PORTING_REPORT.md) 和本次 CI；没有完整游戏证据不增加验收。独立许可链保留。
+
 ## 2027-01-01 · 开源复用第五批：StormATC 地面位置和路线进度
 
 - 最新工作：MainWindow → AirportGroundMapWindow → LiveGroundMapLoader（按进程、代次、航班、机场关联）→ HostAirportGroundMapWorkspace → StormTaxiSurfaceAdvisor → 地面位置文本、空机位候选预填、LocalTC 黄色虚线候选进度。完整 MIT 来源在 THIRD_PARTY_NOTICES.md；不移植上游数据、UI 或真实运行规则。

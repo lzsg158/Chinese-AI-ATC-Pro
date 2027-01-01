@@ -20,6 +20,7 @@ public sealed record HostAirportFacilityGeometryResult(
     IReadOnlyDictionary<string, double> FeatureWidthsMeters)
 {
     public LocalTcTaxiPreviewGraph? TaxiPreview { get; init; }
+    public IReadOnlyList<LocalTcRunwayHoldCandidate> RunwayHoldCandidates { get; init; } = [];
 
     public static HostAirportFacilityGeometryResult Failed(
         string status, string message, string? ident = null) =>
@@ -166,6 +167,8 @@ public sealed class HostAirportFacilityGeometryService
         var taxiPaths = new Dictionary<int, JsonElement>();
         var parking = new Dictionary<int, JsonElement>();
         var taxiNames = new Dictionary<int, JsonElement>();
+        var starts = new Dictionary<int, JsonElement>();
+        var invalidStartRows = false;
         var rowCount = 0;
         try
         {
@@ -232,22 +235,28 @@ public sealed class HostAirportFacilityGeometryService
                             "taxiPath" => taxiPaths,
                             "parking" => parking,
                             "taxiName" => taxiNames,
-                            // jetway/start/approach rows are not drawn and
-                            // carry no geometry this map needs.
-                            "jetway" or "start" or "approach" => null,
+                            "start" => starts,
+                            // Jetway and approach rows are not drawn.
+                            "jetway" or "approach" => null,
                             _ => null
                         };
                         if (table is null)
                         {
-                            if (kind is "jetway" or "start" or "approach") break;
+                            if (kind is "jetway" or "approach") break;
                             return Failed("invalid-bridge-output",
                                 $"Bridge 返回了未知设施种类「{kind ?? "(空)"}」，已拒绝。", wanted);
                         }
 
                         var index = Int(root, "index");
                         if (index is null or < 0 || !table.TryAdd(index.Value, root.Clone()))
+                        {
+                            // START was previously display-irrelevant; do not
+                            // regress an otherwise valid manual map, but disable
+                            // the new auto-candidate path completely.
+                            if (kind == "start") { invalidStartRows = true; break; }
                             return Failed("invalid-bridge-output",
                                 $"Bridge 设施行索引无效或重复（{kind} #{index}），已拒绝。", wanted);
+                        }
                         break;
                     }
                     default:
@@ -493,6 +502,9 @@ public sealed class HostAirportFacilityGeometryService
                 $"{wanted} 已识别，但模拟器没有返回可绘制的跑道、滑行道或机位。", wanted);
         var map = new AirportGroundMap(wanted, reference, features, layers, issues);
         var displayName = string.IsNullOrWhiteSpace(airportName) ? wanted : airportName;
+        var preview = unresolvedPaths == 0 && Int(airportRow, "closed") == 0
+            ? LocalTcTaxiPreviewGraph.Create(map, previewNodes.Values.ToArray(), previewLinks)
+            : null;
         return new HostAirportFacilityGeometryResult(
             true, "complete",
             $"已自动加载 {displayName}（{wanted}）设施几何：跑道 {runways.Count} 条、" +
@@ -502,11 +514,110 @@ public sealed class HostAirportFacilityGeometryService
         {
             // Airport closure may be numeric (native tiny) or absent in older
             // response versions. Require the explicit open value for preview.
-            TaxiPreview = unresolvedPaths == 0 && Int(airportRow, "closed") == 0
-                ? LocalTcTaxiPreviewGraph.Create(map, previewNodes.Values.ToArray(), previewLinks)
-                : null
+            TaxiPreview = preview,
+            RunwayHoldCandidates = preview is not null && !invalidStartRows
+                ? BuildRunwayHoldCandidates(airportRow, reference, runways, starts, taxiPaths, pointByIndex, preview)
+                : []
         };
     }
+
+    // A candidate requires actual runway START rows, flags and explicit TAXI_PATH
+    // runway designator/topology. A mere nearby hold or airport name is insufficient.
+    private static IReadOnlyList<LocalTcRunwayHoldCandidate> BuildRunwayHoldCandidates(
+        JsonElement airport, AirportGroundGeoPoint reference, Dictionary<int, JsonElement> runways,
+        Dictionary<int, JsonElement> starts, Dictionary<int, JsonElement> paths,
+        Dictionary<int, AirportGroundPoint> points, LocalTcTaxiPreviewGraph graph)
+    {
+        var count = Count(airport, "starts");
+        if (count < 1 || count > MaxListCount || starts.Count != count || starts.Keys.Any(i => i >= count)) return [];
+        var ends = new Dictionary<string, int>(StringComparer.Ordinal);
+        var stripEnds = new Dictionary<int, (string Primary, string Secondary)>();
+        foreach (var (id, row) in runways)
+        {
+            var a = StrictRunwayEnd(Int(row, "primaryNumber"), Int(row, "primaryDesignator"));
+            var b = StrictRunwayEnd(Int(row, "secondaryNumber"), Int(row, "secondaryDesignator"));
+            if (a is null || b is null) continue; // e.g. non-numbered water strip
+            if (!ends.TryAdd(a, id) || !ends.TryAdd(b, id)) return [];
+            stripEnds.Add(id, (a, b));
+        }
+        var startPositions = new Dictionary<string, List<AirportGroundPoint>>(StringComparer.Ordinal);
+        foreach (var row in starts.Values)
+        {
+            if (Int(row, "startType") != 1) continue;
+            var ident = StrictRunwayEnd(Int(row, "number"), Int(row, "designator"));
+            if (ident is null || !AirportGroundMapProjection.TryProject(reference,
+                new(Num(row, "lat") ?? double.NaN, Num(row, "lon") ?? double.NaN), out var p)) continue;
+            if (!startPositions.TryGetValue(ident, out var list)) startPositions.Add(ident, list = []);
+            list.Add(p);
+        }
+
+        var runwayNodes = new Dictionary<int, HashSet<int>>();
+        foreach (var row in paths.Values.Where(x => Int(x, "pathType") == 2))
+        {
+            var id = StrictRunwayEnd(Int(row, "runwayNumber"), Int(row, "runwayDesignator"));
+            var from = Int(row, "start"); var to = Int(row, "end");
+            if (id is null || !ends.TryGetValue(id, out var strip) || from is null || to is null
+                || !points.TryGetValue(from.Value, out var origin) || !points.TryGetValue(to.Value, out var dest)
+                || !RunwayContains(runways[strip], reference, origin) || !RunwayContains(runways[strip], reference, dest)) return [];
+            foreach (var n in new[] { from.Value, to.Value })
+            {
+                if (!runwayNodes.TryGetValue(n, out var set)) runwayNodes.Add(n, set = []);
+                set.Add(strip);
+            }
+        }
+
+        var holds = graph.Holds.Where(h => h.Stop == TaxiStop.HoldShort).ToDictionary(h => h.Id.Index);
+        var connectedStrips = holds.Keys.ToDictionary(i => i, _ => new HashSet<int>());
+        foreach (var row in paths.Values.Where(x => Int(x, "pathType") is 1 or 4))
+        {
+            if (Int(row, "start") is not { } a || Int(row, "end") is not { } b) continue;
+            if (connectedStrips.TryGetValue(a, out var aStrips) && runwayNodes.TryGetValue(b, out var bRunways))
+                aStrips.UnionWith(bRunways);
+            if (connectedStrips.TryGetValue(b, out var bStrips) && runwayNodes.TryGetValue(a, out var aRunways))
+                bStrips.UnionWith(aRunways);
+        }
+
+        var output = new List<LocalTcRunwayHoldCandidate>();
+        foreach (var (holdIndex, strips) in connectedStrips)
+        {
+            if (strips.Count != 1 || !stripEnds.TryGetValue(strips.Single(), out var pair)) continue;
+            var row = runways[strips.Single()];
+            if (!startPositions.TryGetValue(pair.Primary, out var a) || a.Count != 1
+                || !startPositions.TryGetValue(pair.Secondary, out var b) || b.Count != 1) continue;
+            var length = Num(row, "lengthM")!.Value;
+            if (!RunwayContains(row, reference, a[0]) || !RunwayContains(row, reference, b[0])
+                || Distance(a[0], b[0]) < length / 2) continue;
+            var hold = holds[holdIndex];
+            var da = Distance(hold.Point, a[0]); var db = Distance(hold.Point, b[0]);
+            // Display-only proximity guard: do not turn a mid-field/ambiguous
+            // hold into a departure-threshold candidate, or substitute a closed end.
+            if (Math.Min(da, db) > 350 || Math.Abs(da - db) <= 25) continue;
+            var primary = da < db;
+            var prefix = primary ? "primary" : "secondary";
+            if (Int(row, prefix + "Closed") != 0 || Int(row, prefix + "Takeoff") != 1) continue;
+            output.Add(new(primary ? pair.Primary : pair.Secondary, hold.Id, hold.Point,
+                primary ? a[0] : b[0], length));
+        }
+        return output.AsReadOnly();
+    }
+
+    private static bool RunwayContains(JsonElement row, AirportGroundGeoPoint reference, AirportGroundPoint p)
+    {
+        if (!AirportGroundMapProjection.TryProject(reference,
+            new(Num(row, "lat") ?? double.NaN, Num(row, "lon") ?? double.NaN), out var center)) return false;
+        var axis = Direction(Num(row, "headingDeg")!.Value);
+        var length = Num(row, "lengthM")!.Value;
+        var width = Num(row, "widthM")!.Value;
+        var x = p.EastMeters - center.EastMeters; var y = p.NorthMeters - center.NorthMeters;
+        return Math.Abs(x * axis.EastMeters + y * axis.NorthMeters) <= length / 2 + 5
+            && Math.Abs(x * axis.NorthMeters - y * axis.EastMeters) <= width / 2 + 5;
+    }
+
+    private static double Distance(AirportGroundPoint a, AirportGroundPoint b) =>
+        Math.Sqrt(Math.Pow(a.EastMeters - b.EastMeters, 2) + Math.Pow(a.NorthMeters - b.NorthMeters, 2));
+
+    private static string? StrictRunwayEnd(int? number, int? designator) =>
+        number is >= 1 and <= 36 && designator is >= 0 and <= 3 ? RunwayEnd(number, designator) : null;
 
     /// <summary>
     /// Project fresh ownship telemetry onto the map plane, with the same

@@ -1,3 +1,7 @@
+## 2027-01-01 · LocalTC 自动候选与图上箭头测试
+
+- LocalTcAutomaticTaxiAdvisorTests：排序、路径可达、重复等待点拒绝、固定箭头/止挡、偏离及坏状态；HostAirportFacilityGeometryServiceTests.AutomaticRunwayHoldRequiresExplicitStartFlagsAndRunwayPathTopology：实际工作区入口、完整 START/拓扑、关闭端、缺数据、断开设施、失去遥测和无航班关联。
+
 ## 2027-01-01 · StormATC 地面位置与候选进度回归
 
 - `StormTaxiSurfaceAdvisorTests`：机位、滑行道/关闭路段/跑道、远距离和歧义拒绝、剩余距离及下一左/右转、同名转弯、重叠候选路线及偏离拒绝。
