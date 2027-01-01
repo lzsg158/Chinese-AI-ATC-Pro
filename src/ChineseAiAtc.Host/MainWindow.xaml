@@ -1037,6 +1037,9 @@
                                         <Button x:Name="ClearanceReviewButton" Style="{StaticResource ToolButton}"
                                                 Content="许可审核预览..." ToolTip="高级诊断：只读审核，不发出许可"
                                                 Click="ClearanceReviewButton_Click" />
+                                        <Button Style="{StaticResource ToolButton}" Content="下降审核材料..."
+                                                ToolTip="导出本航班实际场景地形和程序观察，不是许可或独立审批"
+                                                Click="DescentReviewExportButton_Click" />
                                         <Button x:Name="ExternalTrafficButton" Style="{StaticResource ToolButton}"
                                                 Content="外部航班（接口预留）..." ToolTip="当前没有外部数据源，只显示未接入状态"
                                                 Click="ExternalTrafficButton_Click" />

@@ -68,6 +68,22 @@ public static class HostOperationalClearanceComposition
                         StringComparer.OrdinalIgnoreCase);
             }
 
+            // Default desktop composition can use only the package built into
+            // the release. A missing/unreviewed package does not detach the
+            // rest of the clearance runtime; explicit injection remains for
+            // integration tests or an independently trusted host.
+            HostReviewedDescentReleasePackage? releasePackage = null;
+            if (sessionAllowed is not null && reviewedDescentCorridors is null
+                && descentClearance is null && descentTrafficPolicy is null)
+            {
+                releasePackage = HostReviewedDescentReleasePackage.LoadBundled();
+                if (releasePackage.Enabled)
+                {
+                    reviewedDescentCorridors = releasePackage.Source;
+                    descentTrafficPolicy = releasePackage.Policy;
+                }
+            }
+
             var source = new HostOperationalClearanceHostSource(workspace, catalog, airspace, frequency,
                 ids, currentAirport, telemetry, traffic, weather, metar, radio,
                 sessionAllowed: sessionAllowed, descentClearance: descentClearance,
@@ -86,9 +102,10 @@ public static class HostOperationalClearanceComposition
                 }))
                 throw new InvalidOperationException("许可运行时未能挂载。");
             message = "生产许可运行时已组合；缺失的地面、设施等证据保持未知。"
-                + (reviewedDescentCorridors is null && descentClearance is null
-                    ? " 未配置独立下降通道来源，主动下降许可保持关闭。"
-                    : " 主动下降仍须通过实时交通和独立授权审核。");
+                + (releasePackage is not null ? " " + releasePackage.Message
+                    : reviewedDescentCorridors is null && descentClearance is null
+                        ? " 未配置独立下降通道来源，主动下降许可保持关闭。"
+                        : " 主动下降仍须通过实时交通和独立授权审核。");
             return true;
         }
         catch (Exception error)

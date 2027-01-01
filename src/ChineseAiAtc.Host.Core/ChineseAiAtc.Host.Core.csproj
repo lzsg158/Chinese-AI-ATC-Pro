@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ChineseAiAtc.Core\ChineseAiAtc.Core.csproj" />
+    <EmbeddedResource Include="../../data/reviewed-descent-corridors.json" LogicalName="ChineseAiAtc.Host.Core.ReviewedDescentCorridors.json" />
   </ItemGroup>
 </Project>

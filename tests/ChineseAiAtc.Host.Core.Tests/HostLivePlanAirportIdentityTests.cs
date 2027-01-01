@@ -244,7 +244,9 @@ public sealed class HostLivePlanAirportIdentityTests
             foreach (var file in new[] {"airport-catalog.json", "frequency-plan.json", "real-atc-airspace.json"})
                 File.Copy(Path.Combine(AppContext.BaseDirectory, "data", file), Path.Combine(dir, file));
             Assert.IsTrue(HostOperationalClearanceComposition.TryAttachFromData(new HostSessionWorkspace(), dir,
-                out var message, liveAirportIdentity: new HostLivePlanAirportIdentity()), message);
+                out var message, liveAirportIdentity: new HostLivePlanAirportIdentity(),
+                sessionAllowed: _ => true), message);
+            StringAssert.Contains(message, "本版尚未收录独立审核的下降通道");
         }
         finally { Directory.Delete(dir, true); }
     }

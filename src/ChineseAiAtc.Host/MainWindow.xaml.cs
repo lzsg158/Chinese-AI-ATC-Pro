@@ -109,6 +109,7 @@ public partial class MainWindow : Window
     private ulong? _pc01Generation;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
     private readonly HostTodAdvisoryTracker _todAdvisories = new();
+    private readonly HostDescentReviewWorkspace _descentReview = new();
     private (Guid Process, ulong Flight, string Session, ActiveFlightPlan Plan)? _automaticDescent;
     private bool _automaticDescentInFlight;
     private bool _automaticDescentIssued;
@@ -1604,6 +1605,7 @@ public partial class MainWindow : Window
     private void ClearTrafficView()
     {
         _liveRunwayMonitor?.Clear();
+        _descentReview.Clear();
         RunwayObservationText.Text = "跑道观察：等待同航班新鲜遥测与明确机场识别。";
         _latestTraffic = null;
         _lastSeenTraffic = null;
@@ -2693,8 +2695,11 @@ public partial class MainWindow : Window
             // disconnection, stale telemetry and changed flights invalidate it
             // separately in the Bridge tick.
             _liveAirportIdentity.ClearPlan();
+            _descentReview.Clear();
             return;
         }
+
+        _descentReview.Track(telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
 
         if (_pc01Runtime is { } linkage && _liveAirportIdentity.TryBegin(telemetry.ProcessInstance,
             telemetry.Generation, flight, summary.SessionId, plan, DateTimeOffset.UtcNow) is { } identityRequest)
@@ -2821,6 +2826,8 @@ public partial class MainWindow : Window
             // review input; never register a descent corridor from it.
             var reviewMaterial = latest.CurrentAgeSeconds is >= 0 and <= 2
                 ? HostDescentProcedureReviewMaterial.TryCreate(plan, navigationPlan, result) : null;
+            _descentReview.ObserveProcedure(telemetry.ProcessInstance, telemetry.Generation, flight,
+                summary.SessionId, plan, reviewMaterial, DateTimeOffset.UtcNow);
             var navigationMessage = result.Message + (reviewMaterial is null ? "" : " " + reviewMaterial.Message);
             if (!string.Equals(_lastNavigationCheckMessage, navigationMessage, StringComparison.Ordinal))
             {
@@ -2866,13 +2873,14 @@ public partial class MainWindow : Window
             var reader = new HostLiveDescentTerrainReader(_airportFacilityCache.RunAsync);
             bool available;
             string message;
+            HostDescentTerrainResult? terrainMaterial = null;
             try
             {
                 if (profile)
                 {
-                    var result = await reader.ReadAsync(path, plan, timeout.Token);
-                    available = result.Available;
-                    message = result.Message;
+                    terrainMaterial = await reader.ReadAsync(path, plan, timeout.Token);
+                    available = terrainMaterial.Available;
+                    message = terrainMaterial.Message;
                 }
                 else
                 {
@@ -2898,6 +2906,8 @@ public partial class MainWindow : Window
                 || current.SessionId != summary.SessionId
                 || current.ActiveStation != AtcStation.Center || current.CurrentFlightPhase != FlightPhase.Cruise
                 || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)) return;
+            if (profile) _descentReview.ObserveTerrain(original.ProcessInstance, original.Generation, flight,
+                summary.SessionId, plan, terrainMaterial, DateTimeOffset.UtcNow);
             if (available) _nextTerrainCheckUtc = profile
                 ? DateTimeOffset.MaxValue : DateTimeOffset.UtcNow.AddMinutes(2);
             if (!string.Equals(_lastTerrainMessage, message, StringComparison.Ordinal))
@@ -3086,6 +3096,43 @@ public partial class MainWindow : Window
     {
         var window = new ExternalTrafficWindow { Owner = this };
         window.ShowDialog();
+    });
+
+    private void DescentReviewExportButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("下降审核材料", () =>
+    {
+        string? CurrentReport()
+        {
+            if (_sessionPolicy != HostSessionPolicy.Home || _closing
+                || _bridgeSupervisor?.LatestTelemetry is not { CurrentAgeSeconds: >= 0 and <= 2 } telemetry
+                || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flight)
+                || _workspace.GetSummary(BridgeUserAircraftSessionTracker.AircraftKey) is not { } summary
+                || !IsCurrentBridgeOwnship(summary.Callsign)
+                || _workspace.GetActiveFlightPlan(summary.AircraftKey) is not { } plan)
+                return null;
+            return _descentReview.ExportJson(telemetry.ProcessInstance, telemetry.Generation, flight,
+                summary.SessionId, plan, DateTimeOffset.UtcNow);
+        }
+        if (CurrentReport() is null)
+        {
+            StatusText.Text = "当前没有同航班下降审核材料，或处于网吧/受限模式；未导出。";
+            return;
+        }
+        var dialog = new SaveFileDialog
+        {
+            Title = "导出下降审核观测（非许可）", Filter = "JSON (*.json)|*.json",
+            FileName = $"descent-observations-{DateTimeOffset.Now:yyyyMMdd-HHmmss}.json",
+            AddExtension = true, DefaultExt = ".json", OverwritePrompt = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        // Dialog dispatch can allow session/flight/policy to change. Recheck.
+        if (CurrentReport() is not { } report)
+        {
+            StatusText.Text = "航班或会话已变化，未导出旧材料。";
+            return;
+        }
+        File.WriteAllText(dialog.FileName, report);
+        StatusText.Text = "已导出当前航班模拟器观察；仍需独立连续地形、障碍物及程序审核，不是许可。";
+        AppendLog(StatusText.Text);
     });
 
     private void ClearanceReviewButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("许可审核", () =>
