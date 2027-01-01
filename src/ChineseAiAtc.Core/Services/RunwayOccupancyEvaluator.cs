@@ -100,9 +100,15 @@ public sealed record RunwayOccupancyAssessment(
 }
 
 /// <summary>
+/// Complete airport/runway rows from the runtime facility query, not a
+/// reviewed scene or a clearance evidence binding. Only for observation.
+/// </summary>
+public sealed record ObservedRunwayFacility(string Icao, string Region, IReadOnlyList<JsonElement> Rows);
+
+/// <summary>
 /// Detects aircraft physically on, or very low above, one uniquely identified
-/// runway rectangle. It consumes only a LiveAirportFacilityReceiver that has
-/// already been bound to a reviewed airport/scenery evidence ledger.
+/// runway rectangle. Separate reviewed and simulator-only observation entries
+/// share geometry, traffic, time and coverage checks.
 /// This is an observation layer, not a runway-clearance or regulatory decision.
 /// </summary>
 public sealed class RunwayOccupancyEvaluator
@@ -210,13 +216,72 @@ public sealed class RunwayOccupancyEvaluator
             || facility.Attempt is < 1 or > 3)
             return Unknown(RunwayOccupancyEvaluationReason.FacilityEvidenceMismatch);
 
+        return EvaluateFacility(currentEvidence.ProcessInstance, facility.Generation,
+            currentEvidence.AirportRecordId, facility.Icao, facility.Region, facility.Rows,
+            userTelemetry, traffic, requestedRunway, policy);
+    }
+
+    /// <summary>Observed game-only runway occupancy for the current flight.
+    /// This entry never constructs LiveAirportEvidence or authorizes a clearance.
+    /// All geometry, time, aircraft and coverage checks are shared with Evaluate.</summary>
+    public IReadOnlyList<RunwayOccupancyAssessment> EvaluateObserved(
+        ObservedRunwayFacility? facility, Guid process, ulong generation, ulong flightSequence,
+        string? airportRecordId, BridgeTelemetryObservation? userTelemetry,
+        BridgeTrafficObservation? traffic, RunwayOccupancyPolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        if (!policy.IsValid) return [Unknown(RunwayOccupancyEvaluationReason.PolicyInvalid)];
+        if (facility is null || process == Guid.Empty || generation == 0 || flightSequence == 0
+            || string.IsNullOrWhiteSpace(airportRecordId)
+            || string.IsNullOrWhiteSpace(facility.Icao) || string.IsNullOrWhiteSpace(facility.Region))
+            return [Unknown(RunwayOccupancyEvaluationReason.FacilityUnavailableOrStale)];
+        if (userTelemetry is null || traffic is null)
+            return [Unknown(RunwayOccupancyEvaluationReason.TrafficSnapshotUnavailable)];
+        try
+        {
+            if (string.IsNullOrWhiteSpace(userTelemetry.Json) || userTelemetry.Json.Length > 65536)
+                return [Unknown(RunwayOccupancyEvaluationReason.UserTelemetryInvalid)];
+            using var document = JsonDocument.Parse(userTelemetry.Json, new JsonDocumentOptions { MaxDepth = 8 });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !TryUInt64(root, "flightSequence", out var flight) || flight != flightSequence
+                || !TryBoolean(root, "paused", out var paused) || paused)
+                return [Unknown(RunwayOccupancyEvaluationReason.TelemetryBindingMismatch)];
+        }
+        catch (JsonException)
+        {
+            return [Unknown(RunwayOccupancyEvaluationReason.UserTelemetryInvalid)];
+        }
+        if (!TryReadRunways(facility.Rows, facility.Icao, facility.Region, out var runways, out var reason))
+            return [Unknown(reason)];
+        // Bound the amount of work per UI refresh; do not display a partial
+        // airport as complete. Duplicate end identifiers are not resolved.
+        if (runways.Count is < 1 or > 32
+            || runways.SelectMany(r => new[] { r.Primary, r.Secondary }).Distinct().Count() != 2 * runways.Count)
+            return [Unknown(RunwayOccupancyEvaluationReason.RunwayAmbiguous)];
+        return Array.AsReadOnly(runways.Select(runway => EvaluateFacility(process, generation,
+            airportRecordId, facility.Icao, facility.Region, facility.Rows, userTelemetry,
+            traffic, runway.Primary.Label, policy) with
+            {
+                // Identify the physical row even on an unavailable traffic
+                // assessment; never turn an Unknown into positive evidence.
+                PhysicalRunway = runway.Label,
+                AirportIcao = facility.Icao,
+                AirportRecordId = airportRecordId,
+                RunwayFacilityIndex = runway.Index
+            }).ToArray());
+    }
+
+    private static RunwayOccupancyAssessment EvaluateFacility(Guid process, ulong generation,
+        string airportRecordId, string icao, string region, IReadOnlyList<JsonElement> rows,
+        BridgeTelemetryObservation? userTelemetry, BridgeTrafficObservation? traffic,
+        string? requestedRunway, RunwayOccupancyPolicy policy)
+    {
         if (userTelemetry is null || traffic is null)
             return Unknown(RunwayOccupancyEvaluationReason.TrafficSnapshotUnavailable);
 
-        if (traffic.ProcessInstance != currentEvidence.ProcessInstance
-            || userTelemetry.ProcessInstance != currentEvidence.ProcessInstance
-            || traffic.Generation != facility.Generation
-            || userTelemetry.Generation != facility.Generation)
+        if (traffic.ProcessInstance != process || userTelemetry.ProcessInstance != process
+            || traffic.Generation != generation || userTelemetry.Generation != generation)
             return Unknown(RunwayOccupancyEvaluationReason.TelemetryBindingMismatch);
 
         if (!double.IsFinite(traffic.CurrentAgeSeconds) || traffic.CurrentAgeSeconds < 0
@@ -273,7 +338,7 @@ public sealed class RunwayOccupancyEvaluator
                 target.SampleElapsedSeconds));
         }
 
-        if (!TryReadRunways(facility, out var runways, out var facilityReason))
+        if (!TryReadRunways(rows, icao, region, out var runways, out var facilityReason))
             return Unknown(facilityReason);
 
         if (!TryParseRunwayEnd(requestedRunway, out var requestedEnd))
@@ -342,8 +407,8 @@ public sealed class RunwayOccupancyEvaluator
         return new RunwayOccupancyAssessment(
             status,
             reason,
-            currentEvidence.AirportRecordId,
-            facility.Icao,
+            airportRecordId,
+            icao,
             requestedEnd.Label,
             runway.Label,
             runway.Index,
@@ -383,6 +448,7 @@ public sealed class RunwayOccupancyEvaluator
             || traffic.ObservedElapsedSeconds < traffic.RequestElapsedSeconds
             || traffic.ObservedElapsedSeconds - traffic.RequestElapsedSeconds
                 > policy.MaximumTimeAlignmentSeconds
+            || traffic.BaseTelemetrySequence == 0
             || userTelemetry.Sequence < traffic.BaseTelemetrySequence
             || userTelemetry.Sequence - traffic.BaseTelemetrySequence > 10)
             return false;
@@ -459,7 +525,7 @@ public sealed class RunwayOccupancyEvaluator
         && target.SampleAgeSecondsAtReceipt >= 0;
 
     private static bool TryReadRunways(
-        LiveAirportFacilityBatch facility,
+        IReadOnlyList<JsonElement> rows, string icao, string expectedRegion,
         out List<RunwayGeometry> runways,
         out RunwayOccupancyEvaluationReason reason)
     {
@@ -468,9 +534,10 @@ public sealed class RunwayOccupancyEvaluator
         JsonElement? airportRoot = null;
         var runwayRows = new List<JsonElement>();
 
-        foreach (var row in facility.Rows)
+        foreach (var row in rows)
         {
             if (row.ValueKind != JsonValueKind.Object
+                || row.EnumerateObject().Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != row.EnumerateObject().Count()
                 || !TryString(row, "kind", out var kind))
                 return false;
             if (kind == "airport")
@@ -488,8 +555,8 @@ public sealed class RunwayOccupancyEvaluator
         if (airportRoot is null
             || !TryString(airportRoot.Value, "reportedIcao", out var reportedIcao)
             || !TryString(airportRoot.Value, "region", out var region)
-            || !string.Equals(reportedIcao, facility.Icao, StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(region, facility.Region, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(reportedIcao, icao, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(region, expectedRegion, StringComparison.OrdinalIgnoreCase)
             || !TryInt(airportRoot.Value, "runways", out var expectedRunways)
             || expectedRunways is < 0 or > 1000
             || runwayRows.Count != expectedRunways)

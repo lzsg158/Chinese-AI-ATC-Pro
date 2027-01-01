@@ -971,7 +971,7 @@
                                 </Grid>
                             </GroupBox>
 
-                            <GroupBox Header="模拟器交通目标（调试）" Foreground="White"
+                            <GroupBox Header="模拟器交通与跑道观察" Foreground="White"
                                       Margin="0,0,0,12" Padding="10" Height="230">
                                 <Grid>
                                     <Grid.RowDefinitions>
@@ -981,6 +981,8 @@
                                     </Grid.RowDefinitions>
                                     <StackPanel Margin="0,0,0,4">
                                         <TextBlock x:Name="TrafficSnapshotText" Text="未收到交通快照"
+                                                   TextWrapping="Wrap" Foreground="#C9DBEE" />
+                                        <TextBlock x:Name="RunwayObservationText" Text="跑道观察：等待连接"
                                                    TextWrapping="Wrap" Foreground="#C9DBEE" />
                                         <TextBlock x:Name="MultiplayerStatusText" Text="多人联机能力：未确认"
                                                    TextWrapping="Wrap" Foreground="#C9DBEE" />

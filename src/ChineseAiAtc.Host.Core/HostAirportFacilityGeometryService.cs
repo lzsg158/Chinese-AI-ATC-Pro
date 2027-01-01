@@ -20,6 +20,7 @@ public sealed record HostAirportFacilityGeometryResult(
     IReadOnlyDictionary<string, double> FeatureWidthsMeters)
 {
     public LocalTcTaxiPreviewGraph? TaxiPreview { get; init; }
+    public ObservedRunwayFacility? ObservedRunways { get; init; }
     public IReadOnlyList<LocalTcRunwayHoldCandidate> RunwayHoldCandidates { get; init; } = [];
 
     public static HostAirportFacilityGeometryResult Failed(
@@ -515,6 +516,15 @@ public sealed class HostAirportFacilityGeometryService
             // Airport closure may be numeric (native tiny) or absent in older
             // response versions. Require the explicit open value for preview.
             TaxiPreview = preview,
+            // The complete native airport and runway rows retain their
+            // original identifiers/dimensions and flags. Imported drawings
+            // cannot create this source; no reviewed evidence is inferred.
+            ObservedRunways = Str(airportRow, "region") is { Length: > 0 } region
+                && runways.Count is > 0 and <= 32
+                ? new ObservedRunwayFacility(wanted, region,
+                    Array.AsReadOnly(runways.OrderBy(pair => pair.Key).Select(pair => pair.Value)
+                        .Prepend(airportRow).ToArray()))
+                : null,
             RunwayHoldCandidates = preview is not null && !invalidStartRows
                 ? BuildRunwayHoldCandidates(airportRow, reference, runways, starts, taxiPaths, pointByIndex, preview)
                 : []

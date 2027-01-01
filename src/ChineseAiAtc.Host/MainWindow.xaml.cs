@@ -104,6 +104,7 @@ public partial class MainWindow : Window
     private HostCurrentAirportWorkspace? _currentAirport;
     private HostPc01RuntimeLinkage? _pc01Runtime;
     private readonly LocalTcAirportFacilityCache _airportFacilityCache = new();
+    private HostLiveRunwayMonitor? _liveRunwayMonitor;
     private readonly HostLivePlanAirportIdentity _liveAirportIdentity;
     private ulong? _pc01Generation;
     private readonly FlightTrackRecorder _routeTrackRecorder = new();
@@ -1070,6 +1071,7 @@ public partial class MainWindow : Window
 
         if (!flightChanged)
             TryOptionalTelemetryAction("交通显示", () => RefreshTrafficView(supervisor.LatestTraffic));
+        TryOptionalTelemetryAction("跑道实时观察", RefreshLiveRunwayView);
 
         SetBridgeStatus(
             observed.Callsign is null
@@ -1590,8 +1592,19 @@ public partial class MainWindow : Window
         return $"{view.CapabilityText} · {view.VisibleScopeText} · {view.StatusText}";
     }
 
+    private void RefreshLiveRunwayView()
+    {
+        _liveRunwayMonitor ??= new HostLiveRunwayMonitor((ident, cancellation) =>
+            new HostAirportFacilityGeometryService(() => _activeBridgePath, _airportFacilityCache.RunAsync)
+                .LoadAsync(ident, cancellation));
+        var view = _liveRunwayMonitor.Observe(ReadGroundMapTelemetry(), _currentAirport?.Current, DateTimeOffset.UtcNow);
+        RunwayObservationText.Text = view.Message;
+    }
+
     private void ClearTrafficView()
     {
+        _liveRunwayMonitor?.Clear();
+        RunwayObservationText.Text = "跑道观察：等待同航班新鲜遥测与明确机场识别。";
         _latestTraffic = null;
         _lastSeenTraffic = null;
         _trafficTargets.Clear();
