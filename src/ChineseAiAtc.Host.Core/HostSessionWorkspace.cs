@@ -461,6 +461,18 @@ public sealed class HostSessionWorkspace
         return result;
     }
 
+    /// <summary>Detailed four-level readback evaluation over the session's pending
+    /// instruction using the ported evaluator; the existing VerifyReadback state
+    /// machine is untouched. Returns null when the aircraft session is unknown.</summary>
+    public ReadbackEvaluation? EvaluateReadback(string aircraftKey, string pilotMessage,
+        ReadbackStrictness strictness = ReadbackStrictness.Standard)
+    {
+        if (string.IsNullOrWhiteSpace(aircraftKey)) return null;
+        return _manager.TryGetSession(aircraftKey.Trim(), out var session) && session is not null
+            ? session.EvaluateReadback(pilotMessage, strictness)
+            : null;
+    }
+
     public AtcPilotMessageRoutingResult SendPilotMessageByAircraftKey(
         string aircraftKey,
         string message,

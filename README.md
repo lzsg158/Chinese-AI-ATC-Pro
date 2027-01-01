@@ -122,7 +122,8 @@ Chinese-AI-ATC-Pro/
 ├── sdk/
 └── src/
     ├── ChineseAiAtc.Core/
-    └── ChineseAiAtc.Demo/
+    ├── ChineseAiAtc.Demo/
+    └── ChineseAiAtc.Playground/
 ```
 
 ## 安卓手机体验
@@ -141,6 +142,18 @@ Chinese-AI-ATC-Pro/
 ```bash
 dotnet run --project src/ChineseAiAtc.Demo/ChineseAiAtc.Demo.csproj
 ```
+
+## 无模拟器演练台（直接能玩）
+
+不需要 MSFS、不需要登录、不需要麦克风，可直接跑开源移植进来的 ATC 能力：
+
+```bash
+dotnet run --project src/ChineseAiAtc.Playground
+dotnet run --project src/ChineseAiAtc.Playground -- --selftest
+```
+
+包含：中文通话与转频移交、四档复诵训练、加权滑行路线与场面进展、米制 RVSM 高度层、区调移交时间线、
+中英双语 ATIS、CPDLC 会话、特情导演。详见 [演练台说明](docs/PLAYGROUND.md)。
 
 ## 自动化测试
 

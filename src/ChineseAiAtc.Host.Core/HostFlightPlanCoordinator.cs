@@ -160,6 +160,38 @@ public sealed class HostFlightPlanCoordinator
         }
     }
 
+    /// <summary>Explicit user action: parse OFP XML text (for example from the
+    /// clipboard) with the ported StormATC-compatible reader, preserving navlog
+    /// fixes and their issues. Preview only; never activates or writes COM.</summary>
+    public HostFlightPlanResult ImportOfflineOfpXml(string? aircraftKey,
+        string? xml, bool userConfirmed)
+    {
+        if (Gate(aircraftKey) is { } rejected) return rejected;
+        var key = aircraftKey!.Trim();
+        HostFlightPlanResult Reject(string message)
+        {
+            Audit(key, "SimBriefOfflineFileRejected", message);
+            return new() { AircraftKey = key, Message = message };
+        }
+        if (!userConfirmed)
+            return Reject("请确认该 OFP 文本属于本人并主动授权解析。");
+        if (string.IsNullOrWhiteSpace(xml))
+            return Reject("未提供 OFP XML 内容。");
+        if (xml.Length > 8_000_000)
+            return Reject("OFP XML 超过大小限制，未解析。");
+        var session = _workspace.GetSummary(key);
+        if (session is null)
+            return Reject("航空器会话已失效，未读取 OFP XML。");
+        var plan = new SimBriefOfpXmlReader().ReadXml(xml);
+        if (!plan.IsAccepted)
+        {
+            Audit(key, "SimBriefOfflineFileRejected", plan.Message);
+            return new() { AircraftKey = key, SessionId = session.SessionId,
+                Plan = plan, Message = plan.Message };
+        }
+        return ReviewPreview(key, session.SessionId, plan);
+    }
+
     public HostFlightPlanResult ImportSimBriefPlan(string? aircraftKey,
         SimBriefAuthorization? authorization, SimBriefPlanPayload? payload)
     {

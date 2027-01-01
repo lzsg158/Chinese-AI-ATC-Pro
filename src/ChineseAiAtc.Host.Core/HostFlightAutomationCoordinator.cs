@@ -35,6 +35,10 @@ public sealed class HostFlightAutomationCoordinator
     private readonly Func<DateTimeOffset> _clock;
     private readonly Dictionary<string, AircraftAutomationState> _states =
         new(StringComparer.Ordinal);
+    private readonly FlightDataRecorder _recorder = new();
+    private readonly LandingReviewService _landingReview = new();
+    private double _recorderEpochSeconds;
+    private bool _recorderEpochSet;
     private readonly List<FlightAutomationAuditEvent> _audit = [];
     private Guid? _userProcessInstance;
     private ulong? _userFlightSequence;
@@ -496,6 +500,8 @@ public sealed class HostFlightAutomationCoordinator
             _guidanceContexts.Remove(key);
             _lastGuidanceResults.Remove(key);
             _queuedGuidanceFingerprints.Remove(key);
+            _recorder.Clear();
+            _recorderEpochSet = false;
             live = null;
             changed = true;
             Audit(key, "IdentityChanged", "本机飞行身份变化，已移除旧会话。");
@@ -534,6 +540,7 @@ public sealed class HostFlightAutomationCoordinator
             changed = true;
         }
 
+        RecordTelemetrySample(snapshot);
         var phaseResult = ApplyTelemetryPhase(
             key, snapshot, AircraftObservationTrust.TrustedSimulator,
             new TelemetryFlightPhaseContext { HeightAboveGroundFeet = aglFeet });
@@ -554,6 +561,44 @@ public sealed class HostFlightAutomationCoordinator
             GuidanceLinkageResult = guidanceResult,
             Message = phaseResult.Message
         };
+    }
+
+    /// <summary>User-aircraft flight data recorder fed from the same validated
+    /// Bridge telemetry used for phase automation (ported OpenFrequency black
+    /// box). G-force, flap and engine fields stay at their documented defaults
+    /// because the Bridge snapshot does not carry them.</summary>
+    public FlightDataRecorder Recorder => _recorder;
+
+    public FlightRecorderReport? RecorderReport => _recorder.LastReport;
+
+    /// <summary>Quick landing review over the recorder's latest touchdown
+    /// capture (ported OpenFrequency flight analyzer/rating). Null when no
+    /// landing has been captured for the current flight yet.</summary>
+    public LandingReview? ReviewLastLanding() =>
+        _recorder.Landing is { } landing
+            ? _landingReview.GenerateQuickReview(landing)
+            : null;
+
+    private void RecordTelemetrySample(AircraftSnapshot snapshot)
+    {
+        double now = snapshot.Timestamp.ToUnixTimeMilliseconds() / 1000.0;
+        if (!_recorderEpochSet)
+        {
+            _recorderEpochSeconds = now;
+            _recorderEpochSet = true;
+        }
+
+        _recorder.OnTelemetry(new FlightRecorderSample
+        {
+            TimestampSeconds = now - _recorderEpochSeconds,
+            Latitude = snapshot.Latitude,
+            Longitude = snapshot.Longitude,
+            AltitudeFeet = snapshot.AltitudeFeet,
+            AirspeedKnots = snapshot.IndicatedAirspeedKnots ?? snapshot.GroundSpeedKnots,
+            HeadingDegrees = snapshot.HeadingDegrees,
+            VerticalSpeedFpm = snapshot.VerticalSpeedFpm,
+            IsOnGround = snapshot.IsOnGround
+        });
     }
 
     /// <summary>

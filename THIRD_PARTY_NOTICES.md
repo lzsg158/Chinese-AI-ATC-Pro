@@ -78,3 +78,102 @@ no real navigation data.
 ### WilcoATC arrival taxi candidate (2027-01-01)
 - Pinned [wilcoatc/atc/taxi.py](https://github.com/GGTNT/WilcoATC/blob/b793f1359b7b87a244b876ecd538b1bb382b57e3/wilcoatc/atc/taxi.py), blob `3532e2fcf2ae70ce6e67f6913b6000c14f6d7020`; authors and contributors, AGPL-3.0.
 - Adapted `plan_arrival`'s observed-layout/free-and-reachable-stand workflow into `LocalTcTaxiPreviewGraph.PlanArrival` and `WilcoArrivalStandAdvisor`. The existing graph is the sole search implementation; additionally restrict to actual open edges, reject ambiguous projections, exclude all runway crossings, and consume only complete correlated nearby simulator traffic. No upstream stand assignments, aircraft-category assumptions, real frequencies, or navigation data. Candidate only, not permission, aircraft fit, or proof of vacancy.
+
+---
+
+# 开源 ATC 模块移植批次（2027-01-01）
+
+## StormATC（MIT）
+
+来源：https://github.com/stormairfly/StormATC （本地镜像 /tmp/port-src/StormATC）
+移植内容（改写为 C# 中文 ATC 核心）：
+- `ReadbackEvaluator.cs` ← `DeterministicReadbackEvaluator.cs`
+- `PhraseologyValidator.cs` ← `PhraseologyValidator.cs`
+- `RadioEffectProcessor.cs` ← `RadioEffectProcessor.cs`
+- `TranscriptNormalizer.cs` ← `TranscriptNormalizer.cs`
+- `TaxiSurfaceAdvisor.cs` ← `TaxiSurfaceAdvisor.cs`（场面定位与滑行进展提示，MIT 改写）
+- `AtisEditionService.cs` + `AtisEditionModels.cs` ← `Application/Atis/AtisBroadcast.cs` / `AtisBroadcastService.cs`（30 分钟版次、运行要素签名换码、A–Z 轮换；不含音频播放与宿主调度）
+- `MockSimulatorFeed.cs` + `MockSimulatorModels.cs` ← `Infrastructure/Simulator/MockSimulatorConnector.cs`（脚本化飞机物理状态；去掉日志/计时器，改为调用方驱动 Step，不做 ATC 判定）
+- `EnglishPilotIntentParser.cs` + `EnglishPilotIntentModels.cs` ← `DeterministicPilotIntentParser.cs`（意图规则、实体提取、待复诵上下文修正；呼号与语音值对象改用本项目模型）
+- `Altitude.cs`、`Frequency.cs`、`Heading.cs`、`RunwayIdentifier.cs`、`SquawkCode.cs`、`Callsign.cs` ← `Domain/ValueObjects/`（高度/飞行高度层、频率、航向、跑道、应答机、呼号值对象）
+- `SpokenNumbers.cs` ← `Domain/Phraseology/SpokenNumbers.cs`（英文数字读法/反解析；同音歧义词的上下文折叠规则保留）
+- `PhoneticAlphabet.cs` ← `Domain/Phraseology/PhoneticAlphabet.cs`（音标字母表、拼读、滑行道标识提取）
+- `ProviderEndpointPolicy.cs` ← `ProviderEndpointPolicy.cs`（官方端点白名单校验）
+- `SensitiveDataRedactor.cs` ← `SensitiveDataRedactor.cs`（日志/导出脱敏）
+- `SimBriefOfpXmlReader.cs` ← `SimBrief/SimBriefFlightPlanProvider.cs` 的 XML 解析段（输入映射到本仓库既有的 `SimBriefPlanParser`，不含网络读取）
+
+```
+MIT License
+
+Copyright (c) 2026 StormATC contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## OpenFrequency（MIT）
+
+来源：https://github.com/XNGamingPanda/OpenFrequency （本地镜像 /tmp/port-src/OpenFrequency）
+移植内容（翻译/改写为 C#）：
+- `TaxiGraphRouter.cs` ← `core/taxi_router.py`
+- `ChinaRvsmLevels.cs` ← `core/china_airspace.py`
+- `AtisTextGenerator.cs` ← `core/atis_generator.py`
+- `AviationSttPostProcessor.cs` ← `core/stt_post_processor.py`
+- `CenterPhaseGate.cs` ← `core/atc_handoff.py`（区调进出高度/垂直速度条件）
+- `CpdlcSessionManager.cs` + `CpdlcModels.cs` ← `core/cpdlc_manager.py`（简化 CPDLC 会话，MRN 1–63、上下行配对）
+- `EmergencyDirector.cs` + `EmergencyModels.cs` ← `core/emergency_director.py`（特情概率与安全窗口，去线程/SocketIO）
+- `QuickReplyEngine.cs` + `QuickReplyModels.cs` + `Data/quick-reply-templates.json` ← `core/quick_reply.py` 与 `data/quick_reply_templates.json`（模板化快速回复；自动匹配仅限 acknowledgement 类；数据文件原样内嵌）
+- `AtcInstructionMonitor.cs` + `AtcMonitorModels.cs` ← `core/atc_monitor.py`（本地确定性指令偏差监视，去事件总线，调用方驱动 Evaluate）
+- `BackgroundChatterService.cs` + `ChatterModels.cs` + `Data/chatter-templates.json` ← `core/chatter_generator.py` 与 `data/chatter_templates.json`（背景无线电通话模板；去事件总线与 TTS，调用方按需生成；数据文件原样内嵌）
+- `AtcTemplateResponder.cs` + `AtcTemplateResponderModels.cs` ← `core/atc_template_responder.py`（确定性英文模板应答；不含机场频率服务实现）
+- `AtcSpeechRouter.cs` + `AtcSpeechRouterModels.cs` ← `core/atc_intent_router.py`（仅规则段，不含 LLM 语义解析）
+- `AtcInstructionExtractor.cs` + `AtcInstructionCardModels.cs` ← `core/instruction_extractor.py`（指令卡提取，纯文本规则）
+- `LandingReviewService.cs` + `LandingReviewModels.cs` ← `core/flight_analyzer.py` / `core/flight_report.py`（评分与离线点评，去 LLM/SocketIO）
+- `FlightDataRecorder.cs` + `FlightRecorderModels.cs` ← `core/black_box.py`（2Hz 记录、落地检测与基础报告；去线程/绘图/截图与事件总线）
+
+```
+MIT License
+
+Copyright (c) 2026 Xinning Gaming Panda
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## 仅借鉴思路（未复制代码）
+
+- LocalTC（AGPL-3.0）：区调移交常量、复诵严格度分级（含近音确认）、呼号近音匹配、滑行定位等，按思路独立实现（`CenterSectorLocator.cs`、`CallsignMatcher.cs`、`ReadbackEvaluator.cs` Confirm 模式等）。
+- WilcoATC（AGPL-3.0）：扇区优先级、多语言话术、音频链思路，按思路独立实现。
+
+## 本地语音 sidecar（`tools/speech-sidecar/sidecar.py`）依赖说明
+sidecar 只在运行者本机可选调用以下外部工具，不随本仓库分发其模型或代码：faster-whisper（MIT）、kokoro-onnx（Apache-2.0）、Piper（GPL-3.0，独立进程调用）。若未安装，对应端点返回 503。

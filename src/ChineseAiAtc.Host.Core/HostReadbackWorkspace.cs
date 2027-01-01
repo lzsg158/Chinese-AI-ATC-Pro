@@ -105,6 +105,12 @@ public sealed class HostReadbackWorkspace
         return RequireLegacySession(aircraftKey).TryDispatchPendingReadback(trigger);
     }
 
+    /// <summary>Detailed four-level evaluation of a readback (Strict/Standard/Relaxed/Confirm)
+    /// without advancing the existing readback state machine.</summary>
+    public ReadbackEvaluation? EvaluateDetailed(string aircraftKey, string pilotReadback,
+        ReadbackStrictness strictness = ReadbackStrictness.Standard) =>
+        _sessions.EvaluateReadback(aircraftKey, pilotReadback, strictness);
+
     public ReadbackVerificationResult Verify(string aircraftKey, string pilotReadback) =>
         RequireLegacySession(aircraftKey).VerifyReadback(pilotReadback);
 

@@ -119,11 +119,28 @@ public partial class App : Application
             HostFeatureDiagnostics.Record("语音初始化", error);
         }
 
+        if (speechAdapters is null)
+        {
+            var sidecar = HostSpeechAdapterBootstrap.FromEnvironment(
+                new WindowsSpeechCapture(), new WindowsAudioOutput());
+            if (sidecar is not null)
+            {
+                speechAdapters = sidecar;
+                speechCompositionMessage = "已启用本地语音 sidecar。";
+            }
+        }
+
         var window = new MainWindow(
             HostStartupOptions.EnableLiveBridgeRadioHandoff(e.Args), speechAdapters,
             preauthenticatedAccountCloud: linkage, speechCompositionMessage: speechCompositionMessage);
         MainWindow = window;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         window.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        HostSpeechAdapterBootstrap.Shutdown();
+        base.OnExit(e);
     }
 }

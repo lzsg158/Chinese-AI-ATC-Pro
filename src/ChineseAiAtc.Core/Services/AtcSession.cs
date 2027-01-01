@@ -22,6 +22,8 @@ public sealed class AtcSession
     private readonly AtcIntentParser _parser = new();
     private readonly AtcResponseEngine _engine = new();
     private readonly ReadbackVerifier _readbackVerifier = new();
+    private readonly ReadbackEvaluator _readbackEvaluator = new();
+    private readonly EnglishPilotIntentParser _englishPilotIntentParser = new();
     private readonly ReadbackCorrectionBuilder _readbackCorrectionBuilder = new();
     private readonly ReadbackDispatchCoordinator _readbackDispatchCoordinator = new();
     private readonly FlightPhaseStateMachine _flightPhaseStateMachine = new();
@@ -1003,6 +1005,18 @@ public sealed class AtcSession
     }
 
     /// <summary>
+    /// 四档复诵详细评估（移植自 StormATC ReadbackEvaluator，MIT）：返回逐项正确/错误/缺失与
+    /// 确认要求，不改变既有 VerifyReadback 的状态机行为，供 Host 与演练台按严格度展示。
+    /// </summary>
+    public ReadbackEvaluation EvaluateReadback(string pilotMessage, ReadbackStrictness strictness = ReadbackStrictness.Standard)
+    {
+        var instruction = PendingReadbackInstruction;
+        return instruction is null
+            ? new ReadbackEvaluation { Status = ReadbackStatus.NoPendingInstruction }
+            : _readbackEvaluator.Evaluate(instruction, pilotMessage ?? string.Empty, strictness);
+    }
+
+    /// <summary>
     /// Reviews an operational-clearance candidate against trusted host evidence and
     /// records the request and outcome in this session's append-only audit journal.
     /// The supplied airport ID must come from the host/simulator adapter, never from NLU.
@@ -1599,6 +1613,9 @@ public sealed class AtcSession
     {
         var request = _parser.Parse(message, Aircraft);
 
+        if (request.Intent == AtcIntent.Unknown && request.UntrustedFields.Count == 0)
+            request = ApplyEnglishPilotIntentFallback(request, message);
+
         if (AirlineCallsignCatalog.TryNormalizeCallsign(request.Callsign, out var requestCallsignKey)
             && AirlineCallsignCatalog.TryNormalizeCallsign(Aircraft.Callsign, out var aircraftCallsignKey)
             && string.Equals(requestCallsignKey, aircraftCallsignKey, StringComparison.Ordinal))
@@ -1611,6 +1628,62 @@ public sealed class AtcSession
 
         return request;
     }
+
+    /// <summary>
+    /// 英文输入确定性回退（移植自 StormATC EnglishPilotIntentParser，MIT）：仅当既有解析器未识别意图
+    /// 且没有冲突字段时启用，只写入 AtcRequest 已有字段，不改动解析器与应答引擎。
+    /// </summary>
+    private AtcRequest ApplyEnglishPilotIntentFallback(AtcRequest request, string message)
+    {
+        if (!LooksLatinOnly(message)) return request;
+        EnglishPilotIntentResult result;
+        try { result = _englishPilotIntentParser.Parse(message, Aircraft.Callsign, null); }
+        catch { return request; }
+
+        var entities = result.Entities;
+        var intent = MapEnglishPilotIntent(result.Type);
+        var updated = request with
+        {
+            Intent = intent == AtcIntent.Unknown ? request.Intent : intent,
+            ReportedAltitudeFeet = request.ReportedAltitudeFeet ?? entities.AltitudeFeet,
+            ReportedHeadingDegrees = request.ReportedHeadingDegrees ?? entities.HeadingDegrees,
+            ReportedRunway = request.ReportedRunway ?? entities.Runway,
+            ReportedRoute = request.ReportedRoute ?? (entities.Taxiways.Count > 0 ? string.Join(" ", entities.Taxiways) : null),
+            Confidence = Math.Max(request.Confidence, result.Confidence),
+        };
+
+        if ((string.IsNullOrWhiteSpace(updated.Callsign) || updated.Callsign == "未知呼号")
+            && !string.IsNullOrWhiteSpace(result.Callsign))
+        {
+            var callsign = AirlineCallsignCatalog.TryNormalizeCallsign(result.Callsign, out var normalized)
+                ? normalized : result.Callsign;
+            updated = updated with { Callsign = callsign };
+        }
+        return updated;
+    }
+
+    private static bool LooksLatinOnly(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        bool hasLatin = false;
+        foreach (var c in text)
+        {
+            if (c is >= '\u4e00' and <= '\u9fff') return false;
+            if ((c is >= 'a' and <= 'z') || (c is >= 'A' and <= 'Z')) hasLatin = true;
+        }
+        return hasLatin;
+    }
+
+    private static AtcIntent MapEnglishPilotIntent(EnglishPilotIntentType type) => type switch
+    {
+        EnglishPilotIntentType.GoAround => AtcIntent.GoAround,
+        EnglishPilotIntentType.RequestPushback => AtcIntent.RequestPushback,
+        EnglishPilotIntentType.RequestTaxi or EnglishPilotIntentType.RequestTaxiToStand
+            or EnglishPilotIntentType.RequestProgressiveTaxi => AtcIntent.RequestTaxi,
+        EnglishPilotIntentType.ReadyForDeparture => AtcIntent.ReadyForDeparture,
+        EnglishPilotIntentType.CheckIn or EnglishPilotIntentType.InitialCall => AtcIntent.CheckIn,
+        _ => AtcIntent.Unknown,
+    };
 
     private static bool IsValidRunway(string runway)
     {

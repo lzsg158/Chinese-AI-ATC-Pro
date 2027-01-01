@@ -8,4 +8,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ChineseAiAtc.Core.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data\quick-reply-templates.json" />
+    <EmbeddedResource Include="Data\chatter-templates.json" />
+  </ItemGroup>
 </Project>
