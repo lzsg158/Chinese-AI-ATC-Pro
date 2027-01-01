@@ -190,4 +190,67 @@ public sealed class HostAirportGroundMapWorkspaceTests
         Assert.AreEqual(GroundMapOwnshipStatus.NoGeometry, state.Ownship.Status);
         Assert.IsNull(state.Ownship.Position);
     }
+
+    [TestMethod]
+    public void LiveSurfaceAndSelectedRouteRequireCurrentAirportFlightAndFreshGroundTelemetry()
+    {
+        string[] rows =
+        [
+            """{"type":"connection","status":"connected"}""",
+            """{"type":"facility","kind":"airport","icao":"TST1","reportedIcao":"TST1","lat":0,"lon":0,"closed":0,"runways":1,"taxiPoints":2,"taxiPaths":2,"parkingSpots":1,"taxiNames":1}""",
+            """{"type":"facility","kind":"runway","icao":"TST1","index":0,"lat":0,"lon":0,"headingDeg":90,"lengthM":1000,"widthM":30,"primaryNumber":9,"secondaryNumber":27}""",
+            """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":0,"pointType":1,"biasXM":0,"biasZM":200}""",
+            """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":1,"pointType":2,"biasXM":100,"biasZM":200}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":0,"pathType":3,"start":0,"end":0,"nameIndex":0,"widthM":15}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":1,"pathType":1,"start":0,"end":1,"nameIndex":0,"widthM":15}""",
+            """{"type":"facility","kind":"parking","icao":"TST1","index":0,"name":10,"number":1,"biasXM":0,"biasZM":300,"radiusM":15}""",
+            """{"type":"facility","kind":"taxiName","icao":"TST1","index":0,"name":"A"}""",
+            """{"type":"facilityResult","icao":"TST1","status":"complete","reason":"sdk_end"}"""
+        ];
+        var result = HostAirportFacilityGeometryService.ParseFacilityLines(rows, "TST1", Now);
+        Assert.IsTrue(result.Succeeded, result.Message);
+        Assert.IsNotNull(result.TaxiPreview);
+        var age = 0.5;
+        var workspace = new HostAirportGroundMapWorkspace(() => Now, _ => age);
+        var airport = new HostCurrentAirportObservation(HostCurrentAirportState.FacilityIdentified,
+            null, "Test", "TST1", null, null, 0, Now, "Synthetic", [], [], []);
+        var standPoint = result.TaxiPreview.Stands.Single().Point;
+        // Projection at latitude 0: approximately 111 km per degree.
+        string json = $$"""{"type":"telemetry","source":"MSFS2024_SIMCONNECT","generation":1,"seq":2,"flightSequence":1,"paused":false,"onGround":true,"lat":{{(standPoint.NorthMeters / 111195.0).ToString(System.Globalization.CultureInfo.InvariantCulture)}},"lon":0}""";
+        var bridge = Bridge(json);
+        var key = GroundMapLiveKey.Read(bridge, airport);
+        Assert.IsNotNull(key);
+        Assert.IsTrue(workspace.LoadLiveGeometry(result, key).Succeeded);
+        Assert.AreEqual(StormTaxiSurfaceKind.Stand, workspace.GetState(bridge, airport).Surface.Kind);
+        Assert.AreEqual(0, workspace.GetState(bridge, airport).Surface.StandIndex!.Value);
+        var selected = workspace.PlanTaxiPreview(new(TaxiNodeKind.Stand, 0), new(TaxiNodeKind.Point, 1));
+        Assert.IsNotNull(selected);
+        var state = workspace.GetState(bridge, airport);
+        Assert.AreEqual(StormTaxiProgressKind.OnRoute, state.Progress.Kind);
+        Assert.IsTrue(state.Progress.RemainingMeters is > 195 and <= 200);
+        foreach (var invalid in new[]
+        {
+            Bridge(json.Replace("\"onGround\":true", "\"onGround\":false")),
+            Bridge(json.Replace("\"paused\":false", "\"paused\":true")),
+            Bridge(json.Replace("\"flightSequence\":1", "\"flightSequence\":2")),
+            Bridge(json, connected: false),
+            Bridge(json, process: Guid.Empty)
+        })
+        {
+            var rejected = workspace.GetState(invalid, airport);
+            Assert.AreEqual(StormTaxiSurfaceKind.Unknown, rejected.Surface.Kind);
+            Assert.AreEqual(StormTaxiProgressKind.Unknown, rejected.Progress.Kind);
+        }
+        Assert.AreEqual(StormTaxiProgressKind.Unknown,
+            workspace.GetState(bridge, airport with { MatchedIcao = "TST2" }).Progress.Kind);
+        Assert.AreEqual(StormTaxiProgressKind.Unknown,
+            workspace.GetState(bridge, airport with { EvaluatedAtUtc = Now.AddSeconds(-11) }).Progress.Kind);
+        age = 3;
+        Assert.AreEqual(StormTaxiSurfaceKind.Unknown, workspace.GetState(bridge, airport).Surface.Kind);
+        age = 0.5;
+        workspace.ClearTaxiPreview();
+        Assert.AreEqual(StormTaxiProgressKind.Unknown, workspace.GetState(bridge, airport).Progress.Kind);
+        Assert.IsFalse(workspace.LoadJson("{}").Succeeded);
+        Assert.AreEqual(StormTaxiSurfaceKind.Unknown, workspace.GetState(bridge, airport).Surface.Kind);
+    }
 }

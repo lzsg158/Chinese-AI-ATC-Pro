@@ -8,10 +8,12 @@ namespace ChineseAiAtc.Host;
 internal sealed class LiveGroundMapLoader(
     Func<HostCurrentAirportObservation?> currentAirport,
     HostAirportFacilityGeometryService service,
-    Action<HostAirportFacilityGeometryResult> publish) : IDisposable
+    Action<HostAirportFacilityGeometryResult> publish,
+    Func<GroundMapLiveKey?>? readLiveKey = null) : IDisposable
 {
     private CancellationTokenSource? request;
-    private string? attempted;
+    private (string? Ident, GroundMapLiveKey? Key) attempted;
+    public GroundMapLiveKey? PublishedKey { get; private set; }
     private DateTimeOffset retryAfter = DateTimeOffset.MaxValue;
     private bool manualMode;
     private bool disposed;
@@ -23,27 +25,31 @@ internal sealed class LiveGroundMapLoader(
         request = null;
     }
 
-    private string? CurrentIdent()
+    private (string? Ident, GroundMapLiveKey? Key) CurrentIdentity()
     {
         var current = currentAirport();
-        return current is { CanLoadFacilityMap: true } && !string.IsNullOrWhiteSpace(current.MatchedIcao)
+        var ident = current is { CanLoadFacilityMap: true } && !string.IsNullOrWhiteSpace(current.MatchedIcao)
             ? current.MatchedIcao.Trim().ToUpperInvariant() : null;
+        var key = readLiveKey?.Invoke();
+        return (ident, key?.Icao == ident ? key : null);
     }
 
     public async Task RefreshAsync(bool force = false)
     {
         if (disposed || (manualMode && !force)) return;
         if (force) manualMode = false;
-        string? ident;
-        try { ident = CurrentIdent(); }
+        (string? Ident, GroundMapLiveKey? Key) identity;
+        try { identity = CurrentIdentity(); }
         catch (Exception error)
         {
             HostFeatureDiagnostics.Record("地面图机场识别", error);
             return;
         }
-        if (!force && string.Equals(attempted, ident, StringComparison.OrdinalIgnoreCase)
+        var ident = identity.Ident;
+        if (!force && attempted == identity
             && (request is not null || ident is null || DateTimeOffset.UtcNow < retryAfter)) return;
-        attempted = ident;
+        attempted = identity;
+        PublishedKey = null;
         retryAfter = DateTimeOffset.MaxValue;
         request?.Cancel();
         var cancellation = new CancellationTokenSource();
@@ -56,9 +62,10 @@ internal sealed class LiveGroundMapLoader(
             var result = await service.LoadAsync(ident, cancellation.Token);
             if (!disposed && !manualMode && !cancellation.IsCancellationRequested
                 && ReferenceEquals(request, cancellation)
-                && string.Equals(CurrentIdent(), ident, StringComparison.OrdinalIgnoreCase))
+                && CurrentIdentity() == identity)
             {
                 if (!result.Succeeded) retryAfter = DateTimeOffset.UtcNow.AddSeconds(15);
+                PublishedKey = result.Succeeded ? identity.Key : null;
                 publish(result);
             }
         }

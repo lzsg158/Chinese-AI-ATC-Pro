@@ -22,6 +22,7 @@ public sealed class AirportGroundMapWindow : Window
 {
     private readonly HostAirportGroundMapWorkspace _workspace;
     private readonly Func<BridgeDiagnosticSnapshot?> _readBridge;
+    private readonly Func<HostCurrentAirportObservation?>? _readAirport;
     private readonly AirportGroundMapSurface _surface = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 2) };
     private readonly TextBlock _ownship = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightSteelBlue };
@@ -46,6 +47,7 @@ public sealed class AirportGroundMapWindow : Window
         ProductWindowChrome.Apply(this);
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         _readBridge = readBridge ?? throw new ArgumentNullException(nameof(readBridge));
+        _readAirport = currentAirport;
         Title = "机场地面图";
         Width = 1120;
         Height = 760;
@@ -149,9 +151,9 @@ public sealed class AirportGroundMapWindow : Window
             _live = new LiveGroundMapLoader(currentAirport, geometryService, result =>
             {
                 Title = result.Ident is { } ident ? $"2D 机场地面图 — {ident}" : "2D 机场地面图";
-                _workspace.LoadLiveGeometry(result);
+                _workspace.LoadLiveGeometry(result, _live?.PublishedKey);
                 ApplyState();
-            });
+            }, () => GroundMapLiveKey.Read(_readBridge(), _readAirport?.Invoke()));
         _timer.Tick += async (_, _) =>
         {
             try
@@ -221,7 +223,7 @@ public sealed class AirportGroundMapWindow : Window
 
     private void ApplyState()
     {
-        var state = _workspace.GetState(_readBridge());
+        var state = _workspace.GetState(_readBridge(), _readAirport?.Invoke());
         _status.Text = state.Message;
         // Errors/warnings stay visible in the normal view, never only
         // inside the collapsed diagnostics section.
@@ -239,11 +241,12 @@ public sealed class AirportGroundMapWindow : Window
             ? "选择实际机位和等待点，自动计算黄色虚线候选路线。"
             : "候选路线不可用：需要当前机场完整且开放的模拟器设施、连接机位和等待点。";
         _details.Text = BuildDetails(state);
-        UpdateOwnship(state.Ownship);
+        UpdateOwnship(state);
     }
 
     private void ClearPreview()
     {
+        _workspace.ClearTaxiPreview();
         _surface.SetTaxiPreview(null);
         _previewPlan.IsEnabled = _previewStand.SelectedItem is LocalTcTaxiPreviewNode
             && _previewHold.SelectedItem is LocalTcTaxiPreviewNode;
@@ -273,6 +276,7 @@ public sealed class AirportGroundMapWindow : Window
         HostFeatureDiagnostics.Record("2D 机场地面图", error);
         if (_closed) return;
         _status.Text = "机场地面图暂不可用；已记录诊断。";
+        _workspace.LoadLiveGeometry(HostAirportFacilityGeometryResult.Failed("map-error", _status.Text));
         _surface.SetMap(null);
         _surface.SetOwnship(null);
         _previewStand.ItemsSource = null;
@@ -280,12 +284,44 @@ public sealed class AirportGroundMapWindow : Window
         ClearPreview();
     }
 
-    private void RefreshOwnship() => UpdateOwnship(_workspace.GetState(_readBridge()).Ownship);
+    private void RefreshOwnship() => UpdateOwnship(_workspace.GetState(_readBridge(), _readAirport?.Invoke()));
 
-    private void UpdateOwnship(GroundMapOwnship ownship)
+    private void UpdateOwnship(HostAirportGroundMapState state)
     {
-        _ownship.Text = ownship.Message;
+        var ownship = state.Ownship;
         _surface.SetOwnship(ownship.Position);
+        var surface = state.Surface;
+        // Only auto-fill an empty selection; never override a manual choice,
+        // select a different stop or create a clearance.
+        if (_previewStand.SelectedItem is null && surface is { Kind: StormTaxiSurfaceKind.Stand, StandIndex: { } standIndex }
+            && state.TaxiPreview is { } graph
+            && graph.Stands.SingleOrDefault(s => s.Id.Index == standIndex) is { } stand)
+            _previewStand.SelectedItem = stand;
+
+        var surfaceText = surface.Kind switch
+        {
+            StormTaxiSurfaceKind.Stand => $"候选机位：{surface.Label}（距中心 {surface.OffsetMeters:0} 米）",
+            StormTaxiSurfaceKind.Taxiway => $"最近滑行道：{surface.Label ?? "名称未知"}（距中心线 {surface.OffsetMeters:0} 米）",
+            StormTaxiSurfaceKind.ClosedTaxiway => $"邻近场景标记关闭路段：{surface.Label ?? "名称未知"}",
+            StormTaxiSurfaceKind.Runway => $"位置在 {surface.Label} 几何范围内（非占用证据）",
+            StormTaxiSurfaceKind.Ambiguous => "地面位置候选有歧义，暂不自动选机位或滑行道。",
+            _ => "地面位置未确认"
+        };
+        var progress = state.Progress;
+        var progressText = progress.Kind switch
+        {
+            StormTaxiProgressKind.OffRoute => $"偏离候选路线约 {progress.OffsetMeters:0} 米。",
+            StormTaxiProgressKind.Ambiguous => "候选路线进度有歧义，暂不提示转向。",
+            StormTaxiProgressKind.OnRoute when progress.AtHold => "接近所选等待点，未获许可不得穿越。",
+            StormTaxiProgressKind.OnRoute => $"候选路线剩余 {progress.RemainingMeters:0} 米"
+                + (progress.NextTurn is { } turn
+                    ? $"；约 {progress.DistanceToNextMeters:0} 米后{(turn == StormTaxiTurnDirection.Left ? "左转" : turn == StormTaxiTurnDirection.Right ? "右转" : "直行")}至 {(!string.IsNullOrWhiteSpace(progress.NextTaxiway) ? progress.NextTaxiway : "未命名路段")}"
+                    : "；前方为所选等待点")
+                + (progress.NearHold ? "（临近等待点）" : "") + "。仅供地图预览。",
+            _ => ""
+        };
+        _ownship.Text = $"{ownship.Message}\n{surfaceText}"
+            + (string.IsNullOrEmpty(progressText) ? "" : $"\n{progressText}");
     }
 
     private static string BuildDetails(HostAirportGroundMapState state)

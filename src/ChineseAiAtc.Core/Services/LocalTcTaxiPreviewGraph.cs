@@ -170,7 +170,7 @@ public sealed class LocalTcTaxiPreviewGraph
 
     // Unlike upstream's sampled crossing report, never allow a preview edge
     // touching the known runway footprint (including a narrow diagonal crossing).
-    private static bool Touches(AirportGroundPoint a, AirportGroundPoint b, IReadOnlyList<AirportGroundPoint> box)
+    internal static bool Touches(AirportGroundPoint a, AirportGroundPoint b, IReadOnlyList<AirportGroundPoint> box)
     {
         const double epsilon = 1e-7;
         bool Inside(AirportGroundPoint p)

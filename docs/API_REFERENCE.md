@@ -1,3 +1,8 @@
+## 2027-01-01 · 2D 地面位置/候选进度（仅地图显示）
+
+- `StormTaxiSurfaceAdvisor.Locate(AirportGroundMap, AirportGroundPoint)` → `StormTaxiSurfacePosition`（Unknown/Ambiguous/Stand/Taxiway/ClosedTaxiway/Runway）；`Analyze(LocalTcTaxiRoutePreview, AirportGroundPoint)` → `StormTaxiRouteProgress`（Unknown/Ambiguous/OffRoute/OnRoute、剩余、下一转弯及等待点接近提示）。
+- `GroundMapLiveKey.Read(BridgeDiagnosticSnapshot?, HostCurrentAirportObservation?)` 关联进程/代次/飞行/机场；`HostAirportGroundMapWorkspace.LoadLiveGeometry(result,key)`、`GetState(bridge,currentAirport)`、`PlanTaxiPreview` 和 `ClearTaxiPreview` 管理对应图和候选。旧入口仍兼容；离线导入和无绑定图仅保留原显示，不产生新实时识别/进度。
+
 ## 实时滑行几何候选（2027-01-01）
 
 - `HostAirportFacilityGeometryResult.TaxiPreview`: 可选只读 LocalTC 路径图；仅在明确开放、完整的 native 机场几何且存在机位与等待点时生成。与现有 reviewed graph 分离。

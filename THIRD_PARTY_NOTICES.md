@@ -26,3 +26,46 @@ Other investigated projects (StormATC, OpenFrequency, WilcoATC, BlueSky) are not
 ### LocalTC taxi route search (2027-01-01)
 - Upstream revision: `4524c4493dd02745eb5ec9721b21d8f532bb8af5`; `src/localtc/atc_core/airport/taxi_route.py` ([source](https://github.com/duckiest428/LocalTC/blob/4524c4493dd02745eb5ec9721b21d8f532bb8af5/src/localtc/atc_core/airport/taxi_route.py), AGPL-3.0-or-later per same revision `pyproject.toml`).
 - Adapted `TaxiGraph.shortest_path`, `sayable`, `_root`, unnamed path cost and turn/name-change costs to `LocalTcTaxiPreviewGraph.cs`. Original topology only: no upstream scenery, airport fixtures, assets, phraseology, or generated links between disconnected taxi networks. Closed/unknown/non-aircraft and runway edges excluded; stop at selected real hold, no intermediate hold or stand; intersecting known runway footprint excluded. Both orientations are geometry proposals only, not directional permission. Actual route IDs/names remain unchanged; no automatic authority or aircraft control.
+
+## StormATC — ground-surface and taxi-progress algorithms (2027-01-01)
+
+- Upstream: https://github.com/stormairfly/StormATC
+- Pinned revision: `659e5deb80ebe6c1b95234db6ea5c6e89f96b0ec`; file [TaxiSurfaceAdvisor.cs](https://github.com/stormairfly/StormATC/blob/659e5deb80ebe6c1b95234db6ea5c6e89f96b0ec/src/StormATC.Domain/Airports/TaxiSurfaceAdvisor.cs), blob `ca655a75fb98a3b785f02856e4b240e2f8253ddc`.
+- Adapted `Locate`, `Analyze`, `ClassifyTurn`, and `ProjectToSegment` into `StormTaxiSurfaceAdvisor.cs`. Uses our local metre-plane geometry, same-flight correlation, ambiguity and bounded distance guards; no upstream aerodrome data, identifiers, scenery, interface or assets are copied.
+- Full upstream LICENSE (MIT and additional notice):
+
+```text
+MIT License
+
+Copyright (c) 2026 StormATC contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+ADDITIONAL NOTICE
+
+StormATC is an entertainment product for flight simulation only. It must not be
+used for real-world aviation, navigation, flight planning, or air traffic
+control.
+
+The sample aerodrome, airspace, and flight-plan data distributed with StormATC
+is fictional and is not derived from any aeronautical source. StormATC bundles
+no real navigation data.
+```

@@ -1,3 +1,8 @@
+## 2027-01-01 · 开源复用第五批：StormATC 地面位置和路线进度
+
+- 最新工作：MainWindow → AirportGroundMapWindow → LiveGroundMapLoader（按进程、代次、航班、机场关联）→ HostAirportGroundMapWorkspace → StormTaxiSurfaceAdvisor → 地面位置文本、空机位候选预填、LocalTC 黄色虚线候选进度。完整 MIT 来源在 THIRD_PARTY_NOTICES.md；不移植上游数据、UI 或真实运行规则。
+- 下一轮优先检查真实 CI；仅全部通过自动发行。不重复开发同一定位、短路搜索或重复导入机场数据。后续核验开放许可的滑行引导/跑道选择源码及可复用入口，先与现有独立审查/复诵边界比较。EFB 不扩展；游戏内滑行引导和真实飞机相容性尚未完成。
+
 ## 2027-01-01 · 开源复用优先：第四批，实时地面候选路线（待 CI）
 
 - lin 要求优先移植成熟开源逻辑，不需当前用户电脑操作；EFB 保留并暂停扩展。基线 b572353/v0.1.180，main only。源码依据和版本见 THIRD_PARTY_NOTICES.md。

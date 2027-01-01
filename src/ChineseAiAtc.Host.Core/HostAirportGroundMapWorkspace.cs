@@ -9,13 +9,34 @@ namespace ChineseAiAtc.Host.Core;
 public enum GroundMapOwnshipStatus { NoMap, NoGeometry, NoTelemetry, InvalidTelemetry, OutsideMap, Available }
 
 public sealed record GroundMapOwnship(
-    GroundMapOwnshipStatus Status, AirportGroundPoint? Position, string Message);
+    GroundMapOwnshipStatus Status, AirportGroundPoint? Position, string Message)
+{
+    public bool IsOnGround { get; init; }
+}
+
+/// <summary>Map load correlation only; not a clearance authority.</summary>
+public sealed record GroundMapLiveKey(Guid ProcessInstance, ulong Generation, ulong FlightSequence, string Icao)
+{
+    public static GroundMapLiveKey? Read(BridgeDiagnosticSnapshot? bridge, HostCurrentAirportObservation? airport)
+    {
+        if (bridge is not { IsConnected: true, Telemetry: { } telemetry }
+            || bridge.ProcessInstance == Guid.Empty || telemetry.ProcessInstance != bridge.ProcessInstance
+            || telemetry.Generation == 0 || telemetry.Sequence == 0 || string.IsNullOrWhiteSpace(telemetry.Json)
+            || telemetry.Json.Length > 64 * 1024
+            || airport is not { CanLoadFacilityMap: true, MatchedIcao: { } ident }
+            || string.IsNullOrWhiteSpace(ident)
+            || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flight)) return null;
+        return new(bridge.ProcessInstance, telemetry.Generation, flight, ident.Trim().ToUpperInvariant());
+    }
+}
 
 public sealed record HostAirportGroundMapState(
     AirportGroundMap? Map, string Message, IReadOnlyList<AirportMapIssue> Issues, GroundMapOwnship Ownship)
 {
     public bool CanSave { get; init; } = Map is not null;
     public LocalTcTaxiPreviewGraph? TaxiPreview { get; init; }
+    public StormTaxiSurfacePosition Surface { get; init; } = StormTaxiSurfacePosition.Unknown;
+    public StormTaxiRouteProgress Progress { get; init; } = StormTaxiRouteProgress.Unknown;
 }
 
 public sealed record HostAirportGroundMapOperation(bool Succeeded, string Message);
@@ -31,6 +52,8 @@ public sealed class HostAirportGroundMapWorkspace
     private string? _validatedJson;
     private AirportGroundMap? _map;
     private LocalTcTaxiPreviewGraph? _taxiPreview;
+    private GroundMapLiveKey? _liveKey;
+    private LocalTcTaxiRoutePreview? _selectedPreview;
     private IReadOnlyList<AirportMapIssue> _issues = [];
     private string _message = "地面图未加载：等待当前机场设施数据，或从高级设置导入已校验地面图。";
 
@@ -62,6 +85,8 @@ public sealed class HostAirportGroundMapWorkspace
         {
             _map = null;
             _taxiPreview = null;
+            _liveKey = null;
+            _selectedPreview = null;
             _validatedJson = null;
             _issues = result.Issues;
             _message = string.Join(" ", _issues.Select(issue => issue.Message));
@@ -71,6 +96,8 @@ public sealed class HostAirportGroundMapWorkspace
         var map = result.Map!;
         _map = map;
         _taxiPreview = null;
+        _liveKey = null;
+        _selectedPreview = null;
         var validated = json!;
         _validatedJson = validated[0] == '\uFEFF' ? validated[1..] : validated;
         _issues = result.Issues;
@@ -82,7 +109,7 @@ public sealed class HostAirportGroundMapWorkspace
 
     /// <summary>Use the same validated live facility result as the main airport map.
     /// Runtime geometry has no imported JSON document to export.</summary>
-    public HostAirportGroundMapOperation LoadLiveGeometry(HostAirportFacilityGeometryResult result)
+    public HostAirportGroundMapOperation LoadLiveGeometry(HostAirportFacilityGeometryResult result, GroundMapLiveKey? key = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         if (!result.Succeeded || result.Map is not { } map || map.Features.Count == 0
@@ -90,6 +117,8 @@ public sealed class HostAirportGroundMapWorkspace
             return Reject("LIVE_GEOMETRY_UNAVAILABLE", result.Message);
         _map = map;
         _taxiPreview = result.TaxiPreview is { } preview && preview.Airport == map.AirportRecordId ? preview : null;
+        _liveKey = key is not null && key.Icao == map.AirportRecordId ? key : null;
+        _selectedPreview = null;
         _validatedJson = null;
         _issues = map.Issues;
         _message = result.Message;
@@ -137,11 +166,34 @@ public sealed class HostAirportGroundMapWorkspace
 
     /// <summary>Re-evaluate the current diagnostic observation on every refresh.
     /// No last-position fallback after disconnect, invalid sample, stale data or new map.</summary>
-    public HostAirportGroundMapState GetState(BridgeDiagnosticSnapshot? bridge = null) =>
-        new(_map, _message, _issues, GetOwnship(bridge)) { CanSave = _validatedJson is not null, TaxiPreview = _taxiPreview };
+    public HostAirportGroundMapState GetState(BridgeDiagnosticSnapshot? bridge = null,
+        HostCurrentAirportObservation? currentAirport = null)
+    {
+        var ownship = GetOwnship(bridge);
+        var surface = StormTaxiSurfacePosition.Unknown;
+        var progress = StormTaxiRouteProgress.Unknown;
+        var now = _clock();
+        if (_map is { } map && _liveKey is not null && _liveKey == GroundMapLiveKey.Read(bridge, currentAirport)
+            && currentAirport is { } airport && now >= airport.EvaluatedAtUtc
+            && now - airport.EvaluatedAtUtc <= HostCurrentAirportWorkspace.DefaultMaxTelemetryAge
+            && ownship is { IsOnGround: true, Position: { } point })
+        {
+            surface = StormTaxiSurfaceAdvisor.Locate(map, point);
+            if (_selectedPreview is { } preview
+                && surface.Kind is not (StormTaxiSurfaceKind.Runway or StormTaxiSurfaceKind.ClosedTaxiway or StormTaxiSurfaceKind.Ambiguous))
+                progress = StormTaxiSurfaceAdvisor.Analyze(preview, point);
+        }
+        return new(_map, _message, _issues, ownship)
+        {
+            CanSave = _validatedJson is not null, TaxiPreview = _taxiPreview,
+            Surface = surface, Progress = progress
+        };
+    }
 
     public LocalTcTaxiRoutePreview? PlanTaxiPreview(TaxiNodeId origin, TaxiNodeId destination) =>
-        _taxiPreview?.Plan(origin, destination);
+        _selectedPreview = _taxiPreview?.Plan(origin, destination);
+
+    public void ClearTaxiPreview() => _selectedPreview = null;
 
     private GroundMapOwnship GetOwnship(BridgeDiagnosticSnapshot? bridge)
     {
@@ -153,20 +205,21 @@ public sealed class HostAirportGroundMapWorkspace
             || bridge.ProcessInstance == Guid.Empty || telemetry.ProcessInstance != bridge.ProcessInstance
             || _telemetryAge(telemetry) is not (>= 0 and <= MaxTelemetryAgeSeconds))
             return Hidden(GroundMapOwnshipStatus.NoTelemetry, "本机未显示：Bridge 未连接或无新鲜遥测。");
-        if (!TryReadPosition(telemetry, out var position))
+        if (!TryReadPosition(telemetry, out var position, out var onGround))
             return Hidden(GroundMapOwnshipStatus.InvalidTelemetry, "本机未显示：Bridge 遥测无效或暂停状态未知/暂停。");
         if (!AirportGroundMapProjection.TryProject(_map.Reference, position, out var point))
             return Hidden(GroundMapOwnshipStatus.OutsideMap, "本机未显示：遥测位置超出地面图投影范围。");
         return new(GroundMapOwnshipStatus.Available, point,
-            "本机：Bridge 新鲜遥测平面投影（不代表已识别机场或地面占用）。");
+            "本机：Bridge 新鲜遥测平面投影（不代表已识别机场或地面占用）。") { IsOnGround = onGround };
     }
 
     // Consume only position fields of the actual user-telemetry wire envelope; no motion,
     // callsign or other unrelated field defaults. The production caller supplies a
     // connected Bridge diagnostic snapshot, never file/UI/plan inputs.
-    private static bool TryReadPosition(BridgeTelemetryObservation sample, out AirportGroundGeoPoint? position)
+    private static bool TryReadPosition(BridgeTelemetryObservation sample, out AirportGroundGeoPoint? position, out bool onGround)
     {
         position = null;
+        onGround = false;
         if (sample.Generation == 0 || sample.Sequence == 0 || string.IsNullOrWhiteSpace(sample.Json)
             || sample.Json.Length > 64 * 1024)
             return false;
@@ -193,6 +246,7 @@ public sealed class HostAirportGroundMapWorkspace
                 || !lon.TryGetDouble(out var longitude))
                 return false;
             position = new(latitude, longitude);
+            onGround = root.TryGetProperty("onGround", out var ground) && ground.ValueKind == JsonValueKind.True;
             return AirportGroundMapProjection.IsValid(position);
         }
         catch (JsonException)
@@ -205,6 +259,8 @@ public sealed class HostAirportGroundMapWorkspace
     {
         _map = null;
         _taxiPreview = null;
+        _liveKey = null;
+        _selectedPreview = null;
         _validatedJson = null;
         _issues = Array.AsReadOnly(new[] { new AirportMapIssue(code, message) });
         _message = message;

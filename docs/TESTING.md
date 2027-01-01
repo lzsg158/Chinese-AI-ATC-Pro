@@ -1,3 +1,8 @@
+## 2027-01-01 · StormATC 地面位置与候选进度回归
+
+- `StormTaxiSurfaceAdvisorTests`：机位、滑行道/关闭路段/跑道、远距离和歧义拒绝、剩余距离及下一左/右转、同名转弯、重叠候选路线及偏离拒绝。
+- `HostAirportGroundMapWorkspaceTests.LiveSurfaceAndSelectedRouteRequireCurrentAirportFlightAndFreshGroundTelemetry`：合成 native 完整设施→真实工作区入口→地图匹配与 LocalTC 候选进度；断线、暂停、离地、超时、机场/航班变化、清除及导入错误后不输出进度。不增加 PC 游戏验证通过项。
+
 ## 2027-01-01 · LocalTC 滑行几何预览回归
 
 - Core: 同滑行道系列的较长路径因名称变化代价被选中，大转弯代价，排除跑道相交/中间 ILS 等待点、拒绝虚构断网连接。
