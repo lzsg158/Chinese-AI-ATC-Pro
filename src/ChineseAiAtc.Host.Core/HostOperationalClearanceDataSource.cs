@@ -400,7 +400,7 @@ public sealed class HostOperationalClearanceDataSource
             || flight != observation.FlightSequence
             || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var liveCallsign)
             || !BridgeTelemetryIdentity.CallsignsMatch(liveCallsign, session.Callsign)
-            || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, session.Callsign, now, out var ownship, out _)
+            || !BridgeTelemetrySnapshotParser.TryParseLive(telemetry, session.Callsign, now, out var ownship, out _)
             || ownship.IsOnGround
             || !FlightTodAdvisoryService.IsAtDescentWindow(plan, ownship, session.CurrentFlightPhase)
             || inputs.AirspacePlan is null || inputs.FrequencyPlan is null

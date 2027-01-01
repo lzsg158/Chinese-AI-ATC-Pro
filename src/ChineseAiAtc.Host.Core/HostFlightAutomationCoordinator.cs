@@ -435,7 +435,7 @@ public sealed class HostFlightAutomationCoordinator
             || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
             || !string.Equals(NormalizeCallsign(summary.Callsign), NormalizeCallsign(callsign),
                 StringComparison.Ordinal)
-            || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, callsign, _clock(),
+            || !BridgeTelemetrySnapshotParser.TryParseLive(telemetry, callsign, _clock(),
                 out _, out _)
             || !_states.TryGetValue(key, out var state) || !state.AutoAdmitted)
             return null;
@@ -467,8 +467,8 @@ public sealed class HostFlightAutomationCoordinator
         if (telemetry is null || telemetry.CurrentAgeSeconds is not (>= 0 and <= 2)
             || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var sequence)
             || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
-            || !BridgeTelemetrySnapshotParser.TryParse(
-                telemetry.Json, callsign, _clock(), out var snapshot, out var aglFeet))
+            || !BridgeTelemetrySnapshotParser.TryParseLive(
+                telemetry, callsign, _clock(), out var snapshot, out var aglFeet))
         {
             return new HostUserTelemetryObservationResult
             {

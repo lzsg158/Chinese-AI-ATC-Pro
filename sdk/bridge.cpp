@@ -11,6 +11,7 @@
 #include "radio_protocol.hpp"
 #include "pushback_protocol.hpp"
 #include "weather.hpp"
+#include "aircraft_controls.hpp"
 #include "coherent_metar.hpp"
 #include "terrain_query.hpp"
 #include "traffic.hpp"
@@ -320,6 +321,8 @@ constexpr DWORD telemetryDefinition = 101, telemetryRequest = 102, facilityDefin
                 swapCom1Event = 138, swapCom2Event = 139, pushbackEvent = 140;
 constexpr std::array<DWORD, 3> radioDefinitions{118, 119, 120};
 constexpr std::array<DWORD, 3> radioRequests{121, 122, 123};
+constexpr std::array<DWORD, 4> controlDefinitions{141, 142, 143, 147};
+constexpr std::array<DWORD, 4> controlRequests{144, 145, 146, 148};
 constexpr DWORD trafficDefinition = 124;
 constexpr DWORD metarCommBusEvent = 125;
 constexpr DWORD userIdentityDefinition = 126, userIdentityRequest = 127;
@@ -371,6 +374,12 @@ constexpr Fields vars[] {
     {"AIRCRAFT AGL", "feet"}, {"GROUND ALTITUDE", "feet"},
     {"PLANE HEADING DEGREES TRUE", "degrees"},
 };
+constexpr std::array<std::array<Fields, 2>, 4> controlVars{{
+    {{{"AUTOPILOT AVAILABLE", "bool"}, {"AUTOPILOT MASTER", "bool"}}},
+    {{{"FLAPS AVAILABLE", "bool"}, {"FLAPS HANDLE INDEX", "number"}}},
+    {{{"IS GEAR RETRACTABLE", "bool"}, {"GEAR HANDLE POSITION", "percent over 100"}}},
+    {{{"AIRSPEED INDICATED", "knots"}, {nullptr, nullptr}}},
+}};
 constexpr Fields weatherVars[] {
     {"PRESSURE ALTITUDE", "feet"}, {"KOHLSMAN SETTING MB:1", "millibar"},
     {"AMBIENT PRESSURE", "millibar"}, {"KOHLSMAN SETTING STD:1", "bool"},
@@ -806,6 +815,12 @@ struct Runtime {
         weather::Sample values;
     };
     std::optional<Weather> weather;
+    struct AircraftControl {
+        Clock::time_point observed;
+        std::uint64_t flight;
+        aircraft_controls::Sample sample;
+    };
+    std::array<std::optional<AircraftControl>, 4> controls{};
     traffic::Batch trafficBatch;
     traffic::IdentityRegistry trafficIdentities;
     bool trafficDefinitionReady{};
@@ -1033,6 +1048,7 @@ struct Runtime {
     }
 
     void invalidateRadio() {
+        controls = {};
         radioState.telemetry_at.reset();
         radioState.radio_at.reset();
         radioState.on_ground.reset();
@@ -1331,6 +1347,18 @@ struct Runtime {
         });
     }
 
+    void controlReport(std::size_t index, DWORD count, std::span<const std::byte> payload) {
+        controls[index].reset();
+        if (count != (index == 3 ? 2u : 3u) || !haveTitle || !latestPosition || paused != false) return;
+        Reader reader(payload);
+        const auto available = index == 3 ? 1.0 : reader.next<double>();
+        const auto value = reader.next<double>();
+        const auto sampledTitle = reader.ascii(256);
+        if (!reader.ok || sampledTitle.empty() || sampledTitle != title) return;
+        const auto sample = aircraft_controls::parse(static_cast<aircraft_controls::Kind>(index), available, value);
+        if (sample) controls[index] = AircraftControl{Clock::now(), flightSequence, *sample};
+    }
+
     void weatherReport(std::span<const std::byte> payload) {
         Reader r(payload);
         std::array<double, std::size(weatherVars)> raw{};
@@ -1359,6 +1387,7 @@ struct Runtime {
             tracks.reset();
             latestPosition.reset();
             weather.reset();
+            controls = {};
             radioState.telemetry_at.reset();
             radioState.on_ground.reset();
             pushbackGroundSpeedKt.reset();
@@ -1436,6 +1465,19 @@ struct Runtime {
             json << ",\"ambientPrecipStateMask\":";
             if (w.precipitationStateMask) json << *w.precipitationStateMask;
             else json << "null";
+        }
+        constexpr const char* availableNames[] = {"apAvailable", "flapsAvailable", "gearRetractable", "iasAvailable"};
+        constexpr const char* valueNames[] = {"apMaster", "flapsHandleIndex", "gearHandleFraction", "iasKt"};
+        constexpr const char* ageNames[] = {"apAgeSeconds", "flapsAgeSeconds", "gearAgeSeconds", "iasAgeSeconds"};
+        for (std::size_t i = 0; i < controls.size(); ++i) {
+            const auto& c = controls[i];
+            if (!c || c->flight != flightSequence || paused != false || now - c->observed > 2s) continue;
+            json << ",\"" << availableNames[i] << "\":" << (c->sample.available ? "true" : "false");
+            json << ",\"" << valueNames[i] << "\":";
+            if (!c->sample.value) json << "null";
+            else if (i == 0) json << (*c->sample.value == 1 ? "true" : "false");
+            else json << *c->sample.value;
+            json << ",\"" << ageNames[i] << "\":" << std::chrono::duration<double>(now - c->observed).count();
         }
         refreshRadio(now);
         radioGuard.observe(radioState, now);
@@ -1724,6 +1766,27 @@ struct Runtime {
             return;
         }
         trafficDefinitionReady = true;
+    }
+
+    void requestAircraftControls() {
+        // One unsupported custom-aircraft group must not interrupt other
+        // probes, main telemetry, COM or weather. All requests are reads.
+        for (std::size_t i = 0; i < controlDefinitions.size(); ++i) {
+            HRESULT h = S_OK;
+            for (auto f : controlVars[i]) {
+                if (!f.var) continue;
+                h = SimConnect_AddToDataDefinition(sim, controlDefinitions[i], f.var, f.unit,
+                    SIMCONNECT_DATATYPE_FLOAT64, 0.0f, SIMCONNECT_UNUSED);
+                if (FAILED(h)) break;
+            }
+            if (SUCCEEDED(h))
+                h = SimConnect_AddToDataDefinition(sim, controlDefinitions[i], "TITLE", nullptr,
+                    SIMCONNECT_DATATYPE_STRING256, 0.0f, SIMCONNECT_UNUSED);
+            if (SUCCEEDED(h))
+                h = SimConnect_RequestDataOnSimObject(sim, controlRequests[i], controlDefinitions[i],
+                    SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND, static_cast<SIMCONNECT_DATA_REQUEST_FLAG>(0), 0, 0, 0);
+            if (FAILED(h)) status("aircraft_control_probe_unavailable", h);
+        }
     }
 
     void requestWeather() {
@@ -2034,6 +2097,9 @@ struct Runtime {
                         userIdentity(*bytes);
                     if (m->dwRequestID == weatherRequest && m->dwDefineID == weatherDefinition)
                         weatherReport(*bytes);
+                    for (std::size_t i = 0; i < controlRequests.size(); ++i)
+                        if (m->dwRequestID == controlRequests[i] && m->dwDefineID == controlDefinitions[i])
+                            controlReport(i, m->dwDefineCount, *bytes);
                     const auto now = Clock::now();
                     bool radioUpdated = false;
                     for (std::size_t i = 0; i < radio::standby_channels.size(); ++i) {
@@ -2195,6 +2261,7 @@ struct Runtime {
         if (const auto h = SimConnect_SubscribeToSystemEvent(sim, runningEvent, "Sim"); FAILED(h))
             status("sim_running_state_unavailable", h);
         requestWeather();
+        requestAircraftControls();
         requestRadio();
         registerTrafficDefinition();
         while (!stopping) {

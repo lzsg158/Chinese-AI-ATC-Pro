@@ -13,7 +13,7 @@ public sealed record AircraftSnapshot
 
     /// <summary>
     /// Indicated airspeed in knots, or null when the source does not supply
-    /// it (the Bridge telemetry payload has no IAS field). Unknown must stay
+    /// it (including older Bridge versions and stale IAS probes). Unknown must stay
     /// unknown: never fill 0, never derive it from ground speed, and never
     /// release a conclusion that depends on airspeed from a null value.
     /// </summary>

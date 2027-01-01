@@ -136,7 +136,7 @@ public sealed class HostFlightRecordLinkage
         string? telemetryJson,
         DateTimeOffset now,
         TimeSpan telemetryAge,
-        bool autoEnabled)
+        bool autoEnabled, BridgeTelemetryObservation? liveTelemetry = null)
     {
         var id = flightId?.Trim() ?? string.Empty;
         if (id.Length == 0 || string.IsNullOrWhiteSpace(callsign) || !Enum.IsDefined(phase))
@@ -152,6 +152,9 @@ public sealed class HostFlightRecordLinkage
                 telemetryJson, callsign, now - telemetryAge, out var snapshot, out _))
             return Result(HostFlightRecordLinkageStatus.RejectedTelemetry, id,
                 "自机遥测缺失、暂停或字段无效，未记录。");
+
+        if (liveTelemetry is not null && liveTelemetry.Json == telemetryJson)
+            snapshot = snapshot with { IndicatedAirspeedKnots = BridgeAircraftControlsReader.Read(liveTelemetry).IndicatedAirspeedKnots };
 
         // Operator stopped an auto-started recording: respect the stop for
         // this flight instead of silently restarting on the next tick.

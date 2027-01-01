@@ -459,6 +459,26 @@ public sealed class HostFlightAutomationTests
         Assert.AreEqual(180, snapshot.GroundSpeedKnots);
     }
 
+    [TestMethod]
+    public void BridgeTelemetryLiveParserUsesFreshDistinctIasOnly()
+    {
+        const string json = """
+            {"type":"telemetry","source":"MSFS2024_SIMCONNECT","generation":1,"seq":2,"flightSequence":1,
+            "aircraft":"Synthetic","paused":false,"lat":30,"lon":120,"altitudeFt":1000,
+            "groundSpeedKt":180,"verticalFpm":0,"onGround":false,"headingDeg":90,
+            "iasAvailable":true,"iasKt":145,"iasAgeSeconds":0}
+            """;
+        var telemetry = new BridgeTelemetryObservation(Guid.NewGuid(), 1, 2, json);
+        Assert.IsTrue(BridgeTelemetrySnapshotParser.TryParseLive(telemetry, "CCA1234", _now, out var snapshot, out _));
+        Assert.AreEqual(145d, snapshot.IndicatedAirspeedKnots!.Value);
+        Assert.AreEqual(180, snapshot.GroundSpeedKnots);
+        Assert.IsTrue(BridgeTelemetrySnapshotParser.TryParseLive(telemetry with { Json = json.Replace("\"iasAgeSeconds\":0", "\"iasAgeSeconds\":3") },
+            "CCA1234", _now, out var stale, out _));
+        Assert.IsNull(stale.IndicatedAirspeedKnots);
+        Assert.IsTrue(BridgeTelemetrySnapshotParser.TryParse(json, "CCA1234", _now, out var raw, out _));
+        Assert.IsNull(raw.IndicatedAirspeedKnots);
+    }
+
     private BridgeTelemetryObservation Telemetry(
         string callsign = "CCA1234", double groundSpeed = 0, ulong sequence = 1,
         Guid? process = null, bool paused = false) => new(

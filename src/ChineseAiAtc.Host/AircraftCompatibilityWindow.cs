@@ -42,6 +42,7 @@ public sealed class AircraftCompatibilityWindow : Window
     private readonly Dictionary<AircraftCapability, ComboBox> _specific = [];
     private readonly Dictionary<AircraftCapability, ComboBox> _generic = [];
     private readonly TextBlock _identity = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _liveControls = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 6, 0, 0) };
     private readonly TextBox _output = new()
     {
         IsReadOnly = true, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
@@ -66,7 +67,7 @@ public sealed class AircraftCompatibilityWindow : Window
             _profiles = null;
             _output.Text = $"无法读取机模档案：{error.Message}";
         }
-        Title = "机模兼容检查（手动声明）";
+        Title = "机模兼容与实时状态";
         Width = 760;
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -75,7 +76,7 @@ public sealed class AircraftCompatibilityWindow : Window
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock
         {
-            Text = "从当前 Bridge 遥测读取的是机模标题，不是付费/修改版分类或能力证据。其余内容需要操作员明确声明；未知能力将降级，基础 ATC 继续。",
+            Text = "从当前 Bridge 遥测读取的是机模标题，不是付费/修改版分类或能力证据。通用模拟器接口自动读取当前状态；专用接口和授权仍须独立确认，未知能力降级，基础 ATC 继续。",
             TextWrapping = TextWrapping.Wrap
         });
         panel.Children.Add(new TextBlock { Text = "当前航空器会话：" + aircraftKey, Margin = new Thickness(0, 8, 0, 0) });
@@ -84,6 +85,7 @@ public sealed class AircraftCompatibilityWindow : Window
         readButton.Click += (_, _) => ReadIdentity();
         panel.Children.Add(readButton);
         panel.Children.Add(_identity);
+        panel.Children.Add(_liveControls);
 
         panel.Children.Add(new TextBlock { Text = "机模类型/名称（自动读取或手动输入）", Margin = new Thickness(0, 8, 0, 0) });
         panel.Children.Add(_aircraftType);
@@ -141,7 +143,7 @@ public sealed class AircraftCompatibilityWindow : Window
         panel.Children.Add(check);
         panel.Children.Add(new TextBlock
         {
-            Text = "仅本地声明与降级检查；不自动探测机模能力，不访问受保护接口，不激活飞行计划，不改变当前管制阶段。",
+            Text = "自动显示通用接口只读状态，不证明自动驾驶、襟翼或起落架控制可执行；不访问受保护接口，不激活飞行计划、不改变管制阶段。",
             TextWrapping = TextWrapping.Wrap
         });
         panel.Children.Add(_output);
@@ -169,7 +171,26 @@ public sealed class AircraftCompatibilityWindow : Window
 
     private void ReadIdentity()
     {
-        var identity = BridgeAircraftIdentityReader.Read(_bridge?.LatestTelemetry);
+        var telemetry = _bridge?.LatestTelemetry;
+        var identity = BridgeAircraftIdentityReader.Read(telemetry);
+        var controls = BridgeAircraftControlsReader.Read(telemetry);
+        var ap = controls.AutopilotAvailable switch
+        {
+            true => controls.AutopilotMaster == true ? "接通" : "断开",
+            false => "接口报告不可用", _ => "未知"
+        };
+        var flaps = controls.FlapsAvailable switch
+        {
+            true => $"手柄档位 {controls.FlapsHandleIndex}",
+            false => "接口报告无襟翼", _ => "未知"
+        };
+        var gear = controls.GearRetractable switch
+        {
+            true => $"手柄位置 {controls.GearHandleFraction:P0}",
+            false => "接口报告不可收放", _ => "未知"
+        };
+        _liveControls.Text = $"当前本机通用状态：自动驾驶 {ap} ｜ 襟翼 {flaps} ｜ 起落架 {gear} ｜ 指示空速 {controls.IndicatedAirspeedKnots?.ToString("0.#") ?? "未知"} kt。";
+
         if (identity.SourceKey == _identityKey)
         {
             _identity.Text = identity.Message;

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 
 namespace ChineseAiAtc.Host.Core;
 
@@ -7,13 +8,20 @@ namespace ChineseAiAtc.Host.Core;
 /// Parses one Bridge user-telemetry payload into an aircraft snapshot for
 /// R01.04 phase inference. Required motion fields must be present, finite
 /// and in range; missing, malformed, out-of-range or paused samples are
-/// rejected instead of being filled with defaults. The Bridge does not
-/// supply indicated airspeed, so it stays null (unknown) rather than
-/// being filled with 0 or fabricated from ground speed; consumers must
-/// not release airspeed-dependent conclusions from an unknown value.
+/// rejected instead of being filled with defaults. Only the live observation overload may consume the independently sampled
+/// IAS. Missing IAS stays null, never filled from ground speed.
 /// </summary>
 public static class BridgeTelemetrySnapshotParser
 {
+    public static bool TryParseLive(BridgeTelemetryObservation telemetry, string callsign,
+        DateTimeOffset timestamp, out AircraftSnapshot snapshot, out double? heightAboveGroundFeet)
+    {
+        if (!TryParse(telemetry.Json, callsign, timestamp, out snapshot, out heightAboveGroundFeet))
+            return false;
+        snapshot = snapshot with { IndicatedAirspeedKnots = BridgeAircraftControlsReader.Read(telemetry).IndicatedAirspeedKnots };
+        return true;
+    }
+
     public static bool TryParse(
         string? telemetryJson,
         string callsign,
@@ -58,7 +66,7 @@ public static class BridgeTelemetrySnapshotParser
                 Latitude = latitude.Value,
                 Longitude = longitude.Value,
                 AltitudeFeet = altitude.Value,
-                IndicatedAirspeedKnots = null, // Bridge supplies no IAS: unknown, never 0.
+                IndicatedAirspeedKnots = null, // Raw JSON alone cannot establish fresh IAS.
                 GroundSpeedKnots = groundSpeed.Value,
                 HeadingDegrees = heading.Value,
                 VerticalSpeedFpm = verticalSpeed.Value,

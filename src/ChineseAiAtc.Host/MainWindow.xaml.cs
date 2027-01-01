@@ -1049,7 +1049,7 @@ public partial class MainWindow : Window
             TimeSpan.FromSeconds(telemetry.CurrentAgeSeconds),
             autoEnabled: _captainAnnouncements.AutoPhaseEnabled
                 && _cabinAnnouncements.AutoPhaseEnabled,
-            takeoverActive: _pilotTakeover.IsTakeoverActive(userKey)));
+            takeoverActive: _pilotTakeover.IsTakeoverActive(userKey), liveTelemetry: telemetry));
         TryOptionalTelemetryAction("航程记录", () => TryRecordBridgeStatus(telemetry));
         var currentSummary = _workspace.GetSummary(userKey);
         if (observed.SessionChanged)
@@ -2628,8 +2628,8 @@ public partial class MainWindow : Window
     {
         var now = DateTimeOffset.UtcNow;
         _ownshipStrip.Observe(telemetry.Json, callsign, flightPhase, now, out _);
-        if (!BridgeTelemetrySnapshotParser.TryParse(
-                telemetry.Json, callsign ?? "本机", now, out var snapshot, out _))
+        if (!BridgeTelemetrySnapshotParser.TryParseLive(
+                telemetry, callsign ?? "本机", now, out var snapshot, out _))
         {
             if (_currentAirport is not null)
                 UpdateCurrentAirport(_currentAirport.Observe(null, now));
@@ -2659,6 +2659,7 @@ public partial class MainWindow : Window
             Latitude = snapshot.Latitude,
             Longitude = snapshot.Longitude,
             AltitudeFeet = snapshot.AltitudeFeet,
+            IndicatedAirspeedKnots = snapshot.IndicatedAirspeedKnots,
             GroundSpeedKnots = snapshot.GroundSpeedKnots,
             HeadingDegrees = snapshot.HeadingDegrees,
             VerticalSpeedFpm = snapshot.VerticalSpeedFpm,
@@ -2671,7 +2672,7 @@ public partial class MainWindow : Window
     {
         if (summary is null || !IsCurrentBridgeOwnship(summary.Callsign)
             || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flight)
-            || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, summary.Callsign,
+            || !BridgeTelemetrySnapshotParser.TryParseLive(telemetry, summary.Callsign,
                 DateTimeOffset.UtcNow, out var snapshot, out _)
             || _workspace.GetActiveFlightPlan(summary.AircraftKey) is not { } plan)
         {
@@ -2878,7 +2879,7 @@ public partial class MainWindow : Window
                 || latest.ProcessInstance != original.ProcessInstance || latest.Generation != original.Generation
                 || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var sequence)
                 || sequence != flight || !IsCurrentBridgeOwnship(summary.Callsign)
-                || !BridgeTelemetrySnapshotParser.TryParse(latest.Json, summary.Callsign,
+                || !BridgeTelemetrySnapshotParser.TryParseLive(latest, summary.Callsign,
                     DateTimeOffset.UtcNow, out var latestSnapshot, out _) || latestSnapshot.IsOnGround
                 || _workspace.GetSummary(summary.AircraftKey) is not { } current
                 || current.SessionId != summary.SessionId
@@ -2932,7 +2933,7 @@ public partial class MainWindow : Window
                 && current.ActiveStation == AtcStation.Center && current.CurrentFlightPhase == FlightPhase.Cruise
                 && ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)
                 && !_pilotTakeover.IsTakeoverActive(summary.AircraftKey)
-                && BridgeTelemetrySnapshotParser.TryParse(latest.Json, summary.Callsign, DateTimeOffset.UtcNow,
+                && BridgeTelemetrySnapshotParser.TryParseLive(latest, summary.Callsign, DateTimeOffset.UtcNow,
                     out var own, out _)
                 && FlightTodAdvisoryService.IsAtDescentWindow(plan, own, current.CurrentFlightPhase);
         }
@@ -2990,7 +2991,7 @@ public partial class MainWindow : Window
                 && ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey),plan)
                 && _automaticFinal is { } bound && ReferenceEquals(bound.Runway,runway)
                 && !_pilotTakeover.IsTakeoverActive(summary.AircraftKey)
-                && BridgeTelemetrySnapshotParser.TryParse(latest.Json,summary.Callsign,DateTimeOffset.UtcNow,
+                && BridgeTelemetrySnapshotParser.TryParseLive(latest,summary.Callsign,DateTimeOffset.UtcNow,
                     out var own,out _) && WilcoFinalApproach.IsOnFinal(runway,own);
         }
         try
@@ -3046,7 +3047,7 @@ public partial class MainWindow : Window
                 || latestFlight != flightSequence)
                 return;
             var evaluatedAt = DateTimeOffset.UtcNow;
-            if (!BridgeTelemetrySnapshotParser.TryParse(latest.Json, requestedSnapshot.Callsign,
+            if (!BridgeTelemetrySnapshotParser.TryParseLive(latest, requestedSnapshot.Callsign,
                     evaluatedAt, out var current, out _))
                 return;
             airportWorkspace.ObserveRuntimeResult(result, requestedSnapshot.Latitude,
@@ -3195,7 +3196,7 @@ public partial class MainWindow : Window
             summary.SessionId, summary.Callsign, summary.CurrentFlightPhase,
             telemetry.Json, DateTimeOffset.UtcNow,
             TimeSpan.FromSeconds(telemetry.CurrentAgeSeconds),
-            autoEnabled: true);
+            autoEnabled: true, liveTelemetry: telemetry);
         if (result.AutoStarted
             || result.Status is HostFlightRecordLinkageStatus.TouchdownAnalyzed
                 or HostFlightRecordLinkageStatus.TouchdownEvidenceGap)

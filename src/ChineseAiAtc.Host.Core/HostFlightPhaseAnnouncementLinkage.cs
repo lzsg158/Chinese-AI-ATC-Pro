@@ -108,7 +108,7 @@ public sealed class HostFlightPhaseAnnouncementLinkage
         DateTimeOffset now,
         TimeSpan telemetryAge,
         bool autoEnabled,
-        bool takeoverActive)
+        bool takeoverActive, BridgeTelemetryObservation? liveTelemetry = null)
     {
         if (string.IsNullOrWhiteSpace(aircraftKey))
             return Reject("航空器标识为空，阶段联动未触发。");
@@ -132,6 +132,9 @@ public sealed class HostFlightPhaseAnnouncementLinkage
                 telemetryJson, callsign ?? string.Empty, now - telemetryAge,
                 out var snapshot, out var aglFeet))
             return Reject("自机遥测缺失、暂停或字段无效，未触发阶段联动。");
+
+        if (liveTelemetry is not null && liveTelemetry.Json == telemetryJson)
+            snapshot = snapshot with { IndicatedAirspeedKnots = BridgeAircraftControlsReader.Read(liveTelemetry).IndicatedAirspeedKnots };
 
         // Mid-flight start: adopt the session's already-accepted phase as
         // the baseline without re-announcing it (the session event path

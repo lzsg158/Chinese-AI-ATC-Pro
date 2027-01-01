@@ -89,7 +89,7 @@ public sealed class HostReviewedDescentCorridorSource
             || !BridgeTelemetryIdentity.TryReadFlightSequence(telemetry.Json, out var flight)
             || !BridgeTelemetryIdentity.TryReadCallsign(telemetry.Json, out var callsign)
             || !BridgeTelemetryIdentity.CallsignsMatch(callsign, session.Callsign)
-            || !BridgeTelemetrySnapshotParser.TryParse(telemetry.Json, session.Callsign, now, out var own, out _)
+            || !BridgeTelemetrySnapshotParser.TryParseLive(telemetry, session.Callsign, now, out var own, out _)
             || !FlightTodAdvisoryService.IsAtDescentWindow(plan, own, session.CurrentFlightPhase))
             return null;
 
