@@ -63,6 +63,37 @@ public sealed class HostUnifiedFlightPlanWorkspaceTests
     }
 
     [TestMethod]
+    public void ManualPreviewAutoFillsOnlyObservedSelectedAirportAndPreservesExplicitDestinationHint()
+    {
+        var sessions = new HostSessionWorkspace();
+        var process = Guid.NewGuid();
+        var live = new HostLivePlanAirportIdentity();
+        var entry = new HostUnifiedFlightPlanWorkspace(sessions, Path.Combine(AppContext.BaseDirectory, "data"),
+            clock: () => Now, liveAirportIdentity: live);
+        var origin = new Pc01RuntimeAirportIdentification.RuntimeIdentification("identified",
+            new("CN-APT-0017", "test", [], ["test"], null, null, false),
+            new("ZAAA", "test", "ZZ", 30, 110, 1, 1, 0, 0, "unknown"), null, null, "name", "fixture");
+        live.ObserveCurrent(process, 1, 1, origin);
+        var plan = entry.PreviewManual(Manual() with { DestinationIcao = "ZBBB" });
+        Assert.IsTrue(plan.IsAccepted, plan.Message);
+        Assert.AreEqual("ZAAA", plan.OriginIcao);
+        Assert.AreEqual("ZBBB", plan.DestinationIcao);
+        Assert.IsTrue(plan.Issues.Any(i => i.Code == "MANUAL_RUNTIME_LOOKUP_HINT"));
+        Assert.AreEqual(0, sessions.Sessions.Count);
+        var draft = entry.ManualDraft!;
+        var target = Add(sessions);
+        Assert.AreEqual(HostUnifiedPlanConfirmationStatus.Activated,
+            entry.Confirm(draft.Kind, draft.Revision, target, true).Status);
+        var active = sessions.GetActiveFlightPlan(Key)!;
+        Assert.AreSame(plan, active.Plan);
+        Assert.IsFalse(active.NavigationIdentityValidated);
+        Assert.IsNull(live.Get(target.SessionId, active)); // still requires full runtime query
+        live.Invalidate();
+        Assert.IsNull(entry.PreviewManual(Manual()).OriginIcao);
+        Assert.AreSame(active, sessions.GetActiveFlightPlan(Key));
+    }
+
+    [TestMethod]
     public async Task SimBriefWithoutSessionThenExplicitConfirmAndFailurePreservesActive()
     {
         var sessions = new HostSessionWorkspace();

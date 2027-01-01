@@ -159,17 +159,13 @@ public sealed class HostDestinationIntroductionWorkspace : IDisposable
 
     private DestinationIntroductionResult SyncDestination(DestinationIntroductionService service, AtcSessionSummary summary)
     {
-        var recordId = ResolveDestination(summary);
-        var icao = _liveAirportIdentity is null || recordId is not null ? summary.ActiveFlightPlanDestination : null;
-        return service.Sync(summary.CurrentFlightPhase, icao, _sessions.PhraseologyLanguage, recordId);
-    }
-
-    private string? ResolveDestination(AtcSessionSummary summary)
-    {
         if (_liveAirportIdentity is null)
-            return _destinationAirportRecordResolver?.Invoke(summary.ActiveFlightPlanDestination);
-        return _sessions.GetActiveFlightPlan(summary.AircraftKey) is { } plan
-            ? _liveAirportIdentity.Get(summary.SessionId, plan)?.Destination.RecordId : null;
+            return service.Sync(summary.CurrentFlightPhase, summary.ActiveFlightPlanDestination,
+                _sessions.PhraseologyLanguage, _destinationAirportRecordResolver?.Invoke(summary.ActiveFlightPlanDestination));
+        var destination = _sessions.GetActiveFlightPlan(summary.AircraftKey) is { } plan
+            ? _liveAirportIdentity.Get(summary.SessionId, plan)?.Destination : null;
+        return service.Sync(summary.CurrentFlightPhase, destination?.Icao,
+            _sessions.PhraseologyLanguage, destination?.RecordId);
     }
 
     private void OnFlightPhaseChanged(string aircraftKey, FlightPhase phase) => SyncSafely(aircraftKey);

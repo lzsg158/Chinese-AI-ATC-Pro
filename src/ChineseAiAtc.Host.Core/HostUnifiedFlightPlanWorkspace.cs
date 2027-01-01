@@ -22,6 +22,7 @@ public sealed class HostUnifiedFlightPlanWorkspace
     private readonly HostManualRouteWorkspace _airports;
     private readonly SimBriefLatestPlanProvider _provider;
     private readonly Func<DateTimeOffset> _clock;
+    private readonly HostLivePlanAirportIdentity? _liveAirportIdentity;
     private long _revision;
     private long _fetchGeneration;
 
@@ -30,6 +31,7 @@ public sealed class HostUnifiedFlightPlanWorkspace
         HostLivePlanAirportIdentity? liveAirportIdentity = null)
     {
         _sessions = sessions;
+        _liveAirportIdentity = liveAirportIdentity;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _coordinator = new HostFlightPlanCoordinator(sessions, _clock, liveAirportIdentity);
         _airports = new HostManualRouteWorkspace(dataDirectory);
@@ -58,6 +60,24 @@ public sealed class HostUnifiedFlightPlanWorkspace
     {
         Invalidate(HostUnifiedPlanKind.Manual);
         var plan = UnifiedFlightPlanValidation.PreviewManual(input, _airports.Catalog);
+        if (plan.IsAccepted && _liveAirportIdentity is not null)
+        {
+            // Reuse only a unique observed code for the exact selected record
+            // in the ongoing ownship flight. It is still only a lookup hint;
+            // the active plan's full pair will be independently queried.
+            var origin = plan.OriginIcao ?? _liveAirportIdentity.GetObservedIdent(plan.OriginAirportRecordId);
+            var destination = plan.DestinationIcao ?? _liveAirportIdentity.GetObservedIdent(plan.DestinationAirportRecordId);
+            if (origin != plan.OriginIcao || destination != plan.DestinationIcao)
+            {
+                plan = UnifiedFlightPlanValidation.PreviewManual(input with
+                {
+                    OriginIcao = origin, DestinationIcao = destination
+                }, _airports.Catalog);
+                if (plan.IsAccepted)
+                    plan = plan with { Issues = plan.Issues.Append(new SimBriefPlanIssue(
+                        "MANUAL_RUNTIME_LOOKUP_HINT", "已从本次飞行的实际机场设施补充 ICAO 查询线索；激活后仍须核实完整起降对。")).ToArray() };
+            }
+        }
         if (plan.IsAccepted)
             ManualDraft = new(++_revision, HostUnifiedPlanKind.Manual, plan, null, _clock().ToUniversalTime());
         return plan;
@@ -114,7 +134,8 @@ public sealed class HostUnifiedFlightPlanWorkspace
         return new(HostUnifiedPlanConfirmationStatus.Activated, activated.Message);
     }
 
-    public string FormatAirport(string? recordId, string? icao) => recordId is not null
-        ? Airports.FirstOrDefault(a => a.Id == recordId)?.DisplayName ?? recordId
+    public string FormatAirport(string? recordId, string? icao, bool showQueryHint = true) => recordId is not null
+        ? (Airports.FirstOrDefault(a => a.Id == recordId)?.DisplayName ?? recordId)
+            + (!showQueryHint ? "" : icao is null ? "（ICAO 查询线索待补充）" : $"（ICAO 查询线索：{icao}）")
         : icao ?? "未提供";
 }

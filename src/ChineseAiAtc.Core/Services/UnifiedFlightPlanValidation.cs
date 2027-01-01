@@ -5,10 +5,10 @@ namespace ChineseAiAtc.Core.Services;
 
 public sealed record ManualFlightPlanInput(string? Callsign, string? OriginAirport,
     string? DestinationAirport, string? RouteText, string? CruiseAltitudeFeet,
-    string? AlternateAirport = null);
+    string? AlternateAirport = null, string? OriginIcao = null, string? DestinationIcao = null);
 
-/// <summary>Only syntax and catalogue identity, never a clearance, resolved
-/// navigation route, or inferred simulator airport identity.</summary>
+/// <summary>Only syntax, catalogue identity and optional declared simulator
+/// query identifiers; never a clearance or verified navigation/airport identity.</summary>
 public static class UnifiedFlightPlanValidation
 {
     public static SimBriefPlanResult PreviewManual(ManualFlightPlanInput input, AirportCatalog? catalog)
@@ -43,6 +43,19 @@ public static class UnifiedFlightPlanValidation
         var alternate = Resolve(input.AlternateAirport, "ALTERNATE_INVALID", "备降机场", true);
         if (origin is not null && origin.Id == destination?.Id)
             Issue("ORIGIN_EQUALS_DESTINATION", "起飞与目的地机场不能相同。");
+        string? QueryIdent(string? raw, string code, string label)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var value = raw.Trim().ToUpperInvariant();
+            if (value.Length == 4 && value[0] == 'Z' && value.All(char.IsAsciiLetterUpper))
+                return value;
+            Issue(code, $"{label} ICAO 查询码须为 Z 开头的四位英文字母；不确定可留空。");
+            return null;
+        }
+        var originIcao = QueryIdent(input.OriginIcao, "MANUAL_ORIGIN_ICAO_INVALID", "起飞机场");
+        var destinationIcao = QueryIdent(input.DestinationIcao, "MANUAL_DESTINATION_ICAO_INVALID", "目的地机场");
+        if (originIcao is not null && originIcao == destinationIcao)
+            Issue("MANUAL_ICAO_EQUALS_DESTINATION", "起飞与目的地 ICAO 查询码不能相同。");
         if (!int.TryParse(input.CruiseAltitudeFeet?.Trim(), NumberStyles.None,
                 CultureInfo.InvariantCulture, out var altitude) || altitude is < 1000 or > 60000)
             Issue("CRUISE_ALTITUDE_INVALID", "巡航高度必须为 1000–60000 英尺的整数。");
@@ -73,7 +86,8 @@ public static class UnifiedFlightPlanValidation
         }
         if (issues.Count > 0)
             return Reject(issues, SimBriefPlanSource.ManualInput);
-        // Do not use unchecked ICAO candidates from the catalogue or infer
+        // Do not derive ICAO from the catalogue; only store declared query codes.
+        // Do not infer
         // aircraft type, AIRAC, SID/STAR or navlog from manual text.
         return new SimBriefPlanResult
         {
@@ -82,11 +96,16 @@ public static class UnifiedFlightPlanValidation
             Callsign = callsign,
             OriginAirportRecordId = origin!.Id,
             DestinationAirportRecordId = destination!.Id,
+            OriginIcao = originIcao,
+            DestinationIcao = destinationIcao,
             AlternateAirportRecordId = alternate?.Id,
             CruiseAltitudeFeet = altitude,
             RouteTokens = Array.AsReadOnly(tokens),
             RouteAnalysis = route,
-            Issues = [new("MANUAL_NAVIGATION_UNVERIFIED", "仅目录身份与航路语法通过；ICAO 映射、导航身份、AIRAC 和机模未验证。")],
+            Issues = originIcao is null || destinationIcao is null
+                ? [new("MANUAL_NAVIGATION_UNVERIFIED", "仅目录身份与航路语法通过；游戏设施映射、导航身份、AIRAC 和机模未验证。"),
+                    new("MANUAL_ICAO_LOOKUP_INCOMPLETE", "起降 ICAO 查询线索不全；实际许可仍需确认含完整 ICAO 的计划及实时身份。")]
+                : [new("MANUAL_NAVIGATION_UNVERIFIED", "仅目录身份与航路语法通过；ICAO 为查询线索，游戏设施映射、导航身份、AIRAC 和机模未验证。")],
             Message = "手动计划预览已生成，未激活。"
         };
     }

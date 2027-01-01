@@ -13,7 +13,7 @@ This file distinguishes implemented Core contracts from planned integration boun
 - 基线 `6efaecf`；功能提交 `e3e32eb`（`[windows-test] unify SimBrief fetch and manual flight plan entry`），自审补强提交 `d00a6e6`（细化网络/超时/XML/取消错误并拒绝歧义机型与导航日志标识），仅 main。
 - `SimBriefLatestPlanProvider.FetchLatestAsync(username, userConsent, cancellationToken)`：不需要授权对象，只在单次确认与有效用户名通过时使用现有 HTTPS 传输；原 `FetchAsync(..., authorization, ...)` 按原授权规则保留。新路径复用 Core 字段验证且额外检查重复计划字段、冲突机型别名、航路完整性及导航日志标识/坐标，分类问题码 `SIMBRIEF_HTTP_ERROR/SIMBRIEF_NETWORK_FAILED/SIMBRIEF_TIMEOUT/SIMBRIEF_XML_INVALID/SIMBRIEF_CANCELLED/SIMBRIEF_OFP_DUPLICATE/UNIFIED_ROUTE_INCOMPLETE/UNIFIED_NAVLOG_INVALID` 等；不写账户或会话。
 - SimBrief 用户名 1–128 个非控制字符，使用原公开 OFP endpoint（HTTPS、禁重定向、20 秒截止、8,000,000 XML 字符上限、禁止 DTD/外部实体）；每次读取必须勾选本人计划确认，读取后清除勾选。可选原 `HostSimBriefSettingsWorkspace` 本机仅保存用户名，不输入/保存密码、令牌或账号凭据，不依赖离线参考账号登录或 30 天本机授权。旧授权 overload 仍保留给既有调用者/回归测试，而新、旧可见窗口使用新单次确认 API。预览显示用户名、读取时间 UTC、来源、呼号、起降、航路、航点数量与解析问题，注入 HTTP 测试响应明确是合成样本，不声称真实读取。拒绝缺必需字段、歧义字段、非法航路/不完整航点、非法导航日志；缺可选备降/SID/STAR/AIRAC 等仍为标注缺失，缺导航日志仅在有连续有效的解析航段时可预览。网络/HTTP/超时/XML/取消失败明确提示，原活动计划不变。
-- `UnifiedFlightPlanValidation.PreviewManual(ManualFlightPlanInput, AirportCatalog?)` 返回沿用 `SimBriefPlanResult` 的未激活计划容器，`Source=ManualInput`。手动输入呼号、270 机场目录中准确项目编号或唯一机场名称、航路、巡航高度（1000–60000 英尺整数）、可选备降机场。复用 `SimBriefRouteParser` 严格语法，空格分隔、至少两点、航路/直飞符在航点之间、邻点不得相同、不接受未展开程序；最多 512 token / 32768 字符。只保存操作员选择的项目机场 ID（`OriginAirportRecordId/DestinationAirportRecordId/AlternateAirportRecordId`），不猜 ICAO 或填入机型、AIRAC、导航日志。来源 `ManualInput` / “手动输入”，不得作为 SimBrief 来源；未验证机场映射继续按既有安全规则降级。
+- `UnifiedFlightPlanValidation.PreviewManual(ManualFlightPlanInput, AirportCatalog?)` 返回沿用 `SimBriefPlanResult` 的未激活计划容器，`Source=ManualInput`。手动输入呼号、270 机场目录中准确项目编号或唯一机场名称、航路、巡航高度（1000–60000 英尺整数）、可选备降机场。复用 `SimBriefRouteParser` 严格语法，空格分隔、至少两点、航路/直飞符在航点之间、邻点不得相同、不接受未展开程序；最多 512 token / 32768 字符。保存操作员选择的项目机场 ID（`OriginAirportRecordId/DestinationAirportRecordId/AlternateAirportRecordId`）；可额外保存明确提供的起降 ICAO 查询线索，不猜 ICAO 或填入机型、AIRAC、导航日志。来源 `ManualInput` / “手动输入”，不得作为 SimBrief 来源；未验证机场映射继续按既有安全规则降级。
 - `HostUnifiedFlightPlanWorkspace`：`ReadSimBriefAsync`、`PreviewManual`、`Invalidate` 管理分源独立的计划修订号和内存草稿；`Confirm(kind, draftRevision, selectedSession, pilotConfirmed)` 返回 Rejected / SavedUnbound / Activated；会话 ID 及呼号都要匹配实际所选会话。失效修订、取消、未确认、缺会话不会激活，缺会话的明确确认只保存待用草稿。
 - 两种预览仅能通过 `HostFlightPlanCoordinator.ReviewUnifiedPreview`（现有 ReviewPreview）→ `ActivatePreview` → `HostSessionWorkspace.ActivateFlightPlan` → `AtcSession.TryActivateFlightPlan`，原会话、呼号、预览版本、AIRAC/机模冲突等激活检查未放宽；跨窗口新预览版本严格大于当前活动版本。无会话确认仅保留草稿，编辑或失败读取使该页旧预览失效，过期读取/取消、错误目标/呼号或未明确确认均不激活；成功后消耗对应草稿，失败不覆盖原计划。活动计划只作上下文，导航身份未验证；无自动导航/转频，无真实许可/COM/位置数据。
 - 手动计划的项目机场 ID 独立于 ICAO，AtcSessionSummary 仅显示标签回退至项目 ID；仍不把项目编号当作 ICAO 供运行数据消费者使用。`FlightPlanConfirmationService` 不将 ManualInput 当作 SimBrief 导航来源。
@@ -1752,6 +1752,14 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 
 ### 2027-01-01 · 实时计划机场身份统一
 
-- `HostLivePlanAirportIdentity.TryBegin/Complete/Get/Invalidate`：以本机连接、飞行、会话与 exact plan reference 为作用域，接受 PC-01 实际设施的完整起降对。不发布半成品，不回退历史映射；读取时再核当前遥测。无 ICAO 保持不可用。
+- `HostLivePlanAirportIdentity.TryBegin/Complete/Get/Invalidate`：以本机连接、飞行、会话与 exact plan reference 为作用域，接受 PC-01 实际设施的完整起降对。不发布半成品，不回退历史映射；读取时再核当前遥测。缺 ICAO 时可从本次飞行已核实设施取唯一查询线索（见下节）；线索不等于身份。
 - `HostOperationalClearanceComposition.TryAttachFromData`、`HostRadioHandoffComposition.TryCreate/TryCreateFromLiveBridge` 可接入同一个身份实例；主窗口已注入。旧无此参数的离线/测试组合保持其独立账本模式。V2 独立路线核对仍执行，所有其他安全/复诵/电台门保留。
 - `HostRouteReleaseCoordinator.ActivateAutomatic` 在实时计划路径取同一机场对；已审核地理锚点仍用于离线 ACC 分段，与实时端点冲突会拒绝。手动目录项目号仅允许原离线材料入口，不证明游戏设施。
+
+
+### 2027-01-01 · 手动飞行计划的实时机场查询线索
+
+- `ManualFlightPlanInput` 追加可选 `OriginIcao/DestinationIcao`，仅允许 Z 开头的四位 ASCII 英文字母，规范为大写；起降相同代码拒绝。其值是计划声明/查找线索，不是已核验映射，仍保持目录机场 ID 独立。无代码或仅一端有代码仍可预览，明确缺项。
+- `HostLivePlanAirportIdentity.ObserveCurrent/GetObservedIdent/ClearPlan`：本次有效 Bridge 进程、连接代次、飞行序号下，存储已核实项目机场记录的唯一 ICAO 查询线索；已完整核实的起降对也可供同次飞行之后的手动预览使用。多代码、相同代码相距超过 1 NM 或同码跨项目记录冲突不择一（1 NM 沿用既有附近列表与详情的一致性门限，不是现实管制标准），已声明代码与当前观察冲突时撤销手动身份；连接、飞行或失效遥测清除。未激活计划时仅清除计划身份，不清除有效本次飞行查询线索。
+- `HostUnifiedFlightPlanWorkspace.PreviewManual` 只从上述来源填补未提供的线索并显示为待核实；不修改活动计划。激活后 `TryBegin` 仍须得到两个精确查询码，`Complete` 必须同时核实两端实际设施与明确选择的项目记录。不得通过历史账本或中文名猜 ICAO。
+- 手动导航只读检查等待完整实时机场对；返回时重核同一对象。目的地广播和离线航线材料使用同一实时身份；只含项目 ID 的离线路径保留。此批未改变原许可审核条件：若已激活计划的 ICAO 仍缺失，需重新生成并确认含完整 ICAO 的计划才允许原许可门继续审核。远端机场无已观察线索时仍需操作员给出查询码；不启动全国扫描。未接真实 COM/新增语音/实机验证。

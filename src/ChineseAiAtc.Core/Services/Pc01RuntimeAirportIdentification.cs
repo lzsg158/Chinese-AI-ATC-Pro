@@ -166,10 +166,11 @@ public sealed class Pc01RuntimeAirportIdentification
                 var query = await QueryWithTimeout(
                     token => _bridge.QueryByIdentAsync(ident, token), ct)
                     .ConfigureAwait(false);
-                return query is { IsComplete: true }
-                    ? query.Facilities.FirstOrDefault(f =>
-                        string.Equals(f.Ident, ident, StringComparison.OrdinalIgnoreCase))
-                    : null;
+                return query is { IsComplete: true } && query.Facilities.Count == 1
+                    && query.Facilities[0] is { } facility
+                    && string.Equals(facility.Ident, ident, StringComparison.OrdinalIgnoreCase)
+                    && ValidPosition(facility.Latitude, facility.Longitude)
+                    ? facility : null;
             });
     }
 

@@ -75,6 +75,8 @@ public sealed record SimBriefPlanResult
     public bool IsAccepted => Status != SimBriefPlanStatus.Rejected;
     public string? Callsign { get; init; }
     public string? AircraftType { get; init; }
+    // Declared identifiers, not proof of a simulator facility. For manual
+    // plans these may be query hints from explicit input or live observations.
     public string? OriginIcao { get; init; }
     public string? DestinationIcao { get; init; }
     public string? AlternateIcao { get; init; }

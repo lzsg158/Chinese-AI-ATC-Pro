@@ -109,6 +109,8 @@
                                                 <TextBlock Text="起飞机场" FontWeight="SemiBold" Foreground="White" Margin="0,12,0,6"/>
                                                 <ComboBox x:Name="OriginBox" IsEditable="True" IsTextSearchEnabled="False"
                                                           DisplayMemberPath="DisplayName"/>
+                                                <TextBlock Text="起飞机场 ICAO（可选）" FontWeight="SemiBold" Foreground="White" Margin="0,12,0,6"/>
+                                                <TextBox x:Name="OriginIcaoBox" MaxLength="4" CharacterCasing="Upper" TextChanged="ManualChanged"/>
                                                 <TextBlock Text="备降机场（可选）" FontWeight="SemiBold" Foreground="White" Margin="0,12,0,6"/>
                                                 <ComboBox x:Name="AlternateBox" IsEditable="True" IsTextSearchEnabled="False"
                                                           DisplayMemberPath="DisplayName"/>
@@ -119,8 +121,10 @@
                                                 <TextBlock Text="目的地机场" FontWeight="SemiBold" Foreground="White" Margin="0,12,0,6"/>
                                                 <ComboBox x:Name="DestinationBox" IsEditable="True" IsTextSearchEnabled="False"
                                                           DisplayMemberPath="DisplayName"/>
-                                                <TextBlock Style="{StaticResource ProductMutedText}" Margin="0,14,0,0"
-                                                           Text="机场请选择或输入准确名称；不确定时不要猜测，确认前会再次核对。"/>
+                                                <TextBlock Text="目的地 ICAO（可选）" FontWeight="SemiBold" Foreground="White" Margin="0,12,0,6"/>
+                                                <TextBox x:Name="DestinationIcaoBox" MaxLength="4" CharacterCasing="Upper" TextChanged="ManualChanged"/>
+                                                <TextBlock Style="{StaticResource ProductMutedText}" Margin="0,14,0,0" TextWrapping="Wrap"
+                                                           Text="ICAO 为游戏查询线索，非已核实身份；留空时仅补充本次飞行已识别的机场。未核实不得用于实时许可。"/>
                                             </StackPanel>
                                         </Grid>
                                         <TextBlock Text="航路" FontWeight="SemiBold" Foreground="White" Margin="0,14,0,4"/>

@@ -201,6 +201,24 @@ public sealed class HostAutomaticRouteMaterialWorkspaceTests
             string.Join("; ", report.Issues.Take(5).Select(i => $"{i.Code}: {i.Message}")));
     }
     [TestMethod]
+    public void ManualProjectOnlyPlanWithLivePairMustMatchExactSelectedRecords()
+    {
+        var (plan, mappings) = Fixture();
+        var workspace = new HostAutomaticRouteMaterialWorkspace(plan, mappings);
+        var manual = FlightPlan() with { Source = SimBriefPlanSource.ManualInput,
+            OriginIcao = null, DestinationIcao = null, OriginAirportRecordId = "CN-APT-0035",
+            DestinationAirportRecordId = "CN-APT-0017" };
+        var pair = new HostLivePlanAirportPair(new("ZGHA", "CN-APT-0035", 28.19, 112.98),
+            new("ZBAA", "CN-APT-0017", 40.08, 116.58));
+        var material = workspace.Prepare(manual, liveAirports: pair, requireLiveAirportIdentity: true);
+        Assert.IsTrue(material.IsReady, string.Join("; ", material.Issues.Select(i => i.Reason)));
+        var rejected = workspace.Prepare(manual with { OriginAirportRecordId = "CN-APT-0074" },
+            liveAirports: pair, requireLiveAirportIdentity: true);
+        Assert.IsFalse(rejected.IsReady);
+        Assert.IsTrue(rejected.Issues.Any(i => i.Code == "AUTO_LIVE_AIRPORT_IDENTITY_UNAVAILABLE"));
+    }
+
+    [TestMethod]
     public void LiveEndpointModeNeverFallsBackToLedgerAndKeepsReviewedCityAnchors()
     {
         var (plan, mappings) = Fixture();

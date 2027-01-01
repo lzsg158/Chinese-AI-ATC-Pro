@@ -39,6 +39,37 @@ public sealed class UnifiedFlightPlanValidationTests
     }
 
     [TestMethod]
+    public void DeclaredIcaoHintsAreNormalizedButNotVerifiedOrUsedAsProjectIds()
+    {
+        var result = UnifiedFlightPlanValidation.PreviewManual(Input() with
+        { OriginIcao = " zbaa ", DestinationIcao = "zsss" }, Catalog());
+        Assert.IsTrue(result.IsAccepted, result.Message);
+        Assert.AreEqual("ZBAA", result.OriginIcao);
+        Assert.AreEqual("ZSSS", result.DestinationIcao);
+        Assert.AreEqual("CN-APT-0017", result.OriginAirportRecordId);
+        Assert.AreEqual("CN-APT-0074", result.DestinationAirportRecordId);
+        Assert.IsFalse(result.RouteAnalysis!.NavigationValidated);
+        Assert.IsTrue(result.Issues.Any(i => i.Code == "MANUAL_NAVIGATION_UNVERIFIED"));
+        var partial = UnifiedFlightPlanValidation.PreviewManual(Input() with { DestinationIcao = "ZSSS" }, Catalog());
+        Assert.IsTrue(partial.IsAccepted, partial.Message);
+        Assert.IsNull(partial.OriginIcao);
+        Assert.IsTrue(partial.Issues.Any(i => i.Code == "MANUAL_ICAO_LOOKUP_INCOMPLETE"));
+    }
+
+    [TestMethod]
+    [DataRow("AABC", "ZSSS", "MANUAL_ORIGIN_ICAO_INVALID")]
+    [DataRow("ZB1A", "ZSSS", "MANUAL_ORIGIN_ICAO_INVALID")]
+    [DataRow("ZBAA", "ZSS", "MANUAL_DESTINATION_ICAO_INVALID")]
+    [DataRow("ZBAA", "zbaa", "MANUAL_ICAO_EQUALS_DESTINATION")]
+    public void InvalidOrDuplicateQueryCodesDoNotCreatePlan(string origin, string destination, string code)
+    {
+        var result = UnifiedFlightPlanValidation.PreviewManual(Input() with
+        { OriginIcao = origin, DestinationIcao = destination }, Catalog());
+        Assert.IsFalse(result.IsAccepted);
+        Assert.IsTrue(result.Issues.Any(i => i.Code == code), result.Message);
+    }
+
+    [TestMethod]
     [DataRow("---", "CN-APT-0017", "CN-APT-0074", "WXI DCT AND", "35000", null, "CALLSIGN_INVALID")]
     [DataRow("", "CN-APT-0017", "CN-APT-0074", "WXI DCT AND", "35000", null, "CALLSIGN_INVALID")]
     [DataRow("CCA1234", "", "CN-APT-0074", "WXI DCT AND", "35000", null, "ORIGIN_INVALID")]

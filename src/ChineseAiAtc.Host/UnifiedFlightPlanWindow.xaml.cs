@@ -76,13 +76,16 @@ public partial class UnifiedFlightPlanWindow : Window
             OriginBox.Text = plan.OriginAirportRecordId ?? string.Empty;
             DestinationBox.Text = plan.DestinationAirportRecordId ?? string.Empty;
             AlternateBox.Text = plan.AlternateAirportRecordId ?? string.Empty;
+            OriginIcaoBox.Text = plan.OriginIcao ?? string.Empty;
+            DestinationIcaoBox.Text = plan.DestinationIcao ?? string.Empty;
             AltitudeBox.Text = plan.CruiseAltitudeFeet?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             RouteBox.Text = string.Join(" ", plan.RouteTokens);
             // Restored fields are the exact canonical inputs represented by the saved draft.
             _previewedManualInput = new(plan.Callsign ?? string.Empty, plan.OriginAirportRecordId ?? string.Empty,
                 plan.DestinationAirportRecordId ?? string.Empty, string.Join(" ", plan.RouteTokens),
                 plan.CruiseAltitudeFeet?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                plan.AlternateAirportRecordId ?? string.Empty);
+                plan.AlternateAirportRecordId ?? string.Empty, plan.OriginIcao ?? string.Empty,
+                plan.DestinationIcao ?? string.Empty);
             ManualOutput.Text = FormatDraft(manual);
         }
         else ManualOutput.Text = "输入计划后生成预览；不会自动激活。";
@@ -267,13 +270,21 @@ public partial class UnifiedFlightPlanWindow : Window
             ? choice.Id : box.Text;
 
     private ManualFlightPlanInput CurrentManualInput() => new(CallsignBox.Text, AirportInput(OriginBox),
-        AirportInput(DestinationBox), RouteBox.Text, AltitudeBox.Text, AirportInput(AlternateBox));
+        AirportInput(DestinationBox), RouteBox.Text, AltitudeBox.Text, AirportInput(AlternateBox),
+        OriginIcaoBox.Text, DestinationIcaoBox.Text);
 
     private void PreviewManual_Click(object sender, RoutedEventArgs e)
     {
         var input = CurrentManualInput();
         var result = _workspace.PreviewManual(input);
-        _previewedManualInput = result.IsAccepted ? input : null;
+        // Make automatically supplied query hints visible as part of the
+        // *same* reviewed draft; do not silently change the active plan.
+        if (result.IsAccepted)
+        {
+            OriginIcaoBox.Text = result.OriginIcao ?? string.Empty;
+            DestinationIcaoBox.Text = result.DestinationIcao ?? string.Empty;
+        }
+        _previewedManualInput = result.IsAccepted ? CurrentManualInput() : null;
         ManualOutput.Text = _workspace.ManualDraft is { } draft ? FormatDraft(draft) : FormatFailure(result);
         UpdateTarget();
     }
@@ -296,7 +307,7 @@ public partial class UnifiedFlightPlanWindow : Window
         text.AppendLine($"呼号：{plan.Callsign}");
         text.AppendLine($"起飞机场：{_workspace.FormatAirport(plan.OriginAirportRecordId, plan.OriginIcao)}");
         text.AppendLine($"目的地机场：{_workspace.FormatAirport(plan.DestinationAirportRecordId, plan.DestinationIcao)}");
-        text.AppendLine($"备降机场：{_workspace.FormatAirport(plan.AlternateAirportRecordId, plan.AlternateIcao)}");
+        text.AppendLine($"备降机场：{_workspace.FormatAirport(plan.AlternateAirportRecordId, plan.AlternateIcao, showQueryHint: false)}");
         text.AppendLine($"巡航高度：{plan.CruiseAltitudeFeet} ft");
         text.AppendLine($"航路：{string.Join(" ", plan.RouteTokens)}");
         text.AppendLine($"航路点数量：{points.Length}（{(plan.Navlog.Count > 0 ? "OFP 导航日志" : "语法解析")}）");

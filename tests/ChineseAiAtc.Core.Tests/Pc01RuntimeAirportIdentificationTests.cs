@@ -89,6 +89,21 @@ public sealed class Pc01RuntimeAirportIdentificationTests
     }
 
     [TestMethod]
+    public async Task ByIdentAmbiguousOrMalformedFacilitiesAreNotFirstMatch()
+    {
+        var (service, bridge) = Fixture();
+        var airport = Facility("ZBAA", "北京首都国际机场", 40.08, 116.6);
+        bridge.ByIdent["ZBAA"] = Complete(airport, airport with { Longitude = 117 });
+        Assert.AreNotEqual("identified", (await service.ResolveFlightPlanIdentAsync("ZBAA")).Status);
+        service.InvalidateFacilityCache();
+        bridge.ByIdent["ZBAA"] = Complete(airport with { Latitude = double.NaN });
+        Assert.AreNotEqual("identified", (await service.ResolveFlightPlanIdentAsync("ZBAA")).Status);
+        service.InvalidateFacilityCache();
+        bridge.ByIdent["ZBAA"] = Complete(airport);
+        Assert.AreEqual("identified", (await service.ResolveFlightPlanIdentAsync("ZBAA")).Status);
+    }
+
+    [TestMethod]
     public async Task ActualSimulatorAirportWithoutProjectBinding_IsDisplayOnly()
     {
         var (service, bridge) = Fixture();

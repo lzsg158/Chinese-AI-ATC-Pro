@@ -137,10 +137,17 @@ public sealed class HostAutomaticRouteMaterialWorkspace
         var destination = requireLiveAirportIdentity
             ? liveAirports?.Destination.RecordId
             : ResolveAirportRecordId(flightPlan.DestinationAirportRecordId, flightPlan.DestinationIcao);
+        bool EndpointMatches(HostLiveAirportBinding endpoint, string? declared, string? selected) =>
+            !string.IsNullOrWhiteSpace(endpoint.Icao) && !string.IsNullOrWhiteSpace(endpoint.RecordId)
+            && (!string.IsNullOrWhiteSpace(declared)
+                ? string.Equals(endpoint.Icao, declared, StringComparison.OrdinalIgnoreCase)
+                    && (selected is null || selected == endpoint.RecordId)
+                : flightPlan.Source == SimBriefPlanSource.ManualInput && selected == endpoint.RecordId);
         if (requireLiveAirportIdentity && (liveAirports is null
-            || !string.Equals(liveAirports.Origin.Icao, flightPlan.OriginIcao, StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(liveAirports.Destination.Icao, flightPlan.DestinationIcao, StringComparison.OrdinalIgnoreCase)
-            || origin == destination))
+            || !EndpointMatches(liveAirports.Origin, flightPlan.OriginIcao, flightPlan.OriginAirportRecordId)
+            || !EndpointMatches(liveAirports.Destination, flightPlan.DestinationIcao, flightPlan.DestinationAirportRecordId)
+            || origin == destination
+            || string.Equals(liveAirports.Origin.Icao, liveAirports.Destination.Icao, StringComparison.OrdinalIgnoreCase)))
         {
             Issue("AUTO_LIVE_AIRPORT_IDENTITY_UNAVAILABLE", "当前飞行计划尚无完整实时机场身份；不回退历史映射。");
             return Blocked();

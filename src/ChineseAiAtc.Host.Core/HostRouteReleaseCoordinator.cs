@@ -61,7 +61,7 @@ public sealed class HostRouteReleaseCoordinator
         var projectOnlyManual = plan is { Source: SimBriefPlanSource.ManualInput,
             OriginIcao: null, DestinationIcao: null, OriginAirportRecordId: not null, DestinationAirportRecordId: not null };
         var material = workspace.Prepare(plan, referenceCycles, pair,
-            _liveAirportIdentity is not null && !projectOnlyManual);
+            _liveAirportIdentity is not null && (!projectOnlyManual || pair is not null));
         if (!material.IsReady)
         {
             var diagnostics = material.Issues.Select(i => i.Code).Distinct(StringComparer.Ordinal).ToArray();

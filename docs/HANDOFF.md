@@ -5234,3 +5234,11 @@ R15.08 保持 🔄。本轮把已有的本地航班记录检索、单航班导�
 - 调用链：MainWindow 显式注册经独立审核通道来源、交通策略 → HostOperationalClearanceComposition → HostOperationalClearanceHostSource（同次捕获计划、区调、遥测）→ HostReviewedDescentCorridorSource → HostOperationalClearanceDataSource 独立下降交通包络 → 原 OperationalClearanceGate / 确定性授权 / 中文下降复诵。日常默认未注册来源，不会签发无证下降。
 - 审核记录需来自独立地形通道、适用程序约束的实有审核证据，不从 OFP、自机所在点地形或静态示例推断。在本批中只建立来源适配及匹配规则，不包含真实审核记录或全域地形服务；交通预测也仅覆盖当前真实 SimConnect 枚举和显式配置时域。5 NM 为进入范围保守上限，与 TOD 投影匹配，不是现实管制标准。
 - 本地无 dotnet；Python 回归 6+11 通过、diff 检查通过；C# 全量以 CI 为准。后续必须落实可分发/可审核的地形与程序通道数据生产者、审核交通策略、自主重评及真实 MSFS 下滑与播报验证。不得修改实机通过计数。
+
+
+### 2027-01-01 · 手动计划与实时 ICAO 查询线索
+
+- 基线 `291dd5b`（v0.1.176，CI #176 全部成功并发布）；只在 main 开发。
+- WPF UnifiedFlightPlanWindow 手动页新增起降可选 ICAO 查询线索，编辑使预览失效，恢复草稿时准确显示。HostUnifiedFlightPlanWorkspace 在同次真实飞行已辨识设施时补齐未填写的查询码；MainWindow → HostLivePlanAirportIdentity → HostPc01RuntimeLinkage → Pc01RuntimeAirportIdentification → 原 Bridge 按 ident 查设施，完整起降对与选定项目 ID 一致才发布，不依赖旧账本。明确代码与新旧址观察冲突时拒绝；不改变活动计划本身。
+- 手动计划导航检查仅从实时对启动并重核回包，目的地广播及航线材料使用同一对。只有目录编号且无法取得两个查询码时不编造，保留离线预览；对已激活但缺码的计划，需重新确认包含两端代码的计划才能通过现有许可门。完整自动未知目的地名称检索、可信下降/进近材料仍是独立后续任务，保持实机标记和原创频率不变。
+- 本轮新增 Core/Host.Core/Windows 回归，C# 由全量 CI 编译验收；不得将合成设施证据当成 PC/MSFS 实机。

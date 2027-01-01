@@ -99,6 +99,31 @@ public sealed class UnifiedFlightPlanWindowTests
         }));
     }
 
+    [TestMethod]
+    public void IcaoQueryHintsRestoreAndRealEditInvalidatesDraft()
+    {
+        RunSta(() => WithWorkspace((sessions, workspace, settingsPath) =>
+        {
+            Assert.IsTrue(workspace.PreviewManual(Input with
+            { OriginIcao = "ZBAA", DestinationIcao = "ZSSS" }).IsAccepted);
+            var draft = workspace.ManualDraft!;
+            var window = new UnifiedFlightPlanWindow(workspace, null, settingsPath);
+            try
+            {
+                RealizeManualTab(window);
+                Assert.AreEqual("ZBAA", Control<TextBox>(window, "OriginIcaoBox").Text);
+                Assert.AreEqual("ZSSS", Control<TextBox>(window, "DestinationIcaoBox").Text);
+                Assert.AreSame(draft, workspace.ManualDraft);
+                StringAssert.Contains(Control<TextBox>(window, "ManualOutput").Text, "ICAO 查询线索：ZSSS");
+                Control<TextBox>(window, "DestinationIcaoBox").Text = "ZAAA";
+                Control<Button>(window, "ManualConfirm").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.IsNull(workspace.ManualDraft);
+                Assert.AreEqual(0, sessions.Sessions.Count);
+            }
+            finally { window.Close(); }
+        }));
+    }
+
     private static T Control<T>(Window window, string name) where T : FrameworkElement =>
         (T)window.FindName(name);
 

@@ -2166,3 +2166,10 @@ FlightTodAdvisoryTests：五分钟/一分钟、偏航/逆向/已过/非巡航、
 - Core `TrafficSeparationEvaluatorTests`：中间高度目标、进入高度带的移动目标、无冲突、缺失/不完整/过期/跨进程、覆盖不足/非法半径、非法目标高度、暂停/未知/非正常模拟速度。
 - Host `HostAutomaticDescentTests`：已审核通道来源正例经真实 HostSource 捕获、当前计划与区调航段绑定、通道过期/重复/位置不匹配/程序改变、低于最低安全高度、Bridge 交通缺失/冲突/跨代次、错误电台、独立审批和精确下降复诵。
 - 本地环境无 dotnet，未执行 C# 测试/构建；`python3 tests/test_verify_update_release.py` 6/6，`python3 tests/test_review_bridge_report.py` 11/11，`git diff --check` 通过。正式验收以 main 对应提交的 Linux/Windows CI 结果为准；Windows/MSFS 实机、真实审核通道数据不在本批验收。
+
+
+### 2027-01-01 · 手动计划实时身份回归
+
+- Core：查询码规范化、非法/相同码拒绝、缺码只保留离线计划；多设施或非法坐标的按 ident 查询拒绝。
+- Host.Core：仅本次飞行唯一观察线索补齐、完整对重新查询、精确项目 ID、单端拒绝、活动计划不被静默修改、明确代码与观察冲突撤销、迟到与换代次拒绝、实际导航材料须匹配选择项目机场。
+- Windows：可选 ICAO 文本恢复、重选后原预览失效、不得确认已经编辑的草稿。合成设施测试不代表游戏接通；C# 全量验收以 CI 为准。

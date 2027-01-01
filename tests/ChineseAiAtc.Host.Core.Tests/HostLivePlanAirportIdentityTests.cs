@@ -101,6 +101,112 @@ public sealed class HostLivePlanAirportIdentityTests
         Assert.IsNull(identity.Get("a", plan));
     }
 
+    private static ActiveFlightPlan Manual(string? origin = null, string? destination = null)
+    {
+        var active = Plan();
+        return active with { Plan = active.Plan with
+        {
+            Source = SimBriefPlanSource.ManualInput, OriginIcao = origin, DestinationIcao = destination,
+            OriginAirportRecordId = Origin.Airport!.AirportRecordId,
+            DestinationAirportRecordId = Destination.Airport!.AirportRecordId
+        } };
+    }
+
+    [TestMethod]
+    public void ProjectOnlyManualUsesOnlyObservedExactRecordHintsThenRequeriesBoth()
+    {
+        var identity = new HostLivePlanAirportIdentity();
+        var plan = Manual();
+        Assert.IsNull(identity.TryBegin(Process, 1, 1, "a", plan, Now));
+        identity.ObserveCurrent(Process, 1, 1, Origin);
+        Assert.AreEqual("ZAAA", identity.GetObservedIdent(Origin.Airport!.AirportRecordId));
+        Assert.IsNull(identity.TryBegin(Process, 1, 1, "a", plan, Now));
+        identity.ClearPlan(); // browsing before plan activation preserves only observed hints
+        identity.ObserveCurrent(Process, 1, 1, Destination);
+        var request = identity.TryBegin(Process, 1, 1, "a", plan, Now)!;
+        Assert.IsNotNull(request);
+        Assert.AreEqual("ZAAA", request.OriginIdent);
+        Assert.AreEqual("ZBBB", request.DestinationIdent);
+        Assert.IsNull(identity.Get("a", plan));
+        Assert.IsFalse(identity.Complete(request, Origin, null));
+        request = identity.TryBegin(Process, 1, 1, "a", plan, Now.AddSeconds(30))!;
+        Assert.IsTrue(identity.Complete(request, Origin, Destination));
+        Assert.AreEqual("ZBBB", identity.Get("a", plan)!.Destination.Icao);
+        Assert.IsNull(plan.Plan.DestinationIcao); // no silent active-plan replacement
+        identity.Invalidate();
+        Assert.IsNull(identity.GetObservedIdent(Origin.Airport!.AirportRecordId));
+        Assert.IsNull(identity.Get("a", plan));
+    }
+
+    [TestMethod]
+    public void ManualDeclaredCodeAndObservedOtherEndStillRequireExactSelectedProjectRecords()
+    {
+        var identity = new HostLivePlanAirportIdentity();
+        var plan = Manual(destination: "ZBBB");
+        identity.ObserveCurrent(Process, 1, 1, Origin);
+        var request = identity.TryBegin(Process, 1, 1, "a", plan, Now)!;
+        Assert.IsNotNull(request);
+        Assert.AreEqual("ZAAA", request.OriginIdent);
+        Assert.IsFalse(identity.Complete(request, Origin, Observed("ZBBB", "CN-APT-0003")));
+        Assert.IsNull(identity.Get("a", plan));
+        request = identity.TryBegin(Process, 1, 1, "a", plan, Now.AddSeconds(30))!;
+        Assert.IsTrue(identity.Complete(request, Origin, Destination));
+        Assert.IsNotNull(identity.Get("a", plan));
+        identity.ObserveCurrent(Process, 1, 1, Observed("ZCCC", Origin.Airport!.AirportRecordId));
+        Assert.IsNull(identity.GetObservedIdent(Origin.Airport.AirportRecordId));
+        Assert.IsNull(identity.Get("a", plan));
+        Assert.IsNull(identity.TryBegin(Process, 1, 1, "a", plan, Now.AddMinutes(1)));
+    }
+
+    [TestMethod]
+    public void ManualExplicitCodeCannotOverrideConflictingCurrentFacility()
+    {
+        var identity = new HostLivePlanAirportIdentity();
+        var plan = Manual("ZAAA", "ZBBB");
+        var request = identity.TryBegin(Process, 1, 1, "a", plan, Now)!;
+        identity.ObserveCurrent(Process, 1, 1, Observed("ZCCC", Origin.Airport!.AirportRecordId));
+        Assert.IsFalse(identity.Complete(request, Origin, Destination));
+        Assert.IsNull(identity.Get("a", plan));
+        Assert.IsNull(identity.TryBegin(Process, 1, 1, "a", plan, Now.AddMinutes(1)));
+    }
+
+    [TestMethod]
+    public void SameIdentAtFarAwayFacilityCannotSatisfyObservedManualHint()
+    {
+        var identity = new HostLivePlanAirportIdentity();
+        var plan = Manual(destination: "ZBBB");
+        identity.ObserveCurrent(Process, 1, 1, Origin);
+        var request = identity.TryBegin(Process, 1, 1, "a", plan, Now)!;
+        Assert.IsFalse(identity.Complete(request, Origin with
+        { Facility = Origin.Facility! with { Longitude = 2 } }, Destination));
+        Assert.IsNull(identity.GetObservedIdent(Origin.Airport!.AirportRecordId));
+        Assert.IsNull(identity.Get("a", plan));
+    }
+
+    [TestMethod]
+    public void ObservationsNeverCrossFlightOrConnectionAndOldPendingCannotPublish()
+    {
+        BridgeTelemetryObservation? latest = new(Process, 1, 1, "{\"flightSequence\":1}");
+        var identity = new HostLivePlanAirportIdentity(() => latest);
+        var plan = Manual(destination: "ZBBB");
+        identity.ObserveCurrent(Process, 1, 1, Origin with { Status = "ambiguous" });
+        Assert.IsNull(identity.GetObservedIdent(Origin.Airport!.AirportRecordId));
+        identity.ObserveCurrent(Process, 1, 1, Origin);
+        var pending = identity.TryBegin(Process, 1, 1, "a", plan, Now)!;
+        Assert.IsNotNull(pending);
+        latest = new(Process, 2, 2, "{\"flightSequence\":2}");
+        Assert.IsNull(identity.GetObservedIdent(Origin.Airport.AirportRecordId));
+        identity.ObserveCurrent(Process, 1, 1, Origin); // late result
+        Assert.IsNull(identity.TryBegin(Process, 2, 2, "a", plan, Now));
+        Assert.IsFalse(identity.Complete(pending, Origin, Destination));
+        identity.ObserveCurrent(Process, 2, 2, Origin);
+        var fresh = identity.TryBegin(Process, 2, 2, "a", plan, Now)!;
+        Assert.IsTrue(identity.Complete(fresh, Origin, Destination));
+        latest = null;
+        Assert.IsNull(identity.GetObservedIdent(Origin.Airport.AirportRecordId));
+        Assert.IsNull(identity.Get("a", plan));
+    }
+
     [TestMethod]
     public void ClearanceUsesSamePairAndNeverFallsBackToLegacyMapping()
     {

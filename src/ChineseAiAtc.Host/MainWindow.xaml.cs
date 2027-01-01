@@ -121,6 +121,8 @@ public partial class MainWindow : Window
     private string? _lastTerrainMessage;
     private DateTimeOffset _nextNavigationCheckUtc;
     private string? _lastNavigationCheckMessage;
+    private (ActiveFlightPlan Plan, string Message)? _liveAirportIdentityFailure;
+    private HostLivePlanAirportPair? _navigationManualPair;
     private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan,
         SimulatorFinalRunway Runway)? _automaticFinal;
     private bool _automaticLandingInFlight;
@@ -2672,7 +2674,10 @@ public partial class MainWindow : Window
                 DateTimeOffset.UtcNow, out var snapshot, out _)
             || _workspace.GetActiveFlightPlan(summary.AircraftKey) is not { } plan)
         {
-            _liveAirportIdentity.Invalidate();
+            // The observation lane survives absence of an active plan; actual
+            // disconnection, stale telemetry and changed flights invalidate it
+            // separately in the Bridge tick.
+            _liveAirportIdentity.ClearPlan();
             return;
         }
 
@@ -2693,12 +2698,25 @@ public partial class MainWindow : Window
 
         ObserveDescentTerrain(telemetry, summary, plan, flight, snapshot);
         ObserveAutomaticDescent(telemetry, summary, plan, flight, snapshot);
+        var navigationPlan = plan.Plan;
+        HostLivePlanAirportPair? manualPair = null;
+        if (navigationPlan.Source == SimBriefPlanSource.ManualInput)
+        {
+            manualPair = _liveAirportIdentity.Get(summary.SessionId, plan);
+            if (manualPair is null)
+            {
+                _automaticFinal = null;
+                return;
+            }
+            navigationPlan = navigationPlan with { OriginIcao = manualPair.Origin.Icao, DestinationIcao = manualPair.Destination.Icao };
+        }
         ObserveAutomaticLanding(telemetry,summary,plan,flight,snapshot);
         var context = (telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
         if (_navigationCheckInFlight || _activeBridgePath is not { } path) return;
         var sameCheck = _navigationCheck is { } previous && previous.Process == context.ProcessInstance
             && previous.Generation == context.Generation && previous.Flight == flight
-            && previous.Session == summary.SessionId && ReferenceEquals(previous.Plan, plan);
+            && previous.Session == summary.SessionId && ReferenceEquals(previous.Plan, plan)
+            && ReferenceEquals(_navigationManualPair, manualPair);
         if (sameCheck && DateTimeOffset.UtcNow < _nextNavigationCheckUtc) return;
         if (!sameCheck)
         {
@@ -2708,8 +2726,9 @@ public partial class MainWindow : Window
             _nextAutomaticLandingUtc = default;
         }
         _navigationCheck = context;
+        _navigationManualPair = manualPair;
         _nextNavigationCheckUtc = DateTimeOffset.UtcNow.AddMinutes(1);
-        _ = CheckPlanRunwaysAsync(path, summary, plan, telemetry, flight);
+        _ = CheckPlanRunwaysAsync(path, summary, plan, navigationPlan, manualPair, telemetry, flight);
     }
 
     private async Task ResolveLivePlanAirportsAsync(HostPc01RuntimeLinkage linkage,
@@ -2719,8 +2738,8 @@ public partial class MainWindow : Window
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
-            origin = await linkage.ResolveFlightPlanIdentAsync(request.Plan.Plan.OriginIcao, timeout.Token);
-            destination = await linkage.ResolveFlightPlanIdentAsync(request.Plan.Plan.DestinationIcao, timeout.Token);
+            origin = await linkage.ResolveFlightPlanIdentAsync(request.OriginIdent, timeout.Token);
+            destination = await linkage.ResolveFlightPlanIdentAsync(request.DestinationIdent, timeout.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception) { /* a failed query supplies no identity */ }
@@ -2736,21 +2755,40 @@ public partial class MainWindow : Window
         if (_liveAirportIdentity.Complete(request, origin, destination)
             && _liveAirportIdentity.Get(request.SessionId, request.Plan) is { } pair)
         {
+            _liveAirportIdentityFailure = null;
             AppendLog($"实时计划机场：{pair.Origin.Icao} → {pair.Destination.Icao} 已统一绑定项目身份；"
                 + "仅为模拟器设施身份，许可和航路仍独立审核。");
             _destinationIntroductions.Sync(summary.AircraftKey);
         }
+        else if (request.Plan.Plan.Source == SimBriefPlanSource.ManualInput)
+        {
+            var latest = _bridgeSupervisor?.LatestTelemetry;
+            if (latest is not { CurrentAgeSeconds: >= 0 and <= 2 }
+                || latest.ProcessInstance != request.Process || latest.Generation != request.Generation
+                || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var sequence)
+                || sequence != request.Flight) return;
+            var message = $"手动计划机场未核实：起飞 {request.OriginIdent} ({origin?.Status ?? "未返回"} / {origin?.Airport?.AirportRecordId ?? "无项目身份"})，"
+                + $"目的地 {request.DestinationIdent} ({destination?.Status ?? "未返回"} / {destination?.Airport?.AirportRecordId ?? "无项目身份"})。"
+                + "请核对游戏机场与所选项目机场；未通过不签发实时许可。";
+            if (_liveAirportIdentityFailure is not { } prior || !ReferenceEquals(prior.Plan, request.Plan)
+                || prior.Message != message)
+            {
+                _liveAirportIdentityFailure = (request.Plan, message);
+                AppendLog(message);
+            }
+        }
     }
 
     private async Task CheckPlanRunwaysAsync(string path, AtcSessionSummary summary,
-        ActiveFlightPlan plan, BridgeTelemetryObservation telemetry, ulong flight)
+        ActiveFlightPlan plan, SimBriefPlanResult navigationPlan, HostLivePlanAirportPair? manualPair,
+        BridgeTelemetryObservation telemetry, ulong flight)
     {
         _navigationCheckInFlight = true;
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(190));
             var reader = new HostLiveAirportNavigationReader(_airportFacilityCache.RunAsync);
-            var result = await reader.CheckAsync(path, plan.Plan, timeout.Token);
+            var result = await reader.CheckAsync(path, navigationPlan, timeout.Token);
             // Only show the result for precisely the same flight, plan and live connection.
             var latest = _bridgeSupervisor?.LatestTelemetry;
             if (_closing || latest is null || latest.ProcessInstance != telemetry.ProcessInstance
@@ -2758,7 +2796,8 @@ public partial class MainWindow : Window
                 || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var currentFlight)
                 || currentFlight != flight || !IsCurrentBridgeOwnship(summary.Callsign)
                 || _workspace.GetSummary(summary.AircraftKey)?.SessionId != summary.SessionId
-                || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)) return;
+                || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)
+                || (manualPair is not null && !ReferenceEquals(_liveAirportIdentity.Get(summary.SessionId, plan), manualPair))) return;
             _nextNavigationCheckUtc = result.RetryNeeded
                 ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.MaxValue;
             _automaticFinal = result.FinalRunway is { } runway
@@ -2974,6 +3013,11 @@ public partial class MainWindow : Window
             airportWorkspace.ObserveRuntimeResult(result, requestedSnapshot.Latitude,
                 requestedSnapshot.Longitude, evaluatedAt);
             var airport = airportWorkspace.Observe(current, evaluatedAt);
+            // Only a still-current, actually identified aircraft airport can
+            // supply a lookup hint for a later manual plan. Never read ledger.
+            if (airport.IsIdentified && airport.AirportRecordId == result.Airport?.AirportRecordId
+                && string.Equals(airport.MatchedIcao, result.Facility?.Ident, StringComparison.OrdinalIgnoreCase))
+                _liveAirportIdentity.ObserveCurrent(latest.ProcessInstance, latest.Generation, latestFlight, result);
             UpdateCurrentAirport(airport);
             CompleteAutomaticInitialStation(latest, airport);
             AppendLog($"PC-01 运行时识别：{result.Status} {result.Facility?.Ident} {result.Airport?.CatalogName} {result.Detail}");

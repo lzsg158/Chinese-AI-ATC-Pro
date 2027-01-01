@@ -563,7 +563,7 @@ public sealed class HostCurrentAirportWorkspace
         _ => "未知"
     };
 
-    private static double DistanceNauticalMiles(
+    internal static double DistanceNauticalMiles(
         double latitude1, double longitude1, double latitude2, double longitude2)
     {
         const double earthRadiusNauticalMiles = 3440.065;
