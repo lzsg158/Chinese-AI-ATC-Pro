@@ -9,6 +9,30 @@ namespace ChineseAiAtc.Host.Core;
 
 public sealed record HostUpdateApplyResult(bool Started, string Message);
 
+/// <summary>自动更新阶段。</summary>
+public enum HostUpdateStage
+{
+    Preparing = 0,
+    Downloading = 1,
+    Verifying = 2,
+    Extracting = 3,
+    Validating = 4,
+    Staging = 5
+}
+
+/// <summary>自动更新进度（下载阶段带已下载字节、总字节、速度；其他阶段 BytesDownloaded 为 0）。</summary>
+public sealed record HostUpdateProgress(
+    HostUpdateStage Stage,
+    long BytesDownloaded,
+    long? TotalBytes,
+    double? BytesPerSecond,
+    string Message)
+{
+    public double? Fraction => TotalBytes is > 0
+        ? Math.Clamp((double)BytesDownloaded / TotalBytes.Value, 0d, 1d)
+        : null;
+}
+
 /// <summary>
 /// One-click update apply (user-confirmed only, never silent): downloads the
 /// unified ZIP over HTTPS, verifies SHA-256 against the feed, extracts with
@@ -27,13 +51,20 @@ public sealed class HostUpdateApplier
             .Append(HostUnifiedPackageManifestBuilder.ManifestFileName).ToArray();
 
     private readonly Func<string, CancellationToken, Task<byte[]>> _download;
+    private readonly Func<string, Action<long, long?>, CancellationToken, Task<byte[]>>? _downloadStream;
 
-    public HostUpdateApplier(Func<string, CancellationToken, Task<byte[]>>? download = null) =>
+    public HostUpdateApplier(
+        Func<string, CancellationToken, Task<byte[]>>? download = null,
+        Func<string, Action<long, long?>, CancellationToken, Task<byte[]>>? downloadStream = null)
+    {
         _download = download ?? DownloadHttpsAsync;
+        _downloadStream = downloadStream ?? (download is null ? DownloadHttpsStreamingAsync : null);
+    }
 
     public async Task<HostUpdateApplyResult> DownloadVerifyAndStageAsync(
         HostUpdateCheckResult update, string installDirectory, int currentProcessId,
-        Action<string>? progress = null, CancellationToken cancellationToken = default)
+        Action<string>? progress = null, Action<HostUpdateProgress>? progressReport = null,
+        CancellationToken cancellationToken = default)
     {
         if (update.Status != HostUpdateStatus.UpdateAvailable ||
             string.IsNullOrWhiteSpace(update.InstallerUrl) ||
@@ -50,19 +81,82 @@ public sealed class HostUpdateApplier
         var handedOff = false;
         try
         {
-            progress?.Invoke($"正在下载新版本 {update.TargetVersion}…");
-            var bytes = await _download(update.InstallerUrl, cancellationToken)
-                .ConfigureAwait(false);
+            var downloadWatch = Stopwatch.StartNew();
+            var reportedBytes = -1L;
+            long? knownTotal = null;
+            var smoothedSpeed = 0d;
+            var speedSamples = 0;
+            var lastReportedAt = TimeSpan.Zero;
+            var lastReportedBytes = 0L;
+            var streaming = false;
+
+            void ReportStage(HostUpdateStage stage, string message)
+            {
+                progress?.Invoke(message);
+                progressReport?.Invoke(new HostUpdateProgress(stage, 0, null, null, message));
+            }
+
+            void ReportDownload(long bytes, long? totalBytes, bool force)
+            {
+                if (totalBytes is { } t) knownTotal = t;
+                if (bytes == reportedBytes) return;
+                var elapsed = downloadWatch.Elapsed;
+                if (!force && (elapsed - lastReportedAt).TotalMilliseconds < 200) return;
+                var deltaSeconds = (elapsed - lastReportedAt).TotalSeconds;
+                if (deltaSeconds > 0)
+                {
+                    var instant = (bytes - lastReportedBytes) / deltaSeconds;
+                    if (instant >= 0)
+                    {
+                        smoothedSpeed = speedSamples == 0 ? instant : smoothedSpeed * 0.6 + instant * 0.4;
+                        speedSamples++;
+                    }
+                }
+                lastReportedAt = elapsed;
+                lastReportedBytes = bytes;
+                reportedBytes = bytes;
+                streaming = true;
+                progressReport?.Invoke(new HostUpdateProgress(
+                    HostUpdateStage.Downloading, bytes, knownTotal,
+                    speedSamples > 0 ? smoothedSpeed : null,
+                    FormatDownloadProgress(bytes, knownTotal, speedSamples > 0 ? smoothedSpeed : null)));
+            }
+
+            ReportStage(HostUpdateStage.Preparing, $"正在下载新版本 {update.TargetVersion}…");
+            byte[] bytes;
+            if (_downloadStream is not null)
+            {
+                bytes = await _downloadStream(update.InstallerUrl,
+                    (downloaded, total) => ReportDownload(downloaded, total, force: false),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                bytes = await _download(update.InstallerUrl, cancellationToken)
+                    .ConfigureAwait(false);
+            }
             if (bytes.Length == 0 || bytes.Length > MaximumPackageBytes)
                 return new(false, "更新包大小异常，已取消更新，当前版本未受影响。");
+            ReportDownload(bytes.Length, bytes.Length, force: true);
+            if (!streaming && progressReport is not null)
+            {
+                // 自定义下载委托不提供中间进度；至少给出一份完成时的平均值。
+                var seconds = Math.Max(downloadWatch.Elapsed.TotalSeconds, 0.001);
+                progressReport(new HostUpdateProgress(
+                    HostUpdateStage.Downloading, bytes.Length, bytes.Length,
+                    bytes.Length / seconds,
+                    FormatDownloadProgress(bytes.Length, bytes.Length, bytes.Length / seconds)));
+            }
+            ReportStage(HostUpdateStage.Verifying, "下载完成，正在校验更新包 SHA-256…");
             var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
             if (!string.Equals(hash, update.Sha256, StringComparison.OrdinalIgnoreCase))
                 return new(false, "更新包 SHA-256 与清单不一致，已拒绝更新，当前版本未受影响。");
 
-            progress?.Invoke("校验通过，正在解压…");
+            ReportStage(HostUpdateStage.Extracting, "校验通过，正在解压…");
             var payload = Path.Combine(staging, "payload");
             Directory.CreateDirectory(payload);
             ExtractSafely(bytes, payload);
+            ReportStage(HostUpdateStage.Validating, "正在核对更新包清单与文件…");
             foreach (var required in RequiredEntries)
             {
                 var path = Path.Combine(payload,
@@ -76,7 +170,7 @@ public sealed class HostUpdateApplier
             File.WriteAllText(scriptPath,
                 BuildApplyScript(payload, installDirectory, currentProcessId),
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-            progress?.Invoke("准备完成，软件将关闭、替换文件并自动重启…");
+            ReportStage(HostUpdateStage.Staging, "准备完成，软件将关闭、替换文件并自动重启…");
             using var updater = Process.Start(new ProcessStartInfo
             {
                 FileName = "powershell.exe",
@@ -274,7 +368,11 @@ public sealed class HostUpdateApplier
             """;
     }
 
-    private static async Task<byte[]> DownloadHttpsAsync(string url, CancellationToken ct)
+    private static Task<byte[]> DownloadHttpsAsync(string url, CancellationToken ct) =>
+        DownloadHttpsStreamingAsync(url, null, ct);
+
+    private static async Task<byte[]> DownloadHttpsStreamingAsync(
+        string url, Action<long, long?>? onProgress, CancellationToken ct)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttps)
@@ -286,6 +384,7 @@ public sealed class HostUpdateApplier
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength > MaximumPackageBytes)
             throw new InvalidOperationException("更新包过大。");
+        var total = response.Content.Headers.ContentLength;
         await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
@@ -295,7 +394,30 @@ public sealed class HostUpdateApplier
             if (buffer.Length + read > MaximumPackageBytes)
                 throw new InvalidOperationException("更新包过大。");
             buffer.Write(chunk, 0, read);
+            onProgress?.Invoke(buffer.Length, total);
         }
+        onProgress?.Invoke(buffer.Length, total ?? buffer.Length);
         return buffer.ToArray();
+    }
+
+    /// <summary>下载进度一行文字：百分比（有总长时）、已下载/总长、速度。</summary>
+    public static string FormatDownloadProgress(long bytes, long? totalBytes, double? bytesPerSecond)
+    {
+        var speed = bytesPerSecond is { } s && s > 0 ? $" · {FormatSize(s)}/s" : string.Empty;
+        if (totalBytes is { } total && total > 0)
+        {
+            var fraction = Math.Clamp((double)bytes / total, 0d, 1d);
+            return $"正在下载 {fraction * 100:F1}%（{FormatSize(bytes)} / {FormatSize(total)}）{speed}";
+        }
+        return $"正在下载 {FormatSize(bytes)}{speed}";
+    }
+
+    private static string FormatSize(double bytes)
+    {
+        const double KiB = 1024d, MiB = KiB * 1024d, GiB = MiB * 1024d;
+        if (bytes >= GiB) return $"{bytes / GiB:F2} GB";
+        if (bytes >= MiB) return $"{bytes / MiB:F1} MB";
+        if (bytes >= KiB) return $"{bytes / KiB:F1} KB";
+        return $"{bytes:F0} B";
     }
 }

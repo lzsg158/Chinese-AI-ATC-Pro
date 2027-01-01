@@ -140,6 +140,8 @@ SOFTWARE.
 - `QuickReplyEngine.cs` + `QuickReplyModels.cs` + `Data/quick-reply-templates.json` ← `core/quick_reply.py` 与 `data/quick_reply_templates.json`（模板化快速回复；自动匹配仅限 acknowledgement 类；数据文件原样内嵌）
 - `AtcInstructionMonitor.cs` + `AtcMonitorModels.cs` ← `core/atc_monitor.py`（本地确定性指令偏差监视，去事件总线，调用方驱动 Evaluate）
 - `BackgroundChatterService.cs` + `ChatterModels.cs` + `Data/chatter-templates.json` ← `core/chatter_generator.py` 与 `data/chatter_templates.json`（背景无线电通话模板；去事件总线与 TTS，调用方按需生成；数据文件原样内嵌）
+- `AiTrafficStateTracker.cs` + `AiTrafficModels.cs` ← `core/traffic_manager.py`（AI 交通状态推断、二秒迟滞、瞬移重置、过期清理、频率上下文过滤、稳定语音与 ModeS 标识；去网络与事件总线）
+- `AirportFrequencyDirectory.cs` + `AirportFrequencyDirectoryModels.cs` ← `core/airport_frequency_service.py`（离线 CSV 机场/频率/跑道目录、角色推断、合成区调、附近机场与首选跑道；去网络与 sqlite）
 - `AtcTemplateResponder.cs` + `AtcTemplateResponderModels.cs` ← `core/atc_template_responder.py`（确定性英文模板应答；不含机场频率服务实现）
 - `AtcSpeechRouter.cs` + `AtcSpeechRouterModels.cs` ← `core/atc_intent_router.py`（仅规则段，不含 LLM 语义解析）
 - `AtcInstructionExtractor.cs` + `AtcInstructionCardModels.cs` ← `core/instruction_extractor.py`（指令卡提取，纯文本规则）

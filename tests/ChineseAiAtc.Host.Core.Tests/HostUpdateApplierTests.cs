@@ -208,4 +208,60 @@ public sealed class HostUpdateApplierTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [TestMethod]
+    public void ProgressText_ContainsPercentSizesAndSpeed()
+    {
+        var text = HostUpdateApplier.FormatDownloadProgress(
+            10 * 1024 * 1024, 40 * 1024 * 1024, 2.5 * 1024 * 1024);
+        StringAssert.Contains(text, "25.0%");
+        StringAssert.Contains(text, "10.0 MB / 40.0 MB");
+        StringAssert.Contains(text, "2.5 MB/s");
+        Assert.AreEqual("正在下载 0 B",
+            HostUpdateApplier.FormatDownloadProgress(0, null, null));
+    }
+
+    [TestMethod]
+    public async Task StreamingDownload_ReportsProgressAndSpeed()
+    {
+        var zip = Zip(("readme.txt", "x"));
+        var reports = new List<HostUpdateProgress>();
+        var applier = new HostUpdateApplier(downloadStream: async (_, onProgress, _) =>
+        {
+            onProgress(50, 100);
+            await Task.Delay(250);
+            onProgress(100, 100);
+            return zip;
+        });
+        var result = await applier.DownloadVerifyAndStageAsync(
+            Update(zip, new string('0', 64)), Path.GetTempPath(), 1,
+            progressReport: report => reports.Add(report));
+        Assert.IsFalse(result.Started);
+        var downloads = reports.Where(r => r.Stage == HostUpdateStage.Downloading).ToList();
+        Assert.IsTrue(downloads.Count >= 1);
+        var last = downloads[^1];
+        Assert.AreEqual(zip.Length, last.BytesDownloaded);
+        Assert.AreEqual(zip.Length, last.TotalBytes);
+        Assert.AreEqual(1d, last.Fraction ?? 0d, 0.0001);
+        Assert.IsTrue(last.BytesPerSecond is > 0);
+        StringAssert.Contains(last.Message, "/s");
+        StringAssert.Contains(reports[0].Message, "正在下载新版本");
+        StringAssert.Contains(reports.Last().Message, "SHA-256");
+        Assert.IsTrue(reports.Any(r => r.Stage == HostUpdateStage.Verifying));
+    }
+
+    [TestMethod]
+    public async Task InjectedDownload_WithoutStream_ReportsCompletionSpeed()
+    {
+        var zip = Zip(("readme.txt", "x"));
+        var reports = new List<HostUpdateProgress>();
+        var applier = new HostUpdateApplier((_, _) => Task.FromResult(zip));
+        var result = await applier.DownloadVerifyAndStageAsync(
+            Update(zip, new string('0', 64)), Path.GetTempPath(), 1,
+            progressReport: report => reports.Add(report));
+        Assert.IsFalse(result.Started);
+        var last = reports.Last(r => r.Stage == HostUpdateStage.Downloading);
+        Assert.AreEqual(zip.Length, last.BytesDownloaded);
+        Assert.IsTrue(last.BytesPerSecond is > 0);
+    }
 }

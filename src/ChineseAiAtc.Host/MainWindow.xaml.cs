@@ -1899,9 +1899,24 @@ public partial class MainWindow : Window
             AppendLog("已推迟更新；下次启动会再次提示。");
             return;
         }
+        var lastLoggedAt = DateTimeOffset.MinValue;
+        var lastLoggedStage = HostUpdateStage.Preparing;
         var result = await new HostUpdateApplier().DownloadVerifyAndStageAsync(
             update, AppContext.BaseDirectory, Environment.ProcessId,
-            message => Dispatcher.Invoke(() => AppendLog(message)));
+            progressReport: report => Dispatcher.Invoke(() =>
+            {
+                StatusText.Text = report.Message;
+                var now = DateTimeOffset.UtcNow;
+                var stageChanged = report.Stage != lastLoggedStage;
+                if (report.Stage != HostUpdateStage.Downloading || stageChanged ||
+                    now - lastLoggedAt >= TimeSpan.FromSeconds(1))
+                {
+                    AppendLog(report.Message);
+                    lastLoggedAt = now;
+                    lastLoggedStage = report.Stage;
+                }
+            }));
+        StatusText.Text = result.Message;
         AppendLog(result.Message);
         if (result.Started)
             Application.Current.Shutdown();

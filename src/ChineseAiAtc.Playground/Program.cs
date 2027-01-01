@@ -67,6 +67,7 @@ internal static class Program
                 case "13": RunLandingReviewDemo(); break;
                 case "14": RunSpeechToolsDemo(); break;
                 case "15": RunEnglishIntentDemo(); break;
+                case "16": RunPortedExtensionsDemo(); break;
                 case "0": return 0;
                 default: Console.WriteLine("无效选择。"); break;
             }
@@ -765,6 +766,66 @@ internal static class Program
         }
     }
 
+    // ---------------------------------------------------------------- 16 外推模块综合演练
+    private static void RunPortedExtensionsDemo()
+    {
+        DateTimeOffset now = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        Console.WriteLine("== 区调检查应答（ICAO 风格） ==");
+        Console.WriteLine(CenterCheckInResponder.Respond("CCA1234", 10100, 10000, CenterCheckInStyle.Icao).Text);
+
+        Console.WriteLine("== 话术方言转换 ==");
+        Console.WriteLine(PhraseologyDialectRenderer.RenderFor(PhraseologyDialect.Icao, "altimeter", "CCA1234", "1018"));
+        Console.WriteLine(PhraseologyDialectRenderer.RenderFor(PhraseologyDialect.Faa, "altimeter", "CCA1234", "1018"));
+
+        Console.WriteLine("== 个人关键字与口语整理 ==");
+        var vocabulary = new PersonalKeywordVocabulary();
+        vocabulary.AddCorrection("got it", "roger");
+        Console.WriteLine(new DisfluencyFilter().Filter("CCA1234, um, request, request taxi").Text);
+        Console.WriteLine(vocabulary.Normalize("um yes runway 36"));
+
+        Console.WriteLine("== 等待航线与 VFR 起落航线 ==");
+        HoldEntryPlan entry = HoldPatternEngine.Plan(
+            new HoldingPatternSpec { FixName = "DUMET", InboundCourseDegrees = 300, Turns = HoldTurnDirection.Right }, 250);
+        Console.WriteLine($"进场航向 250 → {entry.Entry}（{entry.DescriptionZh}），入航航向 {entry.EntryHeadingDegrees}");
+        VfrCircuitPlan circuit = VfrCircuitPlanner.Plan(new VfrCircuitSpec { AirportIcao = "ZBAA", RunwayDesignator = "36L" });
+        foreach (VfrCircuitLegInstruction leg in circuit.Legs)
+            Console.WriteLine($"  {leg.Leg} {leg.HeadingDegrees}° {leg.TargetAltitudeFeet}ft — {leg.InstructionZh}");
+
+        Console.WriteLine("== 副驾告警 ==");
+        foreach (CopilotCallout callout in CopilotCalloutEngine.Evaluate(new CopilotCalloutInput
+                 {
+                     AltitudeFeet = 3200, TargetAltitudeFeet = 3000, VerticalSpeedFpm = -1500,
+                     IsOnGround = false, FlightPhase = "approach", RadioAltitudeFeet = 900, GearDown = false
+                 }))
+            Console.WriteLine($"  [{callout.Severity}] {callout.TextZh}");
+
+        Console.WriteLine("== 区调席位命名 ==");
+        Console.WriteLine(CenterSectorNaming.Resolve(40.0, 116.6, new[]
+        {
+            new CenterNamedAirport { Icao = "ZBAA", Name = "北京首都", Latitude = 40.08, Longitude = 116.58, LongestRunwayMeters = 3800 }
+        })?.SuggestedName);
+
+        Console.WriteLine("== AI 流量状态与频率目录 ==");
+        var tracker = new AiTrafficStateTracker();
+        tracker.Update(new TrafficAircraftUpdate { Callsign = "CCA1234", Latitude = 40, Longitude = 116, OnGround = false, AltitudeFeet = 2000, AirspeedKnots = 150, VerticalSpeedFpm = -600 }, now);
+        AiTrafficStateChange? change = tracker.Update(new TrafficAircraftUpdate { Callsign = "CCA1234", Latitude = 40, Longitude = 116, OnGround = false, AltitudeFeet = 2000, AirspeedKnots = 150, VerticalSpeedFpm = -600 }, now.AddSeconds(3));
+        Console.WriteLine($"  CCA1234 → {(change is null ? "无变化" : change.To.ToString())}，语音 {AiTrafficStateTracker.AssignVoice("CCA1234")}，应答机 {AiTrafficStateTracker.ModeSIdForCallsign("CCA1234")}");
+
+        Console.WriteLine("== 摇杆 PTT 绑定 ==");
+        var monitor = new JoystickPushToTalkMonitor();
+        monitor.Configure(new JoystickButtonBinding(1, "Stick", 0), enabled: true);
+        Console.WriteLine($"  按下={monitor.OnButtonState(1, 0, true)} 松开={monitor.OnButtonState(1, 0, false)}");
+
+        Console.WriteLine("== 回放时间线 ==");
+        ReplayTimeline timeline = new ReplayTimelineBuilder().Build("演示回放", new[]
+        {
+            new ReplayTimelineEvent { TimestampUtc = now, Kind = ReplayTimelineEventKind.PilotCall, Speaker = "CCA1234", Text = "请求滑行", Station = "Ground" },
+            new ReplayTimelineEvent { TimestampUtc = now.AddSeconds(20), Kind = ReplayTimelineEventKind.ControllerInstruction, Speaker = "Ground", Text = "CCA1234 taxi to runway 36L", Station = "Ground" }
+        }, "CCA1234");
+        Console.WriteLine(timeline.ShareText);
+        Console.WriteLine();
+    }
+
     private static bool RunSelfCheck()
     {
         var results = new List<(string Name, Func<bool> Test)>
@@ -955,6 +1016,67 @@ internal static class Program
                 AtisBroadcastLoopUpdate same = service.Update(weather, "ZBAA", "北京首都", 128.625, now.AddMinutes(1));
                 AtisBroadcastLoopUpdate changed = service.Update(weather with { QnhHectopascals = 1019 }, "ZBAA", "北京首都", 128.625, now.AddMinutes(2));
                 return first.Changed && first.Edition.InformationLetter == 'A' && !same.Changed && changed.Changed && changed.Edition.InformationLetter == 'B';
+            }),
+            ("区调与话术扩展", () =>
+            {
+                var layers = new[]
+                {
+                    new CenterSectorSourceLayer
+                    {
+                        Source = CenterSectorSource.Invented,
+                        Label = "自造",
+                        Sectors = new[]
+                        {
+                            new CenterSector
+                            {
+                                Id = "INV", UnitId = "INV", DisplayName = "自造扇区", FrequencyMHz = 125.1,
+                                FloorM = 6000, CeilingM = 12500,
+                                Rings = new[] { (IReadOnlyList<CenterGeoPoint>)new[]
+                                {
+                                    new CenterGeoPoint { Latitude = 39, Longitude = 115 },
+                                    new CenterGeoPoint { Latitude = 41, Longitude = 115 },
+                                    new CenterGeoPoint { Latitude = 41, Longitude = 117.5 },
+                                    new CenterGeoPoint { Latitude = 39, Longitude = 117.5 }
+                                } }
+                            }
+                        }
+                    }
+                };
+                CenterSectorSourceMatch? match = CenterSectorPriorityResolver.Resolve(40.0, 116.2, 10000, layers);
+                var dialect = PhraseologyDialectRenderer.RenderFor(PhraseologyDialect.Faa, "altimeter", "CCA1234", "2992");
+                var checkIn = CenterCheckInResponder.Respond("CCA1234", 10200, 10000, CenterCheckInStyle.Icao);
+                return match is not null && match.Source == CenterSectorSource.Invented
+                    && dialect == "CCA1234, altimeter 2992"
+                    && checkIn.AltitudeMismatch;
+            }),
+            ("等待航线与 VFR", () =>
+            {
+                HoldEntryPlan entry = HoldPatternEngine.Plan(
+                    new HoldingPatternSpec { FixName = "DUMET", InboundCourseDegrees = 300, Turns = HoldTurnDirection.Right },
+                    250);
+                VfrCircuitPlan circuit = VfrCircuitPlanner.Plan(new VfrCircuitSpec
+                {
+                    AirportIcao = "ZBAA", RunwayDesignator = "36L", PatternAltitudeFeet = 1000, LeftTraffic = true
+                });
+                return entry.Entry == HoldEntryType.Direct && entry.EntryHeadingDegrees == 300
+                    && circuit.RunwayValid && circuit.Legs.Count == 4 && circuit.Legs[0].HeadingDegrees == 270;
+            }),
+            ("AI 流量与频率目录", () =>
+            {
+                var tracker = new AiTrafficStateTracker();
+                DateTimeOffset now = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                tracker.Update(new TrafficAircraftUpdate { Callsign = "CCA1234", Latitude = 40, Longitude = 116, OnGround = false, AltitudeFeet = 2000, AirspeedKnots = 150, VerticalSpeedFpm = -600 }, now);
+                AiTrafficStateChange? change = tracker.Update(new TrafficAircraftUpdate { Callsign = "CCA1234", Latitude = 40, Longitude = 116, OnGround = false, AltitudeFeet = 2000, AirspeedKnots = 150, VerticalSpeedFpm = -600 }, now.AddSeconds(3));
+                return change is not null && change.To == AiTrafficState.Approach && tracker.Count == 1;
+            }),
+            ("摇杆与存储路径", () =>
+            {
+                var monitor = new JoystickPushToTalkMonitor();
+                monitor.Configure(new JoystickButtonBinding(1, "Stick", 0), enabled: true);
+                var paths = new AppStoragePaths("/tmp/atc-data", "/tmp/atc-root");
+                return monitor.OnButtonState(1, 0, true) == JoystickPushToTalkTransition.Pressed
+                    && monitor.OnButtonState(1, 0, false) == JoystickPushToTalkTransition.Released
+                    && paths.DatabasePath.EndsWith("history.db", StringComparison.Ordinal);
             })
         };
 

@@ -222,7 +222,7 @@
 
 ## 7. 移植进度（2027-01-01）
 
-已落地到 `src/ChineseAiAtc.Core`（编译通过，Core 测试 2019/2019，run: mstest-lite）；无模拟器演练入口在 `src/ChineseAiAtc.Playground`（`--selftest` 25/25 通过；Host.Core 测试 512/512）：
+已落地到 `src/ChineseAiAtc.Core`（编译通过，Core 测试 2237/2237，run: mstest-lite）；无模拟器演练入口在 `src/ChineseAiAtc.Playground`（`--selftest` 29/29 通过；Host.Core 测试 771/771）：
 
 | 文件 | 来源 | 说明 |
 |---|---|---|
@@ -260,6 +260,27 @@
 | `Altitude.cs`、`Frequency.cs`、`Heading.cs`、`RunwayIdentifier.cs`、`SquawkCode.cs`、`Callsign.cs` | StormATC（MIT，`Domain/ValueObjects/`） | 值对象：高度/飞行高度层解析（含口语千英尺、FL 作用域、海拔边界 −1500–60000 ft）；频率 118.000–136.975 解析与读数；航向 1–360 归一与环形差；跑道标识归一、互反、中线航向；四八进制应答机与应急码；呼号归一、匹配与念法 |
 | `SpokenNumbers.cs` | StormATC（MIT，`Domain/Phraseology/SpokenNumbers.cs`） | 英文数字读法与反解析：DigitsIndividually/Altitude/FlightLevel/Frequency/FoldDigitWords/ParseSpokenAltitude/ParseSpokenDigitRun/ParseSpokenFrequency/Tokenize/IsHomophone；同音歧义词仅在邻接数字时折叠（one/too/to/for/won/ate/oh），英文意图解析器跑道/高度/应答机/频率/航向无数字时的回退 |
 | `PhoneticAlphabet.cs` | StormATC（MIT，`Domain/Phraseology/PhoneticAlphabet.cs`） | 音标字母表（Alfa…Zulu，含 NATO 变体）、SpellOut、ExtractLetters、ExtractTaxiwayIdentifiers（保留后缀数字与 apron/ramp/taxilane 等命名段，单字母/音标词后接 1–2 个数字折叠） |
+| `CenterSectorPriorityResolver.cs` + `CenterSectorPriorityModels.cs` | 思路改写（LocalTC 多来源扇区，AGPL 不引代码） | 多来源区调扇区选择：按来源优先级（自造<机场借用<FIR<FAA NASR<VATGlasses<PilotSectors）逐层定位，同层沿用 CenterSectorLocator（重叠取面积最小） |
+| `CenterFrequencyResolver.cs` + `CenterFrequencyModels.cs` | 思路改写（LocalTC 频率解析链） | 区调频率解析：模拟器发布 → 频率表 → 配置缺省 → 可选哈希（显式开启，仅演练，非真实频点）；118.0–136.975 校验 |
+| `FirCatalog.cs` + `FirModels.cs` | 自研 | FIR 目录：多边形至少 3 点，按代码查找、按点定位（bbox + 射线法）；边界数据由调用方提供 |
+| `AtcHandoffPhaseMachine.cs` + `HandoffPhaseModels.cs` | 自研 | 十阶段席位链（ATIS→放行→地面→塔台→离场→区调→进近→到达塔台→到达地面→停机）：Next/CanTransition/中文名 |
+| `CenterCheckInResponder.cs` + `CenterCheckInModels.cs` | 思路改写（LocalTC/WilcoATC 检查应答） | 区调初始联系应答：FAA「roger」/ ICAO「identified」并读高度；报告与预期高度差 >100 ft 询问核实 |
+| `PhraseologyDialectRenderer.cs` + `PhraseologyDialectModels.cs` | 思路改写（StormATC/ICAO-FAA 方言差异） | ICAO/FAA 模板渲染与固定措辞转换（line up and wait ↔ position and hold、QNH ↔ altimeter），未知键抛异常 |
+| `PersonalKeywordVocabulary.cs` + `PersonalKeywordModels.cs` | 思路改写（LocalTC spoken_words、WilcoATC 术语自学习） | 个人关键字同义替换与误听纠正映射，整词匹配，返回规范化文本与命中记录 |
+| `SeatVoiceAssigner.cs` + `SeatVoiceModels.cs` | 思路改写（StormATC 席位音色分配） | 席位键+语言稳定映射到音色（FNV-1a 取模），支持偏好音色校验，空池返回空音色 |
+| `SpokenWrittenConsistencyChecker.cs` + `SpokenWrittenModels.cs` | 思路改写（LocalTC/WilcoATC 读写一致） | 书面与口语数字一致性检查：逐位数字流（中英读法）、数字串比对、高度上下文豁免 |
+| `DisfluencyFilter.cs` + `DisfluencyModels.cs` | 思路改写（LocalTC/WilcoATC 口语容错） | 口语填充词清理、相邻重复词折叠、中文填充词边界清理 |
+| `SurfaceTrainingPresenter.cs` + `SurfaceTrainingModels.cs` | 思路改写（StormATC DashboardViewModel 场面展示） | 滑行进度转训练 HUD 提示：route_missing/arrived/hold_short/off_route/next_instruction/sign_cue |
+| `HoldPatternEngine.cs` + `HoldPatternModels.cs` | 自研（FAA FIG 5-3-4 / ICAO 70°–110°–180° 扇区规则） | 等待航线入口判定 Direct/Parallel/Teardrop、左转镜像、出航/入航/航向规划与中英说明 |
+| `VfrCircuitPlanner.cs` + `VfrCircuitModels.cs` | 思路改写（LocalTC/WilcoATC VFR 起落航线） | VFR/SVFR 起落航线：侧风/三边/四边/五边航向、高度、速度与中文指令；跑道非法时 RunwayValid=false |
+| `CopilotCalloutEngine.cs` + `CopilotCalloutModels.cs` | 思路改写（LocalTC/WilcoATC 副驾驶监控） | 确定性副驾告警：失速、超速、坡度、高度/速度/航向偏差、下降率、航向台/下滑道、起落架、襟翼、低油量 |
+| `ReplayTimelineBuilder.cs` + `ReplayTimelineModels.cs` | 思路改写（LocalTC/WilcoATC 回放与分享） | 事件按时间排序、会场/阶段分段、统计卡、时长与分享摘要 |
+| `AiTrafficStateTracker.cs` + `AiTrafficModels.cs` | OpenFrequency（MIT，`core/traffic_manager.py`） | AI 交通状态推断与二秒迟滞确认、瞬移重置、过期清理、频率上下文过滤、稳定语音与 ModeS 标识（MD5，呼号大小写归一） |
+| `AirportFrequencyDirectory.cs` + `AirportFrequencyDirectoryModels.cs` | OpenFrequency（MIT，`core/airport_frequency_service.py`） | 离线 CSV 加载机场/频率/跑道、角色推断、无区调时补合成 Center、模拟机条目去重、最近机场与附近机场、首选跑道（风向或首跑道） |
+| `JoystickDeviceNameResolver.cs` + `JoystickInputModels.cs` | StormATC（MIT，`Infrastructure/Input/JoystickDeviceNameResolver.cs`） | 摇杆设备名解析：VID/PID → OEM 名，回退注册表键名（忽略 DINPUT.DLL）与厂商产品名，过滤通用驱动名 |
+| `JoystickPushToTalkMonitor.cs` | 思路改写（StormATC IJoystickInputService PTT 语义） | 按住说话按键状态机：仅按下沿产生 Pressed、松开/断开产生 Released、重配清空 |
+| `CenterSectorNaming.cs` + `CenterSectorNamingModels.cs` | 思路改写（LocalTC facilities.py sector_center） | 区调席位命名：150 nm 内最长跑道机场命名，无候选则回退单位名 |
+| `AppStoragePaths.cs` | StormATC（MIT，`Infrastructure/Storage/AppStoragePaths.cs`） | 每用户可写路径：用户数据在 LocalApplicationData，提示与数据在安装目录旁 |
 
 许可声明见仓库根目录 `THIRD_PARTY_NOTICES.md`。
 
@@ -275,6 +296,8 @@
 - `src/ChineseAiAtc.Host.Core/HostWindowsSpeechDevices.cs`：`WindowsWaveInSpeechCapture`（winmm waveIn，16 kHz mono 16-bit）、`WindowsWaveOutAudioOutput`（winmm waveOut，轮询 WHDR_DONE，取消→waveOutReset）、`HostSpeechAdapterBootstrap.FromEnvironment()`（仅当 `CHINESEAICATCPRO_SIDECAR_URL` 为回环 URL 且运行于 Windows 时组合 sidecar+设备，否则返回 null 保持原行为；`Shutdown()` 释放）。
 - `src/ChineseAiAtc.Host/App.xaml.cs`：以 `HostSpeechAdapterBootstrap.FromEnvironment()` 启动 `MainWindow`，`OnExit` 调 `Shutdown()`。Linux 上 `net8.0-windows` 的 Host 项目可交叉编译通过，运行时未在 Windows 验证。
 - `tools/speech-sidecar/sidecar.py`：仅回环 HTTP sidecar（Whisper / Kokoro→Piper，模型懒加载，缺失返回 503）。
+
+Playground 已接入批次5–7（菜单 16「外推模块综合演练」与 29 项自检覆盖区调优先级/话术方言/等待航线/VFR/AI 流量/摇杆/存储路径等）。
 
 未落地（后续批次）：
 - 本机未安装 Whisper/Kokoro/Piper 模型，sidecar `/stt`、`/tts` 当前返回 503（符合预期）；需在 Windows 上安装模型并实机联调采集/播放设备。
