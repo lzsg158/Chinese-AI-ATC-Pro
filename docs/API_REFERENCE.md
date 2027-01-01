@@ -1,3 +1,8 @@
+## 实时滑行几何候选（2027-01-01）
+
+- `HostAirportFacilityGeometryResult.TaxiPreview`: 可选只读 LocalTC 路径图；仅在明确开放、完整的 native 机场几何且存在机位与等待点时生成。与现有 reviewed graph 分离。
+- `HostAirportGroundMapWorkspace.PlanTaxiPreview(TaxiNodeId origin, TaxiNodeId destination)`: 按当前 live map 查询，返回实际 path ID、实际路径名、坐标和长度（无授权）；空值代表没有候选或来源已清空。
+
 
 ## 2026-12-28 · R01.04 会话身份变化清理
 

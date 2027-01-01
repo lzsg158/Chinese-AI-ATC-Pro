@@ -8,6 +8,10 @@
 - Canonical repository: https://github.com/lzsg158/Chinese-AI-ATC-Pro
 - Canonical branch: main only. Do not create branches or replacement repositories.
 
+## 当前维护 · 2027-01-01
+
+- 用户要求优先复用成熟开源代码、不要求当前取得电脑；EFB 地形模块保留且暂停扩展。先核对源码/许可证与原调用链，再适配到现有 C# / Bridge。第四批 LocalTC 滑行几何候选接入 2D 地面图，与正式许可严格隔离；代码/CI 与实机分别统计。
+
 ## 当前维护 · 2026-12-31
 - 本轮用户确认采用开源复用 A 方案（AGPL 条件）：实时机场识别不依赖历史映射账本，三个地图入口共享按需设施缓存。详见 `THIRD_PARTY_NOTICES.md`、`docs/HANDOFF.md` 最新节；新增测试与本次 CI 待验，实机进度不变。
 - 用户要求系统复审 Muse 开发成果，范围覆盖最近 PC-01..22、产品 UI、运行时联动与打包。详见 [Muse 开发成果复审与修补记录](docs/MUSE_DEVELOPMENT_AUDIT.md)。只使用 main；已验证的 0.1.161 保留，修补批次需 CI 全量通过后发布；不提前增加实机验收项。

@@ -22,3 +22,7 @@ Other investigated projects (StormATC, OpenFrequency, WilcoATC, BlueSky) are not
 - Upstream: https://github.com/GGTNT/WilcoATC (source reference: `wilcoatc/atc/final.py` at `b793f1359b7b87a244b876ecd538b1bb382b57e3`).
 - Copyright: WilcoATC authors and contributors. AGPL-3.0, see LICENSE.
 - Adapted in `WilcoFinalApproach.cs`: reciprocal-bearing approach cone, course alignment, distance; simulator runway start/center and fresh ownship heading are the inputs. The existing independent operational clearance gate, not upstream geometry, decides authorization.
+
+### LocalTC taxi route search (2027-01-01)
+- Upstream revision: `4524c4493dd02745eb5ec9721b21d8f532bb8af5`; `src/localtc/atc_core/airport/taxi_route.py` ([source](https://github.com/duckiest428/LocalTC/blob/4524c4493dd02745eb5ec9721b21d8f532bb8af5/src/localtc/atc_core/airport/taxi_route.py), AGPL-3.0-or-later per same revision `pyproject.toml`).
+- Adapted `TaxiGraph.shortest_path`, `sayable`, `_root`, unnamed path cost and turn/name-change costs to `LocalTcTaxiPreviewGraph.cs`. Original topology only: no upstream scenery, airport fixtures, assets, phraseology, or generated links between disconnected taxi networks. Closed/unknown/non-aircraft and runway edges excluded; stop at selected real hold, no intermediate hold or stand; intersecting known runway footprint excluded. Both orientations are geometry proposals only, not directional permission. Actual route IDs/names remain unchanged; no automatic authority or aircraft control.

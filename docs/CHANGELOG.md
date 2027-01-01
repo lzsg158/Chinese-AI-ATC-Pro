@@ -1,3 +1,7 @@
+## 2027-01-01 · LocalTC 滑行路径算法适配
+
+- 移植 LocalTC 实际滑行搜索而非另写最短路；接入现成 2D 地图，用当前机场设施真实索引规划机位至等待点的候选。黄色虚线显示与原绿色引导隔离；保留原许可路径、EFB 不扩展；五个合成回归待 CI，未做游戏验收。
+
 ## 2027-01-01 · 独立 EFB 应用本机构建与下降程序审核材料（待 CI / MSFS 验收）
 
 - 新增原创中文 EFB App/AppView 源码、图标、`build-efb-terrain.mjs`（prepare/build/verify/install）。复用官方本机 MSFS 2024 SDK EFB 样板的注册入口、npm 构建和 Copy 包工程，独立命名 `ChineseAiAtcTerrainApp` / `chinese-ai-atc-terrain-efb`，在新工作目录复制 SDK 样板而非修改原文件；支持 SDK Package Tool 构建。校验 layout 文件长度、命名空间、应用协议与图标，安装复制回读 SHA256，拒绝覆盖同名插件或原厂文件。样板结构/入口不兼容时明确失败。统一包仅附原创源码与本机构建工具，不含 SDK 样板、SDK 二进制或预编译 EFB 成品；真实 SDK 构建、游戏加载和响应须在 Windows 实测。

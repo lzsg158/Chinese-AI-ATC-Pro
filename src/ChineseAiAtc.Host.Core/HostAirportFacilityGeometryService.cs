@@ -19,6 +19,8 @@ public sealed record HostAirportFacilityGeometryResult(
     string? AirportName,
     IReadOnlyDictionary<string, double> FeatureWidthsMeters)
 {
+    public LocalTcTaxiPreviewGraph? TaxiPreview { get; init; }
+
     public static HostAirportFacilityGeometryResult Failed(
         string status, string message, string? ident = null) =>
         new(false, status, message, null, ident, null,
@@ -335,6 +337,8 @@ public sealed class HostAirportFacilityGeometryService
         }
 
         // Taxi points and parking stands share the bias frame.
+        var previewNodes = new Dictionary<TaxiNodeId, LocalTcTaxiPreviewNode>();
+        var previewLinks = new List<LocalTcTaxiPreviewLink>();
         var pointByIndex = new Dictionary<int, AirportGroundPoint>();
         foreach (var (index, row) in taxiPoints)
         {
@@ -343,6 +347,17 @@ public sealed class HostAirportFacilityGeometryService
                     $"{wanted} 滑行点行 #{index} 坐标无效，已拒绝。", wanted);
             pointByIndex[index] = point;
             var pointType = Int(row, "pointType");
+            var stop = pointType switch
+            {
+                1 => TaxiStop.Normal,
+                2 or 5 => TaxiStop.HoldShort,
+                4 or 6 => TaxiStop.IlsHoldShort,
+                _ => TaxiStop.Unknown
+            };
+            var pointId = new TaxiNodeId(TaxiNodeKind.Point, index);
+            if (stop != TaxiStop.Unknown)
+                previewNodes.Add(pointId, new(pointId, stop, point,
+                    $"{(stop == TaxiStop.IlsHoldShort ? "ILS 等待点" : stop == TaxiStop.HoldShort ? "跑道等待点" : "滑行点")} #{index}"));
             if (pointType is 2 or 4 or 5 or 6)
                 features.Add(new AirportGroundFeature(
                     $"holdshort-{index}", AirportMapLayerKind.Taxiways,
@@ -359,6 +374,8 @@ public sealed class HostAirportFacilityGeometryService
             standByIndex[index] = point;
             var radius = Num(row, "radiusM");
             var featureId = $"stand-{index}";
+            var standId = new TaxiNodeId(TaxiNodeKind.Stand, index);
+            previewNodes.Add(standId, new(standId, TaxiStop.Normal, point, $"{StandName(row)} #{index}"));
             if (radius is > 0 and <= 500)
                 widths[featureId] = radius.Value * 2;
             features.Add(new AirportGroundFeature(
@@ -412,6 +429,13 @@ public sealed class HostAirportFacilityGeometryService
                 nameByIndex.TryGetValue((int)nameKey, out taxiwayName);
             if (taxiwayName is null && pathType is 1 or 4)
                 unnamedPaths++;
+            // Preserve original START/END namespaces, not visual coordinates.
+            // Closed, runway and nonaircraft paths are never candidate links.
+            var fromId = new TaxiNodeId(TaxiNodeKind.Point, start.Value);
+            var toId = new TaxiNodeId(pathType == 3 ? TaxiNodeKind.Stand : TaxiNodeKind.Point, end.Value);
+            if (pathType is 1 or 3 or 4 && previewNodes.ContainsKey(fromId) && previewNodes.ContainsKey(toId)
+                && fromId != toId)
+                previewLinks.Add(new(index, fromId, toId, taxiwayName, pathType == 4 && taxiwayName is null));
             var closed = pathType == 5;
             if (closed) closedPaths++;
             var featureId = closed ? $"taxipath-closed-{index}" : $"taxipath-{index}";
@@ -474,7 +498,14 @@ public sealed class HostAirportFacilityGeometryService
             $"已自动加载 {displayName}（{wanted}）设施几何：跑道 {runways.Count} 条、" +
             $"滑行道 {drawnPaths} 段、机位 {parking.Count} 个。" +
             "几何来自模拟器当前场景，仅供地面查看，不是滑行许可。",
-            map, wanted, airportName, widths);
+            map, wanted, airportName, widths)
+        {
+            // Airport closure may be numeric (native tiny) or absent in older
+            // response versions. Require the explicit open value for preview.
+            TaxiPreview = unresolvedPaths == 0 && Int(airportRow, "closed") == 0
+                ? LocalTcTaxiPreviewGraph.Create(map, previewNodes.Values.ToArray(), previewLinks)
+                : null
+        };
     }
 
     /// <summary>

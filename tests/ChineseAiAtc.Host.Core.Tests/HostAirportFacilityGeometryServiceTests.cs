@@ -1,4 +1,5 @@
 using ChineseAiAtc.Core.Models;
+using ChineseAiAtc.Core.Services;
 using ChineseAiAtc.Host.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -163,6 +164,53 @@ public sealed class HostAirportFacilityGeometryServiceTests
         Assert.IsFalse(threeD.LoadLiveGeometry(failure).Succeeded);
         Assert.IsNull(threeD.GetState().GroundMap.Map);
         Assert.AreEqual(AirportGroundViewMode.TwoD, threeD.GetState().EffectiveMode);
+    }
+
+    [TestMethod]
+    public void NativeFacilityTaxiPreviewUsesRealIndexNamespacesAndClearsOnMapChange()
+    {
+        string[] rows =
+        [
+            NativeRows[0],
+            """{"type":"facility","kind":"airport","icao":"TST1","reportedIcao":"TST1","lat":30,"lon":110,"closed":0,"runways":1,"taxiPoints":3,"taxiPaths":4,"parkingSpots":1,"taxiNames":1}""",
+            NativeRows[2],
+            NativeRows[3],
+            NativeRows[4].Replace("\"pointType\":1","\"pointType\":2"),
+            """{"type":"facility","kind":"taxiPoint","icao":"TST1","index":2,"pointType":2,"biasXM":0,"biasZM":-100}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":0,"pathType":3,"start":0,"end":0,"nameIndex":0,"widthM":15}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":1,"pathType":1,"start":0,"end":1,"nameIndex":0,"widthM":15}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":2,"pathType":1,"start":0,"end":2,"nameIndex":0,"widthM":15}""",
+            """{"type":"facility","kind":"taxiPath","icao":"TST1","index":3,"pathType":5,"start":1,"end":2,"nameIndex":0,"widthM":15}""",
+            NativeRows[6],
+            NativeRows[7],
+            NativeRows[^1]
+        ];
+        var result = Parse(rows);
+        Assert.IsTrue(result.Succeeded, result.Message);
+        Assert.IsNotNull(result.TaxiPreview);
+        var workspace = new HostAirportGroundMapWorkspace();
+        Assert.IsTrue(workspace.LoadLiveGeometry(result).Succeeded);
+        var stand = new TaxiNodeId(TaxiNodeKind.Stand,0);
+        var hold = new TaxiNodeId(TaxiNodeKind.Point,1);
+        var preview = workspace.PlanTaxiPreview(stand,hold);
+        Assert.IsNotNull(preview);
+        CollectionAssert.AreEqual(new[]{0,1}, preview.PathIds.ToArray());
+        Assert.IsNull(workspace.PlanTaxiPreview(stand,new(TaxiNodeKind.Point,2)));
+        Assert.IsFalse(workspace.LoadJson("bad JSON").Succeeded);
+        Assert.IsNull(workspace.GetState().TaxiPreview);
+        Assert.IsNull(workspace.PlanTaxiPreview(stand,hold));
+        workspace.LoadLiveGeometry(result);
+        workspace.LoadLiveGeometry(HostAirportFacilityGeometryResult.Failed("loading","airport changed"));
+        Assert.IsNull(workspace.PlanTaxiPreview(stand,hold));
+        var shutPath = rows.Select(x => x.Contains("\"kind\":\"taxiPath\"") && x.Contains("\"index\":1")
+            ? x.Replace("\"pathType\":1","\"pathType\":5") : x).ToArray();
+        var noRoute = Parse(shutPath);
+        Assert.IsTrue(noRoute.Succeeded);
+        Assert.IsNull(noRoute.TaxiPreview, "Only remaining hold is across a runway.");
+        rows[1] = rows[1].Replace("\"closed\":0","\"closed\":1");
+        var closed = Parse(rows);
+        Assert.IsTrue(closed.Succeeded);
+        Assert.IsNull(closed.TaxiPreview);
     }
 
     private static HostAirportFacilityGeometryResult Parse(IEnumerable<string> rows) =>

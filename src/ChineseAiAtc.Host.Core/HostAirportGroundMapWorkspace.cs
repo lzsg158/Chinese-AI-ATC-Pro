@@ -15,6 +15,7 @@ public sealed record HostAirportGroundMapState(
     AirportGroundMap? Map, string Message, IReadOnlyList<AirportMapIssue> Issues, GroundMapOwnship Ownship)
 {
     public bool CanSave { get; init; } = Map is not null;
+    public LocalTcTaxiPreviewGraph? TaxiPreview { get; init; }
 }
 
 public sealed record HostAirportGroundMapOperation(bool Succeeded, string Message);
@@ -29,6 +30,7 @@ public sealed class HostAirportGroundMapWorkspace
     private readonly Func<BridgeTelemetryObservation, double> _telemetryAge;
     private string? _validatedJson;
     private AirportGroundMap? _map;
+    private LocalTcTaxiPreviewGraph? _taxiPreview;
     private IReadOnlyList<AirportMapIssue> _issues = [];
     private string _message = "地面图未加载：等待当前机场设施数据，或从高级设置导入已校验地面图。";
 
@@ -59,6 +61,7 @@ public sealed class HostAirportGroundMapWorkspace
         if (!result.Succeeded)
         {
             _map = null;
+            _taxiPreview = null;
             _validatedJson = null;
             _issues = result.Issues;
             _message = string.Join(" ", _issues.Select(issue => issue.Message));
@@ -67,6 +70,7 @@ public sealed class HostAirportGroundMapWorkspace
 
         var map = result.Map!;
         _map = map;
+        _taxiPreview = null;
         var validated = json!;
         _validatedJson = validated[0] == '\uFEFF' ? validated[1..] : validated;
         _issues = result.Issues;
@@ -85,6 +89,7 @@ public sealed class HostAirportGroundMapWorkspace
             || !string.Equals(map.AirportRecordId, result.Ident, StringComparison.OrdinalIgnoreCase))
             return Reject("LIVE_GEOMETRY_UNAVAILABLE", result.Message);
         _map = map;
+        _taxiPreview = result.TaxiPreview is { } preview && preview.Airport == map.AirportRecordId ? preview : null;
         _validatedJson = null;
         _issues = map.Issues;
         _message = result.Message;
@@ -133,7 +138,10 @@ public sealed class HostAirportGroundMapWorkspace
     /// <summary>Re-evaluate the current diagnostic observation on every refresh.
     /// No last-position fallback after disconnect, invalid sample, stale data or new map.</summary>
     public HostAirportGroundMapState GetState(BridgeDiagnosticSnapshot? bridge = null) =>
-        new(_map, _message, _issues, GetOwnship(bridge)) { CanSave = _validatedJson is not null };
+        new(_map, _message, _issues, GetOwnship(bridge)) { CanSave = _validatedJson is not null, TaxiPreview = _taxiPreview };
+
+    public LocalTcTaxiRoutePreview? PlanTaxiPreview(TaxiNodeId origin, TaxiNodeId destination) =>
+        _taxiPreview?.Plan(origin, destination);
 
     private GroundMapOwnship GetOwnship(BridgeDiagnosticSnapshot? bridge)
     {
@@ -196,6 +204,7 @@ public sealed class HostAirportGroundMapWorkspace
     private HostAirportGroundMapOperation Reject(string code, string message)
     {
         _map = null;
+        _taxiPreview = null;
         _validatedJson = null;
         _issues = Array.AsReadOnly(new[] { new AirportMapIssue(code, message) });
         _message = message;

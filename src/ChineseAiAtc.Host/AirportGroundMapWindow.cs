@@ -31,6 +31,10 @@ public sealed class AirportGroundMapWindow : Window
         AcceptsReturn = true, MinHeight = 110
     };
     private readonly Button _save;
+    private readonly ComboBox _previewStand = new() { Width = 180, DisplayMemberPath = nameof(LocalTcTaxiPreviewNode.Label), Margin = new(0, 0, 8, 0) };
+    private readonly ComboBox _previewHold = new() { Width = 180, DisplayMemberPath = nameof(LocalTcTaxiPreviewNode.Label), Margin = new(0, 0, 8, 0) };
+    private readonly Button _previewPlan;
+    private readonly TextBlock _previewStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Khaki };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly LiveGroundMapLoader? _live;
     private bool _closed;
@@ -88,6 +92,18 @@ public sealed class AirportGroundMapWindow : Window
         overlayToggle.Unchecked += (_, _) => _surface.SetTaxiOverlayVisible(false);
         toolbar.Children.Add(overlayToggle);
         header.Children.Add(toolbar);
+        var previewBar = new WrapPanel { Margin = new(0, 8, 0, 0) };
+        previewBar.Children.Add(new TextBlock { Text = "候选路线：机位", VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 5, 0) });
+        previewBar.Children.Add(_previewStand);
+        previewBar.Children.Add(new TextBlock { Text = "至等待点", VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 5, 0) });
+        previewBar.Children.Add(_previewHold);
+        _previewPlan = MakeButton("自动规划", PlanPreview);
+        _previewPlan.IsEnabled = false;
+        previewBar.Children.Add(_previewPlan);
+        _previewStand.SelectionChanged += (_, _) => ClearPreview();
+        _previewHold.SelectionChanged += (_, _) => ClearPreview();
+        header.Children.Add(previewBar);
+        header.Children.Add(_previewStatus);
         header.Children.Add(_status);
         header.Children.Add(_ownship);
 
@@ -214,8 +230,42 @@ public sealed class AirportGroundMapWindow : Window
             : Brushes.Khaki;
         _save.IsEnabled = state.CanSave;
         _surface.SetMap(state.Map);
+        _previewStand.ItemsSource = state.TaxiPreview?.Stands;
+        _previewHold.ItemsSource = state.TaxiPreview?.Holds;
+        _previewStand.SelectedIndex = -1;
+        _previewHold.SelectedIndex = -1;
+        ClearPreview();
+        _previewStatus.Text = state.TaxiPreview is not null
+            ? "选择实际机位和等待点，自动计算黄色虚线候选路线。"
+            : "候选路线不可用：需要当前机场完整且开放的模拟器设施、连接机位和等待点。";
         _details.Text = BuildDetails(state);
         UpdateOwnship(state.Ownship);
+    }
+
+    private void ClearPreview()
+    {
+        _surface.SetTaxiPreview(null);
+        _previewPlan.IsEnabled = _previewStand.SelectedItem is LocalTcTaxiPreviewNode
+            && _previewHold.SelectedItem is LocalTcTaxiPreviewNode;
+        _previewStatus.Text = "候选路线仅供规划参考；未核实单向限制、飞机尺寸、交通及许可。";
+    }
+
+    private void PlanPreview()
+    {
+        ClearPreview();
+        if (_previewStand.SelectedItem is not LocalTcTaxiPreviewNode stand
+            || _previewHold.SelectedItem is not LocalTcTaxiPreviewNode hold) return;
+        var route = _workspace.PlanTaxiPreview(stand.Id, hold.Id);
+        if (route is null)
+        {
+            _previewStatus.Text = "没有不经过其他等待点或跑道的连续候选路线；不连接断开的滑行道。";
+            return;
+        }
+        _surface.SetTaxiPreview(route);
+        var names = route.Names.Select(n => string.IsNullOrWhiteSpace(n) ? "未命名路段" : n)
+            .Where((n, i) => i == 0 || n != (string.IsNullOrWhiteSpace(route.Names[i - 1]) ? "未命名路段" : route.Names[i - 1]));
+        _previewStatus.Text = $"候选路线 {route.LengthMeters:0} 米：{string.Join(" → ", names)}。"
+            + "黄色虚线不是滑行许可，方向、飞机尺寸、交通未审核。";
     }
 
     private void ReportError(Exception error)
@@ -225,6 +275,9 @@ public sealed class AirportGroundMapWindow : Window
         _status.Text = "机场地面图暂不可用；已记录诊断。";
         _surface.SetMap(null);
         _surface.SetOwnship(null);
+        _previewStand.ItemsSource = null;
+        _previewHold.ItemsSource = null;
+        ClearPreview();
     }
 
     private void RefreshOwnship() => UpdateOwnship(_workspace.GetState(_readBridge()).Ownship);
@@ -289,6 +342,7 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
     private AirportGroundMap? _map;
     private AirportGroundPoint? _ownship;
     private TaxiRouteOverlay? _taxiOverlay;
+    private LocalTcTaxiRoutePreview? _taxiPreview;
     private AirportGroundViewport _view = new(0, 0, 1);
     private bool _autoFit = true;
     private bool _showOwnship = true;
@@ -308,6 +362,7 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
         _ownship = null;
         // A new map may use a different origin; never keep a stale overlay.
         _taxiOverlay = null;
+        _taxiPreview = null;
         Fit();
     }
 
@@ -320,6 +375,12 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
     public void SetTaxiOverlay(TaxiRouteOverlay? overlay)
     {
         _taxiOverlay = overlay is { IsAccepted: true } ? overlay : null;
+        InvalidateVisual();
+    }
+
+    public void SetTaxiPreview(LocalTcTaxiRoutePreview? preview)
+    {
+        _taxiPreview = _map is not null && preview?.Airport == _map.AirportRecordId ? preview : null;
         InvalidateVisual();
     }
 
@@ -438,6 +499,13 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
             .OrderBy(f => f.Layer == AirportMapLayerKind.Aprons ? 0 : f.Layer == AirportMapLayerKind.Stands ? 2 : 1).ToArray();
         foreach (var feature in features)
             DrawFeature(dc, feature);
+        if (_showTaxiOverlay && _taxiPreview is { Points.Count: >= 2 } preview)
+        {
+            var pen = new Pen(Brushes.Gold, 3) { DashStyle = DashStyles.Dash };
+            for (var i = 1; i < preview.Points.Count; i++)
+                dc.DrawLine(pen, Screen(preview.Points[i - 1]), Screen(preview.Points[i]));
+            dc.DrawEllipse(null, new Pen(Brushes.Gold, 2), Screen(preview.Points[^1]), 7, 7);
+        }
         if (overlay is not null)
             DrawTaxiOverlay(dc, overlay);
 
