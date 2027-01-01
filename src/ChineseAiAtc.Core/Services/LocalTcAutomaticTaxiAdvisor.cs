@@ -12,7 +12,7 @@ public sealed record LocalTcRunwayHoldCandidate(string RunwayEnd, TaxiNodeId Hol
 public sealed record LocalTcAutomaticTaxiPlan(LocalTcRunwayHoldCandidate Candidate,
     LocalTcTaxiRoutePreview Route);
 
-public enum LocalTcTaxiMarkKind { Arrow, HoldBar }
+public enum LocalTcTaxiMarkKind { Arrow, HoldBar, Parking }
 public sealed record LocalTcTaxiMark(LocalTcTaxiMarkKind Kind, double AlongMeters,
     AirportGroundPoint Position, double HeadingDegrees);
 
@@ -81,7 +81,7 @@ public static class LocalTcAutomaticTaxiAdvisor
         if (!progress.AtHold)
             for (var s = Math.Ceiling((along + 25) / 12) * 12; s <= end; s += 12)
                 marks.Add(At(s, LocalTcTaxiMarkKind.Arrow));
-        if (total <= along + 320) marks.Add(At(total, LocalTcTaxiMarkKind.HoldBar));
+        if (total <= along + 320) marks.Add(At(total, route.IsArrival ? LocalTcTaxiMarkKind.Parking : LocalTcTaxiMarkKind.HoldBar));
         return marks.AsReadOnly();
     }
 

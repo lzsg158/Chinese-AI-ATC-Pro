@@ -39,6 +39,8 @@ public sealed record HostAirportGroundMapState(
     public StormTaxiRouteProgress Progress { get; init; } = StormTaxiRouteProgress.Unknown;
     public IReadOnlyList<LocalTcTaxiMark> GuidanceMarks { get; init; } = [];
     public int RunwayHoldCandidateCount { get; init; }
+    public bool CanPlanArrival { get; init; }
+    public LocalTcTaxiRoutePreview? ActiveArrivalPreview { get; init; }
 }
 
 public sealed record HostAirportGroundMapOperation(bool Succeeded, string Message);
@@ -55,6 +57,7 @@ public sealed class HostAirportGroundMapWorkspace
     private AirportGroundMap? _map;
     private LocalTcTaxiPreviewGraph? _taxiPreview;
     private IReadOnlyList<LocalTcRunwayHoldCandidate> _runwayHolds = [];
+    private IReadOnlyDictionary<string, double> _widths = new Dictionary<string, double>();
     private GroundMapLiveKey? _liveKey;
     private LocalTcTaxiRoutePreview? _selectedPreview;
     private IReadOnlyList<AirportMapIssue> _issues = [];
@@ -123,6 +126,7 @@ public sealed class HostAirportGroundMapWorkspace
         _map = map;
         _taxiPreview = result.TaxiPreview is { } preview && preview.Airport == map.AirportRecordId ? preview : null;
         _runwayHolds = _taxiPreview is not null ? result.RunwayHoldCandidates : [];
+        _widths = result.FeatureWidthsMeters;
         _liveKey = key is not null && key.Icao == map.AirportRecordId ? key : null;
         _selectedPreview = null;
         _validatedJson = null;
@@ -180,12 +184,20 @@ public sealed class HostAirportGroundMapWorkspace
         var progress = StormTaxiRouteProgress.Unknown;
         IReadOnlyList<LocalTcTaxiMark> marks = [];
         var now = _clock();
+        bool canPlanArrival = false;
         if (_map is { } map && _liveKey is not null && _liveKey == GroundMapLiveKey.Read(bridge, currentAirport)
             && currentAirport is { } airport && now >= airport.EvaluatedAtUtc
             && now - airport.EvaluatedAtUtc <= HostCurrentAirportWorkspace.DefaultMaxTelemetryAge
             && ownship is { IsOnGround: true, Position: { } point })
         {
             surface = StormTaxiSurfaceAdvisor.Locate(map, point);
+            canPlanArrival = _taxiPreview is not null && surface.Kind == StormTaxiSurfaceKind.Taxiway;
+            if (_selectedPreview is { IsArrival: true } arrival && (surface.Kind is StormTaxiSurfaceKind.Runway
+                or StormTaxiSurfaceKind.ClosedTaxiway or StormTaxiSurfaceKind.Ambiguous
+                || _taxiPreview is not { } graph
+                || !WilcoArrivalStandAdvisor.Eligible(map,
+                    graph.Stands.Where(s => s.Id == arrival.Destination), _widths, point, bridge).Contains(arrival.Destination)))
+                _selectedPreview = null;
             if (_selectedPreview is { } preview
                 && surface.Kind is not (StormTaxiSurfaceKind.Runway or StormTaxiSurfaceKind.ClosedTaxiway or StormTaxiSurfaceKind.Ambiguous))
             {
@@ -193,11 +205,15 @@ public sealed class HostAirportGroundMapWorkspace
                 marks = LocalTcAutomaticTaxiAdvisor.Marks(preview, progress);
             }
         }
+        else if (_selectedPreview is { IsArrival: true })
+            _selectedPreview = null;
         return new(_map, _message, _issues, ownship)
         {
             CanSave = _validatedJson is not null, TaxiPreview = _taxiPreview,
             Surface = surface, Progress = progress, GuidanceMarks = marks,
-            RunwayHoldCandidateCount = surface.Kind == StormTaxiSurfaceKind.Stand ? _runwayHolds.Count : 0
+            RunwayHoldCandidateCount = surface.Kind == StormTaxiSurfaceKind.Stand ? _runwayHolds.Count : 0,
+            CanPlanArrival = canPlanArrival,
+            ActiveArrivalPreview = _selectedPreview is { IsArrival: true } active ? active : null
         };
     }
 
@@ -214,6 +230,17 @@ public sealed class HostAirportGroundMapWorkspace
         var result = LocalTcAutomaticTaxiAdvisor.Pick(graph, stand, _runwayHolds);
         _selectedPreview = result?.Route;
         return result;
+    }
+
+    public LocalTcTaxiRoutePreview? PlanArrivalPreview(BridgeDiagnosticSnapshot? bridge,
+        HostCurrentAirportObservation? airport)
+    {
+        _selectedPreview = null;
+        var state = GetState(bridge, airport);
+        if (!state.CanPlanArrival || state.Ownship.Position is not { } point
+            || _map is not { } map || _taxiPreview is not { } graph) return null;
+        var eligible = WilcoArrivalStandAdvisor.Eligible(map, graph.Stands, _widths, point, bridge);
+        return _selectedPreview = graph.PlanArrival(point, eligible);
     }
 
     public void ClearTaxiPreview() => _selectedPreview = null;

@@ -36,6 +36,8 @@ public sealed class AirportGroundMapWindow : Window
     private readonly ComboBox _previewHold = new() { Width = 180, DisplayMemberPath = nameof(LocalTcTaxiPreviewNode.Label), Margin = new(0, 0, 8, 0) };
     private readonly Button _previewPlan;
     private readonly Button _autoPlan;
+    private readonly Button _arrivalPlan;
+    private bool _arrivalDisplayed;
     private bool _settingAutoChoice;
     private readonly TextBlock _previewStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Khaki };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
@@ -107,6 +109,9 @@ public sealed class AirportGroundMapWindow : Window
         _autoPlan = MakeButton("自动选择跑道候选", PlanAutomaticPreview);
         _autoPlan.IsEnabled = false;
         previewBar.Children.Add(_autoPlan);
+        _arrivalPlan = MakeButton("到达机位候选", PlanArrivalPreview);
+        _arrivalPlan.IsEnabled = false;
+        previewBar.Children.Add(_arrivalPlan);
         _previewStand.SelectionChanged += (_, _) => { if (!_settingAutoChoice) ClearPreview(); };
         _previewHold.SelectionChanged += (_, _) => { if (!_settingAutoChoice) ClearPreview(); };
         header.Children.Add(previewBar);
@@ -252,6 +257,7 @@ public sealed class AirportGroundMapWindow : Window
     private void ClearPreview()
     {
         _workspace.ClearTaxiPreview();
+        _arrivalDisplayed = false;
         _surface.SetTaxiPreview(null);
         _surface.SetTaxiMarks([]);
         _autoPlan.IsEnabled = false;
@@ -304,6 +310,23 @@ public sealed class AirportGroundMapWindow : Window
             + " 未核查风、性能、活动跑道、交通和许可，不能当作起飞跑道指令。";
     }
 
+    private void PlanArrivalPreview()
+    {
+        ClearPreview();
+        var route = _workspace.PlanArrivalPreview(_readBridge(), _readAirport?.Invoke());
+        if (route is null)
+        {
+            _previewStatus.Text = "没有可核对的到达候选：须脱离跑道、位于明确滑行路段，且附近交通完整、新鲜、机位可达。";
+            return;
+        }
+        _arrivalDisplayed = true;
+        _surface.SetTaxiPreview(route);
+        var stand = _previewStand.Items.OfType<LocalTcTaxiPreviewNode>()
+            .SingleOrDefault(s => s.Id == route.Destination);
+        _previewStatus.Text = $"到达机位候选：{stand?.Label ?? route.Destination.ToString()}；路线 {route.LengthMeters:0} 米。"
+            + "当前枚举未观察到占用，不是实际空闲、尺寸适配或滑行许可证明。";
+    }
+
     private void ReportError(Exception error)
     {
         HostFeatureDiagnostics.Record("2D 机场地面图", error);
@@ -314,6 +337,7 @@ public sealed class AirportGroundMapWindow : Window
         _surface.SetOwnship(null);
         _previewStand.ItemsSource = null;
         _previewHold.ItemsSource = null;
+        _arrivalPlan.IsEnabled = false;
         ClearPreview();
     }
 
@@ -324,9 +348,16 @@ public sealed class AirportGroundMapWindow : Window
         var ownship = state.Ownship;
         _surface.SetOwnship(ownship.Position);
         var surface = state.Surface;
+        _arrivalPlan.IsEnabled = state.CanPlanArrival;
+        if (_arrivalDisplayed && state.ActiveArrivalPreview is null)
+        {
+            _arrivalDisplayed = false;
+            _surface.SetTaxiPreview(null);
+            _previewStatus.Text = "到达候选已撤回：交通或航班位置证据发生变化，请重新规划。";
+        }
         // Only auto-fill an empty selection; never override a manual choice,
         // select a different stop or create a clearance.
-        if (_previewStand.SelectedItem is null && surface is { Kind: StormTaxiSurfaceKind.Stand, StandIndex: { } standIndex }
+        if (!_arrivalDisplayed && _previewStand.SelectedItem is null && surface is { Kind: StormTaxiSurfaceKind.Stand, StandIndex: { } standIndex }
             && state.TaxiPreview is { } graph
             && graph.Stands.SingleOrDefault(s => s.Id.Index == standIndex) is { } stand)
             _previewStand.SelectedItem = stand;
@@ -349,12 +380,13 @@ public sealed class AirportGroundMapWindow : Window
         {
             StormTaxiProgressKind.OffRoute => $"偏离候选路线约 {progress.OffsetMeters:0} 米。",
             StormTaxiProgressKind.Ambiguous => "候选路线进度有歧义，暂不提示转向。",
-            StormTaxiProgressKind.OnRoute when progress.AtHold => "接近所选等待点，未获许可不得穿越。",
+            StormTaxiProgressKind.OnRoute when progress.AtHold => _arrivalDisplayed
+                ? "接近所选机位，请自行确认停车条件。" : "接近所选等待点，未获许可不得穿越。",
             StormTaxiProgressKind.OnRoute => $"候选路线剩余 {progress.RemainingMeters:0} 米"
                 + (progress.NextTurn is { } turn
                     ? $"；约 {progress.DistanceToNextMeters:0} 米后{(turn == StormTaxiTurnDirection.Left ? "左转" : turn == StormTaxiTurnDirection.Right ? "右转" : "直行")}至 {(!string.IsNullOrWhiteSpace(progress.NextTaxiway) ? progress.NextTaxiway : "未命名路段")}"
-                    : "；前方为所选等待点")
-                + (progress.NearHold ? "（临近等待点）" : "") + "。仅供地图预览。",
+                    : _arrivalDisplayed ? "；前方为所选机位" : "；前方为所选等待点")
+                + (progress.NearHold ? (_arrivalDisplayed ? "（临近机位）" : "（临近等待点）") : "") + "。仅供地图预览。",
             _ => ""
         };
         _ownship.Text = $"{ownship.Message}\n{surfaceText}"
@@ -598,6 +630,8 @@ internal sealed class AirportGroundMapSurface : FrameworkElement
                 if (mark.Kind == LocalTcTaxiMarkKind.HoldBar)
                     dc.DrawLine(new Pen(Brushes.Gold, 4), new(center.X - dy * 8, center.Y + dx * 8),
                         new(center.X + dy * 8, center.Y - dx * 8));
+                else if (mark.Kind == LocalTcTaxiMarkKind.Parking)
+                    dc.DrawEllipse(null, new Pen(Brushes.Gold, 3), center, 10, 10);
                 else
                 {
                     var penArrow = new Pen(Brushes.Gold, 2);

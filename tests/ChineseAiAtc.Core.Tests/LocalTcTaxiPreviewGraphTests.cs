@@ -69,4 +69,43 @@ public sealed class LocalTcTaxiPreviewGraphTests
         Assert.IsNotNull(graph);
         Assert.IsNull(graph.Plan(S(0),P(2)));
     }
+    [TestMethod]
+    public void ArrivalUsesPartialObservedSegmentAndReachableEligibleStand()
+    {
+        var graph = LocalTcTaxiPreviewGraph.Create(Map(),
+            [Node(P(0),0,200), Node(P(1),200,200), Node(S(0),0,300),
+             Node(S(1),200,300), Node(P(2),300,200,TaxiStop.HoldShort)],
+            [new(0,P(0),P(1),"A",false), new(1,P(0),S(0),"B",false),
+             new(2,P(1),S(1),"C",false), new(3,P(1),P(2),"A",false)]);
+        Assert.IsNotNull(graph);
+        var route = graph.PlanArrival(new(40, 205), new HashSet<TaxiNodeId> { S(1) });
+        Assert.IsNotNull(route);
+        Assert.IsTrue(route.IsArrival);
+        Assert.AreEqual(S(1), route.Destination);
+        Assert.AreEqual(new AirportGroundPoint(40, 200), route.Points[0]);
+        Assert.AreEqual(260.0, route.LengthMeters, 0.001);
+        CollectionAssert.AreEqual(new[]{0,2}, route.PathIds.ToArray());
+        var progress = StormTaxiSurfaceAdvisor.Analyze(route, new(200, 299));
+        Assert.IsTrue(progress.AtHold);
+        Assert.IsTrue(LocalTcAutomaticTaxiAdvisor.Marks(route, progress)
+            .Any(m => m.Kind == LocalTcTaxiMarkKind.Parking));
+        Assert.IsFalse(LocalTcAutomaticTaxiAdvisor.Marks(route, progress)
+            .Any(m => m.Kind == LocalTcTaxiMarkKind.HoldBar));
+    }
+
+    [TestMethod]
+    public void ArrivalRejectsParallelAmbiguousSegmentsAndUnreachableStands()
+    {
+        var graph = LocalTcTaxiPreviewGraph.Create(Map(),
+            [Node(P(0),0,200), Node(P(1),200,200), Node(S(0),0,300),
+             Node(P(2),0,210), Node(P(3),200,210), Node(S(1),200,310),
+             Node(P(4),300,210,TaxiStop.HoldShort)],
+            [new(0,P(0),P(1),"A",false), new(1,P(0),S(0),"B",false),
+             new(2,P(2),P(3),"A",false), new(3,P(3),S(1),"C",false),
+             new(4,P(3),P(4),"A",false)]);
+        Assert.IsNotNull(graph);
+        Assert.IsNull(graph.PlanArrival(new(100,205), new HashSet<TaxiNodeId> { S(0), S(1) }));
+        Assert.IsNull(graph.PlanArrival(new(100,200), new HashSet<TaxiNodeId> { S(1) }));
+        Assert.IsNull(graph.PlanArrival(new(100,50), new HashSet<TaxiNodeId> { S(0) }));
+    }
 }

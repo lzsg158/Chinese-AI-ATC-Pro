@@ -7,7 +7,10 @@ public sealed record LocalTcTaxiPreviewNode(TaxiNodeId Id, TaxiStop Stop, Airpor
 public sealed record LocalTcTaxiPreviewLink(int Id, TaxiNodeId From, TaxiNodeId To, string? Name, bool UnnamedLane);
 public sealed record LocalTcTaxiRoutePreview(string Airport, TaxiNodeId Origin, TaxiNodeId Destination,
     IReadOnlyList<int> PathIds, IReadOnlyList<AirportGroundPoint> Points, IReadOnlyList<string> Names,
-    double LengthMeters);
+    double LengthMeters)
+{
+    public bool IsArrival => Destination.Kind == TaxiNodeKind.Stand;
+}
 
 /// <summary>
 /// Geometry-only preview from one simulator facility response. This is not a
@@ -86,6 +89,75 @@ public sealed class LocalTcTaxiPreviewGraph
     {
         if (!_nodes.TryGetValue(origin, out var start) || start.Id.Kind != TaxiNodeKind.Stand
             || !_nodes.TryGetValue(destination, out var end) || !IsHold(end.Stop)) return null;
+        return Search(start, new HashSet<TaxiNodeId> { destination }, null);
+    }
+
+    // Adapted from WilcoATC taxi.py plan_arrival: start on the observed layout,
+    // try reachable free stands. Reuse the existing LocalTC search, never join
+    // disconnected paths or cross a runway. Snap only onto an actual open edge.
+    public LocalTcTaxiRoutePreview? PlanArrival(AirportGroundPoint position,
+        IReadOnlySet<TaxiNodeId> eligibleStands)
+    {
+        if (!Finite(position) || eligibleStands.Count == 0) return null;
+        var destinations = Stands.Where(s => eligibleStands.Contains(s.Id))
+            .Select(s => s.Id).ToHashSet();
+        if (destinations.Count == 0) return null;
+        var candidates = new List<(TaxiNodeId From, Edge Edge, AirportGroundPoint Projection, double Offset)>();
+        foreach (var (from, edges) in _edges)
+        {
+            if (from.Kind != TaxiNodeKind.Point) continue;
+            var a = _nodes[from].Point;
+            foreach (var edge in edges)
+            {
+                if (edge.To.Kind != TaxiNodeKind.Point || from.Index >= edge.To.Index) continue;
+                var b = _nodes[edge.To].Point;
+                var dx = b.EastMeters - a.EastMeters;
+                var dy = b.NorthMeters - a.NorthMeters;
+                var u = Math.Clamp(((position.EastMeters - a.EastMeters) * dx
+                    + (position.NorthMeters - a.NorthMeters) * dy) / (dx * dx + dy * dy), 0, 1);
+                var projected = new AirportGroundPoint(a.EastMeters + dx * u, a.NorthMeters + dy * u);
+                var offset = Distance(position, projected);
+                if (offset <= 35) candidates.Add((from, edge, projected, offset));
+            }
+        }
+        if (candidates.Count == 0) return null;
+        var best = candidates.MinBy(c => c.Offset);
+        var close = candidates.Where(c => c.Offset - best.Offset <= 5).ToArray();
+        if (close.Length > 1)
+        {
+            // Multiple nearby edges are safe to correlate only at a shared
+            // actual node, not where parallel or disconnected paths overlap.
+            var junctions = new[] { best.From, best.Edge.To }.Where(id =>
+                _nodes[id].Stop == TaxiStop.Normal && Distance(best.Projection, _nodes[id].Point) <= 1
+                && close.All(c => (c.From == id || c.Edge.To == id)
+                    && Distance(c.Projection, _nodes[id].Point) <= 1)).ToArray();
+            return junctions.Length == 1 ? Search(_nodes[junctions[0]], destinations, null) : null;
+        }
+        var routes = new List<LocalTcTaxiRoutePreview>();
+        foreach (var endpoint in new[] { best.From, best.Edge.To })
+        {
+            var node = _nodes[endpoint];
+            if (node.Stop != TaxiStop.Normal) continue;
+            var partial = Distance(best.Projection, node.Point);
+            var route = Search(node, destinations, partial <= 0.001 ? null : best.Edge.Id);
+            if (route is null) continue;
+            if (partial > 0.001)
+                route = route with
+                {
+                    Points = Array.AsReadOnly(route.Points.Prepend(best.Projection).ToArray()),
+                    PathIds = Array.AsReadOnly(route.PathIds.Prepend(best.Edge.Id).ToArray()),
+                    Names = Array.AsReadOnly(route.Names.Prepend(best.Edge.ActualName).ToArray()),
+                    LengthMeters = route.LengthMeters + partial
+                };
+            routes.Add(route);
+        }
+        return routes.OrderBy(r => r.LengthMeters).ThenBy(r => r.Destination.Index).FirstOrDefault();
+    }
+
+    private LocalTcTaxiRoutePreview? Search(LocalTcTaxiPreviewNode start,
+        HashSet<TaxiNodeId> destinations, int? excludedEdge)
+    {
+        var origin = start.Id;
         var first = new State(origin, null);
         var dist = new Dictionary<State, double> { [first] = 0 };
         var prev = new Dictionary<State, (State State, Edge Edge)>();
@@ -98,7 +170,7 @@ public sealed class LocalTcTaxiPreviewGraph
         {
             if (priority.Cost > dist[state]) continue;
             var node = state.Node;
-            if (node == destination)
+            if (destinations.Contains(node))
             {
                 var path = new List<(TaxiNodeId Node, Edge Edge)>();
                 for (var step = state; prev.TryGetValue(step, out var item); step = item.State)
@@ -106,7 +178,7 @@ public sealed class LocalTcTaxiPreviewGraph
                 path.Reverse();
                 if (path.Count == 0 || path.Select(s => s.Node).Append(origin).Distinct().Count() != path.Count + 1)
                     return null;
-                return new(Airport, origin, destination,
+                return new(Airport, origin, node,
                     Array.AsReadOnly(path.Select(s => s.Edge.Id).ToArray()),
                     Array.AsReadOnly(path.Select(s => _nodes[s.Node].Point).Prepend(start.Point).ToArray()),
                     Array.AsReadOnly(path.Select(s => s.Edge.ActualName).ToArray()),
@@ -115,8 +187,8 @@ public sealed class LocalTcTaxiPreviewGraph
             var facing = came[state];
             foreach (var edge in _edges[node])
             {
-                if (edge.To == state.Previous || edge.To == origin
-                    || (edge.To != destination && (_nodes[edge.To].Stop != TaxiStop.Normal
+                if (edge.Id == excludedEdge || edge.To == state.Previous || edge.To == origin
+                    || (!destinations.Contains(edge.To) && (_nodes[edge.To].Stop != TaxiStop.Normal
                     || edge.To.Kind == TaxiNodeKind.Stand))) continue;
                 var a = _nodes[node].Point;
                 var b = _nodes[edge.To].Point;

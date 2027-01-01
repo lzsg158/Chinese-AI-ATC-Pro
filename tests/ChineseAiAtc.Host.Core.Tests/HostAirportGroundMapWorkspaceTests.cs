@@ -253,4 +253,52 @@ public sealed class HostAirportGroundMapWorkspaceTests
         Assert.IsFalse(workspace.LoadJson("{}").Succeeded);
         Assert.AreEqual(StormTaxiSurfaceKind.Unknown, workspace.GetState(bridge, airport).Surface.Kind);
     }
+    [TestMethod]
+    public void ArrivalCandidateAvoidsObservedTrafficAndWithdrawsOnNewOccupancyOrLostEvidence()
+    {
+        TaxiNodeId P(int i) => new(TaxiNodeKind.Point, i);
+        TaxiNodeId S(int i) => new(TaxiNodeKind.Stand, i);
+        LocalTcTaxiPreviewNode N(TaxiNodeId id, double x, double y, TaxiStop stop = TaxiStop.Normal)
+            => new(id, stop, new(x,y), id.ToString());
+        var map = new AirportGroundMap("TST1", new(0,0),
+            [new("runway-0", AirportMapLayerKind.Runways, "test", AirportGroundShape.Polygon,
+                "synthetic", Now, true, [new(-500,-15),new(500,-15),new(500,15),new(-500,15)]),
+             new("taxipath-0", AirportMapLayerKind.Taxiways, "A", AirportGroundShape.Polyline,
+                "synthetic", Now, true, [new(100,200),new(300,200)]),
+             new("stand-0", AirportMapLayerKind.Stands, "S0", AirportGroundShape.Point,
+                "synthetic", Now, true, [new(100,300)]),
+             new("stand-1", AirportMapLayerKind.Stands, "S1", AirportGroundShape.Point,
+                "synthetic", Now, true, [new(300,300)])], [], []);
+        var graph = LocalTcTaxiPreviewGraph.Create(map,
+            [N(P(0),100,200), N(P(1),300,200), N(S(0),100,300), N(S(1),300,300),
+             N(P(2),400,200,TaxiStop.HoldShort)],
+            [new(0,P(0),P(1),"A",false),new(1,P(0),S(0),"B",false),
+             new(2,P(1),S(1),"C",false),new(3,P(1),P(2),"A",false)]);
+        Assert.IsNotNull(graph);
+        var geometry = new HostAirportFacilityGeometryResult(true,"complete","test",map,"TST1",null,
+            new Dictionary<string,double> { ["stand-0"] = 30, ["stand-1"] = 30 }) { TaxiPreview = graph };
+        var airport = new HostCurrentAirportObservation(HostCurrentAirportState.FacilityIdentified,
+            null, "Test", "TST1", null, null, 0, Now, "Synthetic", [], [], []);
+        var workspace = new HostAirportGroundMapWorkspace(() => Now, _ => 0.5);
+        const string json = """{"type":"telemetry","source":"MSFS2024_SIMCONNECT","generation":1,"seq":2,"flightSequence":1,"paused":false,"onGround":true,"lat":0.00180874,"lon":0.00134747}""";
+        var target = new BridgeTrafficTarget(10,1,1,null,null,null,null,300/110574.0,100/111319.0,
+            0,0,0,true,0,0,0,1,0);
+        var traffic = new BridgeTrafficObservation(Process,1,1,2,100000,0,1,2,2,1,1,0,0,
+            true,true,false,false,"complete",[target],System.Diagnostics.Stopwatch.GetTimestamp());
+        var bridge = Bridge(json) with { Traffic = traffic };
+        Assert.IsTrue(workspace.LoadLiveGeometry(geometry, GroundMapLiveKey.Read(bridge, airport)).Succeeded);
+        Assert.IsTrue(workspace.GetState(bridge, airport).CanPlanArrival);
+        var route = workspace.PlanArrivalPreview(bridge, airport);
+        Assert.IsNotNull(route);
+        Assert.AreEqual(S(1), route.Destination);
+        Assert.IsNotNull(workspace.GetState(bridge, airport).ActiveArrivalPreview);
+        var nowOccupied = bridge with { Traffic = traffic with { Targets = [target with { Longitude = 300/111319.0 }] } };
+        Assert.IsNull(workspace.GetState(nowOccupied, airport).ActiveArrivalPreview);
+        Assert.IsNull(workspace.PlanArrivalPreview(bridge with { Traffic = traffic with { IsComplete = false } }, airport));
+        Assert.IsNull(workspace.PlanArrivalPreview(bridge with { Traffic = traffic with { Generation = 2 } }, airport));
+        Assert.IsNotNull(workspace.PlanArrivalPreview(bridge, airport));
+        Assert.IsNull(workspace.GetState(bridge with { Traffic = null }, airport).ActiveArrivalPreview);
+        Assert.IsNotNull(workspace.PlanArrivalPreview(bridge, airport));
+        Assert.IsNull(workspace.GetState(bridge with { IsConnected = false }, airport).ActiveArrivalPreview);
+    }
 }
