@@ -1956,6 +1956,15 @@ public partial class MainWindow : Window
     private void AdvancedSettingsButton_Click(object sender, RoutedEventArgs e) =>
         ShowToolsGroup("advanced");
 
+    private void PortedFeaturesButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("扩展能力", () =>
+    {
+        var selectedKey = (SessionGrid.SelectedItem as AtcSessionSummary)?.AircraftKey;
+        var atisWorkspace = new HostAtisPlaybackWorkspace(new AtisInformationManager(), _audioManager);
+        var flightPlan = new HostFlightPlanCoordinator(_workspace, liveAirportIdentity: _liveAirportIdentity);
+        new PortedFeaturesWindow(_dialogue, _workspace, _automation, atisWorkspace, flightPlan, selectedKey)
+        { Owner = this }.ShowDialog();
+    });
+
     private void ModulePagesButton_Click(object sender, RoutedEventArgs e) => RunFeatureAction("功能页面", () =>
     {
         var window = new ModulePagesWindow(MainDashboardService.Pages) { Owner = this };

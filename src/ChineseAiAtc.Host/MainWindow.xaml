@@ -1049,6 +1049,9 @@
                                         <Button x:Name="DiagnosticsButton" Style="{StaticResource ToolButton}"
                                                 Content="一键诊断..." ToolTip="导出脱敏系统诊断报告"
                                                 Click="DiagnosticsButton_Click" />
+                                        <Button x:Name="PortedFeaturesButton" Style="{StaticResource ToolButton}"
+                                                Content="扩展能力..." ToolTip="快捷回复、指令监视、ATIS 版次、航班记录、OFP XML、复诵评估"
+                                                Click="PortedFeaturesButton_Click" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>

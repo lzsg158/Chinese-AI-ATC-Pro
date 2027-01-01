@@ -296,11 +296,12 @@
 - `src/ChineseAiAtc.Host.Core/HostWindowsSpeechDevices.cs`：`WindowsWaveInSpeechCapture`（winmm waveIn，16 kHz mono 16-bit）、`WindowsWaveOutAudioOutput`（winmm waveOut，轮询 WHDR_DONE，取消→waveOutReset）、`HostSpeechAdapterBootstrap.FromEnvironment()`（仅当 `CHINESEAICATCPRO_SIDECAR_URL` 为回环 URL 且运行于 Windows 时组合 sidecar+设备，否则返回 null 保持原行为；`Shutdown()` 释放）。
 - `src/ChineseAiAtc.Host/App.xaml.cs`：以 `HostSpeechAdapterBootstrap.FromEnvironment()` 启动 `MainWindow`，`OnExit` 调 `Shutdown()`。Linux 上 `net8.0-windows` 的 Host 项目可交叉编译通过，运行时未在 Windows 验证。
 - `tools/speech-sidecar/sidecar.py`：仅回环 HTTP sidecar（Whisper / Kokoro→Piper，模型懒加载，缺失返回 503）。
+- `src/ChineseAiAtc.Host/PortedFeaturesWindow.xaml(.cs)` + `MainWindow.xaml`「扩展能力...」按钮与 `MainWindow.xaml.cs` 的 `PortedFeaturesButton_Click`：6 个页签接入上述 Host.Core/Core 能力；Linux 交叉编译 0 error 0 warning，未在 Windows 上实机点验。
 
 Playground 已接入批次5–7（菜单 16「外推模块综合演练」与 29 项自检覆盖区调优先级/话术方言/等待航线/VFR/AI 流量/摇杆/存储路径等）。
 
 未落地（后续批次）：
 - 本机未安装 Whisper/Kokoro/Piper 模型，sidecar `/stt`、`/tts` 当前返回 503（符合预期）；需在 Windows 上安装模型并实机联调采集/播放设备。
-- WPF 界面尚未为新增能力（快捷回复、指令卡、监视器、ATIS 版次、航班记录器、落地点评、OFP XML 导入）添加交互入口，目前经由 Host.Core 方法与既有窗口可用；界面层未做。
+- WPF 界面层：扩展能力已通过 `src/ChineseAiAtc.Host/PortedFeaturesWindow.xaml(.cs)`（主窗口「诊断工具 → 扩展能力...」打开）提供快捷回复/模板应答、指令卡与监视、ATIS 版次、航班记录与落地点评、OFP XML 导入、四档复诵评估入口；界面交互与 Windows 实机渲染尚未在 Windows 上人工验证。
 - 上游中依赖 LLM/SocketIO/联网遥测（`stats.py`、`feedback.py`、`cabin_crew.py`、`nav_manager.py`）与模拟器桥接层（见下）不移植。
 - 桥接层不移植：MSFS 2024 遥测与机场设施由仓库既有 `sdk/` 官方 SimConnect 组件（`bridge.cpp`、`live_facility.hpp` 等）提供；上游的模拟器适配层（LocalTC/OpenFrequency 的 `sim_bridge`、`sim_provider`、`simconnect_provider`，StormATC 的 `Msfs*Provider` 等）不搬，Core 只接收桥接输出。

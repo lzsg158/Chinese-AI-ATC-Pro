@@ -1,0 +1,229 @@
+<Window x:Class="ChineseAiAtc.Host.PortedFeaturesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="扩展能力" Height="700" Width="940" MinHeight="560" MinWidth="780"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ProductBackgroundBrush}"
+        Foreground="{StaticResource ProductTextBrush}"
+        FontFamily="{StaticResource ProductFontFamily}" FontSize="14"
+        Icon="pack://application:,,,/ChineseAiAtc.Host;component/Assets/app-icon.ico">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="扩展能力" Style="{StaticResource ProductTitle}" />
+            <TextBlock Text="全部为本地离线规则，不发出管制指令；条件缺失时会在窗口内明确说明。"
+                       Style="{StaticResource ProductSubtitle}" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource ProductCard}" Margin="0,12,0,0">
+            <TabControl x:Name="Tabs" Margin="6">
+                <TabItem Header="快捷回复 / 模板应答">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="飞行员话术（自动匹配只覆盖 acknowledgement 类）" Foreground="#A9C0D8" />
+                            <TextBox x:Name="PilotTextBox" Margin="0,6,0,0" Text="收到，明白" />
+                            <TextBlock Text="话术上下文：呼号 / 管制角色 / 语言" Foreground="#A9C0D8" Margin="0,8,0,0" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="QuickCallsignBox" Grid.Column="0" />
+                                <ComboBox x:Name="QuickRoleCombo" Grid.Column="1" Margin="8,0,0,0" />
+                                <ComboBox x:Name="QuickLanguageCombo" Grid.Column="2" Margin="8,0,0,0" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="匹配快捷回复" Padding="12,4" Click="QuickMatchButton_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="QuickResultText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,8,0,0" />
+
+                            <TextBlock Text="模板应答：意图 / 呼号 / 角色" Foreground="#A9C0D8" Margin="0,18,0,0" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="IntentCombo" Grid.Column="0" />
+                                <TextBox x:Name="TemplateCallsignBox" Grid.Column="1" Margin="8,0,0,0" />
+                                <TextBox x:Name="TemplateRoleBox" Grid.Column="2" Margin="8,0,0,0" />
+                            </Grid>
+                            <TextBlock Text="当前机场 / 目的地 / 可用滑行道（逗号分隔）" Foreground="#A9C0D8" Margin="0,8,0,0" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TemplateAirportBox" Grid.Column="0" />
+                                <TextBox x:Name="TemplateDestinationBox" Grid.Column="1" Margin="8,0,0,0" />
+                                <TextBox x:Name="TemplateTaxiwaysBox" Grid.Column="2" Margin="8,0,0,0" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="生成模板应答" Padding="12,4" Click="TemplateReplyButton_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="TemplateResultText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,8,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="指令卡与指令监视">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="管制指令文本（例：Climb and maintain 9000 feet, contact tower 118.100）"
+                                       Foreground="#A9C0D8" />
+                            <TextBox x:Name="InstructionTextBox" Margin="0,6,0,0"
+                                     Text="Climb and maintain 9000 feet, contact tower 118.100" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="提取指令卡" Padding="12,4" Click="ExtractCardsButton_Click" />
+                                <Button Content="设置监视指令" Padding="12,4" Margin="8,0,0,0"
+                                        Click="MonitorSetInstructionButton_Click" />
+                            </StackPanel>
+                            <ListBox x:Name="InstructionCardsList" Margin="0,8,0,0" MinHeight="70" />
+
+                            <TextBlock Text="遥测：高度 ft / 航向 ° / 空速 kt / 垂直速度 fpm / COM MHz"
+                                       Foreground="#A9C0D8" Margin="0,14,0,0" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="MonitorAltitudeBox" Grid.Column="0" />
+                                <TextBox x:Name="MonitorHeadingBox" Grid.Column="1" Margin="6,0,0,0" />
+                                <TextBox x:Name="MonitorSpeedBox" Grid.Column="2" Margin="6,0,0,0" />
+                                <TextBox x:Name="MonitorVerticalSpeedBox" Grid.Column="3" Margin="6,0,0,0" />
+                                <TextBox x:Name="MonitorComBox" Grid.Column="4" Margin="6,0,0,0" />
+                            </Grid>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="170" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="MonitorOnGroundCheckBox" Content="在地面" Grid.Column="0"
+                                          VerticalAlignment="Center" />
+                                <ComboBox x:Name="MonitorRoleCombo" Grid.Column="1" Margin="8,0,0,0" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="检查偏差" Padding="12,4" Click="MonitorEvaluateButton_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="MonitorResultText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,8,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="ATIS 版次">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="ICAO / 机场名 / 频率 MHz（可留空）" Foreground="#A9C0D8" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="AtisIcaoBox" Grid.Column="0" />
+                                <TextBox x:Name="AtisAirportNameBox" Grid.Column="1" Margin="8,0,0,0" />
+                                <TextBox x:Name="AtisFrequencyBox" Grid.Column="2" Margin="8,0,0,0" />
+                            </Grid>
+                            <TextBlock Text="风向 ° / 风速 m/s / 能见度 m / 温度 ℃ / 露点 ℃ / QNH hPa / 跑道"
+                                       Foreground="#A9C0D8" Margin="0,8,0,0" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="AtisWindDirectionBox" Grid.Column="0" />
+                                <TextBox x:Name="AtisWindSpeedBox" Grid.Column="1" Margin="6,0,0,0" />
+                                <TextBox x:Name="AtisVisibilityBox" Grid.Column="2" Margin="6,0,0,0" />
+                                <TextBox x:Name="AtisTemperatureBox" Grid.Column="3" Margin="6,0,0,0" />
+                                <TextBox x:Name="AtisDewPointBox" Grid.Column="4" Margin="6,0,0,0" />
+                                <TextBox x:Name="AtisQnhBox" Grid.Column="5" Margin="6,0,0,0" />
+                                <TextBox x:Name="AtisRunwayBox" Grid.Column="6" Margin="6,0,0,0" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="发布 / 更新版次" Padding="12,4" Click="AtisUpdateButton_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="AtisResultText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,10,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="航班记录 / 落地点评">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="数据来自当前维护的航班记录器（2Hz 采样，起飞到关车且不少于 60 秒才有报告）。"
+                                       Foreground="#A9C0D8" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="刷新航班记录报告" Padding="12,4" Click="RecorderRefreshButton_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="RecorderResultText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,10,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                <Button Content="生成本次着陆点评" Padding="12,4" Click="LandingReviewButton_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="LandingReviewText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,10,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="OFP XML 导入">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="航空器键（需先在主界面建立会话）" Foreground="#A9C0D8" />
+                            <TextBox x:Name="OfpAircraftKeyBox" Margin="0,6,0,0" />
+                            <TextBlock Text="SimBrief OFP XML 文件" Foreground="#A9C0D8" Margin="0,10,0,0" />
+                            <TextBox x:Name="OfpPathBox" Margin="0,6,0,0" IsReadOnly="True" />
+                            <Button Content="选择 OFP XML…" Padding="12,4" Margin="0,8,0,0"
+                                    HorizontalAlignment="Left" Click="OfpPickButton_Click" />
+                            <CheckBox x:Name="OfpConfirmCheckBox" Margin="0,12,0,0"
+                                      Content="我已检查文件内容，确认导入为操作员提供的离线 OFP" />
+                            <Button Content="导入 OFP XML" Padding="12,4" Margin="0,10,0,0"
+                                    HorizontalAlignment="Left" Click="OfpImportButton_Click" />
+                            <TextBlock x:Name="OfpResultText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,10,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="复诵评估">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="航空器键 / 飞行员复诵文本 / 严格度" Foreground="#A9C0D8" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="150" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ReadbackAircraftKeyBox" Grid.Column="0" />
+                                <TextBox x:Name="ReadbackTextBox" Grid.Column="1" Margin="8,0,0,0" />
+                                <ComboBox x:Name="ReadbackStrictnessCombo" Grid.Column="2" Margin="8,0,0,0" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="评估复诵" Padding="12,4" Click="ReadbackEvaluateButton_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="ReadbackResultText" TextWrapping="Wrap" Foreground="#FFD9A0"
+                                       Margin="0,10,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Border>
+    </Grid>
+</Window>
