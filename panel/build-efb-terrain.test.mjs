@@ -52,7 +52,8 @@ test("original app has real lifecycle hooks and imports SDK modules, retaining n
     assert.doesNotMatch(source,/@@/);
     assert.match(renderAppSource(sdkApp.replace("export class","export default class")),/export default class ChineseAiAtcTerrainApp/);
     assert.throws(()=>renderAppSource(sdkApp.replace("AppView,","")),/AppView/);
-    assert.throws(()=>renderAppSource(sdkApp+"\nEFB_API.use(TemplateApp);"),/主 TSX 内注册/);
+    assert.match(renderAppSource(sdkApp+"\nEFB_API.use(TemplateApp);"),/efbContainer.use\(ChineseAiAtcTerrainApp\)/);
+    assert.throws(()=>renderAppSource(sdkApp+"\nEFB_API.use(TemplateApp, options);"),/注册入口不明确/);
 });
 test("prepare preserves local SDK, isolates identity, replaces app and redirects package Copy group",t=>{
     const root=temp(t), {sdk,base}=sample(root), work=path.join(root,"work");
@@ -89,7 +90,7 @@ test("package override and wrong namespace fail before publication of workspace"
     assert.throws(()=>prepareSdkProject(sdk,path.join(root,"work")),/覆盖/);
     assert.ok(!fs.existsSync(path.join(root,"work")));
     fs.writeFileSync(def,original.replace("html_ui/efb_ui/efb_apps/TemplateApp/","html_ui/efb_ui/efb_apps/StockApp/"));
-    assert.throws(()=>prepareSdkProject(sdk,path.join(root,"work")),/命名空间/);
+    assert.throws(()=>prepareSdkProject(sdk,path.join(root,"work")),/独立 EFB Copy 资产组/);
 });
 test("strict package validation and safe install, never overwrite",t=>{
     const root=temp(t), pkg=built(root);
@@ -120,4 +121,29 @@ test("layout tampering, missing protocol, and unrelated game files are rejected"
     layout.content=layout.content.slice(0,2);layout.content[0].size=Buffer.byteLength(invalid);
     fs.writeFileSync(path.join(pkg,"layout.json"),JSON.stringify(layout));
     assert.throws(()=>verifyCommunityPackage(pkg),/未包含地形查询协议/);
+});
+
+test("SDK variant: named package, inline Container use, ContentInfo, shipped efb_api dist and lower-case package layout",t=>{
+    const root=temp(t), {sdk,base}=sample(root);
+    const def=path.join(base,"PackageDefinitions/efb_apps_template.xml");
+    const xml=fs.readFileSync(def,"utf8").replace("<AssetGroups>",
+        '<AssetGroups><AssetGroup Name="ContentInfo"><Type>ContentInfo</Type><AssetDir>PackageSources/ContentInfo/</AssetDir><OutputDir>ContentInfo/</OutputDir></AssetGroup>')
+        .replace("<OutputDir>html_ui/","<OutputDir>./html_ui/");
+    fs.unlinkSync(def);put(base,"PackageDefinitions/mycompany-efb-templateapp.xml",xml);
+    put(base,"EFBTemplateAppProject.xml",'<PackageProject><Packages><Package>PackageDefinitions/mycompany-efb-templateapp.xml</Package></Packages></PackageProject>');
+    const app=path.join(base,"PackageSources/TemplateApp");
+    fs.unlinkSync(path.join(app,"src/index.ts"));
+    put(app,"src/TemplateApp.tsx",sdkApp.replace("export class","class")+"\nwindow.EFB_API.use(TemplateApp);");
+    put(base,"PackageSources/efb_api/dist/runtime.js","sdk runtime");
+    put(app,"src/Components/SamplePage.tsx","demo");
+    const work=path.join(root,"work"), d=prepareSdkProject(sdk,work);
+    assert.match(fs.readFileSync(path.join(work,d.appDir,"src",APP+".tsx"),"utf8"),/efbContainer.use\(ChineseAiAtcTerrainApp\)/);
+    assert.ok(fs.existsSync(path.join(work,"PackageSources/efb_api/dist/runtime.js")));
+    assert.ok(!fs.existsSync(path.join(work,d.appDir,"src/Components")));
+    assert.doesNotMatch(fs.readFileSync(path.join(work,"PackageDefinitions",PACKAGE+".xml"),"utf8"),/ContentInfo/);
+    const pkg=built(root);
+    const layout=JSON.parse(fs.readFileSync(path.join(pkg,"layout.json"),"utf8"));
+    for(const item of layout.content)item.path=item.path.toLowerCase();
+    fs.writeFileSync(path.join(pkg,"layout.json"),JSON.stringify(layout));
+    assert.equal(verifyCommunityPackage(pkg).files,2);
 });

@@ -138,3 +138,5 @@ SDK Play/Build 则仍需本机安装环境；此处没有运行真实 SDK 及模
 官方依据：[SDK EFB 模板](https://docs.flightsimulator.com/msfs2024/retail/samples-tutorials/samples/efb/efb-template-sample/)、
 [SDK EFB API](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/electronic-flight-bag-api/)、
 [Package Tool](https://docs.flightsimulator.com/msfs2024/retail/sdk-tools/package-tool/package-tool/)。
+
+兼容性补充：生成器识别两种合成回归覆盖的 SDK 资产包命名、独立入口或单一 Container.use 注册、可选 ContentInfo 样板元数据及大小写不敏感的游戏包清单；保留本机 SDK efb_api 自带 dist/bin，不写回 SDK。其他未知资产组、非唯一注册与重名清单仍拒绝。真实 SDK 版本尚需 Windows 构建验收。

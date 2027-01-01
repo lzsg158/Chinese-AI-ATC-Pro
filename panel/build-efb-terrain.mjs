@@ -11,7 +11,7 @@ export const APP = "ChineseAiAtcTerrainApp";
 export const PACKAGE = "chinese-ai-atc-terrain-efb";
 export const APP_PREFIX = "html_ui/efb_ui/efb_apps/" + APP + "/";
 const HOME = path.dirname(fileURLToPath(import.meta.url));
-const OMIT = new Set(["node_modules", "dist", "packages", "_packageint", "tempbuild", ".git", ".vs", "obj", "bin"]);
+const OMIT = new Set(["node_modules", "dist", "packages", "packagesmetadata", "_packageint", "tempbuild", ".git", ".vs", "obj", "bin"]);
 const TEXT_FILE = /\.(tsx?|[cm]?js|json|xml|s?css|html|md|txt|code-workspace|yaml|yml)$/i;
 const MODULE_FILES = ["coherent-terrain-profile-adapter.mjs", "efb-terrain-lifecycle.mjs", "efb-terrain-lifecycle.d.mts"];
 const exists = p => fs.existsSync(p);
@@ -26,7 +26,9 @@ const inside = (base, value) => {
 function newName(value) {
     return value.replaceAll("EFBTemplateAppProject", "ChineseAiAtcTerrainProject")
         .replaceAll("efb_apps_template", PACKAGE)
+        .replaceAll("mycompany-efb-templateapp", PACKAGE)
         .replaceAll("TemplateApp", APP)
+        .replaceAll("templateapp", APP.toLowerCase())
         .replaceAll("template-app", "chinese-ai-atc-terrain-app")
         .replaceAll("template_app", "chinese_ai_atc_terrain_app");
 }
@@ -34,8 +36,11 @@ function listFiles(root, skip = false) {
     const files = [];
     function visit(dir) {
         for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
-            if (skip && OMIT.has(entry.name.toLowerCase())) continue;
             const p = path.join(dir, entry.name);
+            const api = rel(root,p).split("/").includes("efb_api");
+            // The SDK EFB API may ship its own dist/bin; retain it unchanged.
+            if (skip && (api ? ["node_modules",".git"].includes(entry.name.toLowerCase())
+                : OMIT.has(entry.name.toLowerCase()))) continue;
             if (entry.isSymbolicLink()) fail("不允许符号链接：" + p);
             if (entry.isDirectory()) visit(p);
             else if (entry.isFile()) files.push(p);
@@ -72,17 +77,26 @@ export function renderAppSource(sdkSource, appTemplate = read(path.join(HOME, "e
     const efb = moduleFor(sdkSource, "App");
     if (moduleFor(sdkSource, "AppView") !== efb) fail("不兼容的 EFB App/AppView 导入");
     const avionics = moduleFor(sdkSource, "FSComponent");
-    // Keep the SDK entrypoint's import/export contract. Refuse a template with
-    // inline registration; do not guess, delete, or silently change registration.
-    if (/\bEFB_API\s*\.\s*use\s*\(/.test(sdkSource))
-        fail("SDK 模板在主 TSX 内注册应用，需核对入口后再构建");
-    const exports = [...sdkSource.matchAll(/\bexport\s+(default\s+)?class\s+TemplateApp\s+extends\s+App\b/g)];
-    if (exports.length !== 1) fail("SDK 模板未暴露唯一 TemplateApp 类");
+    // SDK variants may register inline (the main TSX is the esbuild entry)
+    // or export the class to a separate entrypoint. Accept exactly one simple
+    // documented Container.use(AppClass) call; never invent registration.
+    const classes = [...sdkSource.matchAll(/(?:\b(export)(?:\s+(default))?\s+)?\bclass\s+TemplateApp\s+extends\s+App\b/g)];
+    if (classes.length !== 1) fail("SDK 模板未暴露唯一 TemplateApp 类");
+    const inline = [...sdkSource.matchAll(/\bEFB_API\s*\.\s*use\s*\(\s*(?:new\s+)?TemplateApp(?:\s*\(\s*\))?\s*\)/g)];
+    const anyInline = [...sdkSource.matchAll(/\bEFB_API\s*\.\s*use\s*\(/g)];
+    if (inline.length !== anyInline.length || inline.length > 1)
+        fail("SDK 模板注册入口不明确");
+    if (!inline.length && !classes[0][1]) fail("SDK 模板未导出应用或注册入口");
+    const exportPrefix = classes[0][1] ? (classes[0][2] ? "export default " : "export ") : "";
+    const registration = inline.length
+        ? '\nimport type { Container } from ' + JSON.stringify(efb)
+            + ';\nconst efbContainer = (window as unknown as { EFB_API: Container }).EFB_API;\nefbContainer.use(ChineseAiAtcTerrainApp);\n'
+        : "";
     return appTemplate.replace("@@EFB_MODULE@@", JSON.stringify(efb))
         .replace("@@AVIONICS_MODULE@@", JSON.stringify(avionics))
         .replace("@@EFB_TYPES_MODULE@@", JSON.stringify(efb))
         .replace("@@AVIONICS_TYPES_MODULE@@", JSON.stringify(avionics))
-        .replace("@@APP_EXPORT@@", exports[0][1] ? "export default " : "export ");
+        .replace("@@APP_EXPORT@@", exportPrefix) + registration;
 }
 
 function only(items, detail) {
@@ -111,15 +125,26 @@ function configurePackage(workspace, project, appDir) {
     let xml = read(definition);
     if (!/<AssetPackage\b/.test(xml) || /<!DOCTYPE|<!ENTITY|<GloballyOverridenBaseSimFile>/i.test(xml))
         fail("不允许基础游戏文件覆盖或不兼容包定义");
-    const group = only([...xml.matchAll(/<AssetGroup\b[^>]*>[\s\S]*?<\/AssetGroup>/gi)], "SDK 模板不是单一资产组")[0];
-    if (!/<Type(?:\s[^>]*)?>\s*Copy\s*<\/Type>/i.test(group)) fail("SDK 模板不是 Copy 资产组");
-    const out = xmlTag(group, "OutputDir").replaceAll("\\", "/").replace(/\/+$/, "") + "/";
-    if (out !== APP_PREFIX) fail("SDK 模板输出目录不匹配独立 EFB 命名空间：" + out);
+    const groups = [...xml.matchAll(/<AssetGroup\b[^>]*>[\s\S]*?<\/AssetGroup>/gi)].map(x=>x[0]);
+    const normalizeDir = value => value.replaceAll("\\", "/").replace(/^(?:\.\/)+/, "").replace(/\/+$/, "") + "/";
+    const group = only(groups.filter(g =>
+        /<Type(?:\s[^>]*)?>\s*Copy\s*<\/Type>/i.test(g)
+        && normalizeDir(xmlTag(g,"OutputDir")).toLowerCase() === APP_PREFIX.toLowerCase()),
+        "SDK 模板没有唯一独立 EFB Copy 资产组");
+    // Some released SDK versions include an optional ContentInfo thumbnail.
+    // Remove only that sample metadata from the disposable copy, not other groups.
+    for (const other of groups.filter(g=>g!==group)) {
+        if (!/<AssetGroup\b[^>]*Name="ContentInfo"[^>]*>/i.test(other)
+            && !/<Type(?:\s[^>]*)?>\s*ContentInfo\s*<\/Type>/i.test(other))
+            fail("SDK 模板包含额外非 ContentInfo 资产组");
+        xml=xml.replace(other,"");
+    }
     const originalAssetDir = xmlTag(group, "AssetDir");
     if (!inside(workspace, safeRelative(path.dirname(project), originalAssetDir)))
         fail("SDK 模板资产源超出工作目录");
     const asset = rel(path.dirname(project), path.join(appDir, "dist")).replaceAll("/", "\\") + "\\";
-    xml = xml.replace(group, group.replace(/<AssetDir>[^<>]+<\/AssetDir>/i, "<AssetDir>" + asset + "</AssetDir>"));
+    xml = xml.replace(group, group.replace(/<AssetDir>[^<>]+<\/AssetDir>/i, "<AssetDir>" + asset + "</AssetDir>")
+        .replace(/<OutputDir>[^<>]+<\/OutputDir>/i,"<OutputDir>" + APP_PREFIX.replaceAll("/","\\") + "</OutputDir>"));
     // Set our own title and creator, preserving SDK-generated XML structure.
     xmlTag(xml, "Title"); xmlTag(xml, "Creator");
     xml = xml.replace(/<Title>[^<>]*<\/Title>/i, "<Title>Chinese AI ATC Terrain</Title>")
@@ -146,7 +171,8 @@ export function prepareSdkProject(sdkRoot, workspace) {
     // The separate SDK entrypoint must register/import the application class.
     // Do not accept a template where replacing the source would remove its entry.
     const sourceFiles = listFiles(path.join(template,"src"), true).filter(p => p !== entry && /\.[cm]?tsx?$|\.[cm]?js$/i.test(p));
-    if (!sourceFiles.some(p => /\bTemplateApp\b/.test(read(p))))
+    if (!content.includes("efbContainer.use(ChineseAiAtcTerrainApp)")
+        && !sourceFiles.some(p => /\bTemplateApp\b/.test(read(p))))
         fail("未找到独立 SDK 应用入口，需核对 SDK 模板版本");
     const parent = path.dirname(workspace);
     let ancestor = parent;
@@ -161,6 +187,12 @@ export function prepareSdkProject(sdkRoot, workspace) {
         const appDir = path.join(stage, "PackageSources", APP);
         const main = path.join(appDir, "src", APP + ".tsx");
         write(main, content);
+        // These are optional demo components/styles in the SDK's disposable
+        // application copy. The independent app has no dependency on them.
+        const demoComponents = path.join(appDir,"src","Components");
+        if (exists(demoComponents)) fs.rmSync(demoComponents,{recursive:true,force:true});
+        const stylesheet=path.join(appDir,"src", APP + ".scss");
+        if (exists(stylesheet)) write(stylesheet,"/* Independent terrain app uses scoped inline styles. */\n");
         for (const filename of MODULE_FILES)
             fs.copyFileSync(path.join(HOME,filename), path.join(appDir,"src",filename), fs.constants.COPYFILE_EXCL);
         const project = path.join(stage, newName(rel(source, originalProject)));
@@ -198,24 +230,27 @@ export function verifyCommunityPackage(root) {
     if (!Array.isArray(layout.content) || !layout.content.length) fail("包 layout 为空");
     const files = new Map();
     for (const file of listFiles(root)) {
-        const key = rel(root,file);
+        const actual = rel(root,file);
+        const key = actual.toLowerCase();
         if (key === "manifest.json" || key === "layout.json") continue;
         // No aircraft, base instruments, terrain or other app namespaces.
-        if (!key.startsWith(APP_PREFIX) && !key.startsWith("ContentInfo/" + PACKAGE + "/"))
-            fail("包包含非独立 EFB 文件：" + key);
-        files.set(key,fs.statSync(file).size);
+        if (!key.startsWith(APP_PREFIX.toLowerCase()) && !key.startsWith(("ContentInfo/" + PACKAGE + "/").toLowerCase()))
+            fail("包包含非独立 EFB 文件：" + actual);
+        if (files.has(key)) fail("包文件大小写重名：" + actual);
+        files.set(key,{size:fs.statSync(file).size,file});
     }
     const seen = new Set();
     for (const item of layout.content) {
-        const key = item.path;
-        if (typeof key !== "string" || seen.has(key.toLowerCase()) || !files.has(key)
-            || !Number.isSafeInteger(item.size) || files.get(key) !== item.size)
-            fail("layout 文件不匹配：" + key);
-        seen.add(key.toLowerCase());
+        const key = typeof item.path === "string" ? item.path.toLowerCase() : null;
+        if (!key || seen.has(key) || !files.has(key)
+            || !Number.isSafeInteger(item.size) || files.get(key).size !== item.size)
+            fail("layout 文件不匹配：" + item.path);
+        seen.add(key);
     }
-    if (seen.size !== files.size || !files.has(APP_PREFIX + APP + ".js")
-        || !files.has(APP_PREFIX + "Assets/ChineseAiAtcTerrain.svg")) fail("缺失应用入口、图标或未列入 layout 的文件");
-    if (!read(path.join(root,APP_PREFIX, APP + ".js")).includes("ChineseAiAtc.Terrain.Request.v1"))
+    const entry=files.get((APP_PREFIX + APP + ".js").toLowerCase());
+    if (seen.size !== files.size || !entry
+        || !files.has((APP_PREFIX + "Assets/ChineseAiAtcTerrain.svg").toLowerCase())) fail("缺失应用入口、图标或未列入 layout 的文件");
+    if (!read(entry.file).includes("ChineseAiAtc.Terrain.Request.v1"))
         fail("应用入口未包含地形查询协议");
     return {package:PACKAGE, files:files.size, state:"verified-files-not-simulator-tested"};
 }
