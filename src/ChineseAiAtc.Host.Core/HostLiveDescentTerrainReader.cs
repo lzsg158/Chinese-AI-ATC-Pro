@@ -64,6 +64,26 @@ public sealed class HostLiveDescentTerrainReader(HostPc01BridgeFacilitySource.Br
             ? samples.AsReadOnly() : [];
     }
 
+    /// <summary>One read-only point at the current ownship location. This
+    /// checks whether the game provider actually responds, not corridor safety.</summary>
+    public async Task<bool> ProbeAsync(string bridgePath, HostTerrainPoint point, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!double.IsFinite(point.Latitude) || point.Latitude is < -90 or > 90
+            || !double.IsFinite(point.Longitude) || point.Longitude is < -180 or > 180) return false;
+        try
+        {
+            var id = Guid.NewGuid().ToString("N");
+            var args = new[] { "--terrain-samples", id,
+                FormattableString.Invariant($"{point.Latitude:F7},{point.Longitude:F7}") };
+            var lines = await runner(bridgePath, args, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            return ParseBatch(lines, id, 1) is not null;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return false; }
+    }
+
     public async Task<HostDescentTerrainResult> ReadAsync(string bridgePath, ActiveFlightPlan plan,
         CancellationToken token)
     {

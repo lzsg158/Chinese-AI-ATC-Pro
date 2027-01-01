@@ -25,6 +25,38 @@ public sealed class HostLiveDescentTerrainReaderTests
         })];
 
     [TestMethod]
+    public async Task EarlyProbeRequiresARealBoundSinglePointResponse()
+    {
+        var calls = 0;
+        var reader = new HostLiveDescentTerrainReader((_, args, _) =>
+        {
+            calls++;
+            Assert.AreEqual(3, args.Count);
+            Assert.AreEqual("--terrain-samples", args[0]);
+            Assert.AreEqual("12.5000000,-34.2500000", args[2]);
+            return Task.FromResult(calls switch
+            {
+                1 => Response(args, value: 0), // legitimate sea level
+                2 => Response(args, id: "wrong"),
+                3 => Response(args, count: 2),
+                4 => Response(args, unit: "feet"),
+                _ => (IReadOnlyList<string>)[]
+            });
+        });
+        var point = new HostTerrainPoint(12.5, -34.25);
+        Assert.IsTrue(await reader.ProbeAsync("bridge", point, CancellationToken.None));
+        for (var i = 0; i < 4; i++)
+            Assert.IsFalse(await reader.ProbeAsync("bridge", point, CancellationToken.None));
+        Assert.IsFalse(await reader.ProbeAsync("bridge", new(double.NaN, 0), CancellationToken.None));
+        Assert.AreEqual(5, calls);
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
+            reader.ProbeAsync("bridge", point, cancel.Token));
+        Assert.AreEqual(5, calls);
+    }
+
+    [TestMethod]
     public void SamplesFollowTurnAndWrapAntimeridianWithoutExtrapolation()
     {
         var points = HostLiveDescentTerrainReader.PlanPoints(Example());

@@ -137,7 +137,7 @@ dotnet test tests/ChineseAiAtc.Host.Core.Tests/ChineseAiAtc.Host.Core.Tests.cspr
 
 echo "### linux-sdk"
 echo "--- Test Coherent METAR panel transport"
-node --test panel/coherent-metar-result-adapter.test.mjs panel/coherent-terrain-profile-adapter.test.mjs
+node --test panel/coherent-metar-result-adapter.test.mjs panel/coherent-terrain-profile-adapter.test.mjs panel/efb-terrain-lifecycle.test.mjs
 
 echo "--- Test live airport recovery and blocked output"
 g++ -std=c++20 -pthread -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all sdk/live_facility_test.cpp -o /tmp/atc-live-facility-test

@@ -117,6 +117,7 @@ public partial class MainWindow : Window
     private bool _navigationCheckInFlight;
     private (Guid Process, ulong Generation, ulong Flight, string Session, ActiveFlightPlan Plan)? _terrainCheck;
     private bool _terrainCheckInFlight;
+    private bool _terrainCheckIsProfile;
     private DateTimeOffset _nextTerrainCheckUtc;
     private string? _lastTerrainMessage;
     private DateTimeOffset _nextNavigationCheckUtc;
@@ -2815,44 +2816,77 @@ public partial class MainWindow : Window
     private void ObserveDescentTerrain(BridgeTelemetryObservation telemetry, AtcSessionSummary summary,
         ActiveFlightPlan plan, ulong flight, AircraftSnapshot snapshot)
     {
+        // A one-point health probe can reveal the missing EFB provider well before TOD.
+        // Only the existing TOD window may start the full diagnostic profile.
         if (_terrainCheckInFlight || _activeBridgePath is not { } path
-            || summary.ActiveStation != AtcStation.Center
-            || (FlightTodAdvisoryService.Estimate(plan, snapshot, summary.CurrentFlightPhase) is null
-                && !FlightTodAdvisoryService.IsAtDescentWindow(plan, snapshot, summary.CurrentFlightPhase))) return;
+            || telemetry.CurrentAgeSeconds is not (>= 0 and <= 2)
+            || summary.ActiveStation != AtcStation.Center || summary.CurrentFlightPhase != FlightPhase.Cruise
+            || snapshot.IsOnGround) return;
+        var profile = FlightTodAdvisoryService.Estimate(plan, snapshot, summary.CurrentFlightPhase) is not null
+            || FlightTodAdvisoryService.IsAtDescentWindow(plan, snapshot, summary.CurrentFlightPhase);
         var same = _terrainCheck is { } previous && previous.Process == telemetry.ProcessInstance
             && previous.Generation == telemetry.Generation && previous.Flight == flight
-            && previous.Session == summary.SessionId && ReferenceEquals(previous.Plan, plan);
+            && previous.Session == summary.SessionId && ReferenceEquals(previous.Plan, plan)
+            && _terrainCheckIsProfile == profile;
         if (same && DateTimeOffset.UtcNow < _nextTerrainCheckUtc) return;
         if (!same) _lastTerrainMessage = null;
         _terrainCheck = (telemetry.ProcessInstance, telemetry.Generation, flight, summary.SessionId, plan);
+        _terrainCheckIsProfile = profile;
         _nextTerrainCheckUtc = DateTimeOffset.UtcNow.AddMinutes(1);
         _terrainCheckInFlight = true;
-        _ = CheckDescentTerrainAsync(path, telemetry, summary, plan, flight);
+        _ = CheckDescentTerrainAsync(path, telemetry, summary, plan, flight, profile,
+            new HostTerrainPoint(snapshot.Latitude, snapshot.Longitude));
     }
 
     private async Task CheckDescentTerrainAsync(string path, BridgeTelemetryObservation original,
-        AtcSessionSummary summary, ActiveFlightPlan plan, ulong flight)
+        AtcSessionSummary summary, ActiveFlightPlan plan, ulong flight, bool profile, HostTerrainPoint ownship)
     {
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var reader = new HostLiveDescentTerrainReader(_airportFacilityCache.RunAsync);
-            var result = await reader.ReadAsync(path, plan, timeout.Token);
+            bool available;
+            string message;
+            try
+            {
+                if (profile)
+                {
+                    var result = await reader.ReadAsync(path, plan, timeout.Token);
+                    available = result.Available;
+                    message = result.Message;
+                }
+                else
+                {
+                    available = await reader.ProbeAsync(path, ownship, timeout.Token);
+                    message = available
+                        ? "下降地形连接：MSFS 2024 已返回本机位置的地形点；仅确认查询通道可用，不构成下降许可。"
+                        : "下降地形连接：未收到有效游戏地形响应；请检查 EFB 地形应用是否已加载并打开。未生成下降许可。";
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                available = false;
+                message = "下降地形查询超时；没有有效地形结果，未生成下降许可。";
+            }
             var latest = _bridgeSupervisor?.LatestTelemetry;
-            if (_closing || latest is null || latest.ProcessInstance != original.ProcessInstance
-                || latest.Generation != original.Generation
+            if (_closing || latest is not { CurrentAgeSeconds: >= 0 and <= 2 }
+                || latest.ProcessInstance != original.ProcessInstance || latest.Generation != original.Generation
                 || !BridgeTelemetryIdentity.TryReadFlightSequence(latest.Json, out var sequence)
                 || sequence != flight || !IsCurrentBridgeOwnship(summary.Callsign)
-                || _workspace.GetSummary(summary.AircraftKey)?.SessionId != summary.SessionId
+                || !BridgeTelemetrySnapshotParser.TryParse(latest.Json, summary.Callsign,
+                    DateTimeOffset.UtcNow, out var latestSnapshot, out _) || latestSnapshot.IsOnGround
+                || _workspace.GetSummary(summary.AircraftKey) is not { } current
+                || current.SessionId != summary.SessionId
+                || current.ActiveStation != AtcStation.Center || current.CurrentFlightPhase != FlightPhase.Cruise
                 || !ReferenceEquals(_workspace.GetActiveFlightPlan(summary.AircraftKey), plan)) return;
-            if (result.Available) _nextTerrainCheckUtc = DateTimeOffset.MaxValue;
-            if (!string.Equals(_lastTerrainMessage, result.Message, StringComparison.Ordinal))
+            if (available) _nextTerrainCheckUtc = profile
+                ? DateTimeOffset.MaxValue : DateTimeOffset.UtcNow.AddMinutes(2);
+            if (!string.Equals(_lastTerrainMessage, message, StringComparison.Ordinal))
             {
-                _lastTerrainMessage = result.Message;
-                AppendLog(result.Message);
+                _lastTerrainMessage = message;
+                AppendLog(message);
             }
         }
-        catch (OperationCanceledException) { /* incomplete query is never clearance evidence */ }
         finally { _terrainCheckInFlight = false; }
     }
 

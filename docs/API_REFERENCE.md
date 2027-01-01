@@ -1763,3 +1763,8 @@ WPF `AirportMapWindow` 由主窗口“机场地图...”打开，以 Canvas 按�
 - `HostLivePlanAirportIdentity.ObserveCurrent/GetObservedIdent/ClearPlan`：本次有效 Bridge 进程、连接代次、飞行序号下，存储已核实项目机场记录的唯一 ICAO 查询线索；已完整核实的起降对也可供同次飞行之后的手动预览使用。多代码、相同代码相距超过 1 NM 或同码跨项目记录冲突不择一（1 NM 沿用既有附近列表与详情的一致性门限，不是现实管制标准），已声明代码与当前观察冲突时撤销手动身份；连接、飞行或失效遥测清除。未激活计划时仅清除计划身份，不清除有效本次飞行查询线索。
 - `HostUnifiedFlightPlanWorkspace.PreviewManual` 只从上述来源填补未提供的线索并显示为待核实；不修改活动计划。激活后 `TryBegin` 仍须得到两个精确查询码，`Complete` 必须同时核实两端实际设施与明确选择的项目记录。不得通过历史账本或中文名猜 ICAO。
 - 手动导航只读检查等待完整实时机场对；返回时重核同一对象。目的地广播和离线航线材料使用同一实时身份；只含项目 ID 的离线路径保留。此批未改变原许可审核条件：若已激活计划的 ICAO 仍缺失，需重新生成并确认含完整 ICAO 的计划才允许原许可门继续审核。远端机场无已观察线索时仍需操作员给出查询码；不启动全国扫描。未接真实 COM/新增语音/实机验证。
+
+### EFB 地形查询生命周期与巡航预检
+
+- `panel/efb-terrain-lifecycle.mjs` 的 `createEfbTerrainLifecycle`：`activate(view)` / `deactivate(view)` / `dispose()` / `status()`，单仪表上下文使用单例；与原 Profile Cut / CommBus 协议兼容，不改 Bridge 数据协议。详见 `panel/TERRAIN-INTEGRATION.md`。
+- `HostLiveDescentTerrainReader.ProbeAsync(path, HostTerrainPoint, token)` 使用同一严格批次响应解析，返回布尔值而非安全高度；生产入口为 MainWindow.ObserveFlightPlanNavigation → ObserveDescentTerrain → CheckDescentTerrainAsync。探针不作为信任证据；TOD 窗口仍调用 ReadAsync 获取独立诊断结果。

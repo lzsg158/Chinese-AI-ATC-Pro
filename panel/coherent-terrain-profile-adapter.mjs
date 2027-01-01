@@ -28,18 +28,21 @@ export function parseTerrainRequest(payload) {
 
 // Bounded one-at-a-time work; do not send errors as valid sample values or
 // publish late provider results. A busy instrument simply does not answer.
-export function createTerrainProfileAdapter({ commBusListener, readElevations, timeoutMs = 5000 }) {
+export function createTerrainProfileAdapter({ commBusListener, readElevations, timeoutMs = 5000, initiallyActive = true }) {
     if (!commBusListener || typeof commBusListener.on !== "function" ||
         typeof commBusListener.callSimConnect !== "function" || typeof readElevations !== "function")
         throw new TypeError("Registered CommBus listener and terrain provider required");
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 6000)
         throw new RangeError("Invalid terrain timeout");
     let busy = false;
-    let active = true;
+    let active = initiallyActive === true;
+    let stopped = false;
+    let lifecycle = 0;
     async function receive(payload) {
         const req = parseTerrainRequest(payload);
         if (!active || !req || busy) return false;
         busy = true;
+        const requestLifecycle = lifecycle;
         // Retain the provider lock until the underlying call settles, even
         // after a timeout; otherwise repeated requests could create unbounded work.
         let timer;
@@ -49,7 +52,7 @@ export function createTerrainProfileAdapter({ commBusListener, readElevations, t
         });
         try {
             const values = await Promise.race([invoke, limit]);
-            if (!active || !Array.isArray(values) || values.length !== req.points.length) return false;
+            if (!active || requestLifecycle !== lifecycle || !Array.isArray(values) || values.length !== req.points.length) return false;
             // Array.from checks sparse slots as undefined; no missing sample can become zero.
             if (Array.from(values).some(v => typeof v !== "number" || !Number.isFinite(v) ||
                 v < -12000 || v > 12000)) return false;
@@ -65,13 +68,22 @@ export function createTerrainProfileAdapter({ commBusListener, readElevations, t
         }
     }
     commBusListener.on(REQUEST_EVENT, receive);
-    return Object.freeze({receive, stop() { active = false; }});
+    return Object.freeze({
+        receive,
+        setActive(value) {
+            if (!stopped && active !== (value === true)) {
+                active = value === true;
+                lifecycle++;
+            }
+        },
+        stop() { active = false; stopped = true; lifecycle++; }
+    });
 }
 
 // Caller must load /JS/Services/CommBus.js and invoke once per instrument
 // lifetime. No fake data or external navigation provider is supplied.
 export async function startSimulatorTerrainProfile({
-    RegisterViewListener, RegisterCommBusListener, Coherent, LatLong
+    RegisterViewListener, RegisterCommBusListener, Coherent, LatLong, initiallyActive = true
 }) {
     if (typeof RegisterViewListener !== "function" || typeof RegisterCommBusListener !== "function" ||
         typeof Coherent?.call !== "function" || typeof LatLong !== "function")
@@ -89,7 +101,7 @@ export async function startSimulatorTerrainProfile({
     }
     const profileListener = await register(ready => RegisterViewListener("JS_LISTENER_PROFILE_CUT", ready));
     const commBusListener = await register(ready => RegisterCommBusListener(ready));
-    const adapter = createTerrainProfileAdapter({commBusListener, readElevations: points =>
+    const adapter = createTerrainProfileAdapter({commBusListener, initiallyActive, readElevations: points =>
         Coherent.call("GET_WORLD_ELEVATIONS_AT_POINTS", points.map(p => new LatLong(p.lat, p.lon)))});
     return Object.freeze({adapter, profileListener, commBusListener});
 }

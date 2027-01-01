@@ -77,6 +77,8 @@ $requiredRelativePaths = @(
     'ChineseAiAtc.Host.deps.json',
     'bridge/ChineseAiAtcBridge.exe',
     'panel/coherent-terrain-profile-adapter.mjs',
+    'panel/efb-terrain-lifecycle.mjs',
+    'panel/efb-terrain-lifecycle.d.mts',
     'panel/TERRAIN-INTEGRATION.md',
     'data/airport-catalog.json',
     'data/msfs-airport-mapping.json',
@@ -192,7 +194,7 @@ try {
     Copy-Item -LiteralPath $BridgePath -Destination (Join-Path $bridgeDir 'ChineseAiAtcBridge.exe') -Force
     $panelDir = Join-Path $packageDir 'panel'
     New-Item -ItemType Directory -Path $panelDir -Force | Out-Null
-    foreach ($name in @('coherent-terrain-profile-adapter.mjs', 'TERRAIN-INTEGRATION.md')) {
+    foreach ($name in @('coherent-terrain-profile-adapter.mjs', 'efb-terrain-lifecycle.mjs', 'efb-terrain-lifecycle.d.mts', 'TERRAIN-INTEGRATION.md')) {
         $source = Join-Path $repoRoot "panel\$name"
         Require-File $source 'Terrain instrument integration source'
         Copy-Item -LiteralPath $source -Destination (Join-Path $panelDir $name) -Force
